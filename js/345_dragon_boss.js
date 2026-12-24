@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/345_dragon_boss.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.747.0  (2026-12-14)　全頭目「震開」（防連續近身，既有粒子招式）；分身決戰（倒下／暴走吸收／復活）；腐化巨龍龍形態（吐息、岩爪、落石、換邊、淵音介入）
  * 舊版    : r3.746.0  (2026-12-14)　新增：百鬼夜行・龍篇第二批——八岐分身（赫灼／沙霧）、腐化巨龍人形
@@ -56,6 +57,20 @@
   const tCirc = (e, x, y, r, life) => { const u = U(); if (u && u.circ) u.circ(e, x, y, r, life); };
   const efx = (e, n, x, y, o, life) => { try { Y().ELFX.go(e, n, x, y, o || {}, life || 50); } catch (x) {} };
   const ufx = (e, n, x, y, o) => { try { return Y().fx(e, n, x, y, o || {}); } catch (x) { return null; } };
+  /* ---------- 新特效（431 G.MFX＋436 特效庫）：開打就載自己那一組圖，圖到了用新的，沒到用舊的 efx／ufx ----------
+   * 只管畫面：傷害、預警、位移不動；交接的蛇頭、水浪、岩柱、落石圖照用，這裡補命中、地裂、爆發 */
+  const bx = (sh, el, f) => (X, o) => { const B = G.TK && G.TK.KZ && G.TK.KZ.FXK && G.TK.KZ.FXK.BX; if (B && B[sh]) B[sh](X, Object.assign({ el }, o, f ? f(X, o) : null)); };
+  const whip = (p, bit) => (X, o) => { const S9 = [['ktM01', 'x'], ['ktU09', '-x'], ['ngA1', 'x']][(o.i || 0) % 3], w = o.big ? 3.0 : 2.4; X.m(S9[0], o.big ? 1.2 : 1.0, 0.58, w, { p, life: 20, wipe: S9[1], wd: 5, s0: 1, gl: 0.35 }); X.bits(bit, X.x(1.1), X.y(0.55), o.big ? 8 : 4, { p, sp: 4.4 }); X.dust(X.x(0.9), X.s.y, o.big ? 1.9 : 1.3, 2); };
+  const DT = {
+    twins: { $: 'ktM01 ktU09 ngA1', fsw: whip('crimson', 'b.ember'), wsw: whip('tide', 'b.drop'), fhit: bx('impact', 'hell'), whit: bx('splash', 'water'), bolt: bx('strike', 'thunder'), fend: bx('zone', 'hell'), flane: bx('pillar', 'fire', () => ({ h: 1.7 })), wend: bx('zone', 'water'), wash: bx('wave', 'water'), mist: bx('pool', 'poison'), fpush: bx('zone', 'hell'), wpush: bx('zone', 'water'), frage: bx('blast', 'hell'), wrage: bx('blast', 'water') },
+    iwamori: { sw: bx('claw', 'earth'), hit: bx('impact', 'earth'), slam(X, o) { bx('nquake', 'earth')(X, o); bx('stomp', 'earth', () => ({ w: 0 }))(X, { x: o.x, y: o.y, r: o.r * 0.8 }); }, spk: bx('impact', 'earth'), roar: bx('roar', 'dark'), skin(X, o) { X.g('eSlam', X.s.x, X.s.y, 2.2, { life: 34, s0: 1.4, sd: 16 }); X.gather('b.rock', 14, 34, 1.7, { p: 'stone' }); X.at(26, () => { X.crack(X.s.x, X.s.y, 2.2); X.b('eBImp', X.s.x, X.s.y, 1.8, { life: 30 }); X.dust(X.s.x, X.s.y, 2.0); }); }, push: bx('zone', 'earth'), brk: bx('zone', 'earth') },
+    dragon: { roar(X, o) { for (let i = 0; i < 4; i++) X.c('aHowl', o.x + o.f * (0.3 + i * 0.55) * X.h, o.y, 1.2 + i * 0.5, { rc: 'dark', f: -o.f, life: 26, wt: i * 6, s0: 0.5, fo: 12, vx: o.f * 0.03 * X.h }); X.shake(6); }, quake: bx('nquake', 'earth'), slam(X, o) { bx('nquake', 'earth')(X, o); bx('zone', 'earth')(X, o); X.crack(o.x, o.y, X.wr(o.r, o.y) * 1.1); }, rock: bx('zone', 'earth'),
+      /* 腐化吐息：從嘴一路推到場地另一頭，一排一排紫火竄起、地面留腐蝕 */
+      breath(X, o) { const k = HH() * S(o.y), f = o.f || 1, st = 1.55 * k, n = Math.max(5, Math.min(14, Math.ceil((o.len || 1200) / st))), h = 1 / X.h; for (let i = 0; i < n; i++) { const x = o.x + f * (i + 0.6) * st, T = 3 + i * 2, up = i % 2 ? -1 : 1;
+          X.at(T, () => { X.g('dMark', x, o.y, 3.0 * k * h, { p: 'dark', life: 88, lp: 7, fi: 6, fo: 22, s0: 0.5, sd: 10, flat: 0.5, a: 0.8 }); X.b('dBind', x, o.y + up * 0.7 * k, 0, { h: X.rnd(2.0, 2.7) * k, life: 40, s0: 0.7, sd: 8, f: up }); });
+          X.at(T + 30, () => X.b('dBind', x + f * 0.5 * k, o.y - up * 0.8 * k, 0, { h: X.rnd(1.7, 2.3) * k, life: 40, s0: 0.7, sd: 8, f: -up })); X.at(T + 58, () => { X.b('dBind', x, o.y + up * 0.2 * k, 0, { h: X.rnd(1.5, 2.1) * k, life: 36, s0: 0.7, sd: 8, f: up }); if (i % 2) X.bits('b.ember', x, o.y, 3, { p: 'dark', sp: 3, up: 2.6, g: 0.4 }); }); }
+        for (let i = 0; i < 5; i++) X.at(i * 16, () => X.c('aHowl', o.mx + f * 0.8 * k, o.my, 2.0 * k / X.h, { rc: 'dark', f: -f, life: 24, s0: 0.5, vx: f * 0.05 * k })); } } };
+  const DV = (e, fn, o) => { const M = G.MFX, D = DRB.on; if (!M || !M.on || !e) return false; const k = e.type === 'hk_proxy' ? 'dragon' : e.tw ? 'twins' : 'iwamori', id = 'drg:' + k; if (!M.on(id)) { if (!M.on(id, 1)) M.need(id, DT[k]); return false; } const f = fn && DT[k][fn]; if (!f) return false; M.run(e, 2, f, o || {}); return true; };
   const shake = n => { SC.shake = Math.max(SC.shake || 0, n); };
   /* 蛇頭（交接 1024×512，圖集 hkfx）：掛在施放者身上畫（身前） */
   function snake(e, name, dir, k) { const u = G.enemyUnit('hkfx'); if (!u || !u.fx || !u.fx[name] || !Y()) return; const s = (e._sc || 0.4) * 1.67 * (k || 1), x = e.x + dir * 23 * (e._sc || 0.4), y = e.y - 147 * (e._sc || 0.4);
@@ -69,8 +84,8 @@
   const PUSH = { kakushaku: ['fire_burst', 'blast', 'guard'], sagiri: ['dark_wave', 'landing_splash', 'guard'], iwamori: ['stomp_wave', 'stone_crack', 'guard'] };
   function wantPush(e) { const R = e.bs, L = R.hits || []; if ((R.pushCd || 0) > G.t || L.length < 7) return false; return Math.hypot(H.x - e.x, (H.y - e.y) * 1.5) < K(e.y) * 1.6; }
   function push(e, then) { const R = e.bs, k = K(e.y), P = PUSH[e.tw || 'iwamori'] || PUSH.iwamori, r = e.tw ? 1.7 : 2.1; R.pushCd = G.t + 360; R.hits = []; e.face = sgn(H.x - e.x);
-    tCirc(e, e.x, e.y, k * r, 18); efx(e, P[0], e.x, e.y, { g: 1 }, 40);
-    play(e, P[2], [{ ms: 300, fn: () => { efx(e, P[1], e.x, e.y - k * 0.3, {}, 40); efx(e, P[0], e.x, e.y, { g: 1 }, 50); shake(6); if (inCirc(e.x, e.y, r)) hitHero(e, 0.45, 3.2, 0.6); } }], { dur: 560, then }); }
+    tCirc(e, e.x, e.y, k * r, 18); if (!DV(e)) efx(e, P[0], e.x, e.y, { g: 1 }, 40);
+    play(e, P[2], [{ ms: 300, fn: () => { if (!DV(e, e.tw === 'kakushaku' ? 'fpush' : e.tw ? 'wpush' : 'push', { x: e.x, y: e.y, r })) { efx(e, P[1], e.x, e.y - k * 0.3, {}, 40); efx(e, P[0], e.x, e.y, { g: 1 }, 50); } shake(6); if (inCirc(e.x, e.y, r)) hitHero(e, 0.45, 3.2, 0.6); } }], { dur: 560, then }); }
   DRB.push = push; DRB.wantPush = wantPush;
 
   /* ======================= 八岐分身 ======================= */
@@ -79,26 +94,26 @@
     sagiri: { n: '沙霧', moves: ['rope', 'rope', 'wave', 'mist', 'waterhead'] } };
   function rope(e, then) { const seq = ['atk1', 'atk2', 'atk3'], n = e.bs.rage ? 3 : 1 + ((Math.random() * 3) | 0); let i = 0;
     const one = () => { const a = seq[i], k = K(e.y); e.face = sgn(H.x - e.x); tLane(e, e.x, e.y, e.x + e.face * k * 1.6, e.y, k * 0.6, Math.round(hitMs(e, a) / TK));
-      play(e, a, [{ ms: hitMs(e, a), fn: () => { const big = a === 'atk3'; if (inFront(e, 1.7, 0.9) && hitHero(e, big ? 1.0 : 0.65, big ? 1.6 : 0.6, big ? 0.5 : 0)) efx(e, e.tw === 'kakushaku' ? 'blast' : 'landing_splash', H.x, H.y - k * 0.4, {}, 40); if (big) shake(4); } }],
+      play(e, a, [{ ms: hitMs(e, a), fn: () => { const big = a === 'atk3', fr = e.tw === 'kakushaku'; DV(e, fr ? 'fsw' : 'wsw', { i, big }); if (inFront(e, 1.7, 0.9) && hitHero(e, big ? 1.0 : 0.65, big ? 1.6 : 0.6, big ? 0.5 : 0)) DV(e, fr ? 'fhit' : 'whit', { x: H.x, y: H.y, w: k * (big ? 1.9 : 1.3) }) || efx(e, fr ? 'blast' : 'landing_splash', H.x, H.y - k * 0.4, {}, 40); if (big) shake(4); } }],
         { then: () => { i++; if (i < n) one(); else then(); } }); }; one(); }
   function thunder(e, then) { const k = K(e.y), pts = [[H.x, H.y], [H.x + rnd(0.8, 1.4) * k, H.y + rnd(-0.3, 0.3) * k], [H.x - rnd(0.8, 1.4) * k, H.y + rnd(-0.3, 0.3) * k]];
     if (e.bs.rage) pts.push([H.x + rnd(-2, 2) * k, H.y + rnd(-0.4, 0.4) * k]); e.face = sgn(H.x - e.x);
     for (const p of pts) tCirc(e, p[0], p[1], K(p[1]) * 0.7, 27);
-    play(e, 'skill1', [{ ms: 290, fn: () => { for (const p of pts) ufx(e, 'thunder', p[0], p[1], { g: 1, k: 1.15 }); } },
-      { ms: 450, fn: () => { let hit = 0; for (const p of pts) if (!hit && inCirc(p[0], p[1], 0.7)) hit = hitHero(e, 1.1, 0.8, 0.4); shake(5); for (const p of pts) efx(e, 'lightning_strike', p[0], p[1], { g: 1 }, 40); } }], { then }); }
+    play(e, 'skill1', [{ ms: 290, fn: () => { if (!DV(e)) for (const p of pts) ufx(e, 'thunder', p[0], p[1], { g: 1, k: 1.15 }); } },
+      { ms: 450, fn: () => { let hit = 0; for (const p of pts) if (!hit && inCirc(p[0], p[1], 0.7)) hit = hitHero(e, 1.1, 0.8, 0.4); shake(5); for (const p of pts) DV(e, 'bolt', { x: p[0], y: p[1] }) || efx(e, 'lightning_strike', p[0], p[1], { g: 1 }, 40); } }], { then }); }
   function firehead(e, then) { const k = K(e.y); e.face = sgn(H.x - e.x); const L = 4.2 * k * (e.bs.rage ? 1.15 : 1), x1 = e.x + e.face * L;
     tLane(e, e.x, e.y, x1, e.y, k * 0.9, 32);
-    play(e, 'skill2', [{ ms: 100, fn: () => snake(e, 'fx_snake_fire', e.face, e.bs.rage ? 1.15 : 1) }, { ms: 540, fn: () => { if (inLane(e.x, e.y, x1, e.y, k * 0.9)) hitHero(e, 1.6, 2.6, 0.8); shake(6); efx(e, 'eruption', x1 - e.face * k * 0.6, e.y, { g: 1 }, 50); } }], { then }); }
+    play(e, 'skill2', [{ ms: 100, fn: () => snake(e, 'fx_snake_fire', e.face, e.bs.rage ? 1.15 : 1) }, { ms: 540, fn: () => { if (inLane(e.x, e.y, x1, e.y, k * 0.9)) hitHero(e, 1.6, 2.6, 0.8); shake(6); if (DV(e, 'fend', { x: x1 - e.face * k * 0.6, y: e.y, r: 1.1 })) for (let j = 1; j < 4; j++) DV(e, 'flane', { x: e.x + e.face * L * j / 4.6, y: e.y }); else efx(e, 'eruption', x1 - e.face * k * 0.6, e.y, { g: 1 }, 50); } }], { then }); }
   function wave(e, then) { const k = K(e.y); e.face = sgn(H.x - e.x); const L = 5 * k, x1 = e.x + e.face * L; tLane(e, e.x, e.y, x1, e.y, k * 0.8, 27);
     play(e, 'skill1', [{ ms: 450, fn: () => { const it = ufx(e, 'water_wave', e.x + e.face * k * 0.8, e.y, { g: 1, k: 1.1 }); if (it) { const x0 = it.x; it.at = () => [x0 + e.face * Math.min(1, it.t / 40) * L * 0.8, it.y]; } } },
-      { ms: 620, fn: () => { if (inLane(e.x, e.y, x1, e.y, k * 0.8)) { hitHero(e, 1.1, 1.8, 0.3); efx(e, 'landing_splash', H.x, H.y, { g: 1 }, 40); } } }], { then }); }
+      { ms: 620, fn: () => { DV(e, 'wash', { x: e.x + e.face * k * 2.6, y: e.y, w: k * 2.2, f: e.face }); if (inLane(e.x, e.y, x1, e.y, k * 0.8)) { hitHero(e, 1.1, 1.8, 0.3); DV(e, 'whit', { x: H.x, y: H.y, w: k * 1.8 }) || efx(e, 'landing_splash', H.x, H.y, { g: 1 }, 40); } } }], { then }); }
   function mist(e, then) { const k = K(e.y), r = e.bs.rage ? 1.7 : 1.35; tCirc(e, e.x, e.y, k * r, 20);
-    play(e, 'skill2', [{ ms: 330, fn: () => { ufx(e, 'mist_ring', e.x, e.y, { g: 1, k: r / 1.35 }); if (inCirc(e.x, e.y, r)) hitHero(e, 0.6, 1.2); PZ.push({ e, x: e.x, y: e.y, r, t: 0, life: 240 }); } }], { then }); }
+    play(e, 'skill2', [{ ms: 330, fn: () => { DV(e, 'mist', { x: e.x, y: e.y, r, life: 230 }); ufx(e, 'mist_ring', e.x, e.y, { g: 1, k: r / 1.35 }); if (inCirc(e.x, e.y, r)) hitHero(e, 0.6, 1.2); PZ.push({ e, x: e.x, y: e.y, r, t: 0, life: 240 }); } }], { then }); }
   function waterhead(e, then) { const k = K(e.y); e.face = sgn(H.x - e.x); const L = 4.5 * k * (e.bs.rage ? 1.15 : 1), x1 = e.x + e.face * L; tLane(e, e.x, e.y, x1, e.y, k * 0.75, 32);
-    play(e, 'skill3', [{ ms: 100, fn: () => snake(e, 'fx_snake_water', e.face, e.bs.rage ? 1.15 : 1) }, { ms: 540, fn: () => { if (inLane(e.x, e.y, x1, e.y, k * 0.75)) hitHero(e, 1.5, 2.2, 0.5); shake(5); } }], { then }); }
+    play(e, 'skill3', [{ ms: 100, fn: () => snake(e, 'fx_snake_water', e.face, e.bs.rage ? 1.15 : 1) }, { ms: 540, fn: () => { if (inLane(e.x, e.y, x1, e.y, k * 0.75)) hitHero(e, 1.5, 2.2, 0.5); shake(5); DV(e, 'wend', { x: x1 - e.face * k * 0.6, y: e.y, r: 1.0 }); DV(e, 'whit', { x: e.x + e.face * L * 0.45, y: e.y, w: k * 1.8 }); } }], { then }); }
   const TM = { rope, thunder, firehead, wave, mist, waterhead };
   function rageUp(e) { const R = e.bs; R.rage = 1; const an = e.tw === 'kakushaku' ? 'skill3' : 'rage';
-    play(e, an, [{ ms: 485, fn: () => { e.type = 'hkb_' + e.tw + '_r'; e._ysk = undefined; shake(6); efx(e, e.tw === 'kakushaku' ? 'fire_burst' : 'dark_wave', e.x, e.y, { g: 1 }, 50); } }], { then: () => { e.sp = 1.15; } }); }
+    play(e, an, [{ ms: 485, fn: () => { e.type = 'hkb_' + e.tw + '_r'; e._ysk = undefined; shake(6); DV(e, e.tw === 'kakushaku' ? 'frage' : 'wrage', { x: e.x, y: e.y - 0.45 * K(e.y), gy: e.y, w: K(e.y) * 3 }) || efx(e, e.tw === 'kakushaku' ? 'fire_burst' : 'dark_wave', e.x, e.y, { g: 1 }, 50); } }], { then: () => { e.sp = 1.15; } }); }
   function twinStep(e, D) { const R = e.bs; R.t++; e.stun = 1e9; e.kb = 0; e.alpha = 1;
     if (R.down) { if (!e._an || e._an.n !== 'down') e._an = { n: 'down', t0: G.t, u: G.t + 1e6 }; return; }   /* 決戰：倒下的那個跪著（另一個暴走） */
     if (R.mv && R.mv.t * TK < R.mv.dur * 0.3 && R.mv.n !== 'guard' && wantPush(e)) { R.mv = null; push(e, () => { R.cd = 40; }); return; }
@@ -121,7 +136,7 @@
     if (C.t < 50) { for (const e of D.list) { e.x += (e.bs.cx - e.x) * 0.12; e.y += (C.y - e.y) * 0.12; e.face = sgn(C.cx - e.x); } return; }
     if (C.t === 50) { const y1 = C.y - 0.35 * k, y2 = C.y + 0.35 * k; C.l1 = [a.x, y1, b.x, y1]; C.l2 = [b.x, y2, a.x, y2]; tLane(a, ...C.l1, k * 0.7, 34); tLane(b, ...C.l2, k * 0.7, 34);
       for (const e of D.list) play(e, 'combo', [], { then: () => {} }); snake(a, 'fx_snake_fire', 1, 1.5); snake(b, 'fx_snake_water', -1, 1.5); }
-    if (C.t === 84) { if (inLane(...C.l1, k * 0.7) || inLane(...C.l2, k * 0.7)) hitHero(a, 2.0, 3, 1); shake(9); efx(a, 'eruption', C.cx, C.y, { g: 1 }, 60); }
+    if (C.t === 84) { if (inLane(...C.l1, k * 0.7) || inLane(...C.l2, k * 0.7)) hitHero(a, 2.0, 3, 1); shake(9); if (DV(a, 'fend', { x: C.cx, y: C.y, r: 1.6 })) { DV(b, 'wend', { x: C.cx, y: C.y, r: 1.5 }); for (const j of [-1.8, -0.9, 0.9, 1.8]) DV(j < 0 ? a : b, j < 0 ? 'flane' : 'whit', { x: C.cx + j * k, y: C.y + (j < 0 ? -0.3 : 0.3) * k, w: j < 0 ? 0 : k * 1.8 }); } else efx(a, 'eruption', C.cx, C.y, { g: 1 }, 60); }
     if (C.t > 120) { D.combo = null; for (const e of D.list) { e.bs.cd = 80; } } else for (const e of D.list) runMv(e); }
   DRB.twins = function (o) { if (DRB.on) return; const L = lv(), B = G.BAL, base = (B ? B.bossHP(L, 'ch') : 1e6) * 0.5 * (o.hpK || 1), atk = B ? B.bossAtk(L, 'ch') : 500, k = K(H.y);
     const types = ['hkb_kakushaku', 'hkb_sagiri', 'hkfx'].concat(o.final ? ['hkb_kakushaku_r', 'hkb_sagiri_r'] : []); return G.QST.load(types).then(() => {   /* 暴走圖集等血量快到才載（省顯示卡記憶體） */
@@ -132,18 +147,18 @@
   DRB.revive = function (list, o) { const D = { kind: 'twins', list, o, t: 0, allowRage: true, comboCd: 300 }; for (const e of list) { e.bs.down = 0; e.bs.mv = null; e.hp = Math.round(e.hpMax * 0.6); e.floor = Math.round(e.hpMax * 0.001); e.bs.cd = 60;
       if (G.enemyUnit('hkb_' + e.tw + '_r')) { e.type = 'hkb_' + e.tw + '_r'; e.bs.rage = 1; e.sp = 1.15; } } DRB.on = D; return D; };
   /* ======================= 腐化巨龍・人形 ======================= */
-  function armorBreak(e) { const R = e.bs; R.armor = 0; R.mv = null; play(e, 'armor_break', [{ ms: 200, fn: () => { ufx(e, 'armor_shards', e.x, e.y - 152 * (e._sc || 0.4), { k: 1 }); shake(6); efx(e, 'stone_crack', e.x, e.y, { g: 1 }, 50); } }], { then: () => { R.vulT = G.t + 180; R.cd = 150; } }); G.UI.toast('岩甲碎了'); }
+  function armorBreak(e) { const R = e.bs; R.armor = 0; R.mv = null; play(e, 'armor_break', [{ ms: 200, fn: () => { ufx(e, 'armor_shards', e.x, e.y - 152 * (e._sc || 0.4), { k: 1 }); shake(6); DV(e, 'brk', { x: e.x, y: e.y, r: 1.2 }) || efx(e, 'stone_crack', e.x, e.y, { g: 1 }, 50); } }], { then: () => { R.vulT = G.t + 180; R.cd = 150; } }); G.UI.toast('岩甲碎了'); }
   const IW = {
     claw(e, then) { const seq = ['atk1', 'atk2', 'atk3']; let i = 0; const one = () => { const a = seq[i], k = K(e.y); e.face = sgn(H.x - e.x); const big = a === 'atk3';
         if (big) tCirc(e, e.x + e.face * k * 1.0, e.y, k * 1.6, Math.round(hitMs(e, a) / TK)); else tLane(e, e.x, e.y, e.x + e.face * k * 2, e.y, k * 0.8, Math.round(hitMs(e, a) / TK));
-        play(e, a, [{ ms: hitMs(e, a), fn: () => { if (big) { if (inCirc(e.x + e.face * k, e.y, 1.6)) hitHero(e, 1.3, 2.4, 0.9); shake(8); efx(e, 'stomp', e.x + e.face * k, e.y, { g: 1 }, 60); }
-          else if (inFront(e, 2.1, 1.0) && hitHero(e, 0.8, a === 'atk2' ? 0.6 : 1.2, a === 'atk2' ? 0.7 : 0)) efx(e, 'bone_crush', H.x, H.y - k * 0.4, {}, 40); } }], { then: () => { i++; if (i < 3 && (i < 2 || Math.random() < 0.8)) one(); else then(); } }); }; one(); },
+        play(e, a, [{ ms: hitMs(e, a), fn: () => { if (big) { if (inCirc(e.x + e.face * k, e.y, 1.6)) hitHero(e, 1.3, 2.4, 0.9); shake(8); DV(e, 'slam', { x: e.x + e.face * k, y: e.y, r: 1.6 }) || efx(e, 'stomp', e.x + e.face * k, e.y, { g: 1 }, 60); }
+          else { DV(e, 'sw', { x: e.x + e.face * k * 1.1, y: e.y - k * 0.6, w: k * 2.2, f: e.face }); if (inFront(e, 2.1, 1.0) && hitHero(e, 0.8, a === 'atk2' ? 0.6 : 1.2, a === 'atk2' ? 0.7 : 0)) DV(e, 'hit', { x: H.x, y: H.y, w: k * 1.5 }) || efx(e, 'bone_crush', H.x, H.y - k * 0.4, {}, 40); } } }], { then: () => { i++; if (i < 3 && (i < 2 || Math.random() < 0.8)) one(); else then(); } }); }; one(); },
     spear(e, then) { const k = K(e.y); e.face = sgn(H.x - e.x); const n = 6, sx = e.x + e.face * k * 0.9, step = k * 0.85, x1 = sx + e.face * step * (n - 1); tLane(e, sx, e.y, x1, e.y, k * 0.7, 36);
-      play(e, 'skill1', [{ ms: 600, fn: () => { for (let j = 0; j < n; j++) { const x = sx + e.face * step * j; if (!SC.walkable(x, e.y)) break; setTimeout(() => { if (!DRB.on) return; ufx(e, 'rock_pillar', x, e.y, { g: 1, k: 0.91 }); efx(e, 'stone_crack', x, e.y, { g: 1 }, 40); if (Math.abs(H.x - x) < step * 0.6 && Math.abs(H.y - e.y) < k * 0.4) hitHero(e, 0.9, 0.6, 1.0); shake(3); }, j * 90); } } }], { then }); },
+      play(e, 'skill1', [{ ms: 600, fn: () => { for (let j = 0; j < n; j++) { const x = sx + e.face * step * j; if (!SC.walkable(x, e.y)) break; setTimeout(() => { if (!DRB.on) return; ufx(e, 'rock_pillar', x, e.y, { g: 1, k: 0.91 }); DV(e, 'spk', { x, y: e.y, w: k * 1.35 }) || efx(e, 'stone_crack', x, e.y, { g: 1 }, 40); if (Math.abs(H.x - x) < step * 0.6 && Math.abs(H.y - e.y) < k * 0.4) hitHero(e, 0.9, 0.6, 1.0); shake(3); }, j * 90); } } }], { then }); },
     roar(e, then) { const k = K(e.y); e.face = sgn(H.x - e.x); DRB.eyeGlow = G.t + 50; tCirc(e, e.x, e.y, k * 6, 26);
-      play(e, 'skill2', [{ ms: 440, fn: () => { const it = ufx(e, 'roar', e.x + e.face * k * 0.5, e.y - k * 1.0, { k: 0.66 }); if (it) { const x0 = it.x, y0 = it.y; it.at = () => [x0 + e.face * it.t * TK * 0.12 * (e._sc || 0.4) * 2, y0 - it.t * TK * 0.04 * (e._sc || 0.4)]; } shake(7);
+      play(e, 'skill2', [{ ms: 440, fn: () => { const it = DV(e, 'roar', { f: e.face }) ? null : ufx(e, 'roar', e.x + e.face * k * 0.5, e.y - k * 1.0, { k: 0.66 }); if (it) { const x0 = it.x, y0 = it.y; it.at = () => [x0 + e.face * it.t * TK * 0.12 * (e._sc || 0.4) * 2, y0 - it.t * TK * 0.04 * (e._sc || 0.4)]; } shake(7);
         hitHero(e, 0.45, 1.6, 0.3); } }], { then }); },
-    armor(e, then) { play(e, 'skill3', [{ ms: 400, fn: () => { e.bs.armor = e.hpMax * 0.08; efx(e, 'stone_skin', e.x, e.y, {}, 60); } }], { then }); } };
+    armor(e, then) { play(e, 'skill3', [{ ms: 400, fn: () => { e.bs.armor = e.hpMax * 0.08; DV(e, 'skin') || efx(e, 'stone_skin', e.x, e.y, {}, 60); } }], { then }); } };
   function iwStep(e, D) { const R = e.bs; R.t++; e.stun = 1e9; e.kb = 0; e.alpha = 1;
     if (R.mv && R.mv.t * TK < R.mv.dur * 0.3 && R.mv.n !== 'guard' && R.mv.n !== 'armor_break' && wantPush(e)) { R.mv = null; push(e, () => { R.cd = 40; }); return; }
     if (runMv(e)) return; if (wantPush(e)) { push(e, () => { R.cd = 40; }); return; } const k = K(e.y), dx = H.x - e.x, d = Math.hypot(dx, (H.y - e.y) * 1.5); e.face = sgn(dx);
@@ -173,22 +188,22 @@
     if (D.claw && D.claw.vis) { const r = u.act[D.claw.an]; if (r) { const fr = A.frameAt(r, dMs(D, 'claw')); A.draw(u, fr, D.claw.x, D.claw.y, CLS, fl, 1); } } }
   function dragonFx(D, name, x, y, sc, life, loop, body) { const u = DU(); if (!u || !u.fx[name] || !Y()) return null; const it = { e: D.p, u, r: u.fx[name], x, y, t: 0, sc, flip: D.side > 0, at: null, body: 0, life: life || Math.ceil(A.dur(u.fx[name]) / TK), loop: loop ? 1 : 0, a: 1 }; Y().FXL.push(it); return it; }
   const DM = {
-    roar(D, then) { dPlay(D, 'head', 'roar'); const k = K(600); DRB.eyeGlow = G.t + 40; D.seq = [{ t: Math.round(360 / TK), fn: () => { shake(9); const [mx, my] = mouth(D); efx(D.p, 'bear_roar', mx, my, {}, 50); efx(D.p, 'stomp_wave', H.x, H.y, { g: 1 }, 40); if (hitHero(D.p, 0.35, 1.8)) {} } }, { t: Math.round(900 / TK), fn: then }]; },
+    roar(D, then) { dPlay(D, 'head', 'roar'); const k = K(600); DRB.eyeGlow = G.t + 40; D.seq = [{ t: Math.round(360 / TK), fn: () => { shake(9); const [mx, my] = mouth(D); if (DV(D.p, 'roar', { x: mx, y: my, f: -D.side })) DV(D.p, 'quake', { x: H.x, y: H.y, r: 0.9 }); else { efx(D.p, 'bear_roar', mx, my, {}, 50); efx(D.p, 'stomp_wave', H.x, H.y, { g: 1 }, 40); } if (hitHero(D.p, 0.35, 1.8)) {} } }, { t: Math.round(900 / TK), fn: then }]; },
     /* 腐化吐息（粒子）：蓄力 1.1 秒時預先標出範圍——隨機上半場或下半場一整條（寬 3.6 身高，兩半在中間重疊，沒有永遠安全的位置）；吐出後紫魂火從嘴一路推到場地另一頭，地面留燒痕 */
     breath(D, then) { dPlay(D, 'head', 'breath_charge'); const [mx, my] = mouth(D), up = Math.random() < 0.5, yb = up ? 580 : 770, k = K(yb), W = 3.6, x1 = D.side < 0 ? SC.def.w : 0, T0 = Math.round(1100 / TK);
       tLane(D.p, mx, yb, x1, yb, k * W, T0); DRB.eyeGlow = G.t + T0;
-      D.seq = [{ t: T0, fn: () => { dPlay(D, 'head', 'breath'); shake(6); try { Y().ELFX.go(H, 'dr_band_curse', mx, yb, { g: 1, f: -D.side, L: Math.abs(x1 - mx) / k, W0: W, W1: W, my, adv: 16 }, 96); } catch (x) {} } }];
+      D.seq = [{ t: T0, fn: () => { dPlay(D, 'head', 'breath'); shake(6); if (!DV(D.p, 'breath', { x: mx, y: yb, f: -D.side, len: Math.abs(x1 - mx), mx, my })) try { Y().ELFX.go(H, 'dr_band_curse', mx, yb, { g: 1, f: -D.side, L: Math.abs(x1 - mx) / k, W0: W, W1: W, my, adv: 16 }, 96); } catch (x) {} } }];
       for (let i = 0; i < 5; i++) D.seq.push({ t: T0 + 10 + i * 18, fn: () => { shake(3); if (Math.abs(H.y - yb) < K(yb) * W * 0.5 && (H.x - mx) * -D.side > -K(yb) * 0.5) hitHero(D.p, 0.55, 1.0); } });
       D.seq.push({ t: T0 + 104, fn: () => { dPlay(D, 'head', 'idle'); then(); } }); },
     claw(D, then, quick) { const tip = 884 * 0.67, cx = D.side < 0 ? Math.max(-250, Math.min(420, H.x - tip)) : Math.min(SC.def.w + 250, Math.max(SC.def.w - 420, H.x + tip)), cy = Math.max(640, Math.min(840, H.y)), tx = cx - D.side * tip, k = K(cy);
       D.claw = { an: 'raise', t0: G.t, vis: 1, x: cx, y: cy }; const rw = quick ? 420 : 760; if (quick) D.claw.t0 = G.t - Math.round(340 / TK);
       tCirc(D.p, tx, cy, k * 1.5, Math.round((rw + 263) / TK));
       D.seq = [{ t: Math.round(rw / TK), fn: () => { D.claw = { an: 'slam', t0: G.t, vis: 1, x: cx, y: cy }; } },
-        { t: Math.round((rw + 263) / TK), fn: () => { shake(10); efx(D.p, 'stomp', tx, cy, { g: 1 }, 60); efx(D.p, 'stone_crack', tx, cy, { g: 1 }, 60); if (inCirc(tx, cy, 1.5)) hitHero(D.p, 1.3, 2.6, 0.9); D.p.x = tx; D.p.y = cy; D.p._ivT = 0; } },
+        { t: Math.round((rw + 263) / TK), fn: () => { shake(10); if (!DV(D.p, 'slam', { x: tx, y: cy, r: 1.5 })) { efx(D.p, 'stomp', tx, cy, { g: 1 }, 60); efx(D.p, 'stone_crack', tx, cy, { g: 1 }, 60); } if (inCirc(tx, cy, 1.5)) hitHero(D.p, 1.3, 2.6, 0.9); D.p.x = tx; D.p.y = cy; D.p._ivT = 0; } },
         { t: Math.round((rw + 263) / TK) + 80, fn: () => { D.claw = { an: 'withdraw', t0: G.t, vis: 1, x: cx, y: cy }; } },
         { t: Math.round((rw + 263) / TK) + 80 + Math.round(620 / TK), fn: () => { D.claw = null; const w = weak(D); D.p.x = w[0]; D.p.y = w[1]; then(); } }]; },
     rocks(D, then) { dPlay(D, 'head', 'roar'); const k = K(H.y), pts = []; for (let i = 0; i < 6; i++) { const x = H.x + rnd(-2.6, 2.6) * k, y = Math.max(480, Math.min(860, H.y + rnd(-0.8, 0.8) * k)); if (SC.walkable(x, y)) pts.push([x, y]); } pts.push([H.x, H.y]);
-      D.seq = []; pts.forEach((p, i) => { const t0 = 20 + i * 10; D.seq.push({ t: t0, fn: () => { tCirc(D.p, p[0], p[1], K(p[1]) * 0.7, 20); } }, { t: t0 + 2, fn: () => dragonFx(D, 'fx_rock_fall', p[0], p[1], 1.9 * S(p[1]) / S(600)) }, { t: t0 + 22, fn: () => { shake(3); if (inCirc(p[0], p[1], 0.7)) hitHero(D.p, 0.8, 1.2, 0.4); } }); });
+      D.seq = []; pts.forEach((p, i) => { const t0 = 20 + i * 10; D.seq.push({ t: t0, fn: () => { tCirc(D.p, p[0], p[1], K(p[1]) * 0.7, 20); } }, { t: t0 + 2, fn: () => dragonFx(D, 'fx_rock_fall', p[0], p[1], 1.9 * S(p[1]) / S(600)) }, { t: t0 + 22, fn: () => { shake(3); DV(D.p, 'rock', { x: p[0], y: p[1], r: 0.7 }); if (inCirc(p[0], p[1], 0.7)) hitHero(D.p, 0.8, 1.2, 0.4); } }); });
       D.seq.push({ t: 20 + pts.length * 10 + 40, fn: () => { dPlay(D, 'head', 'idle'); then(); } }); },
     swap(D, then) { dPlay(D, 'head', 'retreat'); D.p._ivT = G.t + 200; D.seq = [{ t: Math.round(950 / TK), fn: () => { D.side = -D.side; D.head.vis = 0; const w = weak(D); D.p.x = w[0]; D.p.y = w[1]; } },
       { t: Math.round(950 / TK) + 30, fn: () => { dPlay(D, 'head', 'emerge'); shake(6); } }, { t: Math.round(950 / TK) + 30 + Math.round(1080 / TK), fn: () => { dPlay(D, 'head', 'idle'); D.p._ivT = 0; then(); } }]; } };
@@ -212,7 +227,7 @@
   DRB.purge = function () { DRB.on = null; PZ.length = 0; G.E = G.E.filter(e => !e.hkb); };   /* 輸了重來：舊的頭目收掉 */
   DRB.clear = function () { DRB.on = null; PZ.length = 0; };   /* 龍形結束後演出播完再收 */
   function step() { const D = DRB.on; if (!D) return; if (G.mode !== 'play' || (G.DLG && G.DLG.active()) || SC.trans) return; if (SC.id !== D.o.map) { DRB.on = null; PZ.length = 0; return; } D.t++; pzStep();
-    if (D.ended) return; if (D.lost) { DRB.end('lose'); return; } if (D.pause) { for (const e of D.list) { e.stun = 1e9; e.kb = 0; e.alpha = 1; } return; }
+    if (D.t % 30 === 1 && D.list[0]) DV(D.list[0]); if (D.ended) return; if (D.lost) { DRB.end('lose'); return; } if (D.pause) { for (const e of D.list) { e.stun = 1e9; e.kb = 0; e.alpha = 1; } return; }
     if (D.kind === 'twins') { if (D.combo) comboStep(D); else { for (const e of D.list) twinStep(e, D); if (--D.comboCd <= 0 && D.list.length === 2 && D.list.every(e => e.hp < e.hpMax * 0.5 && !e.bs.mv && !e.bs.down)) comboStart(D); }
       if (D.o.final) { for (const e of D.list) if (!e.bs.down && e.hp <= e.floor + 1) { e.bs.down = 1; e.bs.mv = null; const m = D.list.find(o => o !== e && !o.bs.down); if (m) { m.bs.cd = 20; if (!m.bs.rage && G.enemyUnit('hkb_' + m.tw + '_r')) rageUp(m); m.sp = 1.3; G.UI.banner(m.name + '・暴走', '吸收了' + e.name + '的力量'); } }
         if (D.list.every(e => e.bs.down)) DRB.end('floor'); }

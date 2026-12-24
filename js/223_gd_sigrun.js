@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/223_gd_sigrun.js
- * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
@@ -82,7 +83,7 @@
 
   function fxStep(enc) { const v = enc.v;
     for (const b of v.bells) { b.t++; if (b.t === S(0.8)) { if (inCircle(b.x, b.y, HH() * 0.75)) hit(b.e, 0.9); b.boom = 1; } } v.bells = v.bells.filter(b => b.t < S(0.8) + 24);
-    for (const s of v.shards) { s.t++; const dx = H.x - s.x, dy = (H.y - s.y), L0 = Math.hypot(dx, dy) || 1, sp = 3.3, k = 0.06; s.vx += (dx / L0 * sp - s.vx) * k; s.vy += (dy / L0 * sp * 0.7 - s.vy) * k; s.x += s.vx; s.y += s.vy; s.z = Math.max(HH() * 0.5, s.z * 0.985);
+    for (const s of v.shards) { s.t++; if (B.ptr) B.ptr(s, enc.units[0], s.z); const dx = H.x - s.x, dy = (H.y - s.y), L0 = Math.hypot(dx, dy) || 1, sp = 3.3, k = 0.06; s.vx += (dx / L0 * sp - s.vx) * k; s.vy += (dy / L0 * sp * 0.7 - s.vy) * k; s.x += s.vx; s.y += s.vy; s.z = Math.max(HH() * 0.5, s.z * 0.985);
       if (Math.abs(H.x - s.x) < HH() * 0.3 && Math.abs(H.y - s.y) < 16) { hit(s.e, 0.7); s.t = s.life; } } v.shards = v.shards.filter(s => s.t < s.life);
     if (v.spear) v.spear.t++;
     for (const z of v.zones) { z.t++; if (z.t % 30 === 0 && inCircle(z.x, z.y, HH() * 0.8)) hit(z.e, 0.35); } v.zones = v.zones.filter(z => z.t < z.life);

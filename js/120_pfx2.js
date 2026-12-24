@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 120_pfx2.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.762.1  (2026-12-15)　白丸結界：迴圈被清掉後會卡住不再出現（只看到碎殼），改用心跳判斷，被清掉就重開
  * 舊版    : r3.609  (2026-12-09)　白丸結界改回結界零件並跟著主角、拿掉舊石獅盾；長槍槍花繚亂只打前方、升級時間與距離 ×1.5
  * 舊版    : r3.601.0  (2026-12-09)　汐音水彈、役小角魂火：投射物與命中特效換新
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
- * 舊版    : r3.578.0  (2026-12-09)　颯（箭維持舊圖，疊推風線／風刃、標記眼光、羽毛爆散、旋風陣、四羽插地）、汐音（光柱＋水泡回復、歌聲波紋、水花命中、凍地冰柱環）改 Gemini 零件
  * 變更    : r3.85.0 新增。第 3 批：一般夥伴 5 位（白丸／颯／葛葉／茨木童子／汐音）特效改用現成素材（照素材總表的夥伴配對）。
  *           ・拿掉：91_pfx 的疊加特效與投射光球、97 出招腳下色環、99 嘲諷／補血圓環、區域橢圓外框（這 5 位）；所有夥伴的 VX.ring 一律不畫。
  *           ・偏白的原素材換掉：白丸肩撞、護擋十字星、震地煙團；颯命中、標記、風徑；汐音回復主光（白色像素 45%～96%）。
@@ -29,6 +29,107 @@
   const preloaded = {}; function preload() { for (const P of PY.list) for (const u of PACKS[P.id] || []) if (!preloaded[u]) { preloaded[u] = 1; try { const q = G.ANIM.load(u); if (q && q.catch) q.catch(() => { preloaded[u] = 0; }); } catch (x) { preloaded[u] = 0; } } }
   const near = (x, y, r, n) => G.E.filter(e => alive(e) && !e.bb && Math.hypot(e.x - x, (e.y - y) * 1.6) < r).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, n || 99);
   const dmg = (P, e, m, big) => { try { PY.dmg(P, e, m, { ch: 'pfx2', big }); } catch (x) {} };
+  /* ======================= 夥伴的畫面：跟天下爭霸同一套招式圖（431 G.MFX、436 特效庫）=======================
+   * PVF[夥伴][段名] = (X, o) => …　只畫畫面；傷害、時機照 50／本檔原本的程式。圖還沒到 → V() 回 false，走原本的畫面
+   * 段名：hit 打擊、launch 出手、fly 飛行物、phit 飛行物打中、zone 區域、heal／cleanse／guard／taunt／mark／self／armor、fin 大招；其他是大招裡的零件
+   * 原本是敵人的夥伴（茨木童子、源賴光、建御雷、役小角）屬性跟頭目版相同；$＝分支裡才用到的圖，先一起載 */
+  const BX = () => G.TK.KZ.FXK.BX, CB = (X, y) => y - 0.5 * X.K(y);
+  const PVF = G.PFXVF = {
+    shiro: { $: 'eErup eCrk bNail eDust eOma hShield hShou eSlam b.rock hImp eBoul',
+      hit(X, o) { const ev = o.ev || {}, f = X.f, y = X.s.y; if (ev.fx === 'claw_rift') { const L9 = o.r || 2.4; X.m('bNail', 0.9, 0.5, 2.1, { life: 20, s0: 0.7 }); for (let i = 0; i < 5; i++) X.at(i * 3, () => { const x = X.s.x + f * (0.6 + i * L9 / 4.4) * X.h; X.b('eErup', x, y, 1.2 + i * 0.16, { life: 28 }); X.g('eCrk', x, y, 1.5, { life: 70, fo: 26 }); X.bits('b.rock', x, y, 2, { p: 'stone', sp: 3.4, up: 2.4 }); }); if (o.sid === 'B4') X.at(12, () => X.b('eOma', X.s.x + f * L9 * 0.9 * X.h, y, 2.8, { life: 36 })); return; }
+        if (o.big) return; const yc = CB(X, o.y); X.c('hShield', o.x - f * 0.15 * X.h, yc, o.sid === 'ordinary' ? 1.6 : 2.2, { life: 22, s0: 0.5 }); X.b('eDust', o.x, o.y, 1.3, { life: 26 }); X.bits('b.rock', o.x, yc, 4, { p: 'stone', sp: 4 }); if (o.sid !== 'ordinary') { X.c('hShou', o.x, yc, 2.0, { life: 20, wt: 2, s0: 0.5 }); X.g('eSlam', o.x, o.y, 1.9, { life: 26, s0: 0.3 }); } },
+      guard(X, o) { const L9 = o.life || 180, at = o.at || (() => [o.x, o.y]), hp = () => { const q = at(); return q && [q[0], q[1] - 0.56 * X.h]; }; X.c('MA1', o.x, o.y, 2.05, { p: 'sand', life: L9, a: 0.62, s0: 0.4, sd: 10, at: hp }); X.g('P24', o.x, o.y, 2.0, { p: 'gold', life: L9, a: 0.7, at }); X.g('eSlam', o.x, o.y, 2.3, { life: 28, s0: 0.3 }); X.bits('b.rock', o.x, o.y, 6, { p: 'stone', sp: 3, up: 2.6 }); },
+      taunt(X) { BX().roar(X, { el: 'beast' }); X.g('bHowl', X.s.x, X.s.y, 3.8, { life: 36, s0: 0.3, sd: 14, flat: 0.8 }); },
+      fin(X, o) { if (o.sid === 'B6') { X.g('eSlam', o.x, o.y, 3.6, { life: 30, s0: 0.3 }); return; } X.b('hImp', o.x, o.y, 3.8, { life: 40 }); X.g('eCrk', o.x, o.y, 4.4, { life: 100, fo: 36, s0: 0.3, sd: 8 }); X.g('eSlam', o.x, o.y, 4.4, { life: 34, s0: 0.3, sd: 10 }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; X.b('eErup', o.x + Math.cos(a) * 1.6 * X.h, o.y + Math.sin(a) * 0.72 * X.h, 1.3, { life: 30, wt: 4 + i % 3 * 2 }); } X.b('eOma', o.x, o.y, 2.8, { life: 36, wt: 5 }); X.bits('b.rock', o.x, o.y, 10, { p: 'stone', sp: 5, up: 3 }); },
+      rock(X, o) { const T = o.T || 14, wt = o.wt || 0; X.c('eBoul', o.x, o.y, 1.25, { life: T + 1, wt, s0: 1, fi: 2, fo: 1, spin: 0.05, at: t => [o.x, o.y - 0.35 * X.h - (1 - Math.pow(Math.min(1, t / T), 2)) * 3.4 * X.h] }); },
+      rockHit(X, o) { X.b('hImp', o.x, o.y, 2.2, { life: 36 }); X.g('eCrk', o.x, o.y, 2.2, { life: 80, fo: 30 }); X.b('eErup', o.x, o.y, 1.6, { life: 28, wt: 2 }); X.bits('b.rock', o.x, o.y, 5, { p: 'stone', sp: 4.4, up: 2.6 }); } },
+    hayate: { $: 'kYumi kBow WI9 aFan aRing kHit WI3 kBowHit aSpin aWhirl kArrow aRib aTorn b.leaf',
+      launch(X, o) { const big = /A3|A6|grand|command/.test(o.sid || ''); X.m('kYumi', 0.9, 0.58, 1.5, { life: 14, s0: 0.6 }); if (big) { X.m('kBow', 1.3, 0.58, 2.2, { life: 20, s0: 0.6, gl: 0.3 }); X.m('WI9', 1.7, 0.58, 2.6, { p: 'wind', life: 18, a: 0.8 }); } },
+      fly(X, o) { X.c('aGale', o.x, o.y, 1.1, { life: o.life || 40, lp: 4, at: o.at, a: 0.8, s0: 0.8, fo: 3 }); },
+      phit(X, o) { const yc = CB(X, o.y); X.c('kHit', o.x, yc, 1.5, { life: 18, s0: 0.5 }); X.c('WI3', o.x, yc, 1.1, { p: 'wind', life: 24, wt: 1, s0: 0.4 }); X.bits('b.leaf', o.x, yc, 3, { p: 'wind', sp: 3.4, g: 1 }); if (/A3|A6|grand|command/.test(o.sid || '')) X.c('kBowHit', o.x, yc, 2.0, { life: 22, s0: 0.4 }); },
+      mark(X, o) { X.c('kMark', o.x, CB(X, o.y), 1.7, { life: 110, lp: 9, s0: 1.6, sd: 14, spin: 0.02, at: o.at }); },
+      zone(X, o) { const L9 = o.life || 120, at = o.at; if ((o.ev || {}).z === 'tether') { X.c('aRib', (X.s.x + o.x) / 2, CB(X, o.y), 2.6, { life: 30 }); X.b('aTorn', o.x, o.y, 1.5, { life: 34 }); return; } X.g('aSpin', o.x, o.y, (o.r || 1.7) * 2.6, { life: L9, lp: 6, at, a: 0.85, s0: 0.4, sd: 14 }); X.b('aWhirl', o.x, o.y, 2.0, { life: L9, lp: 7, a: 0.45, at: at && (() => at()) }); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.6, dx = Math.cos(a) * (o.r || 1.7) * 1.1 * X.h, dy = Math.sin(a) * (o.r || 1.7) * 0.42 * X.h; X.c('kArrow', o.x, o.y, 1.0, { life: L9, lay: 's', wt: i * 3, rot: 1.25, s0: 1, at: () => { const q = at ? at() : [o.x, o.y]; return q && [q[0] + dx, q[1] + dy - 0.32 * X.h]; } }); } },
+      blade(X, o) { X.c('aBlade', o.x, o.y, 0.95, { life: o.life || 40, lp: 4, at: o.at, s0: 0.7, fo: 4 }); },
+      feath(X, o) { X.c('b.leaf', o.x, o.y, 0.36, { p: 'wind', life: o.life || 120, at: o.at, s0: 1, fi: 8, fo: 4 }); },
+      fin(X, o) { X.g('aRing', X.s.x, X.s.y, 3.8, { life: 30, s0: 0.3, sd: 13 }); X.m('aFan', 1.8, 0.6, 3.2, { life: 26, s0: 0.6 }); X.b('aTorn', o.x, o.y, 2.2, { life: 44, wt: 8 }); X.bits('b.leaf', X.x(1.0), X.y(0.6), 10, { p: 'wind', sp: 5.4, g: 1 }); } },
+    kuzuha: { $: 'rTal rTHit FI3 FI4 rBWard rClean P24 rArr uBarr rBar rStone rSix rBlue rStBr rOnm rFox b.flame',
+      launch(X) { X.m('FI3', 0.5, 0.6, 0.7, { p: 'ghost', life: 14, s0: 0.4 }); },
+      fly(X, o) { X.c('rTal', o.x, o.y, 1.2, { life: o.life || 40, lp: 4, at: o.at, s0: 0.8, fo: 3 }); },
+      phit(X, o) { const yc = CB(X, o.y); X.c('rTHit', o.x, yc, 1.6, { life: 24, s0: 0.4 }); X.c('FI3', o.x, yc, 0.9, { p: 'ghost', life: 18, wt: 2 }); if (o.sid === 'B2') X.g('rBar', o.x, o.y, 1.7, { life: 48, lp: 8 }); },
+      hit(X, o) { if (o.big) return; const yc = CB(X, o.y); X.c('rTHit', o.x, yc, 1.8, { life: 26, s0: 0.4 }); X.b('FI4', o.x, o.y, 1.1, { p: 'ghost', life: 30, wt: 2 }); X.bits('b.flame', o.x, yc, 4, { p: 'ghost', sp: 3, up: 1, g: 0.4 }); if (o.sid === 'B4') X.c('rBWard', o.x, yc, 1.9, { life: 44, s0: 1.5, sd: 10 }); },
+      cleanse(X, o) { X.b('rClean', o.x, o.y, 2.0, { life: 50, lp: 8, at: o.at }); X.g('P24', o.x, o.y, 2.2, { p: 'ghost', life: 46, s0: 0.3, at: o.at }); X.bits('b.flame', o.x, o.y - 0.5 * X.h, 5, { p: 'ghost', sp: 2.4, up: 1.6, g: 0.2 }); },
+      zone(X, o) { const L9 = o.life || 160, at = o.at, r = o.r || 1.2, z = (o.ev || {}).z; if (z === 'bind') { X.g('rBar', o.x, o.y, r * 2.2, { life: L9, lp: 8, at, s0: 0.3, sd: 12 }); if (o.sid === 'B6') { X.b('rBlue', o.x, o.y, r * 2.1, { life: Math.min(L9, 100), lp: 7, at }); X.c('rSix', o.x, o.y - 0.5 * X.h, r * 1.9, { life: L9, lp: 9, at: at && (() => { const q = at(); return q && [q[0], q[1] - 0.55 * X.h]; }), s0: 1.4, sd: 12 }); X.at(Math.min(L9, 100), () => { const q = at ? at() : [o.x, o.y]; if (q) X.b('rStBr', q[0], q[1], 2.2, { life: 34 }); }); } else X.b('rStone', o.x, o.y, 1.5, { life: L9, lp: 10, at }); return; }
+        X.g('rArr', o.x, o.y, r * 2.2, { life: L9, lp: 8, at, s0: 0.3, sd: 12 }); X.b('uBarr', o.x, o.y, r * 1.9, { life: L9, lp: 10, at, a: 0.6 }); },
+      fin(X, o) { if (o.sid === 'B6') return; X.g('rArr', o.x, o.y, 4.6, { life: 84, lp: 8, s0: 0.3, sd: 14 }); X.c('rOnm', o.x, o.y - 1.7 * X.h, 2.0, { life: 60, s0: 0.3, sd: 16, spin: 0.03, a: 0.85 }); X.shot('rFox', [0.4, 0.3], { x: o.x, y: o.y }, 1.3, { fly: 20, nr: 1, hy: 0.3, tr: ['b.flame', 0.26, 'ghost', 14] }); (o.L && o.L.length ? o.L : [o]).forEach((e, i) => X.at(22 + i * 5, () => { X.c('rTHit', e.x, CB(X, e.y), 1.7, { life: 24, s0: 0.4 }); X.b('FI4', e.x, e.y, 1.3, { p: 'ghost', life: 34 }); })); } },
+    ibaraki: { $: 'fTail ktM01 eCrk fPil fErup fBlast bRed fHit hHeavy hKick eDust b.ember eGlow fGrd dShri eSlam EX3 eErup eStomp',
+      hit(X, o) { const ev = o.ev || {}, f = X.f, yc = CB(X, o.y), k = ev.fx; if (k === 'stomp_dust') { BX().stomp(X, { x: X.s.x + f * 0.3 * X.h, y: X.s.y, r: o.r || 1.5, el: 'oni' }); return; }
+        if (k === 'physical_sweep') { const w = o.sid === 'B6' ? 3.8 : 2.8; X.m('fTail', 1.0, 0.55, w, { life: 24, s0: 0.7, gl: 0.3 }); X.m('ktM01', 1.0, 0.5, w * 0.95, { p: 'crimson', life: 18, wipe: 'x', wd: 4, s0: 1 }); X.dust(X.x(1.1), X.s.y, 2.0); if (o.sid === 'B6') { X.g('eCrk', X.x(1.4), X.s.y, 3.2, { life: 90, fo: 30 }); X.g('eGlow', X.x(1.4), X.s.y, 2.6, { life: 60, flat: 0.5 }); } return; }
+        if (k === 'flame_rise') { X.b('fPil', o.x, o.y, 0, { h: 2.8 * X.h, life: 36 }); X.b('fErup', o.x, o.y, 1.7, { life: 30, wt: 2 }); return; }
+        if (k === 'flame_drop') { X.b('fBlast', o.x, o.y, 3.6, { life: 38 }); X.c('fHit', o.x, yc, 3.0, { life: 26, s0: 0.3 }); X.g('eCrk', o.x, o.y, 3.8, { life: 100, fo: 36 }); X.g('fGrd', o.x, o.y, 3.2, { life: 80, lp: 7 }); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.4; X.b('fErup', o.x + Math.cos(a) * 1.4 * X.h, o.y + Math.sin(a) * 0.65 * X.h, 1.5, { life: 32, wt: 4 + i * 2 }); } X.shake(8); return; }
+        if (k === 'flame_contact') { X.c('bRed', o.x, yc, 2.2, { life: 22, s0: 0.7, gl: 0.3 }); X.c('fHit', o.x, yc, 1.5, { life: 20, wt: 2, s0: 0.4 }); X.b('fErup', o.x, o.y, 1.3, { life: 28, wt: 3 }); X.bits('b.ember', o.x, yc, 6, { p: 'ember', sp: 4 }); return; }
+        if (o.big && o.sid !== 'B6') { X.c('hKick', o.x, yc, 2.8, { life: 24, s0: 0.5 }); return; } if (o.sid === 'command' || o.sid === 'A3') { X.c('hKick', o.x - f * 0.3 * X.h, yc, 2.8, { life: 24, s0: 0.5, gl: 0.3 }); X.c('hHeavy', o.x, yc, 2.2, { life: 22, wt: 2 }); X.b('fBlast', o.x, o.y, 2.2, { life: 32, wt: 3 }); X.g('eCrk', o.x, o.y, 2.2, { life: 80, fo: 28, wt: 2 }); X.shake(5); return; }
+        X.c('hHeavy', o.x, yc, o.sid === 'smallCombo' ? 2.2 : 1.7, { life: 20, s0: 0.5 }); X.c('EX3', o.x, yc, 1.1, { p: 'crimson', life: 16, s0: 0.4 }); X.b('eDust', o.x, o.y, 1.3, { life: 26 }); if (o.sid === 'smallCombo') X.g('eCrk', o.x, o.y, 1.8, { life: 70, fo: 26 }); },
+      self(X, o) { X.b('fRage', X.s.x, X.s.y, 1.9, { life: o.life || 54, lp: 6, at: () => [X.s.x, X.s.y + 0.04 * X.h], a: 0.85 }); X.g('dShri', X.s.x, X.s.y, 2.6, { life: 40, flat: 0.45, s0: 0.3 }); },
+      fin(X, o) { X.g('dShri', o.x, o.y, 4.4, { life: 60, flat: 0.45, spin: 0.03, s0: 0.3, sd: 14 }); X.b('fRage', X.s.x, X.s.y, 2.0, { life: 46, lp: 6 }); if (o.sid === 'grandCombo') { X.m('bRed', 1.1, 0.6, 3.2, { life: 26, s0: 0.7, gl: 0.3 }); X.at(6, () => { X.g('eCrk', o.x, o.y, 3.8, { life: 100, fo: 36 }); X.g('eGlow', o.x, o.y, 3.2, { life: 70, flat: 0.5 }); X.b('eStomp', o.x, o.y, 3.2, { life: 32 }); X.bits('b.rock', o.x, o.y, 8, { p: 'stone', sp: 5, up: 2.6 }); }); } },
+      pil(X, o) { X.b('fPil', o.x, o.y, 0, { h: 3.4 * X.h, life: 40 }); X.b('fErup', o.x, o.y, 1.7, { life: 32, wt: 1 }); X.g('fGrd', o.x, o.y, 1.8, { life: 90, lp: 7, wt: 4 }); X.bits('b.ember', o.x, o.y - 0.4 * X.h, 5, { p: 'ember', sp: 3.4, up: 2.4 }); } },
+    shion: { $: 'wCres iTouch wBul wSpl IC8 iSnap uHealM uShi uSong uNote iGrd iSpike iSpire b.snow wTid2 wSum wRing b.drop b.gem',
+      launch(X, o) { if (o.sid === 'B2') X.m('iTouch', 0.6, 0.6, 1.0, { life: 14 }); else X.m('wCres', 0.7, 0.55, 1.3, { life: 16, s0: 0.5 }); },
+      fly(X, o) { X.c(o.sid === 'B2' ? 'iTouch' : 'wBul', o.x, o.y, o.sid === 'B2' ? 1.0 : /grand|A6/.test(o.sid || '') ? 1.7 : 1.15, { life: o.life || 40, lp: 4, at: o.at, s0: 0.8, fo: 3 }); },
+      phit(X, o) { const yc = CB(X, o.y); if (o.sid === 'B2') { X.c('IC8', o.x, yc, 1.4, { p: 'ice', life: 22, s0: 0.4 }); X.b('iSnap', o.x, o.y, 1.4, { life: 30 }); return; } X.b('wSpl', o.x, o.y, 1.6, { life: 28 }); X.c('wCres', o.x, yc, 1.5, { life: 20, s0: 0.5 }); X.bits('b.drop', o.x, yc, 5, { p: 'water', sp: 3.6, up: 1.6 }); },
+      heal(X, o) { const L9 = o.L && o.L.length ? o.L : [o], ec = (o.ev || {}).echo; for (const q of L9) { const at = () => [q.x, q.y + 0.04 * X.h]; X.b('uHealM', q.x, q.y, ec ? 1.3 : 1.9, { life: 48, at, s0: 0.5 }); X.g('wRing', q.x, q.y, ec ? 1.7 : 2.5, { life: 36, s0: 0.3 }); X.c('uShi', q.x, q.y, 1.5, { life: ec ? 34 : 56, lp: 8, a: 0.9, at: () => [q.x, q.y - 0.5 * X.h] }); X.bits('b.drop', q.x, q.y - 0.5 * X.h, 4, { p: 'tide', sp: 1.8, up: 1.8, g: 0.3 }); } if (!ec) { X.m('uNote', 0.5, 0.75, 1.0, { life: 30, vx: X.f * 0.6 }); if (/A2|A3|grand|A6/.test(o.sid || '')) X.m('uSong', 0.9, 0.95, 2.0, { life: 44, a: 0.85 }); } },
+      zone(X, o) { const L9 = o.life || 120, at = o.at, r = o.r || 1.4, n = o.sid === 'B6' ? 8 : 5; X.g('iGrd', o.x, o.y, r * 2.3, { life: L9, lp: 8, at, s0: 0.3, sd: 12 }); X.b('iSpire', o.x, o.y, r * 1.5, { life: 46 }); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + 0.3; X.at(3 + i * 2, () => X.b('iSpike', o.x + Math.cos(a) * r * 0.75 * X.h, o.y + Math.sin(a) * r * 0.34 * X.h, 1.1, { life: 44, f: i % 2 ? 1 : -1 })); } for (let i = 0; i < Math.min(8, L9 / 16); i++) X.at(6 + i * 14, () => X.bits('b.snow', o.x + X.rnd(-0.8, 0.8) * r * X.h, o.y - 0.6 * X.h, 3, { p: 'ice', sp: 1.6, up: 1.2, g: 0.6 })); X.bits('b.gem', o.x, o.y - 0.4 * X.h, 6, { p: 'ice', sp: 3.4, up: 1.6 }); },
+      fin(X, o) { if (o.sid === 'B6') { X.b('iSpire', o.x, o.y, 3.6, { life: 50 }); X.g('iGrd', o.x, o.y, 4.4, { life: 70, lp: 8 }); return; } const x0 = X.s.x, y0 = X.s.y; X.g('wSum', x0, y0, 3.4, { life: 38 }); X.b('wTid2', x0, y0, 3.8, { life: 48, lp: 7, s0: 0.5, sd: 10, at: t => [x0 + X.f * (0.6 + 4 * Math.min(1, t / 38)) * X.h, y0 + 0.04 * X.h] }); for (let i = 1; i <= 3; i++) X.at(i * 10, () => X.b('wSpl', x0 + X.f * i * 1.4 * X.h, y0, 1.8, { life: 26 })); } },
+    yorimitsu: { $: 'ktM07 ktM04 ktP08 SL3 sHit yrbeam SL9 sCyan sKat sFoll hStaff eDust WI9 eCrk eGlow ngB2 sCyOv b.star',
+      cut(X, o) { const S9 = [['ktM07', 'y'], ['ktM04', '-y'], ['ktP08', 'y'], ['SL3', '']][o.i === undefined ? 0 : o.i % 4], w = (o.w || 1.4) * 1.45, yc = CB(X, o.y); X.c(S9[0], o.x, yc, w, Object.assign({ p: 'moon', f: o.f || X.f, rot: o.rot || 0, life: 17, s0: S9[1] ? 1 : 0.5, gl: 0.35 }, S9[1] ? { wipe: S9[1], wd: 4 } : {})); X.c('sHit', o.x, yc, w * 0.7, { f: o.f || X.f, life: 14, wt: 2 }); X.bits('b.star', o.x, yc, 4, { p: 'moon', sp: 4 }); },
+      iai(X, o) { const w = (o.w || 2.4) * 1.1, yc = CB(X, o.y), f = o.f || X.f; X.c('yrbeam', o.x, yc, w * 1.35, { p: 'moon', f, life: 22, s0: 1, sy: 1.5, gl: 0.5 }); X.c('sCyan', o.x, yc, w, { f, life: 22, s0: 0.7, gl: 0.3 }); X.c('SL9', o.x, yc, w * 0.55, { p: 'moon', life: 20, wt: 4, s0: 0.4, gl: 0.4 }); X.bits('b.star', o.x, yc, 7, { p: 'moon', sp: 5 }); },
+      self(X, o) { X.follow('CL9', 0, 0.52, 1.8, { p: 'moon', life: o.life || 40, spin: 0.12, a: 0.6 }); X.g('P24', X.s.x, X.s.y, 2.3, { p: 'moon', life: 44, s0: 0.3 }); X.follow('sCyOv', 0.35, 0.7, 1.5, { life: 24 }); },
+      blunt(X, o) { const yc = CB(X, o.y); X.c('hStaff', o.x, yc, 1.8, { life: 22, s0: 0.5 }); X.b('eDust', o.x, o.y, 1.5, { life: 28 }); X.bits('b.star', o.x, yc, 5, { p: 'gold', sp: 4 }); },
+      dash(X) { X.m('WI9', -0.5, 0.5, 2.6, { p: 'moon', life: 16, s0: 1, a: 0.85 }); X.dust(X.s.x, X.s.y, 1.5); },
+      gate(X, o) { X.g('P24', X.s.x, X.s.y, 3.4, { p: 'moon', life: 100, s0: 0.2, sd: 18 }); X.g('ngB2', X.s.x, X.s.y, 4.2, { p: 'moon', life: 40, s0: 0.2, sd: 16 }); },
+      fin(X) { X.follow('sCyan', 0, 0.5, 3.2, { life: 26, s0: 0.6, gl: 0.3 }); X.follow('CL9', 0, 0.5, 2.8, { p: 'moon', life: 34, spin: 0.35, s0: 0.5 }); X.g('ngB2', X.s.x, X.s.y, 4.4, { p: 'moon', life: 30, s0: 0.2, sd: 14 }); },
+      end(X, o) { X.c('SL3', o.x, o.y - 0.6 * X.h, 4.0, { p: 'moon', life: 30, s0: 0.4, gl: 0.6 }); X.g('eCrk', o.x, o.y, 3.6, { life: 100, fo: 36 }); X.b('eDust', o.x, o.y, 2.6, { life: 34 }); X.shake(5); } },
+    takemikazuchi: { $: 'tThun P19 TD9 eCrk sGram sRise sGold tDash tDrum tRing tCall tCloud hImp ngA3 eGlow b.bolt',
+      bolt(X, o) { const w = o.w || 1; X.b('tThun', o.x, o.y, 0, { h: 4.3 * w * X.K(o.y), life: 22, fi: 1, gl: 0.3 }); X.g('P19', o.x, o.y, 1.8 * w, { p: 'bolt', life: 28 }); X.c('TD9', o.x, o.y - 0.35 * X.K(o.y), 1.5 * w, { p: 'bolt', life: 18, wt: 1, s0: 0.4 }); X.g('eCrk', o.x, o.y, 1.2 * w, { life: 56, fo: 24, wt: 2 }); X.bits('b.bolt', o.x, o.y - 0.3 * X.h, 4, { p: 'bolt', sp: 4.6, up: 1.4 }); },
+      cut(X, o) { const n = ['sGram', 'sRise', 'sGold'][(o.i || 0) % 3], yc = CB(X, o.y); X.c(n, o.x, yc, (o.w || 1.5) * 1.45, { f: o.f || X.f, life: 20, s0: 0.7, gl: 0.35 }); X.c('TD9', o.x, yc, 1.0, { p: 'bolt', life: 14, wt: 2, s0: 0.4 }); X.bits('b.bolt', o.x, yc, 4, { p: 'bolt', sp: 4.4 }); },
+      dash(X) { X.m('tDash', -0.6, 0.5, 2.6, { rc: 'bolt', life: 18, s0: 0.8 }); X.g('P19', X.s.x, X.s.y, 1.6, { p: 'bolt', life: 24 }); },
+      drum(X) { X.c('tDrum', X.s.x, X.s.y, 1.7, { life: 46, s0: 0.6, spin: 0.05, at: () => [X.s.x, X.y(1.5)], gl: 0.2 }); X.g('tRing', X.s.x, X.s.y, 2.8, { rc: 'bolt', life: 30, s0: 0.3 }); },
+      quake(X, o) { const r = o.r || 1.7; X.g('tRing', X.s.x, X.s.y, r * 2.3, { rc: 'bolt', life: 36, s0: 0.3, sd: 12 }); X.g('P19', X.s.x, X.s.y, r * 2.1, { p: 'bolt', life: 34, s0: 0.4 }); X.b('tCall', X.s.x, X.s.y, r * 1.5, { life: 30 }); X.g('eCrk', X.s.x, X.s.y, r * 1.4, { life: 70, fo: 26 }); X.shake(5); },
+      cloud(X, o) { X.c('tCloud', o.x, o.y - 3.1 * X.h, 4.6, { life: 130, lp: 10, s0: 0.4, sd: 20, fi: 12, fo: 24, a: 0.92 }); X.g('tRing', o.x, o.y, 5.6, { rc: 'bolt', life: 120, lp: 8, a: 0.55 }); },
+      ring(X, o) { X.g('tRing', o.x, o.y, 6.4, { rc: 'bolt', life: 40, s0: 0.2, sd: 14 }); X.g('P19', o.x, o.y, 5.4, { p: 'bolt', life: 40, s0: 0.3 }); X.b('hImp', o.x, o.y, 3.6, { life: 40 }); X.shake(8); },
+      sky(X, o) { X.b('ngA3', o.x, o.y, 0, { h: 4.8 * X.h, p: 'bolt', life: 36, wipe: 'y', wd: 3, s0: 1, gl: 0.5 }); X.at(5, () => { X.b('hImp', o.x, o.y, 3.8, { life: 42 }); X.g('eGlow', o.x, o.y, 4.0, { life: 80, flat: 0.5 }); X.g('eCrk', o.x, o.y, 4.2, { life: 100, fo: 36 }); X.shake(9); }); } },
+    enno: { $: 'kSoul kSoulH hStaff rOfu rSHit aWhirl MA1 uBarr aSpin uGrow MA3 sZen eBImp eGlow wSpl wJet wPour lPil b.leaf P24 dSoul b.flame',
+      hit(X, o) { if (o.big) return; const yc = CB(X, o.y); X.c('hStaff', o.x, yc, 1.7, { life: 20, s0: 0.5 }); X.c('kSoulH', o.x, yc, 1.5, { life: 22, wt: 2, s0: 0.4 }); if (o.sid === 'command') { X.g('MA3', o.x, o.y, 2.2, { p: 'dusk', life: 60, flat: 0.8 }); for (let i = 0; i < 3; i++) X.c('dSoul', o.x + (i - 1) * 0.4 * X.h, yc, 0.8, { life: 34, wt: i * 4, vy: -1 }); } if ((o.ev || {}).stun) X.bits('b.leaf', o.x, yc, 6, { p: 'leaf', sp: 3.6 }); },
+      launch(X) { X.m('kSoulH', 0.45, 0.65, 0.9, { life: 16, s0: 0.4 }); },
+      fly(X, o) { X.c(o.sid === 'A2' ? 'rOfu' : 'kSoul', o.x, o.y, 1.25, { life: o.life || 40, lp: 4, at: o.at, s0: 0.8, fo: 3 }); },
+      phit(X, o) { X.c(o.sid === 'A2' ? 'rSHit' : 'kSoulH', o.x, CB(X, o.y), 1.7, { life: 24, s0: 0.4 }); },
+      blade(X, o) { X.c('kSoul', o.x, o.y, 0.8, { life: o.life || 40, lp: 4, at: o.at, a: 0.9, s0: 0.7, fo: 4 }); },
+      bomb(X, o) { X.c(o.sid === 'A2' ? 'rOfu' : 'kSoul', o.x, o.y, 1.1, { life: o.life || 12, lp: 4, at: o.at, s0: 0.8, fo: 2 }); },
+      self(X) { X.b('aWhirl', X.s.x, X.s.y, 1.8, { life: 34, a: 0.8 }); X.bits('b.leaf', X.s.x, X.y(0.4), 8, { p: 'leaf', sp: 3.6, up: 1.4, g: 1 }); },
+      armor(X, o) { X.c('MA1', o.x, o.y, o.sid === 'B6' ? 3.0 : 2.0, { p: 'leaf', life: o.life || 120, a: 0.6, s0: 0.4, sd: 10, at: () => { const q = o.at ? o.at() : [o.x, o.y]; return q && [q[0], q[1] - 0.55 * X.h]; } }); X.g('P24', o.x, o.y, o.sid === 'B6' ? 3.2 : 2.2, { p: 'leaf', life: o.life || 120, a: 0.8, at: o.at }); },
+      zone(X, o) { const L9 = o.life || 120, r = o.r || 1.4; X.g('aSpin', o.x, o.y, r * 2.4, { life: L9, lp: 6, at: o.at, s0: 0.3, sd: 12 }); X.b('uGrow', o.x, o.y, r * 1.2, { life: 44 }); for (let i = 0; i < 6; i++) X.at(10 + i * 18, () => X.bits('b.leaf', o.x + X.rnd(-0.8, 0.8) * r * X.h, o.y, 2, { p: 'leaf', sp: 2.4, up: 1.6, g: 0.8 })); },
+      fin(X, o) { X.g('MA3', X.s.x, X.s.y, 3.8, { p: 'dusk', life: 84, s0: 0.3, sd: 16, flat: 0.8 }); if (o.sid === 'A6') X.at(10, () => X.b('lPil', X.x(2), X.s.y, 0, { h: 3.4 * X.h, life: 46 })); X.bits('b.flame', X.s.x, X.s.y, 8, { p: 'dusk', sp: 3, up: 2, g: 0.2 }); },
+      zen(X, o) { const L9 = (o.L9 || 4) , f = o.f || X.f; X.g('P24', o.x, o.y, 2.6, { p: 'crimson', life: 40, s0: 0.3 }); X.c('sZen', o.x + f * L9 * 0.4 * X.h, o.y - 0.7 * X.h, 3.4, { f, life: 26, s0: 0.75, gl: 0.3 }); for (let i = 1; i <= 4; i++) X.at(i * 2, () => { const x = o.x + f * L9 * i / 4.4 * X.h; X.b('eBImp', x, o.y, 1.7 + i * 0.12, { life: 28 }); X.g('eGlow', x, o.y, 1.8, { life: 60, flat: 0.5 }); X.g('eCrk', x, o.y, 1.7, { life: 76, fo: 28 }); }); },
+      pour(X, o) { X.c('wPour', o.x, o.y - 0.7 * X.h, 2.3, { f: o.f || X.f, life: 26 }); },
+      water(X, o) { X.b('wJet', o.x, o.y, 2.0, { f: o.f || X.f, life: 30, s0: 0.6 }); X.b('wSpl', o.x, o.y, 1.5, { life: 28, wt: 4 }); } } };
+  const von = P => { const M = G.MFX; return !!(P && PVF[P.id] && M && M.on && M.on('pt:' + P.id)); };
+  const V = G.PFXV = (P, seg, o) => { if (!von(P)) return false; const f = PVF[P.id][seg]; if (f) G.MFX.run(P, 2, f, o || {}); return true; };   /* 有載好就一律回 true：沒寫的段名＝這一段不畫 */
+  V.on = von; const PX = id => PY.list.find(q => q && q.id === id);
+  /* 在場夥伴的圖先載好；離隊就放掉 */
+  const vIn = new Set(); V.need = () => { const M = G.MFX; if (!M || !M.on) return; const now = new Set(PY.list.filter(P => P && PVF[P.id]).map(P => P.id)); for (const id of vIn) if (!now.has(id)) { M.free('pt:' + id); vIn.delete(id); } for (const id of now) { vIn.add(id); if (!M.on('pt:' + id, 1)) M.need('pt:' + id, PVF[id]); } };
+  PY.nofx = (P, n) => von(P);   /* 50 的舊單張特效（光箭、符紙、命中…）：新畫面已經有了就不疊 */
+  const HAT = () => [H.x, H.y], hu = r => r / HH(), nearL = (x, y, r, n) => G.E.filter(e => alive(e) && !e.bb && Math.hypot(e.x - x, (e.y - y) * 1.6) < r).slice(0, n || 6);
+  /* 事件 → 段名（八位共用）；回傳大招要用的位置 */
+  V.ev = (P, ev, c, e, sid, big) => { const f = P.face || 1, o = { sid, ev, big, x: e ? e.x : P.x + f * 1.3 * HH(), y: e ? e.y : P.y, r: ev.r ? hu(ev.r) : 0 };
+    if (ev.k === 'hit') { if (e || ev.r) V(P, 'hit', o); }
+    else if (ev.k === 'proj') V(P, 'launch', o);
+    else if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) V(P, 'zone', Object.assign(o, { x: Z.x, y: Z.y, r: hu(Z.r), life: Z.life, at: () => PY.zones.includes(Z) ? [Z.x, Z.y] : null })); }
+    else if (ev.k === 'heal') { const T0 = PY.healTarget ? PY.healTarget() : H; V(P, 'heal', Object.assign(o, { L: ev.all ? [H].concat(PY.list.filter(q => q && q.st !== 'down')) : [T0] })); }
+    else if (ev.k === 'guard') { const g = PY.hg; if (g && g.P === P) V(P, 'guard', Object.assign(o, { x: H.x, y: H.y, life: g.t, at: () => PY.hg === g && g.n > 0 ? [H.x, H.y] : null })); }
+    else if (ev.k === 'cleanse') V(P, 'cleanse', Object.assign(o, { x: H.x, y: H.y, at: HAT }));
+    else if (ev.k === 'mark') { if (e) V(P, 'mark', Object.assign(o, { at: () => alive(e) && e.mk > 0 ? [e.x, e.y - 0.5 * K(e.y)] : null })); }
+    else if (ev.k === 'armor') V(P, 'armor', Object.assign(o, { x: H.x, y: H.y, life: PY.armorT || 120, at: HAT }));
+    else if (ev.k === 'self') V(P, 'self', Object.assign(o, { life: Math.round((ev.dur || 1) * 60) }));
+    else if (ev.k === 'taunt') V(P, 'taunt', o); return o; };
   /* ---------- 拿掉所有夥伴的圓環 ---------- */
   let pctx = 0; const ring0 = VX.ring; VX.ring = function () { return {}; };   // r3.87.0：整圈圓環全遊戲不畫（主角舊秘傳、鈍器命中、名物、世界事件也有）；ring0 保留備查
   const ps0 = PY.step; PY.step = function () { pctx++; try { return ps0.apply(this, arguments); } finally { pctx--; } };
@@ -40,31 +141,31 @@
     for (const id of NEW) walk(id, ev => { for (const f of ['fx', 'hitFx']) if (ev[f] in W0) ev[f] = W0[ev[f]]; });
     walk('kuzuha', ev => { if (ev.hitFx === 'bind_ring') ev.hitFx = 'seal_hit'; }); walk('shion', ev => { if (ev.fx === 'frost_ring') ev.fx = 'ice_tide'; }); }
   /* ---------- 風刃：細長月牙刃，翻轉、搖擺地往前飛，後拖長短不一的速度線；碰到敵人切割 ---------- */
-  function windBlades(P, x0, y0, f, n, dist, spread, m, col, pj) { const B = [], hit = new Set(), C = col || '110,214,192', EL = G.YSK && G.YSK.ELFX;   /* r3.601.0：pj＝改畫 205 投射物（役小角魂火） */
+  function windBlades(P, x0, y0, f, n, dist, spread, m, col, pj) { const B = [], hit = new Set(), C = col || '110,214,192', EL = G.YSK && G.YSK.ELFX, nv = von(P);   /* r3.601.0：pj＝改畫 205 投射物（役小角魂火）；nv＝新招式圖 */
     for (let i = 0; i < n; i++) B.push({ d: rnd(-0.3, 0.2), dy: rnd(-spread, spread), z: rnd(0.35, 0.95), sp: rnd(0.16, 0.22), ph: rnd(0, TAU), s: rnd(0.8, 1.25), t: -i * 3 });
-    KF().add(80, 'o', (ctx) => { const k = K(y0); for (const b of B) { if (b.t < 0 || b.dead) continue; const q = cl(b.t * b.sp / dist, 0, 1); if (q >= 1) continue; const x = x0 + f * (b.d + b.t * b.sp) * k, y = y0 + b.dy * k, z = (b.z + Math.sin(b.t * 0.25 + b.ph) * 0.08) * k, a = Math.min(1, b.t / 4, (1 - q) * 3), rot = Math.sin(b.t * 0.3 + b.ph) * 0.35, L = 0.62 * k * b.s;
+    KF().add(80, 'o', (ctx) => { if (nv) return; const k = K(y0); for (const b of B) { if (b.t < 0 || b.dead) continue; const q = cl(b.t * b.sp / dist, 0, 1); if (q >= 1) continue; const x = x0 + f * (b.d + b.t * b.sp) * k, y = y0 + b.dy * k, z = (b.z + Math.sin(b.t * 0.25 + b.ph) * 0.08) * k, a = Math.min(1, b.t / 4, (1 - q) * 3), rot = Math.sin(b.t * 0.3 + b.ph) * 0.35, L = 0.62 * k * b.s;
         if (pj && EL && EL.on && EL.prjAt && EL.prjAt(pj, b, x, y - z, y, f * b.sp * k, 0, b.t, b.t + Math.max(4, Math.round((1 - q) * dist / b.sp)), null)) continue;
         ctx.save(); ctx.translate(x, y - z); ctx.scale(f, 1);
         for (const [dy, l, w] of [[-0.07, 1.8, 0.9], [0.0, 1.2, 0.75], [0.06, 2.4, 0.5], [0.12, 0.8, 0.6]]) { const g = ctx.createLinearGradient(-L * (0.3 + l), 0, -L * 0.25, 0); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + (0.55 * a * w).toFixed(3) + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-L * (0.3 + l), dy * k); ctx.lineTo(-L * 0.25, dy * k - 1.2); ctx.lineTo(-L * 0.25, dy * k + 1.2); ctx.closePath(); ctx.fill(); }   // 速度線
         ctx.rotate(rot); ctx.fillStyle = 'rgba(' + C + ',' + (0.95 * a).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(L * 0.5, 0); ctx.quadraticCurveTo(0, -L * 0.34, -L * 0.5, -L * 0.06); ctx.quadraticCurveTo(0, -L * 0.14, L * 0.5, 0); ctx.closePath(); ctx.fill();   // 月牙刃
         ctx.fillStyle = 'rgba(40,130,120,' + (0.7 * a).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(L * 0.5, 0); ctx.quadraticCurveTo(0, -L * 0.14, -L * 0.5, -L * 0.06); ctx.quadraticCurveTo(0, -L * 0.04, L * 0.5, 0); ctx.closePath(); ctx.fill(); ctx.restore(); } },
-      (o) => { const k = K(y0); for (const b of B) { b.t++; if (b.t < 0 || b.dead) continue; const x = x0 + f * (b.d + b.t * b.sp) * k, y = y0 + b.dy * k;
+      (o) => { const k = K(y0); for (const b of B) { b.t++; if (b.t < 0 || b.dead) continue; const x = x0 + f * (b.d + b.t * b.sp) * k, y = y0 + b.dy * k; if (nv && !b.v) { b.v = 1; V(P, 'blade', { x, y: y - b.z * k, life: Math.max(8, Math.round(dist / b.sp)), at: () => b.dead ? null : [x0 + f * (b.d + b.t * b.sp) * k, y0 + b.dy * k - (b.z + Math.sin(b.t * 0.25 + b.ph) * 0.08) * k] }); }
           for (const e of G.E) { if (!alive(e) || hit.has(e)) continue; if (Math.abs(e.x - x) < 0.3 * k * (e.ratio || 1) && Math.abs(e.y - y) < 0.35 * k) { hit.add(e); dmg(P, e, m, 0); KF().use('gale', () => KF().leaves(e.x, e.y, (e.ratio || 1) * 0.5, 2, { sp: 0.8, life: 26 })); } } } }); }
   /* ---------- 羽毛：千本櫻式（翻轉、搖擺、飄落），碰到敵人切割 ---------- */
-  function featherFall(P, px, py, R, frames, m, col) { const F = [], C = col || '235,215,200';
-    KF().add(frames + 140, 'o', (ctx) => { for (const p of F) { if (p.dead) continue; const k = K(p.y), sw = Math.sin(p.t * 0.08 + p.ph), fl = Math.cos(p.t * 0.2 + p.ph), L = p.L * k, x = p.x + sw * 0.3 * k, y = p.y - p.z * k;
+  function featherFall(P, px, py, R, frames, m, col) { const F = [], C = col || '235,215,200', nv = von(P);
+    KF().add(frames + 140, 'o', (ctx) => { if (nv) return; for (const p of F) { if (p.dead) continue; const k = K(p.y), sw = Math.sin(p.t * 0.08 + p.ph), fl = Math.cos(p.t * 0.2 + p.ph), L = p.L * k, x = p.x + sw * 0.3 * k, y = p.y - p.z * k;
         ctx.save(); ctx.translate(x, y); ctx.rotate(0.5 + sw * 0.6 + p.rot); ctx.scale(1, 0.35 + 0.65 * Math.abs(fl)); ctx.globalAlpha = p.a;
         ctx.fillStyle = 'rgba(' + C + ',.95)'; ctx.beginPath(); ctx.moveTo(-L * 0.5, 0); ctx.quadraticCurveTo(-L * 0.1, -L * 0.22, L * 0.5, -L * 0.02); ctx.quadraticCurveTo(-L * 0.1, L * 0.18, -L * 0.5, 0); ctx.fill();
         ctx.fillStyle = 'rgba(160,60,40,.75)'; ctx.fillRect(-L * 0.55, -0.6, L * 1.0, 1.2); ctx.restore(); } },
       (o, tt) => { if (tt < frames && tt % 3 === 0) for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * R; F.push({ x: px + Math.cos(a) * r * HH(), y: py + Math.sin(a) * r * 0.4 * HH(), z: rnd(1.6, 2.6), sp: rnd(0.016, 0.026), ph: rnd(0, TAU), t: 0, L: rnd(0.26, 0.38), rot: rnd(-0.3, 0.3), a: 0 }); }
-        for (const p of F) { if (p.dead) continue; p.t++; p.z -= p.sp; p.a = Math.min(1, p.t / 8); const k = K(p.y), sx = p.x + Math.sin(p.t * 0.08 + p.ph) * 0.3 * k; if (p.z <= 0) { p.dead = 1; continue; }
+        for (const p of F) { if (p.dead) continue; if (nv && !p.v) { p.v = 1; V(P, 'feath', { x: p.x, y: p.y, life: Math.min(150, Math.round(p.z / p.sp) + 4), at: () => p.dead ? null : [p.x + Math.sin(p.t * 0.08 + p.ph) * 0.3 * K(p.y), p.y - p.z * K(p.y), 0.5 + Math.sin(p.t * 0.08 + p.ph) * 0.9 + p.rot] }); } p.t++; p.z -= p.sp; p.a = Math.min(1, p.t / 8); const k = K(p.y), sx = p.x + Math.sin(p.t * 0.08 + p.ph) * 0.3 * k; if (p.z <= 0) { p.dead = 1; continue; }
           for (const e of G.E) { if (!alive(e) || e.bb) continue; const ek = K(e.y), r = e.ratio || 1; if (Math.abs(e.x - sx) < 0.3 * ek * r && Math.abs(e.y - p.y) < 0.3 * ek && p.z * k < ek * r * 1.05) { p.dead = 1; if (!(G.t - (e.__fh || -99) < 14)) { e.__fh = G.t; dmg(P, e, m, 0); } KF().use('gale', () => KF().qi({ x: sx, y: e.y, z: p.z * k / ek, ang: rnd(-1, 1), len: 0.6, w: 0.05, dur: 2, life: 8, motes: 1 })); break; } } } }); }
   /* ---------- 落石：巨石從天落下，落地地裂＋小碎石＋揚塵 ---------- */
   function boulders(P, x0, y0, n, R, m) {
     for (let i = 0; i < n; i++) { const x = x0 + rnd(-R, R) * HH(), y = y0 + rnd(-R, R) * 0.35 * HH(), d = i * 6 + (i ? Math.floor(rnd(0, 4)) : 0), T = 14, s = rnd(0.8, 1.1), rot = rnd(-0.4, 0.4);
-      VX.custom(() => {}, d + T + 1, 'o', { step: (q, tt) => { if (tt === d) { let t = 0; at('b_oni', 'oniking_falling_boulder', 0, 0, { fx: () => [x, y - (1 - Math.pow(Math.min(1, t / T), 2)) * 3.2 * K(y)], w: s, rot, life: T + 12, step: () => { t++; } }); }
-        if (tt !== d + T) return; VX.s2('fx_crack_m', { x, y, k: 0.9, sy: 0.55, l: 'g', life: 50 }); VX.s2('fx_debris', { x, y, k: 0.8, life: 30 }); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 0.6, life: 36, a: 0.45 });
-          KF().use('ember', () => KF().rocks(x, y, 6, 1.3)); SC.shake = Math.max(SC.shake || 0, 5); for (const e of near(x, y, 0.9 * HH())) dmg(P, e, m, 1); } }); } }
+      VX.custom(() => {}, d + T + 1, 'o', { step: (q, tt) => { if (tt === d) { let t = 0; if (!V(P, 'rock', { x, y, T })) at('b_oni', 'oniking_falling_boulder', 0, 0, { fx: () => [x, y - (1 - Math.pow(Math.min(1, t / T), 2)) * 3.2 * K(y)], w: s, rot, life: T + 12, step: () => { t++; } }); }
+        if (tt !== d + T) return; if (!V(P, 'rockHit', { x, y })) { VX.s2('fx_crack_m', { x, y, k: 0.9, sy: 0.55, l: 'g', life: 50 }); VX.s2('fx_debris', { x, y, k: 0.8, life: 30 }); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 0.6, life: 36, a: 0.45 });
+          KF().use('ember', () => KF().rocks(x, y, 6, 1.3)); } SC.shake = Math.max(SC.shake || 0, 5); for (const e of near(x, y, 0.9 * HH())) dmg(P, e, m, 1); } }); } }
   /* ---------- r3.576.0：茨木童子新版（Gemini 零件；120 後半段的 G.PFXN）：拳＝下砸＋火星、爪＝三爪痕留火、踏＝震地三段、凶氣、大掃 ---------- */
   function ibaHit(P, ev, sid, e, f) { const N = G.PFXN; if (!N || !N.T() || !N.T().ep('IM1')) return false; const PP = N.pal(N.PY.ibaraki), t = N.T(), y0 = P.y;
     if (ev.fx === 'stomp_dust') { ['IM2', 'IM3', 'IM4'].forEach((n, i) => t.later(i * 4, () => N.st(n, P.x, P.y, 2.6, f, PP, { g: 1, lift: 0, sy: 0.6, life: 320 }))); t.pt('fire_ember', P.x, P.y, N.KP(y0), 8, { sp: 6, rx: 1.2 }); return true; }
@@ -131,6 +232,9 @@
   /* ---------- 各夥伴：事件 ---------- */
   const at = (u, n, x, y, o) => clip(Object.assign({ u, n, x, y }, o || {}));
   function onEv(P, ev, c) { const id = P.id, sid = (c && c.sid) || '', e = tgOf(P, c), big = BIG.has(sid), f = P.face || 1, k = K(P.y);
+    if (von(P)) { V.ev(P, ev, c, e, sid, big);   /* 新畫面；帶傷害的風刃照放 */
+      if (ev.k === 'zone' && id === 'hayate') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) { const w = Z.r * 2.3 / K(Z.y); windBlades(P, Z.x - f * w * 0.4 * K(Z.y), Z.y, f, 5, w * 0.9, 0.3, 0.25); } }
+      if (big && c && !c.__pf2) { c.__pf2 = 1; finale(P, c, e, sid); } return; }
     if (ev.k === 'hit') {
       if (id === 'shiro' && shiroHit(P, ev, sid, e, f)) {}
       else if (id === 'shiro' && e) { VX.s2('fx_crack_s', { x: e.x, y: e.y, k: 0.7, sy: 0.55, l: 'g', life: 40 }); KF().use('ember', () => KF().rocks(e.x, e.y, 3, 1)); }
@@ -159,6 +263,11 @@
       else if (id === 'shion') { at('p_shion_fx', 'ice_tide', Z.x, Z.y, { z: 0.2, w: Math.max(1.4, w * 0.7), life: 30 }); at('p_shion_fx', 'freeze_snap', Z.x, Z.y, { z: 0.4, w: 1.1, life: 24 }); } }
     if (big && c && !c.__pf2) { c.__pf2 = 1; finale(P, c, e, sid); } }
   function finale(P, c, e, sid) { const id = P.id, f = P.face || 1, x = e ? e.x : P.x + f * HH() * 1.6, y = e ? e.y : P.y; VX.dimA = 0.3; VX.dimT = 22;
+    if (V(P, 'fin', { x, y, sid, L: near(x, y, 2.2 * HH(), 6) })) {   /* 新畫面：只留帶傷害的部分 */
+      if (id === 'shiro' && sid === 'B6') boulders(P, x, y, 5, 1.2, 0.8);
+      else if (id === 'hayate') { if (sid === 'B6') { windBlades(P, P.x, P.y, f, 7, 5, 0.6, 0.3); featherFall(P, x, y, 2.0, 90, 0.3, '150,212,188'); } else VX.custom(() => {}, 20, 'o', { step: (q, tt) => { if (tt === 14) windBlades(P, P.x, P.y, f, 9, 6, 0.5, 0.35); } }); }
+      else if (id === 'ibaraki') { SC.shake = Math.max(SC.shake || 0, 7); for (let i = 0; i < 3; i++) { const px = x + f * (i - 1) * 1.1 * HH(), py = y + (i - 1) * 0.12 * HH(); VX.custom(() => {}, i * 5 + 1, 'o', { step: (q, tt) => { if (tt === i * 5) { V(P, 'pil', { x: px, y: py }); for (const q2 of near(px, py, 0.8 * HH())) dmg(P, q2, 0.5, 1); } } }); } }
+      return; }
     if (id === 'shiro') { if (sid === 'B6') boulders(P, x, y, 5, 1.2, 0.8); else if (shiroBig(P, x, y, f)) {} else { at('b_mb_benkei', 'benkei_vow_front', P.x, P.y, { z: 0.55, w: 1.8, flip: f < 0, life: 26 }); at('b_chigaeshi', 'chigaeshi_pillar_cracked', x, y, { w: 1.2, life: 60, hold: 0 }); VX.s2('fx_crack_m', { x, y, k: 1.1, sy: 0.55, l: 'g', life: 50 }); KF().use('ember', () => KF().rocks(x, y, 8, 1.5)); VX.s2('fx_smoke', { x, y, z: 0.1 * K(y), k: 1, life: 44, a: 0.6 }); } }
     else if (id === 'hayate') { if (sid !== 'B6') hayaBig(P, x, y, f); if (sid === 'B6') { windBlades(P, P.x, P.y, f, 7, 5, 0.6, 0.3); featherFall(P, x, y, 2.0, 90, 0.3, '150,212,188'); }
       else { at('b_susanoo', 'fx_wind_gather', P.x + f * 0.5 * K(P.y), P.y, { z: 0.6, w: 1.2, life: 18 }); VX.custom(() => {}, 20, 'o', { step: (q, tt) => { if (tt === 14) windBlades(P, P.x, P.y, f, 9, 6, 0.5, 0.35); } }); } }
@@ -172,11 +281,11 @@
     else if (id === 'shion') { if (sid === 'B6' && shionIce(P, x, y, 1.6 * HH(), f, 1)) {} else if (sid === 'B6') { for (let i = 0; i < 3; i++) VX.custom(() => {}, i * 8 + 1, 'o', { step: (q, tt) => { if (tt === i * 8) at('p_shion_fx', 'ice_tide', x + f * (i - 1) * 1.1 * HH(), y, { z: 0.2, w: 2.0, flip: f < 0, life: 30 }); } }); }
       else { at('b_watatsumi', 'watatsumi_tsunami', x - f * 0.6 * HH(), y, { w: 3.6, flip: f < 0, life: 40 }); at('b_kappa', 'kappataisho_water_jet', P.x + f * 1.4 * K(P.y), P.y, { z: 0.5, w: 2.6, flip: f < 0, life: 26 }); } } }
   /* 颯的箭命中：原本白色命中特效拿掉，改成青葉碎風 */
-  const dm0 = PY.dmg; PY.dmg = function (P, e, m, o) { const r = dm0.apply(this, arguments); try { if (P && P.id === 'hayate' && e && !(o && o.ch === 'pfx2') && KF()) { KF().use('gale', () => KF().leaves(e.x, e.y, (e.ratio || 1) * 0.55, 3, { sp: 0.9, life: 26 })); hayaHitFx(P, e, o && o.ch); }
+  const dm0 = PY.dmg; PY.dmg = function (P, e, m, o) { const r = dm0.apply(this, arguments); try { if (von(P)) return r; if (P && P.id === 'hayate' && e && !(o && o.ch === 'pfx2') && KF()) { KF().use('gale', () => KF().leaves(e.x, e.y, (e.ratio || 1) * 0.55, 3, { sp: 0.9, life: 26 })); hayaHitFx(P, e, o && o.ch); }
     if (P && P.id === 'shion' && e && !(o && o.ch === 'pfx2') && !(e.__shT > G.t)) { e.__shT = G.t + 10; shionHitFx(P, e, P.cur && P.cur.sid === 'B2'); } } catch (x) {} return r; };   /* r3.578.0：颯非普攻命中加羽毛爆散；汐音命中加水花（霜音＝冰晶） */
   /* ---------- 掛上 ---------- */
   const run0 = PEV.run.bind(PEV); PEV.run = function (P, ev, c) { pctx++; let r; try { r = run0(P, ev, c); } finally { pctx--; } try { if (P && NEW.has(P.id)) onEv(P, ev, c); } catch (x) { console.warn('pfx2', x); } return r; };
-  let rm = 0; const st0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { st0.apply(this, arguments); if (!rm && G.PKIT) { rm = 1; try { remap(); } catch (x) {} } if (G.t % 120 === 0) preload(); };
+  let rm = 0; const st0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { st0.apply(this, arguments); if (!rm && G.PKIT) { rm = 1; try { remap(); } catch (x) {} } if (G.t % 45 === 11) V.need(); if (G.t % 120 === 0) preload(); };
   G.PFX2F = { windBlades, featherFall, boulders };
 })();
 
@@ -196,9 +305,12 @@ try {
   const durF = (u, n) => { const U = G.ANIM.get(u), r = U && ((U.act && U.act[n]) || (U.fx && U.fx[n])); return r ? Math.round(G.ANIM.dur(r) / TK) : 30; };
   const PACKS = { enno: ['b_ezo', 'b_ibaraki', 'b_mb_zenki', 'b_mb_goki', 'b_susanoo'], takemikazuchi: ['b_raiju', 'b_susanoo'], yorimitsu: ['b_yoshitsune', 'b_susanoo'] };
   const asked = {}; function preload() { for (const P of PY.list) for (const u of PACKS[P.id] || []) if (!asked[u] && !G.ANIM.get(u)) { asked[u] = 1; try { const q = G.ANIM.load(u); if (q && q.catch) q.catch(() => { asked[u] = 0; }); } catch (x) { asked[u] = 0; } } }
-  const BIG = new Set(['grandCombo', 'A6', 'B6']);
+  const BIG = new Set(['grandCombo', 'A6', 'B6']), V = G.PFXV, PX = id => PY.list.find(q => q && q.id === id), nvx = id => { const P = PX(id); return V.on(P) ? P : null; };
 
   /* ======================= 役小角 ======================= */
+  /* 新畫面：綠魂火飛過去炸開（傷害、時間同 soulBomb） */
+  function vBomb(P, e, m, sid) { const x0 = P.x, y0 = P.y, Tn = 12; let ex = e.x, ey = e.y; V(P, 'bomb', { x: x0, y: y0, sid, life: Tn + 1, at: t => { if (alive(e)) { ex = e.x; ey = e.y; } const u = Math.min(1, t / Tn); return [x0 + (ex - x0) * u, y0 + (ey - y0) * u - 0.6 * K(y0) - Math.sin(u * Math.PI) * 0.7 * K(y0)]; } });
+    later(Tn, () => { V(P, 'phit', { x: ex, y: ey, sid }); for (const q of near(ex, ey, 0.9 * HH())) if (q !== e) dmg(P, q, m, 0); }); }
   function fireBomb(P, e, m) { const x0 = P.x, y0 = P.y, z0 = 0.9, T = 12; let t = 0, ex = e.x, ey = e.y;
     at('b_ezo', 'fx_firebolt', 0, 0, { fx: () => { if (alive(e)) { ex = e.x; ey = e.y; } const u = Math.min(1, t / T); return [x0 + (ex - x0) * u, y0 + (ey - y0) * u - Math.sin(u * Math.PI) * 0.9 * K(y0)]; }, z: z0 * 0.6, w: 0.7, flip: ex < x0, life: T, step: () => { t++; } });
     later(T, () => { at('b_ezo', 'fx_firebolt_hit', ex, ey, { z: 0.45, w: 1.1 }); at('b_ezo', 'fx_ember_burst', ex, ey, { z: 0.35, w: 1.3 }); KF().use('ember', () => KF().embers(ex, ey, 0.4, 10));
@@ -207,26 +319,27 @@ try {
   const AKA = ['#e05a3a', '#ffd8c0', '#2a0a04'];
   function ennoHitFx(e, sid) { const t = T(); if (!t || !e) return false; const G1 = pal(sid === 'A2' ? AKA : PY_.enno), V = pal(PY_.ennoS), k = KP(e.y);
     t.soul(e.x, e.y, k * 0.6, G1, 480, 30); t.part('P2_4', e.x, e.y, k * 1.1, { sy: 0.42, life: 520, col: V[0], mode: 'lighter', a: 0.6, spin: 0.004, fi: 0.1 }); return true; }
-  function soulBomb(P, e, m, sid) { const EL = G.YSK && G.YSK.ELFX; if (!EL || !EL.on || !EL.prjAt || !T()) return fireBomb(P, e, m);
+  function soulBomb(P, e, m, sid) { if (V.on(P)) return vBomb(P, e, m, sid); const EL = G.YSK && G.YSK.ELFX; if (!EL || !EL.on || !EL.prjAt || !T()) return fireBomb(P, e, m);
     const x0 = P.x, y0 = P.y, Tn = 12, h = {}; let t = 0, ex = e.x, ey = e.y;
     VX.custom((o, ctx) => { const u = Math.min(1, t / Tn), x = x0 + (ex - x0) * u, gy = y0 + (ey - y0) * u, y = gy - 0.6 * K(gy) - Math.sin(u * Math.PI) * 0.7 * K(y0);
       EL.prjAt(sid === 'A2' ? 'p_enno_aka' : 'p_enno', h, x, y, gy, (ex - x0) / Tn, 0, t, Tn + 6, null); }, Tn + 1, 'o', { step: () => { t++; if (alive(e)) { ex = e.x; ey = e.y; } } });
     later(Tn, () => { ennoHitFx({ x: ex, y: ey }, sid); for (const q of near(ex, ey, 0.9 * HH())) if (q !== e) dmg(P, q, m, 0); }); }
   /* r3.601.0：汐音／役小角飛行中的投射物改 205 零件（水彈／魂火），命中特效在實際命中時播 */
-  PY.projDraw = p => { const EL = G.YSK && G.YSK.ELFX, id = p.P && p.P.id; if (!EL || !EL.on || !EL.prjAt || (id !== 'shion' && id !== 'enno')) return false;
+  PY.projDraw = p => { if (V.on(p.P)) { if (!p._v) { p._v = 1; V(p.P, 'fly', { x: p.x, y: p.y, sid: p.sid, life: Math.max(6, p.life + 4), at: () => p.life > 0 && PY.proj.includes(p) ? [p.x, p.y] : null }); } if (p.P.id !== 'hayate') return true; }   /* 颯的箭本體照舊圖，只加風尾 */
+    const EL = G.YSK && G.YSK.ELFX, id = p.P && p.P.id; if (!EL || !EL.on || !EL.prjAt || (id !== 'shion' && id !== 'enno')) return false;
     const n = id === 'shion' ? 'p_shion' : p.sid === 'A2' ? 'p_enno_aka' : 'p_enno'; p._dt = (p._dt || 0) + 1; return EL.prjAt(n, p, p.x, p.y, p.gy, p.vx, 0, p._dt, p._dt + Math.max(0, p.life), null); };
-  PY.onProjHit = (p, e) => { const id = p.P && p.P.id; if (!T()) return false; if (id === 'shion') return true; if (id === 'enno') return ennoHitFx(e, p.sid); return false; };   /* 汐音的水花由 dmg 掛鉤（shionHitFx）放 */
+  PY.onProjHit = (p, e) => { if (V(p.P, 'phit', { x: e.x, y: e.y, sid: p.sid })) return true; const id = p.P && p.P.id; if (!T()) return false; if (id === 'shion') return true; if (id === 'enno') return ennoHitFx(e, p.sid); return false; };   /* 汐音的水花由 dmg 掛鉤（shionHitFx）放 */
   function zenki(P, f, big) { const k = K(P.y), x = P.x + f * 0.9 * k, y = P.y, T = durF('b_mb_zenki', 'zenki_cleave_right3q'), hitT = Math.round(T * 0.55), L = (big ? 5 : 4) * HH();
-    at('b_mb_zenki', 'zenki_vow_sigil', x, y, { w: 2.2, l: 'g', life: T + 10, a: 0.85 });
+    const nv = V.on(P); if (!nv) at('b_mb_zenki', 'zenki_vow_sigil', x, y, { w: 2.2, l: 'g', life: T + 10, a: 0.85 });
     at('b_mb_zenki', 'zenki_cleave_right3q', x, y, { w: big ? 2.6 : 2.2, flip: f < 0, life: T + 6 });
-    later(hitT, () => { const cx = x + f * L * 0.45; at('b_ibaraki', 'ibaraki_claw_arc', cx, y, { z: 0.5, w: L / HH() * 0.75, flip: f < 0, life: 22 });   // 前鬼劈斬原圖偏白（39%），改用赤色爪弧
+    later(hitT, () => { const cx = x + f * L * 0.45; if (nv) V(P, 'zen', { x, y, f, L9: L / HH() }); else { at('b_ibaraki', 'ibaraki_claw_arc', cx, y, { z: 0.5, w: L / HH() * 0.75, flip: f < 0, life: 22 });   // 前鬼劈斬原圖偏白（39%），改用赤色爪弧
       for (let i = 1; i <= 4; i++) { const px = x + f * L * i / 4.4; later(i * 2, () => { VX.s2('fx_crack_m', { x: px, y, k: 1.0, sy: 0.55, l: 'g', life: 60 }); KF().use('ember', () => KF().rocks(px, y, 5, 1.3)); }); }
-      at('b_mb_zenki', 'zenki_rush_dust', x + f * L * 0.3, y, { w: 2.4, flip: f < 0, life: 26, a: 0.8 }); SC.shake = Math.max(SC.shake || 0, 9);
+      at('b_mb_zenki', 'zenki_rush_dust', x + f * L * 0.3, y, { w: 2.4, flip: f < 0, life: 26, a: 0.8 }); } SC.shake = Math.max(SC.shake || 0, 9);
       for (const e of inLane(x, y, f, L, 0.9 * k)) dmg(P, e, big ? 1.6 : 1.2, 1); }); return T; }
   function goki(P, f, d) { later(d, () => { const k = K(P.y), x = P.x - f * 0.2 * k, y = P.y + 0.15 * k, T = durF('b_mb_goki', 'goki_pour_right3q'), L = 7 * HH(), hit = new Set();
     at('b_mb_goki', 'goki_pour_right3q', x, y, { w: 2.2, flip: f < 0, life: T + 6 }); at('b_mb_goki', 'goki_vessel_cue', x + f * 0.5 * k, y, { z: 1.0, w: 1.0, life: 20 });
-    later(Math.round(T * 0.45), () => { at('b_mb_goki', 'goki_pour_arc', x + f * 1.0 * k, y, { z: 0.6, w: 2.2, flip: f < 0, life: 24 });
-      for (let i = 0; i < 6; i++) later(i * 4, () => { const px = x + f * (1.4 + i * 1.05) * HH(); at('b_mb_goki', 'goki_water_line', px, y, { w: 1.7, flip: f < 0, life: 30, l: 'g' });
+    later(Math.round(T * 0.45), () => { if (!V(P, 'pour', { x: x + f * 1.0 * k, y, f })) at('b_mb_goki', 'goki_pour_arc', x + f * 1.0 * k, y, { z: 0.6, w: 2.2, flip: f < 0, life: 24 });
+      for (let i = 0; i < 6; i++) later(i * 4, () => { const px = x + f * (1.4 + i * 1.05) * HH(); if (!V(P, 'water', { x: px, y, f })) at('b_mb_goki', 'goki_water_line', px, y, { w: 1.7, flip: f < 0, life: 30, l: 'g' });
         for (const e of G.E) if (alive(e) && !e.bb && !hit.has(e) && Math.abs(e.x - px) < 0.7 * HH() && Math.abs(e.y - y) < 0.9 * k) { hit.add(e); dmg(P, e, 1.2, 1); } }); }); }); }
   /* r3.576.0：役小角新版（綠＝行法、紫＝役靈）：杖擊＝綠色下砸＋光點；投射＝紫魂火起手；指令＝目標咒陣；退步＝小旋風；護甲＝符文護盾；回風路＝落葉旋渦 */
   function ennoNew(P, ev, c, e, sid, f) { const t = T(); if (!t || !t.ep('IM1')) return false; const G1 = pal(PY_.enno), V = pal(PY_.ennoS);
@@ -239,11 +352,11 @@ try {
     if (sid === 'command' && e) { t.part('P2_4', e.x, e.y, KP(e.y) * 2.0, { sy: 0.42, life: 900, col: V[0], mode: 'lighter', a: 0.9, spin: 0.003, fi: 0.1 }); for (let i = 0; i < 4; i++) t.later(i * 4, () => t.soul(e.x + rnd(-0.5, 0.5) * KP(e.y), e.y, KP(e.y) * 0.45, V, 520, 40)); return false; }
     if (!e) return false; st('IM1', e.x, e.y - 0.2 * KP(e.y), 1.4, f, G1, { life: 280 }); for (let i = 0; i < 3; i++) t.part('P4_8', e.x + rnd(-0.3, 0.3) * KP(e.y), e.y - rnd(0.2, 0.8) * KP(e.y), KP(e.y) * 0.22, { life: 500, col: G1[1], mode: 'lighter', a: 0.9, rise: 40, fi: 0.2 });
     if (ev.stun) t.pt('wind_leaf', e.x, e.y, KP(e.y), 4, { sp: 4 }); return false; }   /* 打擊後照舊放火彈（帶濺射傷害） */
-  function enno(P, ev, c, e, sid, f) { if (ennoNew(P, ev, c, e, sid, f)) return;
+  function enno(P, ev, c, e, sid, f) { if (V.on(P)) V.ev(P, ev, c, e, sid, BIG.has(sid)); else if (ennoNew(P, ev, c, e, sid, f)) return;
     if (ev.k === 'proj') { const pw = F2().windBlades; if (pw) pw(P, P.x, P.y, f, 4, 6, 0.4, 0.25, undefined, 'p_enno_s'); return; }
     if (ev.k === 'hit' && e && !BIG.has(sid) && (ev.fx || sid !== 'ordinary')) soulBomb(P, e, 0.35, sid);
-    if (ev.k === 'zone') { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) at('b_susanoo', 'fx_wind_path', Z.x, Z.y, { w: Z.r * 2.4 / K(Z.y), l: 'g', life: Math.min(Z.life, 90), a: 0.85 }); } }
-  function ennoBig(P, c, sid, f) { if (T()) { st('MA3', P.x, P.y, 3.0, f, pal(PY_.ennoS), { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.9 }); if (sid === 'A6') later(10, () => st('P4_7', P.x + f * 2 * HH(), P.y - 1.2 * KP(P.y), 1.6, f, pal(PY_.enno), { sy: 1.6, life: 900, a: 0.7 })); }   /* 起手召喚陣（紫）；兩界渡加光柱 */
+    if (ev.k === 'zone' && !V.on(P)) { const Z = PY.zones[PY.zones.length - 1]; if (Z && Z.P === P) at('b_susanoo', 'fx_wind_path', Z.x, Z.y, { w: Z.r * 2.4 / K(Z.y), l: 'g', life: Math.min(Z.life, 90), a: 0.85 }); } }
+  function ennoBig(P, c, sid, f) { if (V(P, 'fin', { x: P.x, y: P.y, sid })) {} else if (T()) { st('MA3', P.x, P.y, 3.0, f, pal(PY_.ennoS), { g: 1, lift: 0, sy: 0.6, life: 1400, a: 0.9 }); if (sid === 'A6') later(10, () => st('P4_7', P.x + f * 2 * HH(), P.y - 1.2 * KP(P.y), 1.6, f, pal(PY_.enno), { sy: 1.6, life: 900, a: 0.7 })); }   /* 起手召喚陣（紫）；兩界渡加光柱 */
     if (sid === 'B6') { zenki(P, f, 0); return; } const T = zenki(P, f, sid === 'grandCombo'); goki(P, f, Math.round(T * 0.5)); }
 
   /* ======================= r3.575.0：Gemini 零件（205 ELFX.T）共用 ======================= */
@@ -265,55 +378,55 @@ try {
   /* 錨點在上緣的素材（落雷）：往上抬一整個圖高，讓雷尖落在目標腳下 */
   const hz = (u, n, w) => { const U = G.ANIM.get(u), r = U && ((U.act && U.act[n]) || (U.fx && U.fx[n])); if (!r) return 0; return w * Math.max(...r.f.map(f => f[3])) / Math.max(...r.f.map(f => f[2])); };
   /* 落雷：新版＝雷電零件三段（主幹→細枝→落地電爆＋電地紋），金色；零件沒載到退回舊素材 */
-  const bolt = (x, y, w) => { w = w || 1.0; const EL = G.YSK && G.YSK.ELFX, t = T();
+  const bolt = (x, y, w) => { w = w || 1.0; { const P0 = nvx('takemikazuchi'); if (P0) { V(P0, 'bolt', { x, y, w }); return; } } const EL = G.YSK && G.YSK.ELFX, t = T();
     if (t && EL.KIND && EL.KIND.strike && t.ep('P1_1')) { const c = PY_.bolt, P = [c[0], t.mix(c[0], '#ffffff', 0.5), c[2]]; if (EL.KIND.strike(null, {}, P, x, y, KP(y) * w, 0, y, 0.7 * w) !== false) return; }
     at('b_raiju', 'raijuo_bolt', x, y, { z: hz('b_raiju', 'raijuo_bolt', w) * 0.97, w, life: 18 }); at('b_susanoo', 'fx_lightning_hit', x, y, { z: 0.3, w: 0.8, life: 14 }); };
   function boltRain(P, x, y, R, n, gap, m) { for (let i = 0; i < n; i++) later(i * gap, () => { const q = near(x, y, R * HH()), t = q.length && Math.random() < 0.7 ? q[Math.floor(Math.random() * q.length)] : null;
       const bx = t ? t.x : x + rnd(-R, R) * HH(), by = t ? t.y : y + rnd(-R, R) * 0.35 * HH(); bolt(bx, by, 1.0); for (const e of near(bx, by, 0.7 * HH())) dmg(P, e, m, 1); SC.shake = Math.max(SC.shake || 0, 4); }); }
   function boltLine(P, f, n, gap, step, m) { const x0 = P.x, y0 = P.y, hit = new Set(), PP = P_(P);
-    for (let i = 0; i < n; i++) later(i * gap, () => { const x = x0 + f * (0.8 + i * step) * HH(); bolt(x, y0, 0.95); if (!st('P1_4', x - f * 0.45 * step * HH(), y0 - 0.15 * KP(y0), step * 1.1, f, PP, { life: 220 })) at('b_raiju', 'raijuo_ground_impact', x, y0, { w: 1.3, l: 'g', life: 24 });
+    for (let i = 0; i < n; i++) later(i * gap, () => { const x = x0 + f * (0.8 + i * step) * HH(); bolt(x, y0, 0.95); if (!V.on(P) && !st('P1_4', x - f * 0.45 * step * HH(), y0 - 0.15 * KP(y0), step * 1.1, f, PP, { life: 220 })) at('b_raiju', 'raijuo_ground_impact', x, y0, { w: 1.3, l: 'g', life: 24 });
       for (const e of G.E) if (alive(e) && !e.bb && !hit.has(e) && Math.abs(e.x - x) < step * 0.6 * HH() && Math.abs(e.y - y0) < 0.9 * K(y0)) { hit.add(e); dmg(P, e, m, 1); } SC.shake = Math.max(SC.shake || 0, 5); }); }
   /* 近身刀光（金）：三連依序劈／掃／交叉；命中加電火花 */
   const SLN = ['SL1', 'SL2', 'SL3'];
-  function tSlash(P, e, f, i, w) { const PP = P_(P), x = e.x - f * 0.1 * KP(e.y), y = e.y - 0.5 * KP(e.y) * (e.ratio || 1); st(SLN[i % 3], x, y, w || 1.5, f, PP, { life: 240 }); const t = T(); if (t) { t.part('P1_5', e.x, y, KP(e.y) * 0.7, { life: 200, col: PP[1], mode: 'lighter', a: 1, fi: 0.05 }); t.pt('thunder_spark', e.x, e.y, KP(e.y), 5, { sp: 6 }); } }
+  function tSlash(P, e, f, i, w) { if (V(P, 'cut', { x: e.x, y: e.y, f, i, w })) return; const PP = P_(P), x = e.x - f * 0.1 * KP(e.y), y = e.y - 0.5 * KP(e.y) * (e.ratio || 1); st(SLN[i % 3], x, y, w || 1.5, f, PP, { life: 240 }); const t = T(); if (t) { t.part('P1_5', e.x, y, KP(e.y) * 0.7, { life: 200, col: PP[1], mode: 'lighter', a: 1, fi: 0.05 }); t.pt('thunder_spark', e.x, e.y, KP(e.y), 5, { sp: 6 }); } }
   function take(P, ev, c, e, sid, f) { if (ev.k !== 'hit') return; const PP = P_(P);
     if (sid === 'command') { boltLine(P, f, 5, 3, 0.9, 0.3); return; }
-    if (sid === 'B3') { const t = T(); if (t && t.ep('P1_8')) t.part('P1_8', P.x, P.y - 1.6 * KP(P.y), KP(P.y) * 1.0, { life: 420, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.1 });   /* 雷鼓：頭上聚電球，每拍一道小雷 */
+    if (sid === 'B3') { const t = T(); if (V(P, 'drum', {})) {} else if (t && t.ep('P1_8')) t.part('P1_8', P.x, P.y - 1.6 * KP(P.y), KP(P.y) * 1.0, { life: 420, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.1 });   /* 雷鼓：頭上聚電球，每拍一道小雷 */
       for (const q of near(e ? e.x : P.x, e ? e.y : P.y, 1.6 * HH(), 4)) bolt(q.x, q.y, 0.7); return; }
     if (sid === 'B6') { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y; for (const q of near(x, y, 3 * HH(), 8)) later(rnd(0, 8) | 0, () => alive(q) && bolt(q.x, q.y, 0.9)); SC.shake = Math.max(SC.shake || 0, 5); return; }
-    if (sid === 'B2' || sid === 'B4') { const t = T(); if (t && t.ep('P1_9')) { const R = (ev.r || 110) / 64; t.part('P1_9', P.x, P.y, KP(P.y) * R * 1.6, { sy: 0.55, life: 600, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.25, fi: 0.05, fp: 2 }); t.part('P1_3', P.x, P.y - 0.1 * KP(P.y), KP(P.y) * R * 1.2, { sy: 0.7, life: 320, col: PP[1], mode: 'lighter', a: 1, grow: 0.3, fi: 0.04 }); } return; }
+    if (sid === 'B2' || sid === 'B4') { if (V(P, 'quake', { r: (ev.r || 110) / HH() })) return; const t = T(); if (t && t.ep('P1_9')) { const R = (ev.r || 110) / 64; t.part('P1_9', P.x, P.y, KP(P.y) * R * 1.6, { sy: 0.55, life: 600, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.25, fi: 0.05, fp: 2 }); t.part('P1_3', P.x, P.y - 0.1 * KP(P.y), KP(P.y) * R * 1.2, { sy: 0.7, life: 320, col: PP[1], mode: 'lighter', a: 1, grow: 0.3, fi: 0.04 }); } return; }
     if (BIG.has(sid) || !e) return;
-    if (ev.dash) { st('TD5', P.x - f * 0.6 * KP(P.y), P.y - 0.5 * KP(P.y), 2.2, f, PP, { life: 260 }); tSlash(P, e, f, 2, 1.6); return; }   /* 雷步／霹靂追刃：雷光突進殘影 */
+    if (ev.dash) { if (!V(P, 'dash', {})) st('TD5', P.x - f * 0.6 * KP(P.y), P.y - 0.5 * KP(P.y), 2.2, f, PP, { life: 260 }); tSlash(P, e, f, 2, 1.6); return; }   /* 雷步／霹靂追刃：雷光突進殘影 */
     if (ev.ranged) { bolt(e.x, e.y, 1.0); return; }
     tSlash(P, e, f, Math.round((ev.t || 0) / 260), ev.charge ? 1.8 : 1.4); }
   function takeBig(P, c, sid, f, e) { const x = e ? e.x : P.x + f * 2 * HH(), y = e ? e.y : P.y, PP = P_(P), t = T();
-    if (sid === 'grandCombo') { if (!(t && t.ep('P1_6') && (t.part('P1_6', x, y - 2.8 * KP(y), KP(y) * 5, { life: 2200, col: '#b8a060', mode: 'lighter', a: 0.75, grow: 0.12, fi: 0.12 }), 1))) at('b_raiju', 'raijuo_storm_cloud', x, y, { z: 2.3, w: 5.5, loop: 1, life: 130, a: 0.9 });
-      boltRain(P, x, y, 4, 8, 11, 0.6); later(90, () => { if (!(t && t.part('P1_9', x, y, KP(y) * 6, { sy: 0.5, life: 900, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.04 }))) at('b_raiju', 'raijuo_ground_impact', x, y, { w: 2.6, l: 'g', life: 30 }); }); }
-    else if (sid === 'A6') { st('SL1', x, y - 1.2 * KP(y), 3.6, f, PP, { rot: -1.2 * f, life: 340 }); later(6, () => { bolt(x, y, 1.3); st('IM5', x, y, 3.2, f, CRK, { g: 1, life: 900 }); }); boltLine(P, f, 8, 2, 0.9, 0.9); } }
+    if (sid === 'grandCombo') { if (!V(P, 'cloud', { x, y }) && !(t && t.ep('P1_6') && (t.part('P1_6', x, y - 2.8 * KP(y), KP(y) * 5, { life: 2200, col: '#b8a060', mode: 'lighter', a: 0.75, grow: 0.12, fi: 0.12 }), 1))) at('b_raiju', 'raijuo_storm_cloud', x, y, { z: 2.3, w: 5.5, loop: 1, life: 130, a: 0.9 });
+      boltRain(P, x, y, 4, 8, 11, 0.6); later(90, () => { if (!V(P, 'ring', { x, y }) && !(t && t.part('P1_9', x, y, KP(y) * 6, { sy: 0.5, life: 900, col: PP[0], mode: 'lighter', a: 0.9, grow: 0.2, fi: 0.04 }))) at('b_raiju', 'raijuo_ground_impact', x, y, { w: 2.6, l: 'g', life: 30 }); }); }
+    else if (sid === 'A6') { const nv = V(P, 'sky', { x, y }); if (!nv) st('SL1', x, y - 1.2 * KP(y), 3.6, f, PP, { rot: -1.2 * f, life: 340 }); later(6, () => { bolt(x, y, 1.3); if (!nv) st('IM5', x, y, 3.2, f, CRK, { g: 1, life: 900 }); }); boltLine(P, f, 8, 2, 0.9, 0.9); } }
 
   /* ======================= 源賴光 ======================= */
   let flipT = 0;
   /* 居合一閃：新版＝刀氣飛斬（SL8）＋交叉命中星；w＝身高倍 */
-  function iai(P, x, y, f, w) { const PP = P_(P); if (st('SL8', x, y - 0.5 * KP(y), w * 0.9, f, PP, { life: 300 })) { st('SL9', x, y - 0.5 * KP(y), w * 0.45, f, PP, { life: 220 }); return; } at('b_yoshitsune', 'fx_yoshitsune_iai_slash', x, y, { z: 0.5, w, flip: f < 0, life: 18 }); }
-  function streak(P, x, y, f, w, i, rot) { const PP = P_(P); if (st(SLN[i % 3], x, y - 0.5 * KP(y), w * 1.25, f, PP, { rot: rot || 0, life: 240 })) return; at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', x, y, { z: 0.5, w, flip: f < 0, rot: rot || 0, life: 14 }); }
+  function iai(P, x, y, f, w) { if (V(P, 'iai', { x, y, f, w })) return; const PP = P_(P); if (st('SL8', x, y - 0.5 * KP(y), w * 0.9, f, PP, { life: 300 })) { st('SL9', x, y - 0.5 * KP(y), w * 0.45, f, PP, { life: 220 }); return; } at('b_yoshitsune', 'fx_yoshitsune_iai_slash', x, y, { z: 0.5, w, flip: f < 0, life: 18 }); }
+  function streak(P, x, y, f, w, i, rot) { if (V(P, 'cut', { x, y, f, w, i, rot })) return; const PP = P_(P); if (st(SLN[i % 3], x, y - 0.5 * KP(y), w * 1.25, f, PP, { rot: rot || 0, life: 240 })) return; at('b_yoshitsune', 'fx_yoshitsune_combo_streaks', x, y, { z: 0.5, w, flip: f < 0, rot: rot || 0, life: 14 }); }
   function yori(P, ev, c, e, sid, f) { const PP = P_(P);
-    if (ev.k === 'self') { const t = T(); if (t && t.ep('MA1')) t.part('MA1', P.x, P.y - 0.55 * KP(P.y), KP(P.y) * 1.5, { life: 700, col: PP[0], mode: 'lighter', a: 0.55, sx0: 0.8, sx1: 1, fi: 0.1 }); return; }   /* 架勢：身上結界 */
+    if (ev.k === 'self') { if (V(P, 'self', { life: Math.round((ev.dur || 1) * 60) })) return; const t = T(); if (t && t.ep('MA1')) t.part('MA1', P.x, P.y - 0.55 * KP(P.y), KP(P.y) * 1.5, { life: 700, col: PP[0], mode: 'lighter', a: 0.55, sx0: 0.8, sx1: 1, fi: 0.1 }); return; }   /* 架勢：身上結界 */
     if (ev.k !== 'hit') return;
-    if (sid === 'B6') { if (ev.t >= 1500) { at('b_susanoo', 'fx_parry_spark', P.x + f * 0.4 * K(P.y), P.y, { z: 0.6, w: 1.1, life: 16 }); const L = 3 * HH();
-        later(4, () => { iai(P, P.x + f * L * 0.5, P.y, f, 3.4); st('SL4', P.x + f * L * 0.5, P.y - 0.5 * KP(P.y), 2.6, f, PP, { life: 320 }); for (const q of inLane(P.x, P.y, f, L, 0.9 * K(P.y))) dmg(P, q, 1.0, 1); SC.shake = Math.max(SC.shake || 0, 6); }); }
-      else if (e) { iai(P, e.x, e.y, f, 2.2); const t = T(); if (t && t.ep('P2_4')) t.part('P2_4', P.x, P.y, KP(P.y) * 2.4, { sy: 0.42, life: 1400, col: PP[0], mode: 'lighter', a: 0.8, spin: 0.002, fi: 0.1 }); } return; }   /* 鎮惡門：先斬＋腳下架勢陣 */
+    const nv = V.on(P); if (sid === 'B6') { if (ev.t >= 1500) { if (!nv) at('b_susanoo', 'fx_parry_spark', P.x + f * 0.4 * K(P.y), P.y, { z: 0.6, w: 1.1, life: 16 }); const L = 3 * HH();
+        later(4, () => { iai(P, P.x + f * L * 0.5, P.y, f, 3.4); if (!nv) st('SL4', P.x + f * L * 0.5, P.y - 0.5 * KP(P.y), 2.6, f, PP, { life: 320 }); for (const q of inLane(P.x, P.y, f, L, 0.9 * K(P.y))) dmg(P, q, 1.0, 1); SC.shake = Math.max(SC.shake || 0, 6); }); }
+      else if (e) { iai(P, e.x, e.y, f, 2.2); const t = T(); if (nv) V(P, 'gate', {}); else if (t && t.ep('P2_4')) t.part('P2_4', P.x, P.y, KP(P.y) * 2.4, { sy: 0.42, life: 1400, col: PP[0], mode: 'lighter', a: 0.8, spin: 0.002, fi: 0.1 }); } return; }   /* 鎮惡門：先斬＋腳下架勢陣 */
     if (BIG.has(sid) || !e) return;
-    if (sid === 'B2') { st('IM1', e.x, e.y, 1.5, f, ['#c49a5a', '#f0d9ad', '#2e2010'], { g: 1, life: 260 }); const t = T(); if (t) t.pt('wind_dust', e.x, e.y, KP(e.y), 4, { sp: 4 }); return; }   /* 鞘打＝鈍擊 */
-    if (ev.dash) { st('TH3', P.x - f * 0.5 * KP(P.y), P.y, 2.0, f, PP, { g: 1, life: 260 }); }   /* 追隙／影步：踏步殘影 */
+    if (sid === 'B2') { if (V(P, 'blunt', { x: e.x, y: e.y })) return; st('IM1', e.x, e.y, 1.5, f, ['#c49a5a', '#f0d9ad', '#2e2010'], { g: 1, life: 260 }); const t = T(); if (t) t.pt('wind_dust', e.x, e.y, KP(e.y), 4, { sp: 4 }); return; }   /* 鞘打＝鈍擊 */
+    if (ev.dash) { if (!V(P, 'dash', {})) st('TH3', P.x - f * 0.5 * KP(P.y), P.y, 2.0, f, PP, { g: 1, life: 260 }); }   /* 追隙／影步：踏步殘影 */
     if (ev.big || ev.useMikiri) { iai(P, e.x, e.y, f, 2.6); return; }
-    if (sid === 'A4' && ev.t >= 800) { st('SL3', e.x, e.y - 0.5 * KP(e.y), 2.2, f, PP, { life: 280 }); return; }
-    if (sid === 'smallCombo' || sid === 'B4') { st('SL2', e.x, e.y - 0.5 * KP(e.y), 2.3, f, PP, { life: 280 }); if (sid === 'B4') { const t = T(); if (t) t.pt('wind_dust', P.x, P.y, KP(P.y), 4, { sp: 4 }); } return; }
+    if (sid === 'A4' && ev.t >= 800) { if (V(P, 'cut', { x: e.x, y: e.y, f, w: 2.0, i: 3 })) return; st('SL3', e.x, e.y - 0.5 * KP(e.y), 2.2, f, PP, { life: 280 }); return; }
+    if (sid === 'smallCombo' || sid === 'B4') { if (V(P, 'cut', { x: e.x, y: e.y, f, w: 2.0, i: 0 })) return; st('SL2', e.x, e.y - 0.5 * KP(e.y), 2.3, f, PP, { life: 280 }); if (sid === 'B4') { const t = T(); if (t) t.pt('wind_dust', P.x, P.y, KP(P.y), 4, { sp: 4 }); } return; }
     if (ev.fx || sid === 'ordinary') streak(P, e.x, e.y, (flipT++ % 2) ? -f : f, 1.3, Math.round((ev.t || 0) / 260), rnd(-0.25, 0.25)); }
-  function yoriBig(P, c, sid, f) { if (sid === 'B6') return; const PP = P_(P); at('b_yoshitsune', 'fx_yoshitsune_sword_aura', 0, 0, { fx: () => [P.x, P.y], z: 0.5, w: 1.6, life: 30, a: 0.9 });
-    st('SL4', P.x, P.y - 0.5 * KP(P.y), 3.0, f, PP, { life: 360 });   /* 起手：迴旋斬環 */
+  function yoriBig(P, c, sid, f) { if (sid === 'B6') return; const PP = P_(P), nv = V(P, 'fin', {}); if (!nv) at('b_yoshitsune', 'fx_yoshitsune_sword_aura', 0, 0, { fx: () => [P.x, P.y], z: 0.5, w: 1.6, life: 30, a: 0.9 });
+    if (!nv) st('SL4', P.x, P.y - 0.5 * KP(P.y), 3.0, f, PP, { life: 360 });   /* 起手：迴旋斬環 */
     const L = near(P.x + f * 2 * HH(), P.y, 4 * HH(), 6); L.forEach((q, i) => later(14 + i * 5, () => { if (!alive(q)) return; const ff = Math.sign(q.x - P.x) || f;
       iai(P, q.x, q.y, ff, 2.8); streak(P, q.x, q.y, ff, 2.0, i, rnd(-0.4, 0.4)); dmg(P, q, sid === 'grandCombo' ? 1.0 : 0.8, 1); SC.shake = Math.max(SC.shake || 0, 4); }));
-    later(14 + L.length * 5 + 6, () => { st('IM5', P.x + f * 1.5 * HH(), P.y, 3.0, f, CRK, { g: 1, life: 900 }); }); }   /* 收尾：地裂 */
+    later(14 + L.length * 5 + 6, () => { if (V(P, 'end', { x: P.x + f * 1.5 * HH(), y: P.y })) return; st('IM5', P.x + f * 1.5 * HH(), P.y, 3.0, f, CRK, { g: 1, life: 900 }); }); }   /* 收尾：地裂 */
 
   /* ======================= 掛上 ======================= */
   const run0 = PEV.run.bind(PEV); PEV.run = function (P, ev, c) { const r = run0(P, ev, c);

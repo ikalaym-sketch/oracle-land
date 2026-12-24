@@ -462,6 +462,7 @@ try{(function(){
 
 
 
+
 'use strict';
 
 (function () {
@@ -760,10 +761,10 @@ try{(function(){
       if (q.k === 'sk') IP.btns(rx, by, rw, [[lv >= 10 ? '已滿級' : lv ? '升級' : f.lock ? '還不能學' : '學習', can ? () => w.learn(o) : null, can ? 'main' : 'off']]); } };
 
 
-  N['裝備技'] = { draw(a) { const z = a.z, E = G.ESK, L = E.avail(), cur = E.cur(), rest = E.L.length - L.length, { lw, rx, rw, hy, by, mw, mx } = right(a), note = '套裝湊齊 4 件，或三神器三件同時裝備，就能用裝備技。有兩個以上時，選一個生效。', top = IP.head('裝備技', a.x, hy, lw, L.length ? L.length + ' 個' : '');
+  N['裝備技'] = { draw(a) { const z = a.z, E = G.ESK, L = E.avail(), cur = E.cur(), rest = E.L.length - L.length, { lw, rx, rw, hy, by, mw, mx } = right(a), note = '套裝湊齊 4 件、三神器三件同時裝備，或穿上帶有裝備技的名物（劍豪、龍鎧、外傳名物），就能用裝備技。有兩個以上時，選一個生效。', top = IP.head('裝備技', a.x, hy, lw, L.length ? L.length + ' 個' : '');
       if (!L.length) { IP.para('目前沒有可用的裝備技。', a.x + 8 * z, top + 6 * z, lw, 14, C.sub); if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw); let y = IP.name('怎麼取得', rx, a.y + 48 * z, rw, '裝備技', 21) + 6 * z; y = IP.para(note, rx, y, rw, 13.5, C.ink) + 6 * z; IP.para('還有 ' + rest + ' 個裝備技沒湊齊。', rx, y, rw, 12.5, C.sub); return; }
       let s = L.findIndex(q => q.id === M.sel.esk); if (s < 0) s = Math.max(0, L.indexOf(cur)); const q = L[s], on = q === cur; IP.list('inkesk', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, tag: t === cur ? '生效中' : '', tagc: C.red, icon: (x, y, r) => G.drawIcon && G.drawIcon('sk_eq_' + t.id, x, y, r) })), s, i => { M.sel.esk = L[i].id; });
-      if (mw > 90 * z) IP.medal(mx, a.y + a.h * .5, Math.min(48 * z, mw * .36), (x, y, r) => G.drawIcon && G.drawIcon('sk_eq_' + q.id, x, y, r)); let y = IP.name(q.n, rx, a.y + 48 * z, rw, on ? '生效中' : '可使用', 21); y = IP.row('來源', q.src, rx, y, rw, IP.rh() + 2 * z); y = IP.row('冷卻', q.cd + ' 秒', rx, y, rw, IP.rh() + 2 * z) + 6 * z; y = IP.para(E.DESC[q.id] || '', rx, y, rw, 13.5, C.ink) + 6 * z; if (rest) IP.para('還有 ' + rest + ' 個沒湊齊。', rx, y, rw, 12, C.sub);
+      if (mw > 90 * z) IP.medal(mx, a.y + a.h * .5, Math.min(48 * z, mw * .36), (x, y, r) => G.drawIcon && G.drawIcon('sk_eq_' + q.id, x, y, r)); let y = IP.name(q.n, rx, a.y + 48 * z, rw, on ? '生效中' : '可使用', 21); y = IP.row('來源', q.src, rx, y, rw, IP.rh() + 2 * z); y = IP.row('冷卻', q.cd + ' 秒', rx, y, rw, IP.rh() + 2 * z); { const pw = q.pw && q.pw(); if (pw && pw > 1.005) y = IP.row('強度', '傷害 ×' + pw.toFixed(2), rx, y, rw, IP.rh() + 2 * z); } y += 6 * z; y = IP.para(E.DESC[q.id] || '', rx, y, rw, 13.5, C.ink) + 6 * z; if (rest) IP.para('還有 ' + rest + ' 個沒湊齊。', rx, y, rw, 12, C.sub);
       IP.btns(rx, by, rw, [[on ? '生效中' : '選這個', on ? null : () => { d().esel = q.id; G.SAVE.markDirty(); }, on ? 'off' : 'main']]); } };
 
 
@@ -1497,4 +1498,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[994,"440_ink_shop.js"],[1354,"09_main.js"]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[410,"441_ink_menu.js"],[995,"440_ink_shop.js"],[1355,"09_main.js"]];

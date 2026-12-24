@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/250_ol_mobs.js
- * 版本    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
  * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
@@ -95,7 +96,7 @@
   (function hkO() { if (!G.oniStep) return setTimeout(hkO, 60); const os0 = G.oniStep;
     G.oniStep = function (e) { if (e && IS(e.type) && e.st !== 'dead' && !(e.delay > 0)) { const u = unit(e);
         if (!e._olR) { e._olR = 1; const r = u && u.act.rise; if (r) { const n = Math.ceil(A.dur(r) / TK); e._an = { n: 'rise', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); if (e.elite && u.act.roar) e._olRoar = G.t + n; } }
-        if (e._olRoar && G.t >= e._olRoar) { e._olRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); SC.shake = Math.max(SC.shake || 0, 4); if (e.type === 'ol_cretan_bull') fx(u, 'fx_nostril_flame', e.x + e.face * kOf(e.y) * 0.9, e.y - kOf(e.y) * 0.7, { flip: e.face < 0 }); }
+        if (u && e._olRoar && G.t >= e._olRoar) { e._olRoar = 0; const r = u.act.roar, n = Math.ceil(A.dur(r) / TK); e._an = { n: 'roar', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); SC.shake = Math.max(SC.shake || 0, 4); if (e.type === 'ol_cretan_bull') fx(u, 'fx_nostril_flame', e.x + e.face * kOf(e.y) * 0.9, e.y - kOf(e.y) * 0.7, { flip: e.face < 0 }); }
         if (e.olClone && G.t > e.olClone) { e.olClone = 0; e.hp = 0; e.st = 'dead'; e.t = 0; e.noLoot = 1; }
         if (e._bind && G.t < e._bind && G.t % 24 === 0) G.hurtHero(e.atk * 0.15, e.x); }
       return os0.apply(this, arguments); }; })();

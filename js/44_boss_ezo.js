@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 44_boss_ezo.js
- * Version : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.613  (2026-12-10)　熊靈火柱改成高火柱、火靈護身加身上火焰與地面火、衝撞塵浪；茨木雨改全畫面雨絲＋水花＋變暗、老婦之計煙改新版
  * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.9.0 新增。北海蝦夷副本頭目：熊靈＋爐火女神（雙體主王，D_EZO_04 暖爐小屋）；爐火女神・爐火試影（D_EZO_02，單體、只有一階）、熊靈・守域試影（D_EZO_03，單體、只有一階）。
  *           P3 原圖（面向右），兩隻各自兩階段（各自血量 50% 以下進二階）；兩隻錯開出手，同一時間只有一隻出大招。
@@ -88,7 +88,7 @@
     hearth: { near: ['ember', 'sweep', 'hback'], far: ['bolt', 'bolt', 'pillar', 'sweep'], p2: ['serpent', 'aura'], back: 'hback', want: 3.2 } };
 
   function director(enc) { const v = enc.v; v.t++;
-    for (const b of v.bolts) { b.t++; b.x += Math.cos(b.a) * 6; b.y += Math.sin(b.a) * 6 * 0.7; if (Math.hypot(H.x - b.x, (H.y - b.y) * 1.4) < HH() * 0.5) { b.t = b.life; hit(b.e, 0.9); fxs(b.e, 'firebolt_hit', b.x, b.y - HH() * 0.5, HH() * 1.4); } } v.bolts = v.bolts.filter(b => b.t < b.life);
+    for (const b of v.bolts) { b.t++; if (B.ptr) B.ptr(b, b.e, HH() * 0.6); b.x += Math.cos(b.a) * 6; b.y += Math.sin(b.a) * 6 * 0.7; if (Math.hypot(H.x - b.x, (H.y - b.y) * 1.4) < HH() * 0.5) { b.t = b.life; hit(b.e, 0.9); fxs(b.e, 'firebolt_hit', b.x, b.y - HH() * 0.5, HH() * 1.4); } } v.bolts = v.bolts.filter(b => b.t < b.life);
     for (const s of v.snakes) { s.t++; if (s.t < 0) continue; if (s.turn && s.t > 20 && s.t < 70) { const w = Math.atan2(H.y - s.y, H.x - s.x), da = Math.atan2(Math.sin(w - s.a), Math.cos(w - s.a)); s.a += Math.max(-0.035, Math.min(0.035, da)); }
       s.x += Math.cos(s.a) * 5; s.y += Math.sin(s.a) * 5 * 0.7; if (!s.hit && Math.hypot(H.x - s.x, (H.y - s.y) * 1.4) < HH() * 0.55) { s.hit = 1; s.t = s.life; hit(s.e, 0.9); fxs(s.e, 'serpent_impact', s.x, s.y - HH() * 0.4, HH() * 1.6); } } v.snakes = v.snakes.filter(s => s.t < s.life);
     for (const f of v.fans) f.t++; v.fans = v.fans.filter(f => f.t < f.life);

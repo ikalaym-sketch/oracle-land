@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 27_boss_kappa.js
- * Version : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.620  (2026-12-10)　頭目特效第六批：涅墨亞獅子、長壁姬、河童大將、酒吞童子
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻張手推擠、甲殼滑行近身、爆發連射水砲
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
  * 變更    : r3.8.1 新增。第二章頭目「河童大將」（河灣小徑 W_R02_06），P3 原圖（原圖面向右）。
@@ -126,7 +126,7 @@
     if (v.water) { v.water.t++; if (v.water.t > v.water.life) v.water = null; }
     const wl = waterLevel(v); if (wl > 0.5 && H.y < v.midY && v.px !== undefined && !H.act) { H.x = v.px + (H.x - v.px) * 0.6; H.y = v.py + (H.y - v.py) * 0.6; }
     v.px = H.x; v.py = H.y;
-    for (const j of v.jets) { if (j.t % 4 === 0 && B.inkFx) { B.inkFx('P3_6', j.x + j.face * j.L * 0.5, j.gy - HH() * 0.5, j.L * 0.9, ['#3f9be0', '#e2f5ff', '#1b384a'], { f: j.face, life: 260, sy: 0.6, a: 0.8 }); B.inkFx('P3_4', j.x + j.face * j.L, j.gy - HH() * 0.3, HH() * 1.2, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 300 }); } j.t++; }   /* r3.620.0：水砲（水色水流＋盡頭水花，不再像冰） */ v.jets = v.jets.filter(j => j.t < j.life);
+    for (const j of v.jets) { if (j.nx === undefined) j.nx = B.mx ? B.mx('breath', enc.units[0], { x: j.x + j.face * HH() * 0.2, y: j.gy - HH() * 0.55, w: j.L * 1.08, f: j.face, life: Math.max(24, (j.life || 40) - j.t), gy: j.gy }, null, 'water') : false; if (!j.nx && j.t % 4 === 0 && B.inkFx) { B.inkFx('P3_6', j.x + j.face * j.L * 0.5, j.gy - HH() * 0.5, j.L * 0.9, ['#3f9be0', '#e2f5ff', '#1b384a'], { f: j.face, life: 260, sy: 0.6, a: 0.8 }); B.inkFx('P3_4', j.x + j.face * j.L, j.gy - HH() * 0.3, HH() * 1.2, ['#3f9be0', '#e2f5ff', '#1b384a'], { life: 300 }); } j.t++; }   /* r3.620.0：水砲（水色水流＋盡頭水花，不再像冰） */ v.jets = v.jets.filter(j => j.t < j.life);
     for (const c of v.cols) c.t++; v.cols = v.cols.filter(c => c.t < c.life);
     if (v.aura) v.aura.t++;
     if (v.ring) v.ring.t++;

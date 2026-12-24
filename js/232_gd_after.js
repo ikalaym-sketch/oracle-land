@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.827.0  (2026-12-22)　奧丁：挑選對手改成挑戰頁
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
  * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
- * 舊版    : r3.476.0  (2026-12-05)　天槍：瞄準前方最近敵人、落地時間對齊爆破、擊飛（頭目只擊退）、震動加大
  * 說明    : 一、英靈之證：外傳頭目第一次打贏 +30；奧丁試煉（再戰）第一次 +20、之後 +5（每天最多 50）。
  *           二、奧丁（G11 王座）：「命運的試煉」＝三女神戰；「挑選對手」＝外傳頭目 B1～B7 再戰（到各自的地圖開打）。八場都在試煉中贏過＝奧丁試煉全勝。
  *           三、芙蕾雅商店（G11 攤位）：用英靈之證換北歐神話裝備。全部是名物（it.uq＝gd_*）：固定詞條、靈紋、專屬特效，
@@ -142,11 +142,11 @@
       /* 昆古尼爾：附近有敵人時，每 60 秒一次 */
       if (on('gd_gungnir') && GDX.gung) { GDX.gung = 0;   /* r3.404.0：天槍改裝備技（257，按鍵發動） */ /* r3.476.0：瞄準正前方 6 身高內最近的敵人（沒有就前方 3 身高）；巨槍從主角斜前上方砸下（第 24 格落地），落地爆破＋擊飛 */
         let tx = H.x + H.face * HH() * 3, ty = H.y; { let bd = HH() * 6; for (const q of foes) { const dx = (q.x - H.x) * H.face, dd = Math.hypot(q.x - H.x, (q.y - H.y) * 1.4); if (dx > -HH() * 0.3 && dd < bd) { bd = dd; tx = q.x; ty = q.y; } } }
-        const f0 = H.face; GX('gung', { x: tx, y: ty, f: f0 }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: f0 });
+        const f0 = H.face; const v9 = !!(G.ESK && G.ESK.vf && G.ESK.vf('gung', 'go', { x: tx, y: ty })); v9 || GX('gung', { x: tx, y: ty, f: f0 }) || FXL.push({ k: 'spear', x: tx, y: ty, t: 0, life: 34, f: f0 });
         G.STORY.later(24, () => { const R = HH() * 3.2; area(tx, ty, R, 8 * kk(on('gd_gungnir')));   /* r3.430.0：範圍 1.9 → 3.2 個身高 */
           for (const q of G.E) { if (!q || q.st === 'dead' || q.hp <= 0 || q.ally || Math.hypot(q.x - tx, (q.y - ty) * 1.6) > R) continue; const dir = Math.sign(q.x - tx) || f0, hv = q.bb || q.boss;
             q.kb = dir * (hv ? 2 : 7) * HH() * SC.depth(q.y) / 6 / (q.ratio || 1); if (!hv) { q.stun = Math.max(q.stun || 0, 50); q.air = Math.max(q.air || 0, 50); } }
-          SC.shake = Math.max(SC.shake || 0, 18); G.hitstop = 7; if (G.VX && G.VX.flash) G.VX.flash(3); KU('lance', () => { G.KF.crack(tx, ty, 3.6, 110, true); G.KF.rocks(tx, ty, 46, 3.4); }); }); }
+          SC.shake = Math.max(SC.shake || 0, 18); G.hitstop = 7; if (G.VX && G.VX.flash) G.VX.flash(3); if (!v9) KU('lance', () => { G.KF.crack(tx, ty, 3.6, 110, true); G.KF.rocks(tx, ty, 46, 3.4); }); }); }
       /* 八足神駒：翻滾一開始往前多推一段、之後 1 秒加速 */
       const dg = !!(H.act && /dodge|dash/.test(H.act.kind || '')); if (dg && !wasDodge && on('gd_sleipnir')) { const nx = H.x + (H.ux !== undefined ? H.ux : H.face) * HH() * 0.6, ny = H.y + (H.uy || 0) * HH() * 0.3; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } GX('dash'); G.BUFF.add('mspd', Math.round(20 * kk(on('gd_sleipnir'))), 60); } wasDodge = dg;
       /* 冰痕 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/258_rewards.js
- * 版本    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
  * 舊版    : r3.476.0  (2026-12-05)　閃爍的金戒指說明加上分身效果（287）
- * 舊版    : r3.406.0  (2026-12-01)　吸血鬼三件：蝙蝠圍繞、魔獸化（爪擊／吐息／翼風／俯衝）、德古拉特殊對話；佩利翁之槍上中下三道槍氣
  * 說明    : 一、希臘（雅典娜，神諭石，ol_temple 後）
  *               套裝「奧林匹斯的庇護」：阿波羅的月桂冠（頭）、阿基里斯的胸甲（胴）、赫菲斯托斯的護臂（手）、赫耳墨斯的脛甲（足），每件 10
  *                 2 件：拿長槍、薙刀時攻擊 +15%、攻擊速度 +20%　4 件：不會被擊退、受到傷害 −15%；裝備技「埃癸斯之盾」
@@ -53,7 +53,7 @@
     if (E && E.act && E.act.aegis_g > 0 && Math.sign((srcX !== undefined ? srcX : H.x + H.face) - H.x) === H.face) { aegisBlock(srcX); H.inv = Math.max(H.inv || 0, 8); return false; }
     if (olN() >= 4) { const a = Array.prototype.slice.call(arguments); a[0] = atk * 0.85; return hh0.apply(this, a); } return hh0.apply(this, arguments); };
   function aegisBlock(srcX) { const RU = G.RUNE; if (!RU || !RU.nearest) return; const n = RU.nearest(srcX !== undefined ? srcX : H.x + H.face * 60, H.y, HH() * SD(H.y) * 5); if (!n || (n._ag || 0) > G.t) return; n._ag = G.t + 15;
-    RU.strike && RU.strike(n.x, n.y, 6); G.STORY.later(6, () => RU.dmg(n, 2.0, true)); G.VX && G.VX.ring && G.VX.ring({ x: H.x + H.face * 20, y: H.y, r1: 0.9, life: 14, col: '255,230,150', lw: 0.06 }); }
+    G.STORY.later(6, () => RU.dmg(n, 2.0, true)); if (G.ESK.vf && G.ESK.vf('aegis', 'hit', { x: n.x, y: n.y })) return; RU.strike && RU.strike(n.x, n.y, 6); G.VX && G.VX.ring && G.VX.ring({ x: H.x + H.face * 20, y: H.y, r1: 0.9, life: 14, col: '255,230,150', lw: 0.06 }); }
   /* 重擊：佩利翁連刺、阿魯卡多回血；普攻擊退 ×1.5 */
   /* 重擊：佩利翁三連、阿魯卡多回血；普攻擊退 ×1.5（r3.407.0：補回 r3.406.0 誤刪的掛勾） */
   const dm0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { const a = H.act, hero = e && !(opt && (opt.party || opt.rune || opt.pel)) && a && a.kind === 'atk';
@@ -71,7 +71,9 @@
 
   /* ---------- 裝備技：埃癸斯之盾 ---------- */
   (function es() { const E = G.ESK; if (!E || !E.L) return setTimeout(es, 80); if (E.L.some(s => s.id === 'aegis')) return;
-    E.L.push({ id: 'aegis', n: '埃癸斯之盾', src: '奧林匹斯', cd: 60, ok: () => olN() >= 4, run() { G.UI.banner('埃癸斯之盾', '正面的攻擊全部擋下'); E.act.aegis_g = 360; } }); })();
+    E.L.push({ id: 'aegis', n: '埃癸斯之盾', src: '奧林匹斯', cd: 60, ok: () => olN() >= 4, run() { G.UI.banner('埃癸斯之盾', '正面的攻擊全部擋下'); E.act.aegis_g = 360; if (E.vf) E.vf('aegis', 'on', { life: 360 }); } });
+    if (E.VF) E.VF.aegis = { on(X, o) { const L9 = o.life || 360; X.c('uAegis', X.s.x, X.y(0.6), 1.7, { life: L9, lp: 9, s0: 0.3, sd: 10, a: 0.9, sx: 0.55, gl: 0.3, at: () => [X.s.x + X.s.face * 0.62 * X.k, X.s.y - 0.58 * X.k] }); X.g('P24', X.s.x, X.s.y, 2.0, { p: 'gold', life: L9, a: 0.7, at: () => [X.s.x, X.s.y] }); X.b('lCross', X.s.x, X.s.y, 0, { h: 3.0 * X.h, life: 30 }); X.bits('b.star', X.x(0.6), X.y(0.6), 8, { p: 'gold', sp: 4, up: 1 }); },
+      hit(X, o) { X.follow('uAegis', 0.68, 0.6, 2.2, { life: 18, s0: 0.5, sx: 0.6, gl: 0.6 }); X.c('CN7', X.x(0.8), X.y(0.6), 1.4, { p: 'gold', life: 16, s0: 0.4 }); X.b('tThun', o.x, o.y, 0, { h: 4.4 * X.K(o.y), life: 24, wt: 4, gl: 0.3 }); X.g('P19', o.x, o.y, 1.9, { p: 'bolt', life: 28, wt: 5 }); X.c('TD9', o.x, o.y - 0.4 * X.K(o.y), 1.5, { p: 'bolt', life: 18, wt: 6, s0: 0.4 }); X.shake(4); } }; })();
   (function dsc() { const E = G.ESK; if (!E || !E.DESC) return setTimeout(dsc, 80); E.DESC.aegis = '6 秒內正面攻擊全擋，每擋一次反擊雷擊 200%'; })();
 
   /* ---------- 兌換 ---------- */

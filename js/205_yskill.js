@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/205_yskill.js
- * 版本    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.772.0  (2026-12-16)　神州補件第二輪敵人技能 Y163～Y168（俯衝螫刺、閃到背後、呼雨水柱、冰絲、鑽泥、潛水突進）
  * 舊版    : r3.769.1  (2026-12-16)　深淵觸鬚固定在地裂上不走（出場播冒出動作）
  * 舊版    : r3.769.0  (2026-12-16)　神州補件敵人技能 Y157～Y162（衛士肩弩、投石、拳鬥衝撞、重盾反擊、爬行者撲擊、觸鬚地裂；特效用現有 ELFX）
  * 舊版    : r3.763.0  (2026-12-15)　神州・山海經妖怪 43 種的技能（Y114～Y156；鑽地＝blink、沙鬼弓兵箭 sz_arrow；沿用現有招式種類與 ELFX 特效）
- * 舊版    : r3.748.0  (2026-12-14)　紅色粒子 blood_trail／blood_burst（赤糸威大鎧反彈）
  * 說明    : 1. 技能：每種造型一招（企劃表的「技能」），播新圖的 skill／summon 動作，觸發格對齊判定，特效照 animation.json 的事件（位置、方向）。
  *              招式種類：melee 前方範圍（可多段）、spin／nova 自身周圍、beam 正前方直線、charge 衝刺（可留火）、proj 投射物、ground 目標腳下、
  *              blink 化煙瞬移到背後、grab 抱住吸血、summon 召喚、explode 自爆、stone 石化減傷、ward 同伴減傷結界。
@@ -175,12 +175,12 @@
       club_sweep: { k: 'stamp', p: 'steel', im: ['SL2'], w: 2.4, fx: 0.6, pt: 'dust' }, cross_cut: { k: 'stamp', p: 'steel', im: ['SL3', 'SL9'], w: 2, fx: 0.6, dt: 5 },
       blade_dance: { k: 'stamp', p: 'blood', im: ['SL5', 'SL3', 'SL5'], w: 2.2, dt: 7 }, nail_cut: { k: 'stamp', p: 'claw', im: ['CL5'], w: 2, fx: 0.6 },
       kick_impact: { k: 'stamp', p: 'earth', im: ['IM1'], w: 2, fx: 0.5, g: 1, pt: 'dust' }, shoulder_impact: { k: 'stamp', p: 'steel', im: ['TH4'], w: 2, fx: 0.6, pt: 'dust' },
-      bone_crush: { k: 'stamp', p: 'steel', im: ['DV4', 'IM5'], w: 2.2, fx: 0.6, dt: 4, pt: 'chips' }, cart_crash: { k: 'stamp', p: 'earth', im: ['IM1', 'IM7'], w: 2.2, fx: 0.5, g: 1, dt: 4, pt: 'dust' },
+      bone_crush: { k: 'stamp', p: 'earth', im: ['DV4', 'IM5'], w: 2.2, fx: 0.6, dt: 4, pt: 'chips' }, cart_crash: { k: 'stamp', p: 'earth', im: ['IM1', 'IM7'], w: 2.2, fx: 0.5, g: 1, dt: 4, pt: 'dust' },
       stomp: { k: 'stamp', p: 'earth', im: ['IM2', 'IM3', 'IM4', 'IM5'], w: 2.2, g: 1, sy: 0.6, dt: 5, pt: 'dust' }, stomp_wave: { k: 'stamp', p: 'earth', im: ['IM2', 'IM3', 'IM4'], w: 2.4, g: 1, sy: 0.6, dt: 5, pt: 'dust' },
       wall_impact: { k: 'stamp', p: 'earth', im: ['IM7', 'IM5'], w: 2.4, g: 1, dt: 3, pt: 'dust' }, press_dust: { k: 'stamp', p: 'earth', im: ['DV5', 'IM7'], w: 2.2, g: 1, dt: 3, pt: 'dust' },
       drop_dust: { k: 'stamp', p: 'earth', im: ['IM7'], w: 2.2, g: 1, pt: 'dust' }, tail_dust: { k: 'stamp', p: 'earth', im: ['TH9'], w: 2.4, g: 1, pt: 'dust' },
       rush_dust: { k: 'stamp', p: 'earth', im: ['TH3'], w: 2, g: 1, fx: -0.4 }, charge: { k: 'stamp', p: 'steel', im: ['TH3'], w: 2.4, g: 1, fx: -0.4 },
-      shield_contact: { k: 'stamp', p: 'steel', im: ['TH8'], w: 1.4, fx: 0.6 }, shield_rush: { k: 'stamp', p: 'steel', im: ['CN7'], w: 1.8, fx: 0.4 },
+      shield_contact: { k: 'stamp', p: 'earth', im: ['TH8'], w: 1.4, fx: 0.6 }, shield_rush: { k: 'stamp', p: 'earth', im: ['CN7'], w: 1.8, fx: 0.4 },
       cloth_bind: { k: 'stamp', p: 'steel', im: ['BD3'], w: 2.4, fx: 0.7 }, hair_snare: { k: 'stamp', p: 'dark', im: ['BD4'], w: 1.8, g: 1, lift: 0.4 }, coil_pressure: { k: 'stamp', p: 'dark', im: ['BD6'], w: 1.6 },
       bamboo_spikes: { k: 'stamp', p: 'earth', im: ['EA3'], w: 1.8, g: 1, lift: 0.5, pt: 'leaf' }, burrow_dust: { k: 'stamp', p: 'earth', im: ['EA7'], w: 2, g: 1, pt: 'dust' }, mandible_soil: { k: 'stamp', p: 'earth', im: ['EA7', 'CL6'], w: 2, g: 1, dt: 5, pt: 'dust' },
       sand_throw: { k: 'stamp', p: 'earth', im: ['P4_6'], w: 2.4, fx: 0.7 }, sand_blind: { k: 'stamp', p: 'earth', im: ['EA5'], w: 2.4, fx: 0.7 },
@@ -193,7 +193,7 @@
       fox_split: { k: 'stamp', p: 'ghost', im: ['IL1'], w: 1.8 }, bat_swarm: { k: 'stamp', p: 'dark', im: ['IL8'], w: 2.2 }, rat_call: { k: 'stamp', p: 'curse', im: ['MA3'], w: 2, g: 1, sy: 0.6 },
       weight: { k: 'stamp', p: 'earth', im: ['DV5'], w: 1.8, g: 1, pt: 'dust' }, eruption: { k: 'stamp', p: 'fire', im: ['EX7', 'EX8'], w: 1.8, g: 1, lift: 0.4, dt: 10, pt: 'ember' },
       blast: { k: 'stamp', p: 'fire', im: ['EX2', 'EX3', 'EX4'], w: 1.8, dt: 5, pt: 'ember' }, landing_splash: { k: 'stamp', p: 'water', im: ['P3_4'], w: 2, g: 1, lift: 0.3, pt: 'drop' },
-      dark_wave: { k: 'stamp', p: 'water', im: ['P3_6'], w: 2.4, fx: 0.8, g: 1, lift: 0.4, pt: 'drop' }, gel: { k: 'stamp', p: 'poison', im: ['WA9'], w: 1.6, g: 1, lift: 0.2 },
+      dark_wave: { k: 'stamp', p: 'curse', im: ['P3_6'], w: 2.4, fx: 0.8, g: 1, lift: 0.4, pt: 'drop' }, gel: { k: 'stamp', p: 'poison', im: ['WA9'], w: 1.6, g: 1, lift: 0.2 },
       wing_gust: { k: 'stamp', p: 'wind', im: ['WI4'], w: 2.4, fx: 0.6, pt: 'leaf' }, lightning_dash: { k: 'stamp', p: 'thunder', im: ['TD5'], w: 2.6, fx: -0.3 },
       /* 法術（零件陸續冒出） */
       fire_burst: { k: 'nova', p: 'fire', r: 1.0 }, grudge_fire: { k: 'nova', p: 'curse', r: 0.9, fl: 1 }, fire_wave: { k: 'field', p: 'fire', r: 1.1 }, wheel_trail: { k: 'field', p: 'fire', r: 0.45, life: 150 },
@@ -337,6 +337,11 @@
       roots(e, c, P, x, y, k, life, gy, R) { scorch(x, y, k, R * 1.3, P, 1400); for (let i = 0; i < 7; i++) later(i * 3, () => { const a = i / 7 * TAU + rnd2(-0.3, 0.3), px = x + Math.cos(a) * R * 0.9 * k, py = y + Math.sin(a) * R * 0.35 * k, n = i % 2 ? 'P4_3' : 'EA1', w = k * rnd2(0.8, 1.15);   /* 樹根：用實色（不加亮），淺色地面才看得到 */
           part(n, px, py - hOf(n, w) * 0.4, w, { life: 900, col: '#5a3d22', mode: 'source-over', a: 0.95, sx0: 0.4, sx1: 1, fi: 0.06, fp: 3, fl: Math.cos(a) < 0 }); part(n, px, py - hOf(n, w) * 0.4, w, { life: 700, col: '#8fd46a', mode: 'lighter', a: 0.35, sx0: 0.4, sx1: 1, fi: 0.06 }); });
         pt('wind_leaf', x, y, k, 5, { sp: 4, rx: R }); } };
+    /* 新特效庫（431 G.MFX＋436 BX）：頭目與一般妖怪的招先走這裡；圖還沒載好才畫下面的舊零件 */
+    const PN = P => { for (const k in PAL) if (PAL[k] === P) return k; return ''; }, MZ = (kd, e, c, P, x, y, k, life, gy, R, o) => { const B = G.BOSS; if (!B || !B.mz) return false; c = c || {}; const pn = c.p || PN(P), f = (o && o.f) || (e && e.face) || 1, W = R * 2 * k; gy = gy === undefined ? y : gy;
+      switch (kd) { case 'stamp': return c.im ? B.mz('stamp', e, { c, k, R, f, x, y, gy }, P, pn) : false; case 'breath': return B.mz('breath', e, { x, y, w: R * k * 1.1, f, life: Math.max(45, life), gy }, P, pn); case 'cry': return B.mz('cry', e, { x, y, w: Math.max(1.4, R * 1.4) * k, f }, P, pn); case 'glint': return B.mz('glint', e, { x, y, w: R * k * 1.6 }, P, pn); case 'trail': return B.mz('trail', e, { x, y }, P, pn); case 'cloud': return B.mz('cloud', e, { x, y: gy, w: W, life }, P, pn);
+        case 'field': case 'pool': case 'sigil': case 'heal': case 'nova': case 'roots': case 'strike': case 'spout': return B.mz(kd, e, { x, y: gy, w: W, life: Math.max(30, life || 40), gy }, P, pn); } return false; };
+    for (const kd in KIND) { const f0 = KIND[kd]; KIND[kd] = (e, c, P, x, y, k, life, gy, R, o) => MZ(kd, e, c, P, x, y, k, life, gy, R, o) ? true : f0(e, c, P, x, y, k, life, gy, R, o); }
     function go(e, name, x, y, o, life) { if (!ok()) return false; const c0 = R[name], P = PAL[c0.p]; if (!c0 || !P) return false;
       if (c0.k === 'stamp' && !c0.im.every(n => ep(n))) return false;   /* 圖還沒到：這次先播舊圖 */
       if (Math.abs(x - G.H.x) > 1400) return true;
@@ -353,7 +358,7 @@
     function melee(e, big, px, py, ang, fl, cls) { if (!ELFX.on || !ok()) return false; const lv = G.AQ ? G.AQ.lv : 0, t = tierOf(e), strong = t !== 'n' || big;
       if (lv >= 3 && !strong) return false; const ims = lv >= 2 && !strong ? ['SL9'] : big ? (MELB[cls] || MELB.arc) : (MEL[cls] || MEL.arc)[Math.random() * (MEL[cls] || MEL.arc).length | 0];
       if (!ims.every(n => ep(n))) return false; if (Math.abs(px - G.H.x) > 1400) return true;
-      const P = palOf(e, cls), f = fl ? -1 : 1, k = HH() * S(e.y) * RK(e) * (TIER[t] || 1), w = k * (ims[0] === 'SL9' ? 0.6 : big ? 1.9 : cls === 'thrust' ? 0.95 : 1.15), life = (big ? 280 : 210) * (ELFX.lifeK || 1);
+      const P = palOf(e, cls), f = fl ? -1 : 1, k = HH() * S(e.y) * RK(e) * (TIER[t] || 1), w = k * (ims[0] === 'SL9' ? 0.6 : big ? 1.9 : cls === 'thrust' ? 0.95 : 1.15), life = (big ? 280 : 210) * (ELFX.lifeK || 1); if (G.BOSS && G.BOSS.mz && G.BOSS.mz('mel', e, { x: px, y: py, w: k * (big ? 1.9 : 1.25), f, rot: ang * f, big: strong || big, cls }, P, PN(P) || 'steel')) return true;
       ims.forEach((n, i) => later(i * 4, () => { const g = n === 'IM1' || n === 'IM5', yy = g ? py + 0.5 * k - hOf(n, w) * 0.3 : py, o = { f, rot: g ? 0 : ang, life, mode: 'lighter', fi: 0.05, fp: 2 };
         inked(n, px, yy, g ? w * 0.85 : w, o, P, strong ? 1 : 0.8); }));
       if (cls === 'blunt') pt('wind_dust', px, py + 0.5 * k, k, strong ? 5 : 3, { sp: 4 });   /* 鈍器：腳下改土色揚塵（原本是白色爆光） */
@@ -403,7 +408,7 @@
       fx_charge_dust: { im: ['TH3'], p: 'earth', w: 1.8, g: 1, pt: 'dust' }, fx_gaze_cone: { im: ['IL5'], p: 'gorgon', w: 2.2, ax: 1 }, fx_stone_crust: { im: ['EA8'], p: 'earth', w: 1.1, g: 1, pt: 'chips' },
       fx_gorgon_gust: { im: ['WI6'], p: 'gorgon', w: 2.2 }, fx_nostril_flame: { im: ['FI7'], p: 'fire', w: 1.4 }, fx_boulder_impact: { im: ['IM6', 'IM7'], p: 'earth', w: 1.8, g: 1, dt: 3, pt: 'chips' } };
     for (const k in EXT) EXT[k].im.forEach(n => PRE.push(n));
-    function ext(name, x, y, o) { const c = EXT[name]; if (!ELFX.on || !c || !ok()) return false; if (!c.im.every(n => ep(n))) return false; if (Math.abs(x - G.H.x) > 1400) return true; o = o || {};
+    function ext(name, x, y, o) { const c = EXT[name]; if (!ELFX.on || !c || !ok()) return false; if (!c.loop && !c.both && Math.abs(x - G.H.x) < 1400) { const k9 = HH() * S(y) * ((o && o.sc) || 1), f9 = o && o.flip ? -1 : 1; if (MZ('stamp', { x, y, face: f9, name: '', size: 1 }, { im: c.im, w: c.w, g: c.g, dt: c.dt, fx: 0, p: c.p, a: c.a }, PALX(c.p), x, y, k9, 30, y, 1, { f: f9 })) return true; } if (!c.im.every(n => ep(n))) return false; if (Math.abs(x - G.H.x) > 1400) return true; o = o || {};
       const P0 = PALX(c.p), P = [P0[0], mix(P0[0], '#ffffff', 0.45), P0[2]], f = o.flip ? -1 : 1, k = HH() * S(y) * (o.sc || 1), w = c.w * k;   /* r3.599.0：o.sc＝體型倍率 */
       const one = (px, py, ff) => c.im.forEach((n, i) => later(i * (c.dt || 5), () => { const h = hOf(n, w), yy = c.g ? py - (c.lift === undefined ? 0.3 : c.lift) * h : py;
         inked(n, px + (c.ax ? ff * w * 0.45 : 0), yy, w, { f: ff, life: c.life || 340, mode: 'lighter', fi: 0.06, fp: 2, sy: c.sy || 1 }, P, c.a || 1); }));
@@ -413,7 +418,7 @@
       if (c.pt === 'chips') { if (G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: 6, spd: 1.1, up: 1.4 }); } else if (PTK[c.pt]) pt(PTK[c.pt], x, y, k, 6, { sp: 5 });
       return true; }
     /* r3.575.0：給夥伴特效（120_pfx2）共用的零件工具 */
-    const T = { part, inked, later, loop, star, ring, pt, hOf, mix, scorch, ep, busy, rs, soul, flame, smoke, PAL, CAP };
+    const T = { part: (n, x, y, px, o) => (G.BOSS && G.BOSS.mpart && G.BOSS.mpart(n, x, y, px, o)) || part(n, x, y, px, o), inked: (n, x, y, w, o, P, A) => (G.BOSS && G.BOSS.mpart && G.BOSS.mpart(n, x, y, w, o, P)) || inked(n, x, y, w, o, P, A), later: (n, fn, ...a) => { const B = G.BOSS, b = B && B.vcur && B.vcur(); return later(n, b ? () => B.vrun(b, fn) : fn, ...a); }, loop, star, ring, pt, hOf, mix, scorch, ep, busy, rs, soul, flame, smoke, PAL, CAP };
     const ELFX = { on: true, R, PAL, TIER, go, KIND, ep, melee, prj, prjAt, ext, T }; return ELFX; })();
   /* 事件：fx 放在施放者身上（caster）、腳下（caster_ground）、目標腳下（target_ground） */
   function evFx(e, ev, tx, ty) { if (ev.t !== 'fx') return; const u = unitOf(e); if (!u || !u.fx || !u.fx[ev.fx]) return;

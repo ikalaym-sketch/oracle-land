@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/222_gd_hraes.js
- * 版本    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.589.0  (2026-12-09)　北歐外傳頭目：普攻／近身／爆發；命運三女神借北歐招（過往之風、晶絲羽、命運毒滴、命運裂地）；修正頭目爆發計時
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.370.0  (2026-12-01)　外傳頭目 奧斯林接入（G10）：人形杖擊／召喚人造小妖／符文牢籠／三色藥瓶／書頁；60% 變身墮落真身：三連斬／躍擊／胸核光束；25% 封印戰 20 秒（胸核正面×2、背面×0.3，逾時整場重來）
@@ -101,7 +102,7 @@
 
   /* 投射物／旋風：每格推進（掛在 director 前） */
   function fxStep(enc) { const v = enc.v;
-    for (const b of v.blades) { b.t++; b.x += b.vx; b.y += b.vy; if (!b.hit && Math.abs(H.x - b.x) < HH() * 0.35 && Math.abs(H.y - b.y) < 16) { b.hit = 1; hit(b.e, 0.8); b.t = b.life; } }
+    for (const b of v.blades) { b.t++; if (B.ptr) B.ptr(b, b.e, HH() * 0.5); b.x += b.vx; b.y += b.vy; if (!b.hit && Math.abs(H.x - b.x) < HH() * 0.35 && Math.abs(H.y - b.y) < 16) { b.hit = 1; hit(b.e, 0.8); b.t = b.life; } }
     v.blades = v.blades.filter(b => b.t < b.life);
     for (const w of v.whirls) { w.t++; const dx = H.x - w.x, dy = H.y - w.y, L = Math.hypot(dx, dy) || 1; const nx = w.x + dx / L * w.sp, ny = w.y + dy / L * w.sp * 0.7; if (SC.walkable(nx, ny)) { w.x = nx; w.y = ny; }
       if (w.t % 30 === 0 && inCircle(w.x, w.y, HH() * 0.55)) hit(w.e, 0.45); }

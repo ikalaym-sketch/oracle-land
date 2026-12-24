@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；擊退浮空物理拆成 G.KBPHYS
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）；G.knockAlly：夥伴、地圖盟友被頭目／菁英擊退、震飛（跟主角同一套距離），期間不能行動
  * 舊版    : r3.790.0  (2026-12-17)　妖怪遠程彈種：依妖怪換圖（狐火、鬼火、符咒、羽、網、水、火、毒、針、冰、黑球）＋招式隨機（直射、扇形、追蹤、拋物、貫穿）
- * 舊版    : r3.720.0  (2026-12-13)　身法第一批修正：完美閃避改讀真的打中原位置的時點（基礎 8 格、閃避強化 Lv5 +2）、見切改差 1～3 格補判、滿級被動恢復、身法預輸入 6 格、中立側閃位移 0 修正、輕身／飛燕誤耗、連按保護間隔 24 格、Lv5 取消固定 1 秒無敵
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -152,7 +152,7 @@
         else { const n = el(e) && pt === 'line' ? 3 : 1; for (let i = 0; i < n; i++) orb(e, m.a + (i - (n - 1) / 2) * 0.35, { pt, m: pt === 'seek' ? 0.8 : pt === 'pierce' ? 0.9 : 1 }); } } return m.t > m.W + 24; } },
     /* 術士：地爆 */
     burst: { ok: (e, d) => d > 1.5 && d < 7, start(e) { const k = HH() * S(H.y), Wf = wk(e, 54), x = H.x, y = H.y; begin(e, 'boom', Wf, { x, y, r: k * 0.75 }); circ(e, x, y, k * 0.75, Wf, MAG); e._m2 = G.t + cd2(e, 420); } },
-    boom: { step(e, m) { if (m.t === m.W) { boomFx(m.x, m.y, m.r); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.3, 0.8, m.x, m.y); } return m.t > m.W + 24; } },
+    boom: { step(e, m) { if (m.t === m.W) { boomFx(m.x, m.y, m.r, e); if (inCirc(m.x, m.y, m.r)) hurt(e, 1.3, 0.8, m.x, m.y); } return m.t > m.W + 24; } },
     /* r3.112.0 重甲：橫掃 */
     sweep: { ok: (e, d) => d < 1.45, start(e) { const k = HH() * S(e.y), Wf = wk(e, 48); if (Math.abs(H.x - e.x) > 4) e.face = Math.sign(H.x - e.x); const x = e.x + e.face * k * 0.6, y = e.y;
         begin(e, 'swing', Wf, { x, y, r: k * 0.95 }); circ(e, x, y, k * 0.95, Wf); e._m1 = G.t + 240; } },
@@ -166,12 +166,12 @@
         return m.t > m.W + n + 20; } },
     /* 巨體：重踩（自身大圈＋震波） */
     stomp: { ok: (e, d) => d < 1.45, start(e) { const k = HH() * S(e.y), Wf = wk(e, 60); begin(e, 'quake', Wf, { x: e.x, y: e.y, r: k * 1.5 }); circ(e, e.x, e.y, k * 1.5, Wf, HEV); e._m1 = G.t + 300; } },
-    quake: { step(e, m) { if (m.t === m.W) { shock(m.x, m.y, m.r); { const N2 = G.NORM2, kk = HH() * S(m.y) * Math.min(1.8, e.ratio || 1); if (N2 && N2.crack) { N2.crack(m.x, m.y, kk * 2.4, 'fx_crack_l'); N2.debris(m.x, m.y, kk, 12); } }   /* r3.270.0：踩地加地裂＋碎石噴飛 */ if (inCirc(m.x, m.y, m.r)) hurt(e, 1.5, 1.0, m.x, m.y); } return m.t > m.W + 30; } },
+    quake: { step(e, m) { if (m.t === m.W) { if (!shock(m.x, m.y, m.r, e)) { const N2 = G.NORM2, kk = HH() * S(m.y) * Math.min(1.8, e.ratio || 1); if (N2 && N2.crack) { N2.crack(m.x, m.y, kk * 2.4, 'fx_crack_l'); N2.debris(m.x, m.y, kk, 12); } }   /* r3.270.0：踩地加地裂＋碎石噴飛 */ if (inCirc(m.x, m.y, m.r)) hurt(e, 1.5, 1.0, m.x, m.y); } return m.t > m.W + 30; } },
     /* 巨體：衝撞（撞牆暈 1 秒） */
     ram: { ok: (e, d) => d > 2 && d < 6, start(e) { const k = HH() * S(e.y), a = Math.atan2(H.y - e.y, H.x - e.x), L = Math.min(k * 5, dist(e) * k + k), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L * 0.6, Wf = wk(e, 54);
         begin(e, 'charge', Wf, { sx: e.x, sy: e.y, x1, y1, n: NF(Math.hypot(x1 - e.x, y1 - e.y), e.y, 1.3) }); lane(e, e.x, e.y, x1, y1, k * 0.9, Wf, HEV); e._m2 = G.t + cd2(e, 480); } },
-    charge: { step(e, m) { if (m.t < m.W) return; const n = m.n || 22, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y);
-        if (!m.wall && !glide(e, m, m.sx + (m.x1 - m.sx) * q, m.sy + (m.y1 - m.sy) * q, Math.hypot(m.x1 - m.sx, m.y1 - m.sy), n)) { m.wall = 1; shock(e.x, e.y, k * 0.8); e.stun = 60; G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) * (e.ratio || 1) - 18, v: '撞牆・暈', t: 0, col: '#ffd08a' }); return true; }
+    charge: { step(e, m) { if (m.t < m.W) return; if (m.t === m.W) BXF('dash', e, { x: m.sx, y: m.sy, x1: m.x1, y1: m.y1 }, 'earth'); const n = m.n || 22, q = Math.min(1, (m.t - m.W) / n), k = HH() * S(e.y);
+        if (!m.wall && !glide(e, m, m.sx + (m.x1 - m.sx) * q, m.sy + (m.y1 - m.sy) * q, Math.hypot(m.x1 - m.sx, m.y1 - m.sy), n)) { m.wall = 1; shock(e.x, e.y, k * 0.8, e); e.stun = 60; G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) * (e.ratio || 1) - 18, v: '撞牆・暈', t: 0, col: '#ffd08a' }); return true; }
         if (!m.hit && Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < k * 0.8) { m.hit = 1; hurt(e, 1.6, 1.2); }
         if (m.t === m.W + n) dust(e.x, e.y); return m.t > m.W + n + 18; } } };
   /* ======================= r3.270.0：各類型新招＋菁英加招 ======================= */
@@ -212,7 +212,7 @@
             PX('x2_core', 'fx_arrow_f', { at: u => u > 16 ? null : [sx + dx * u / 16, sy + dy * u / 16, an], size: k * 0.8, by: 'w', tpf: 4, loop: 6 }); if (!hit && inLane(e.x, e.y, q[0], q[1], k * 0.35)) { hit = 1; hurt(e, 0.8); } } } return m.t > m.W + 20; } },
     /* 術士菁英：法陣（指定地點落下） */
     sigil: { ok: (e, d) => d < 4.5 && scr(e), start(e) { const k = HH() * S(H.y), Wf = wk(e, 54); begin(e, 'sigilS', Wf, { tx: H.x, ty: H.y }); circ(e, H.x, H.y, k * 0.9, Wf); e._m3 = G.t + 600; } },
-    sigilS: { step(e, m) { const k = HH() * S(m.ty); if (m.t === m.W) { PX('x2_core', 'fx_sigil_onmyo', { x: m.tx, y: m.ty, size: k * 2, by: 'w', sy: 0.45, tpf: 4, layer: 'g' }); PX('fx_common', 'skill_dark_strike_a', { x: m.tx, y: m.ty, size: k * 1.4, by: 'h', anc: 'b', tpf: 3 }); if (inCirc(m.tx, m.ty, k * 0.9)) hurt(e, 1.2); } return m.t > m.W + 20; } },
+    sigilS: { step(e, m) { const k = HH() * S(m.ty); if (m.t === m.W) { if (BXF('sigil', e, { x: m.tx, y: m.ty, w: k * 1.8, life: 34 })) BXF('impact', e, { x: m.tx, y: m.ty, w: k * 1.5, own: 1 }); else { PX('x2_core', 'fx_sigil_onmyo', { x: m.tx, y: m.ty, size: k * 2, by: 'w', sy: 0.45, tpf: 4, layer: 'g' }); PX('fx_common', 'skill_dark_strike_a', { x: m.tx, y: m.ty, size: k * 1.4, by: 'h', anc: 'b', tpf: 3 }); } if (inCirc(m.tx, m.ty, k * 0.9)) hurt(e, 1.2); } return m.t > m.W + 20; } },
     /* 巨體菁英：連踩（震地兩次） */
     stomp2: { ok: (e, d) => d < 2.4, start(e) { const k = HH() * S(e.y), Wf = wk(e, 54); begin(e, 'stomp2S', Wf); circ(e, e.x, e.y, k * 1.6, Wf); e._m3 = G.t + 600; } },
     stomp2S: { step(e, m) { const k = HH() * S(e.y), kk = k * Math.min(1.8, e.ratio || 1); if (m.t === m.W + 18) circ(e, e.x, e.y, k * 1.6, 30);
@@ -238,7 +238,7 @@
     else if (!big && CFX[e._fc]) A2.play('fx_common', CFX[e._fc], { x: px, y: py, size: k * 1.4, by: 'w', flip: fl, ang, tpf: 3, hold: 1 });   /* r3.270.0：依類型用選定的普攻特效 */
     else A2.play('b_mb_benkei', 'benkei_sweep_arc', { x: px, y: py + k * 0.1, size: k * (big ? 2.5 : 1.7), by: 'w', flip: fl, ang, tpf: 3, hold: 1 }); }
   const CFX = { grunt: 'weapon_cut_a', swarm: 'weapon_claw_a', assault: 'weapon_thrust_a', armor: 'weapon_blunt_a' };
-  function shock(x, y, r) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 7); dust(x - r * 0.4, y); dust(x + r * 0.4, y); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_rock_chip', 6, { z: 0.2 });
+  function shock(x, y, r, e) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 7); if (BXF('nquake', e, { x, y, r: r / (HH() * S(y)) }, 'earth')) return true;   /* 裂地＋揚塵，大小＝紅圈 */ dust(x - r * 0.4, y); dust(x + r * 0.4, y); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_rock_chip', 6, { z: 0.2 });
     if (AX() && AX().play('b_ibaraki', 'ibaraki_shock_wave', { x, y, size: u => r * (1.9 + u * 0.05), by: 'w', layer: 'g', tpf: 4 })) return;   /* 重踩震波＝茨木的手繪衝擊波 */
     if (VX && VX.custom) VX.custom((q, c) => { const u = q.t / q.life, R = r * (0.3 + u * 0.9), a = (1 - u) * 0.8; c.save(); c.translate(x, y); c.scale(1, 0.42);
       const g = c.createRadialGradient(0, 0, R * 0.55, 0, 0, R); g.addColorStop(0, 'rgba(255,170,60,0)'); g.addColorStop(0.7, `rgba(255,170,60,${a * 0.55})`); g.addColorStop(0.88, `rgba(255,220,150,${a})`); g.addColorStop(1, 'rgba(255,150,40,0)');
@@ -276,8 +276,11 @@
   function orb(e, a, o) { o = o || {}; const k = HH() * S(e.y), pt = o.pt || 'line', st = styOf(e), x0 = e.x + e.face * k * 0.3;
     const q = { e, tg: H, x: x0, y: e.y, z: k * 0.6, a, sp: k * 0.04 * (pt === 'pierce' ? 2 : pt === 'seek' ? 0.7 : 1), t: 0, life: pt === 'pierce' ? 120 : pt === 'seek' ? 230 : 200, atk: Math.round(e.atk * (o.m || 1)), tr: [], pt, st };
     if (pt === 'lob') { q.x0 = x0; q.y0 = e.y; q.tx = o.tx; q.ty = o.ty; q.life = 42; q.lr = k * 0.5; } ORB.push(q); }
-  function hitFx(o, x, y, k) { const s = STY[o.st] || STY.dark; if (s.hit && AX() && AX().play('fx_foeorb', s.hit, { x, y, size: k * (s.hit === 'ice' ? 0.9 : 0.75), by: 'h', anc: 'b', tpf: 3, tint: s.tint })) { G.SC.shake = Math.max(G.SC.shake || 0, 3); return; } boomFx(x, y, k * 0.3); }
-  function boomFx(x, y, r) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 4); if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_talisman', 5, { z: 0.2 });
+  /* 新特效庫（436 BX）：法球命中、地爆、符陣照彈種的屬性畫；圖還沒到才用下面的舊圖 */
+  const STE = { fox: 'fox', wisp: 'fox', fan: 'wind', feather: 'wind', net: 'beast', water: 'water', fire: 'fire', poison: 'poison', needle: 'steel', ice: 'ice', dark: 'dark', talisman: 'paper' }, STB = [[/bride/, 'rose'], [/kodama|mandrake|treant/, 'leaf'], [/konaki/, 'earth'], [/baku|vp_/, 'dark'], [/onmyo|doma|gensaku/, 'seal']], stbOf = e => e._stb || (e._stb = (STB.find(r => r[0].test(e.type || '')) || [])[1] || STE[styOf(e)] || 'dark'),   /* 地爆、符陣：先看這種妖怪本身，再看彈種 */
+    BXF = (sh, e, o, el) => { const B = G.BOSS; return !!(e && B && B.mz && B.mz(sh, e, Object.assign({ gy: o.y }, o), null, el ? el : sh === 'impact' && !o.own ? STE[styOf(e)] || 'dark' : stbOf(e))); };
+  function hitFx(o, x, y, k) { if (BXF('impact', o.e, { x, y, w: k * 1.15 })) { G.SC.shake = Math.max(G.SC.shake || 0, 3); return; } const s = STY[o.st] || STY.dark; if (s.hit && AX() && AX().play('fx_foeorb', s.hit, { x, y, size: k * (s.hit === 'ice' ? 0.9 : 0.75), by: 'h', anc: 'b', tpf: 3, tint: s.tint })) { G.SC.shake = Math.max(G.SC.shake || 0, 3); return; } boomFx(x, y, k * 0.3); }
+  function boomFx(x, y, r, e) { const VX = G.VX; G.SC.shake = Math.max(G.SC.shake || 0, 4); if (BXF('zone', e, { x, y, r: r / (HH() * S(y)) })) return; if (G.ICO && G.ICO.burst) G.ICO.burst({ x, y }, 'fxp_talisman', 5, { z: 0.2 });
     if (AX() && AX().play('b_doma', 'domac_devouring_domain_fx', { x, y, size: r * 3, by: 'w', anc: [0.5, 0.8], tpf: 3 })) return;   /* 地爆＝道摩的手繪咒域 */
     if (VX && VX.custom) VX.custom((q, c) => { const u = q.t / q.life, R = r * (0.5 + u * 0.8), a = (1 - u) * 0.85; c.save(); c.translate(x, y); c.scale(1, 0.42); c.globalCompositeOperation = 'lighter';
       const g = c.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(235,210,255,${a})`); g.addColorStop(0.45, `rgba(170,90,255,${a * 0.7})`); g.addColorStop(1, 'rgba(90,30,160,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore();

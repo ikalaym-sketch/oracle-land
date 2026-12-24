@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 35_boss_tsuchigumo.js
- * Version : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.618  (2026-12-10)　頭目特效第四批：土蜘蛛、源義經、伊邪那美、美杜莎、宙斯補上每招特效
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.581.0  (2026-12-09)　普攻前腳刺、近身、爆發蛛網包圍
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
@@ -38,7 +39,7 @@
     /* 吐絲縛身：預兆 0.7s（直線 5 身）→ 蛛絲射出，中招＝傷害＋定身 1.2s → 收招 0.5s */
     spit: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.L = front(e, HH() * 5); lane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.9, S(0.7), '235,235,220'); },
       step(e, m) { const v = e.enc.v;
-        if (m.t === S(0.7)) { v.silks.push(Object.assign({ t: 0, life: 22 }, m.L)); if (B.inkFx) { const L = m.L; B.inkFx('BD3', (L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2 - HH() * 0.5, Math.hypot(L.x1 - L.x0, L.y1 - L.y0) * 1.1, ['#e8e4d8', '#ffffff', '#2a2620'], { rot: Math.atan2(L.y1 - L.y0, L.x1 - L.x0), life: 520, sy: 0.6, sx0: 0.2, sx1: 1.05 }); }   /* r3.618.0：噴出蛛絲 */ if (inLane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.5) && hit(e, 0.8)) bind(v, S(1.2)); }
+        if (m.t === S(0.7)) { { const s9 = Object.assign({ t: 0, life: 22 }, m.L); v.silks.push(s9); if (B.mx) s9.nx = B.mx('web', e, { x: s9.x0, y: s9.y0 - HH() * 0.35, x1: s9.x1, y1: s9.y1 - HH() * 0.35 }); } if (B.inkFx) { const L = m.L; B.inkFx('BD3', (L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2 - HH() * 0.5, Math.hypot(L.x1 - L.x0, L.y1 - L.y0) * 1.1, ['#e8e4d8', '#ffffff', '#2a2620'], { rot: Math.atan2(L.y1 - L.y0, L.x1 - L.x0), life: 520, sy: 0.6, sx0: 0.2, sx1: 1.05 }); }   /* r3.618.0：噴出蛛絲 */ if (inLane(m.L.x0, m.L.y0, m.L.x1, m.L.y1, HH() * 0.5) && hit(e, 0.8)) bind(v, S(1.2)); }
         return m.t > S(1.2); } },
     /* 窟頂落下：爬上窟頂（0.8s，消失、無敵）→ 影子追主角 1.6s → 鎖定 0.6s（落點圈）→ 落下判定 → 落地破綻 1.2s */
     drop: { go(e, m) { play(e, 'climb'); m.ph = 0; },
@@ -174,7 +175,7 @@
     const ball = u.act[N + '_net_ball'].f[0];
     for (const b of v.balls) { const q = b.t / b.life, x = b.sx + (b.tx - b.sx) * q, y = b.sy + (b.ty - b.sy) * q - Math.sin(q * Math.PI) * HH() * 1.8; A.draw(u, ball, x, y, HH() * (0.35 + 0.25 * q) / 256, false, 1); }
     const sk = u.act[N + '_silk'];
-    for (const s of v.silks) { const fr = A.frameAt(sk, s.t / s.life * 520), L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); ctx.save(); ctx.translate(s.x0, s.y0 - HH() * 0.35); ctx.rotate(Math.atan2(s.y1 - s.y0, s.x1 - s.x0)); ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], 0, -HH() * 0.25, L, HH() * 0.5); ctx.restore(); }
+    for (const s of v.silks) { if (s.nx) continue; const fr = A.frameAt(sk, s.t / s.life * 520), L = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); ctx.save(); ctx.translate(s.x0, s.y0 - HH() * 0.35); ctx.rotate(Math.atan2(s.y1 - s.y0, s.x1 - s.x0)); ctx.drawImage(u.imgs[fr[7]], fr[0], fr[1], fr[2], fr[3], 0, -HH() * 0.25, L, HH() * 0.5); ctx.restore(); }
     const fl = u.act[N + '_flame'];
     for (const b of v.burst) { const fr = A.frameAt(fl, b.t * TK * 1.6); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, q = Math.min(1, b.t / 12), x = b.x + Math.cos(a) * b.r * 0.7 * q, y = b.y + Math.sin(a) * b.r * 0.3 * q; A.draw(u, fr, x, y, HH() * 0.9 / 256, false, 1 - b.t / b.life); } }
     if (v.bind > 0) { if (v.cocoon > 0) { const fr = u.act[N + '_cocoon'].f[2]; A.draw(u, fr, H.x, H.y + HH() * 0.2, HH() * 1.3 / 256, false, 0.85); }

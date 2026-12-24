@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/303_eqsk2.js
- * 版本    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 舊版    : r3.513.0  (2026-12-07)　新增：裝備技改版——疾風陣、狐之舞、天門開
  * 說明    : （257 的三個裝備技改成這裡的效果；原本的風球、追蹤狐火、光柱不再出現）
  *           ・疾風陣（風切 4 件）10 秒：身法技能冷卻減半、移動速度 +10%、普攻 50% 機率多一段（重擊延後一段）　冷卻 30 秒
@@ -16,11 +17,11 @@
   function start(k, s, end) { const E = G.ESK, O = G.RUNE.ON; E.act[k] = sec(s); O.set[k] = 1; E.end = E.end || {}; E.end[k] = end || null; }
   const banner = (a, b) => G.UI.banner(a, b);
   const DEF = {
-    wind: { n: '疾風陣', cd: 30, run() { banner('疾風陣', '身法冷卻減半・普攻多一段'); start('wind2', 10); if (G.BUFF) G.BUFF.add('mspd', 10, sec(10)); } },
-    foxfire: { n: '狐之舞', cd: 30, run() { banner('狐之舞', '三個分身一起出手'); CL.length = 0;
+    wind: { n: '疾風陣', cd: 30, run() { banner('疾風陣', '身法冷卻減半・普攻多一段'); start('wind2', 10); if (G.ESK.vf) G.ESK.vf('wind', 'on'); if (G.BUFF) G.BUFF.add('mspd', 10, sec(10)); } },
+    foxfire: { n: '狐之舞', cd: 30, run() { banner('狐之舞', '三個分身一起出手'); CL.length = 0; if (G.ESK.vf) G.ESK.vf('foxfire', 'on');
       for (let i = 0; i < 3; i++) CL.push({ i, x: H.x, y: H.y, ox: [-1.1, 1.1, 0][i], oy: [-14, -14, 22][i], f: H.face, t: 0, k: 0, ms: 0, cd: 10 + i * 8, tg: null, a: 0 });
       start('fox2', 10, () => { for (const c of CL) c.out = 1; }); } },
-    tenmon: { n: '天門開', cd: 30, run() { banner('天門開', '第 10 次命中必會心並擊飛'); tenN = 0; start('ten2', 10); } } };
+    tenmon: { n: '天門開', cd: 30, run() { banner('天門開', '第 10 次命中必會心並擊飛'); tenN = 0; tenLift = 0; if (G.ESK.vf) G.ESK.vf('tenmon', 'on'); start('ten2', 10, () => { tenLift = 0; }); } } };
   /* 換掉 257 清單裡的三項（名稱、冷卻、效果） */
   (function hk(n) { n = n || 0; const E = G.ESK; if (!E || !E.L || !E.L.length || !G.RUNE || !G.RUNE.ON) { if (n < 300) setTimeout(() => hk(n + 1), 80); return; }
     for (const s of E.L) { const d = DEF[s.id]; if (!d) continue; s.n = d.n; s.cd = d.cd; s.run = d.run; }
@@ -36,8 +37,8 @@
     G.damageOni = function (e, m, big, fc, opt) { const on = G.RUNE.ON.set.ten2, hero = on && e && e.st !== 'dead' && !(opt && (opt.party || opt.rune || opt.dot || opt.mg)) && !G._bleedTick, n0 = G.NUMS.length;
       const r = d0.apply(this, arguments);
       if (hero) { const nm = G.NUMS[G.NUMS.length - 1], crit = G.NUMS.length > n0 && nm && nm.crit;
-        if (tenLift && crit) { tenLift = 0; if (!e.boss && !e.bb && G.KT && G.KT.lift) G.KT.lift(e, 1.1); try { G.VX.glow && G.VX.glow({ x: e.x, y: e.y, r: 1.3, col: '255,240,190', life: 18 }); G.VX.spark({ x: e.x, y: e.y, z: HH() * 0.5, n: 12, spd: 6, col: '255,235,170' }); } catch (x) {} G.SC.shake = Math.max(G.SC.shake || 0, 4); }
-        else if (++tenN % 10 === 0 && G.BUFF) { G.BUFF.add('nextCrit', 100, 300); tenLift = 1; } }
+        if (tenLift && crit) { tenLift = 0; if (!e.boss && !e.bb && G.KT && G.KT.lift) G.KT.lift(e, 1.1); if (!(G.ESK.vf && G.ESK.vf('tenmon', 'up', { x: e.x, y: e.y }))) try { G.VX.glow && G.VX.glow({ x: e.x, y: e.y, r: 1.3, col: '255,240,190', life: 18 }); G.VX.spark({ x: e.x, y: e.y, z: HH() * 0.5, n: 12, spd: 6, col: '255,235,170' }); } catch (x) {} G.SC.shake = Math.max(G.SC.shake || 0, 4); }
+        else if (++tenN % 10 === 0 && G.BUFF) { G.BUFF.add('nextCrit', 100, 300); tenLift = 1; if (G.ESK.vf) G.ESK.vf('tenmon', 'rdy'); } }
       return r; }; })();
 
   /* ---------- 步進：疾風陣冷卻、狐之舞分身 ---------- */

@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 187_norm2.js
- * Version : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
+ * Version : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.621  (2026-12-10)　無間機制特效：封柱升起/碎裂、勾玉碎裂、斬結；形代返祓去巨圖
  * 舊版    : r3.277.2  (2026-12-01)　頭目飛行物打中、飛完或戰鬥結束就消失
  * 舊版    : r3.272.0  (2026-11-30)　受擊三級：輕受擊不打斷第二下；重擊取消還沒出的第二下；破韌／倒地整招中斷
  * 舊版    : r3.270.1  (2026-11-30)　震地的地裂改用該頭目自己的圖集（酒吞、大禍津日神原本找不到圖）
  * 舊版    : r3.270.0  (2026-11-30)　普攻 A／B 套用到全部章節頭目、其他頭目與封務眾；新增衝撞、直線光束、召喚部下（鐵藏火槍兵）、咬中纏住（土蜘蛛）；大禍津日神依型態換招
- * 舊版    : r3.269.0  (2026-11-30)　新增。普攻 A／B 與二連（樣板：鎌鼬三兄弟、鬼王、河童大將）、頭目強制出招、一般怪二連
  * 內容    : ・四種出招：近身（X 斬）、飛出去（飛行物）、落下（預警圈→從上方落下→裂地碎石）、震地（腳下預警→地裂擴散→碎石噴飛）。
  *           ・二連：基本 40%，生命低於 50% 再 +30%；每下照單招傷害。
  *               近身：站定，兩下間隔約 0.7 秒，中間轉身並往前踏半步，第二下換角度（交叉成 X），收招完才能動。
@@ -73,14 +73,14 @@
   /* ---------- 每一下的實際效果 ---------- */
   function meleeHit(e, d, second) { const k = big(e), x = e.x + e.face * k * 0.85, y = e.y - k * 0.45;
     const ang = (second ? -0.75 : 0.55) * (d.ring ? 0 : 1);   /* 第二下換角度 → 交叉成 X */
-    if (AF()) AF().play(d.fx[0], d.fx[1], { x: d.ring ? e.x : x, y: d.ring ? e.y - k * 0.15 : y, size: k * (d.ring ? 2.2 : d.far ? 2.4 : 2.0), by: 'w', flip: e.face < 0, ang: e.face < 0 ? -ang : ang, tpf: 3, sy: d.ring ? 0.5 : undefined });
+    if (G.BOSS.mf && G.BOSS.mf(e, 'jab', { x: d.ring ? e.x : e.x + e.face * k * (d.far ? 1.1 : 0.8), y: e.y, r: k * (d.far ? 1.2 : 0.95) / G.HERO_H, i: second ? 1 : 0, last: !!second, claw: /claw|bite/.test(d.fx[1]) })) { /* 新特效（頭目檔 D.vf.jab） */ } else if (AF()) AF().play(d.fx[0], d.fx[1], { x: d.ring ? e.x : x, y: d.ring ? e.y - k * 0.15 : y, size: k * (d.ring ? 2.2 : d.far ? 2.4 : 2.0), by: 'w', flip: e.face < 0, ang: e.face < 0 ? -ang : ang, tpf: 3, sy: d.ring ? 0.5 : undefined });
     const ok = d.ring ? A.inCircle(e.x, e.y, k * 1.25) : A.inCircle(e.x + e.face * k * (d.far ? 1.3 : 0.8), e.y, k * (d.far ? 1.2 : 0.95)); if (ok && A.hit(e, 1.1) && d.bind) { H._stn = Math.max(H._stn || 0, d.bind); if (AF()) AF().play(d.fx[0], d.fx[1], { x: H.x, y: H.y - hk(H.y) * 0.5, size: hk(H.y) * 1.1, by: 'h', tpf: 4, hold: d.bind - 16 }); } G.SC.shake = Math.max(G.SC.shake || 0, 3); }
   function fallAt(e, d, x, y) { const k = hk(y);
     if (AF()) AF().play(d.fx[0], d.fx[1], { x, y: y + k * 0.05, size: k * 1.9, by: 'h', anc: 'b', tpf: 3 });
     crack(x, y, k * 1.6); debris(x, y, k, 8); G.SC.shake = Math.max(G.SC.shake || 0, 5); if (A.inCircle(x, y, k * 0.9)) A.hit(e, 1.2); }
   function quakeAt(e, d, x, y) { const k = big(e);
-    crack(x, y, k * 2.6, d.fx[1], d.fx[0]); setTimeout(() => crack(x + e.face * k * 0.6, y, k * 1.6, 'fx_crack_glow_m'), 120);   /* 地裂往外擴散 */
-    debris(x, y, k, 16); G.SC.shake = Math.max(G.SC.shake || 0, 8); if (A.inCircle(x, y, k * 1.7)) A.hit(e, 1.25); }
+    if (!(G.BOSS.mf && G.BOSS.mf(e, 'quake', { x, y, r: k * 1.7 / G.HERO_H, nm: 1 }))) { crack(x, y, k * 2.6, d.fx[1], d.fx[0]); setTimeout(() => crack(x + e.face * k * 0.6, y, k * 1.6, 'fx_crack_glow_m'), 120);   /* 地裂往外擴散 */
+    debris(x, y, k, 16); } G.SC.shake = Math.max(G.SC.shake || 0, 8); if (A.inCircle(x, y, k * 1.7)) A.hit(e, 1.25); }
   function projFrom(e, d) { const k = big(e), sx = e.x + e.face * k * 0.6, sy = e.y - k * 0.5, tx = H.x, ty = H.y - hk(H.y) * 0.45, L = Math.hypot(tx - sx, ty - sy) || 1, sp = hk(H.y) * 0.16, life = Math.max(12, Math.min(90, Math.round(L / sp) + 8));
     const ux = (tx - sx) / L, uy = (ty - sy) / L, p = { e, x: sx, y: sy, t: 0, life, hit: 0 };
     if (AF()) AF().play(d.fx[0], d.fx[1], { at: u => { if (u > life || p.hit || p.gone) return null; return [sx + ux * sp * u, sy + uy * sp * u, 0]; }   /* r3.277.2：打中、飛完或戰鬥結束就消失（原本 loop 99 次停在終點） */, size: k * 0.9, by: 'w', flip: ux < 0, tpf: 3, loop: 99, fade: 4 });

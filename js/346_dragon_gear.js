@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/346_dragon_gear.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.797.0  (2026-12-18)　滑瓢＆白霙協戰：頭目戰必來、35%、冷卻 90 秒；百鬼借路／雪華／斷影
  * 舊版    : r3.747.0  (2026-12-14)　新增：守護之龍篇的裝備、素材、外觀、協戰、每日委託；吐息改粒子流（長 10、寬 2.5→5 身高）；光劍蓄勢／弧線拖光／刺穿折返／齊射
@@ -117,7 +118,7 @@
     if (B.t <= EM) { r = u.act.dr_emerge; ms = B.t * TK; } else if (B.t <= EM + BT) { r = u.act.dr_breath; ms = (B.t - EM) * TK; } else { r = u.act.dr_disperse; ms = (B.t - EM - BT) * TK; }
     c.save(); c.globalCompositeOperation = 'lighter'; A.draw(u, A.frameAt(r, ms), g.ax, g.ay, g.ds, fl, 0.95); c.restore(); }
   DG.breath = brStart; DG._sw = SW;   /* 測試用 */
-  (function regE() { const E = G.ESK; if (!E || !E.L) return setTimeout(regE, 200); if (!E.L.some(q => q.id === 'dr_breath')) E.L.push({ id: 'dr_breath', n: '巨龍吐息', src: '磐守の龍鎧', cd: 30, ok: () => !!ON('dr_armor'), run() { brStart(); } }); })();
+  (function regE() { const E = G.ESK; if (!E || !E.L) return setTimeout(regE, 200); if (!E.L.some(q => q.id === 'dr_breath')) E.L.push({ id: 'dr_breath', n: '巨龍吐息', src: '磐守の龍鎧', cd: 30, ok: () => !!ON('dr_armor'), pw: () => { const it = ON('dr_armor'); return it ? kOf(it) : 1; }, run() { brStart(); } }); })();
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 80); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { BR.on = null; SW.list.length = 0; SW.vol = null; DUO.off(); return en0.apply(this, arguments); }; })();
 
   /* ======================= 飾品特效 ======================= */

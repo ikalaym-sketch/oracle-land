@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/338_kengo2.js
- * 版本    : r3.749.0  (2026-12-14)　東郷蜻蛉蓄力光改用須佐之男蓄劍素材
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.749.0  (2026-12-14)　東郷蜻蛉蓄力光改用須佐之男蓄劍素材
  * 舊版    : r3.706.0  (2026-12-12)　新增：道場第四批（二）——東郷重位、柳生石舟齋、佐佐木小次郎、宮本武藏、上泉信綱（故事、決鬥、招式演出、再戰）
  * 說明    : 一、沿用 336 的劍豪框架（G.KENGO.U 工具、霸體、踉蹌、跪地、單挑、再戰、傳聞與遭遇）；本檔只放五位的招式、故事與台詞。
  *           二、招式
@@ -20,7 +21,7 @@
 'use strict';
 (function () {
   const KD = G.KENGO, H = G.H, SC = G.SC; if (!KD || !KD.U) return;
-  const U = KD.U, { play, faceHero, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, slashMark, bubble, front, hurt, near, K, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, TK } = U;
+  const U = KD.U, { play, faceHero, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, slashMark, V, bubble, front, hurt, near, K, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, TK } = U;
   const VX = () => G.VX || {};
   const ADD = { togo: ['東郷重位', '重位', 'unyo', 0.9625], sekishusai: ['柳生石舟齋', '石舟齋', 'datto', 0.975], kojiro: ['佐佐木小次郎', '小次郎', 'tsubame', 1], musashi: ['宮本武藏', '武藏', 'niten', 1], nobutsuna: ['上泉信綱', '信綱', 'katsujin', 0.975] };
   for (const k in ADD) { const [n, sh, kg, r] = ADD[k]; KD.NAME[k] = n; KD.SHORT[k] = sh; KD.KGID[k] = kg; KD.RAT[k] = r; KD.NPCK[k] = 'n_kg_' + k; KD.regFoe(k); }
@@ -36,11 +37,11 @@
     combo(e) { faceHero(e); play(e, 'atk1', { ak: 1.1, mv: [[60, 300, 0.45]], hits: [{ r: 1.6, m: 1.0, fx: e => arc(e, 1.5, C.togo, { a0: -2.0, a1: 0.6, sq: 0.8 }) }], cut: 450,
       end: e => play(e, 'atk2', { ak: 1.1, mv: [[60, 300, 0.4]], hits: [{ r: 1.65, m: 1.1, kb: 1.5, fx: e => { arc(e, 1.6, C.togo, { a0: -2.1, a1: 0.7, sq: 0.85 }); SC.shake = 3; } }] }) }); },
     kakari(e) { faceHero(e); play(e, 'kakari', { armor: 1, mv: [[100, 1200, 1.9, 0, 1]], hits: [0, 1, 2].map(i => ({ r: 1.6, m: i < 2 ? 0.8 : 1.3, kb: i < 2 ? 0.6 : 2.5, fx: e => { arc(e, 1.5 + i * 0.1, C.togo, { a0: -2.1, a1: 0.7, sq: 0.85, life: 10 }); SC.shake = 2 + i * 2; if (i === 2) crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.0); } })) }); },
-    tonbo(e, low, again) { faceHero(e); const hold = (low ? 500 : rnd(750, 1100)) / (e.sp || 1), n = Math.round(hold / TK); bubble(e, '喝啊啊啊——！');
-      if (G.AFX) G.AFX.play('b_susanoo', 'fx_sword_charge', { at: () => [e.x, e.y], size: K(e.y) * 2.2, by: 'h', anc: 'b', add: 1, tint: '255,190,120', tpf: 4, loop: Math.max(1, Math.round(n / 16)) }); for (let i = 0; i < n; i += 10) G.STORY.later(i, () => { SC.shake = Math.max(SC.shake || 0, 2); });
-      ring(e.x, e.y, 0.3, 2.2, '255,150,90', n, 3); lane(e, 2.4, 1.0, n, '255,90,40');
+    tonbo(e, low, again) { faceHero(e); const hold = (low ? 500 : rnd(750, 1100)) / (e.sp || 1), n = Math.round(hold / TK); bubble(e, '喝啊啊啊——！'); const nw = V(e, 'unyoPre', { life: n });
+      if (!nw && G.AFX) G.AFX.play('b_susanoo', 'fx_sword_charge', { at: () => [e.x, e.y], size: K(e.y) * 2.2, by: 'h', anc: 'b', add: 1, tint: '255,190,120', tpf: 4, loop: Math.max(1, Math.round(n / 16)) }); for (let i = 0; i < n; i += 10) G.STORY.later(i, () => { SC.shake = Math.max(SC.shake || 0, 2); });
+      if (!nw) ring(e.x, e.y, 0.3, 2.2, '255,150,90', n, 3); lane(e, 2.4, 1.0, n, '255,90,40');
       play(e, 'tonbo', { armor: 1, ms: hold, cut: hold, end: e => this.unpyo(e, low && !again) }); },
-    unpyo(e, twice) { faceHero(e); play(e, 'unpyo', { armor: 1, mv: [[120, 420, 1.5, 0, 1]], hits: [{ r: 2.1, m: 2.8, kb: 3, brk: 1, fx: e => { vbeam(e, '255,170,120', 1.6); crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.9); SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7); flash(2); dust(e.x + e.face * K(e.y), e.y, 8); } }],
+    unpyo(e, twice) { faceHero(e); play(e, 'unpyo', { armor: 1, mv: [[120, 420, 1.5, 0, 1]], hits: [{ r: 2.1, m: 2.8, kb: 3, brk: 1, fx: e => { if (!V(e, 'unyo', { x: e.x + e.face * K(e.y) * 0.8, y: e.y })) { vbeam(e, '255,170,120', 1.6); crack(e.x + e.face * K(e.y) * 0.8, e.y, 1.9); dust(e.x + e.face * K(e.y), e.y, 8); } SC.shake = 9; G.hitstop = Math.max(G.hitstop || 0, 7); flash(2); } }],
       end: e => { if (twice) this.tonbo(e, true, true); } }); },
     react(e) { if (H.act && !e.ka && front(e, 1.9) && Math.random() < 0.4) { this.kakari(e); return true; } return false; } };
 
@@ -54,7 +55,7 @@
     stance(e, ms) { faceHero(e); e.waitT = G.t + Math.round(ms / TK / (e.sp || 1)); bubble(e, '……'); ring(e.x, e.y, 0.3, 1.6, '235,240,255', 30, 2); play(e, 'guard', { loop: 1, armor: 1, ms: 500, cut: 99999 }); e.ka.cut = 99999; },
     waitStep(e) { if (e.waitT && G.t >= e.waitT) { e.waitT = 0; e.ka = null; this.tenkan(e); } },
     onWait(e) { e.waitT = 0; faceHero(e); bubble(e, '刀太重了。'); G.slowT = Math.max(G.slowT || 0, 24); flash(1);
-      play(e, 'muto', { armor: 1, hits: [{ r: 1.6, m: 0.9, brk: 1, fx: e => { spark(e.x + e.face * K(e.y) * 0.4, e.y, 16); G.hitstop = 6; } }, { r: 1.8, m: 1.6, kb: 4, brk: 1, fx: e => { arc(e, 1.6, '255,255,255', { a0: 1.5, a1: -1.6, sq: 0.6 }); SC.shake = 5; dust(H.x, H.y, 6); } }] }); },
+      play(e, 'muto', { armor: 1, hits: [{ r: 1.6, m: 0.9, brk: 1, fx: e => { if (!(front(e, 1.6) && V(e, 'mutoGrab', { x: H.x, y: H.y }))) spark(e.x + e.face * K(e.y) * 0.4, e.y, 16); G.hitstop = 6; } }, { r: 1.8, m: 1.6, kb: 4, brk: 1, fx: e => { if (!V(e, 'mutoThr', { x: e.x + e.face * K(e.y) * 1.1, y: e.y })) { arc(e, 1.6, '255,255,255', { a0: 1.5, a1: -1.6, sq: 0.6 }); dust(H.x, H.y, 6); } SC.shake = 5; } }] }); },
     tenkan(e) { faceHero(e); const side = (Math.random() < 0.5 ? -1 : 1) * K(e.y) * 0.8; play(e, 'tenkan', { armor: 1, mv: [[0, 450, 0.9, side, 1]], hits: [{ r: 1.7, back: 0.8, m: 1.4, kb: 2, fx: e => { faceHero(e); arc(e, 1.6, C.seki, { a0: -1.8, a1: 1.3, sq: 0.45 }); } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 1.7) && Math.random() < 0.45) { this.stance(e, 400); return true; } return false; } };
 
@@ -68,7 +69,7 @@
       end: e => play(e, 'atk2', { ak: 1.15, mv: [[60, 300, 0.35]], hits: [{ r: 2.2, m: 1.0, fx: e => arc(e, 1.9, C.koji, { a0: 1.3, a1: -1.1, rot: 0.25, ox: 0.6 }) }], cut: 450,
         end: e => play(e, 'atk3', { ak: 1.1, mv: [[200, 500, 0.5, 0, 1]], hits: [{ r: 2.4, m: 1.25, kb: 2, fx: e => { arc(e, 2.1, C.koji, { a0: -1.8, a1: 1.4, sq: 0.38, life: 14, ox: 0.6 }); SC.shake = 3; } }], end: e => Math.random() < 0.5 ? this.tsubame(e) : null }) }) }); },
     tsubame(e) { faceHero(e); bubble(e, '燕返！'); play(e, 'tsubame', { armor: 1, mv: [[100, 400, 0.6, 0, 1]],
-      hits: [{ r: 2.3, m: 1.2, fx: e => arc(e, 2.0, C.koji, { a0: -2.0, a1: 0.8, sq: 0.7, ox: 0.6 }) }, { r: 2.3, m: 1.6, kb: 2.6, brk: 1, fx: e => { arc(e, 2.1, '255,255,255', { a0: 0.9, a1: -2.1, sq: 0.7, ox: 0.6, life: 15 }); G.hitstop = Math.max(G.hitstop || 0, 5); flash(1); } }] }); },
+      hits: [{ r: 2.3, m: 1.2, fx: e => V(e, 'dn') || arc(e, 2.0, C.koji, { a0: -2.0, a1: 0.8, sq: 0.7, ox: 0.6 }) }, { r: 2.3, m: 1.6, kb: 2.6, brk: 1, fx: e => { if (!V(e, 'up')) arc(e, 2.1, '255,255,255', { a0: 0.9, a1: -2.1, sq: 0.7, ox: 0.6, life: 15 }); G.hitstop = Math.max(G.hitstop || 0, 5); flash(1); } }] }); },
     thrust(e) { faceHero(e); const tl = Math.round(350 / TK / (e.sp || 1)); lane(e, 3.4, 0.7, tl, '200,170,255');
       play(e, 'idle', { ms: 350, cut: 350, armor: 1, end: e => play(e, 'long_thrust', { armor: 1, mv: [[250, 600, 2.2, 0, 1]], hits: [{ r: 2.7, m: 1.8, kb: 2, fx: e => { const y = e.y - K(e.y) * 0.55; beam(e.x, y, e.x + e.face * K(e.y) * 2.8, y, 4, C.koji, 14); } }] }) }); },
     react(e) { if (H.act && !e.ka && front(e, 2.0) && Math.random() < 0.3) { backStep(e, 1.2, () => this.tsubame(e)); return true; } return false; } };
@@ -79,12 +80,12 @@
     think(e) { const d = near(e) / K(e.y), r = Math.random();
       if (d > 3) return r < 0.4 ? this.throwBlade(e) : r < 0.7 ? this.rush(e) : dashIn(e, () => this.combo(e), 1.2);
       if (r < 0.15) return this.stall(e); if (r < 0.5) return this.combo(e); if (r < 0.7) return dashIn(e, () => this.cross(e), 1.1); if (r < 0.85) return backStep(e, 1.4, () => this.throwBlade(e)); return sideStep(e, () => this.combo(e)); },
-    dual(e, a0, a1, big) { arc(e, 1.45, C.musa, { a0, a1 }); arc(e, 1.25, '255,250,235', { a0: -a1, a1: -a0, cy: 0.45, rot: 0.3 }); if (big) SC.shake = 3; },
+    dual(e, a0, a1, big) { arc(e, 1.45, C.musa, { a0, a1 }); arc(e, 1.25, '255,250,235', { a0: -a1, a1: -a0, cy: 0.45, rot: 0.3, p: 'silver' }); if (big) SC.shake = 3; },
     combo(e) { faceHero(e); play(e, 'atk1', { ak: 1.2, mv: [[60, 300, 0.45]], hits: [{ r: 1.6, m: 0.9, fx: e => this.dual(e, -1.5, 0.9) }], cut: 420,
       end: e => play(e, 'atk2', { ak: 1.2, mv: [[60, 300, 0.4]], hits: [{ r: 1.6, m: 0.95, fx: e => this.dual(e, 1.2, -1.0) }], cut: 430,
         end: e => play(e, 'atk3', { ak: 1.1, mv: [[200, 500, 0.5, 0, 1]], hits: [{ r: 1.8, m: 1.25, kb: 2, fx: e => this.dual(e, -1.8, 1.4, 1) }], end: e => Math.random() < 0.4 ? this.cross(e) : null }) }) }); },
     cross(e) { faceHero(e); play(e, 'nito_x', { armor: 1, mv: [[150, 450, 0.6, 0, 1]], hits: [{ r: 1.9, m: 2.0, kb: 2.5, brk: 1, fx: e => { const x = e.x + e.face * K(e.y) * 0.9, y = e.y - K(e.y) * 0.6, L = K(e.y) * 0.75;
-      beam(x - L, y - L, x + L, y + L, 5, C.musa, 16); beam(x - L, y + L, x + L, y - L, 5, C.musa, 16, 3); G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = 5; flash(1); } }] }); },
+      if (!V(e, 'niX')) { beam(x - L, y - L, x + L, y + L, 5, C.musa, 16); beam(x - L, y + L, x + L, y - L, 5, C.musa, 16, 3); } G.hitstop = Math.max(G.hitstop || 0, 6); SC.shake = 5; flash(1); } }] }); },
     rush(e) { faceHero(e); lane(e, 3.2, 0.9, 22, '255,200,140'); play(e, 'nito_rush', { armor: 1, mv: [[150, 1250, 3.0, 0, 1]],
       hits: [0, 1, 2, 3, 4].map(i => ({ r: 1.5, back: 0.5, m: i < 4 ? 0.6 : 1.3, kb: i < 4 ? 0.3 : 3, fx: e => { this.dual(e, i % 2 ? 1.2 : -1.4, i % 2 ? -1.0 : 1.0, i === 4); } })) }); },
     throwBlade(e) { faceHero(e); bubble(e, '……'); play(e, 'throw', { hits: [{ r: 0, m: 0, fx: e => { KP.push({ e, x0: e.x + e.face * K(e.y) * 0.5, y: e.y, f: e.face, t0: G.t, hit: 0 }); } }], end: e => dashIn(e, () => this.cross(e), 1.1) }); },
@@ -106,10 +107,10 @@
     combo(e) { faceHero(e); play(e, 'atk1', { ak: 1.1, mv: [[60, 300, 0.35]], hits: [{ r: 1.6, m: 0.95, fx: e => arc(e, 1.45, C.nobu, { a0: -1.4, a1: 1.0 }) }], cut: 460,
       end: e => play(e, 'atk2', { ak: 1.1, mv: [[60, 300, 0.35]], hits: [{ r: 1.65, m: 1.0, fx: e => arc(e, 1.5, C.nobu, { a0: 1.3, a1: -1.0, rot: 0.25 }) }], cut: 470,
         end: e => play(e, 'atk3', { mv: [[200, 500, 0.45]], hits: [{ r: 1.8, m: 1.3, kb: 2, fx: e => { arc(e, 1.75, C.nobu, { a0: -1.7, a1: 1.5, sq: 0.4, life: 14 }); SC.shake = 3; } }] }) }) }); },
-    stance(e, kind, ms) { faceHero(e); e.stance = kind; e.waitT = G.t + Math.round(ms / TK / (e.sp || 1)); bubble(e, kind === 'katsujin' ? '……' : '轉。'); ring(e.x, e.y, 0.3, 1.8, '255,235,170', 36, 2); play(e, 'guard', { loop: 1, armor: 1, ms: 500, cut: 99999 }); e.ka.cut = 99999; },
+    stance(e, kind, ms) { faceHero(e); e.stance = kind; e.waitT = G.t + Math.round(ms / TK / (e.sp || 1)); bubble(e, kind === 'katsujin' ? '……' : '轉。'); if (!V(e, 'tenSt', { life: e.waitT - G.t })) ring(e.x, e.y, 0.3, 1.8, '255,235,170', 36, 2); play(e, 'guard', { loop: 1, armor: 1, ms: 500, cut: 99999 }); e.ka.cut = 99999; },
     waitStep(e) { if (e.waitT && G.t >= e.waitT) { e.waitT = 0; e.ka = null; this.turn(e); } },
     onWait(e) { e.waitT = 0; if (e.stance === 'katsujin') { faceHero(e); bubble(e, '劍，是用來讓人活下去的。'); G.slowT = Math.max(G.slowT || 0, 24); flash(1);
-        play(e, 'katsujin', { armor: 1, hits: [{ r: 1.9, m: 2.2, kb: 3, brk: 1, fx: e => { arc(e, 1.8, '255,245,210', { a0: -1.8, a1: 1.5, sq: 0.45, life: 16 }); ring(e.x, e.y, 0.2, 2.4, '255,230,150', 24, 4); G.hitstop = 6; } }] }); }
+        play(e, 'katsujin', { armor: 1, hits: [{ r: 1.9, m: 2.2, kb: 3, brk: 1, fx: e => { if (front(e, 1.9)) V(e, 'tenCtr', { x: H.x, y: H.y }); arc(e, 1.8, '255,245,210', { a0: -1.8, a1: 1.5, sq: 0.45, life: 16 }); ring(e.x, e.y, 0.2, 2.4, '255,230,150', 24, 4); G.hitstop = 6; } }] }); }
       else this.turn(e, 1); },
     turn(e, fast) { /* 轉：閃到主角身後再斬 */ ghost(e, 16); const bx = H.x - (H.face || 1) * K(H.y) * 1.0, q = (SC.snap && SC.snap(bx, H.y + 4, 'walk', 120)) || null; if (q && SC.walkable(q[0], q[1])) { for (let i = 0; i < 3; i++) G.STORY.later(i * 2, () => ghost(e, 12)); e.x = q[0]; e.y = q[1]; }
       faceHero(e); if (fast) bubble(e, '轉。'); play(e, 'marobashi', { armor: 1, ak: fast ? 1.2 : 1, hits: [{ r: 1.8, back: 0.6, m: 1.6, kb: 2, fx: e => { faceHero(e); arc(e, 1.7, C.nobu, { a0: 1.6, a1: -1.4, sq: 0.5 }); G.hitstop = 4; } }] }); },
@@ -157,7 +158,7 @@
       done => Promise.all([npc('kojiro', 2.6, -0.2), npc('musashi', 1.2, 0.3, H.face)]).then(() => dlg([nar('（海邊的沙灘。小次郎站著，物干竿已經出鞘。太陽很高。）'), say('佐佐木小次郎', '武藏。你遲到了兩個時辰。'),
         nar('（小船靠岸。武藏手裡拿的不是刀，是一支削過的船槳。）'), say('宮本武藏', '抱歉。我在船上削這個。'), say('佐佐木小次郎', '……船槳？你在看不起我？'), say('宮本武藏', '沒有。這支比你的刀長一點。'),
         say('佐佐木小次郎', '（甩掉刀鞘）受死吧！'), say('宮本武藏', '小次郎，你把鞘丟了。不打算收刀了嗎？'),
-        act(() => { const [a, b] = KD.U.ppl; if (a && b) { beam(a.x, a.y - K(a.y) * 0.6, b.x, b.y - K(b.y) * 0.6, 5, '255,240,210', 20); flash(2); G.slowT = 34; SC.shake = 6; } }),
+        act(() => { const [a, b] = KD.U.ppl; if (a && b) { U.setE(null); beam(a.x, a.y - K(a.y) * 0.6, b.x, b.y - K(b.y) * 0.6, 5, '255,240,210', 20); flash(2); G.slowT = 34; SC.shake = 6; } }),
         nar('（燕返落下。武藏退了半步，船槳劈下。小次郎倒在沙上。）'), say('佐佐木小次郎', '（倒在沙上）……又輸了。'), say('宮本武藏', '你還活著。我不想殺你。'), say('佐佐木小次郎', '為什麼？'),
         say('宮本武藏', '上一次……我故意遲到，是想讓你急。我怕你。'), say('宮本武藏', '這次，我只是想用自己的方法贏你。'), say('佐佐木小次郎', '（看著天空，笑了）……原來你也會怕。'), say('佐佐木小次郎', '那我等的這幾年，不算白等。'), say('宮本武藏', '（轉向蒼真）接下來，換你。')],
         () => { clearNpc(); done(); }))],

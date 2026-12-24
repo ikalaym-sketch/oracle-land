@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/246_vp_dracula.js
- * 版本    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效；r3.824 合戰 QA 8 項（德古拉轉階、頭像點擊、輸入保留、頭像列固定、夥伴可操作、招式準備中、起手武將、集中目標）
  * 舊版    : r3.592.0  (2026-12-09)　頭目元素特效全面換新：火焰（含德古拉噴火）、落雷、地裂與重擊、水、毒、冰、風、咆哮環（共 76 種舊特效）
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
@@ -166,7 +167,7 @@
         if (m.L2 && m.t >= m.L2) { const v = e.enc.v; v.dead = 1; e.mv = null; e.hp = 0; e.st = 'dead'; e.t = 0; e.hid = 1; } return false; } } };
 
   function fxStep(enc) { const v = enc.v; for (const f of v.fx) f.t++; v.fx = v.fx.filter(f => { const c = CL(f.n); return c && (c.loop ? f.t < (f.life || 60) : f.t * TK < A.dur(c)); });
-    for (const p of v.prj) { p.t++; p.x += p.vx; p.y += p.vy; p.z = Math.max(HH() * 0.45, p.z - 0.6);
+    for (const p of v.prj) { p.t++; if (B.ptr) B.ptr(p, p.e, p.z); p.x += p.vx; p.y += p.vy; p.z = Math.max(HH() * 0.45, p.z - 0.6);
       if (!p.dead && (inCircle(p.x, p.y, HH() * 0.45) || p.t >= p.life || !SC.walkable(p.x, p.y))) { p.dead = 1; if (inCircle(p.x, p.y, HH() * 0.6)) hit(p.e, 0.85); fxP(v, 'fx_hellfire_burst', p.x, p.y, { k: 0.9 }); } }
     v.prj = v.prj.filter(p => !p.dead); if (v.moon > 0) v.moon--; chStep(); }
 

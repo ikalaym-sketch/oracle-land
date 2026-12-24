@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
  * 舊版    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
  * 舊版    : r3.752.0  (2026-12-14)　劍豪再戰改成挑戰頁（DJ.rpage，跟五條大橋再戰同一種畫面）：左已擊敗名單可捲動、右難度／敵人倍率／獎勵／最高紀錄、出戰
- * 舊版    : r3.749.0  (2026-12-14)　劍豪刀光全改素材特效；新增步伐（間合、突進殘影、閃避無敵、反擊）、擊昏技（預警、3 秒免疫、追擊上限）、震波（近身連打 7 下震開）
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -58,28 +58,57 @@
   const palOf = e => PAL[(e && e.kid) || ''] || ['none', '236,226,210'];
   const AF = () => G.AFX, EL = (n, x, y, o, l) => { try { G.YSK.ELFX.go(H, n, x, y, Object.assign({ g: 1 }, o || {}), l || 40); } catch (x) {} };
   let curE = null;   /* 目前出招的劍豪（給沒有傳 e 的特效取顏色） */
-  function arc(e, r, col, o) { o = o || {}; curE = e; const [el] = palOf(e), up = o.a0 !== undefined && o.a1 !== undefined && o.a0 > o.a1, big = r >= 1.9 || o.big, k = Math.max(0.85, Math.min(1.9, r / 1.45));
+  /* ---------- 新特效（431 G.MFX＋337 劍豪裝備技的招式表：同名的招同一套畫面） ----------
+   * 每位一組圖，第一格就開始載；圖到了用新的，沒到用下面的舊素材。只管畫面：傷害、位移、預警不動 */
+  const KP9 = { hayashizaki: 'moon', bokuden: 'gold', ittosai: 'crimson', togo: 'bolt', sekishusai: 'snow', kojiro: 'moon', musashi: 'gold', nobutsuna: 'holy', seijuro: 'rose', denshichiro: 'earth', zenki: 'dusk', tokaku: 'wind', baiken: 'tide',
+    dj_gensai: 'silver', dj_onizuka: 'bronze', dj_katada: 'wind', dj_chizuru: 'snow', dj_shinpachi: 'ember' };
+  const SIG = { hayashizaki: { iaiPre: 'kg_manji.pre', iai: 'kg_manji.cut', iaiHit: 'kg_manji.hit' }, bokuden: { st: 'kg_ichi.st', ctr: 'kg_ichi.ctr', cut: 'kg_ichi.cut' }, ittosai: { kiri: 'kg_kiri.cut', kiriEnd: 'kg_kiri.end' }, togo: { unyoPre: 'kg_unyo.pre', unyo: 'kg_unyo.cut' },
+    sekishusai: { mutoGrab: 'kg_muto.grab', mutoThr: 'kg_muto.thr' }, kojiro: { dn: 'kg_tsubame.dn', up: 'kg_tsubame.up' }, musashi: { niX: 'kg_nitenesk.x' }, nobutsuna: { tenSt: 'kg_ten.st', tenCtr: 'kg_ten.ctr' }, seijuro: { kyo: 'kg_kyo.cut' }, denshichiro: { tetsuPre: 'kg_tetsu.pre', tetsu: 'kg_tetsu.hit' },
+    zenki: { kame: 'kg_kame.hit', grab: 'kg_muto.grab' }, tokaku: { tenUp: 'kg_tengu.up', tenDn: 'kg_tengu.dn' }, baiken: { maThr: 'kg_matoi.thr', maTie: 'kg_matoi.tie', maCut: 'kg_matoi.cut' } };
+  const DN = [['ktM07', 'y'], ['ktP08', 'y'], ['ktM01', 'x']], UP = [['ktM04', '-y'], ['ktU02', '-y']], TB = {};
+  function tabOf(e) { const id = e.kid || e.type; if (TB[id]) return TB[id]; const p = KP9[id] || 'silver', E = (G.ESK && G.ESK.VF) || {};
+    const T = { $: 'ktM07 ktP08 ktM01 ktM04 ktU02 SL3 ngA3',
+      arc(X, o) { const r = Math.max(1.1, o.r || 1.5), S9 = (o.up ? UP[(o.i || 0) % 2] : DN[(o.i || 0) % 3]), dx = r * 0.66 + ((o.ox || 0.35) - 0.35); X.m(S9[0], dx, 0.6, r * 1.5, { p: o.p || p, life: 18, wipe: S9[1], wd: 4, s0: 1, gl: 0.35 }); X.dust(X.x(dx * 0.6), X.s.y, 1.1, 2); X.bits('b.star', X.x(dx), X.y(0.6), o.big ? 7 : 3, { p, sp: 4.2 });
+        if (o.big) { X.m('SL3', dx, 0.6, r * 1.45, { p, life: 24, wt: 3, s0: 0.5, gl: 0.5 }); X.g('ngB2', X.x(dx), X.s.y, r * 1.9, { p, life: 24, s0: 0.3, sd: 12, wt: 2 }); } },
+      beam(X, o) { const x0 = o.x0 === undefined ? o.x : o.x0, x1 = o.x1, y0 = o.y0 === undefined ? o.y : o.y0, y1 = o.y1, f = x1 >= x0 ? 1 : -1, D = Math.hypot(x1 - x0, y1 - y0) / X.h, rot = Math.atan2(y1 - y0, Math.abs(x1 - x0) || 1); X.c('SL6', x0, y0, D * 1.08, { an: 'l', p, f, rot, life: 20, wipe: 'x', wd: 4, s0: 1, gl: 0.35 }); X.c('yrbeam', (x0 + x1) / 2, (y0 + y1) / 2, D, { p, f, rot, life: 18, s0: 1, sy: 1.1, gl: 0.45 }); X.c('ktF09', x1, y1, 1.2, { p, life: 16, wt: 3, s0: 0.4 }); X.bits('b.star', x1, y1, 5, { p, sp: 4.4, wt: 3 }); },
+      charge(X, o) { const T9 = Math.max(16, o.life || 30), w = Math.max(1.6, (o.r || 1.8) * 1.7); X.g('P24', o.x, o.y, w, { p, life: T9, s0: 1.4, sd: T9, a: 0.9 }); X.g('ngB2', o.x, o.y, w * 1.1, { p, life: T9, s0: 1.3, sd: T9, a: 0.6 }); if (o.me) { X.gather('b.star', 12, T9 - 4, 1.5, { p }); X.follow('fxsoft', 0.05, 0.45, 1.1, { p, life: T9, s0: 0.2, sd: T9, a: 0.65 }); } },
+      wave(X, o) { const w = (o.r || 1.6) * 2; X.g('ngB2', o.x, o.y, w, { p, life: 28, s0: 0.15, sd: 14 }); X.g('aRing', o.x, o.y, w * 0.9, { life: 26, s0: 0.25, a: 0.7 }); X.b('eDust', o.x, o.y, w * 0.55, { life: 28, a: 0.7 }); },
+      crack(X, o) { const r = o.r || 1.2; X.b('eBImp', o.x, o.y, r * 1.7, { life: 30 }); X.g('eCrk', o.x, o.y, r * 2.2, { life: 90, fo: 30, s0: 0.3, sd: 8 }); X.bits('b.rock', o.x, o.y, 6, { p: 'stone', sp: 4.4, up: 2.4 }); X.dust(o.x, o.y, r * 1.5, 2); },
+      mark(X, o) { X.c((o.i || 0) % 2 ? 'ktM09' : 'ktP08', o.x, o.y - 0.5 * X.h, (o.len || 1.3) * 1.55, { p, life: 20, wt: o.wt || 0, wipe: 'y', wd: 4, s0: 1, gl: 0.35 }); X.bits('b.star', o.x, o.y - 0.5 * X.h, 3, { p, sp: 4, wt: o.wt || 0 }); },
+      hit(X, o) { X.c('ktF09', o.x, o.y, o.w || 1.5, { p, life: 16, s0: 0.4, gl: 0.3 }); X.bits('b.star', o.x, o.y, 5, { p, sp: 4.4 }); },
+      dust(X, o) { X.b('eDust', o.x, o.y, 1.5, { life: 26, a: 0.75 }); },
+      cue(X, o) { X.c('lStar', o.x, o.y, 1.3, { rc: p, life: 22, s0: 0.3, spin: 0.08 }); X.gather('b.star', 8, 20, 1.2, { p }); },
+      push(X, o) { const k = o.k || 0; X.g('ngB2', X.s.x, X.s.y, 3.6, { p, life: 30, s0: 0.12, sd: 13 }); X.g('eSlam', X.s.x, X.s.y, 3.4, { life: 30, s0: 0.3, sd: 9, a: 0.85 }); X.b('eDust', X.s.x, X.s.y, 2.4, { life: 30, a: 0.8 }); if (k !== 2) { X.m('ngA1', 0.9, 0.55, 2.4, { p, life: 18, wipe: 'x', wd: 4, s0: 1, gl: 0.3 }); X.c('ngA1', X.x(-0.9), X.y(0.55), 2.4, { p, f: -X.f, life: 18, wt: 2, wipe: 'x', wd: 4, s0: 1, gl: 0.3 }); } else { X.crack(X.s.x, X.s.y, 3.2); X.b('hImp', X.s.x, X.s.y, 3.2, { life: 36 }); } X.bits('b.star', X.s.x, X.y(0.5), 9, { p, sp: 5.2, up: 1.4 }); X.shake(6); },
+      blunt(X, o) { const w = o.last ? 2.7 : 2.2, x = X.x(1.0), y = X.s.y; X.m('ngA1', 0.9, 0.55, w, { p, life: 18, wipe: 'x', wd: 4, s0: 1, gl: 0.3 }); X.b(o.last ? 'hImp' : 'eBImp', x, y, w * 0.85, { life: 30, wt: 2 }); X.g('eSlam', x, y, w, { life: 26, s0: 0.3, sd: 8 }); X.bits('b.rock', x, y, o.last ? 8 : 4, { p: 'stone', sp: 4.6, up: 2.4 }); X.dust(x, y, w * 0.8, 2); },
+      round(X, o) { X.m('ngA1', 0.95, 0.5, 2.9, { p, life: 20, wipe: 'x', wd: 4, s0: 1, gl: 0.3 }); X.c('ngA1', X.x(-0.85), X.y(0.5), 2.6, { p, f: -X.f, life: 20, wt: 4, wipe: 'x', wd: 4, s0: 1, gl: 0.3 }); X.g('eSlam', X.s.x, X.s.y, 3.8, { life: 28, s0: 0.3, sd: 9 }); X.b('eDust', X.s.x, X.s.y, 2.6, { life: 32, a: 0.8 }); X.bits('b.rock', X.s.x, X.s.y, 7, { p: 'stone', sp: 5, up: 2 }); },
+      whirl(X, o) { X.g('aSpin', X.s.x, X.s.y, 3.8, { life: 34, lp: 5, s0: 0.3, sd: 9, a: 0.85 }); X.follow('CL9', 0, 0.5, 3.0, { p, life: 26, spin: 0.38, s0: 0.5, sd: 6, sy: 0.6 }); for (let i = 0; i < 3; i++) X.c('ngA1', X.x(i % 2 ? -0.7 : 0.7), X.y(0.5), 2.3, { p, f: i % 2 ? -X.f : X.f, life: 14, wt: i * 6, wipe: 'x', wd: 4, s0: 1, a: 0.85 }); X.b('eDust', X.s.x, X.s.y, 2.2, { life: 30, a: 0.7 }); } };
+    for (const k in SIG[id] || {}) { const [g, n] = SIG[id][k].split('.'), t = E[g]; if (t && t[n]) { T[k] = t[n]; if (t.$ && !T.$.includes(t.$)) T.$ += ' ' + t.$; } }
+    if (E.kg_ten) TB[id] = T; return T; }
+  let lastG = '';   /* 上一位劍豪的圖：換人就放掉 */
+  const V = (e, fn, o) => { const M9 = G.MFX; if (!M9 || !M9.on || !e || !(e.kid || KP9[e.type])) return false; const id = 'kg:' + (e.kid || e.type); if (!M9.on(id)) { if (!M9.on(id, 1)) { if (e.kid) { if (lastG && lastG !== id && M9.free) M9.free(lastG); lastG = id; } M9.need(id, tabOf(e)); } return false; } const f = fn && tabOf(e)[fn]; if (!f) return false; M9.run(e, 2, f, o || {}); return true; };
+  function arc(e, r, col, o) { o = o || {}; curE = e; const [el] = palOf(e), up = o.a0 !== undefined && o.a1 !== undefined && o.a0 > o.a1, big = o.big || r >= (e.kid === 'kojiro' ? 2.05 : 1.7), k = Math.max(0.85, Math.min(1.9, r / 1.45));
+    if (V(e, 'arc', { r, up, big, ox: o.ox, p: o.p, i: (e._arcN = (e._arcN || 0) + 1) })) return;
     const sl = G.SLASHFX && G.SLASHFX.foe && G.SLASHFX.foe(e.x + e.face * K(e.y) * ((o.ox || 0.35) - 0.35), e.y, e.face, { el, k, heavy: big, idx: up ? 1 : 0 });
     if (!sl && AF()) AF().play('b_mb_kamei', up ? 'kamei_shigekiyo_return_arc' : 'kamei_shigekiyo_turn_arc', { x: e.x + e.face * K(e.y) * 0.7, y: e.y - K(e.y) * 0.55, size: r * K(e.y) * 1.2, flip: e.face < 0, add: 1, tint: palOf(e)[1], tpf: 3 }); }
-  function beam(x0, y0, x1, y1, w, col, life, d) { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 4 || !AF()) return; const ang = Math.atan2(y1 - y0, x1 - x0), tint = col || palOf(curE)[1];
+  function beam(x0, y0, x1, y1, w, col, life, d) { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 4 || !AF()) return; if (KD.on && V(curE, 'beam', { x0, y0, x1, y1 })) return; const ang = Math.atan2(y1 - y0, x1 - x0), tint = col || palOf(curE)[1];
     AF().play('b_susanoo', 'fx_thrust_streak', { x: (x0 + x1) / 2, y: (y0 + y1) / 2, size: L * 1.08, by: 'w', ang, add: 1, tint, sy: Math.max(0.7, Math.min(1.8, (w || 4) / 4)), tpf: Math.max(2, Math.round((life || 14) / 4)), delay: d || 0 }); }
   /* 地面圈：收縮＝蓄力（義經劍氣），擴散＝踏地波 */
-  function ring(x, y, r0, r1, col, life) { if (r1 < r0) { if (AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sword_aura', { x, y: y - K(y) * 0.6, size: Math.max(1.2, r0 * 0.8) * K(y), add: 1, tint: col || palOf(curE)[1], tpf: Math.max(2, Math.round((life || 20) / 8)), loop: 2 }); }
+  function ring(x, y, r0, r1, col, life) { const c9 = curE; if (c9 && V(c9, r1 < r0 ? 'charge' : 'wave', { x, y, r: Math.max(r0, r1), life: life || 28, me: Math.hypot(x - c9.x, y - c9.y) < 8 })) return; if (r1 < r0) { if (AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sword_aura', { x, y: y - K(y) * 0.6, size: Math.max(1.2, r0 * 0.8) * K(y), add: 1, tint: col || palOf(curE)[1], tpf: Math.max(2, Math.round((life || 20) / 8)), loop: 2 }); }
     else EL(r1 > 1.6 ? 'stomp_wave' : 'drop_dust', x, y, {}, life || 30); }
   const U2 = () => G.FOEAI && G.FOEAI.U;
   function lane(e, len, w, life) { const u = U2(); if (u && u.lane) u.lane(e, e.x, e.y, e.x + e.face * len * K(e.y), e.y, w * K(e.y), life); }
   /* 殘影：抓當下這一格 */
   function ghost(e, life, tint) { const g = e._fx3; if (!g) return; const [u, fr, sc] = g, x = e.x, y = e.y, fl = e.face < 0; fx((q, c) => { const a = 0.5 * (1 - q.t / (life || 14)); if (a <= 0) return; c.save(); if (tint) c.filter = 'brightness(1.6) sepia(1) hue-rotate(170deg) saturate(3)'; A.draw(u, fr, x, y, sc, fl, a); c.restore(); }, life || 14); }
-  function spark(x, y, n) { if (G.spawnFx) G.spawnFx('feedback_guard_a', 0, x, y - 0.55 * K(y), H.face, S(y) * (n > 10 ? 1.5 : 1.15)); }
-  function dust(x, y) { EL('rush_dust', x, y, {}, 30); }
-  function crack(x, y, r) { if (VX() && VX().crack) VX().crack({ x, y, r: r || 1.2, n: 9 }); EL('stone_crack', x, y, {}, 50); }
+  function spark(x, y, n) { if (V(curE, 'hit', { x, y: y - 0.55 * K(y), w: n > 10 ? 2 : 1.5 })) return; if (G.spawnFx) G.spawnFx('feedback_guard_a', 0, x, y - 0.55 * K(y), H.face, S(y) * (n > 10 ? 1.5 : 1.15)); }
+  function dust(x, y) { if (V(curE, 'dust', { x, y })) return; EL('rush_dust', x, y, {}, 30); }
+  function crack(x, y, r) { if (V(curE, 'crack', { x, y, r: r || 1.2 })) return; if (VX() && VX().crack) VX().crack({ x, y, r: r || 1.2, n: 9 }); EL('stone_crack', x, y, {}, 50); }
   /* 居合一線：收刀閃光＋整條光痕＋命中處居合斬 */
-  function iaiLine(e) { const y = e.y - K(e.y) * 0.55, W = Math.min(1400, (G.LW || 1600) / (SC.view ? SC.view().Z : 1)); curE = e;
-    if (AF()) { AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: e.x, y, size: K(e.y) * 1.6, add: 1, tpf: 3 }); beam(e.x - e.face * W * 0.2, y, e.x + e.face * W, y, 6, palOf(e)[1], 22);
+  function iaiLine(e) { const y = e.y - K(e.y) * 0.55, W = Math.min(1400, (G.LW || 1600) / (SC.view ? SC.view().Z : 1)); curE = e; const k9 = K(e.y), nw = V(e, 'iai', { x0: e.x - e.face * 0.4 * k9, x1: e.x + e.face * 3.0 * k9, y: e.y }); if (nw && front(e, 2.9, 0.6)) V(e, 'iaiHit', { x: H.x, y: H.y });
+    if (!nw && AF()) { AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: e.x, y, size: K(e.y) * 1.6, add: 1, tpf: 3 }); beam(e.x - e.face * W * 0.2, y, e.x + e.face * W, y, 6, palOf(e)[1], 22);
       AF().play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: H.x, y: H.y - K(H.y) * 0.55, size: K(H.y) * 2.2, flip: e.face < 0, add: 1, tint: palOf(e)[1], tpf: 3 }); }
     if (VX() && VX().flash) VX().flash(2); G.hitstop = Math.max(G.hitstop || 0, 6); G.slowT = Math.max(G.slowT || 0, 26); SC.shake = Math.max(SC.shake || 0, 6); }
   /* 斬痕：空中留下的斜向刀痕（龜井迴旋斬素材，順著角度轉） */
-  function slashMark(x, y, ang, len, d, col) { if (!AF()) return; AF().play('b_mb_kamei', 'kamei_shigekiyo_turn_arc', { x, y: y - K(y) * 0.5, size: len * K(y) * 1.1, by: 'w', ang: ang - 0.62, add: 1, tint: col || palOf(curE)[1], tpf: 3, delay: d || 0 }); }
+  function slashMark(x, y, ang, len, d, col) { if (V(curE, 'mark', { x, y, len, wt: d || 0, i: ang < 0 ? 1 : 0 })) return; if (!AF()) return; AF().play('b_mb_kamei', 'kamei_shigekiyo_turn_arc', { x, y: y - K(y) * 0.5, size: len * K(y) * 1.1, by: 'w', ang: ang - 0.62, add: 1, tint: col || palOf(curE)[1], tpf: 3, delay: d || 0 }); }
 
   /* ======================= 決鬥狀態 ======================= */
   const KD = G.KENGO = { on: null };
@@ -130,15 +159,15 @@
       end: e => play(e, 'atk2', { ak: 1.2, mv: [[40, 320, 0.35]], hits: [{ r: 1.6, m: 0.95, fx: e => arc(e, 1.45, HC, { a0: 1.2, a1: -1.0, rot: 0.3 }) }], cut: 430,
         end: e => play(e, 'atk3', { ak: 1.1, mv: [[200, 520, 0.6, 0, 1]], hits: [{ r: 1.8, m: 1.25, kb: 2, fx: e => { arc(e, 1.7, HC, { a0: -1.8, a1: 1.4, sq: 0.38, life: 14 }); SC.shake = 3; } }],
           end: e => Math.random() < 0.5 ? backStep(e, 1.6) : null }) }) }); },
-    iai(e) { faceHero(e); const hold = rnd(600, 1000) / (e.sp || 1); ring(e.x, e.y, 2.4, 0.2, '170,210,255', Math.round(hold / TK)); bubble(e, '……'); if (AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { at: () => [e.x - e.face * K(e.y) * 0.1, e.y - K(e.y) * 0.45], size: K(e.y) * 0.9, add: 1, tint: palOf(e)[1], tpf: 4, loop: Math.max(1, Math.round(hold / TK / 16)) });
+    iai(e) { faceHero(e); curE = e; const hold = rnd(600, 1000) / (e.sp || 1), nw = V(e, 'iaiPre', { life: Math.round(hold / TK) }); if (!nw) ring(e.x, e.y, 2.4, 0.2, '170,210,255', Math.round(hold / TK)); bubble(e, '……'); if (!nw && AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { at: () => [e.x - e.face * K(e.y) * 0.1, e.y - K(e.y) * 0.45], size: K(e.y) * 0.9, add: 1, tint: palOf(e)[1], tpf: 4, loop: Math.max(1, Math.round(hold / TK / 16)) });
       play(e, 'iai_ready', { armor: 1, ms: hold, cut: hold, end: e => { faceHero(e); play(e, 'iai_draw', { armor: 1, hits: [{ r: 2.9, back: 0.6, m: 2.4, kb: 3, fx: e => { iaiLine(e); } }] }); } }); },
     dashIai(e, then) { faceHero(e); const tl = Math.round(420 / TK / (e.sp || 1)); lane(e, 3.4, 0.9, tl); const x0 = e.x;
       play(e, 'iai_ready', { armor: 1, ms: 420, cut: 420, end: e => play(e, 'dash_iai', { armor: 1, mv: [[380, 640, 3.3, 0, 2]],
-        hits: [{ at: 560, r: 0.1, m: 0, fx: e => { const y = e.y; for (let i = 0; i < 3; i++) slashMark(x0 + e.face * K(y) * (0.8 + i * 0.9), y, rnd(-0.5, 0.5), 1.3, 10 + i * 3, '190,220,255'); G.STORY.later(12, () => { SC.shake = 5; if (VX() && VX().flash) VX().flash(1); }); } }],
+        hits: [{ at: 560, r: 0.1, m: 0, fx: e => { const y = e.y; if (!V(e, 'iai', { x0, x1: e.x + e.face * 0.6 * K(y), y })) for (let i = 0; i < 3; i++) slashMark(x0 + e.face * K(y) * (0.8 + i * 0.9), y, rnd(-0.5, 0.5), 1.3, 10 + i * 3, '190,220,255'); G.STORY.later(12, () => { SC.shake = 5; if (VX() && VX().flash) VX().flash(1); }); } }],
         end: e => { if (then) then(e); } }) });
       /* 前衝的判定：路徑上 */ e.path = { x0, f: e.face, t: G.t, done: 0 }; },
     pathCheck(e) { const p = e.path; if (!p || p.done || !e.ka || e.ka.an !== 'dash_iai') return; const el = (G.t - e.ka.t0) * TK * e.ka.ak; if (el < 380 || el > 680) return;
-      const a = Math.min(p.x0, e.x), b = Math.max(p.x0, e.x); if (H.x >= a - 10 && H.x <= b + 10 && Math.abs(H.y - e.y) < 0.62 * K(e.y)) { p.done = 1; e.face = p.f; hurt(e, 2.0, { kb: 1.5 }); G.hitstop = 5; } },
+      const a = Math.min(p.x0, e.x), b = Math.max(p.x0, e.x); if (H.x >= a - 10 && H.x <= b + 10 && Math.abs(H.y - e.y) < 0.62 * K(e.y)) { p.done = 1; e.face = p.f; if (hurt(e, 2.0, { kb: 1.5 })) V(e, 'iaiHit', { x: H.x, y: H.y }); G.hitstop = 5; } },
     react(e) { if (H.act && !e.ka && front(e, 1.7) && Math.random() < 0.35) { guardThen(e, 420, e => { faceHero(e); play(e, 'counter', { ak: 1.15, mv: [[100, 300, 0.4]], hits: [{ r: 1.7, m: 1.6, kb: 2, fx: e => { arc(e, 1.6, HC, { a0: 1.4, a1: -1.2 }); G.hitstop = 4; } }] }); }); return true; } return false; } };
 
   /* ---------- 塚原卜傳：後發先至 ---------- */
@@ -151,12 +180,12 @@
     combo(e) { faceHero(e); play(e, 'atk1', { mv: [[80, 300, 0.25]], hits: [{ r: 1.55, m: 1.0, fx: e => arc(e, 1.4, GC, { a0: -1.4, a1: 1.0 }) }], cut: 520,
       end: e => play(e, 'atk2', { mv: [[60, 300, 0.25]], hits: [{ r: 1.6, m: 1.05, fx: e => arc(e, 1.45, GC, { a0: 1.3, a1: -1.0, rot: 0.25 }) }], cut: 540,
         end: e => play(e, 'atk3', { mv: [[200, 500, 0.4]], hits: [{ r: 1.8, m: 1.35, kb: 2.2, fx: e => { arc(e, 1.8, GC, { a0: -1.7, a1: 1.5, sq: 0.4, life: 15 }); SC.shake = 4; } }], end: e => Math.random() < 0.4 ? backStep(e, 1.5) : null }) }) }); },
-    wait(e, ms) { faceHero(e); e.waitT = G.t + Math.round(ms / TK / (e.sp || 1)); bubble(e, '……'); const life = e.waitT - G.t;
+    wait(e, ms) { faceHero(e); e.waitT = G.t + Math.round(ms / TK / (e.sp || 1)); bubble(e, '……'); const life = e.waitT - G.t; if (!V(e, 'st', { life }))
       for (let i = 0; i < 3; i++) G.STORY.later(1 + i * Math.round(life / 3), () => { if (e.waitT) ring(e.x, e.y, 0.3, 2.2, '200,230,255', 40, 2); });
       play(e, 'wait', { loop: 1, armor: 1, ms: 900, cut: 99999 }); e.ka.cut = 99999; },
     waitStep(e) { if (!e.waitT) return; if (G.t >= e.waitT) { e.waitT = 0; e.ka = null; this.sweep(e); } },
     waitCut(e) { e.waitT = 0; faceHero(e); bubble(e, '急了。'); G.slowT = Math.max(G.slowT || 0, 30); if (VX() && VX().flash) VX().flash(2);
-      play(e, 'wait_cut', { armor: 1, ak: 1.2, mv: [[150, 420, 0.5, 0, 1]], hits: [{ r: 1.9, m: 2.6, kb: 3, brk: 1, fx: e => { arc(e, 1.9, '255,255,255', { a0: -1.9, a1: 1.6, sq: 0.42, life: 16 }); G.hitstop = 7; SC.shake = 6; } }] }); },
+      play(e, 'wait_cut', { armor: 1, ak: 1.2, mv: [[150, 420, 0.5, 0, 1]], hits: [{ r: 1.9, m: 2.6, kb: 3, brk: 1, fx: e => { if (front(e, 1.9)) V(e, 'ctr', { x: H.x, y: H.y }); if (!V(e, 'cut')) arc(e, 1.9, '255,255,255', { a0: -1.9, a1: 1.6, sq: 0.42, life: 16 }); G.hitstop = 7; SC.shake = 6; } }] }); },
     sweep(e) { faceHero(e); lane(e, 2.4, 0.7, 18, '255,190,90'); play(e, 'sweep_step', { armor: 1, mv: [[250, 640, 2.2, 0, 1]], hits: [{ r: 1.4, back: 0.8, m: 1.5, kb: 1.6, fx: e => { arc(e, 1.6, GC, { a0: -0.3, a1: 2.6, sq: 0.25, cy: 0.18, life: 14 }); dust(e.x, e.y, 6); dust(e.x - e.face * K(e.y), e.y, 4); } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 1.7) && Math.random() < 0.5) { guardThen(e, 360, e => { faceHero(e); play(e, 'counter', { mv: [[100, 300, 0.35]], hits: [{ r: 1.7, m: 1.7, kb: 2, fx: e => { arc(e, 1.6, GC, { a0: 1.4, a1: -1.2 }); G.hitstop = 4; } }] }); }); return true; } return false; } };
 
@@ -174,8 +203,8 @@
     rush(e) { faceHero(e); const tl = Math.round(380 / TK / (e.sp || 1)); lane(e, 4.0, 0.9, tl); bubble(e, '一刀流，只有一招。');
       play(e, 'idle', { ms: 380, cut: 380, armor: 1, end: e => { const x0 = e.x;
         play(e, 'line_rush', { armor: 1, mv: [[200, 1100, 3.6, 0, 1]], hits: [0, 1, 2, 3].map(i => ({ r: 1.4, back: 0.5, m: i < 3 ? 0.7 : 1.4, kb: i < 3 ? 0.3 : 3,
-          fx: e => { slashMark(e.x + e.face * K(e.y) * 0.5, e.y, i % 2 ? -0.6 : 0.6, 1.4, 0, '255,170,150'); if (i === 3) { ring(e.x + e.face * K(e.y) * 0.7, e.y, 0.2, 2.0, '255,190,160', 22, 4); SC.shake = 5; G.hitstop = 4; } } })) }); } }); },
-    kiri(e) { faceHero(e); play(e, 'kiriotoshi', { armor: 1, ak: 1.3, mv: [[120, 380, 0.55]], hits: [{ r: 1.85, m: 1.8, kb: 2.5, brk: 1, fx: e => { const x = e.x + e.face * K(e.y) * 0.75; beam(x, e.y - K(e.y) * 1.25, x, e.y, 5, '255,170,150', 16); crack(x, e.y, 1.3); SC.shake = 6; G.hitstop = 5; } }] }); },
+          fx: e => { curE = e; if (!V(e, 'kiri', { i })) slashMark(e.x + e.face * K(e.y) * 0.5, e.y, i % 2 ? -0.6 : 0.6, 1.4, 0, '255,170,150'); if (i === 3) { ring(e.x + e.face * K(e.y) * 0.7, e.y, 0.2, 2.0, '255,190,160', 22, 4); SC.shake = 5; G.hitstop = 4; } } })) }); } }); },
+    kiri(e) { faceHero(e); play(e, 'kiriotoshi', { armor: 1, ak: 1.3, mv: [[120, 380, 0.55]], hits: [{ r: 1.85, m: 1.8, kb: 2.5, brk: 1, fx: e => { const x = e.x + e.face * K(e.y) * 0.75; curE = e; if (!V(e, 'kiriEnd')) { beam(x, e.y - K(e.y) * 1.25, x, e.y, 5, '255,170,150', 16); crack(x, e.y, 1.3); } SC.shake = 6; G.hitstop = 5; } }] }); },
     react(e) { if (H.act && !e.ka && front(e, 2.2) && G.t > (e.kiriCd || 0) && Math.random() < 0.45) { e.kiriCd = G.t + 240; bubble(e, '切落！'); this.kiri(e); return true; }
       if (H.act && !e.ka && front(e, 1.6) && Math.random() < 0.25) { guardThen(e, 300, e => { faceHero(e); play(e, 'counter', { ak: 1.2, hits: [{ r: 1.7, m: 1.5, kb: 2, fx: e => arc(e, 1.6, RC, { a0: 1.4, a1: -1.2 }) }] }); }); return true; } return false; } };
 
@@ -212,19 +241,19 @@
   /* 擊昏技 */
   function stunStrike(e) { const sty = styleOf(e), k = K(e.y), an = anOr(e, sty[3], 'atk3'), u = unit(e), rec = u && u.act[an], tot = rec ? Math.min(1100, totMs(rec)) : 700, hitAt = Math.max(420, Math.min(tot - 120, 520)), cx = e.x + sgn(H.x - e.x) * k * 0.8;
     e.face = sgn(H.x - e.x); e.stunCd = G.t + Math.round(rnd(420, 600)); const uu = U2(); if (uu && uu.circ) uu.circ(e, cx, e.y, k * 1.1, Math.round(hitAt / TK));
-    if (AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: e.x + e.face * k * 0.45, y: e.y - k * 0.75, size: k * 1.1, add: 1, tint: palOf(e)[1], tpf: 3 });
+    if (!V(e, 'cue', { x: e.x + e.face * k * 0.45, y: e.y - k * 0.75 }) && AF()) AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: e.x + e.face * k * 0.45, y: e.y - k * 0.75, size: k * 1.1, add: 1, tint: palOf(e)[1], tpf: 3 });
     fwPlay(e, an, tot, { mv: [[hitAt - 200, hitAt, e.face * k * 0.4, 0]], ev: [{ ms: hitAt, fn: e2 => { curE = e2; arc(e2, 1.9, null, { big: 1 }); SC.shake = Math.max(SC.shake || 0, 4);
       if (Math.hypot(H.x - cx, (H.y - e2.y) * 1.5) < k * 1.15 && G.hurtHero(Math.round(e2.atk * 1.1), e2.x) && G.t >= (FW.imm || 0)) { const n = Math.round(sty[4] * 60); H._stn = Math.max(H._stn || 0, n); FW.imm = G.t + n + 180; FW.stunBy = e2; FW.stunHits = 0; FW.stunEnd = G.t + n; G.hitstop = Math.max(G.hitstop || 0, 6); } } }], then: e2 => { if (M[e2.kid]) e2.cd = 0; } }); }
   /* 震波 */
   const PUSH = { sword: ['stomp_wave', 1], power: ['stone_crack', 0], twin: ['stomp_wave', 2], base: ['stomp_wave', 0] };
   function push(e) { const sty = styleOf(e), k = K(e.y), P = PUSH[sty[2]] || PUSH.base; e.pushCd = G.t + 360; e.hits = []; e.ka = null; e.face = sgn(H.x - e.x); e._ivT = G.t + 12;
-    const uu = U2(); if (uu && uu.circ) uu.circ(e, e.x, e.y, k * 1.8, 18); EL('drop_dust', e.x, e.y, {}, 30);
-    fwPlay(e, anOr(e, 'guard', 'idle'), 560, { ev: [{ ms: 300, fn: e2 => { curE = e2; EL(P[0], e2.x, e2.y, {}, 50); SC.shake = Math.max(SC.shake || 0, 6);
-      if (sty[2] === 'power') { crack(e2.x, e2.y, 1.4); if (VX() && VX().debris2) VX().debris2({ x: e2.x, y: e2.y, n: 8, spd: 1.2, up: 1.6 }); }
-      if (P[1] && G.SLASHFX && G.SLASHFX.foe) { const [el] = palOf(e2); G.SLASHFX.foe(e2.x, e2.y, 1, { el, k: 1.5, heavy: 1 }); G.SLASHFX.foe(e2.x, e2.y, -1, { el, k: 1.5, heavy: P[1] === 2 ? 1 : 0, idx: 1 }); }
+    const uu = U2(); if (uu && uu.circ) uu.circ(e, e.x, e.y, k * 1.8, 18); curE = e; dust(e.x, e.y);
+    fwPlay(e, anOr(e, 'guard', 'idle'), 560, { ev: [{ ms: 300, fn: e2 => { curE = e2; const nw = V(e2, 'push', { k: sty[2] === 'power' ? 2 : 0 }); if (!nw) EL(P[0], e2.x, e2.y, {}, 50); SC.shake = Math.max(SC.shake || 0, 6);
+      if (!nw && sty[2] === 'power') { crack(e2.x, e2.y, 1.4); if (VX() && VX().debris2) VX().debris2({ x: e2.x, y: e2.y, n: 8, spd: 1.2, up: 1.6 }); }
+      if (!nw && P[1] && G.SLASHFX && G.SLASHFX.foe) { const [el] = palOf(e2); G.SLASHFX.foe(e2.x, e2.y, 1, { el, k: 1.5, heavy: 1 }); G.SLASHFX.foe(e2.x, e2.y, -1, { el, k: 1.5, heavy: P[1] === 2 ? 1 : 0, idx: 1 }); }
       if (Math.hypot(H.x - e2.x, (H.y - e2.y) * 1.5) < k * 1.8) { G.hurtHero(Math.round(e2.atk * 0.3), e2.x); if (G.knockHero) G.knockHero(e2.x, e2.y, 3.2); } } }] }); }
   /* 每格：回傳 true＝這一格由步伐接管 */
-  function fwStep(e, D) { if (e.fwA) return fwRun(e); if (H.hp <= 0 || e.kDown || e.stagT > 0 || e.guardT > 0) return false;
+  function fwStep(e, D) { curE = e; if (!D && G.t % 30 === 0) V(e); if (e.fwA) return fwRun(e); if (H.hp <= 0 || e.kDown || e.stagT > 0 || e.guardT > 0) return false;
     const k = K(e.y), d = Math.hypot(H.x - e.x, (H.y - e.y) * 1.5), busy = !!e.ka || e.st === 'atk' || !!e.mv;
     const L = e.hits || []; while (L.length && G.t - L[0] > 150) L.shift();
     if (L.length >= 7 && d < k * 1.6 && G.t >= (e.pushCd || 0) && (!busy || (e.ka && (G.t - e.ka.t0) * TK < e.ka.tot * 0.3))) { push(e); return true; }
@@ -248,7 +277,7 @@
     const os0 = G.oniStep; G.oniStep = function (e) { if (e && e._dj && ST[e.type] && e.st !== 'dead' && !(e.delay > 0) && !e._djHide) { try { if (fwStep(e, null)) return; } catch (x) { console.warn('djfw', x); } } return os0.apply(this, arguments); }; })();
 
   /* ---------- 共通思考 ---------- */
-  function kStep(e) { const D = M[e.kid]; if (!D) return; e.t++; if (D.tick) D.tick(e); if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb * 0.25; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.7; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
+  function kStep(e) { const D = M[e.kid]; if (!D) return; curE = e; if (e.t % 30 === 0) V(e); e.t++; if (D.tick) D.tick(e); if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb * 0.25; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.7; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
     if (e.kDown) { if (e.st !== 'dead') { e.st = 'walk'; e._an = { n: 'kneel', t0: e.kDown, u: G.t + 99999 }; } return; }
     e.hurry = e.hp < e.hpMax * 0.5 ? (D.lowSpd || (e.kid === 'ittosai' ? 1.15 : 1)) : 1;
     if (e.stagT > 0) { e.stagT--; if (!e.stagT) e._an = null; return; }
@@ -365,7 +394,7 @@
       duel: { open: '一刀流，只有一招。一刀。但是這一刀，可以一直接下去。', post: [say('伊東一刀齋', '哈！痛快！'), say('伊東一刀齋', '善鬼那傢伙……以後會去找你們麻煩。他的刀不差，就是心歪了。'), nar('（學會心得「一刀」。小野善鬼加入敵方劍豪名單。）')] } } };
   KD.STORY = STORY;
   /* 給 338（後五位劍豪）用 */
-  Object.assign(KD, { M, PT, RAT, NAME, SHORT, KGID, NPCK, FILE, regFoe, spec, outer, U: { play, runAct, faceHero, walkTo, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, iaiLine, slashMark, bubble, front, hurt, near, K, S, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, ppl, unit, hitMs, totMs, TK } });
+  Object.assign(KD, { M, PT, RAT, NAME, SHORT, KGID, NPCK, FILE, regFoe, spec, outer, U: { play, runAct, faceHero, walkTo, dashIn, sideStep, backStep, guardThen, arc, beam, ring, lane, ghost, spark, dust, crack, iaiLine, slashMark, V, setE: e => { curE = e; }, bubble, front, hurt, near, K, S, rnd, sgn, fx, npc, clearNpc, waves, dlg, say, nar, 蒼, act, ppl, unit, hitMs, totMs, TK } });
 
   /* 傳聞：回道場時（一次一則） */
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
