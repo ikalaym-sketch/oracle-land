@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
- * 舊版    : r3.796.0  (2026-12-18)　任務演出第十～十二章：鹽車護送、淨化亡魂（追逐＋淨化）、白丸守夜城門、黃泉黑霧加粒子；追逐逃兵改由演出自己推進
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -333,7 +333,6 @@
           title: '淨化迷途的亡魂', sub: '它們想出鳥居，卻找不到路', barLabel: '淨化亡魂', gotText: '淨化了一個', escTitle: '飄出鳥居又迷路了', doneTitle: '亡魂都走了',
           lines: { start: ['xue', '它們不是壞的……只是找不到路。送它們走吧。'], esc: ['xue', '……又飄回來了。'] } }, done); } },
         { t: 'talk', map: 'hub_shrine', at: [1060, 600], u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }]; } }
-  { const q = Q.by.c11_s_yokai; if (q) { const n0 = q.need; q.need = () => false; q.giver && (q.giver.need = () => false); } }   /* 併入城內爭奪的東方援軍 */
 
   /* ======================= 十四、舊存檔與進場處理 ======================= */
   function legacy() { const f = F(), qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; if (f.hw_legacy) return;
@@ -816,7 +815,9 @@ try {
   /* ======================= 六、一致性修正（2026-11-27_2045_STORY_AUDIT_v1 A 級） ======================= */
   /* 城被封期間（封鎖～城內爭奪），原本要「回兩岸城找人」的第 10～11 章任務改在神社避難所 */
   const WARP = () => { const p = HW.phase(); return p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle'; };
-  function dyn(o) { if (!o || o._dyn) return; o._dyn = 1; const m0 = o.map; Object.defineProperty(o, 'map', { get: () => (m0 === ID && WARP() ? 'hub_shrine' : m0), set() {}, configurable: true, enumerable: true }); }
+  /* r3.842.0：河岸町（城封住時也封路）的人同樣改到避難所；地點改寫時座標一起換（原本 map 改不動、at 卻改了，汀江、梢葉會站到兩岸城奇怪的地方） */
+  function dyn(o) { if (!o || o._dyn) return; o._dyn = 1; const V = { map: o.map, at: o.at, dx: o.dx, dy: o.dy }, V0 = Object.assign({}, V), W = () => (V.map === ID || V.map === 'T_kawagishi') && WARP();
+    for (const k of ['map', 'at', 'dx', 'dy']) Object.defineProperty(o, k, { get: () => (W() ? (k === 'map' ? 'hub_shrine' : V0[k]) : V[k]), set(v) { V[k] = v; }, configurable: true, enumerable: true }); }
   function preLines(o, pre) { if (!o || o._pre) return; o._pre = 1; let v = o.lines; Object.defineProperty(o, 'lines', { get: () => () => { const L = typeof v === 'function' ? v() : (v || []); return WARP() ? [pre].concat(L) : L; }, set(x) { v = x; }, configurable: true, enumerable: true }); }
   function fixes() { const B = Q.by;
     if (B.c10_b_fest) { const s = B.c10_b_fest.steps[0]; dyn(s); preLines(s, nar('（神社的避難所裡，花澄在帳篷之間練舞步。城裡的舞台燒了。）')); }

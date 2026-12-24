@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.841.0',
+  VER: 'r3.842.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -10548,7 +10548,10 @@ try{(function(){
     steps: [{ t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_sayuri', name: '小百合', pid: 'sayuri', text: '把信送到城裡', lines: [say('sayuri', '這是……平八的字！'), say('sayuri', '（她把信貼在胸口，哭了出來。）'), say('sayuri', '謝謝你……我這就去神社，替他點一盞平安燈。')] }] });
   Q.add({ id: 'c4_s_feather', ch: 4, title: '白色的羽毛', desc: '颯在找一根白色的羽毛。', reward: { exp: 140 },
     giver: { map: 'W_R04_04', at: 'center', dx: 100, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', need: () => Q.isDone('c4_m2'), lines: [say('tengu_elder', '颯在找一根白羽，說是他師父留下的。'), say('tengu_elder', '那孩子嘴上不說，其實每天都在找。……聽說，羽毛落在了神社的後山。')] },
-    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', label: '白羽', text: '到神社後山找白羽', lines: [say('soma', '（一根比雪還白的長羽，插在封印石旁的土裡。）'), say('hayate', '……找到了。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。……原來是這裡。')] }] });
+    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', label: '白羽', text: '到神社後山找白羽', lines: [say('soma', '（一根比雪還白的長羽，插在封印石旁的土裡。）'), say('hayate', '……找到了。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。……原來是這裡。')] },
+
+      { t: 'talk', map: 'hub_shrine', at: 'center', dx: 120, u: null, name: '颯', pid: 'hayate', text: '把白羽交給颯', skip: () => !!(G.PARTY && G.PARTY.list && G.PARTY.list.some(m => m.id === 'hayate')),
+        lines: [say('soma', '在後山找到的。是你師父的羽毛吧。'), say('hayate', '……找到了。原來落在後山。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。'), say('soma', '你總算肯停下來，看清楚一個地方了。'), say('hayate', '別笑。這回真不是要跟你比快。')] }] });
   Q.add({ id: 'c4_s_valley', ch: 4, title: '回音試煉', desc: '天狗長者想看看你在谷底能撐多久。', reward: { gold: 160, exp: 200, item: [4, 2] },
     giver: { map: 'W_R04_04', at: 'center', dx: -120, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', need: () => Q.isDone('c4_m2'), lines: [Q.say('tengu_elder', '深山裡有一座谷底盆地，聲音會回來三次。'), Q.say('tengu_elder', '天狗的孩子都在那裡修行。你也去試試。')] },
     steps: [{ t: 'hold', map: 'Q_mountain_valley', at: 'center', sec: 40, waves: 3, n: 4, foes: ['muraiju', 'naruikazuchi'], text: '在谷底撐過三波', label: '谷底中央' },
@@ -10916,7 +10919,7 @@ try{(function(){
       { at: 'center', label: '回聲', lines: [say('回聲', '「師父不是叛徒……」——是颯師父的聲音。'), say('hayate', '……師父。')] },
       { at: 'east_arrival', dx: -160, label: '回聲', lines: [say('回聲', '「雪……對不起……」——是一個年輕男人的聲音。'), ...雪('……這個聲音，是道摩。'), ...丸('三百年前的道摩。')] }] }] });
   Q.add({ id: 'c11_m3', ch: 11, main: true, after: 'c11_m2', title: '最後的封印檢查', desc: '回神社後山，封印石完全碎了。', reward: { exp: 480, gold: 360 },
-    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', label: '碎裂的封印石', text: '和小雪做最後一次封印檢查', lines: () => [...雪('（小雪的手放在碎石上，碎石發出微弱的光。）', '……還有最後一點力量。', '蒼真，我要把它帶下去。黃泉的門，要用這個關上。'), Q.xue() >= 4 ? say('xue', '不管發生什麼，你都會在我旁邊吧？') : say('xue', '……走吧。')] },
+    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: [1180, 452], label: '碎裂的封印石', text: '和小雪做最後一次封印檢查', lines: () => [...雪('（小雪的手放在碎石上，碎石發出微弱的光。）', '……還有最後一點力量。', '蒼真，我要把它帶下去。黃泉的門，要用這個關上。'), Q.xue() >= 4 ? say('xue', '不管發生什麼，你都會在我旁邊吧？') : say('xue', '……走吧。')] },
       { t: 'kill', map: 'W_R11_02', at: 'center', n: 8, foes: ['skel', 'skelred', 'skelgun'], text: '沿著返程崖徑突破亡者', elite: '黃泉醜女' }] });
   Q.add({ id: 'c11_m4', ch: 11, main: true, after: 'c11_m3', title: '黃泉之門', desc: '門後，有一位女神在等。', reward: { exp: 260 },
     steps: [{ t: 'goto', map: 'W_R11_05', text: '前往黃泉之門', lines: [say('izanami', '（一位白衣的女神，被黑色的藤蔓纏住半身。）……你來了。這一代的守珠者。'), say('izanami', '我是第一個守珠者。'), say('izanami', '我撐不住了。大禍津日的污穢，已經爬到我的心。'), say('izanami', '來——淨化我。在我變成怪物之前。')] }] });
@@ -10927,9 +10930,6 @@ try{(function(){
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => D('c11_m1'), lines: [say('hoan', '黃泉的門開了，城裡多了很多……找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] },
     steps: [{ t: 'kill', map: 'hub_city', at: 'center', n: 5, foes: ['onryo', 'aoonryo'], text: '淨化迷途的亡魂' },
       { t: 'talk', map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }] });
-  Q.add({ id: 'c11_s_yokai', ch: 11, title: '城東守門', desc: '妖怪們想守住城的入口。', reward: { gold: 360, exp: 400 },
-    giver: { map: 'hub_city', at: 'east_arrival', dx: -260, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: () => D('c11_m1') && (F().foxFriend || F().kappaFriend || F().oniFriend), lines: [say('fox_elder', '人類守城西，我們妖怪守城東。'), say('fox_elder', '蒼真，陪我們撐過這一波。')] },
-    steps: [{ t: 'hold', map: 'hub_city', at: 'east_arrival', dx: -200, sec: 45, waves: 3, n: 4, foes: ['skel', 'onryo'], text: '和妖怪們一起守住城東', label: '城東' }] });
   Q.add({ id: 'c11_after', ch: 11, main: true, postBoss: true, silent: true, title: '後日談・黃泉', need: () => F().boss_W_R11_05, reward: { exp: 360 },
     steps: [{ t: 'cut', map: 'W_R11_05', lines: () => [say('izanami', '（藤蔓散去，女神的身影變得透明。）……謝謝。'), say('izanami', '孩子。我把我剩下的時間給你。'), say('izanami', '「器歸無」……那是我寫的。可是，我寫錯了。'), say('izanami', '我以為守珠者一定會被吞掉、被所有人忘記。……其實不必。'), say('izanami', '守珠者不必被吞掉。只要有人願意分擔——人也好，妖也好。'),
       Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）')] }] });
@@ -13392,7 +13392,7 @@ try{(function(){
      
     if (q.ch <= 12) { for (const k of Object.keys(f)) if (/^(end|ending|post_bye|gd_end)$|^endSeen_|^hw_|^hw7s$|^hr_/.test(k)) delete f[k]; }
     { const anc = o => { for (const a of [].concat((o && o.after) || [], (o && o.pre) || [])) {     if (a === q.id || (qs[a] && qs[a].done) || (Qs.by[a] && Qs.by[a].heart)) continue; qs[a] = { s: 0, done: 1 }; anc(Qs.by[a]); } }; anc(q); }    
-    if (si >= 0) qs[q.id] = { s: si, k: 0 };
+    if (si >= 0) qs[q.id] = { s: si, k: 0, h: 1 };
     f.prologue = f.matsu = 1; for (let c = 1; c <= 12; c++) { if (c <= q.ch) { f['ch' + c] = 1; f['op' + c] = 1; } else { delete f['ch' + c]; delete f['clear' + c]; delete f['op' + c]; }     if (c < q.ch) f['xe_' + c] = 1; else delete f['xe_' + c]; }    
      
     if (q.ch <= 12) for (const k of Object.keys(f)) { if (k.indexOf('boss_') !== 0) continue; const id = k.slice(5), d = G.D.scenes[id], c = (d && d.ch) || (HUB().chOf && HUB().chOf(id)) || 0; if (!c || c >= q.ch) delete f[k]; }
@@ -15488,7 +15488,7 @@ try{(function(){
   const OBJ5 = [[/^神池的石台$/, 'img:obj_god_pool_stand'], [/崖壁上的刻痕/, 'img:obj_cliff_carving'], [/梅乃婆婆的帳篷/, 'img:obj_tent_umeno'], [/文也的帳冊/, 'img:obj_ledger_desk'],
     [/架瞭望竿/, 'img:obj_rb_watchpole'], [/^掛燈籠$/, 'img:obj_rb_lanterns'], [/^大樑$/, 'img:obj_rb_beam'], [/^清淤$/, 'img:obj_rb_mud'], [/種樹苗/, 'img:obj_rb_sapling'], [/貼護宅符/, 'img:obj_rb_talisman_post'],
     [/最高的鷹架/, 'img:obj_rb_scaffold'], [/柚吉家的牆角/, 'img:obj_rb_wall_corner'], [/河邊的舊石/, 'img:obj_old_river_stone'], [/^靈脈點$/, 'img:obj_leyline_node'], [/倒下的路標/, 'img:obj_signpost_fallen'],
-    [/^小祠$/, 'img:obj_hokora_ts'], [/^(沙灘中央的巨石|金色的光陣)$/, () => { const f = G.SAVE.data.flags || {}; return 'img:obj_isle_boulder_' + (f.ol_gate ? 'open' : (f.ol_stone || 0) >= 12 ? 'lit' : 'idle'); }], [/教堂廢墟/, 'img:obj_vp_diary'], [/獵人小屋的殘骸/, 'img:obj_hunter_cabin_wall'], [/回音石/, 'img:obj_echo_stone'],
+    [/^小祠$/, 'img:obj_hokora_ts'], [/^(沙灘中央的巨石|金色的光陣)$/, () => { const f = G.SAVE.data.flags || {}; return 'img:obj_isle_boulder_' + (f.ol_gate ? 'open' : (f.ol_stone || 0) >= 12 ? 'lit' : 'idle'); }], [/廢墟裡的日記/, 'img:obj_vp_diary'], [/獵人小屋的殘骸/, 'img:obj_hunter_cabin_wall'], [/回音石/, 'img:obj_echo_stone'],
     [/溪邊/, 'img:obj_indoor_water_jar', () => /息絲/.test(((G.D.scenes || {})[G.SC.id] || {}).name || '')], [/蛛網下|粗蛛絲/, 'img:obj_silk_thread'], [/鳥居（[一二三]）/, 'img:obj_torii_foot_charm']];
   const OBJ3 = [[/鳥居（[一二三]）|^鳥居旁$/, 'img:obj_torii_small_a'], [/斷權鳥居/, 'img:obj_torii_broken'], [/稻草人/, 'img:obj_scarecrow'], [/水車旁/, 'img:obj_waterwheel_small'],
     [/舞台下/, 'img:obj_stage_edge'], [/雷脈閥/, 'img:obj_thunder_valve_off'], [/斷掉的刀/, 'img:obj_broken_katana'], [/^燈籠下$/, 'img:obj_lantern_pole_off'], [/^燈籠$/, 'img:obj_festival_lanterns'],
@@ -15497,7 +15497,7 @@ try{(function(){
     [/燒焦的告示/, 'obj_paper_pile'], [/被翻過的米缸|井邊/, 'obj_bucket'], [/符紙/, 'obj_talisman_black'], [/餘燼/, 'obj_ash_trough'], [/灶房後/, 'obj_ash_trough_b'],
     [/河邊石頭|回音石|溪邊/, 'obj_bluestone'], [/小橋下|吊橋邊|棧道口/, 'obj_rope_post'], [/稻架下|蘆葦叢/, 'obj_lumber_b'], [/田埂|礁石間|牆角石縫/, 'obj_stone_shard_b'], [/雷石堆/, 'obj_thunder_stone'],
     [/坑道口/, 'obj_crate_fallen'], [/晾衣竿下/, 'obj_veil'], [/崖邊石碑/, 'obj_stone_shard'], [/倒塌的茶屋/, 'obj_shed_collapsed'], [/蛛網下|粗蛛絲/, 'obj_silk_thread'],
-    [/船骸旁/, 'obj_sea_chest'], [/石室角落/, 'obj_relic_box'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
+    [/船骸旁/, 'obj_sea_chest'], [/壓壞的車輪/, 'pr:pr_ev:broken_wheel_static'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
     [/雨廊布街|染坊後院/, 'pr:pr_deco:goods_cloth_static'], [/河邊晒場/, 'pr:pr_deco:rolled_mat_static'], [/驛站馬廄/, 'pr:pr_deco:feed_bowl_static'],
     [/枯樹下/, 'pr:pr_volcano:break_volcano_dead_wood_intact'], [/冥燈旁/, 'pr:pr_izumo:break_izumo_stone_lantern_intact'], [/杉並木下/, 'obj_lumber']];
   const OBJ = [[/枯竹/, 'obj_bamboo_dry'], [/青石/, 'obj_bluestone'], [/退熱草|安神香/, 'obj_herb_pack'], [/止血藤/, 'obj_herb_pack_b'], [/斷橋/, 'obj_rope_post'], [/黑符/, 'obj_talisman_black'],
@@ -15506,7 +15506,7 @@ try{(function(){
     [/「天」之架/, 'obj_shelf_sign_ten'], [/「地」之架/, 'obj_shelf_sign_chi'], [/「人」之架/, 'obj_shelf_sign_jin'], [/書庫屋簷/, 'obj_crane_nest'], [/黑紙堆/, 'obj_paper_pile'], [/補給棚/, 'obj_crate_fallen'],
     [/短籤/, 'obj_tanzaku'], [/書頁/, 'obj_book_page'], [/密信/, 'obj_letter_secret'], [/^木材$/, 'obj_lumber'], [/^稻草$/, 'obj_lumber_b'], [/芒草絲|封印絲/, 'obj_silk_thread'],
     [/早潮/, 'obj_tide_pillar_dawn'], [/午潮/, 'obj_tide_pillar_noon'], [/夜潮/, 'obj_tide_pillar_night'], [/水軍的寶箱/, 'obj_sea_chest'], [/封印石/, 'obj_stone_shard'], [/匣子/, 'obj_relic_box'], [/鈴(?!緒)/, 'obj_bell_small']];
-  const objOf = l => { const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return typeof n === 'function' ? n() : n;     for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
+  const objOf = l => { if (/^碎裂的封印石$/.test(l || '')) return null;     const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return typeof n === 'function' ? n() : n;     for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
   G.OBJOF = objOf;
   G.OBJIMG = (n, k) => { const o = n.objd; n.objd = 'img:' + k; n.t = (n.t || 0) + 1; try { drawImg(n); } finally { n.objd = o; } };
   let OL = [], tk = 0;
@@ -17527,16 +17527,19 @@ try{(function(){
     if (t === 'gather') { o.n = ri(3, 5); o.kind = rnd([['草藥', '藥舖要的山草藥'], ['妖氣結晶', '鍛冶要的妖氣結晶'], ['遺失的貨物', '商隊掉落的貨物']]); o.title = '採集：' + o.kind[0]; o.desc = '在「' + nm(map) + '」找到' + o.kind[1] + ' ' + o.n + ' 處'; }
     if (t === 'elite') { o.n = 1; o.title = '精英討伐：' + nm(map); o.desc = '「' + nm(map) + '」出現了凶暴的精英妖怪'; }
     if (t === 'deliver') { const town = HUB.cur() >= 2 ? 'hub_city' : 'W_R01_01', L2 = TOWNSFOLK[town].length ? TOWNSFOLK[town] : null; o.map = town; o.lv = Math.max(1, G.RPG.d().lv);
-      o.to = null; o.buy = 2; o.n = 1; o.cost = 10 + o.lv * 2; o.item = rnd(['藥包', '針線', '茶碗', '一束草藥', '護符', '鹽', '燈油']); o.title = '採買：' + o.item; o.desc = '到' + nm(town) + '的藥舖、雜貨店或茶屋，跟店家買「' + o.item + '」（' + o.cost + ' 文），買到就完成'; }    
+      o.to = null; o.buy = 2; o.n = 1; o.cost = 10 + o.lv * 2; o.item = rnd(['藥包', '針線', '茶碗', '一束草藥', '護符', '鹽', '燈油']); o.title = '採買：' + o.item; o.desc = '到' + nm(town) + '的藥舖、雜貨店或茶屋，用 ' + o.cost + ' 文買「' + o.item + '」'; }    
     return o; }
   function refresh(force) { const b = BD(), P = HUB.cur(); if (!force && b.offer.length && Date.now() - b.gen < LIFE && b.P === P) return; b.gen = Date.now(); b.P = P; b.offer = [];
     for (let i = 0; i < 8 && b.offer.length < 3; i++) { const o = make(); if (o && !b.offer.some(x => x.map === o.map && x.t === o.t)) b.offer.push(o); } named(b); try { if (G.FUMU && !b.act.some(x => x.fk)) { const L = pool(); const m = L.length ? rnd(L) : null, fo = m && G.FUMU.bountyOffer(m, lvOf(m)); if (fo) b.offer.unshift(fo); } } catch (x) { console.warn(x); } G.SAVE.markDirty(); }    
    
+  const s2aDesc = d => '在「' + ((d && d.name) || '').replace(/^(探索|祕境)・/, '') + '」打倒妖怪 8 隻';
   function named(b) { const S = G.SIDE2 && G.SIDE2.SIDE, F = G.SAVE.data.flags, P = Math.min(12, HUB.cur()); if (!S) return; let n = 0;
+    for (const x of b.act.concat(b.offer)) { const r = x.s2a && S.find(q => q[0] === x.s2a); if (!r) continue; const t = '指名：' + G.SIDE2.title(x.s2a); if (x.title === t) continue;    
+      x.title = t; x.map = G.SIDE2.exOf(x.s2a); const d = G.D.scenes[x.map]; x.desc = s2aDesc(d); x.ask = r[4]; x.reply = r[5]; x.lv = Math.max(1, (d && d.lv) || 1); }
     const seen = G.SAVE.data.seen || {}, reached = c => c <= 1 || (G.WORLD.chapters[c] || []).some(id => seen[id]); b.offer = b.offer.filter(x => !x.s2a || reached(x.s2a));    
-    for (const [c, ua, na, ta, la, ra] of S) { if (c > P || n >= 2 || !reached(c)) continue; const ex = 'E' + String(c).padStart(2, '0') + '_' + (c % 2 ? 1 : 2), d = G.D.scenes[ex], key = 's2a' + c;
+    for (const [c, ua, na, ta, la, ra] of S) { if (c > P || n >= 2 || !reached(c)) continue; const ex = G.SIDE2.exOf(c), d = G.D.scenes[ex], key = 's2a' + c, tt = '指名：' + G.SIDE2.title(c), ds = s2aDesc(d);
       if (!d || F['s2a_' + c] || (Q.state && Q.state('c' + c + '_s2_a')) || b.act.some(x => x.s2a === c)) continue; n++; if (b.offer.some(x => x.s2a === c)) continue;
-      const xn = d.name.replace(/^探索・/, ''); b.offer.unshift({ id: key, t: 'kill', map: ex, lv: Math.max(1, d.lv || 1), k: 0, n: 8, s2a: c, who: na, reply: ra, ask: la, title: '指名：' + ta, desc: na + '：「' + la + '」（探索區「' + xn + '」打倒 8 隻）' }); } }
+      b.offer.unshift({ id: key, t: 'kill', map: ex, lv: Math.max(1, d.lv || 1), k: 0, n: 8, s2a: c, who: na, reply: ra, ask: la, title: tt, desc: ds }); } }
    
   function est(o) { const lv = Math.max(o.lv, Math.min(G.RPG.d().lv, o.lv + 6)), k = o.t === 'elite' ? 16 : o.t === 'gather' ? 12 : o.t === 'deliver' ? 8 : 10 + o.n * 0.4;
     return { exp: Math.round((10 + lv * 6) * k), gold: Math.round((20 + lv * 8) * (k / 3)), gear: o.t === 'elite' ? '必得精品裝備' : o.t === 'gather' ? '可能有裝備' : '' }; }
@@ -17546,7 +17549,7 @@ try{(function(){
     if (o.t === 'elite' || (o.t === 'gather' && Math.random() < 0.5) || Math.random() < 0.2) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (G.D.scenes[o.map] || {}).region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (o.t === 'elite' && it.q < 3) it.q = 3; if (R.addItem(it)) tx += '　' + R.QUAL[it.q].n + '・' + R.name(it); }
     G.SAVE.markDirty(); return tx; }
   function done(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
-    if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say(o.who, '（' + o.who + '託人送來了謝禮。）')]); }); } }
+    if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say('', '（' + o.who + '託人送來了謝禮。）')]); }); } }
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(o.title + '　' + o.k + '／' + o.n); }
    
   const k0 = R.onKill.bind(R); R.onKill = function (e) { k0(e); if (!e || e.qid || e.train) return; for (const o of BD().act.slice()) {
@@ -17564,10 +17567,10 @@ try{(function(){
         Q.load([t]).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 2, t); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = '凶暴的精英'; e.hp = e.hpMax = Math.round(e.hpMax * 5); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.2; G.UI.banner('精英討伐', '凶暴的精英出現了'); }); }
       if (o.t === 'deliver' && o.buy === 2) continue;    
-      if (o.t === 'deliver') { const key = 'bq:' + o.id; if (HUB.marks.some(m => m.id === key)) continue; if (!o.buy) { o.buy = 1; o.n = 2; o.k = 0; o.cost = 10 + (o.lv || 1) * 2; o.to = null; o.title = '採買：' + o.item; o.desc = '到' + nm(id) + '的店舖買「' + o.item + '」（' + o.cost + ' 文），帶回告示牌'; }    
+      if (o.t === 'deliver') { const key = 'bq:' + o.id; if (HUB.marks.some(m => m.id === key)) continue; if (!o.buy) { o.buy = 1; o.n = 2; o.k = 0; o.cost = 10 + (o.lv || 1) * 2; o.to = null; o.title = '採買：' + o.item; o.desc = '到' + nm(id) + '的店舖用 ' + o.cost + ' 文買「' + o.item + '」，帶回告示牌'; }    
         const ctr = (SC.def.nodes && (SC.def.nodes.center || SC.def.nodes.road_center)) || [H.x, H.y], snap = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y];
         if (!o.got) { const n = G.AMB && G.AMB.list.find(x => x.shop), c = n ? snap(n.x + 52, n.y + 12) : ctr;
-          HUB.marks.push({ id: key, bq: o.id, x: c[0], y: c[1], label: '買・' + o.item + '（' + o.cost + ' 文）', kind: 'look', main: false, run: () => { const d = G.RPG.d(); if ((d.gold || 0) < o.cost) { G.UI.toast('錢不夠（需要 ' + o.cost + ' 文）'); return; }
+          HUB.marks.push({ id: key, bq: o.id, x: c[0], y: c[1], label: '買・' + o.item + '　' + o.cost + ' 文', kind: 'look', main: false, run: () => { const d = G.RPG.d(); if ((d.gold || 0) < o.cost) { G.UI.toast('錢不夠，需要 ' + o.cost + ' 文'); return; }
             d.gold -= o.cost; o.got = 1; HUB.marks = HUB.marks.filter(m => m.id !== key); G.UI.toast('買到「' + o.item + '」了，帶回告示牌'); prog(o); setup(); } }); }
         else { const b = id === 'hub_city' ? snap(690 + 60, 298)     : (() => { const q = spot() || ctr; return snap(q[0] + 58, q[1] + 8); })();
           HUB.marks.push({ id: key, bq: o.id, x: b[0], y: b[1], label: '告示牌・交付' + o.item, kind: 'look', main: false, run: () => { HUB.marks = HUB.marks.filter(m => m.id !== key); G.UI.toast('把「' + o.item + '」交到告示牌了'); prog(o); } }); } } } }
@@ -17621,11 +17624,11 @@ try{(function(){
   const BUYTY = ['med', 'goods', 'tea', 'peddler'];
   function fixOld() { const b = BD(); let ch = 0; for (let i = 0; i < b.act.length; i++) { const o = b.act[i]; if (o.t !== 'deliver' || o.buy === 2) continue;
       if (o.got) { b.act.splice(i--, 1); ch = 1; G.STORY.later(30, () => { G.UI.banner('委託完成　' + o.title, reward(o)); }); continue; }    
-      if (o.map === 'hub_city' || HUB.cur() >= 2) { o.map = 'hub_city'; o.buy = 2; o.n = 1; o.k = 0; o.desc = '到' + nm('hub_city') + '的藥舖、雜貨店或茶屋，跟店家買「' + o.item + '」（' + o.cost + ' 文），買到就完成'; ch = 1; continue; }
+      if (o.map === 'hub_city' || HUB.cur() >= 2) { o.map = 'hub_city'; o.buy = 2; o.n = 1; o.k = 0; o.desc = '到' + nm('hub_city') + '的藥舖、雜貨店或茶屋，用 ' + o.cost + ' 文買「' + o.item + '」'; ch = 1; continue; }
       let r = null; for (let j = 0; j < 12 && !r; j++) { const q = make(); if (q && q.t === 'kill') r = q; } if (r) { r.id = o.id; b.act[i] = r; ch = 1; } }
     if (HUB.marks) HUB.marks = HUB.marks.filter(m => !(m.bq && b.act.some(o => o.id === m.bq && o.t === 'deliver'))); if (ch) G.SAVE.markDirty(); }
   (function hk() { if (!G.SHOPTALK) return setTimeout(hk, 100); const s0 = G.SHOPTALK, ACT = s0.ACT; G.SHOPTALK = function (n, o) { o = o || {}; try { fixOld(); const ty = n && n.shop && G.SHOP ? G.SHOP.type(n.shop) : '';
-        if (BUYTY.includes(ty)) { const L = BD().act.filter(q => q.t === 'deliver' && q.buy === 2); if (L.length) o = Object.assign({}, o, { extra: (o.extra || []).concat(L.map(q => ({ label: '買「' + q.item + '」（委託，' + q.cost + ' 文）', then: [{ do: () => G.STORY.later(2, () => { const d = G.RPG.d(); if ((d.gold || 0) < q.cost) { G.UI.toast('錢不夠（需要 ' + q.cost + ' 文）'); return; } d.gold -= q.cost; G.DLG.start([{ who: n.name || '店家', text: '「' + q.item + '」是吧？來，拿好。' }], () => { prog(q); }); }) }] }))) }); } } catch (x) { console.warn('board buy', x); }
+        if (BUYTY.includes(ty)) { const L = BD().act.filter(q => q.t === 'deliver' && q.buy === 2); if (L.length) o = Object.assign({}, o, { extra: (o.extra || []).concat(L.map(q => ({ label: '買委託的「' + q.item + '」　' + q.cost + ' 文', then: [{ do: () => G.STORY.later(2, () => { const d = G.RPG.d(); if ((d.gold || 0) < q.cost) { G.UI.toast('錢不夠，需要 ' + q.cost + ' 文'); return; } d.gold -= q.cost; G.DLG.start([{ who: n.name || '店家', text: '「' + q.item + '」是吧？來，拿好。' }], () => { prog(q); }); }) }] }))) }); } } catch (x) { console.warn('board buy', x); }
       return s0.call(this, n, o); }; G.SHOPTALK.ACT = ACT; })();
   const se0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { se0(id); try { fixOld(); } catch (x) { } };
   G.BOARD = { BD, refresh, make, openBoard, setup, take, drop, act: () => BD().act, tracked: () => trkB() };    
@@ -18620,36 +18623,34 @@ try{(function(){
 
 
 
-
-
-
-
 'use strict';
 (function () {
   const Q = G.QST, F = () => G.SAVE.data.flags; if (!Q) return;
   const say = (who, text) => ({ who, text });
 
   const SIDE = [
-    [1, 'n_p_kinu', '阿絹', '月下金稻田的稻草人被鬼占了', '稻田那邊晚上有鬼在跳舞……稻子都被踩壞了。', '稻子保住了！今年的新米，第一碗給你。', 'n_t_human_carrier', '木匠多吉', '多吉的工具箱', ['倒下的籬笆', '水車旁', '竹林口'], 'n_t_human_townswoman', '這是我家老頭子的鑿子……他每天都在找。謝謝你。'],
-    [2, 'n_t_kappa_mentor', '河童長者', '柳蔭河堤的水妖太多', '河堤那邊的水妖不聽河童的話，把魚都趕跑了。', '魚回來了。河童欠你一次。', 'n_p_otoku', '阿常婆婆', '河童的小皿', ['河邊石頭', '蘆葦叢', '小橋下'], 'n_t_kappa_mentor', '小皿找回來了？這孩子終於能下水了。'],
-    [3, 'n_t_fox_elder', '狐族長者', '稻架農家的野狐失控', '有幾隻年輕的狐狸被道摩的符迷了心……請把牠們打醒。', '牠們醒了，正在跟村民道歉呢。', 'n_sagitsune', '鷺狐', '嫁入行列的鈴鐺', ['稻架下', '鳥居旁', '田埂'], 'n_t_fox_elder', '這是新娘的鈴鐺……狐族會好好收著。'],
-    [4, 'n_t_tengu_elder', '天狗長者', '巨杉霧嶺的雷妖作亂', '雷脈被攪亂之後，霧嶺的雷妖到處亂劈。', '霧散了。天狗們能飛了。', 'n_p_heihachi', '平八', '礦坑的平安符', ['坑道口', '吊橋邊', '雷石堆'], 'n_t_human_townswoman', '平安符……他說過一直帶在身上。'],
+    [1, 'n_p_kinu', '阿絹', '獸徑上的鬼', '聚落採藥都走杉林裡那條獸徑，現在沒有人敢去了。', '獸徑走得過去了！我明天就去採藥。', 'n_t_human_carrier', '木匠多吉', '多吉的工具箱', ['倒下的籬笆', '水車旁', '竹林口'], 'n_t_human_townswoman', '這是我家老頭子的鑿子……他每天都在找。謝謝你。'],
+    [2, 'n_t_kappa_mentor', '河童長者', '共岸河堤的水妖太多', '河堤那邊的水妖不聽河童的話，把魚都趕跑了。', '魚回來了。河童欠你一次。', 'n_p_otoku', '阿常婆婆', '河童的小皿', ['河邊石頭', '蘆葦叢', '小橋下'], 'n_t_kappa_mentor', '小皿找回來了？這孩子終於能下水了。'],
+    [3, 'n_t_fox_elder', '狐族長者', '跑進鐘乳洞的野狐', '有幾隻年輕的狐狸被道摩的符迷了心……請把牠們打醒。', '牠們醒了，正在跟村民道歉呢。', 'n_sagitsune', '鷺狐', '嫁入行列的鈴鐺', ['稻架下', '鳥居旁', '田埂'], 'n_t_fox_elder', '這是新娘的鈴鐺……狐族會好好收著。'],
+    [4, 'n_t_tengu_elder', '天狗長者', '林間坂的雷妖', '雷脈被攪亂之後，雷妖跑到苔石林間坂到處亂劈。', '雷停了。天狗們能飛了。', 'n_p_heihachi', '平八', '礦坑的平安符', ['坑道口', '吊橋邊', '雷石堆'], 'n_t_human_townswoman', '平安符……他說過一直帶在身上。'],
     [5, 'n_t_oni_veteran', '鬼鍛冶權六', '富士望道的野盜搶了鬼族的炭', '那些野盜把守爐用的炭全搶走了！', '炭拿回來了？爐火不會斷了。', 'n_chikage', '千景', '長屋的失物', ['灶房後', '井邊', '晾衣竿下'], 'n_chikage', '是我娘的梳子！我以為燒掉了……'],
-    [6, 'n_t_human_elder', '茂兵衛爺', '赤壁雲棧的幻影', '關宿的旅人說，赤壁那邊有影子在攔路。', '旅人們回來了。古約的路通了。', 'n_hanasumi', '花澄', '古約的抄本', ['崖邊石碑', '棧道口', '倒塌的茶屋'], 'n_t_human_elder', '這一頁……正好是書庫缺的那一頁。'],
-    [7, 'n_fumiya', '文也', '松並木古道的紙兵', '紙閣的紙兵逃出來，在古道上嚇人。', '紙兵都燒乾淨了。私塾的孩子可以去郊遊了。', 'n_hoan', '芳庵', '布街的染料', ['雨廊布街', '染坊後院', '河邊晒場'], 'n_hoan', '這種藍，只有這條街染得出來。'],
-    [8, 'n_t_oni_veteran', '鬼鍛冶權六', '紅葉茶屋的醉鬼', '幾個鬼喝醉了在茶屋鬧事，人類都不敢上山了。', '酒醒了，他們在幫茶屋修屋頂。', 'n_t_human_townswoman', '阿鈴', '山路宿場的信', ['宿場門口', '杉並木下', '驛站馬廄'], 'n_t_human_townswoman', '是我弟弟寫的……他在鬼族那邊過得很好。'],
-    [9, 'n_toma', '冬馬', '谷底回音盆地的蛛群', '盆地裡的蜘蛛越來越多，連織娘都不敢靠近。', '盆地安靜了。織娘說要給你做件衣服。', 'n_sasane', '笹音', '斷掉的絲線', ['回音石', '蛛網下', '牆角石縫'], 'n_sasane', '是八絃的絲……她還活著。'],
+    [6, 'n_t_human_elder', '茂兵衛爺', '石佛原的影子', '關宿的旅人說，千體石佛那邊有影子在攔路。', '旅人們回來了。古約的路通了。', 'n_hanasumi', '花澄', '古約的抄本', ['崖邊石碑', '棧道口', '倒塌的茶屋'], 'n_t_human_elder', '這一頁……正好是書庫缺的那一頁。'],
+    [7, 'n_fumiya', '文也', '躲進地底的紙兵', '紙閣的紙兵逃出來，躲進地底的水脈洞窟了。', '紙兵都燒乾淨了。私塾的孩子可以去郊遊了。', 'n_hoan', '芳庵', '布街的染料', ['雨廊布街', '染坊後院', '河邊晒場'], 'n_hoan', '這種藍，只有這條街染得出來。'],
+    [8, 'n_t_oni_veteran', '鬼鍛冶權六', '醉倒在山谷的鬼', '幾個鬼喝醉了在茶屋鬧事，鬧完又跑進霧瀑的山谷裡。人類都不敢上山了。', '酒醒了，他們在幫茶屋修屋頂。', 'n_t_human_townswoman', '阿鈴', '山路宿場的信', ['宿場門口', '杉並木下', '驛站馬廄'], 'n_t_human_townswoman', '是我弟弟寫的……他在鬼族那邊過得很好。'],
+    [9, 'n_toma', '冬馬', '竹林峽谷的蛛群', '竹林峽谷的蜘蛛越來越多，連織娘都不敢靠近。', '峽谷安靜了。織娘說要給你做件衣服。', 'n_sasane', '笹音', '斷掉的絲線', ['回音石', '蛛網下', '牆角石縫'], 'n_sasane', '是八絃的絲……她還活著。'],
     [10, 'n_migiwae', '汀江', '破船礁灣的海賊', '礁灣的海賊在搶撈上來的寶物。', '寶物都回到漁村了。', 'n_migiwae', '汀江', '潮見舞台的面具', ['舞台下', '礁石間', '船骸旁'], 'n_t_human_townswoman', '這是祭典的面具……今年可以照常辦了。'],
     [11, 'n_fuyuno', '冬乃', '黃泉路上的亡者', '有些亡者迷路了，在活人的路上徘徊。', '他們都走過去了。謝謝你送他們一程。', 'n_kozueha', '梢葉', '亡者的口信', ['石室角落', '枯樹下', '冥燈旁'], 'n_kozueha', '……是我爹的聲音。他說，不怪我。'],
-    [12, 'n_kagetsuna', '景綱', '終焉之前的掃蕩', '決戰前，把道摩殘兵清乾淨。', '城下沒有道摩兵了。……去吧，我們等你回來。', 'n_toma', '冬馬', '大家的護符', ['鎮災社', '斷權鳥居', '立約殿前'], 'n_kagetsuna', '每個人的護符都在這裡。帶著它們，去吧。'] ];
+    [12, 'n_kagetsuna', '景綱', '決戰前的掃蕩', '決戰前，把破月石庭的道摩殘兵清乾淨。', '石庭沒有道摩兵了。……去吧，我們等你回來。', 'n_toma', '冬馬', '大家的護符', ['鎮災社', '斷權鳥居', '立約殿前'], 'n_kagetsuna', '每個人的護符都在這裡。帶著它們，去吧。'] ];
 
-  const S2T = { 1: ['稻田裡的夜鬼', '那些鬼白天躲進「X」，入夜才下山。去那裡把牠們趕走吧。'], 2: ['不聽話的水妖', '牠們退到「X」的水灣聚著。河童游不過去，拜託了。'],
-    3: ['被符迷住的野狐', '牠們跑進了「X」，在裡頭亂竄。'], 4: ['霧嶺的雷妖', '雷妖的巢在「X」，雷就是從那裡劈出來的。'], 5: ['搶炭的野盜', '野盜的窩就在「X」。炭一定也藏在那裡。'],
+  const S2T = { 1: ['採藥的獸徑', '那些鬼就在「X」過夜。去那裡把牠們趕走吧。'], 2: ['不聽話的水妖', '牠們就聚在「X」。河童勸不動，拜託了。'],
+    3: ['被符迷住的野狐', '牠們跑進了「X」，在裡頭亂竄。'], 4: ['林間坂的雷妖', '雷妖的巢在「X」，雷就是從那裡劈出來的。'], 5: ['搶炭的野盜', '野盜的窩就在「X」。炭一定也藏在那裡。'],
     6: ['攔路的幻影', '影子是從「X」那頭飄過來的。'], 7: ['古道上的紙兵', '紙兵白天藏在「X」，晚上才出來。'], 8: ['茶屋的醉鬼', '他們喝完就晃進「X」去了，叫都叫不回來。'],
-    9: ['盆地的蛛群', '蛛群是從「X」爬出來的。源頭不清掉，還會再來。'], 10: ['礁灣的海賊', '海賊把搶來的東西藏在「X」。'], 11: ['迷路的亡者', '他們全聚在「X」，找不到出口。'], 12: ['決戰前的掃蕩', '殘兵退到「X」集結了。'] };
+    9: ['峽谷的蛛群', '蛛群是從「X」爬出來的。源頭不清掉，還會再來。'], 10: ['礁灣的海賊', '海賊就躲在「X」，搶來的東西也藏在那裡。'], 11: ['迷路的亡者', '他們全聚在「X」，找不到出口。'], 12: ['決戰前的掃蕩', '殘兵退到「X」集結了。'] };
+
+  const AT = { 2: 'W_R02_01', 10: 'W_R10_02', 12: 'W_R12_05' }, exOf = c => AT[c] || 'E' + String(c).padStart(2, '0') + '_' + (c % 2 ? 1 : 2);
   function build() { if (Q.by.c1_s2_a) return; const HUB = G.HUB;
     for (const [c, ua, na, ta, la, ra, ub, nb, tb, spots, uc, rc] of SIDE) {
-      const first = HUB.firstOf(c), L = (HUB.ids ? HUB.ids(c) : [first]).filter(id => G.D.scenes[id] && id !== HUB.bossOf(c)), second = L[1] || first, ex = 'E' + String(c).padStart(2, '0') + '_' + (c % 2 ? 1 : 2), exd = G.D.scenes[ex];
+      const first = HUB.firstOf(c), L = (HUB.ids ? HUB.ids(c) : [first]).filter(id => G.D.scenes[id] && id !== HUB.bossOf(c)), second = L[1] || first, ex = exOf(c), exd = G.D.scenes[ex];
       const exName = exd ? exd.name.replace(/^探索・/, '') : '';
       if (G.D.scenes[first] && exd) Q.add({ id: 'c' + c + '_s2_a', ch: c, title: S2T[c][0], desc: ta + '。', reward: { exp: 160 + c * 40, gold: 120 + c * 30 },
         giver: { map: first, at: 'center', dx: 220, u: ua, name: na, need: () => !!F()['ch' + c] || c === 1, lines: [say(na, la), say(na, S2T[c][1].replace('X', exName))] },
@@ -18670,7 +18671,7 @@ try{(function(){
         if (v === 'seal') { Q.bond = () => 0; Q.xue = () => 0; } else if (v === 'break') Q.bond = () => -9;
         try { return typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; Q.xue = x0; } }; } }
   const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { build(); } catch (e) { console.warn('side', e); } return r; });
-  G.SIDE2 = { SIDE, build };
+  G.SIDE2 = { SIDE, build, exOf, title: c => S2T[c][0] };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("104_side.js："+(e&&e.message));console.error("104_side.js",e)}
@@ -27155,7 +27156,6 @@ try{(function(){
           title: '淨化迷途的亡魂', sub: '它們想出鳥居，卻找不到路', barLabel: '淨化亡魂', gotText: '淨化了一個', escTitle: '飄出鳥居又迷路了', doneTitle: '亡魂都走了',
           lines: { start: ['xue', '它們不是壞的……只是找不到路。送它們走吧。'], esc: ['xue', '……又飄回來了。'] } }, done); } },
         { t: 'talk', map: 'hub_shrine', at: [1060, 600], u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }]; } }
-  { const q = Q.by.c11_s_yokai; if (q) { const n0 = q.need; q.need = () => false; q.giver && (q.giver.need = () => false); } }    
 
    
   function legacy() { const f = F(), qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; if (f.hw_legacy) return;
@@ -27638,7 +27638,9 @@ try {
    
    
   const WARP = () => { const p = HW.phase(); return p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle'; };
-  function dyn(o) { if (!o || o._dyn) return; o._dyn = 1; const m0 = o.map; Object.defineProperty(o, 'map', { get: () => (m0 === ID && WARP() ? 'hub_shrine' : m0), set() {}, configurable: true, enumerable: true }); }
+   
+  function dyn(o) { if (!o || o._dyn) return; o._dyn = 1; const V = { map: o.map, at: o.at, dx: o.dx, dy: o.dy }, V0 = Object.assign({}, V), W = () => (V.map === ID || V.map === 'T_kawagishi') && WARP();
+    for (const k of ['map', 'at', 'dx', 'dy']) Object.defineProperty(o, k, { get: () => (W() ? (k === 'map' ? 'hub_shrine' : V0[k]) : V[k]), set(v) { V[k] = v; }, configurable: true, enumerable: true }); }
   function preLines(o, pre) { if (!o || o._pre) return; o._pre = 1; let v = o.lines; Object.defineProperty(o, 'lines', { get: () => () => { const L = typeof v === 'function' ? v() : (v || []); return WARP() ? [pre].concat(L) : L; }, set(x) { v = x; }, configurable: true, enumerable: true }); }
   function fixes() { const B = Q.by;
     if (B.c10_b_fest) { const s = B.c10_b_fest.steps[0]; dyn(s); preLines(s, nar('（神社的避難所裡，花澄在帳篷之間練舞步。城裡的舞台燒了。）')); }
@@ -28143,19 +28145,21 @@ try {
       pick('另一邊袖子，妳自己縫吧。', 'shion_b', 'sew', [say('shion', '……我手很笨的。會縫歪。'), say('shion', '…………'), say('shion', '……歪了，她也會說好看吧。')])] },
     say('shion', '第三樣，在海裡。……蒼真，陪我去珊庭。')];
   const SONG = [['汐音', '河啊河，你從山上來——'], ['海裡的聲音', '海啊海，你把河收下——'], ['汐音', '……河不見了……'], ['海裡的聲音', '——水還在啊。']];
-  function chorRun(q, done) { G.DLG.start([say('shion', '第三樣，她帶進海裡了。我想……是她的聲音。'), say('shion', '蒼真。我唱上半段。如果海裡有人接……你不要出聲。'), nar('（海面的光最亮的時候，點一下畫面，陪她把這一句唱完。）')],
-    () => { if (SC.id !== REEF) return; if (G.AFX) G.AFX.pre(['p_shion_fx']); G.E.length = 0; CH = { done, i: 0, t: 0, hits: 0, got: 0, fl: 0 }; }); }
+  function chorRun(q, done) { G.DLG.start([say('shion', '第三樣，她帶進海裡了。我想……是她的聲音。'), say('shion', '蒼真。我唱上半段。如果海裡有人接……你不要出聲。')],
+    () => { if (SC.id !== REEF) return; if (G.AFX) G.AFX.pre(['p_shion_fx']); G.E.length = 0; CH = { done, i: 0, t: 0, join: 0, wait: 0 }; }); }
   const LEN = 170, PEAK = 120;
-  function chorStep() { const f = CH; if (SC.id !== REEF) { CH = null; return; } if (G.E.length) G.E.length = 0; f.t++;     if (f.fl > 0) f.fl--;
-    if (f.t >= LEN) { f.t = 0; f.got = 0; if (++f.i >= SONG.length) { CH = null; later(20, () => G.DLG.start(chorEnd(f.hits >= 4), f.done)); } } }
-  function chorTap() { const f = CH; if (!f || f.got) return; f.got = 1; if (Math.abs(f.t - PEAK) <= 26) { f.hits++; f.fl = 30; } }
-  function chorDraw() { const f = CH, W = G.LW, Hh = G.LH, fs = G.FS(), cx = W / 2, cy = Hh * 0.42, k = Math.min(1, f.t / PEAK), s = SONG[f.i]; if (!s) return;
+
+  function chorStep() { const f = CH; if (SC.id !== REEF) { CH = null; return; } if (G.E.length) G.E.length = 0;     if (f.wait) return; f.t++;
+    if (f.t < LEN) return; f.t = 0; f.i++;
+    if (f.i === SONG.length - 1) { f.wait = 1; const go = j => () => { f.join = j; f.wait = 0; }; G.DLG.start([{ choice: [{ label: '讓她一個人唱完', then: [act(go(0))] }, { label: '陪她唱最後一句', then: [act(go(1))] }] }]); return; }
+    if (f.i >= SONG.length) { CH = null; later(20, () => G.DLG.start(chorEnd(f.join), f.done)); } }
+  function chorDraw() { const f = CH, W = G.LW, Hh = G.LH, fs = G.FS(), cx = W / 2, cy = Hh * 0.42, k = Math.min(1, f.t / PEAK), s = SONG[f.i]; if (!s || f.wait) return;
     ctx.save(); const g = ctx.createLinearGradient(0, Hh * 0.55, 0, Hh); g.addColorStop(0, 'rgba(6,14,30,0)'); g.addColorStop(1, 'rgba(6,14,30,.78)'); ctx.fillStyle = g; ctx.fillRect(0, Hh * 0.55, W, Hh * 0.45);
-    if (G.AFX && G.AFX.ok('p_shion_fx', 'heal_main')) { G.AFX.fr('p_shion_fx', 'heal_main', Math.floor(G.t / 5), cx, cy, { size: (150 + 260 * k) * (f.fl ? 1.25 : 1), by: 'h', anc: 'c', a: 0.35 + 0.6 * k, add: true }); }
+    if (G.AFX && G.AFX.ok('p_shion_fx', 'heal_main')) { G.AFX.fr('p_shion_fx', 'heal_main', Math.floor(G.t / 5), cx, cy, { size: (150 + 260 * k) * (f.join ? 1.25 : 1), by: 'h', anc: 'c', a: 0.35 + 0.6 * k, add: true }); }
     else { ctx.globalAlpha = 0.3 + 0.6 * k; ctx.fillStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(cx, cy, 20 + 50 * k, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
-    for (let i = 0; i < 4; i++) { const on = i < f.i || (i === f.i && f.got && f.fl), x = cx + (i - 1.5) * 26; ctx.fillStyle = i < f.i ? '#bfe8ff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, Hh * 0.72, on ? 6 : 4, 0, 6.283); ctx.fill(); }
-    G.txt(s[0], cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
-    G.txt(f.got ? (f.fl || Math.abs(f.t - PEAK) <= 40 ? '……' : '') : (Math.abs(f.t - PEAK) <= 26 ? '就是現在' : '等光最亮的時候，點一下畫面'), cx, Hh * 0.94, 11, 'rgba(255,255,255,.7)', 'center', G.FONT, 600); ctx.restore(); }
+    for (let i = 0; i < 4; i++) { const on = i === f.i, x = cx + (i - 1.5) * 26; ctx.fillStyle = i < f.i ? '#bfe8ff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, Hh * 0.72, on ? 6 : 4, 0, 6.283); ctx.fill(); }
+    G.txt(f.join && f.i === SONG.length - 1 ? '汐音、蒼真' : s[0], cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
+    ctx.restore(); }
   const chorEnd = all => (all ? [say('海裡的聲音', '……汐音。長高了。')] : [nar('（歌聲停了。海面上，有一圈光慢慢靠過來。）')]).concat([say('mio', '對不起。娘選了海。'), say('shion', '我一直以為，是我不夠乖，妳才不要我。'), say('mio', '不是。是因為有妳，娘才捨不得讓共岸沉下去。'),
     { choice: [pick('汐音，把妳想說的說出來。', 'shion_end', 'angry', [say('shion', '娘。我很生氣。氣了十年。'), say('shion', '可是我現在也有想守的人了。所以……我懂了。'), say('shion', '但我還是氣。'), say('mio', '嗯。可以氣。'), say('mio', '氣到妳自己也當了娘，再來原諒我。')]),
       pick('（什麼都不說，站在她身後。）', 'shion_end', 'shore', [say('shion', '娘。我也要自己選。'), say('shion', '我選留在岸上。跟大家一起。妳在海裡，看著就好。'), say('mio', '好。娘在海裡，哪裡都看得到。')])] },
@@ -28197,8 +28201,8 @@ try {
     if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); }
     if (TD) { const s = Math.ceil(TD.t / 60); G.SUMI.note('走到灣底　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#bfe8ff', 15); } };
   const chOn = () => CH && G.mode === 'play' && !G.DLG.active() && !(G.MENU && G.MENU.open);
-  window.addEventListener('pointerdown', e => { if (chOn()) { chorTap(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  window.addEventListener('keydown', e => { if (chOn() && !e.repeat) { chorTap(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('pointerdown', e => { if (chOn()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  window.addEventListener('keydown', e => { if (chOn()) e.stopImmediatePropagation(); }, true);
   HT.T = { rf: () => RF, td: () => TD, ch: () => CH, echo: EC };
 })();
 } catch (e) { console.error('163_heart 原164段', e); }
@@ -28921,4 +28925,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3560,"21_shop.js"],[3682,"22_event.js"],[3984,"23_warp.js"],[4059,"24_nav.js"],[4205,"25_walk.js"],[4270,"26_boss.js"],[5107,"27_boss_kappa.js"],[5292,"28_trial.js"],[5400,"29_boss_kyubi.js"],[5740,"30_boss_raiju.js"],[5931,"31_boss_oni.js"],[6114,"32_boss_orochi.js"],[6355,"33_boss_osakabe.js"],[6552,"34_boss_shuten.js"],[6707,"35_boss_tsuchigumo.js"],[6906,"36_boss_watatsumi.js"],[7060,"37_boss_izanami.js"],[7208,"38_boss_omagatsuhi.js"],[7437,"39_boss_ibaraki.js"],[7670,"40_boss_doma.js"],[7842,"41_boss_yoshitsune.js"],[8014,"42_boss_susanoo.js"],[8141,"43_boss_seimei.js"],[8286,"44_boss_ezo.js"],[8436,"45_boss_mini.js"],[8685,"46_boss_hidden.js"],[8899,"47_partner.js"],[9003,"48_occlude.js"],[9110,"49_party.js"],[9342,"50_party_kit.js"],[9636,"51_party_grow.js"],[9768,"52_hub.js"],[10070,"53_quest.js"],[10354,"54_story_a.js"],[10569,"54_story_b.js"],[10802,"54_story_c.js"],[10996,"55_wpn_v2.js"],[11653,"56_camera.js"],[11730,"57_mem.js"],[11774,"58_forge.js"],[12116,"59_stage.js"],[12224,"60_pkit2.js"],[12307,"61_qwave.js"],[12407,"62_doma.js"],[12459,"63_text.js"],[12614,"64_fix.js"],[12660,"65_maps.js"],[12761,"66_lines.js"],[12871,"67_cast.js"],[13030,"68_xue.js"],[13130,"69_items.js"],[13204,"70_ending.js"],[13267,"71_dungeon.js"],[13315,"72_testui.js"],[13710,"73_diff.js"],[13802,"74_endui.js"],[13911,"75_partyup.js"],[13991,"76_vfx.js"],[14191,"77_moves.js"],[14355,"78_mv_ranged.js"],[14395,"81_hiden.js"],[14439,"83_skills.js"],[14512,"84_fxkit.js"],[14615,"85_normal.js"],[14692,"86_fx2.js"],[14765,"87_story2.js"],[15028,"88_rune.js"],[15432,"89_obj.js"],[15548,"90_fix.js"],[15585,"91_pfx.js"],[15707,"92_lab.js"],[16308,"93_kassen.js"],[17312,"94_gojo.js"],[17491,"95_board.js"],[17636,"96_choice.js"],[17689,"97_partner5.js"],[17817,"98_explore.js"],[17955,"99_partner6.js"],[18138,"100_meibutsu.js"],[18297,"101_shop2.js"],[18388,"102_fstory.js"],[18540,"103_title.js"],[18607,"104_side.js"],[18678,"105_forge2.js"],[18770,"106_play.js"],[18839,"107_ux2.js"],[18936,"108_route.js"],[19040,"109_katana.js"],[19362,"110_katana_hiden.js"],[19531,"111_katana_fx.js"],[19820,"112_nodachi.js"],[20170,"113_naginata.js"],[20464,"115_yumi.js"],[20880,"116_yari_fx.js"],[21386,"117_teppo.js"],[21877,"118_progress.js"],[21935,"119_banter2.js"],[21995,"120_pfx2.js"],[22437,"122_bal.js"],[22610,"124_statui.js"],[22677,"125_scenefix.js"],[22746,"126_peak.js"],[22869,"127_forge3.js"],[22939,"128_bunshin.js"],[22994,"129_magatama.js"],[23480,"130_icons.js"],[23529,"131_foes.js"],[23735,"132_shieldfx.js"],[23790,"133_bal10.js"],[23838,"134_econ.js"],[23977,"136_fort.js"],[24089,"137_props.js"],[24181,"138_feather.js"],[24280,"139_foeai.js"],[24706,"140_events.js"],[24775,"141_wboss.js"],[24846,"142_yvent.js"],[25016,"143_yaff.js"],[25098,"144_rebirth.js"],[25224,"145_leon.js"],[25560,"146_bgm.js"],[25640,"147_hubview.js"],[25691,"148_link.js"],[25760,"149_main1.js"],[26081,"151_side1.js"],[26610,"154_doma.js"],[26694,"155_heroxue.js"],[26823,"157_hubwar.js"],[27655,"160_hwside.js"],[27784,"161_hud2.js"],[27913,"162_fx3.js"],[27977,"163_heart.js"],[28461,"167_pskill.js"],[28579,"168_wfx.js"],[28743,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[996,"04_ui.js"],[1226,"05_dialog.js"],[1399,"06_story_ch1.js"],[1811,"07_rpg.js"],[1973,"13_weapons.js"],[2077,"15_skill.js"],[2303,"08_menu.js"],[2366,"16_growth.js"],[2709,"14_cheat.js"],[2736,"17_menu2.js"],[2784,"18_world.js"],[2886,"19_ui8.js"],[2936,"10_banter.js"],[3069,"11_npclife.js"],[3132,"20_npcdata.js"],[3333,"20_npc.js"],[3560,"21_shop.js"],[3682,"22_event.js"],[3984,"23_warp.js"],[4059,"24_nav.js"],[4205,"25_walk.js"],[4270,"26_boss.js"],[5107,"27_boss_kappa.js"],[5292,"28_trial.js"],[5400,"29_boss_kyubi.js"],[5740,"30_boss_raiju.js"],[5931,"31_boss_oni.js"],[6114,"32_boss_orochi.js"],[6355,"33_boss_osakabe.js"],[6552,"34_boss_shuten.js"],[6707,"35_boss_tsuchigumo.js"],[6906,"36_boss_watatsumi.js"],[7060,"37_boss_izanami.js"],[7208,"38_boss_omagatsuhi.js"],[7437,"39_boss_ibaraki.js"],[7670,"40_boss_doma.js"],[7842,"41_boss_yoshitsune.js"],[8014,"42_boss_susanoo.js"],[8141,"43_boss_seimei.js"],[8286,"44_boss_ezo.js"],[8436,"45_boss_mini.js"],[8685,"46_boss_hidden.js"],[8899,"47_partner.js"],[9003,"48_occlude.js"],[9110,"49_party.js"],[9342,"50_party_kit.js"],[9636,"51_party_grow.js"],[9768,"52_hub.js"],[10070,"53_quest.js"],[10354,"54_story_a.js"],[10572,"54_story_b.js"],[10805,"54_story_c.js"],[10996,"55_wpn_v2.js"],[11653,"56_camera.js"],[11730,"57_mem.js"],[11774,"58_forge.js"],[12116,"59_stage.js"],[12224,"60_pkit2.js"],[12307,"61_qwave.js"],[12407,"62_doma.js"],[12459,"63_text.js"],[12614,"64_fix.js"],[12660,"65_maps.js"],[12761,"66_lines.js"],[12871,"67_cast.js"],[13030,"68_xue.js"],[13130,"69_items.js"],[13204,"70_ending.js"],[13267,"71_dungeon.js"],[13315,"72_testui.js"],[13710,"73_diff.js"],[13802,"74_endui.js"],[13911,"75_partyup.js"],[13991,"76_vfx.js"],[14191,"77_moves.js"],[14355,"78_mv_ranged.js"],[14395,"81_hiden.js"],[14439,"83_skills.js"],[14512,"84_fxkit.js"],[14615,"85_normal.js"],[14692,"86_fx2.js"],[14765,"87_story2.js"],[15028,"88_rune.js"],[15432,"89_obj.js"],[15548,"90_fix.js"],[15585,"91_pfx.js"],[15707,"92_lab.js"],[16308,"93_kassen.js"],[17312,"94_gojo.js"],[17491,"95_board.js"],[17639,"96_choice.js"],[17692,"97_partner5.js"],[17820,"98_explore.js"],[17958,"99_partner6.js"],[18141,"100_meibutsu.js"],[18300,"101_shop2.js"],[18391,"102_fstory.js"],[18543,"103_title.js"],[18610,"104_side.js"],[18679,"105_forge2.js"],[18771,"106_play.js"],[18840,"107_ux2.js"],[18937,"108_route.js"],[19041,"109_katana.js"],[19363,"110_katana_hiden.js"],[19532,"111_katana_fx.js"],[19821,"112_nodachi.js"],[20171,"113_naginata.js"],[20465,"115_yumi.js"],[20881,"116_yari_fx.js"],[21387,"117_teppo.js"],[21878,"118_progress.js"],[21936,"119_banter2.js"],[21996,"120_pfx2.js"],[22438,"122_bal.js"],[22611,"124_statui.js"],[22678,"125_scenefix.js"],[22747,"126_peak.js"],[22870,"127_forge3.js"],[22940,"128_bunshin.js"],[22995,"129_magatama.js"],[23481,"130_icons.js"],[23530,"131_foes.js"],[23736,"132_shieldfx.js"],[23791,"133_bal10.js"],[23839,"134_econ.js"],[23978,"136_fort.js"],[24090,"137_props.js"],[24182,"138_feather.js"],[24281,"139_foeai.js"],[24707,"140_events.js"],[24776,"141_wboss.js"],[24847,"142_yvent.js"],[25017,"143_yaff.js"],[25099,"144_rebirth.js"],[25225,"145_leon.js"],[25561,"146_bgm.js"],[25641,"147_hubview.js"],[25692,"148_link.js"],[25761,"149_main1.js"],[26082,"151_side1.js"],[26611,"154_doma.js"],[26695,"155_heroxue.js"],[26824,"157_hubwar.js"],[27657,"160_hwside.js"],[27786,"161_hud2.js"],[27915,"162_fx3.js"],[27979,"163_heart.js"],[28465,"167_pskill.js"],[28583,"168_wfx.js"],[28747,"169_yarifx.js"]];

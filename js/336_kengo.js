@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/336_kengo.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.784.0  (2026-12-17)　一刀齋故事二：夜裡的對話只播一次；中途離開或倒下再來，直接接攔浪人
- * 舊版    : r3.767.0  (2026-12-16)　劍豪傳聞避開：支線／委託進行中、世界事件、世界頭目在這張圖時不出
  * 說明    : 一、劍豪決鬥（G.KENGO）
  *               ・單挑（夥伴退場）；等級＝主角等級＋巔峰等級＋30、頭目規格血量 ×1.5；難度 普通／困難／修羅／無間 再乘血量、攻擊、出手速度。
  *               ・劍豪不會被一般攻擊打斷（霸體）；短時間累積傷害超過 10% 血量才踉蹌一次。血量打到 0＝跪地認輸；主角剩 1 血＝輸（沒有懲罰，可直接再打）。
@@ -400,16 +400,15 @@
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
   const ready = id => { const S0 = STORY[id], o = st(); return o.on && o.r >= S0.rank && chDone(S0.ch) && (!S0.need || S0.need()); };   /* need：例 武藏要先打贏小次郎 */
   G.QST && G.QST.extra && G.QST.extra.push(() => Object.keys(STORY).filter(id => { const s = ks(id); return s.ru && !s.won; }).map(id => { const S0 = STORY[id], s = ks(id), m = S0.maps[Math.min(s.sc || 0, S0.maps.length - 1)];   /* r3.743.0：聽到的劍豪傳聞列進任務頁 */
-    return { kind: '劍豪傳聞', title: NAME[id], text: (s.sc ? '故事還沒完，再去那一帶走走' : S0.by + '說的那位劍士，也許就在那一帶'), map: m }; }));
+    return { kind: '劍豪傳聞', title: NAME[id], text: '去「' + ((G.D.scenes[m] || {}).name || '') + '」找他', map: m }; }));
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
-      return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor), nar('（傳聞：' + NAME[id] + '。到「' + (G.D.scenes[S0.maps[0]] || {}).name + '」可能會遇到。）')]); else { s.ru = 0; } }); } }
-  /* 遭遇：故事地圖每次 20%，沒遇到 +10%，第 5 次必遇 */
+      return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor)], () => G.UI.banner(NAME[id], '在「' + ((G.D.scenes[S0.maps[0]] || {}).name || '') + '」')); else { s.ru = 0; } }); } }
+  /* 遭遇：聽到傳聞後，到了地方就一定遇得到（r3.842.0；原本每次只有 20%） */
   function busy() { const E = G.EV, w = G.SAVE.data.wb2, c = E && E.cur; return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.QST && G.QST.mapBusy ? G.QST.mapBusy(SC.id) : G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id))
       || !!(c && !c.done) || !!(w && !w.done && w.until > Date.now() && w.map === SC.id); }   /* r3.767.0：主線以外的任務、世界事件、世界頭目在這張圖時也不出 */
   function encounter() { for (const id in STORY) { const S0 = STORY[id], s = ks(id); if (!s.ru || s.won) continue; const i = s.sc; if (i >= S0.scene.length + 1) continue;
-      const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map || busy()) continue;
-      const p = Math.min(1, 0.2 + 0.1 * s.miss) + (s.miss >= 4 ? 1 : 0); if (!KD.force && Math.random() >= p) { s.miss++; G.SAVE.markDirty(); continue; } s.miss = 0; KD.force = 0;
-      return G.STORY.later(40, () => run(id)); } }
+      const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map) continue; if (busy()) { G.STORY.later(150, () => { if (SC.id === map) encounter(); }); return; }   /* 這張圖正忙（世界事件、任務）：忙完再出來 */
+      return G.STORY.later(40, () => { if (SC.id !== map) return; if (busy()) encounter(); else run(id); }); } }
   function run(id) { const S0 = STORY[id], s = ks(id);
     if (s.sc < S0.scene.length) { const i = s.sc; return S0.scene[i](() => { s.sc = i + 1; G.SAVE.markDirty(); if (s.sc >= S0.scene.length) G.STORY.later(30, () => duel(id)); }); }
     duel(id); }

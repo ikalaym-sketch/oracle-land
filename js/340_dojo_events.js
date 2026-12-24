@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
+ * 版本    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 舊版    : r3.732.0  (2026-12-13)　同行者身高基準改用 refH
@@ -52,7 +53,9 @@
     togo: [nar('（東郷重位站在一旁，一直對著卷藁。）'), say('東郷重位', '……')], sekishusai: [say('柳生石舟齋', '那個村子的收成很好。山賊頭現在是村長了。')], kojiro: [say('佐佐木小次郎', '武藏？他說要去畫畫。……我不知道他在想什麼。')],
     musashi: [nar('（宮本武藏在角落一個人吃飯糰。）'), say('宮本武藏', '……要吃嗎？')], nobutsuna: [nar('（上泉信綱和玄齋在下棋。）'), say('上泉信綱', '你又輸了。'), say('玄齋', '……再來一盤。')] };
   let visitor = null;
-  function visit() { if (SC.id !== DM || busy() || Math.random() > 0.35) return; const L = MAIN8.filter(won); if (!L.length) return; const id = pick(L), at = [980, 560];
+  /* r3.842.0：打贏之後，下一次進道場一定來；之後每三次來一位，不會連續同一位（原本 35%，常常一直沒看到） */
+  function visit() { if (SC.id !== DM || busy()) return; const L = MAIN8.filter(won); if (!L.length) return; const o = st(), V = o.vis = o.vis || { seen: {}, n: 0, last: '' }, fresh = L.filter(k => !V.seen[k]);
+    if (!fresh.length && ++V.n < 3) { G.SAVE.markDirty(); return; } const R = fresh.length ? fresh : L.length > 1 ? L.filter(k => k !== V.last) : L, id = pick(R), at = [980, 560]; V.n = 0; V.last = id; V.seen[id] = 1; G.SAVE.markDirty();
     G.AMB.add(KD.NPCK[id], at[0], at[1], { name: KD.NAME[id], hold: 1, onTalk: () => {} }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n.face = -1; n.onTalk = () => G.DLG.start(VISIT[id]); visitor = n; }).catch(() => {}); }
 
   /* ======================= 三、鐵藏夜襲 ======================= */

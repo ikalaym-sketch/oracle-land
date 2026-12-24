@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -167,19 +167,21 @@ try {
       pick('另一邊袖子，妳自己縫吧。', 'shion_b', 'sew', [say('shion', '……我手很笨的。會縫歪。'), say('shion', '…………'), say('shion', '……歪了，她也會說好看吧。')])] },
     say('shion', '第三樣，在海裡。……蒼真，陪我去珊庭。')];
   const SONG = [['汐音', '河啊河，你從山上來——'], ['海裡的聲音', '海啊海，你把河收下——'], ['汐音', '……河不見了……'], ['海裡的聲音', '——水還在啊。']];
-  function chorRun(q, done) { G.DLG.start([say('shion', '第三樣，她帶進海裡了。我想……是她的聲音。'), say('shion', '蒼真。我唱上半段。如果海裡有人接……你不要出聲。'), nar('（海面的光最亮的時候，點一下畫面，陪她把這一句唱完。）')],
-    () => { if (SC.id !== REEF) return; if (G.AFX) G.AFX.pre(['p_shion_fx']); G.E.length = 0; CH = { done, i: 0, t: 0, hits: 0, got: 0, fl: 0 }; }); }
+  function chorRun(q, done) { G.DLG.start([say('shion', '第三樣，她帶進海裡了。我想……是她的聲音。'), say('shion', '蒼真。我唱上半段。如果海裡有人接……你不要出聲。')],
+    () => { if (SC.id !== REEF) return; if (G.AFX) G.AFX.pre(['p_shion_fx']); G.E.length = 0; CH = { done, i: 0, t: 0, join: 0, wait: 0 }; }); }
   const LEN = 170, PEAK = 120;
-  function chorStep() { const f = CH; if (SC.id !== REEF) { CH = null; return; } if (G.E.length) G.E.length = 0; f.t++;   /* 合唱時不出怪 */ if (f.fl > 0) f.fl--;
-    if (f.t >= LEN) { f.t = 0; f.got = 0; if (++f.i >= SONG.length) { CH = null; later(20, () => G.DLG.start(chorEnd(f.hits >= 4), f.done)); } } }
-  function chorTap() { const f = CH; if (!f || f.got) return; f.got = 1; if (Math.abs(f.t - PEAK) <= 26) { f.hits++; f.fl = 30; } }
-  function chorDraw() { const f = CH, W = G.LW, Hh = G.LH, fs = G.FS(), cx = W / 2, cy = Hh * 0.42, k = Math.min(1, f.t / PEAK), s = SONG[f.i]; if (!s) return;
+  /* r3.842.0：歌自己唱完，不用抓時機點畫面；第三句唱完讓玩家選：讓她一個人唱完，或陪她唱最後一句 */
+  function chorStep() { const f = CH; if (SC.id !== REEF) { CH = null; return; } if (G.E.length) G.E.length = 0;   /* 合唱時不出怪 */ if (f.wait) return; f.t++;
+    if (f.t < LEN) return; f.t = 0; f.i++;
+    if (f.i === SONG.length - 1) { f.wait = 1; const go = j => () => { f.join = j; f.wait = 0; }; G.DLG.start([{ choice: [{ label: '讓她一個人唱完', then: [act(go(0))] }, { label: '陪她唱最後一句', then: [act(go(1))] }] }]); return; }
+    if (f.i >= SONG.length) { CH = null; later(20, () => G.DLG.start(chorEnd(f.join), f.done)); } }
+  function chorDraw() { const f = CH, W = G.LW, Hh = G.LH, fs = G.FS(), cx = W / 2, cy = Hh * 0.42, k = Math.min(1, f.t / PEAK), s = SONG[f.i]; if (!s || f.wait) return;
     ctx.save(); const g = ctx.createLinearGradient(0, Hh * 0.55, 0, Hh); g.addColorStop(0, 'rgba(6,14,30,0)'); g.addColorStop(1, 'rgba(6,14,30,.78)'); ctx.fillStyle = g; ctx.fillRect(0, Hh * 0.55, W, Hh * 0.45);
-    if (G.AFX && G.AFX.ok('p_shion_fx', 'heal_main')) { G.AFX.fr('p_shion_fx', 'heal_main', Math.floor(G.t / 5), cx, cy, { size: (150 + 260 * k) * (f.fl ? 1.25 : 1), by: 'h', anc: 'c', a: 0.35 + 0.6 * k, add: true }); }
+    if (G.AFX && G.AFX.ok('p_shion_fx', 'heal_main')) { G.AFX.fr('p_shion_fx', 'heal_main', Math.floor(G.t / 5), cx, cy, { size: (150 + 260 * k) * (f.join ? 1.25 : 1), by: 'h', anc: 'c', a: 0.35 + 0.6 * k, add: true }); }
     else { ctx.globalAlpha = 0.3 + 0.6 * k; ctx.fillStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(cx, cy, 20 + 50 * k, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
-    for (let i = 0; i < 4; i++) { const on = i < f.i || (i === f.i && f.got && f.fl), x = cx + (i - 1.5) * 26; ctx.fillStyle = i < f.i ? '#bfe8ff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, Hh * 0.72, on ? 6 : 4, 0, 6.283); ctx.fill(); }
-    G.txt(s[0], cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
-    G.txt(f.got ? (f.fl || Math.abs(f.t - PEAK) <= 40 ? '……' : '') : (Math.abs(f.t - PEAK) <= 26 ? '就是現在' : '等光最亮的時候，點一下畫面'), cx, Hh * 0.94, 11, 'rgba(255,255,255,.7)', 'center', G.FONT, 600); ctx.restore(); }
+    for (let i = 0; i < 4; i++) { const on = i === f.i, x = cx + (i - 1.5) * 26; ctx.fillStyle = i < f.i ? '#bfe8ff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, Hh * 0.72, on ? 6 : 4, 0, 6.283); ctx.fill(); }
+    G.txt(f.join && f.i === SONG.length - 1 ? '汐音、蒼真' : s[0], cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
+    ctx.restore(); }
   const chorEnd = all => (all ? [say('海裡的聲音', '……汐音。長高了。')] : [nar('（歌聲停了。海面上，有一圈光慢慢靠過來。）')]).concat([say('mio', '對不起。娘選了海。'), say('shion', '我一直以為，是我不夠乖，妳才不要我。'), say('mio', '不是。是因為有妳，娘才捨不得讓共岸沉下去。'),
     { choice: [pick('汐音，把妳想說的說出來。', 'shion_end', 'angry', [say('shion', '娘。我很生氣。氣了十年。'), say('shion', '可是我現在也有想守的人了。所以……我懂了。'), say('shion', '但我還是氣。'), say('mio', '嗯。可以氣。'), say('mio', '氣到妳自己也當了娘，再來原諒我。')]),
       pick('（什麼都不說，站在她身後。）', 'shion_end', 'shore', [say('shion', '娘。我也要自己選。'), say('shion', '我選留在岸上。跟大家一起。妳在海裡，看著就好。'), say('mio', '好。娘在海裡，哪裡都看得到。')])] },
@@ -221,8 +223,8 @@ try {
     if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); }
     if (TD) { const s = Math.ceil(TD.t / 60); G.SUMI.note('走到灣底　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#bfe8ff', 15); } };
   const chOn = () => CH && G.mode === 'play' && !G.DLG.active() && !(G.MENU && G.MENU.open);
-  window.addEventListener('pointerdown', e => { if (chOn()) { chorTap(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  window.addEventListener('keydown', e => { if (chOn() && !e.repeat) { chorTap(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('pointerdown', e => { if (chOn()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  window.addEventListener('keydown', e => { if (chOn()) e.stopImmediatePropagation(); }, true);
   HT.T = { rf: () => RF, td: () => TD, ch: () => CH, echo: EC };
 })();
 } catch (e) { console.error('163_heart 原164段', e); }

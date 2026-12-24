@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
+ * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.409.0  (2026-12-01)　調查物件：拿掉地面影子、名牌固定在物件頂端上方；船骸旁改海箱
  * 舊版    : r3.408.0  (2026-12-01)　道摩記憶殘頁：上方加紫色光球，靠近變亮
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.278.0  (2026-12-01)　兩岸城路人避開店家、委託人並互相錯開（A05/A11）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -26,11 +26,12 @@
     hub_city: { '倉道的門縫': 'obj_carrier_door', '渡口的船頭': 'obj_carrier_boat', '雨廊的屋簷': 'obj_paper_doll_on', '撈金魚': 'obj_fest_goldfish',
       '米埠的米袋': 'obj_carrier_rice', '布街的黑布': 'obj_carrier_cloth', '鬼族的烤魚攤': 'obj_fest_fish', '蘋果糖': 'obj_fest_apple', '橋上的燈籠': 'obj_fest_lantern' },
     W_R03_07: { '鳥居（一）': 'obj_torii_true', '鳥居（二）': 'obj_torii_true', '鳥居（三）': 'obj_torii_true' } };
-  const ANYX = { '白色的紙鶴': 'obj_paper_crane', '鳥居上的護符': 'obj_ofuda', '門前的紙堆': 'obj_paper_pile', '倒下的書架': 'obj_fallen_shelf',
+  const ANYX = { '白色的紙鶴': 'obj_paper_crane', '鳥居上的護符': 'obj_ofuda_post', '門前的紙堆': 'obj_paper_pile', '倒下的書架': 'obj_fallen_shelf',
     '橋墩下的木柄': 'obj_relic_shaft', '押運橋的刀身': 'obj_relic_blade', '宿場的石突': 'obj_relic_butt', '倒下的門': 'obj_fallen_gate',
-    '舊記憶的殘頁': 'obj_doma_page', '立測量樁': 'obj_survey_stake', '草裡的酒甕': 'obj_sake_jar', '雪地裡的熊靈': 'obj_bear_spirit', '古約碑': 'obj_old_stele', '握刀的身影': 'obj_sword_shadow', '「地」之架': 'obj_shelf_earth' };
+    '舊記憶的殘頁': 'obj_doma_page', '立測量樁': 'obj_survey_stake', '草裡的酒甕': 'obj_sake_jar', '雪地裡的熊靈': 'obj_bear_spirit', '古約碑': 'obj_old_stele', '握刀的身影': 'obj_sword_shadow', '「地」之架': 'obj_shelf_earth',
+    /* r3.842.0：名稱寫什麼就擺什麼 */ '崖邊石碑': 'obj_old_stele', '井邊的雷紋': 'obj_well_plain', '井邊的風箏': 'obj_well_kite', '左邊的封印石': 'obj_sz_seal', '中間的封印石': 'obj_sz_seal', '右邊的封印石': 'obj_sz_seal', '稻草': 'obj_rice_stack' };
   /* 離地高度（人高）：護符釘在鳥居柱上、屋簷紙人貼在簷下 */
-  const LIFT = { '鳥居上的護符': 0.85, '雨廊的屋簷': 1.35 };
+  const LIFT = { '鳥居上的護符': 0.9, '雨廊的屋簷': 1.35 };
   (function hk(n) { n = n || 0; if (!G.OBJX) { if (n < 400) setTimeout(() => hk(n + 1), 50); return; } const ox = G.OBJX;
     G.OBJX = l => { const m = MAPX[SC.id], k = (m && m[l]) || ANYX[l]; if (k) return 'img:' + k; return ox(l); }; })();
 
@@ -44,7 +45,9 @@
   /* 畫的位置偏移（調查點不動）：渡口的船頭畫在橋下的水面上 */
   const OFF = { '渡口的船頭': [-6, 122] };
   const dN = G.drawNpc; G.drawNpc = function (n) { const L = n && n.m && n.m.label;
-    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y); c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); if (n._otop) n._top -= dy; } }
+    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y);
+      if (L === '鳥居上的護符') { const t = img('obj_torii_true'); if (t) { const s = HH() * Sd(n.y) / 256, w = t.naturalWidth * s, h = t.naturalHeight * s; c.save(); c.globalAlpha = Math.min(1, (n.t || 0) / 15); c.drawImage(t, n.x - w * 0.222, n.y - 2 - h, w, h); c.restore(); } }   /* r3.842.0：護符綁在鳥居的左柱上（原本浮在空中） */
+      c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); if (n._otop) { n._top -= dy; if (L === '鳥居上的護符') n._top = n.y - 768 / 256 * HH() * Sd(n.y); } } }   /* 護符的名牌放到鳥居頂上，不蓋住護符 */
     const r = dN.apply(this, arguments);
     if (L && DOLL[L] && n.objd && c7()) { const [ox, hp] = DOLL[L]; drawAt('obj_paper_doll_on', n.x + ox * HH() * Sd(n.y), n.y, hp, Math.min(1, (n.t || 0) / 15)); }
     if (n && n._ash) { const [ox, hp] = DOLL[n._ash] || [0, 0.6]; drawAt('obj_paper_doll_ash', n.x + ox * HH() * Sd(n.y), n.y, hp, 1); }

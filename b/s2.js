@@ -2316,11 +2316,12 @@ try{(function(){
     hub_city: { '倉道的門縫': 'obj_carrier_door', '渡口的船頭': 'obj_carrier_boat', '雨廊的屋簷': 'obj_paper_doll_on', '撈金魚': 'obj_fest_goldfish',
       '米埠的米袋': 'obj_carrier_rice', '布街的黑布': 'obj_carrier_cloth', '鬼族的烤魚攤': 'obj_fest_fish', '蘋果糖': 'obj_fest_apple', '橋上的燈籠': 'obj_fest_lantern' },
     W_R03_07: { '鳥居（一）': 'obj_torii_true', '鳥居（二）': 'obj_torii_true', '鳥居（三）': 'obj_torii_true' } };
-  const ANYX = { '白色的紙鶴': 'obj_paper_crane', '鳥居上的護符': 'obj_ofuda', '門前的紙堆': 'obj_paper_pile', '倒下的書架': 'obj_fallen_shelf',
+  const ANYX = { '白色的紙鶴': 'obj_paper_crane', '鳥居上的護符': 'obj_ofuda_post', '門前的紙堆': 'obj_paper_pile', '倒下的書架': 'obj_fallen_shelf',
     '橋墩下的木柄': 'obj_relic_shaft', '押運橋的刀身': 'obj_relic_blade', '宿場的石突': 'obj_relic_butt', '倒下的門': 'obj_fallen_gate',
-    '舊記憶的殘頁': 'obj_doma_page', '立測量樁': 'obj_survey_stake', '草裡的酒甕': 'obj_sake_jar', '雪地裡的熊靈': 'obj_bear_spirit', '古約碑': 'obj_old_stele', '握刀的身影': 'obj_sword_shadow', '「地」之架': 'obj_shelf_earth' };
+    '舊記憶的殘頁': 'obj_doma_page', '立測量樁': 'obj_survey_stake', '草裡的酒甕': 'obj_sake_jar', '雪地裡的熊靈': 'obj_bear_spirit', '古約碑': 'obj_old_stele', '握刀的身影': 'obj_sword_shadow', '「地」之架': 'obj_shelf_earth',
+      '崖邊石碑': 'obj_old_stele', '井邊的雷紋': 'obj_well_plain', '井邊的風箏': 'obj_well_kite', '左邊的封印石': 'obj_sz_seal', '中間的封印石': 'obj_sz_seal', '右邊的封印石': 'obj_sz_seal', '稻草': 'obj_rice_stack' };
    
-  const LIFT = { '鳥居上的護符': 0.85, '雨廊的屋簷': 1.35 };
+  const LIFT = { '鳥居上的護符': 0.9, '雨廊的屋簷': 1.35 };
   (function hk(n) { n = n || 0; if (!G.OBJX) { if (n < 400) setTimeout(() => hk(n + 1), 50); return; } const ox = G.OBJX;
     G.OBJX = l => { const m = MAPX[SC.id], k = (m && m[l]) || ANYX[l]; if (k) return 'img:' + k; return ox(l); }; })();
 
@@ -2334,7 +2335,9 @@ try{(function(){
    
   const OFF = { '渡口的船頭': [-6, 122] };
   const dN = G.drawNpc; G.drawNpc = function (n) { const L = n && n.m && n.m.label;
-    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y); c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); if (n._otop) n._top -= dy; } }
+    if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y);
+      if (L === '鳥居上的護符') { const t = img('obj_torii_true'); if (t) { const s = HH() * Sd(n.y) / 256, w = t.naturalWidth * s, h = t.naturalHeight * s; c.save(); c.globalAlpha = Math.min(1, (n.t || 0) / 15); c.drawImage(t, n.x - w * 0.222, n.y - 2 - h, w, h); c.restore(); } }    
+      c.save(); c.translate(0, -dy); try { return dN.apply(this, arguments); } finally { c.restore(); if (n._otop) { n._top -= dy; if (L === '鳥居上的護符') n._top = n.y - 768 / 256 * HH() * Sd(n.y); } } }    
     const r = dN.apply(this, arguments);
     if (L && DOLL[L] && n.objd && c7()) { const [ox, hp] = DOLL[L]; drawAt('obj_paper_doll_on', n.x + ox * HH() * Sd(n.y), n.y, hp, Math.min(1, (n.t || 0) / 15)); }
     if (n && n._ash) { const [ox, hp] = DOLL[n._ash] || [0, 0.6]; drawAt('obj_paper_doll_ash', n.x + ox * HH() * Sd(n.y), n.y, hp, 1); }
@@ -3548,7 +3551,7 @@ try{(function(){
       ...(peace() ? [say('gonroku', '宵禁那時候，城裡收留過鬼族。……大家記得。')] : [say('gonroku', '怕的人會有。突襲那晚的事，城裡還有人記得。'), say('ibaraki', '……那我更要抬。')]),
       蒼('我在旁邊。')] },
     steps: [
-      { t: 'look', at: [1120, 600], label: '大樑', text: '和茨木一起抬起大樑', lines: () => [
+      { t: 'look', at: [880, 604], label: '大樑', text: '和茨木一起抬起大樑', lines: () => [
         nar('（工地圍了一圈人。有人往後退了一步。）'),
         say('足輕', '……鬼。'), ...(peace() ? [say('toma', '閉嘴。宵禁那時候，是鬼族的孩子幫你家送米的。')] : [say('足輕', '我哥哥，是突襲那晚——'), say('ibaraki', '（停了一下，沒有回頭）……我知道。')]),
         say('ibaraki', '（彎腰，雙手扣住樑頭）蒼真，另一頭。'), 蒼('一、二——'),
@@ -9565,6 +9568,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -9680,7 +9684,7 @@ try{(function(){
         { choice: [{ label: '前往壹岐', then: [flag('ts_iki'), go('T04', [260, 640])] }, { label: '先回港口', then: [flag('ts_iki'), go('G06')] }] }) },
       { t: 'cut', map: 'T04', lines: L(nar('（廢棄的漁村。屋頂塌陷，漁網腐爛。）'), any('這裡沒有人很久了。')) },
       { t: 'kill', map: 'T04', at: [800, 650], text: '擊退廢村裡的亡者', n: 5, foes: ['hone_onna', 'fuhai', 'ts_yuan_spear', 'ts_yuan_bomb', 'ts_yuan_bow'] },
-      { t: 'look', map: 'T04', at: [1180, 545], label: '井邊的風箏', text: '調查井邊', lines: L(nar('（井邊，一個褪色的風箏卡在井口。）'), 蒼('風箏？'), any('上面畫著一個鬼……咬著武士的頭盔。'), any('是這座島的鬼凧吧。聽說是在講一個武士斬鬼的故事。'),
+      { t: 'look', map: 'T04', at: [1010, 590], label: '井邊的風箏', text: '調查井邊', lines: L(nar('（井邊，一個褪色的風箏卡在井口。）'), 蒼('風箏？'), any('上面畫著一個鬼……咬著武士的頭盔。'), any('是這座島的鬼凧吧。聽說是在講一個武士斬鬼的故事。'),
         act(() => { KITE = { x: 1180, y: 520, t: 0 }; }), nar('（風箏的繩子斷了，被風吹向山上的方向——一座燒毀的山城。）'), flag('ts_kite')) },
       { t: 'cut', map: 'T05', lines: [nar('（黃昏。燒焦的門柱、崩塌的土牆、一棵老樟樹。）'), nar('（城跡裡，白骨一具具站了起來。）')] },
       { t: 'kill', map: 'T05', at: [800, 640], text: '擊退城跡的白骨', n: 4, foes: ['skel', 'skel', 'gashadokuro', 'skel'], elite: '餓者髑髏', eliteSub: '城跡的白骨聚成一具巨骸' },
@@ -11088,7 +11092,7 @@ try{(function(){
       { t: 'hold', map: 'E03', at: [760, 560], text: '撐過村民的三波圍攻', sec: 45, waves: 3, n: 4, foes: ['vp_villager_m', 'vp_villager_f', 'vp_bats', 'vp_villager_m'] },
       { t: 'cut', map: 'E03', lines: [nar('（墓園的方向，傳來女人的笑聲。一個穿黑色禮服的美麗女人站在墓碑上。）'), say('吸血鬼新娘', '真是失禮。闖進別人家，還打擾了主人的晚餐。'), say('吸血鬼新娘', '伯爵大人說了——今晚，這個村子的血，全部歸他。')] },
       { t: 'kill', map: 'E03', at: 'graveyard', text: '擊退吸血鬼新娘', n: 3, foes: ['vp_bride', 'vp_bats', 'vp_villager_f'], elite: '吸血鬼新娘', eliteSub: '伯爵的新娘' },
-      { t: 'look', map: 'E03', at: 'church', label: '教堂廢墟', text: '調查教堂廢墟', lines: L(say('吸血鬼新娘', '（倒下）……伯爵大人……會為我……報仇……'), nar('（教堂廢墟裡，找到一本日記。）'),
+      { t: 'look', map: 'E03', at: 'church', label: '廢墟裡的日記', text: '翻看廢墟裡的日記', lines: L(say('吸血鬼新娘', '（倒下）……伯爵大人……會為我……報仇……'), nar('（教堂廢墟裡，找到一本日記。）'),
         nar('（日記：「第七天。他從森林那頭的城堡下來。他說他叫德古拉。他說，他只是來找一位新娘。」）'), nar('（日記：「第九天。神父沒有回來。」）'), nar('（日記：「第十天。如果有人看到這本日記——不要去那座城堡。」）'),
         蒼('……德古拉。'), any('（看著井邊）那個女人的口袋裡，有一張照片。……跟馬可給我們的一樣。'), flag('vp_village')) }] });
 
@@ -15900,6 +15904,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const Q = G.QST, SC = G.SC, F = () => G.SAVE.data.flags, DN = id => !!(Q && Q.isDone(id)), act = fn => ({ do: fn });
@@ -15930,7 +15935,7 @@ try{(function(){
 
 
 
-  const MOVEQ = { c1_s_lost: 0, c6_s_umbrella: 15, c11_s_yokai: 14, c1_s2_b: 2, c2_s2_b: 1, c3_s2_b: 9, c5_s2_b: 10, c7_s2_b: 3, c8_s2_b: 11, c10_s2_b: 12, c11_s2_b: 13 };
+  const MOVEQ = { c1_s_lost: 0, c6_s_umbrella: 15, c1_s2_b: 2, c2_s2_b: 1, c3_s2_b: 9, c5_s2_b: 10, c7_s2_b: 3, c8_s2_b: 11, c10_s2_b: 12, c11_s2_b: 13 };
   const SPOT = [[334, 558], [434, 542], [302, 690], [550, 498], [330, 166], [458, 310], [1070, 222], [1354, 658], [1062, 562], [974, 422], [1110, 470], [1230, 642], [1562, 726], [1474, 334], [1002, 346], [170, 506], [686, 610], [382, 618]];
 
   const KRES = [
@@ -15951,10 +15956,14 @@ try{(function(){
     ['碼頭的甚藏', 'n_jinzo', 7, '這一箱是西岸的米，那一箱是東岸的鹽。……搬的人，都是同一個。', '倉庫的帳越來越亂。有人在半夜搬貨，不知道是誰。', '倉庫空了一半。……空的那一半，我讓沒地方睡的人睡。', '倉庫又滿了。我腰痛得要命，可是我很高興。'],
     ['洗衣的阿縫', 'n_t_human_townswoman', 8, '河水今天很清。洗出來的衣服，曬起來會有太陽的味道。', '河水有時候會發黑一下下，又好了。……我不喜歡這樣。', '我不洗衣服了。我在洗繃帶。', '河水又清了。……洗到一半，我哭了一下，沒什麼。'],
     ['說書的松庵', 'n_makinosuke', 4, '要聽故事嗎？三百年前，有一位巫女……哎，你應該比我清楚。', '今天講的是八岐大蛇。……孩子們最喜歡砍頭那段，真是的。', '最近沒人有心思聽故事了。……我就講給河聽。', '我在寫新的故事。主角是一個從神社來的劍客。……結局？還沒想好。']];
+  const KIN = { '多吉的妻子': 58, '阿鈴的母親': -58 };
   let moved = 0;
   function relocate() { if (moved || !Q || !Q.L) return; moved = 1;
     for (const q of Q.L) { const k = MOVEQ[q.id]; if (k === undefined) continue; const at = SPOT[k];
-      for (const g of [q.giver, q.after2 || q._a2]) if (g && g.map === 'hub_city') { g.map = KA; g.at = at.slice(); delete g.dx; delete g.dy; } } }
+      const nm0 = q.giver && q.giver.name;
+      for (const g of [q.giver, q.after2 || q._a2]) if (g && g.map === 'hub_city') { g.map = KA; g.at = at.slice(); g.dx = g.dy = 0; }
+
+      for (const t of q.steps || []) { if (t.t !== 'talk' || t.map !== 'hub_city') continue; const r = KRES.find(k => k[0] === t.name), a2 = t.name === nm0 ? at : r ? SPOT[r[2]] : KIN[t.name] !== undefined ? [at[0] + KIN[t.name], at[1] + 6] : null; if (!a2) continue; t.map = KA; t.at = a2.slice(); t.dx = t.dy = 0; } } }
 
   function kawaRoles() { const D = G.NPCD; if (!D || !D.ROLE || D.ROLE.kw_梅乃婆婆) return; for (const r of KRES) { const k = 'kw_' + r[0]; D.ROLE[k] = [[1, 4, r[3]], [5, 8, r[4]], [9, 12, r[5]], [13, 13, r[6]]]; if (D.GREET) D.GREET[k] = ['喔，是蒼真啊。', '有什麼事嗎？']; } }
   function kawaCast() { if (SC.id !== KA || !G.AMB || !G.AMB.add) return; kawaRoles();
@@ -20925,16 +20934,15 @@ try{(function(){
   const chDone = c => { try { return G.HUB.done ? G.HUB.done(c) : (G.HUB.cur() > c); } catch (x) { return false; } };
   const ready = id => { const S0 = STORY[id], o = st(); return o.on && o.r >= S0.rank && chDone(S0.ch) && (!S0.need || S0.need()); };
   G.QST && G.QST.extra && G.QST.extra.push(() => Object.keys(STORY).filter(id => { const s = ks(id); return s.ru && !s.won; }).map(id => { const S0 = STORY[id], s = ks(id), m = S0.maps[Math.min(s.sc || 0, S0.maps.length - 1)];
-    return { kind: '劍豪傳聞', title: NAME[id], text: (s.sc ? '故事還沒完，再去那一帶走走' : S0.by + '說的那位劍士，也許就在那一帶'), map: m }; }));
+    return { kind: '劍豪傳聞', title: NAME[id], text: '去「' + ((G.D.scenes[m] || {}).name || '') + '」找他', map: m }; }));
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
-      return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor), nar('（傳聞：' + NAME[id] + '。到「' + (G.D.scenes[S0.maps[0]] || {}).name + '」可能會遇到。）')]); else { s.ru = 0; } }); } }
+      return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor)], () => G.UI.banner(NAME[id], '在「' + ((G.D.scenes[S0.maps[0]] || {}).name || '') + '」')); else { s.ru = 0; } }); } }
 
   function busy() { const E = G.EV, w = G.SAVE.data.wb2, c = E && E.cur; return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.QST && G.QST.mapBusy ? G.QST.mapBusy(SC.id) : G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id))
       || !!(c && !c.done) || !!(w && !w.done && w.until > Date.now() && w.map === SC.id); }
   function encounter() { for (const id in STORY) { const S0 = STORY[id], s = ks(id); if (!s.ru || s.won) continue; const i = s.sc; if (i >= S0.scene.length + 1) continue;
-      const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map || busy()) continue;
-      const p = Math.min(1, 0.2 + 0.1 * s.miss) + (s.miss >= 4 ? 1 : 0); if (!KD.force && Math.random() >= p) { s.miss++; G.SAVE.markDirty(); continue; } s.miss = 0; KD.force = 0;
-      return G.STORY.later(40, () => run(id)); } }
+      const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map) continue; if (busy()) { G.STORY.later(150, () => { if (SC.id === map) encounter(); }); return; }
+      return G.STORY.later(40, () => { if (SC.id !== map) return; if (busy()) encounter(); else run(id); }); } }
   function run(id) { const S0 = STORY[id], s = ks(id);
     if (s.sc < S0.scene.length) { const i = s.sc; return S0.scene[i](() => { s.sc = i + 1; G.SAVE.markDirty(); if (s.sc >= S0.scene.length) G.STORY.later(30, () => duel(id)); }); }
     duel(id); }
@@ -21326,6 +21334,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const DJ = G.DOJO, KD = G.KENGO, SC = G.SC, H = G.H, Q = G.QST; if (!DJ || !KD) return;
@@ -21363,7 +21372,9 @@ try{(function(){
     togo: [nar('（東郷重位站在一旁，一直對著卷藁。）'), say('東郷重位', '……')], sekishusai: [say('柳生石舟齋', '那個村子的收成很好。山賊頭現在是村長了。')], kojiro: [say('佐佐木小次郎', '武藏？他說要去畫畫。……我不知道他在想什麼。')],
     musashi: [nar('（宮本武藏在角落一個人吃飯糰。）'), say('宮本武藏', '……要吃嗎？')], nobutsuna: [nar('（上泉信綱和玄齋在下棋。）'), say('上泉信綱', '你又輸了。'), say('玄齋', '……再來一盤。')] };
   let visitor = null;
-  function visit() { if (SC.id !== DM || busy() || Math.random() > 0.35) return; const L = MAIN8.filter(won); if (!L.length) return; const id = pick(L), at = [980, 560];
+
+  function visit() { if (SC.id !== DM || busy()) return; const L = MAIN8.filter(won); if (!L.length) return; const o = st(), V = o.vis = o.vis || { seen: {}, n: 0, last: '' }, fresh = L.filter(k => !V.seen[k]);
+    if (!fresh.length && ++V.n < 3) { G.SAVE.markDirty(); return; } const R = fresh.length ? fresh : L.length > 1 ? L.filter(k => k !== V.last) : L, id = pick(R), at = [980, 560]; V.n = 0; V.last = id; V.seen[id] = 1; G.SAVE.markDirty();
     G.AMB.add(KD.NPCK[id], at[0], at[1], { name: KD.NAME[id], hold: 1, onTalk: () => {} }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n.face = -1; n.onTalk = () => G.DLG.start(VISIT[id]); visitor = n; }).catch(() => {}); }
 
 
@@ -22209,6 +22220,11 @@ try{(function(){
   function wevWin() { const L = lv(), ex = Math.round(80 * L), gd = Math.round(30 * L); if (G.RPG && G.RPG.gainExp) G.RPG.gainExp(ex); if (G.RPG) { G.RPG.d().gold += gd; G.SAVE.markDirty(); } if (G.DRGEAR) G.DRGEAR.wick(3); G.UI.banner('百鬼夜行', '行列走遠了　經驗 +' + ex + '　錢 +' + gd); }
   HK.test = k => { if (k === 'world') { F().dr_done = 1; F().hk_wT = 0; F().hk_w = null; } else if (k === 'night') start({ onWin: () => G.UI.toast('數完了'), onFail: () => G.UI.toast('超時') }); else if (k === 'coast') { F().hk_s1 = 1; G.HUB.travel(0, '', [], CO); } else if (k === 'reset') { for (const x of ['hk_s0', 'hk_s1', 'hk_s2a', 'hk_s2']) delete F()[x]; } };
   HK.start = start; HK.stop = stop; HK.elite = (t, nm) => { const o = HK.on; if (!o) return; G.QST.load([t]).then(() => { const e = mkElite(t, nm || t, 0); if (e) { o.elites.push(e); o.eSp = 2; } }); };
+
+
+  const DRSTEP = [['hk_s1', '回藥路水車聚落看看', VIL], ['hk_s2', '到海邊平原，守住結界', CO], ['dr_m1', '從巨龍的尾巴上去', 'HK_H02'], ['dr_m2', '穿過龍身，打碎結晶', 'HK_H03'], ['dr_m3', '和白霙一起凍住地脈', 'HK_H04'],
+    ['dr_m4', '到龍頭找裂縫', 'HK_H05'], ['dr_m5', '走進龍的身體裡', 'HK_H06'], ['dr_m6', '到心室，讓巨龍睡回去', 'HK_H07'], ['dr_done', '回海邊平原找滑瓢他們', CO]];
+  if (G.QST.extra) G.QST.extra.push(() => { if (!open() || F().dr_done) return []; const r = DRSTEP.find(x => !F()[x[0]]); return r ? [{ kind: '守護之龍', title: '守護之龍', text: r[1], map: r[2] }] : []; });
 
 
   const en0 = G.STORY.onEnter.bind(G.STORY);
@@ -29223,4 +29239,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2459,"190_defend.js"],[2604,"191_rumor.js"],[2647,"192_kobun.js"],[2705,"193_storyfirst.js"],[2728,"194_ng2.js"],[3119,"195_book.js"],[3228,"196_jobskin.js"],[3296,"197_slow.js"],[3332,"198_hubrestore.js"],[3446,"199_hwrside.js"],[3661,"200_hwrhide.js"],[3927,"201_majin.js"],[4009,"202_ids.js"],[4118,"203_kzgear.js"],[4171,"204_yokai.js"],[4440,"205_yskill.js"],[5025,"206_hitreact.js"],[5074,"207_heroimpact.js"],[5131,"208_dmgnum.js"],[5191,"209_inkfx.js"],[5352,"210_yskill3.js"],[5821,"213_title.js"],[6148,"214_juice.js"],[6223,"215_ambient.js"],[6386,"217_mapfx.js"],[6589,"218_perfmon.js"],[6636,"219_glr.js"],[6872,"220_glfx.js"],[6934,"221_warnfx.js"],[7089,"222_gd_hraes.js"],[7237,"223_gd_sigrun.js"],[7354,"224_gd_oslin.js"],[7490,"225_gaiden.js"],[7774,"226_gd_fenrir.js"],[7932,"227_gd_jorm.js"],[8094,"228_gd_hel.js"],[8258,"229_gd_loki.js"],[8410,"230_gd_norns.js"],[8583,"231_gaiden2.js"],[8751,"232_gd_after.js"],[8955,"233_gd_scene.js"],[9000,"234_ragnarok.js"],[9178,"235_rg_war.js"],[9443,"236_ts_mobs.js"],[9548,"237_ts_story.js"],[9721,"238_ts_chiyou.js"],[9954,"239_ts_oni.js"],[10164,"240_gd_true.js"],[10204,"241_gd_art.js"],[10339,"242_rg_art.js"],[10427,"243_job2.js"],[10635,"244_rhythm.js"],[10675,"245_vp_base.js"],[10760,"246_vp_dracula.js"],[10994,"247_vp_story.js"],[11230,"248_vp_mobs.js"],[11349,"249_ol_base.js"],[11402,"250_ol_mobs.js"],[11532,"251_ol_bosses.js"],[11812,"252_ol_field.js"],[11874,"253_ol_arena.js"],[12209,"254_ol_story.js"],[12336,"255_xue_trip.js"],[12396,"256_items.js"],[12501,"257_eqskill.js"],[12636,"258_rewards.js"],[12736,"259_beast.js"],[12848,"260_flow.js"],[12892,"261_soma_wpn.js"],[12945,"262_skin3.js"],[13000,"263_portalfix.js"],[13027,"264_gdroam.js"],[13114,"265_gdlv.js"],[13139,"266_hwrcast.js"],[13162,"267_gdnpc.js"],[13231,"268_g12npc.js"],[13278,"269_gdobj.js"],[13324,"270_gdscene.js"],[13459,"271_gd_sigrun_npc.js"],[13597,"272_war_lite.js"],[13623,"273_toast_daily.js"],[13642,"274_rg_mix.js"],[13670,"275_gd_fix.js"],[13768,"276_hitfx_cap.js"],[13796,"277_rg_loot.js"],[13814,"278_rg_assist.js"],[13830,"279_ally_power.js"],[13870,"280_wev_gate.js"],[13895,"281_mapally.js"],[13988,"282_gd_guard.js"],[14029,"283_ch1_intro.js"],[14148,"284_balance.js"],[14324,"285_slots.js"],[14377,"286_support_hit.js"],[14409,"287_ring_clone.js"],[14491,"288_gd_pair.js"],[14574,"289_xshop.js"],[14618,"290_vp_g06.js"],[14660,"291_port_story.js"],[14956,"292_main_more.js"],[15624,"293_doma_more.js"],[15693,"294_yokai_more.js"],[15883,"295_newmaps.js"],[16053,"297_bufpop.js"],[16118,"298_ndheavy.js"],[16181,"300_anlock.js"],[16205,"301_gdfoes.js"],[16231,"302_runefx.js"],[16259,"303_eqsk2.js"],[16335,"304_slashfx.js"],[17428,"305_kat_rework.js"],[17483,"306_nod_rework.js"],[17743,"307_yari_rework.js"],[17951,"308_kat_lv.js"],[18084,"309_nag_rework.js"],[18361,"310_yumi_rework.js"],[18566,"320_teppo.js"],[18829,"313_hitfeel.js"],[18895,"216_sfx.js"],[18990,"324_stfx2.js"],[19169,"325_bestiary.js"],[19353,"330_combo2.js"],[19634,"331_movecombo.js"],[19751,"332_dojo.js"],[19917,"333_dojo_map.js"],[20176,"334_dojo_quest.js"],[20399,"335_dojo_board.js"],[20526,"336_kengo.js"],[20976,"338_kengo2.js"],[21153,"339_kengo_enemy.js"],[21312,"340_dojo_events.js"],[21427,"337_kengo_gear.js"],[21656,"341_fx_read.js"],[21765,"342_body2.js"],[21894,"343_hyakki.js"],[22321,"344_dragon_story.js"],[22581,"345_dragon_boss.js"],[22837,"346_dragon_gear.js"],[23046,"347_sz_boss.js"],[23637,"348_sz_maps.js"],[23898,"349_sz_folk.js"],[24087,"350_sz_story.js"],[24671,"351_sz_story2.js"],[27045,"352_sz_gear.js"],[27260,"353_elite_ai.js"],[27385,"354_sz_wev.js"],[27557,"355_sz_yokai.js"],[27741,"356_qstage.js"],[28100,"357_sz_chat.js"],[28339,"358_jxp.js"],[28392,"359_sz_ally.js"],[28452,"360_sz_follow.js"],[28546,"361_sz_lore.js"],[28766,"362_sz_scnfx.js"],[28924,"363_sz_defense.js"],[29094,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[404,"172_stfx.js"],[447,"173_jewels.js"],[613,"174_jwtalk.js"],[768,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1202,"178_fumu2.js"],[1416,"179_eqgrow.js"],[1458,"180_train10.js"],[1595,"181_ch3fox.js"],[1677,"182_hill.js"],[1760,"184_carrier.js"],[1817,"185_evfix.js"],[1939,"186_tune.js"],[1992,"187_norm2.js"],[2166,"188_uiv2.js"],[2291,"189_mapart.js"],[2462,"190_defend.js"],[2607,"191_rumor.js"],[2650,"192_kobun.js"],[2708,"193_storyfirst.js"],[2731,"194_ng2.js"],[3122,"195_book.js"],[3231,"196_jobskin.js"],[3299,"197_slow.js"],[3335,"198_hubrestore.js"],[3449,"199_hwrside.js"],[3664,"200_hwrhide.js"],[3930,"201_majin.js"],[4012,"202_ids.js"],[4121,"203_kzgear.js"],[4174,"204_yokai.js"],[4443,"205_yskill.js"],[5028,"206_hitreact.js"],[5077,"207_heroimpact.js"],[5134,"208_dmgnum.js"],[5194,"209_inkfx.js"],[5355,"210_yskill3.js"],[5824,"213_title.js"],[6151,"214_juice.js"],[6226,"215_ambient.js"],[6389,"217_mapfx.js"],[6592,"218_perfmon.js"],[6639,"219_glr.js"],[6875,"220_glfx.js"],[6937,"221_warnfx.js"],[7092,"222_gd_hraes.js"],[7240,"223_gd_sigrun.js"],[7357,"224_gd_oslin.js"],[7493,"225_gaiden.js"],[7777,"226_gd_fenrir.js"],[7935,"227_gd_jorm.js"],[8097,"228_gd_hel.js"],[8261,"229_gd_loki.js"],[8413,"230_gd_norns.js"],[8586,"231_gaiden2.js"],[8754,"232_gd_after.js"],[8958,"233_gd_scene.js"],[9003,"234_ragnarok.js"],[9181,"235_rg_war.js"],[9446,"236_ts_mobs.js"],[9551,"237_ts_story.js"],[9725,"238_ts_chiyou.js"],[9958,"239_ts_oni.js"],[10168,"240_gd_true.js"],[10208,"241_gd_art.js"],[10343,"242_rg_art.js"],[10431,"243_job2.js"],[10639,"244_rhythm.js"],[10679,"245_vp_base.js"],[10764,"246_vp_dracula.js"],[10998,"247_vp_story.js"],[11234,"248_vp_mobs.js"],[11353,"249_ol_base.js"],[11406,"250_ol_mobs.js"],[11536,"251_ol_bosses.js"],[11816,"252_ol_field.js"],[11878,"253_ol_arena.js"],[12213,"254_ol_story.js"],[12340,"255_xue_trip.js"],[12400,"256_items.js"],[12505,"257_eqskill.js"],[12640,"258_rewards.js"],[12740,"259_beast.js"],[12852,"260_flow.js"],[12896,"261_soma_wpn.js"],[12949,"262_skin3.js"],[13004,"263_portalfix.js"],[13031,"264_gdroam.js"],[13118,"265_gdlv.js"],[13143,"266_hwrcast.js"],[13166,"267_gdnpc.js"],[13235,"268_g12npc.js"],[13282,"269_gdobj.js"],[13328,"270_gdscene.js"],[13463,"271_gd_sigrun_npc.js"],[13601,"272_war_lite.js"],[13627,"273_toast_daily.js"],[13646,"274_rg_mix.js"],[13674,"275_gd_fix.js"],[13772,"276_hitfx_cap.js"],[13800,"277_rg_loot.js"],[13818,"278_rg_assist.js"],[13834,"279_ally_power.js"],[13874,"280_wev_gate.js"],[13899,"281_mapally.js"],[13992,"282_gd_guard.js"],[14033,"283_ch1_intro.js"],[14152,"284_balance.js"],[14328,"285_slots.js"],[14381,"286_support_hit.js"],[14413,"287_ring_clone.js"],[14495,"288_gd_pair.js"],[14578,"289_xshop.js"],[14622,"290_vp_g06.js"],[14664,"291_port_story.js"],[14960,"292_main_more.js"],[15628,"293_doma_more.js"],[15697,"294_yokai_more.js"],[15887,"295_newmaps.js"],[16062,"297_bufpop.js"],[16127,"298_ndheavy.js"],[16190,"300_anlock.js"],[16214,"301_gdfoes.js"],[16240,"302_runefx.js"],[16268,"303_eqsk2.js"],[16344,"304_slashfx.js"],[17437,"305_kat_rework.js"],[17492,"306_nod_rework.js"],[17752,"307_yari_rework.js"],[17960,"308_kat_lv.js"],[18093,"309_nag_rework.js"],[18370,"310_yumi_rework.js"],[18575,"320_teppo.js"],[18838,"313_hitfeel.js"],[18904,"216_sfx.js"],[18999,"324_stfx2.js"],[19178,"325_bestiary.js"],[19362,"330_combo2.js"],[19643,"331_movecombo.js"],[19760,"332_dojo.js"],[19926,"333_dojo_map.js"],[20185,"334_dojo_quest.js"],[20408,"335_dojo_board.js"],[20535,"336_kengo.js"],[20984,"338_kengo2.js"],[21161,"339_kengo_enemy.js"],[21320,"340_dojo_events.js"],[21438,"337_kengo_gear.js"],[21667,"341_fx_read.js"],[21776,"342_body2.js"],[21905,"343_hyakki.js"],[22337,"344_dragon_story.js"],[22597,"345_dragon_boss.js"],[22853,"346_dragon_gear.js"],[23062,"347_sz_boss.js"],[23653,"348_sz_maps.js"],[23914,"349_sz_folk.js"],[24103,"350_sz_story.js"],[24687,"351_sz_story2.js"],[27061,"352_sz_gear.js"],[27276,"353_elite_ai.js"],[27401,"354_sz_wev.js"],[27573,"355_sz_yokai.js"],[27757,"356_qstage.js"],[28116,"357_sz_chat.js"],[28355,"358_jxp.js"],[28408,"359_sz_ally.js"],[28468,"360_sz_follow.js"],[28562,"361_sz_lore.js"],[28782,"362_sz_scnfx.js"],[28940,"363_sz_defense.js"],[29110,"364_foe_poise.js"]];

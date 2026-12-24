@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
  * 舊版    : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
- * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -195,7 +195,10 @@
     steps: [{ t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_sayuri', name: '小百合', pid: 'sayuri', text: '把信送到城裡', lines: [say('sayuri', '這是……平八的字！'), say('sayuri', '（她把信貼在胸口，哭了出來。）'), say('sayuri', '謝謝你……我這就去神社，替他點一盞平安燈。')] }] });
   Q.add({ id: 'c4_s_feather', ch: 4, title: '白色的羽毛', desc: '颯在找一根白色的羽毛。', reward: { exp: 140 },
     giver: { map: 'W_R04_04', at: 'center', dx: 100, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', need: () => Q.isDone('c4_m2'), lines: [say('tengu_elder', '颯在找一根白羽，說是他師父留下的。'), say('tengu_elder', '那孩子嘴上不說，其實每天都在找。……聽說，羽毛落在了神社的後山。')] },
-    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', label: '白羽', text: '到神社後山找白羽', lines: [say('soma', '（一根比雪還白的長羽，插在封印石旁的土裡。）'), say('hayate', '……找到了。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。……原來是這裡。')] }] });
+    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', label: '白羽', text: '到神社後山找白羽', lines: [say('soma', '（一根比雪還白的長羽，插在封印石旁的土裡。）'), say('hayate', '……找到了。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。……原來是這裡。')] },
+      /* r3.842.0：颯沒同行時，回神社交給他（原本撿到就結束，羽毛一直沒交出去） */
+      { t: 'talk', map: 'hub_shrine', at: 'center', dx: 120, u: null, name: '颯', pid: 'hayate', text: '把白羽交給颯', skip: () => !!(G.PARTY && G.PARTY.list && G.PARTY.list.some(m => m.id === 'hayate')),
+        lines: [say('soma', '在後山找到的。是你師父的羽毛吧。'), say('hayate', '……找到了。原來落在後山。'), say('hayate', '師父說，羽毛落在哪裡，那裡就是該守的地方。'), say('soma', '你總算肯停下來，看清楚一個地方了。'), say('hayate', '別笑。這回真不是要跟你比快。')] }] });
   Q.add({ id: 'c4_s_valley', ch: 4, title: '回音試煉', desc: '天狗長者想看看你在谷底能撐多久。', reward: { gold: 160, exp: 200, item: [4, 2] },
     giver: { map: 'W_R04_04', at: 'center', dx: -120, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', need: () => Q.isDone('c4_m2'), lines: [Q.say('tengu_elder', '深山裡有一座谷底盆地，聲音會回來三次。'), Q.say('tengu_elder', '天狗的孩子都在那裡修行。你也去試試。')] },
     steps: [{ t: 'hold', map: 'Q_mountain_valley', at: 'center', sec: 40, waves: 3, n: 4, foes: ['muraiju', 'naruikazuchi'], text: '在谷底撐過三波', label: '谷底中央' },
