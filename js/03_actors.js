@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * Version : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
- * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -89,7 +89,7 @@ G.ONI_RATIO = 1.38;
     regen(rd) { if (G.t % 30 || rd.qi >= 100) return; const near = G.E.some(e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900); if (!near) rd.qi = Math.min(100, rd.qi + 2.5); } };
   G.heroStep = function () {
     if (G.LEON && G.LEON.CUR) return;
-    if (G.TK && G.TK.KZ && G.TK.KZ.pos) return;   /* 天下爭霸：玩家在操作別的武將（431 附身），主角不動 */   /* r3.126.0：里歐招式由 145 自己步進 */
+    if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不動；操作別的武將時由電腦操作（431） */   /* r3.126.0：里歐招式由 145 自己步進 */
     const IN = G.IN, W = G.WPN, R = G.RPG, rd = R.d(); let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     H.t++; QI.regen(rd); if (H.chainSt && H.chainSt.win > 0) H.chainSt.win--; if (H.inv > 0) H.inv--; if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;
     if (cheat('qi')) rd.qi = 100; if (cheat('god')) H.hp = H.hpMax;
@@ -271,7 +271,7 @@ G.ONI_RATIO = 1.38;
   G.bodyXf = fn => { const a = H.act, b = a && a.bd; if (!b) return fn(); const k = G.HERO_H * SC.depth(H.y), fy = H.y - (H.hop || 0), pv = 0.45 * k; ctx.save(); ctx.translate(H.x, fy); ctx.scale(b[1] || 1, b[2] || 1); if (b[0]) { ctx.translate(0, -pv); ctx.rotate(b[0] * (H.face < 0 ? -1 : 1)); ctx.translate(0, pv); } ctx.translate(-H.x, -fy); try { fn(); } finally { ctx.restore(); } };
   G.hopSh = () => 1 - 0.4 * Math.min(1, (H.hop || 0) / (G.HERO_H * SC.depth(H.y)));   /* 躍得越高影子越小 */
   G.drawHero = function () {
-    if (G.TK && G.TK.KZ && G.TK.KZ.pos) return;   /* 天下爭霸：操作別的武將時不畫主角 */
+    if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不畫 */
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();
     const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.cn || H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0;   // 走路上下起伏（每 2 格一步）
@@ -566,7 +566,7 @@ G.ONI_RATIO = 1.38;
     { const cull = G.TK && G.TK.LIVE && G.TK.LIVE.on, V0 = cull ? G.SC.view() : null, cx0 = G.SC.cam.x, cy0 = G.SC.cam.y; for (const e of G.E) if (e.delay <= 0 && (!cull || e.boss || e.bb || (Math.abs(e.x - cx0) < V0.vw / 2 + 220 && Math.abs(e.y - cy0) < V0.vh / 2 + 320))) L.push({ y: e.y, e }); }   /* r3.826：天下爭霸合戰：畫面外的敵人不畫 */
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
-    L.sort((a, b) => a.y - b.y); for (const o of L) { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos)) G.drawHero(); }   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    L.sort((a, b) => a.y - b.y); for (const o of L) { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); }   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
     if (G.PEV) G.PEV.drawProj();
     G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }

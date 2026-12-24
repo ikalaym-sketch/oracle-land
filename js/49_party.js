@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 49_party.js
- * Version : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
+ * Version : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　增益小窗開著時先收起夥伴列
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
  * 變更    : r3.10.1 跟隨改遲滯＋配速、走跑分開、換邊延遲繞外側；升階先沿用舊外觀背景下載新階（修夥伴消失）。
  * 變更    : r3.10.0 新增。夥伴出戰系統：
  *           ・出戰 2 位（含白丸，可替換）；夥伴實體跟隨、索敵、出招、受傷、倒地與救起。
@@ -49,7 +49,7 @@
   function make(id, x, y) { const s = PY.stats(id); return { id, x, y, face: H.face, hp: s.hp, hpMax: s.hp, st: 'follow', cd: {}, ms: 0, t: 0, tg: null, link: 0, down: 0, dmgT: 0, hurtT: 0, wr: 0, stg: PY.stage(id) }; }
   PY.sync = function () {   // 依出戰位建立／移除實體（換場、換位時呼叫）
     const s = PY.slots(), keep = [];
-    for (let i = 0; i < 2; i++) { const id = s[i]; if (!id || !PY.joined(id) || !PY.DEF[id]) continue;
+    for (let i = 0; i < Math.min(4, Math.max(2, s.length)); i++) { const id = s[i];   /* 天下爭霸：4 位夥伴可以同時上場 */ if (!id || !PY.joined(id) || !PY.DEF[id]) continue;
       let P = PY.list.find(q => q.id === id); if (!P) { P = make(id, H.x - H.face * (40 + i * 30), H.y + 6 + i * 10); PY.load(id); }
       P.slot = i; keep.push(P); }
     PY.list = keep; for (const P of PY.list) if (!P.r) play(P, 'idle', true);
@@ -93,7 +93,9 @@
   PY.kpiAdd = kpi;
 
   /* ---------- 出招：播放片段＋依事件時點結算 ---------- */
-  PY.cast = function (P, ch, why) { const kit = G.PKIT && G.PKIT[P.id]; if (!kit) return false;
+  /* 播一段動作（天下爭霸用）：T＝總格數（動作照這個長度播完）、ev＝[{t 毫秒, fn}]、nx＝之後隔幾格再打 */
+  PY.play1 = (P, clip, o) => { o = o || {}; const r = rec(P, clip) || rec(P, 'sk_ordinary'); if (!r) return false; P.cur = { sid: 'tk', ch: 'tk', sk: { clip }, ev: o.ev || [], t: 0, fired: 0, tg: P.tg, why: 'tk', T: o.T, nx: o.nx, asp: o.T ? Math.max(0.6, Math.min(3, A.dur(r) / (o.T * TK))) : 1 }; P.r = r; P.clip = clip; P.ms = 0; P.loop = false; P.st = 'cast'; return true; };
+  PY.cast = function (P, ch, why) { const kit = G.PKIT && G.PKIT[P.id]; if (!kit) return false; if (PY.tkCast) { const r9 = PY.tkCast(P, ch); if (r9 !== undefined) return r9; }   /* 天下爭霸：普攻三段、招式卡（431） */
     const sid = why !== 'tk' && PY.variant ? PY.variant(P.id, ch) : ch, sk = kit[sid] || kit[ch]; if (!sk) return false;   /* 天下爭霸：用原招（卡名＝原招名），不跟劇情存檔的分支強化 */
     if (sk.can && why !== 'tk' && !sk.can(P)) return false;   /* 天下爭霸玩家按鍵（why='tk'）：不看「主角身邊有敵人」這類本傳條件 */
     const r = rec(P, sk.clip); if (!r) return false;
@@ -105,9 +107,9 @@
     if (P.tg && Math.abs(P.tg.x - P.x) > 4) P.face = Math.sign(P.tg.x - P.x);
     if (ch !== 'ordinary') { P.say = { t: 70, n: sk.name, sp: ch === 'grandCombo' }; kpi(P.id, 'n_' + sid, 1); } else kpi(P.id, 'n_ordinary', 1);
     return true; };
-  function castStep(P) { const c = P.cur, sk = c.sk; c.t += TK; P.ms += TK;
-    const ev = c.ev; while (c.fired < ev.length && ev[c.fired].t <= c.t) { try { G.PEV.run(P, ev[c.fired], c); } catch (x) { err('ev ' + P.id + ' ' + c.sid, x); } c.fired++; }
-    const dur = Math.max(A.dur(P.r), (ev.length ? ev[ev.length - 1].t : 0) + 60);
+  function castStep(P) { const c = P.cur, sk = c.sk; c.t += TK; P.ms += TK * (c.asp || 1);
+    const ev = c.ev; while (c.fired < ev.length && ev[c.fired].t <= c.t) { try { if (ev[c.fired].fn) ev[c.fired].fn(P); else G.PEV.run(P, ev[c.fired], c); } catch (x) { err('ev ' + P.id + ' ' + c.sid, x); } c.fired++; }
+    const dur = c.T ? c.T * TK : Math.max(A.dur(P.r), (ev.length ? ev[ev.length - 1].t : 0) + 60);
     if (c.t >= dur) { P.cur = null; P.st = 'follow'; play(P, 'idle', true); } }
 
   /* ---------- 主角重擊命中 → 小連攜；連攜條滿 → 大連攜 ---------- */
@@ -158,7 +160,7 @@
       if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -AN.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
       else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
       if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
-      if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = def.atkCd; return; } }
+      if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       // 換邊延遲：主角持續朝新方向 24 格（0.4 秒）才換到另一側，避免急轉時穿身亂竄

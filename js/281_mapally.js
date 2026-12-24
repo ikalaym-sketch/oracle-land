@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.824 天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將普攻三段與劇情特效
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -70,7 +70,7 @@
     if (!s.noTick && --s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); if ((o.elite || o.bb || o.boss) && G.knockAlly) G.knockAlly(s, o.x, o.y, o.bb || o.boss ? 1.4 : 1.0, 0); } } }
   /* 有名字的盟友：普攻輪流用 atk1→atk2→atk3（圖集有才用；o.hfx 自己換招的不動），第三段傷害 ×1.6 */
   const RQ = ['atk1', 'atk2', 'atk3'];
-  function rot(s, un) { if (s.cmb && un && un.act) { const L = s.cmb.filter(n => un.act[n]); s._rq = ((s._rq === undefined ? -1 : s._rq) + 1) % 3; if (L.length) s.cl = Object.assign({}, s.cl || {}, { attack: L[s._rq % L.length] }); s._asp = L.length >= 3 ? 1 : [1, 1.3, 0.8][s._rq]; s._rk = s._rq === 2 ? 1.6 : 1; if (s._rq < 2) s.cd = 14; return; }   /* r3.824：天下爭霸武將：普攻三段（招式表的普攻動作輪流；只有一段的用不同快慢），前兩段接得快、第三段 ×1.6 */
+  function rot(s, un) { if (s.cmb && un && un.act) { const L = s.cmb.filter(n => un.act[n]); s._rq = ((s._rq === undefined ? -1 : s._rq) + 1) % 3; if (L.length) s.cl = Object.assign({}, s.cl || {}, { attack: L[s._rq % L.length] }); s._asp = L.length >= 3 ? 1 : [1, 1.3, 0.8][s._rq]; if (s.tkN) { const c9 = clip(un, 'attack', s), d9 = c9 ? Math.max(500, A.dur(c9)) : 600; s._asp = Math.max(0.8, Math.min(2.4, d9 / ((s.rg ? [30, 28, 40] : [26, 24, 36])[s._rq] * TK))); }   /* 天下爭霸：三段普攻照企劃的節奏（輕、輕、重），不受原圖動作長短影響 */ s._rk = s._rq === 2 ? 1.6 : 1; if (s._rq < 2) s.cd = 14; return; }   /* r3.824：天下爭霸武將：普攻三段（招式表的普攻動作輪流；只有一段的用不同快慢），前兩段接得快、第三段 ×1.6 */
     if (s.hfx || !s.cl || !un || !un.act) return; const L = RQ.filter(k => un.act[k]); if (L.length < 2) return; s._rq = ((s._rq || 0) + 1) % L.length; s.cl = Object.assign({}, s.cl, { attack: L[s._rq] }); s._rk = L[s._rq] === 'atk3' ? 1.6 : 1; }
   function move(s, tx, ty, k) { const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (d < 6) { s.mv = 0; return; } const sp = (d > k * 3 ? 3.4 : 2.4) * SC.depth(s.y),   /* 原 1.6（主角跑 3.1、夥伴 2.4）：平常跟夥伴一樣快，離太遠追上主角 */ nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
     if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; s.face = Math.sign(dx) || s.face; s.mv = 1; }

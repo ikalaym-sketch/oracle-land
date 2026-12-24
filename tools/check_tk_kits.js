@@ -1,22 +1,20 @@
-/* 天下爭霸合戰：230 位武將逐一檢查——本體圖集、招式動作、招式特效、普攻段數；夥伴檢查本傳招式；有問題列出並回傳 1 */
-const boot=require('./_boot');(async()=>{const {b,p,ERR}=await boot(process.env.PG || 'index.html');
-await p.evaluate(()=>G.TK.enter()); await p.waitForFunction(()=>G.mode==='tenka'&&G.TK.D&&G.TK.KZ&&G.TK.KZ.kitOf,null,{timeout:90000});
-const r=await p.evaluate(async()=>{const TK=G.TK,D=TK.D,K=TK.KZ,A=G.ANIM,bad=[],info={n:0,cmb3:0,cmb1:0};
- const W=(pr,ms)=>Promise.race([Promise.resolve(pr),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
- for(const n in D.HB){const at=D.HB[n].at||''; if(!at||at==='hero')continue; info.n++;
-  const T=(D.SKL||{})[n]; if(!T){bad.push(n+'：招式表沒有這位');continue;}
-  try{ if(/^b_/.test(at)){ try{await W(G.BOSS.load(at.slice(2)),15000);}catch(e){await W(A.load(at),15000);} } else if(/^[np]_/.test(at)) await W(A.load(at),15000); else await W(K.fxLoad('e:'+at),15000);}catch(e){bad.push(n+'：本體圖集載不到 '+at);continue;}
-  for(const sp of T.s.map(r=>r[4]).concat(T.ux?[T.ux]:[])){ if(!sp)continue; const src=sp.slice(0,sp.indexOf('|')); try{await W(K.fxLoad(src),15000);}catch(e){bad.push(n+'：特效圖集載不到 '+src);continue;} if(!K.fxRec(sp)) bad.push(n+'：特效不存在 '+sp); }
-  if(/^b_/.test(at)) continue;   /* 頭目類用本傳頭目招式 */
-  if(/^p_/.test(at)){ const m=/^p_(\w+?)_\d+$/.exec(at), kt=m&&G.PKIT&&G.PKIT[m[1]]; if(!kt||!kt.ordinary) bad.push(n+'：夥伴本傳招式缺'); continue; }
-  const q={n,kind:'ally'}; const kit=K.kitOf(q); if(!kit||q._kitF){bad.push(n+'：招式還沒就緒（圖集沒有動作）');continue;}
-  const u=A.get(at)||(G.enemyUnit&&G.enemyUnit(at));
-  const sk4=kit.sk.filter(x=>x.s!=='ult'); if(sk4.length<4) bad.push(n+'：招式不到 4 招');
-  for(const x of kit.sk){ if(x.ai==='ysk')continue; if(!x.fx) bad.push(n+'：「'+x.n+'」沒有特效'); else if(!K.fxRec(x.fx)) bad.push(n+'：「'+x.n+'」特效載不到 '+x.fx); if(kit.kitK) continue; if(x.clip&&!(u.act[x.clip])) bad.push(n+'：「'+x.n+'」動作不存在 '+x.clip); if(!x.clip) bad.push(n+'：「'+x.n+'」沒有可用動作'); }
-  if(['斬擊','飛擊','療傷','號令','法球','結界'].some(z=>sk4.some(x=>x.n===z&&!T.s.some(r=>r[2]===z)))) bad.push(n+'：用到通用招');
-  const cm=(kit.cmb||[]).length; if(cm>=3)info.cmb3++; else if(cm<=1)info.cmb1++; if(!cm && !(u.act.attack||u.act.atk||u.act.attack_1)) bad.push(n+'：沒有普攻動作（動作：'+Object.keys(u.act).join(',')+'）'); }
- return {bad,info};});
-console.log('武將',r.info.n,'普攻 3 段動作',r.info.cmb3,'單一動作（快慢變化）',r.info.cmb1);
-if(ERR.length) console.log('ERR',ERR.slice(0,5));
-if(r.bad.length){ console.log('問題 '+r.bad.length+' 項'); for(const x of r.bad) console.log('- '+x); await b.close(); process.exit(1); }
-console.log('TK KITS OK'); await b.close();})();
+/* 天下爭霸：招式庫與武將資料檢查（不開打、不看畫面）
+ *   1) 每一種普攻、每一招三級都空跑一次：用到的圖都要在、不能出錯、三級的程式都要走得到
+ *   2) 傷害：同一招升級後，單體和群體的總傷害都要變高
+ *   3) 229 位：普攻類型、兩招起手、奧義、招式池、出招動作都要在；沒有人起手帶到別人專屬的招 */
+const boot = require('./_boot'); (async () => { const { b, p, ERR } = await boot(process.env.PG || 'index.html'); p.setDefaultTimeout(0);
+  await p.evaluate(() => G.TK.enter()); await p.waitForFunction(() => G.mode === 'tenka' && G.TK.D && G.TK.CARDS && G.TK.CARDS.ok, null, { timeout: 90000 });
+  await p.evaluate(() => { const TK = G.TK; TK.newGame(TK.D.F[0].id, 7); TK.LIVE.start({ map: 'TKB_plain', hero: '堅田', lv: 20, gens: [{ n: '堅田', k: 'spear', teams: 1 }], foe: { spear: 1 }, fg: [], title: '野戰', sub: '', done() {} }); });
+  await p.waitForFunction(() => { const c = G.TK.KZ.c; return c && c.ready && c.tk.gens.every(g => g.anon || g.ref) && G.TK.KZ.FXK.ok; }, null);
+  const r = await p.evaluate(RAW => { const TAB = []; const K = G.TK.KZ, F = K.FXK, C = G.TK.CARDS, c = K.c, q = c.tk.gens.find(g => !g.anon), u = K.GEN.unitOf(q), bad = [], st = G.step, w0 = console.warn, x0 = G.H.x + 300, y0 = G.H.y, KH = G.HERO_H * G.SC.depth(y0), DD = [1.3, 1.7, 2.1], POS = d => [[d, 0], [d + 1, -0.42], [d + 2.1, 0.42], [d + 3.2, 0]].map(a => [a[0] * KH, a[1] * KH]), TT = { n: [1.3, 1.6, 2.0], u: [2.6, 3.2, 4.0] }; let cur = ''; G.step = () => {}; console.warn = (...a) => { bad.push(cur + '：' + a.map(String).join(' ').slice(0, 160)); };
+    const run = (f, nT, lv, z) => { K.clearQ(); u.x = x0; u.y = y0; u.face = 1; let sum = 0; const T = POS(DD[(z || 0) % 3]).slice(0, nT).map(a => ({ x: x0 + a[0], y: y0 + a[1], hp: 1e6, hpMax: 1e6, st: 'walk', type: 'x' })), near = (a, b9, r9) => T.filter(e => Math.hypot(e.x - a, (e.y - b9) * 1.4) < r9); f(F.env(q, u, { me: 1, T: T.slice(), tg: T[0], lv, tot: 1, fo: 0, FN: near, FR: () => [u], dmg: (e, m) => { sum += m; } })); for (let t = 0; t < 300; t++) { G.t++; K.stepQ(); } return sum; };
+    for (const n in F.ATK) for (let i = 0; i < 3; i++) { cur = '普攻 ' + n; try { run(X => F.ATK[n].f(X, i), 1, i + 1); } catch (x) { bad.push(cur + '：' + x.message); } }
+    for (const id in F.MV) { const M = F.MV[id], t = TT[/^(.u|S)/.test(id) ? 'u' : 'n'], k = M.k || [1, 1, 1], S = { 1: [], 4: [] }; cur = id + ' ' + M.n; for (const nT of [1, 4]) for (let l = 1; l <= 3; l++) { let s = 0; for (let z = 0; z < 12; z++) try { s += run(X => M.f(X, l), nT, l, z); } catch (x) { bad.push(cur + ' ' + l + ' 級：' + x.message); break; } S[nT].push(s / 12 * t[l - 1] * (RAW ? 1 : k[l - 1])); }
+      TAB.push([id, S[1], S[4]]);
+      for (const nT of [1, 4]) for (let l = 1; l < 3; l++) if (S[nT][l - 1] > 0.01 && S[nT][l] < S[nT][l - 1] * 0.93) bad.push(`${cur}：${nT === 1 ? '單體' : '四人'}升到 ${l + 1} 級傷害反而變低（${S[nT].map(x => x.toFixed(2)).join('、')}）`); }
+    K.clearQ(); G.step = st; console.warn = w0; for (const m of F.miss) bad.push('圖不存在 ' + m);
+    const own = new Set(Object.keys(F.MV).filter(k => F.MV[k].own)), use = {}; let n9 = 0; for (const n in C.HB) { n9++; const h = C.HB[n]; if (!F.ATK[h.st]) bad.push(n + '：普攻類型不存在 ' + h.st); if (!h.pool.main || h.pool.main.n.length < 5) bad.push(n + '：主池不對 ' + h.main); if (h.start.length !== 3) bad.push(n + '：起手招不是 3 個'); for (const k of h.start) { if (!F.MV[k]) bad.push(n + '：招式不存在 ' + k); if (own.has(k)) (use[k] = use[k] || []).push(n); } if (/u/.test(h.start[0] + h.start[1]) || !/u/.test(h.start[2])) bad.push(n + '：起手格放錯'); if (!h.os || h.os.length !== 3) bad.push(n + '：缺舊存檔對照'); for (const k of [...h.start, ...h.pool.main.n]) if (!C.card(n, k)) bad.push(n + '：卡讀不到 ' + k); }
+    const NU = Object.keys(C.HB).filter(n => !G.TK.D.HB[n]); for (const n of NU) bad.push(n + '：武將表沒有這位'); for (const n in G.TK.D.HB) if ((G.TK.D.HB[n] || {}).at && G.TK.D.HB[n].at !== 'hero' && !C.HB[n]) bad.push(n + '：沒有招式資料');
+    return { TAB, bad, info: { 普攻: Object.keys(F.ATK).length, 招式: Object.keys(F.MV).length, 武將: n9, 專屬: own.size } }; }, !!process.env.RAW);
+  if (process.env.RAW) require('fs').writeFileSync(process.env.RAW, JSON.stringify(r.TAB));   /* RAW=檔名：把沒校正過的傷害寫出來（算校正用） */
+  console.log(JSON.stringify(r.info)); for (const e of ERR) r.bad.push(e); if (r.bad.length) { console.log('TK KITS FAIL ' + r.bad.length + '\n- ' + r.bad.slice(0, 40).join('\n- ')); await b.close(); process.exit(1); } console.log('TK KITS OK'); await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 600)); process.exit(1); });

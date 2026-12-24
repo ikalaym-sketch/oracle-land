@@ -1,5 +1,5 @@
 /* 天下爭霸合戰：頭目類武將當敵將時打得死嗎——每位頭目進紅葉河原當敵將，一直打，看幾秒內倒下；同時記錄有沒有卡無敵、鎖血、跑出場外 */
-const boot = require('./_boot'); (async () => { const { b, p, ERR } = await boot('index.html');
+const boot = require('./_boot'); (async () => { const { b, p, ERR } = await boot(process.env.PG || 'index.html');
   const OUT = process.env.OUT || '/tmp/aud/bosskill.jsonl', fs = require('fs'); fs.writeFileSync(OUT, '');
   await p.evaluate(() => G.TK.enter()); await p.waitForFunction(() => G.mode === 'tenka' && G.TK.D && G.TK.KZ, null, { timeout: 90000 });
   let names = process.argv.slice(2); if (!names.length || names[0] === 'all') names = await p.evaluate(() => Object.keys(G.TK.D.HB).filter(n => /^b_/.test(G.TK.D.HB[n].at || '') && G.BOSS.DEF[G.TK.D.HB[n].at.slice(2)]));

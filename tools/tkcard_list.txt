@@ -1,0 +1,275 @@
+# 天下爭霸招式卡面清單（tools/mk_tkcard.py 用）：招式代號 底圖 圖層…   底圖 v山谷 b竹林 h神社橋 s海邊 t城下（大寫＝左右翻）
+# 沒列的 27 招用原本的 28 類插畫（畫面剛好就是那一招，對照在 436 的 CATA）
+# --- 斬擊
+A02 b ktF03:50:36:116:0:cgold SL3:50:36:92:0:csteel tpB1:50:36:44:0:cwhite
+A03 t ktM02:56:37:82:0:cice ktM02:32:37:54:0:cice,b ktF01:76:37:30:0:cwhite
+A06 v sDown:52:28:92:0 eBImp:50:56:80:0
+A07 s sMoon:52:36:100:0
+A08 h aPet:50:38:92:0:a85 ktP07:50:36:104:0:cpink
+A09 b sHit:36:44:70:0:b sWheel:54:35:82:0 sWheel:20:54:30:30:b
+A10 T sSword:26:26:64:90:b,g sSword:76:24:64:90:b,g sSword:51:32:92:90:g ktF06:51:57:76:0:cgold eSlam:51:59:64:0
+A11 h sCrim:50:44:66:0:b sBlood:52:36:102:0
+A12 v sGcut:46:57:76:0 sCyUp:52:33:100:0
+A15 t SL5:50:37:100:0:csteel SL3:50:37:70:0:cgold
+A16 B sHit:60:36:66:0:b sFoll:50:37:116:0
+A17 V eDust:48:58:84:0 sRise:52:34:92:0
+A19 V eBImp:56:56:76:0 sZen:50:31:96:0
+A20 b CL3:66:46:40:0:cleaf,b sGreen:50:36:106:0
+A21 H CL9:52:37:94:0:csteel sKat:52:36:56:0
+Au1 s ngB3:50:38:108:0:ccyan,b sCyan:56:28:86:0 sCyUp:34:42:70:0 sCyOv:70:50:66:0
+Au2 H ktP09:50:36:92:0:cwhite sX:50:36:104:0 sHit:74:50:46:0 sHit:26:52:44:90
+Au3 v eGlow:50:55:90:0 sGlow:52:31:128:0
+Au4 t sSword:14:42:62:37:b,g sSword:86:42:62:143:b,g sSword:30:29:74:64:g sSword:70:29:74:116:g sSword:50:25:84:90:g IM1:50:56:74:0:cgold
+# --- 長槍
+B01 b yrcombo:40:38:100:0:csteel,b pStk:48:27:94:0 pStk:46:48:94:0 pHit:54:37:104:0
+B03 t SL4:50:40:112:0:cgold,b ktA08:50:40:108:0:csteel pSpear:50:37:112:-24
+B04 v pTrail:44:40:90:-28:b pSpear:50:36:124:-28
+B05 V pSpear:27:40:80:-90:b pSpear:74:40:80:-90:b pSpear:50:34:100:-90 eCrk:50:60:96:0
+B06 h ymB2:28:37:70:180:cice,b IM8:46:37:96:0:cice pYari:48:37:92:0
+B08 s wBurst:50:56:76:0:b pWat:50:36:114:0
+B09 T pSpear:26:25:70:98:b,g pSpear:80:27:70:98:b,g pSig:66:40:70:98:b,g pSpear:50:32:92:98 eSlam:47:59:62:0
+B10 b ring(pTh,8,25,46,o) pLit:50:36:44:0
+B11 t pGem:52:24:80:-14 pGem:52:51:80:14 pGem:50:37:94:0
+B12 V uAegis:44:36:84:0 pTh:64:38:88:0
+Bu1 V uSig:50:22:66:0:b pGung:50:37:108:0
+Bu2 T CN1:46:36:116:0:cgold pStk:44:50:84:0 pTrail:48:27:94:0 pHit:60:40:96:0
+Bu3 S pGem:32:52:46:75:b pGem:68:52:46:105:b lWing:50:34:104:0
+# --- 重擊
+C01 v eErup:50:26:64:0:b eSlam:50:38:96:0 eStomp:50:50:108:0
+C02 V eGlow:60:50:86:0 sAxe:46:33:88:0
+C03 T ngA1:50:48:100:0:cgold,b sClub:52:35:100:0
+C04 v hRush:48:38:116:0 hCrash:70:36:72:0
+C05 B hHit:52:36:108:0:b,a35 hAxe:52:36:84:-20
+C06 t hImp:70:56:56:0 hChain:36:28:104:26 hHit:74:45:52:0
+C07 H tpD2:42:37:90:0:cfire,b hHeavy:52:37:112:0
+C08 V EA4:50:57:80:0:cearth,b hImp:50:42:108:0
+C09 T fBlast:36:52:64:0:b hPot:52:33:66:-18 fGrd:52:60:84:0
+C10 v eErup:24:44:54:0:b eBoul:54:37:76:0 eDust:46:57:104:0
+C11 h hImp:50:57:70:0 sClub:54:34:102:0
+C12 t SL4:50:42:110:0:cgold,b hStaff:50:36:94:0
+C13 h ktS09:50:52:100:0:cgold lKai:50:35:98:0
+Cu1 v eOma:50:30:80:0:b eGlow:50:57:110:0 eBImp:50:42:112:0
+Cu2 h EX2:30:50:64:0:cfire,b hHeavy:42:52:64:-20:b hHeavy:54:34:112:0
+Cu4 T pSpear:42:44:88:52:b,g sWheel:76:52:38:0 hAxe:28:28:56:0 sSword:72:28:78:108:g kJi:50:33:100:76:g
+# --- 弓
+D01 b kLight:50:26:98:-6 kLight:48:49:98:-6 kLight:52:37:110:-6
+D02 v yrbeam:36:40:110:-10:cwhite,b kHeavy:52:36:116:-10
+D03 T kArrow:42:47:52:105:b kArrow:64:48:52:105:b kArrow:84:42:52:105:b kArrow:30:24:66:105 kArrow:72:25:66:105 kArrow:51:33:78:105 PR9:50:59:84:0:csteel
+D04 H fTrail:34:40:80:-14:b kFire:52:36:116:-14 fHit:87:27:26:0
+D05 B kYumi:52:23:86:-24 kYumi:52:51:86:24 kYumi:56:37:96:0
+D06 T kMuz:44:38:100:0:b kBullet:62:37:98:0
+D07 t kSmoke:18:42:60:0:b,a70 kBullet:42:23:70:0 kBullet:42:52:70:0 kBullet:58:37.5:80:0
+D08 T fBomb:62:54:70:0:b kBomb:48:33:84:0
+D09 h PR2:30:26:54:-4:csteel,b PR2:30:50:54:14:csteel,b PR2:55:22:72:-6:csteel PR2:55:53:72:16:csteel PR2:58:37.5:88:5:csteel
+D10 s kSoulH:70:34:56:0:b kSoul:50:37:118:-10
+D11 v kMark:54:36:88:0 kLight:46:36:112:0
+D12 t kMuz:38:42:92:-16:b fBlast:64:53:74:0 kCer:62:27:42:20
+Du2 V lSun:66:24:74:0 kBow:32:46:74:-30 pStri:56:34:96:-34
+Du3 t fBomb:50:56:84:0:b fBlast:30:46:64:0 fBlast:72:48:70:0 kCer:34:21:32:15 kCer:68:19:32:-10
+# --- 獸
+E02 b bClaw:56:42:80:0:b bPou:50:35:102:0
+E04 v bRW:50:42:116:0:b bRoar:50:35:96:0
+E05 B bHowl:50:42:112:0:b CL9:50:36:96:0:cgold
+E06 b eTail:40:55:84:0 bWhip:52:35:102:0
+E07 V eErup:26:46:54:0:b hShou:52:37:112:0
+E08 S aWing:46:46:112:0:b PR3:54:32:98:0:cwhite
+E09 t WI3:72:56:54:0:cwhite,b WI5:28:50:56:0:csteel,b WI5:40:26:76:0:csteel WI5:66:38:84:0:csteel
+E10 b bTiger:50:37:112:0
+E11 s CL3:82:38:34:0:cwhite,b bHead:50:36:110:0
+E12 B BD5:50:42:96:0:cleaf,b bScale:50:36:98:0
+E13 V eSkin:50:36:94:0 bHide:50:36:58:0
+E14 s DV9:68:22:56:0:cwhite,b bHowl:48:57:94:0:b bFrenzy:48:38:96:0
+E15 H bFox:50:20:70:0:b bTails:50:45:106:0
+E16 H dClaw:56:50:66:0:b dClaw:48:32:98:0
+E17 s eDust:46:58:90:0 SL4:50:40:108:0:cleaf eSkin:52:36:74:0
+E18 b bCrush:66:46:66:0:b dNail:50:34:92:0
+Eu1 v bHeadF:28:24:62:0:f,b bHeadW:74:22:62:0:b bHead:52:27:72:-20 bHeadF:32:47:70:0:f bHeadW:70:49:70:0
+Eu2 b bTiger:38:20:74:0:b bFox:36:56:84:0:b bTiger:58:42:96:0
+Eu3 V bRoar:50:34:112:0:b hImp:50:38:86:0 eStomp:50:52:114:0
+Eu4 h DV1:50:36:120:0:cdark,b bJaw:50:36:88:0
+Eu5 v eBurr:50:59:96:0:b bHead:54:30:92:-34 eErup:44:54:72:0
+# --- 風
+F03 v aFan:28:27:84:0:b aFan:28:48:84:0:b aFan:46:37:112:0:g
+F04 b aWhirl:50:34:100:0 aRing:50:54:96:0
+F05 B aRib:42:52:96:0:b aPath:52:35:116:-8
+F06 B aLeaf:50:38:102:0 b.leaf:76:22:22:20:cfire b.leaf2:22:54:20:-30:cgold b.leaf:82:52:15:70:cfire,b
+F07 h aPet:50:36:108:0
+F08 V WI3:50:37:90:0:cwhite,b ngB3:50:37:108:0:cwind
+F09 V eDust:50:56:104:0:b aGale:38:50:80:0:b aGale:52:33:110:0
+F10 v aEagle:52:36:114:24
+F11 h aSpin:46:55:100:0 CL9:56:38:80:0:cwind,b aTorn:56:34:92:18
+Fu1 v aTorn:22:42:62:0:b aTorn:80:42:62:0:b aHTor:50:31:136:0 aSpin:50:57:100:0
+Fu2 S aWb:30:34:66:0:b aBlade:58:26:84:0 aBlade:46:48:84:0
+Fu3 T aWing:46:48:100:0:b WI3:50:54:80:0:cwhite aEagle:54:29:98:30
+Fu4 H aPath:48:24:106:0 aPath:48:50:106:0 aPath:54:37:114:0 ktF03:74:37:66:0:cwhite
+# --- 火
+G01 b fBall:42:37:108:-10:g
+G03 v fRing:50:58:84:0 fPil:50:31:114:0
+G04 t fRain:50:30:108:0:b fHell:30:26:46:55:b fHell:58:36:76:55
+G05 h fPil:50:28:80:0:b fRing:50:41:112:0
+G06 B fSerS:47:36:108:0
+G07 V fErup:50:32:90:0 fPool:50:50:116:0
+G08 H fTrail:52:36:114:0
+G10 S fFeat:50:55:76:0:b fWing:50:35:102:0
+G11 v fBreath:72:46:92:12 fDrag:38:31:92:0
+G12 T fSword:50:24:86:-90 fSword:50:51:86:-90 fSword:56:37.5:96:-90
+G13 V fWheel:36:54:92:0:b fSwirl:56:35:92:0
+G14 b SP3:50:36:104:0:cfire
+G15 t fSword:25:26:64:0:b fSword:77:26:64:0:b fSword:51:31:92:0 fGrd:50:58:102:0
+Gu1 v fBreath:78:27:76:6 fBreath:78:51:76:6 fDrag:36:22:84:0 fDrag:36:46:84:0
+Gu2 T fRain:50:24:108:0:b fBlast:62:56:78:0 fHell:50:29:112:58
+Gu3 V fPil:50:28:92:0:b fPil:22:36:90:0 fPil:79:36:90:0 fRing:50:55:108:0
+Gu4 h fRing:50:57:110:0 fRage:50:33:94:0
+Gu5 H fWall:50:58:110:0 fSwd:50:31:120:0
+Gu6 h wSake:30:52:66:0:b fBlast:74:55:62:0:b fBr2:52:34:118:0
+# --- 水
+H01 s wBul:48:36:114:0
+H02 S wBurst:50:55:84:0:b wDrag:52:35:116:0
+H03 s wPil:50:32:118:0
+H04 S wTsu:50:38:116:0
+H05 s wWhirl:50:39:116:0
+H06 S wCres:34:51:68:0:b wCres:55:32:94:0
+H07 s wVeil:50:35:98:0
+H08 v wFall:24:27:84:0:b wFall:77:27:84:0:b wFall:50:28:116:0 wSpl:50:58:96:0
+H09 H wSake:50:37:114:0
+H10 S wBub:50:52:96:0 P31:50:33:82:0:cwater
+H11 v wBurst:84:40:56:90:b wRay:46:37:114:-6:g
+H12 s wTail:50:36:110:0
+H13 h wSpl:68:57:74:0 wPour:46:32:104:0
+Hu1 s wDark:28:26:80:0:b wTid2:50:39:128:0
+Hu2 S wDrag:24:50:72:0:b wDrag:78:48:72:0:f,b wSpout:50:33:108:0
+Hu3 S wDark:50:20:100:0:b wWhirl:50:44:126:0
+Hu4 s bHeadF:35:26:78:0:f bHeadW:64:45:80:0
+# --- 冰
+I01 v iTouch:28:38:80:0:b IC4:48:24:88:0:cice IC4:48:51:88:0:cice IC4:55:37.5:102:0:cice
+I02 V iBr2:52:36:116:0
+I03 v iSpike:24:42:64:0:b iSpike:82:42:60:0:b iSpike:53:32:98:0
+I04 s IC8:50:28:66:0:cice,b iSpire:50:41:112:0
+I05 s iSnow:17:55:24:20:b iSnow:88:13:14:0:b iSnow:50:36:76:-14 b.snow:22:20:9:0 b.snow:82:52:7:0 IC9:52:60:104:0:csnow
+I06 h iFrost:50:59:104:0 iFrz:50:34:92:0
+I07 V iChill:50:58:90:0 iShell:50:34:88:0
+I08 V iGrd:50:57:100:0 iWail:52:33:112:0:g b.snow:30:20:9:0 b.snow:74:18:11:0 b.snow:24:46:10:0 b.snow:80:46:8:0 b.snow:52:52:9:0
+I09 S iCold:52:36:104:0
+I10 v iDown:27:33:92:0:b iDown:74:33:92:0:b iDown:50:31:126:0
+Iu1 s iFrz:50:22:70:0:b iSpire:50:45:120:0 IC8:50:33:70:0:cice
+Iu2 V iSpike:50:27:92:0:b iSpike:24:42:82:0 iSpike:79:42:82:0 iChill:50:57:114:0
+Iu3 h iTouch:48:30:112:0:g iGrd:50:54:112:0 b.snow:28:22:11:0 b.snow:72:18:13:0 b.snow:84:40:9:0 b.snow:22:48:9:0
+# --- 雷
+J02 v tBul:46:36:114:0
+J03 T TD4:50:36:122:-14:cthunder tHit@1:17:43:54:0 tHit@1:83:29:54:0 tHit@1:50:36:76:0
+J04 b tDash:50:36:120:0
+J05 V tClaw:50:36:108:0
+J06 t P18:50:32:76:0:cthunder,b tRing:50:44:118:0
+J07 V tRai:31:47:60:0 tRai:53:49:66:0 tRai:74:47:60:0 tRCl:51:24:108:0
+J08 s tBolt:50:42:84:0:b tDrum:50:34:96:0
+J09 v tDash:34:40:80:-20:b tZBol:52:35:116:-20
+J10 T P19:50:57:108:0:cthunder P18:50:34:94:0:cthunder
+Ju1 S tTak:23:42:84:0:b tTak:79:42:84:0:b tSig:50:33:84:0
+Ju2 v tCloud:50:15:96:0:b tSHit:50:57:88:0 tSky:50:33:122:0
+Ju3 t tIza:22:35:84:0:b tBolt:80:36:84:0:b tIza:51:34:104:0
+# --- 岩
+K01 V eBImp:50:57:96:0 eBoul:52:29:68:0
+K02 b hGr2:22:46:56:0:b hGr2:82:48:56:0:b hGr2:53:35:94:0
+K04 v eBurr:50:40:112:0
+K05 V eBlind:50:36:116:0
+K06 h eWard:50:36:102:0
+K07 v eWall:50:35:86:0 eQuake:50:57:104:0
+K08 v eDust:50:58:100:0:b eFall:26:46:42:20:b eFall:80:54:38:-20:b eFall:57:31:70:0
+K10 V eBurr:50:54:104:0 eErup:52:31:92:0
+K11 H eSkin:50:36:108:0:b eWard:50:37:78:0 eQuake:50:58:100:0
+Ku1 V eTsu:50:55:116:0 eBImp:50:33:102:0
+Ku3 h uSig:50:30:90:0 EA8:50:54:104:0:cearth
+Ku4 h EX9:50:54:86:0:cearth,b P29:50:34:106:0:cgold
+Ku5 V eThrow:50:20:100:0:b eTsu:50:57:104:0 eSand:50:33:104:0:g
+# --- 光
+L01 s lNeed:50:24:104:0 lNeed:50:51:104:0 lNeed:56:37.5:118:0
+L02 v lPil:50:31:122:0
+L03 h lCross:50:34:114:0
+L04 S WM7:50:34:114:0:cgold,b lSun:50:34:80:0
+L05 v pStri:50:36:124:0 WM7:26:36:60:0:cgold
+L07 H yrbeam:50:27:90:8:cgold yrbeam:60:42:80:125:cgold lShard:25:24:54:0 lShard:76:28:54:20 lShard:44:53:54:-20
+L08 s lWing:50:36:112:0
+L09 h lBurst:50:36:102:0
+L10 H WM6:50:33:70:0:cgold,b lGate:50:36:98:0
+L11 S lProp:50:36:114:0
+L12 h pGem:46:50:88:8:b pGem:52:31:104:-10 tpB1:84:22:34:0:cpink
+Lu1 v lPil2:24:42:84:0:b lPil2:77:42:84:0:b lCross:50:50:80:0:b lJud:50:30:94:0
+Lu2 S lHit:50:32:126:0:b lSun:50:32:88:0 fRing:50:56:108:0
+Lu3 h lGate:34:35:92:0 lProp:70:38:80:0
+Lu4 S lStar:50:26:116:0:b bTails:50:45:110:0 lHit:50:22:50:0
+Lu5 t SP4:50:52:120:0:cgold lGate:50:35:96:0:b WM6:50:32:86:0:cgold
+# --- 闇
+M01 t DV1:50:36:116:0:cdark,b dOrb:52:36:90:0
+M02 b dBind:50:35:102:0
+M03 h dShock:50:55:110:0 dRune:50:32:92:0
+M04 H dHand:50:36:104:0
+M05 s dDrain:50:36:108:0
+M06 V dBat:66:16:66:0:b,g dBat:47:39:122:0:g
+M07 v dRain:50:52:90:0:g dMist:50:20:112:0 b.drop:28:40:26:0:cdark b.drop:46:36:30:0:cdark b.drop:64:42:28:0:cdark b.drop:80:36:24:0:cdark
+M08 b dWisp:36:52:84:0 dTwin:47:30:108:0
+M09 H dGaze:50:36:116:0
+M11 h dHair:50:36:104:0
+M12 V dBeam:52:37:122:0 dOrb:22:37:54:0
+M13 V dShri:50:36:104:0 EX9:50:36:64:0:cearth
+M14 s dMist:50:46:116:0:b dCurse:52:32:104:0
+M15 h MA6:50:36:104:0:cdark tpC2:50:36:54:0:cdark
+M16 t dRune:50:34:50:0 dCage:50:36:98:0
+M17 b SP6:50:52:96:0:cdark,b dYomi:50:34:104:0
+Mu1 h dDev:50:32:112:0 dHand:23:49:60:0 dHand:79:49:60:0:f
+Mu2 H dOni:38:18:72:0:b dHyak:46:34:102:0 dSoul:66:52:76:0
+Mu3 T dRing:50:55:116:0:b dFear:50:33:94:0
+Mu4 V DV9:58:24:78:0:cred dBat:46:44:118:0 dBat:60:22:70:0:b dDrain:26:52:60:0:b
+# --- 毒
+N01 b oGlob:48:36:120:0
+N02 B oGrd:50:38:116:0
+N03 b oMias:50:36:106:0
+N04 B oSpl:74:44:80:0:b oArr:48:25:90:-6:g oArr:46:47:90:-6:g b.drop:80:30:14:0:cpoison b.drop:70:55:14:0:cpoison
+N05 b oWeb:50:36:110:0
+N06 b oVial:50:38:98:0
+N07 H oFly:50:36:116:0
+N08 B oOx:50:36:118:0
+N09 b oGel:60:48:80:0:b DV6:50:35:98:0:cpoison
+N10 S oPool:50:58:104:0 bSerp:50:33:108:0:g
+Nu1 h oWeb:24:22:60:0:b oNet:50:35:118:0 oBall:72:52:62:0
+Nu2 t oSleep:32:30:88:0:b oGrd:50:56:104:0 oMias:60:32:92:0
+Nu3 b bHead:64:19:64:0:b oToad:84:42:66:0 bHead:42:34:92:0 oPool2:46:57:100:0
+# --- 輔助
+O02 b uHealM:50:42:110:0 b.drop:30:18:20:0:cwater b.drop:52:14:24:0:cwater b.drop:72:20:20:0:cwater
+O04 T uVow:62:50:70:0:b uSound:48:35:104:0
+O05 h uAegis:50:36:118:0:b,a45 uBell:50:34:88:0
+O06 s P27:30:37:62:0:cgold P27:52:37:84:0:cgold P27:76:37:108:0:cgold
+O07 b aPet:50:42:110:0:b,a50 uFlow:50:34:102:0
+O08 B oBamb:22:42:68:0:b oBamb:80:42:68:0:b oBamb:50:33:108:0
+O09 b oRoot:50:36:104:0
+O10 v uWall:50:36:118:0 eDust:50:57:104:0
+O11 H uCoin:50:35:106:0
+O12 s uSong:50:33:116:0 IL4:52:50:96:0:cwater
+O13 h rClean:50:37:112:0 tpB1:50:35:44:0:cice
+Ou1 v uHealM:50:55:104:0 lNorn:50:32:108:0
+Ou2 T uWard:50:36:112:0
+Ou3 v lSol:62:28:90:0:b lEmp:50:34:102:0 uAegis:50:56:90:0:b
+Ou4 S SP4:50:55:116:0:cgold uNote:50:34:110:0:b IL4:50:33:112:0:cgold
+# --- 陣法
+P01 h rBolt:50:23:90:-8 rBolt:50:52:90:8 rBolt:56:37.5:100:0
+P02 b rArrP:50:40:118:0
+P03 H rStone:50:36:114:0
+P05 h rFox:50:37:116:0
+P07 h rSix:50:36:112:0 P25:50:36:54:0:cred
+P08 B rBar:50:52:112:0 MA1:50:34:100:0:cdark
+P09 H rArr:50:57:112:0 rDoll:50:32:96:0
+P10 s rBlue:50:38:116:0
+P11 h rGate:38:35:98:0 rTal:74:38:84:0
+P12 b rPaper:44:54:90:0:b rPB:50:34:92:0
+P13 t kNeedle:32:49:74:-10:b kNeedle:34:26:84:12 kNeedle:72:38:84:-4:f
+P14 H rKnot:50:20:60:0:b rSwp:50:37:112:0
+P15 T rPage:22:42:52:-20:b rPage:80:42:52:18:b rPage:50:33:88:-6
+Pu2 h rCr2:22:52:32:0 rCr2:80:52:30:0:f rCr2:82:18:24:0:f,b rCr2:34:16:22:0:b rCr2:52:56:26:0:b rCrane:50:32:94:0
+Pu3 v eWard:22:52:46:0 fSwd:76:15:62:0 bTiger:72:47:70:0 wDrag:36:24:80:0
+Pu4 T dShock:50:57:106:0 rOfu:36:48:74:0:b rOfu:54:29:106:0
+# --- 秘傳
+S01 H SP3:50:18:100:0:cgold bTails:50:44:120:0
+S02 V tRCl:50:14:104:0:b tTak:50:44:104:0 tDrum:50:31:98:0
+S03 V aFan:46:50:104:0:b sGram:52:48:112:-8 sGlow:52:29:124:24
+S04 h fRage:50:30:100:0:b hRush:42:50:104:0 sClub:58:33:92:0
+S05 t DV1:50:36:122:0:cdark dDev:50:42:92:0
+S06 s wBurst:50:57:84:0:b sIai:50:33:118:0 sKat:80:20:36:0:b
