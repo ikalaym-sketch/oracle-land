@@ -1636,81 +1636,98 @@
       ]
     },
     {
-      "slot": "c1_s_porridge:s0:spot0",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（竹皮上有雨水，斷口卻是乾的）"
-        },
-        {
-          "who": "soma",
-          "text": "外面擦乾，裡面還能燒。"
-        },
-        {
-          "who": "soma",
-          "text": "這捆留著起火，別壓到濕草下面。"
-        }
-      ]
-    },
-    {
-      "slot": "c1_s_porridge:s0:spot1",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（幾根枯竹卡在倒下的竹枝間）"
-        },
-        {
-          "who": "soma",
-          "text": "被上面的枝葉擋住了，沒淋多少雨。"
-        },
-        {
-          "who": "shiro",
-          "text": "……底下那根爛了。別一起捆。",
-          "cond": {
-            "party": "shiro"
-          }
-        },
-        {
-          "who": "soma",
-          "text": "挑結實的，阿松不用一直添。"
-        }
-      ]
-    },
-    {
-      "slot": "c1_s_porridge:s0:spot2",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（竹葉下面壓著幾段細竹）"
-        },
-        {
-          "who": "soma",
-          "text": "這種燒得快，配粗的一起用。"
-        },
-        {
-          "who": "soma",
-          "text": "別讓等孩子的人，連火也得擔心。"
-        }
-      ]
-    },
-    {
       "slot": "c1_s_porridge:s1",
       "key": "這麼多！謝謝你。",
       "lines": [
         {
-          "who": "okinu",
-          "text": "三捆都乾的！這下不用四處借柴了。"
+          "who": "",
+          "text": "（竹子一放進灶裡，冒出一大團白煙。）",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "matsu",
+          "text": "咳、咳咳……",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
         },
         {
           "who": "soma",
-          "text": "細的起火，粗的留著慢燒。"
+          "text": "是我沒看清楚。妳先出來。",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "matsu",
+          "text": "……沒關係。",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "matsu",
+          "text": "小太第一次撿柴，撿回來的也全是濕的。我們兩個咳了一個晚上。",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "matsu",
+          "text": "……咳到後來，都在笑。",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
         },
         {
           "who": "okinu",
-          "text": "我記著。阿松姐剛剛總算喝了口水。"
+          "text": "好了好了，火還在。剩下的夠用。",
+          "cond": {
+            "choice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "okinu",
+          "text": "三捆都乾的！這下不用四處借柴了。",
+          "cond": {
+            "notchoice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "soma",
+          "text": "細的起火，粗的留著慢燒。",
+          "cond": {
+            "notchoice": {
+              "c1_por": "wet"
+            }
+          }
+        },
+        {
+          "who": "okinu",
+          "text": "我記著。阿松姐剛剛總算喝了口水。",
+          "cond": {
+            "notchoice": {
+              "c1_por": "wet"
+            }
+          }
         },
         {
           "who": "soma",
@@ -1856,38 +1873,11 @@
       "lines": [
         {
           "who": "sakubei",
-          "text": "這兩塊紋路真細，鐵心會收。"
-        },
-        {
-          "who": "soma",
-          "text": "另一面也看過了，沒裂。"
+          "text": "這兩塊紋路真細。鐵心就在那邊，你自己拿給他。"
         },
         {
           "who": "sakubei",
-          "text": "他還交代，刀磨好也別只盯著刀。"
-        },
-        {
-          "who": "soma",
-          "text": "叫我看路？"
-        },
-        {
-          "who": "sakubei",
-          "text": "看身後的人。他嘴笨，就愛繞著說。"
-        },
-        {
-          "who": "shiro",
-          "text": "……那就少繞兩句，早點把刀磨好。",
-          "cond": {
-            "party": "shiro"
-          }
-        },
-        {
-          "who": "soma",
-          "text": "我記著。石頭麻煩你轉交。"
-        },
-        {
-          "who": "sakubei",
-          "text": "我放他手邊，省得他又忙到忘了。"
+          "text": "他會很高興。只是不會說。"
         }
       ]
     },
@@ -2142,73 +2132,21 @@
       ]
     },
     {
-      "slot": "c1_s_herbbox:s0:spot0",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（退熱草掛在街邊，葉子沾了點土）"
-        },
-        {
-          "who": "soma",
-          "text": "沒泡到水，先用乾紙包起來。"
-        },
-        {
-          "who": "soma",
-          "text": "能不能入藥，回去給蓬庵確認。"
-        }
-      ]
-    },
-    {
-      "slot": "c1_s_herbbox:s0:spot1",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（一束止血藤被風捲到路邊）"
-        },
-        {
-          "who": "soma",
-          "text": "繩子沒鬆，藤也沒散。"
-        },
-        {
-          "who": "shiro",
-          "text": "……這個味道，比那包香好找。",
-          "cond": {
-            "party": "shiro"
-          }
-        },
-        {
-          "who": "soma",
-          "text": "先收進外袋，別和碎葉混在一起。"
-        }
-      ]
-    },
-    {
-      "slot": "c1_s_herbbox:s0:spot2",
-      "key": "",
-      "lines": [
-        {
-          "who": "",
-          "text": "（安神香的紙包卡在角落，還沒破）"
-        },
-        {
-          "who": "soma",
-          "text": "這包封著，蓬庵總算少丟一樣。"
-        },
-        {
-          "who": "soma",
-          "text": "拿穩。別讓剛找回來的又飛了。"
-        }
-      ]
-    },
-    {
       "slot": "c1_s_herbbox:s1",
       "key": "一樣不少！",
       "lines": [
         {
           "who": "hoan",
-          "text": "三樣都在。這包香居然也沒破。"
+          "text": "三樣都在。這盒香居然沒進水。"
+        },
+        {
+          "who": "hoan",
+          "text": "草少了一半啊。……不要緊，分兩次煎就是了。",
+          "cond": {
+            "choice": {
+              "c1_herb": "pull"
+            }
+          }
         },
         {
           "who": "soma",
@@ -2340,11 +2278,15 @@
         },
         {
           "who": "soma",
-          "text": "他怕妳生氣，一路走得很慢。"
+          "text": "螢火蟲飛了三次。第三次，他沒有追。"
         },
         {
           "who": "umeno",
-          "text": "我氣的是他不說一聲就跑了。"
+          "text": "……那是長大了一點。"
+        },
+        {
+          "who": "umeno",
+          "text": "可是不說一聲就跑，還是要唸。"
         },
         {
           "who": "shiro",
@@ -2381,7 +2323,7 @@
         },
         {
           "who": "kamaitachi|鎌鼬長兄",
-          "text": "我弟弟還要歇著，不能一直巡山。"
+          "text": "弟弟們還要歇著。我跟你去。"
         },
         {
           "who": "soma",
@@ -2396,11 +2338,15 @@
         },
         {
           "who": "kamaitachi|鎌鼬長兄",
-          "text": "下次我會先傳話，不讓人白等。"
+          "text": "這三串風鈴，掛在路上。有赤鬼靠近，會先響。"
         },
         {
           "who": "soma",
-          "text": "清完我再回來找你，看看還有哪些地方沒巡到。"
+          "text": "掛哪裡好？"
+        },
+        {
+          "who": "kamaitachi|鎌鼬長兄",
+          "text": "你選。人類走的路，你比我清楚。"
         }
       ]
     },

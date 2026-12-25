@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 版本    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口護巢灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
  *             c1_x2「燒焦的收貨單」權爺 → 竹海舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
@@ -26,18 +26,34 @@
   const S = (...a) => () => shiroOn() ? a : [];
 
   /* ============================ 第一章補強 ============================ */
-  Q.add({ id: 'c1_x1', ch: 1, main: true, after: 'c1_after', title: '回禮', desc: '小太想謝謝救過他的鎌鼬。', reward: { exp: 90, gold: 80 },
+  /* r3.849.0：小太自己去。沿路走過那晚躲的地方，飯糰由他親手交給長兄 */
+  const OBJ = n => 'a/p/objs/obj_' + n + '.webp', HHY = y => G.HERO_H * SC.depth(y), SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  let KOTA = { h: { q: [], n: null }, hold: 0 }; (function reg() { if (!(G.QSTAGE && G.QSTAGE.mate)) return setTimeout(reg, 60); KOTA = G.QSTAGE.mate({ name: '小太', pid: 'kota', u: 'n_kota', stand: ['rescued_rise', 3], maps: /^W_R01_/, when: () => Q.active('c1_x1'), at: () => { const o = SC.id === 'W_R01_01' && G.NPC.find(n => n && n.name === '小太' && n.x > -900); return o ? [o.x, o.y] : null; } }); })();
+  Q.add({ id: 'c1_x1', ch: 1, main: true, after: 'c1_after', title: '回禮', desc: '小太想謝謝救過他的鎌鼬。', reward: { exp: 90, gold: 80 }, mig: { v: 1, m: [2, 3] },
     giver: { map: 'W_R01_01', at: 'home_stand', u: null, name: '阿松', pid: 'matsu', lines: () => [say('matsu', '蒼真！你來得正好。'), say('matsu', '那孩子從回來就一直在捏飯糰，捏了一整籃。'),
-      say('kota', '（從屋裡探出頭）是要給鎌鼬的！那天晚上，牠們把我藏起來……我還沒說謝謝。'), say('matsu', '風口那邊，我是不敢讓他再去了。'), say('matsu', '……可以拜託你，替他送過去嗎？'),
-      say('kota', '最大的那顆是給長兄的！裡面包了梅子！'), ...S(白('（鼻子湊近籃子）……梅子的。'))()] },
+      say('kota', '（從屋裡探出頭）是要給鎌鼬的！那天晚上，牠們把我藏起來……我還沒說謝謝。'), say('matsu', '風口那邊，我不敢讓他一個人去。'), say('matsu', '……可以拜託你，牽著他走一趟嗎？'),
+      say('kota', '最大的那顆是給長兄的！裡面包了梅子！'), ...S(白('（鼻子湊近籃子）……梅子的。'))(), say('matsu', '天黑以前回來。'), say('kota', '（牽住你的手）這次有蒼真哥哥！')] },
     steps: [
-      { t: 'talk', map: 'W_R01_07', at: 'engagement_floor', u: null, name: '鎌鼬長兄', text: '風口護巢灘：把飯糰交給鎌鼬', lines: Lx(nar('（風小了很多。巢邊，三兄弟縮在岩縫裡。看到你手上的籃子，最小的那隻先跳了出來。）'),
-        say('kamaitachi', '……人類的飯糰。是那孩子做的？'), 蒼('最大的那顆是給你的。裡面包了梅子。'), say('kamaitachi', '（沉默了一下）……梅子是酸的。'), say('kamaitachi', '可是，那孩子分給小弟的那天，也是梅子。'),
-        nar('（長兄低頭咬了一口。風輕輕地轉了一圈。）'), say('kamaitachi', '告訴你一件事，當作回禮。'), say('kamaitachi', '偷走風玉的黑衣人，身上有墨的味道。很香的墨，山裡沒有的那種。'),
-        say('kamaitachi', '他往山下走了。往大河的方向。'), 蒼('大河……兩岸城？'), say('kamaitachi', '我們離不開這片風。剩下的，交給你。'), say('kamaitachi', '還有——跟那孩子說，聚落的風，我們會守著。'),
-        S(白('……墨的味道。我記住了。'))) },
-      { t: 'talk', map: 'W_R01_01', at: 'home_stand', u: null, name: '阿松', pid: 'matsu', text: '回聚落告訴小太', lines: Lx(say('kota', '牠們吃了嗎？長兄吃了嗎？'), 蒼('吃了。他說，聚落的風，他們會守著。'), say('kota', '（跳起來）娘！妳聽到了嗎！'),
-        say('matsu', '（笑著擦眼角）聽到了、聽到了。'), say('okan', '（從藥圃那邊走過來）今晚的風，確實比較溫柔。'), say('smith', '（在水車旁）……風順了，水車也轉得順。'),
+      { t: 'fn', _si: 'n0', map: 'W_R01_03', at: 'offering_terrace', text: '帶小太走過溪橋', run: (q, done) => SCENE(q, done, Z => { let st = 0, up = 0; const K = KOTA, lim = { 1: 610, 3: 930 }; Z.prop(OBJ('prints_oni_big'), 872, 576, { wk: 1.2 });
+        Z.every(() => { const n = K.h.n; if (lim[st] && G.H.x > lim[st]) G.H.x = lim[st]; const X = G.H.x;   /* 小太停下來說話的時候，不會自己跑掉 */
+          if (st === 0 && X > 420) { st = 1; K.hold = 1; Z.cam(520, 520); Z.walk(K.h, 486, 566, () => { Z.face(K.h, -1); Z.say([nar('（走到供奉台旁邊，小太停了下來。）'), say('kota', '藥籃就是掉在這裡的。帶子「咻」地一聲，斷了。'), say('kota', '我那時候好氣。裡面有娘的藥。'), 蒼('現在呢？'), say('kota', '……要是帶子沒斷，赤鬼就抓到我了。')], () => { K.hold = 0; st = 2; Z.cam(); }); }, 2.4); }
+          if (st === 2 && X > 770) { st = 3; K.hold = 1; Z.cam(840, 540); Z.walk(K.h, 806, 606, () => { Z.face(K.h, 1); Z.ask([say('kota', '這是赤鬼踩的。好大一腳。')], [['抱你過去', [], 'carry'], ['踩我踩過的地方', [], 'walk']], v => { Q.setChoice('c1_x1', v); K.hold = 0; st = 4; Z.cam();
+            if (v === 'carry') { up = 1; K.hold = 1; Z.later(6, () => Z.say([say('kota', '我已經長大了！'), nar('（他兩隻手抱得很緊。）')])); } else Z.say([nar('（小太一步一步，踩在你的腳印上。）'), say('kota', '你的腳好大。……沒有赤鬼大。')]); }); }, 2.4); }
+          if (up && n) { if (!n._st0) { n._st0 = n.un.act.idle; n.un.act.idle = n.un.act.waiting_rescue; } n.x = G.H.x + (G.H.face || 1) * HHY(G.H.y) * 0.13; n.y = G.H.y + 1; n.fly = G.HERO_H * 0.24; n.face = G.H.face || 1; }
+          if (st === 4 && X > 1250) { st = 5; if (up && n) { up = 0; n.fly = 0; n.un.act.idle = n._st0; n._st0 = null; n.y = G.H.y + 4; n.x -= (G.H.face || 1) * 20; } K.hold = 0; Z.end(); } }); Z.onEnd(() => { const n = K.h.n; if (n) { n.fly = 0; if (n._st0) { n.un.act.idle = n._st0; n._st0 = null; } } }); }) },
+      { t: 'fn', _si: 'n1', map: 'W_R01_04', at: 'shrine_stand', text: '和小太一起走過竹海舊社', run: (q, done) => SCENE(q, done, Z => { let st = 0; const K = KOTA, bush = Z.prop(OBJ('bush'), 830, 612, { wk: 1.0 }); Z.prop(OBJ('mossy_boulder'), 470, 612, { wk: 1.25 });
+        const thud = i => Z.later(i, () => { SC.shake = Math.max(SC.shake || 0, 5); G.AU && G.AU.sfx && G.AU.sfx('heavy'); });
+        Z.every(() => { if (st === 1 && G.H.x > 720) G.H.x = 720; if (st || G.H.x < 400) return; st = 1; K.hold = 1; Z.cam(640, 560); Z.walk(K.h, 566, 622, () => { Z.face(K.h, -1); Z.say([say('kota', '我躲在那顆石頭後面。鞋子卡住了，怎麼拔都拔不出來。')], () => { let i = 0; const f = Z.every(() => { bush.jit = Math.sin(++i * 0.8) * 3; if (i < 44) return; bush.jit = 0; Z.off(f); Z.face(K.h, 1);
+            Z.say([nar('（草叢動了一下。小太抓住你的袖子。）')], () => { const r = Z.pet('n_a_rabbit', 850, 622, 0.32, { act: 'hop', face: 1 }); Z.go(r, 990, 640, () => { r.act = 'alert'; Z.later(20, () => Z.say([蒼('是兔子。'), say('kota', '……那天，也是先這樣動一下。')], () => { r.act = 'hop'; Z.off2(r, 1, null, 3); thud(20); thud(52); thud(84); Z.later(96, () => Z.say([nar('（竹林裡傳來很重的腳步聲。）'), say('kota', '我會躲！我很會躲！')], () => { st = 2; Z.cam();
+              Z.walk(K.h, 474, 596, () => Z.face(K.h, 1), 2.6); Z.fight('赤鬼', [{ t: ['akaoni'], n: 2 }], () => { Z.cam(600, 560); Z.walk(K.h, 556, 622, () => { Z.face(K.h, G.H.x < 556 ? -1 : 1); Z.say([say('kota', '（從石頭後面探出頭）我沒有哭喔。'), 蒼('我看到了。'), say('kota', '你要跟娘說。')], () => { K.hold = 0; Z.end(); }); }, 1.5); }); })); })); }, 2.2); }); }); }); }, 2.4); }); }) },
+      { t: 'fn', _si: 0, map: 'W_R01_07', at: 'alcove_forecourt', text: '風口護巢灘：把飯糰交給鎌鼬', run: (q, done) => SCENE(q, done, Z => { let on = 0; const K = KOTA, A1 = Z.pet('b_kama', 880, 592, 0.95, { name: '鎌鼬長兄', pid: 'kamaitachi', act: 'kama1_idle_left3q', face: 1 }), A2 = Z.pet('b_kama', 960, 606, 0.9, { act: 'kama2_idle_left3q', face: 1 }), A3 = Z.pet('b_kama', 770, 572, 0.82, { act: 'kama3_idle_left3q', face: 1 }); Z.here('鎌鼬長兄');
+        Z.every(() => { if (on && G.H.x > 700) G.H.x = 700; if (on || G.H.x < 540) return; on = 1; K.hold = 1; Z.cam(780, 540); Z.say([nar('（風小了很多。巢邊，三兄弟縮在岩縫裡。看到小太，最小的那隻先跳了出來。）')], () => { A3.act = 'kama3_run_left3q'; Z.go(A3, 706, 624, () => { A3.act = 'kama3_idle_left3q'; }, 2.4); Z.walk(K.h, 790, 612, () => { Z.face(K.h, 1); let rice = null;
+          Z.say([say('kamaitachi', '……飯糰。你自己做的？')], () => { rice = Z.prop(OBJ('bento_box'), 826, 616, { wk: 0.5 }); Z.say([say('kota', '（兩隻手捧著）最大的這顆給你！裡面包了梅子！'), say('kamaitachi', '（沉默了一下）……梅子是酸的。'), say('kamaitachi', '可是，你分給小弟的那天，也是梅子。'), say('kota', '那天晚上，謝謝你們。我一直忘了說。'), say('kamaitachi', '你說了。睡著以前，說了三次。'), say('kota', '……我不記得了。'), say('kamaitachi', '我記得。')], () => {
+            A1.hop = 1; Z.fx('b_kama', 'kama_wind_lane', { x: 850, y: 560, size: HHY(600) * 2.4, by: 'w', tpf: 4, a: 0.7 }); Z.later(30, () => Z.say([nar('（長兄低頭咬了一口。風輕輕地轉了一圈。）'), say('kamaitachi', '告訴你一件事，當作回禮。'), say('kamaitachi', '偷走風玉的黑衣人，身上有墨的味道。很香的墨，山裡沒有的那種。'),
+              say('kamaitachi', '他往山下走了。往大河的方向。'), 蒼('大河……兩岸城？'), say('kamaitachi', '我們離不開這片風。剩下的，交給你。'), say('kamaitachi', '還有，小孩。聚落的風，我們會守著。'), S(白('……墨的味道。我記住了。'))].flatMap(x => typeof x === 'function' ? x() : [x]), () => { K.hold = 0; Z.end(); })); }); }); }, 1.6); }); }); }) },
+      { t: 'talk', _si: 1, map: 'W_R01_01', at: 'home_stand', u: null, name: '阿松', pid: 'matsu', text: '帶小太回聚落', lines: Lx(say('kota', '娘！長兄吃了！他說酸的！'), say('kota', '他還說，聚落的風，他們會守著！'), say('kota', '（跳起來）妳聽到了嗎！'),
+        say('matsu', '（笑著擦眼角）聽到了、聽到了。'), () => Q.choice('c1_x1') === 'carry' ? [say('matsu', '……鞋子怎麼這麼乾淨？'), nar('（小太躲到你的背後。）')] : Q.choice('c1_x1') === 'walk' ? [say('matsu', '鞋底都是泥。自己走的？'), say('kota', '每一步都是！')] : [],
+        say('okan', '（從藥圃那邊走過來）今晚的風，確實比較溫柔。'), say('smith', '（在水車旁）……風順了，水車也轉得順。'),
         say('matsu', '蒼真，留下來吃晚飯吧。這一次，換我們謝謝你。'), nar('（那天晚上，聚落的燈點得比平常久。）'), flag('c1x_gift')) }] });
   function Lx(...a) { return () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]); }
 

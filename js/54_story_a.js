@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * Version : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
- * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -21,18 +21,24 @@
   const HHY = y => G.HERO_H * G.SC.depth(y);
   const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); };   /* 做完以後留在地圖上的東西 */
 
+  /* r3.849.0：跨圖同行的人（356 mate）、任務走到第幾步、任務裡的選擇 */
+  const MATE = o => { const m = { h: { q: [], get n() { return m.r && m.r.h.n; }, set n(v) { } }, get hold() { return m.r ? m.r.hold : 0; }, set hold(v) { if (m.r) m.r.hold = v; } }, go = () => { if (!(G.QSTAGE && G.QSTAGE.mate)) return setTimeout(go, 60); m.r = G.QSTAGE.mate(o); }; go(); return m; };
+  const STP = id => { const s = G.SAVE.data && G.SAVE.data.qs && G.SAVE.data.qs[id]; return s && !s.done ? s.s : -1; };
+
   /* ======================= 第一章 ======================= */
+  /* 第一章小雪留在神社，不跟著走：外面的話由白丸說（白丸在休息就由蒼真自己說） */
+  const 丸真 = (w, s) => (G.PARTY && G.PARTY.slots && G.PARTY.slots().includes('shiro') ? say('shiro', w) : say('soma', s));
   /* ---------- r3.843.0　採藥的獸徑：分辨腳印 → 找到赤鬼過夜的地方 → 陪阿絹綁布條（原本是「打倒 8 隻」） ---------- */
   const TRAIL = 'E01_1', TIES = [[430, 560], [860, 540], [1290, 560]];
   Q.add({ id: 'c1_s2_a', ch: 1, self: 1, title: '採藥的獸徑', desc: '採藥要走的獸徑，夜裡有東西在走動。', reward: { exp: 200, gold: 150 }, mig: { v: 1, m: [0, 2] },
     giver: { map: 'W_R01_01', at: 'center', dx: 220, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', need: () => !F().s2a_1, lines: [say('okinu', '聚落採藥都走杉林裡那條獸徑，現在沒有人敢去了。'), say('okinu', '夜裡有東西在林子裡走動。我不知道是野獸，還是鬼。'), ...蒼('我去看腳印。是鬼的話，我把牠們趕走。')] },
     steps: [{ t: 'fn', _si: 'n0', map: TRAIL, text: '看獸徑上的腳印，找出赤鬼往哪裡去', run: (q, done) => SCENE(q, done, S => { let n = 0;
         const seen = id => () => { S.rm(id); if (++n >= 3) S.later(10, pick); };
-        const pick = () => S.ask([say('xue', '三種腳印，往三個方向。蒼真，要跟哪一個？')], [
-          ['兩個半圓的腳印', [say('xue', '這邊的腳印是鹿的。鬼的腳印，是三根腳趾那種。')], false],
-          ['前面有爪子的腳印', Lx(say('xue', '那是熊。早就走遠了。鬼的腳印，是三根腳趾那種。')), false],
+        const pick = () => S.ask([丸真('三種腳印，往三個方向。……你說，跟哪一個？', '（三種腳印，往三個方向。該跟哪一個？）')], [
+          ['兩個半圓的腳印', [丸真('那是鹿。跟過去只會看到屁股。鬼的腳印，是三根腳趾那種。', '……不對，這是鹿。鬼的腳印，是三根腳趾那種。')], false],
+          ['前面有爪子的腳印', Lx(丸真('熊。味道都淡了，早就走遠了。鬼的腳印，是三根腳趾那種。', '……不對，這是熊。鬼的腳印，是三根腳趾那種。')), false],
           ['三根腳趾的腳印', 蒼('就是這個。跟上去。'), true]], () => S.end());
-        S.pt('a', 470, 590, '地上的腳印', () => S.say([nar('（腳印小小的，兩個半圓並在一起。）'), say('xue', '是鹿。牠也怕，跑得很急。')], seen('a')), { obj: 'img:obj_prints_deer', free: 1 });
+        S.pt('a', 470, 590, '地上的腳印', () => S.say([nar('（腳印小小的，兩個半圓並在一起。）'), 丸真('鹿。……牠怕得很，一路沒停。', '是鹿。牠也怕，跑得很急。')], seen('a')), { obj: 'img:obj_prints_deer', free: 1 });
         S.pt('b', 860, 700, '樹下的腳印', () => S.say([nar('（腳印又寬又深，前面有爪子。旁邊的樹皮被抓掉一大片。）'), say('soma', '……熊。早就走遠了。')], seen('b')), { obj: 'img:obj_prints_beast', free: 1 });
         S.pt('c', 1230, 600, '很大的腳印', () => S.say([nar('（腳印比人大一倍，只有三根腳趾，陷得很深。）'), say('soma', '赤鬼。往林子裡面去了。')], seen('c')), { obj: 'img:obj_prints_oni_big', free: 1 }); }) },
       { t: 'fn', _si: 0, map: TRAIL, text: '趕走過夜的赤鬼', run: (q, done) => SCENE(q, done, S => { S.prop(OBJ('oni_nest'), 1330, 640);
@@ -54,7 +60,7 @@
         /* 墨斗在水道上漂：沖到水車底下就從上游再漂一次 */
         const X0 = 1152, X1 = 1288, ink = S.prop(OBJ('ink_tool'), X0, 402); let said = 0, took = 0;
         const m = S.pt('k', X0, 418, '墨斗', () => { took = 1; S.rm('k'); S.drop(ink); S.say([nar('（蒼真伸手一撈，把濕淋淋的墨斗抓了起來。）')], one); }, { obj: null, free: 1 });
-        S.every(() => { if (took) return; ink.x += 0.3; ink.bob = Math.sin(S.t * 0.12) * 2; if (ink.x > X1) { ink.x = X0; S.smoke(X1, 404, 0.5); } m.x = ink.x; if (!said && S.near(ink.x, 420, 3.2)) { said = 1; S.say([nar('（墨斗漂在水道上，一直往下流。）'), say('xue', '蒼真，走前面攔住它！')]); } }); }) },
+        S.every(() => { if (took) return; ink.x += 0.3; ink.bob = Math.sin(S.t * 0.12) * 2; if (ink.x > X1) { ink.x = X0; S.smoke(X1, 404, 0.5); } m.x = ink.x; if (!said && S.near(ink.x, 420, 3.2)) { said = 1; S.say([nar('（墨斗漂在水道上，一直往下流。）'), 丸真('……它比你快。到前面去等。', '……繞到前面攔住它。')]); } }); }) },
       { t: 'fn', _si: 'n0', map: MILL, text: '追上拖走箱子的小鬼', run: (q, done) => G.QSTAGE.chase({ map: MILL, from: [1080, 640], exit: 'west_arrival', runners: { foes: ['akaoni'], n: 1, k: 0.62, n1: '小鬼' }, runSpd: 1.15, carry: [OBJ('mine_crates'), 0.5, 0.55], title: '追上小鬼', sub: '牠拖著空箱子跑了', barLabel: '搶回箱子', gotText: '搶回來了', doneTitle: '箱子搶回來了', escTitle: '跑掉了！',
         intro: [nar('（竹林口，一隻小鬼拖著空箱子，看到人就跑。）'), ...蒼('那不是玩具。放下！')] }, done) },
       { t: 'talk', _si: 1, map: MILL, at: [1290, 470], u: 'n_t_human_carrier', name: '木匠多吉', text: '把工具交給多吉，一起修水車',
@@ -65,18 +71,31 @@
               S.say([nar('（咚、咚、咚。最後一下，木軸卡進了槽裡。）')], () => { F().c1wheel = 1; G.SAVE.markDirty(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe(MILL); S.cam(1360, 420); S.later(90, () => { S.cam(); S.say([nar('（水車晃了兩下，慢慢轉了起來。水嘩啦嘩啦流進田裡。）'), say('木匠多吉', '……就是這個聲音。停了三天，我都睡不著。'), say('木匠多吉', '我住兩岸城的河岸町。哪天門壞了，來找我。')], () => S.end()); }); }))); }); }, { quiet: false }) }],
     after2: { map: 'T_kawagishi', at: [338, 690], u: 'n_t_human_townswoman', name: '多吉的妻子', lines: [say('多吉的妻子', '你就是替他找回鑿子的人？他回來以後，一個人笑了一整晚。'), say('多吉的妻子', '進來坐。今晚煮了他最愛的芋頭湯，多煮了一碗。')] } });
   DECO({ map: MILL, when: () => !!F().c1wheel || Q.isDone('c1_s2_b'), props: [[OBJ('wheel_rotor'), 1401, 405, { aw: 122, base: 0.975, rot: 0 }], [OBJ('wheel_front'), 1413.9, 406, { aw: 70.75, base: 0.881 }]], tick: L => { L[0].rot -= 0.012; } });
+  /* r3.849.0：五捆竹子裡有兩捆是濕的，看過再決定要不要帶；帶到濕的，灶裡會冒煙 */
   Q.add({ id: 'c1_s_porridge', ch: 1, title: '阿松的粥', desc: '替阿松撿回灶邊用的柴火。', reward: { gold: 60, exp: 40 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', need: () => F().matsu, lines: [
       say('okinu', '阿松姐一直守著灶，柴都燒完了。小太回來的時候，總要有一碗熱粥吧？'), say('okinu', '竹林那邊有倒下的枯竹，能幫我撿三捆嗎？')] },
     need: () => F().matsu,
-    steps: [{ t: 'gather', map: 'W_R01_03', text: '撿枯竹', spots: [{ at: 'left_bridgehead', dx: -40, label: '枯竹' }, { at: 'offering_terrace', dx: 60, label: '枯竹' }, { at: 'right_bridgehead', dx: 30, label: '枯竹' }] },
-      { t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', text: '把柴火交給阿絹', lines: [say('okinu', '這麼多！謝謝你。'), say('okinu', '阿松姐嘴上不說，可她每煮一次粥，就往門口看一次。'), ...蒼('……我會把他帶回來的。')] }] });
+    steps: [{ t: 'fn', map: 'W_R01_03', text: '撿三捆乾的枯竹', lines: [], run: (q, done) => SCENE(q, done, S => { let n = 0, wet = 0;
+        const L = [['a', 398, 634, '路邊的枯竹', 'firewood_dry', 0, '（敲一敲，聲音很脆。）', 0.62], ['b', 1452, 588, '倒竹底下的枯竹', 'firewood_dry', 0, '（壓在最底下，一滴雨都沒淋到。）', 0.62], ['c', 505, 545, '石階旁的枯竹', 'firewood_dry_wet', 0, '（外面摸起來濕濕的。掰開一段，裡面是白的，很乾。）', 0.62],
+          ['d', 1300, 634, '水邊的枯竹', 'firewood_dry', 1, '（最粗，看起來最好。拿起來特別重。）', 0.82], ['e', 208, 556, '樹根旁的枯竹', 'firewood_dry', 1, '（表面很乾。掰開一段，裡面是黑的，滴出水來。）', 0.62]];
+        S.prop(OBJ('dry_bamboo'), 1482, 578); const note = () => { S.z.note = '枯竹　' + n + '／3'; };
+        const put = ([id, x, y, nm, im, w, t, wk]) => { const p = S.prop(OBJ(im), x, y, { wk }); S.pt(id, x, y, nm, () => S.ask([nar(t)], [['帶走', [], 1], ['放回去', [], 0]], v => { if (!v) return; S.rm(id); S.drop(p); n++; wet += w; note(); if (n >= 3) { Q.setChoice('c1_por', wet ? 'wet' : 'dry'); S.later(20, () => S.end()); } }), { obj: null, free: 1 }); };
+        S.say(Q.sl(q, 0), () => { note(); L.forEach(put); }); }) },
+      { t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', text: '把柴火交給阿絹', lines: [say('okinu', '這麼多！謝謝你。'), say('okinu', '阿松姐嘴上不說，可她每煮一次粥，就往門口看一次。'), ...蒼('……我會把他帶回來的。')],
+        play: (q, nx) => { if (C('c1_por') === 'wet' && G.QSTAGE) { const f = (i, x, y, k) => G.STORY.later(i, () => G.QSTAGE.play('x2_core', 'fx_smoke', { x, y, size: HHY(630) * k, by: 'w', tpf: 5, a: 0.9 })); for (let i = 0; i < 14; i++) f(i * 7, 306 + (i % 3) * 10, 590 - (i % 5) * 16, 0.9 + (i % 4) * 0.25); }
+          G.DLG.start(Lx(Q.sl(q, 1))(), nx); } }] });
   Q.add({ id: 'c1_s_ore', ch: 1, title: '鐵心的磨刀石', desc: '鐵心想要古道邊的青石來磨刀。', reward: { gold: 40, exp: 40, item: [1, 1] },
     giver: { map: 'W_R01_01', at: 'mill_stand', dx: -50, u: 'n_sakubei', name: '朔兵衛', pid: 'sakubei', need: () => F().smith, lines: [
       say('sakubei', '鐵心那傢伙說，給你那把刀還不夠利。'), say('sakubei', '竹海舊社後面的青石最細。拿兩塊來，他會替你再磨一次。')] },
     need: () => F().smith,
     steps: [{ t: 'gather', map: 'W_R01_04', text: '找青石', spots: [{ at: 'old_path_stop', label: '青石' }, { at: 'lookout_stop', dx: -40, label: '青石' }] },
-      { t: 'talk', map: 'W_R01_01', at: 'mill_stand', dx: -50, u: 'n_sakubei', name: '朔兵衛', pid: 'sakubei', text: '把青石交給朔兵衛', lines: [say('sakubei', '好石頭。'), say('sakubei', '鐵心說：「刀磨得再利，也比不上回頭看一眼的工夫。」……他就愛說這種話。')] }] });
+      { t: 'talk', map: 'W_R01_01', at: 'mill_stand', dx: -50, u: 'n_sakubei', name: '朔兵衛', pid: 'sakubei', text: '把青石交給朔兵衛', lines: [say('sakubei', '好石頭。'), say('sakubei', '鐵心說：「刀磨得再利，也比不上回頭看一眼的工夫。」……他就愛說這種話。')] },
+      { t: 'fn', _si: 'n0', map: 'W_R01_01', at: 'mill_stand', text: '把青石拿給鐵心', run: (q, done) => SCENE(q, done, S => { const o = G.NPC.find(n => n && n.name === '鐵心' && n.x > -900), x = o ? o.x : 1120, y = o ? o.y : 632, K = S.who('n_smith', '鐵心', x, y, { pid: 'smith' }); let st = null; S.here('鐵心');
+        S.pt('k', x, y, '鐵心', () => { S.rm('k'); S.face(K, G.H.x < x ? -1 : 1); const d = G.H.x < x ? -1 : 1; st = S.prop(OBJ('old_river_stone'), x + d * HHY(y) * 0.36, y + 6, { wk: 0.3, a: 0 }); S.say([nar('（鐵心接過青石，沾了水，在膝上放平。）'), say('smith', '刀給我。')], () => { S.do(K, 'forge_stroke'); let i = 0;
+            const f = S.every(() => { i++; if (i === 34) S.do(K, 'forge_stroke'); if (i % 34 === 16) { S.fx('fx_foeorb', 'tal_hit', { x: x + d * HHY(y) * 0.34, y: y - HHY(y) * 0.42, size: HHY(y) * 0.34, tpf: 2, add: 1, tint: '255,214,150' }); G.AU && G.AU.sfx && G.AU.sfx('hit'); } if (i < 78) return; S.off(f);
+              S.say([nar('（一下，一下。磨刀的聲音很穩。）'), say('smith', '刃口沒什麼缺。你不常砍硬的東西。'), ...蒼('能不拔就不拔。')], () => { S.do(K, 'tool_handover'); S.later(30, () =>
+                S.say([nar('（他把刀翻過來擦乾，拇指停在刀鍔上。）'), say('smith', '……這圈紋。'), ...蒼('怎麼了？'), say('smith', '好像在哪裡看過。讓我想想。'), say('smith', '刀好了。路上別只盯著刀，看好你身後的人。')], () => S.end())); }); }); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
   Q.add({ id: 'c1_s_weasel', ch: 1, title: '受傷的鼬', desc: '杉影古道的草叢裡，有一隻受傷的小鼬。', reward: { exp: 60 },
     giver: { map: 'W_R01_03', at: 'offering_terrace', dx: -80, u: null, name: '草叢', need: () => F().shiro, lines: [
       ...丸('……等等。這裡有血的味道，很小、很輕。'), say('soma', '（草叢裡縮著一隻後腳受傷的小鼬，正對你齜牙。）'), ...雪('牠在發抖……蒼真，你身上還有阿松給的飯糰嗎？')] },
@@ -85,23 +104,66 @@
       opts: [{ label: '把飯糰分給牠', v: 'feed', lines: [say('soma', '（小鼬小心地叼走飯糰，一瘸一拐地鑽進竹林。）'), ...丸('牠往風口的方向去了。……那裡是鼬的巢。')] },
         { label: '不理牠，趕路要緊', v: 'leave', lines: [...丸('……也是。找人要緊。')] }] }],
     done() {} });
+  /* r3.849.0：三樣藥在三個地方，拿回來的方法都不一樣 */
   Q.add({ id: 'c1_s_herbbox', ch: 1, title: '蓬庵的藥箱', desc: '城裡的醫師蓬庵，藥箱被風吹散了。', reward: { gold: 80, exp: 50, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', lines: [
       say('hoan', '哎呀呀……一陣怪風，把我的藥材吹得滿街都是。'), say('hoan', '退熱草、止血藤、還有一包安神香。年輕人，幫老夫找回來好嗎？')] },
-    steps: [{ t: 'gather', map: 'hub_city', text: '找回藥材', spots: [{ at: 'gate', dx: -60, label: '退熱草' }, { at: 'east_arrival', dx: -120, label: '止血藤' }, { at: 'center', dx: 150, dy: 50, label: '安神香' }] },
+    steps: [{ t: 'fn', map: 'hub_city', at: 'center', text: '找回三樣藥材', lines: [], run: (q, done) => SCENE(q, done, S => { let n = 0; const k = HHY(620), note = () => { S.z.note = '藥材　' + n + '／3'; }, one = () => { n++; note(); if (n >= 3) S.later(30, () => S.end()); };
+        /* 退熱草：壓在車輪底下 */
+        const ax = 330, ay = 640, T1 = S.who('n_handcart_porter', '拉車的太助', ax, ay, { face: 1 }), hf = S.prop(OBJ('herb_fever'), ax - k * 0.4, ay + 4, { wk: 0.5 });
+        S.pt('a', ax + k * 0.3, ay, '拉車的太助', () => { S.rm('a'); S.ask([say('拉車的太助', '別拉！一拉就斷了！')], [['一起推車', [], 'push'], ['直接抽出來', [], 'pull']], v => { Q.setChoice('c1_herb', v);
+            if (v === 'push') { S.do(T1, 'heave'); let i = 0; const f = S.every(() => { i++; if (T1.n && i < 50) T1.n.x += 0.36; if (i < 60) return; S.off(f); S.stop(T1); S.say([nar('（兩個人一起推。車輪離開半步，草還是完整的。）'), say('拉車的太助', '你力氣不小嘛。要不要來拉車？')], () => { S.drop(hf); one(); }); }); }
+            else S.say([nar('（草斷了一半。）'), say('拉車的太助', '……我說了吧。')], () => { S.drop(hf); one(); }); }); }, { obj: null, kind: 'talk' });
+        /* 止血藤：在兩個小孩手上 */
+        const bx = 812, by = 800, B1 = S.who('n_renta', '小孩', bx - k * 0.62, by, { face: 1 }), B2 = S.who('n_naoki_jp', '', bx + k * 0.62, by, { face: -1 }); let vine = S.prop(OBJ('herb_vine'), bx, by - k * 0.3, { wk: 0.5 }), tug = 1, tx = 0;
+        S.every(() => { if (!tug) return; tx = Math.sin(S.t * 0.07) * 7 + Math.sin(S.t * 0.31) * 2; if (vine) vine.x = bx + tx; if (B1.n) B1.n.x = bx - k * 0.62 + tx; if (B2.n) B2.n.x = bx + k * 0.62 + tx; });
+        S.pt('b', bx, by + 26, '兩個小孩', () => { S.rm('b'); S.ask([nar('（兩個小孩正拿著止血藤拔河。）'), say('小孩', '這是我們撿到的！'), ...蒼('那是藥。有人流血的時候要用的。'), say('小孩', '……那我們拔什麼？')], [['把綁行李的繩子給他們', [], 1], ['陪他們拔一次', [], 2]], v => {
+            if (v === 1) { S.drop(vine); vine = S.prop(OBJ('rope_pile'), bx, by - k * 0.3, { wk: 0.55 }); S.say([nar('（兩個人馬上換了一條，又拔了起來。）'), say('小孩', '這條比較粗！')], one); return; }
+            tug = 0; if (B1.n) B1.n.x = bx + k * 0.95; if (B1.n) B1.n.face = -1; if (B2.n) B2.n.x = bx + k * 0.6; G.H.x = bx - k * 0.7; G.H.y = by; G.H.face = 1; let i = 0; const f = S.every(() => { i++; const d = i < 60 ? Math.sin(i * 0.2) * 5 : (i - 60) * 0.7; if (vine) vine.x = bx + d; G.H.x = bx - k * 0.7 + d; if (B1.n) B1.n.x = bx + k * 0.95 + d; if (B2.n) B2.n.x = bx + k * 0.6 + d; if (i < 92) return; S.off(f);
+              S.say([nar('（一個人對兩個人。你讓他們贏了。）'), say('小孩', '贏了！……給你。輸的人也有獎品。')], () => { S.drop(vine); vine = null; one(); }); }); }); }, { obj: null, kind: 'talk' });
+        /* 安神香：漂在水邊，貓也想要 */
+        const bxs = S.prop(OBJ('incense_box'), 1346, 790, { wk: 0.5 }), cat = S.pet('n_a_cat', 1408, 776, 0.56, { act: 'chase', spdK: 0.35, face: -1 }); S.every(() => { bxs.bob = Math.sin(S.t * 0.05) * 3; bxs.x = 1346 + Math.sin(S.t * 0.021) * 5; });
+        S.pt('c', 1406, 790, '漂在水上的香盒', () => { S.rm('c'); S.say([nar('（香盒漂在水上，離岸邊有一點遠。一隻貓伸長了手，想把它撈過來。）')], () => { S.cut(1356, 790, 0.2); S.drop(bxs); cat.act = 'idle'; cat.spdK = 1; cat.face = G.H.x < cat.x ? -1 : 1; S.later(20, () => S.say([nar('（你用刀鞘輕輕一勾，把盒子帶了回來。）'), nar('（貓瞪著你。）'), ...蒼('……抱歉。這個不能吃。')], one)); }); }, { obj: null, free: 1 });
+        S.say(Q.sl(q, 0), note); }, { quiet: false }) },
       { t: 'talk', map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '把藥材還給蓬庵', lines: [say('hoan', '一樣不少！'), say('hoan', '那陣風……說來奇怪，像是從山裡一路吹進城的。風裡有哭聲。'), ...雪('……鎌鼬。'), say('hoan', '以後受傷了就來找老夫。神社的人，算你便宜。')] }] });
-  Q.add({ id: 'c1_s_lost', ch: 1, title: '迷路的柚吉', desc: '城裡的小孩柚吉，追著螢火蟲跑出城了。', reward: { gold: 50, exp: 60 },
+  Q.add({ id: 'c1_s_lost', ch: 1, title: '迷路的柚吉', desc: '城裡的小孩柚吉，追著螢火蟲跑出城了。', reward: { gold: 50, exp: 60 }, mig: { v: 1, m: [0, 2] },
     giver: { map: 'hub_city', at: 'west_arrival', dx: 160, u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', need: () => F().matsu, lines: [
       say('umeno', '柚吉那孩子，說要去山裡看螢火蟲，到現在還沒回來……'), say('umeno', '他說要去城外溪邊的芒草原，那裡的螢火蟲最多。神社的大人，拜託了。')] },
     steps: [{ t: 'talk', map: 'Q_night_susuki', at: 'center', u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', text: '到月下芒草溪畔找柚吉', lines: [say('yuzukichi', '哇！嚇我一跳……'), say('yuzukichi', '我看到好多螢火蟲往竹林飛，可是竹林好黑，我不敢進去。'), ...蒼('天快黑了，跟我回城。'), say('yuzukichi', '……那你下次帶我去看，好不好？')] },
-      { t: 'talk', map: 'hub_city', at: 'west_arrival', dx: 160, u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', text: '回報梅乃婆婆', lines: [say('umeno', '平安就好、平安就好。'), say('umeno', '那孩子說，竹林裡的螢火蟲，是在替迷路的人點燈呢。')] }] });
-  Q.add({ id: 'c1_b_patrol', ch: 1, boss: true, postBoss: true, title: '鎌鼬的巡山', desc: '鎌鼬三兄弟請你一起巡山，清掉赤鬼殘黨。', reward: { gold: 120, exp: 120, item: [2, 2] },
+      /* r3.849.0：走回去的路上，螢火蟲飛起來三次 */
+      { t: 'fn', _si: 'n0', map: 'Q_night_susuki', at: 'west_arrival', text: '帶柚吉往西走回去', run: (q, done) => SCENE(q, done, S => { let st = 0, far = 0; const Y = YUZU, V = [], k = HHY(660); const KF = G.KF, TG = KF.mkT({ hot: '250,255,225', lite: '215,255,140', mid: '130,240,90', deep: '60,170,60', fog: '120,200,120' }), TR = KF.PAL.ember.T;
+        S.draw('o', c => { c.globalCompositeOperation = 'lighter'; for (const b of V) { if (b.a <= 0) continue; const T = b.r ? TR : TG, a = b.a * (0.68 + 0.32 * Math.sin(S.t * 0.07 + b.p)); KF.spr(c, T.gm, b.x, b.y, k * b.s * 2.1, 0, a * 0.5); KF.spr(c, T.mote, b.x, b.y, k * b.s, 0, a); } });
+        S.every(() => { for (const b of V) { if (b.g) { b.x += (b.g[0] + Math.sin(S.t * 0.03 + b.p) * 40 - b.x) * 0.012; b.y += (b.g[1] + Math.cos(S.t * 0.041 + b.p) * 26 - b.y) * 0.012; } if (b.up) { b.y -= b.up; b.up *= 0.993; b.x += Math.sin(S.t * 0.03 + b.p) * 0.3; } b.a = Math.max(0, Math.min(1, b.a + (b.out ? -0.012 : 0.03))); } });
+        const fly = (n, x, y, g, o) => { for (let i = 0; i < n; i++) V.push(Object.assign({ x: x + (Math.random() - 0.5) * 90, y: y + (Math.random() - 0.5) * 60, a: 0, p: Math.random() * 99, s: 0.24 + Math.random() * 0.14, g }, o || {})); }, off = () => V.forEach(b => { b.out = 1; });
+        const run = (x, y) => { Y.hold = 1; far = 0; S.walk(Y.h, x, y, () => { far = 1; S.do(Y.h, 'observe_insect'); }, 3.0); }, back = () => { off(); Y.hold = 0; st++; };
+        S.every(() => { const X = G.H.x;
+          if (st === 0 && X < 690) { st = 1; Y.hold = 1; fly(3, X + 20, 590, [1080, 560]); S.later(40, () => S.say([nar('（一點綠光飄過去。袖子上的手鬆開了。）'), say('yuzukichi', '那邊那邊！')], () => run(1080, 612))); }
+          if (st === 1 && far && S.near(1080, 612, 1.8)) { far = 0; S.say([say('yuzukichi', '我沒有跑。我是走得很快。')], back); }
+          if (st === 2 && X < 500) { st = 3; off(); fly(6, X + 60, 600, [1330, 570]); S.later(36, () => run(1330, 632)); }
+          if (st === 3 && far && S.near(1330, 632, 1.8)) { far = 0; S.say([nar('（他蹲在草叢旁邊，一動也不動。）'), say('yuzukichi', '噓。牠們在睡覺。'), ...蒼('牠們在發光。'), say('yuzukichi', '那是在作夢。')], () => { fly(3, 1500, 590, [1470, 600], { r: 1, s: 0.42 }); S.cam(1420, 600); S.later(60, () => S.say([nar('（草叢深處，又亮起幾點光。這次是紅色的。）'), say('yuzukichi', '……那個不是螢火蟲。')], () => { S.cam(); V.forEach(b => { if (b.r) b.out = 1; }); S.walk(Y.h, 1180, 612, () => S.face(Y.h, 1), 2.4); S.fight('鬼提燈', [{ t: ['onichochin'], n: 3 }], () => S.walk(Y.h, G.H.x - 46, G.H.y + 4, () => S.say([say('yuzukichi', '（抓著你的衣角）我沒有怕。我是在幫你看後面。')], back), 2.6)); })); }); }
+          if (st === 4 && X < 330) { st = 5; Y.hold = 1; fly(34, X - 20, 640, null, { up: 0.75 }); V.slice(-34).forEach(b => { b.x = X - 260 + Math.random() * 560; b.y = 560 + Math.random() * 190; }); S.cam(X, 520); S.later(50, () => S.say([nar('（一大群螢火蟲同時飛了起來。）')], () => S.walk(Y.h, X + 74, 640, () =>
+              S.ask([nar('（柚吉往前跨了一步，又停住。）'), say('yuzukichi', '……婆婆在等。')], [['抓一隻給婆婆看', [say('yuzukichi', '不要。'), say('yuzukichi', '牠沒回家，也會有人在等牠。')], 1], ['看完再走', [say('yuzukichi', '可以嗎？')], 2]], v => { if (v === 1) { off(); S.cam(); Y.hold = 0; return S.later(40, () => S.end()); } let i = 0; const f = S.every(() => { if (++i === 150) off(); if (i < 230) return; S.off(f); S.say([nar('（兩個人站了一會兒。最後一點光，也飛進竹林裡了。）')], () => { S.cam(); Y.hold = 0; S.end(); }); }); }), 1.0))); } }); }) },
+      { t: 'talk', _si: 1, map: 'hub_city', at: 'west_arrival', dx: 160, u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', text: '回報梅乃婆婆', lines: [say('umeno', '平安就好、平安就好。'), say('umeno', '那孩子說，竹林裡的螢火蟲，是在替迷路的人點燈呢。')] }] });
+  const YUZU = MATE({ name: '柚吉', pid: 'yuzukichi', u: 'n_yuzukichi', maps: ['Q_night_susuki', 'T_kawagishi'], when: () => STP('c1_s_lost') >= 1, at: () => (STP('c1_s_lost') === 1 && G.H.x > 700 ? [836, 670] : null) });
+  /* r3.849.0：長兄跟著走；清完一個地方就選一處掛風鈴，共三串。之後在那張圖，赤鬼靠近風鈴會先響、牠們被風絆住一下 */
+  const CHIME = { W_R01_03: [['橋頭', 590, 622, '橋上風大，會一直響。……吵一點也好。人會走快一點。'], ['供奉台旁', 392, 548, '這裡沒什麼風。……可是那個孩子，在這裡停過。']],
+    W_R01_04: [['舊社門口', 836, 590, '住在裡面的那位，應該不會嫌吵。'], ['竹林岔口', 300, 580, '風從三邊來。聽響的是哪一邊，就知道牠在哪一邊。']],
+    W_R01_01: [['水車旁', 1262, 640, '水聲太大了。……鐵心會幫忙聽？他連自己的錘子都聽不見。'], ['阿松家門口', 424, 634, '這裡好。她每次聽見風聲，都會走出來看。', '以後沒響，她就可以睡了。']] };
+  const CHW = 0.5, ring = (x, y) => { const k = HHY(y); if (!G.QSTAGE) return; G.QSTAGE.play('b_kama', 'kama_wind_lane', { x: x + k * 0.3, y: y - k * 0.8, size: k * 1.7, by: 'w', tpf: 3, a: 0.75 }); G.QSTAGE.play('fx_seal_big', 'mend', { x: x + k * 0.12, y: y - k * 0.82, size: k * 0.8, by: 'w', tpf: 3, add: 1, a: 0.8 }); };
+  const chime = i => ({ t: 'fn', _si: 'n' + i, map: Object.keys(CHIME)[i], text: '選一個地方掛風鈴', run: (q, done) => SCENE(q, done, S => { const M = CHIME[S.z.map];
+      M.forEach(([nm, x, y, t, t2], j) => S.pt('w' + j, x, y, nm, () => S.ask([nar('（' + nm + '。掛在這裡？）')], [['掛在這裡', [], 1], ['再看看', [], 0]], v => { if (!v) return; S.rm('w0'); S.rm('w1'); const c = F().c1chime = F().c1chime || {}; c[S.z.map] = j + 1; G.SAVE.markDirty(); const p = S.prop(OBJ('wind_chime'), x, y, { wk: CHW }); ring(x, y);
+        let n = 0; const f = S.every(() => { p.jit = Math.sin(++n * 0.5) * Math.max(0, 1 - n / 60) * 2; if (n > 60) S.off(f); }); S.later(46, () => S.say([say('kamaitachi|鎌鼬長兄', t), ...(t2 ? 蒼(t2) : [])], () => { if (G.QSTAGE.decoRe) S.onEnd(() => G.QSTAGE.decoRe(S.z.map)); S.end(); })); }), { obj: null, free: 1 })); }, { quiet: i < 2 }) });
+  for (const id of Object.keys(CHIME)) CHIME[id].forEach(([nm, x, y], j) => DECO({ map: id, when: () => (F().c1chime || {})[id] === j + 1, props: [[OBJ('wind_chime'), x, y, { wk: CHW }]], tick: L => { const p = L[0]; p.rg = p.rg || 0; if (p.rg > 0) p.rg--; p.jit = p.rg > 0 ? Math.sin(G.t * 0.5) * 2 * Math.min(1, p.rg / 40) : 0; if (G.t % 12) return;
+      const E = G.E.filter(e => e.type === 'akaoni' && !e._chm && !e.ally && !e.boss && !(e.delay > 0) && e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - G.H.x, (e.y - G.H.y) * 1.4) < HHY(G.H.y) * 5); if (!E.length) return;
+      ring(x, y); p.rg = 80; for (const e of E) { e._chm = 1; e.stun = Math.max(e.stun || 0, 90); G.QSTAGE.play('b_kama', 'kama_spin_wake', { x: e.x, y: e.y - HHY(e.y) * 0.3, size: HHY(e.y) * 1.3, by: 'w', tpf: 3, a: 0.85 }); } if (!p.said) { p.said = 1; G.UI.toast('風鈴響了'); } } }));
+  MATE({ name: '鎌鼬長兄', pid: 'kamaitachi', pet: ['b_kama', 0.9, { idle: 'kama1_idle_left3q', run: 'kama1_run_left3q', nat: -1 }], gap: 1.0, maps: /^W_R01_/, when: () => { const s = STP('c1_b_patrol'); return s >= 0 && !(s >= 5 && G.SC.id === 'W_R01_07'); } });
+  Q.add({ id: 'c1_b_patrol', ch: 1, boss: true, postBoss: true, title: '鎌鼬的巡山', desc: '鎌鼬三兄弟請你一起巡山，清掉赤鬼殘黨。', reward: { gold: 120, exp: 120, item: [2, 2] }, mig: { v: 1, m: [0, 2, 5] },
     giver: { map: 'W_R01_07', at: 'alcove_forecourt', u: null, name: '鎌鼬長兄', pid: 'kamaitachi', need: () => F().nest, lines: [
       say('kamaitachi', '人類。……不，蒼真。'), say('kamaitachi', '我們藏起那孩子，是因為封印裂了，山裡的赤鬼越來越多。'), say('kamaitachi', '你既然來了，就幫我們把山掃乾淨。這座山，人和鼬都要住。')] },
     need: () => F().nest,
-    steps: [{ t: 'kill', map: 'W_R01_03', at: 'bridge_center', n: 4, foes: ['akaoni'], text: '清除溪橋的赤鬼' },
-      { t: 'kill', map: 'W_R01_04', at: 'road_center', n: 5, foes: ['akaoni'], text: '清除竹海的赤鬼' },
-      { t: 'talk', map: 'W_R01_07', at: 'alcove_forecourt', name: '鎌鼬長兄', pid: 'kamaitachi', text: '回報鎌鼬', lines: () => [say('kamaitachi', '風乾淨了。'), C('c1_weasel') === 'feed' ? say('kamaitachi', '……小弟說，那天有個人類給了牠飯糰。原來是你。') : say('kamaitachi', '山裡的事，以後也拜託了。'), say('kamaitachi', '拿著這根羽毛。有風的地方，我們就會知道你在哪裡。')] }] });
+    steps: [{ t: 'kill', map: 'W_R01_03', at: 'bridge_center', n: 4, foes: ['akaoni'], text: '清除溪橋的赤鬼' }, chime(0),
+      { t: 'kill', _si: 1, map: 'W_R01_04', at: 'road_center', n: 5, foes: ['akaoni'], text: '清除竹海的赤鬼' }, chime(1), chime(2),
+      { t: 'talk', _si: 2, map: 'W_R01_07', at: 'alcove_forecourt', name: '鎌鼬長兄', pid: 'kamaitachi', text: '回報鎌鼬', lines: () => [say('kamaitachi', '風乾淨了。'), C('c1_weasel') === 'feed' ? say('kamaitachi', '……小弟說，那天有個人類給了牠飯糰。原來是你。') : say('kamaitachi', '山裡的事，以後也拜託了。'), say('kamaitachi', '拿著這根羽毛。有風的地方，我們就會知道你在哪裡。')] }] });
   Q.add({ id: 'c1_after', ch: 1, main: true, postBoss: true, silent: true, title: '後日談・回家', need: () => F().nest, reward: { exp: 80 },
     steps: [{ t: 'cut', map: 'W_R01_01', lines: () => [say('matsu', '（阿松緊緊抱著小太。）……傻孩子、傻孩子……'), say('kota', '娘，藥……我拿到了。'),
       ...(F().gather ? [say('gohei', '（提著燈籠的村民們圍了上來。）回來了！小太回來了！'), say('otoku', '今晚大家都來阿松家喝粥！')] : [say('kota', '是蒼真哥哥一個人來找我的。他好厲害。')]),
@@ -373,11 +435,23 @@
       { t: 'talk', map: 'W_R04_04', at: 'center', dx: -120, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '回報天狗長者', lines: [Q.say('tengu_elder', '撐過了？'), Q.say('tengu_elder', '……颯第一次去，哭著跑回來。這話你別告訴他。')] }] });
   Q.add({ id: 'c4_s_tools', ch: 4, title: '岩藏的鐵料', desc: '城裡的鍛冶岩藏等著雷原的鐵。', reward: { gold: 160, exp: 100, item: [4, 2] },
     giver: { map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', need: () => Q.isDone('c4_m3'), lines: () => [say('iwakura', '雷原的事我聽說了。'), C('c4_well') === 'divert' ? say('iwakura', '礦場還開著？太好了！幫我去崖道把那批鐵料扛回來！') : say('iwakura', '礦場封了……不過崖道上還留著最後一批鐵料。幫我扛回來吧。')] },
-    steps: [{ t: 'gather', map: 'W_R04_01', text: '收集鐵料', spots: [{ at: 'west_arrival', dx: 160, label: '鐵料' }, { at: 'center', dx: 120, label: '鐵料' }] },
+    /* r3.849.0：護著小六的鐵車下山，路上被搶兩次 */
+    steps: [{ t: 'fn', map: 'W_R04_01', at: 'east_arrival', text: '護送鐵車下山', lines: [say('小六', '鐵都綁好了。這條路，我閉著眼睛都會推。'), say('小六', '……今天不敢閉。'), ...蒼('你推你的。前面我看。')], run: (q, done) => G.QSTAGE ? G.QSTAGE.convoy({ map: 'W_R04_01', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.72, title: '護送鐵車', sub: '跟著車走，別讓人靠近', barLabel: '鐵車', failTitle: '鐵車被搶走了', hitOrb: ['x2_core', 'fx_dust'], doneToast: '鐵車到了',
+          members: [{ u: 'n_handcart_porter', name: '', off: 0, dy: 0 }, { u: 'n_jinpei', name: '小六', pid: 'koroku', off: 1.25, dy: 4, lead: 1 }], sfx: ['x2_core', 'fx_dust', undefined, 1.0], intro: Q.sl(q, 0),
+          ambush: [{ at: 0.3, n: 4, foes: ['nobushi', 'bushi'], side: 'front', dist: 330, title: '山賊攔路', sub: '別讓他們碰到車', dlg: [say('山賊', '車留下！人可以走！'), say('小六', '不行！這是岩藏師傅等了半個月的！')] }, { at: 0.64, n: 5, foes: ['nobushi', 'yaribushi', 'bushi'], side: 'back', dist: 330, title: '後面也來了', sub: '回頭擋住', line: '後面！後面也有！', elite: '山賊頭' }],
+          lines: { wait: '你別走太快啊！', low: '繩子要斷了！' }, outro: [say('小六', '一塊都沒少。我數了三次。'), say('小六', '下次換你推，我坐上面。')] }, done) : done() },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '把鐵料交給岩藏', lines: () => [say('iwakura', '好鐵！'), C('c4_well') === 'divert' ? say('iwakura', '帶著雷的鐵……這能打出會放電的刀。下次來，我給你看。') : say('iwakura', '最後一批了。以後，得從別的地方找鐵了。')] }],
     done() { if (C('c4_well') === 'divert') F().thunderSmith = 1; } });
+  MATE({ name: '小六', pid: 'koroku', u: 'n_jinpei', maps: ['hub_city'], when: () => STP('c4_s_tools') === 1 });
   Q.add({ id: 'c4_b_guard', ch: 4, boss: true, postBoss: true, title: '雷原巡守', desc: '雷獸請你一起巡視雷原，收集散落的雷紋石。', reward: { gold: 200, exp: 220, mat: { jade: 2 } },
     giver: { map: 'W_R04_07', at: 'west_arrival', dx: 160, u: null, name: '雷獸', pid: 'raiju', need: () => F().boss_W_R04_07, lines: [say('raiju', '（拔掉鐵釘的雷獸，安靜地伏在神池邊。）'), say('raiju', '……人類。你拔了釘子。'), say('raiju', '雷原上散了幾顆我的雷紋石。撿回來，我替你守這片地。')] },
-    steps: [{ t: 'gather', map: 'W_R04_05', text: '撿回雷紋石', spots: [{ at: 'west_arrival', dx: 140, label: '雷紋石' }, { at: 'center', dx: -60, label: '雷紋石' }, { at: 'east_arrival', dx: -160, label: '雷紋石' }] },
+    /* r3.849.0：三顆石頭各引來不同的雷獸；打到牠們肯走就好，不會死 */
+    steps: [{ t: 'fn', map: 'W_R04_05', at: 'center', text: '撿回三顆雷紋石', lines: [], run: (q, done) => SCENE(q, done, S => { let n = 0; const note = () => { S.z.note = '雷紋石　' + n + '／3'; }, one = () => { n++; note(); if (n >= 3) S.later(30, () => S.end()); }, k = HHY(600);
+        const rock = (x, y, wk) => { const p = S.prop(OBJ('thunder_rock'), x, y, { wk }); let t = Math.random() * 99; S.every(() => { if (p.off || ++t % 70) return; S.fx('b_raiju', 'raijuo_electric_burst', { x: x + (Math.random() - 0.5) * 20, y: y - k * wk * 0.45, size: k * wk * 1.2, by: 'w', tpf: 3, add: 1, a: 0.8 }); }); return p; }, take = p => { p.off = 1; S.drop(p); S.smoke(p.x, p.y, 0.5); };
+        const A = rock(236, 690, 0.46), B = rock(850, 740, 0.5), D = rock(1430, 690, 0.8), big = S.pet('muraiju', 1490, 678, 1.7, { lie: 1, face: -1 });
+        S.pt('a', 236, 704, '會嗡嗡響的石頭', () => { S.rm('a'); let i = 0; const f = S.every(() => { A.jit = Math.sin(++i * 0.9) * 2; if (i < 40) return; S.off(f); A.jit = 0; const Y = [[150, 620], [350, 700], [260, 610]].map(([x, y]) => S.pet('enemy_raiju', x, y, 0.42)); S.say([nar('（三隻小雷獸從草裡探出頭，毛全都豎著。）'), ...蒼('這不是玩具。')], () => { Y.forEach(p => S.drop(p)); S.drive('小雷獸', '打到牠們肯走就好', Y.map(p => ({ t: 'enemy_raiju', k: 0.45, hp: 0.7, at: [p.x, p.y] })), () => S.say([nar('（牠們跑掉了。跑兩步，又回頭看一眼。）')], () => { take(A); one(); })); }); }); }, { obj: null, free: 1 });
+        S.pt('b', 850, 754, '燙手的石頭', () => { S.rm('b'); S.fx('b_raiju', 'raijuo_electric_burst', { x: 850, y: 710, size: k * 1.4, by: 'w', tpf: 3, add: 1 }); S.sky({ night: 1 }); S.later(40, () => S.say([nar('（石頭一拿起來，天就暗了。）')], () => { const Y = [[620, 600], [1080, 610], [700, 760], [1010, 760]].map(([x, y]) => S.pet('enemy_raiju', x, y, 0.82)); S.later(24, () => S.say(蒼('……你們也來找這個？'), () => { Y.forEach(p => S.drop(p)); S.drive('一群雷獸', '打到牠們肯走就好', Y.map(p => ({ t: 'enemy_raiju', k: 0.85, at: [p.x, p.y] })), () => { S.sky({}); S.say([nar('（牠們退到高處，坐了下來，看你把石頭包好。）')], () => { take(B); one(); }); }); })); })); }, { obj: null, free: 1 });
+        S.pt('c', 1430, 706, '壓著爪子的石頭', () => { S.rm('c'); S.say([nar('（石頭底下，露出一隻很大的爪子。）'), ...蒼('……抱歉。吵醒你了。')], () => { S.drop(big); G.SC.shake = 8; S.drive('很大的雷獸', '打到牠肯走就好', [{ t: 'muraiju', k: 1.6, hp: 2.2, at: [1450, 690] }], p => { S.later(30, () => S.say([nar('（牠打了個呵欠，把石頭往你這邊推了一下。）')], () => { if (p) { p.lie = 1; } D.x -= 26; S.later(24, () => { take(D); one(); }); })); }, { stay: 1 }); }); }, { obj: null, free: 1 });
+        S.say(Q.sl(q, 0), note); }) },
       { t: 'talk', map: 'W_R04_07', at: 'west_arrival', dx: 160, name: '雷獸', pid: 'raiju', text: '把雷紋石還給雷獸', lines: [say('raiju', '……三顆。還差一顆，在天上。'), say('raiju', '那一顆，被雷神大人帶走了。你若有一天上了天，替我問一聲好。')] }] });
 })();
