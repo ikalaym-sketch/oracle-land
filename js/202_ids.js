@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 版本    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 舊版    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
  * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
- * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 說明    : 編號系統。
  *           1. 人物編號（＝半身像編號）：G.ID.CH[id] = { id, n 顯示名, bust 半身像, names 別名 }，由 05 的名字表建立。
  *              台詞寫法：{ who: 'xue', text }、{ who: 'ibaraki|茨木童子', text }（編號｜這句要顯示的名字）、或 { c: 'doman', text }。
@@ -28,11 +28,13 @@
     for (const n in BN) { const b = BN[n]; const c = ID.CH[b] || (ID.CH[b] = { id: b, n: CANON[b] || n, bust: b, names: [] }); c.names.push(n); ID.NM[n] = b; } }
   build();
   /* r3.307.5：同一人的其他寫法（併入現有編號）＋沒有半身像的人物（只有人物編號，沒有半身像） */
-  const ALIAS = { '東村・五平': 'gohei', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo', '道摩軍兵': 'doma_soldier', '鬼族孩子': 'oni_child', '河童長老': 'kappa_elder', '天狗長老': 'tengu_elder' };
+  const ALIAS = { '東村・五平': 'gohei', '守路障的士兵': 'gd_soldier', '哨所的官兵': 'sz_soldier', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo', '道摩軍兵': 'doma_soldier', '鬼族孩子': 'oni_child', '河童長老': 'kappa_elder', '天狗長老': 'tengu_elder' };
   const NOBUST = { kit_weasel: '小鼬', stray_cow: '迷路的牛', post_landlady: '驛站的老闆娘', okyu: '阿久婆婆', post_elder: '宿場的老人', kamaitachi_trio: '鎌鼬三兄弟', last_shiki: '最後一隻式神', kijo: '鬼女',
     yokichi: '賣糰子的與吉', mosaku_bro: '茂作的哥哥', matabee: '老鐵匠・又兵衛', yosaku: '船頭・與作', gonta: '石工頭・權太', tea_stall: '茶食攤', tokichi: '木匠多吉', tokichi_wife: '多吉的妻子', otsune: '阿常婆婆',
     tenzen: '神子上典膳', shuzen: '坂上主膳', yoshioka_man: '吉岡門人', jo_ronin: '踢館浪人', sagikitsune: '鷺狐', heihachi_mother: '平八的娘', yoshian: '芳庵', orin: '阿鈴', orin_mother: '阿鈴的母親', old_fisher: '漁村的老漁夫', kozue: '梢葉',
     /* r3.843.0：東村、第 2／8／9 章任務改版的人 */
+    /* r3.845.0：攻寨 8 場、合戰引導 2 場的人 */
+    camp_genpachi: '虎皮源八', camp_jingoro: '鐵頭甚五郎', camp_kumagoro: '假角的熊五郎', camp_samejima: '黑帆鮫島', camp_onmyoji: '咒壇的陰陽師', camp_ushioni: '牛鬼', camp_dead_chief: '亡者的首領', camp_shagui: '沙鬼將', war_red_general: '赤備武者大將', war_doma_general: '道摩的陰陽大將', ex_pirate: '前海賊', caravan_hand: '商隊的夥計', port_samurai: '武士', small_yokai: '小妖怪', post_soldier: '哨所的士兵', ashigaru_spear: '槍足輕', ashigaru_bow: '弓足輕',
     aroku: '賣魚的阿六', aai: '染布的阿藍', genji: '修船的源治', east_man: '東村的人', west_man: '西村的人', east_elder: '東村的長老', east_youth: '東村青年', gohei_cow: '五平的牛', aiwa: '阿岩', salt_oni: '買鹽的鬼', salt_seller: '鹽商', gate_oni: '守門的鬼',
     gate_guard: '守衛', patrol: '巡檢', kid: '孩子', refugee: '逃難的村民', oni_oldman: '鬼族的老人', banquet_servant: '侍者', cloth_buyer: '買布的客人', errand_boy: '跑腿的孩子', cloth_seller: '賣布的人',
     /* 之前就有台詞、一直沒編號的人 */

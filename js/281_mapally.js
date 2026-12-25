@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
- * 舊版    : r3.824.0  (2026-12-21)　天下爭霸合戰：開戰前全部載好、夥伴可操作（本傳招式）、武將招式接劇情特效、普攻三段、合戰 QA 8 項、蒼真從標題進來看不到修正
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -61,7 +61,8 @@
     /* 找目標：守備範圍內最近 */
     if (!s.tg || s.tg.st === 'dead' || s.tg.hp <= 0 || s.t % 15 === 0) { let b = null, bd = 1e9; for (const e of foes()) { if (Math.hypot(e.x - s.hx, (e.y - s.hy) * 1.4) > s.leash * (e.bb || e.boss ? 2.5 : 1)) continue;   /* r3.806.0：頭目站得遠，守備範圍放寬 */ const d = Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) + (G.MALLY.bias ? G.MALLY.bias(s, e) : 0); if (d < bd) { bd = d; b = e; } } s.tg = b; }   /* bias：天下爭霸各武將分開找敵人（431） */
     let e = s.tg; if (!e) { move(s, s.hx, s.hy, k); return; }
-    if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }   /* 天下爭霸攻城戰：牆擋住改走破口／雲梯、打牆、守牆內側 */
+    if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }
+    if (G.CAMP && G.CAMP.on && s.map === SC.id) { const v = G.CAMP.via(s, e); if (v && v.mp) { move(s, v.x, v.y, k); return; } if (v) e = s.tg = v; }   /* 攻寨：牆擋住就走缺口，沒有缺口就打門 */   /* 天下爭霸攻城戰：牆擋住改走破口／雲梯、打牆、守牆內側 */
     const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.7 + bx,   /* 站位點在 0.5，命中判定放寬到 0.7（原本 0.55，小景深時站到定點也搆不到，就一直站著等） */ dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
     s.face = Math.sign(dx) || s.face;
     if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }   /* 夥伴普攻 40～60 格一次 */
@@ -85,6 +86,6 @@
     else if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); ctx.fillStyle = s.ret ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 3); } }
   const fs0 = G.fxStep; G.fxStep = function () { fs0(); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > 60)) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
   (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
-    O.add = function (Ls) { oa(Ls); for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { fn: () => draw(s) } }); }; })();
+    O.add = function (Ls) { oa(Ls); for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { ma: s, fn: () => draw(s) } }); }; })();
   G.MALLY = { spawn, hurt, list: L, clear: map => { for (let i = L.length - 1; i >= 0; i--) if (!map || L[i].map === map) L.splice(i, 1); }, on: map => L.some(s => s.map === (map || SC.id) && s.st !== 'dead') };
 })();

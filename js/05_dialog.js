@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.789.0  (2026-12-17)　匯出 bustKey 給任務頁頭像
- * 舊版    : r3.767.0  (2026-12-16)　說話的人沒有半身像時名字牌放中間（旁邊的半身像照常變暗）；對話開始時，倒下中的敵人直接躺平
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -50,9 +50,15 @@
     '道摩軍兵': 'doma_soldier', '逃出來的小兵': 'doma_soldier', '大禍津日': 'b_omagatsuhi', '大禍津日神・幻影': 'b_omagatsuhi', '蚩尤': 'chiyou',
     '軒轅劍君': 'av_xuanyuan', '印龍君': 'av_kongtong', '百草仙姑': 'av_shennong', '忘弦樂君': 'av_fuxi', '補天神女': 'av_nuwa', '鏡中人': 'av_kunlun', '化妖仙翁': 'av_lianyao', '七曜神將': 'av_haotian', '東皇神女': 'av_donghuang', '開天戰神': 'av_pangu',
     '洛基的影子': 'gd_loki_abyss', '蘇爾特的影子': 'gd_surtr_abyss', '克洛諾斯的影子': 'kronos', '許珀里翁的影子': 'hyperion', '伊阿珀托斯的影子': 'iapetus', '蚩尤的影子': 'chiyou', '屠剛的影子': 'sz_tu_gang', '洛千機的影子': 'luo_qianji',
-    '商隊的車夫': 'sz_folk_driver', '官兵': 'sz_gate_officer' };
+    '商隊的車夫': 'sz_folk_driver', '官兵': 'sz_gate_officer', '哨所的官兵': 'sz_gate_officer',
+    /* r3.845.0：2026-12-25 交的 26 張 */
+    '樵夫': 'res_woodcutter_jp', '獵戶': 'res_hunter_jp', '巡邏的捕快': 'res_constable_jp', '巡檢': 'res_constable_jp', '瞭望台的哨兵': 'res_guard_jp', '守衛': 'res_guard_jp', '衛兵': 'res_guard_jp', '足輕': 'res_guard_jp', '神社士兵': 'res_guard_jp', '士兵': 'res_guard_jp', '哨所的士兵': 'res_guard_jp', '槍足輕': 'res_guard_jp', '弓足輕': 'res_guard_jp',
+    '小道場的館主': 'res_dojo_master', '神社的巫女': 'res_miko_jp', '商隊領隊': 'res_caravan_jp', '商隊老闆': 'res_caravan_jp', '浪人': 'res_ronin_jp', '手下': 'res_ronin_jp', '踢館者': 'res_ronin_jp', '浪人頭': 'res_ronin_boss_jp', '漁夫': 'res_fisher_jp', '釣魚的居民': 'res_fisher_jp', '前海賊': 'res_bandit_jp',
+    '舊門生': 'res_disciple_jp', '吉岡門人': 'res_disciple_jp', '藥舖學徒': 'res_apprentice_jp', '東村青年': 'res_youth_jp', '路人': 'res_youth_jp', '礦工': 'res_youth_jp', '旅人': 'res_youth_jp', '西村的人': 'res_youth_jp', '商隊的夥計': 'res_youth_jp',
+    '山賊': 'res_bandit_jp', '受傷的山賊': 'res_bandit_jp', '山賊頭': 'res_bandit_jp', '野盜': 'res_bandit_jp', '海賊': 'res_bandit_jp', '鐵頭甚五郎': 'res_bandit_jp', '黑帆鮫島': 'res_bandit_jp', '虎皮源八': 'res_ronin_boss_jp', '假角的熊五郎': 'res_ronin_boss_jp', '鍛冶': 'res_smith_jp', '鬼族哨兵': 'oni_guard', '守門的鬼': 'oni_guard', '鬼族': 'oni_guard',
+    '木匠多吉': 'carpenter', '梢葉': 'kozueha', '鬼女': 'kijo', '老野狐': 'old_fox', '狐嫁新娘': 'fox_bride', '神子上典膳': 'tenzen', '吸血鬼新娘': 'vp_bride', '窟之鬼王': 'cave_oni_king', '守塔老兵': 'sz_veteran', '道摩的陰陽大將': 'doma_general', '守路障的士兵': 'gd_soldier', '武士': 'gd_soldier', '福金': 'huginn', '渡鴉': 'huginn', '渡鴉（福金）': 'huginn' };
   /* 神州（終章）同名的人用中國服裝的那一張 */
-  const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist' };
+  const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist', '山賊': 'sz_bandit_second', '商隊老闆': 'sz_caravan_boss', '士兵': 'sz_gate_officer', '路人': 'sz_folk_grocer', '捕快': 'sz_gate_officer', '鍛冶': 'sz_folk_smith' };
   const bOf = n => n[0] === '#' ? n.slice(1) : (BN_SZ[n] && G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id] ? BN_SZ[n] : BN[n] || BN_R[n]);
   const BREQ = {};
   function bustKey(n) { const b = n ? bOf(n) : null; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;

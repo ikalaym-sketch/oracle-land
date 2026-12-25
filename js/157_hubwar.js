@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -395,7 +395,7 @@ try {
     Object.assign(e, { hwObj: kind, fort, wo: 'hw', kz: 1, hw7: 1, hp: refHp() * hpK, hpMax: refHp() * hpK, atk: 0, st: 'walk', stun: 1e9, face: -1, ratio: kind === 'core' ? 1.3 : 1, delay: 0, alpha: 1 }, o || {}); W.objs.push(e); return e; }
   const abLeft = f => W.objs.some(o => o.hwObj === 'abatis' && o.fort === f && live(o));
   function forts() { const s = S7();
-    if (!s.south) { for (const [x, y] of FORT.s.ab) obj('abatis', 's', x, y, 7); obj('core', 's', FORT.s.core[0], FORT.s.core[1], 30, { inv: () => abLeft('s') ? '先打壞前面的拒馬' : W.boss ? '玄符的結界' : null }); }
+    if (!s.south) { for (const [x, y] of FORT.s.ab.slice(W.ph === 1 && camp('c4') ? 1 : 0)) obj('abatis', 's', x, y, 7); obj('core', 's', FORT.s.core[0], FORT.s.core[1], 30, { inv: () => abLeft('s') ? '先打壞前面的拒馬' : W.boss ? '玄符的結界' : null }); }
     if (!s.east) obj('core', 'e', FORT.e.core[0], FORT.e.core[1], 160, { inv: () => W.ph < 2 ? '妖氣太濃，打不進去' : null }); }
   /* 城的布景：三座敵據點（攻下＝被攻破版＋我方旗） */
   HW.forts7 = function () { const s = S7(), ph = HW.phase(); if (SC.id !== ID || (ph !== 'battle')) return;
@@ -454,7 +454,11 @@ try {
   function defenders() { DEFS.forEach(([k, x, y], i) => mkUnit(k, x, y, { def: i })); }
   function hurtUnit(u, d) { if (u.hp <= 0) return; u.hp -= d; u.fl = 8; if (u.st !== 'atk') { u.st = 'hurt'; u.t = 0; } if (u.hp <= 0) { u.hp = 0; u.st = 'dead'; u.t = 0; if (u.def !== undefined) W.resp = (W.resp || []).concat([{ i: u.def, t: W.t + 1800 }]); } }
   const COST = { spear: 60, bow: 70, gun: 100 };
-  function deploy(k) { if (!W.on) return; const n = W.units.filter(u => u.def === undefined && u.hp > 0).length; if (n >= 12) return G.UI.toast('出擊的兵已經滿了（最多 12 名）');
+  /* 前面幫過的忙，奪回兩岸城南邊時看得到：守過紅葉河原＝多一隊槍兵、守過月夜城＝多一隊弓兵、搶回兩村的米＝兵糧多 200、救出礦工＝敵人的拒馬少一座 */
+  const held = id => !!(G.KSTORY && G.KSTORY.won(id)), camp = id => !!((G.SAVE.data.camp || {})[id] || {}).n;
+  function extra() { if (W.ph !== 1) return; const sq = (k, y) => { for (let j = 0; j < 3; j++) mkUnit(k, BASE.x + 74 + j * 22, y + j * 20, { ord: W.ord, xt: 1, cd: 20 + j * 20 }); }; if (held('mo')) sq('spear', BASE.y - 34); if (held('mn')) sq('bow', BASE.y + 26); }
+  const extraSay = () => [held('mo') && [say('槍足輕', '紅葉河原那天，我也在！')], held('mn') && [say('弓足輕', '月夜城的門修好了，我們就過來了。')], held('mo') && held('mn') && [say('toma', '隊長，今晚不只七個半了！'), say('magoroku', '……少囉唆。站好。')], camp('c2') && [say('五平', '米！兩個村子湊的！'), say('真穗', '他那邊三袋，我們這邊四袋。'), say('五平', '三袋半！')], camp('c4') && [say('heihachi', '南大街的拒馬，我們昨晚挖鬆了一座。一推就倒。')]].filter(Boolean).flat();
+  function deploy(k) { if (!W.on) return; const n = W.units.filter(u => u.def === undefined && !u.xt && u.hp > 0).length; if (n >= 12) return G.UI.toast('出擊的兵已經滿了（最多 12 名）');
     if (W.rice < COST[k]) return G.UI.toast('兵糧不夠'); W.rice -= COST[k]; for (let j = 0; j < 3 && n + j < 12; j++) mkUnit(k, BASE.x + 60 + j * 20, BASE.y - 20 + j * 22, { ord: W.ord, cd: 20 + j * 20 });
     G.UI.toast('出兵：' + UN()[k].n + '一隊'); }
   function setOrd(o) { if (o === 's' && S7().south) return G.UI.toast('南方本陣已經攻下了'); if (o === 'e' && S7().east) return G.UI.toast('東方妖穴已經攻下了');
@@ -563,15 +567,15 @@ try {
     const ce = W.objs.find(o => o.hwObj === 'core' && o.fort === 'e'); if (ce && ce.st === 'dead' && !W.eT && !W.fail) { W.eT = 1; W.res = 'win'; G.STORY.later(40, () => W.res === 'win' && G.DLG.start(eastEnd(), () => { capture('e'); const d = W.done; W.done = null; end(true); d && d(); })); }
     if (W.dur <= 0 && !W.fail && !W.res) { W.fail = 1; W.res = 'fail'; const again = W.again; end(true); G.DLG.start([nar('（本陣的旗倒了。拒馬被衝開，傷兵往神社的方向退。）'), say('magoroku', '……退！全員退到西口外面！'), say('magoroku', '（喘著氣）神社的劍士，再來一次。這一次，本陣我親自守。')], () => { H.x = 180; H.y = 612; H.face = 1; again && G.STORY.later(30, again); }); } }
   function end(keepAllies) { W.on = false; G.E = G.E.filter(e => !e.hw7); W.units = []; W.objs = []; W.bolts = []; W.warns = []; W.boss = null; if (!keepAllies) { for (const a of W.allies) if (a.amb && G.AMB) G.AMB.remove(a.amb); G.NPC = G.NPC.filter(n => !n.hwA); W.allies = []; } safeOn(); }
-  function start(ph, done, again, keepA) { reset(keepA); W.on = true; W.ph = ph; W.done = done; W.again = again; W.rice = ph === 2 ? 360 : 300; W.eq = 0; W.sq = 0; W.dur = 100; W.t = 0; W.sp = { s: 360, e: ph === 2 ? 240 : 900 }; W.sOff = 0; W.bossT = 0; W.bossDone = 0; W.eT = 0; W.fail = 0; W.res = 0; W.resp = []; W.ord = 'hold';
-    safeOff(); Q.load(['yaribushi', 'ashiyumi', 'ashigun', 'yomigun'].concat(ph === 1 ? FOES.s : FOES.e)).then(() => { if (!W.on) return; defenders(); forts(); }); }
+  function start(ph, done, again, keepA) { reset(keepA); W.on = true; W.ph = ph; W.done = done; W.again = again; W.rice = ph === 2 ? 360 : 300 + (camp('c2') ? 200 : 0); W.eq = 0; W.sq = 0; W.dur = 100; W.t = 0; W.sp = { s: 360, e: ph === 2 ? 240 : 900 }; W.sOff = 0; W.bossT = 0; W.bossDone = 0; W.eT = 0; W.fail = 0; W.res = 0; W.resp = []; W.ord = 'hold';
+    safeOff(); Q.load(['yaribushi', 'ashiyumi', 'ashigun', 'yomigun'].concat(ph === 1 ? FOES.s : FOES.e)).then(() => { if (!W.on) return; defenders(); extra(); forts(); }); }
 
   /* ======================= 八、畫面 ======================= */
   (function hook() { if (!(G.OCC && G.OCC.add && G.drawFx && G.PARTY && G.PARTY.tap && G.drawNpc && G.drawOni)) return setTimeout(hook, 40);
     const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); if (W.on && SC.id === ID) for (const u of W.units) if (u.alpha > 0) L.push({ y: u.y, oc: { hwU: u } }); };
     const od0 = G.OCC.draw; G.OCC.draw = function (o) { if (o && o.hwU) { try { drawUnit(o.hwU); } catch (x) { console.warn('hw7u', x); } return; } return od0.call(this, o); };
     const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.hwA) { try { drawAlly(n); } catch (x) { console.warn('hw7a', x); } return; } return dn0.apply(this, arguments); };
-    const do0 = G.drawOni; G.drawOni = function (e) { if (e && e.hwObj) return drawObj(e); if (e && e.hwBoss && e.st !== 'dead') { const s = S(e.y), r = HH() * s * 0.9, pu = 0.5 + 0.25 * Math.sin(G.t * 0.09);
+    const do0 = G.drawOni; G.drawOni = function (e) { if (e && e.hwObj) return e.odraw ? e.odraw(e) : drawObj(e); if (e && e.hwBoss && e.st !== 'dead') { const s = S(e.y), r = HH() * s * 0.9, pu = 0.5 + 0.25 * Math.sin(G.t * 0.09);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(e.x, e.y, r * 0.1, e.x, e.y, r * 1.2); g.addColorStop(0, `rgba(140,50,200,${0.5 * pu})`); g.addColorStop(1, 'rgba(60,10,90,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(e.x, e.y, r * 1.2, r * 0.42, 0, 0, 6.283); ctx.fill();
         /* r3.196.0：拿掉紫色實線橢圓，只留柔光 */ ctx.restore(); }
       return do0.apply(this, arguments); };
@@ -620,8 +624,8 @@ try {
       say('fumiya', '（抱著帳冊，眼睛很紅）……蒼真。我把名字都問回來了。二十四個人，二十四個名字。'), say('fumiya', '等城回來，我要把它們刻在私塾的門柱上。')], done); }
   function w7b(q, done) { if (S7().south) return done(); const go = () => start(1, done, () => w7b(q, done));
     if (F().hw7b_intro) return go(); G.DLG.start([
-      say('magoroku', '本陣的兵，分你一半指揮。'), say('magoroku', '兵糧在這裡。看到左邊的令牌了嗎——槍、弓、鐵砲。有兵糧，就能叫出一隊。'), say('magoroku', '下令「攻南」，他們就沿著大街打過去；「守」，就守在拒馬後面。'),
-      say('toma', '篝火旁邊站一會兒，傷會好得快。……隊長說的。'), say('magoroku', '我沒說過。'), say('magoroku', '南方的本陣前面有三座拒馬。不先打壞，碰不到他們的幕。'),
+      say('magoroku', '本陣的兵，分你一半指揮。'), ...extraSay(), say('magoroku', '兵糧在這裡。看到左邊的令牌了嗎——槍、弓、鐵砲。有兵糧，就能叫出一隊。'), say('magoroku', '下令「攻南」，他們就沿著大街打過去；「守」，就守在拒馬後面。'),
+      say('toma', '篝火旁邊站一會兒，傷會好得快。……隊長說的。'), say('magoroku', '我沒說過。'), say('magoroku', '南方的本陣前面有' + (camp('c4') ? '兩' : '三') + '座拒馬。不先打壞，碰不到他們的幕。'),
       say('magoroku', '還有——本陣要是被衝破，就全部退回西口外面。別逞強。'), 蒼('知道了。'), act(() => { F().hw7b_intro = 1; G.SAVE.markDirty(); })], go); }
   function w7c(q, done) { if (S7().east) return done(); const go = () => { start(2, done, () => w7c(q, done)); placeAllies(); };
     if (F().hw7c_intro) return go(); reset(); W.on = false; H.x = 1000; H.y = 430; H.face = 1; G.CAMLOOK = { x: 1400, y: 540 };

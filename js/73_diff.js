@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 73_diff.js
- * Version : r3.581.0  (2026-12-09)　修羅也開放修羅大招（原無間四階招）
+ * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 舊版    : r3.581.0  (2026-12-09)　修羅也開放修羅大招（原無間四階招）
  * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 舊版    : r3.469.0  (2026-12-01)　戰鬥平衡契約：標準主角表反推雜兵（5 下、7%）、敵人減傷（等級 10→30→50%＋難度＋級距，上限 90%）、級距 ±3%／5 級、章節等級（底線／固定、頭目固定+5、外傳整區）、難度改等級倍率（0.85/1/1.2/1.5/2）並拿掉血攻防倍率、轉生先加再乘、經驗級距加成與前期升級需求
  * 舊版    : r3.289.0  (2026-12-01)　突進移動中不套難度加速
  * 舊版    : r3.225.0  (2026-11-28)　r3.225.0：隨機精英 5／15／30／50% → 2／8／15／25%，第 1 章不出
- * 舊版    : r3.222.0  (2026-11-28)　r3.222.0：困難／修羅／無間 敵人血量 1.6／2.5／4 → 1.3／1.8／2.6、防禦 1.2／1.4／1.6 → 1.1／1.2／1.3
- * 舊版    : r3.103.0  (2026-11-26)　r3.103.0：設定頁難度格加家紋圖示
  * 變更    : r3.32.0 新增。全遊戲難度（主線／野外／頭目都套用；副本、合戰的難度疊在上面）。
  *           ┌──────┬──────┬──────┬──────┬──────────┬──────────┬──────┬────────────┬──────────────┐
  *           │ 難度 │ 生命 │ 攻擊 │ 防禦 │ 敵人動作 │ 精英     │ 經驗 │ 稀品以上   │ 頭目         │
@@ -43,7 +42,7 @@
   function scale(e, d) { if (!e || e._gd) return; e._gd = 1; e.hp = e.hpMax = Math.max(1, Math.round(e.hpMax * d.hp)); e.atk = Math.max(1, Math.round(e.atk * d.atk)); e.def = (e.def || 0) * d.def; }
   /* ---------- 一般敵人 ---------- */
   const sp0 = G.spawnOni; G.spawnOni = function () { const e = sp0.apply(this, arguments); if (!e || e.train) return e; const d = cur();
-    G.STORY.later(1, () => { if (e._gd) return; if (d.el >= 1) elite(e); else if (d.el > 0 && ((G.SC.def && G.SC.def.lv) || 1) >= 10 && Math.random() < d.el) elite(e);   /* r3.225.0：隨機精英機率減半以上；第 1 章（地圖 Lv10 以下）不出隨機精英 */ else if (d.el < 0 && e.elite && !e.boss && Math.random() < -d.el) { e.hp = e.hpMax = Math.round(e.hpMax / 3); e.atk = Math.round(e.atk / 1.3); e.elite = null; } scale(e, d); });   // 等其他模組把精英設定好再套
+    G.STORY.later(1, () => { if (e._gd) return; if (d.el >= 1) elite(e); else if (d.el > 0 && !e._nel && ((G.SC.def && G.SC.def.lv) || 1) >= 10 && Math.random() < d.el) elite(e);   /* r3.225.0：隨機精英機率減半以上；第 1 章（地圖 Lv10 以下）不出隨機精英 */ else if (d.el < 0 && e.elite && !e.boss && Math.random() < -d.el) { e.hp = e.hpMax = Math.round(e.hpMax / 3); e.atk = Math.round(e.atk / 1.3); e.elite = null; } scale(e, d); });   // 等其他模組把精英設定好再套
     return e; };
   /* ---------- 頭目 ---------- */
   const B = G.BOSS;
