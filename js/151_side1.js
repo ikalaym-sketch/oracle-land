@@ -1,11 +1,11 @@
 /* =====================================================================
  * 151_side1.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
- * 舊版    : r3.753.0  (2026-12-14)　文也《神諭之地記》去掉第N章口吻；平八、鬼族孩子依任務完成與否；千景權太出獄分句
  * 說明    : 劇情補完・支線第 1 批。
  *           1. 劇情支線 6 條（第 2～7 章）：
  *              c2_s_kid 河童與東村的孩子（依第 2 章封印石給誰分兩條）／c3_s_ascetic 山裡的修行者（役小角線索）／
@@ -53,18 +53,25 @@
     done() { F().kid2 = east() ? 'testify' : 'thanks'; } });
 
   /* --- 第 3 章：山裡的修行者（役小角線索） --- */
+  /* 白紙鶴（式神飛行的圖）：z 離地高度；離太遠牠會飛回來繞一圈 */
+  const CRANE = (S, x, y, zk) => { const hh = G.HERO_H, H = G.H, n = S.pet('b_seimei', x, y, 1, { act: 'fx_crane_flight', z: hh * zk, hh, noSh: 1, face: 1, spdK: 0.7 }); const z0 = () => n.z0 = n.z; let t = 0; S.every(() => { t++; n.z += Math.sin(t * 0.07) * 0.5; });
+    n.o = { spd: 2.1, far: 5, onFar: () => { if (S.crSaid) return; S.crSaid = 1; n._pause = 1; z0(); const p = [n.x, n.y]; let u = 0; const f = S.every(() => { u++; const k = hh * G.SC.depth(H.y); if (u < 150) { const tx = H.x + Math.cos(u * 0.07) * k * 0.9, ty = H.y + Math.sin(u * 0.07) * k * 0.3, v = Math.min(1, u / 40) * 0.12; n.face = tx > n.x ? 1 : -1; n.x += (tx - n.x) * v; n.y += (ty - n.y) * v; return; } S.off(f);
+        S.say(Q.Lx(nar('（白紙鶴飛回來，在你頭上繞了一圈。）'), Q.ifp('kuzuha', '牠在等你。……比有些人有耐心。')), () => S.go(n, p[0], p[1], () => { n._pause = 0; }, 3)); }); } }; return n; };
   Q.add({ id: 'c3_s_ascetic', ch: 3, title: '山裡的修行者', desc: '茂兵衛爺說，山裡有人在用白色的式神。', reward: { exp: 300, gold: 200, item: [6, 3] },
     giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => !!F().boss_W_R03_05,
       lines: [say('mohei', '蒼真，你來得正好。'), say('mohei', '最近上山的旅人都說，迷路的時候，會有白色的紙鶴飛過來，帶他們走回大路。'),
         say('mohei', '道摩的式神是黑的。這白色的……老夫翻遍了舊冊，只找到一個名字——「役小角」，三百年前的修驗者。'), say('mohei', '要是她還在山裡……老夫想知道，她站在哪一邊。')] },
-    steps: [{ t: 'look', map: 'W_R03_01', at: 'center', dx: 160, label: '白色的紙鶴', text: '在紅葉狐徑找白色紙鶴', lines: [nar('（一隻白色的紙鶴停在楓樹枝上。你一靠近，它就往前飛了一段，又停下來等你。）'),
-        say('kuzuha', '……它在帶路。這種式神，不是用來打架的。'), say('xue', '好溫柔的術。跟著它走吧。')] },
-      { t: 'gather', map: 'W_R03_03', text: '在稻架農家打聽修行者', spots: [
-        { at: 'west_arrival', dx: 180, label: '農家的老爺爺', lines: [say('grandpa', '修行的姑娘？見過見過。穿著山伏的衣服，揹著一根比她還高的錫杖。'), say('grandpa', '她幫我把倒下的稻架扶起來，連口水都不喝就走了。')] },
-        { at: 'center', dx: -120, label: '放牛的孩子', lines: [say('cowherd', '我看到她跟兩個大鬼說話！一個紅的、一個藍的！'), say('cowherd', '大鬼在吵架，她敲了一下錫杖，兩個就都乖乖閉嘴了。好厲害！')] },
-        { at: 'east_arrival', dx: -160, label: '稻架下的符', lines: [nar('（稻架下貼著一張白符，墨色很淡，寫著「迷者歸路」。）'), say('kuzuha', '……這張符，是給人類寫的。她在幫山裡迷路的人。')] }] },
-      { t: 'look', map: 'W_R03_07', at: 'center', dx: -140, label: '鳥居上的護符', text: '到契約鳥居坂找修行者留下的東西', lines: [nar('（鳥居的柱子上，綁著一塊木製護符。正面刻著一個「役」字，背面刻著一行小字。）'),
-        say('soma', '（「山若有難，吾必再來。」）'), say('shiro', '……她在等。等山真的需要她的時候。'), say('xue', '這塊護符……收著吧。總覺得以後會再見到她。')] },
+    /* r3.847.0：真的跟著白紙鶴走——牠飛一段、停下來等你，停在誰旁邊就跟誰說話 */
+    steps: [{ t: 'fn', map: 'W_R03_01', text: '在紅葉狐徑跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 1000, 590, 1.5); let on = 0; S.every(() => { if (on || !S.near(1000, 590, 2.4)) return; on = 1;
+        S.say([nar('（一隻白色的紙鶴停在楓樹枝上。你一靠近，它就往前飛了一段，又停下來等你。）'), say('kuzuha', '……它在帶路。這種式神，不是用來打架的。'), say('xue', '好溫柔的術。跟著它走吧。')], () => S.lead(cr, [[1160, 650, 50], [1330, 600, 40], [1470, 596, 20]], cr.o, () => S.say([nar('（白紙鶴繞了一圈，往稻架農家的方向飛去。）')], () => S.end()))); }); }) },
+      { t: 'fn', map: 'W_R03_03', text: '在稻架農家跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 210, 660, 1.3); S.who('n_t_human_elder', '農家的老爺爺', 420, 660, { pid: 'grandpa', face: 1 }); S.who('n_renta', '放牛的孩子', 770, 690, { pid: 'cowherd', face: 1 }); const cow = S.pet('n_a_cow', 880, 684, 1.02, { face: -1 });
+        S.lead(cr, [[380, 640]], cr.o, () => S.pt('a', 420, 676, '農家的老爺爺', () => S.say([say('grandpa', '修行的姑娘？見過見過。穿著山伏的衣服，揹著一根比她還高的錫杖。'), say('grandpa', '她幫我把倒下的稻架扶起來，連口水都不喝就走了。')], () => { S.rm('a'); let zz = 0; const f = S.every(() => { if (cr.x > 720) { cr.z += (0.92 * cr.hh - cr.z) * 0.06; if (++zz > 200) S.off(f); } });
+          S.lead(cr, [[560, 720, 30], [880, 684.5]], cr.o, () => { S.later(30, () => S.pt('b', 770, 706, '放牛的孩子', () => S.say([say('cowherd', '啊！又是牠！牠昨天也停在這裡！'), nar('（牛甩了一下尾巴。白紙鶴在牠背上，一點都不怕。）'), say('cowherd', '我看到她跟兩個大鬼說話！一個紅的、一個藍的！'), say('cowherd', '大鬼在吵架，她敲了一下錫杖，兩個就都乖乖閉嘴了。好厲害！')], () => { S.rm('b'); const g = S.every(() => { cr.z += (1.3 * cr.hh - cr.z) * 0.05; });
+            S.lead(cr, [[1080, 700, 30], [1340, 650]], cr.o, () => S.pt('c', 1362, 666, '稻架下的符', () => S.say([nar('（稻架下貼著一張白符，墨色很淡，寫著「迷者歸路」。）'), say('kuzuha', '……這張符，是給人類寫的。她在幫山裡迷路的人。')], () => S.end()))); }), { obj: null, free: 1, kind: 'talk' })); }); }), { obj: null, free: 1, kind: 'talk' })); }) },
+      { t: 'fn', map: 'W_R03_07', text: '在契約鳥居坂跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 280, 640, 1.3); S.pt('h', 760, 636, '鳥居上的護符', () => G.UI.toast('白紙鶴還在前面等你'));
+        S.lead(cr, [[430, 690, 40], [600, 660, 30], [782, 634]], cr.o, () => { const f = S.every(() => { cr.z += (2.72 * cr.hh - cr.z) * 0.06; }); S.pt('h', 760, 636, '鳥居上的護符', () => S.say([nar('（鳥居的柱子上，綁著一塊木製護符。正面刻著一個「役」字，背面刻著一行小字。）'),
+          say('soma', '（「山若有難，吾必再來。」）'), say('shiro', '……她在等。等山真的需要她的時候。'), say('xue', '這塊護符……收著吧。總覺得以後會再見到她。')], () => { S.rm('h'); S.off(f); S.cam(782, 520); S.later(40, () => { const g = S.every(() => { cr.a = Math.max(0, (cr.a === undefined ? 1 : cr.a) - 0.02); }); S.fx('fx_foeorb', 'tal_hit', { x: cr.x, y: cr.y - cr.z * G.SC.depth(cr.y), size: cr.hh * 0.9, tpf: 3, add: 1, tint: '255,250,235' });
+            S.later(60, () => S.say([nar('（白紙鶴停在鳥居上，折起翅膀，變回一張普通的白紙，被風吹走了。）')], () => { S.cam(); S.end(); })); }); })); }); }) },
       { t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '回神社告訴茂兵衛爺', lines: [say('mohei', '「山若有難，吾必再來」……是她。是役小角。'),
         say('mohei', '舊冊上說，她收服了兩個鬼，前鬼和後鬼，帶著他們在各地修行。……原來還在。'), say('mohei', '這塊護符，你帶在身上。哪天走到很遠的地方，碰到很強的修驗者——就給她看。')] }],
     done() { F().clue_enno = 1; G.UI.banner('隱藏王線索', '役小角——「山若有難，吾必再來」'); } });
@@ -262,30 +269,53 @@ try {
     done() { F().curfew8 = 1; } });
 
   /* ---------- 第 10 章：河童長者的海外親戚 ---------- */
-  Q.add({ id: 'c10_s_kappa', ch: 10, title: '河童長者的海外親戚', desc: '漁港來了一隻說話很奇怪的河童。', reward: { exp: 400, gold: 300 },
+  Q.add({ id: 'c10_s_kappa', ch: 10, title: '河童長者的海外親戚', desc: '漁港來了一隻說話很奇怪的河童。', reward: { exp: 400, gold: 300 }, mig: { v: 1, m: [0, 2] },
     giver: { map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', need: () => !!F().ch10,
       lines: [say('kappa_sea', '喀！你就是神社的人喀？'), say('kappa_sea', '我是海裡的河童，五十年前從河裡游出海的喀。'), say('kappa_sea', '我有個表哥，住在共岸那條河。脾氣很壞、皿很亮的那個喀。'),
         say('kappa_sea', '我想見他……可是海河童游不進淡水，一進去皿就會乾喀。能幫我帶句話嗎？'), say('xue', '皿很亮、脾氣很壞……是河童長者！')] },
     steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '回共岸找河童長者', lines: [say('kappa_elder', '……海裡的河童？說話尾巴帶「喀」的？'), say('kappa_elder', '那個笨蛋，還活著啊。'),
         nar('（河童長者轉過身，好一會兒都沒說話。）'), say('kappa_elder', '五十年前，河水乾了一整年。他說要去海裡找活路，我罵他是叛徒。'), say('kappa_elder', '……其實我只是捨不得。'),
-        say('kappa_elder', '幫我把這個帶給他。'), nar('（河童長者從皿裡倒出一點清水，裝進竹筒。）'), say('kappa_elder', '共岸的河水。他小時候最愛在這裡泡皿。')] },
-      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', text: '把河水交給海邊的河童', lines: [say('kappa_sea', '……這是，共岸的水喀？'),
+        say('kappa_elder', '幫我把這個帶給他。路上別打翻。'), nar('（河童長者把三個竹筒沉進河裡，裝得滿滿的。）'), say('kappa_elder', '共岸的河水。他小時候最愛在這裡泡皿。'), say('kappa_elder', '裝三筒。……他小時候，喝一筒，潑一筒，打翻一筒。')] },
+      /* r3.847.0：回到漁港，水妖來搶竹筒（搶到就往海裡跑，打倒拿得回來；最後一筒搶不走） */
+      { t: 'fn', map: 'W_R10_01', text: '帶著河水回泊岸漁港', run: (q, done) => { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { S.noTide(); const TUBE = 'a/p/objs/obj_water_tubes.webp', bag = S.prop(TUBE, G.H.x, G.H.y, { wk: 0.34 }), o = { left: 3 }; let c = null;
+          S.every(() => { const H = G.H, k = G.HERO_H * G.SC.depth(H.y); bag.x = H.x - (H.face || 1) * k * 0.2; bag.y = H.y - 1; bag.z = k * 0.42; S.z.note = '竹筒　剩 ' + (c ? c.left : o.left) + ' 筒'; });
+          const go = n => { c = S.loot({ foes: ['isoonna', 'umibozu'], m: 3, left: o.left, exit: [1470, 480], carry: [TUBE, 0.42], title: '水妖來搶河水', sub: n ? '又從海裡爬上來了' : '別讓牠們跑回海裡', got: '竹筒被搶走一筒！', back: '竹筒搶回來了', lost: '一筒河水被帶進海裡了' }, left => { o.left = left; if (!n && left > 0) return S.later(50, () => go(1)); F().c10tube = left; G.SAVE.markDirty(); S.end(); }); };
+          S.later(20, () => S.say([say('水妖', '有河水的味道！甜的！給我！')], () => go(0))); }); } },
+      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', text: '把河水交給海邊的河童', lines: () => [say('kappa_sea', '……這是，共岸的水喀？'), say('kappa_sea', { 1: '只剩一筒喀？……那這筒，我不喝，也不潑喀。', 2: '少一筒？沒關係喀，反正有一筒是用來打翻的喀。' }[F().c10tube] || '三筒都在喀？……表哥還記得我會打翻一筒喀。'),
         nar('（他把竹筒裡的水倒在皿上，閉上眼睛。）'), say('kappa_sea', '……一模一樣。五十年了，還是一模一樣喀。'), say('kappa_sea', '表哥他……有說什麼嗎？'),
         say('soma', '他說，他只是捨不得。'), say('kappa_sea', '……笨表哥喀。'), say('kappa_sea', '告訴他，等打完仗，我游到河口等他。河口的水，一半淡一半鹹——剛好喀。')] }],
     done() { F().kappa10 = 1; } });
 
   /* ---------- 第 10 章：珊庭的人魚歌 ---------- */
+  /* r3.847.0：漁網纏了三處，一處一處解；選完再護著她沿淺水游到深水邊，水妖來搶兩次 */
+  const NY = 'enemy_ningyo', MERX = 640, MERY = 470, STRIP = S => { const im = S.img('a/p/objs/tide_strip.webp'); S.draw('g', c => { const m = im(); if (m) c.drawImage(m, 300 + Math.sin(G.t * 0.03) * 6, 396 + Math.sin(G.t * 0.02) * 3, 1330, 126); }); }, nyL = t => say('mermaid', t), inP9 = Q.ifp;
+  const reef = () => G.STORY.later(2, () => G.QSTAGE.decoRe('W_R10_05'));
+  function nets10(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done: () => { done(); reef(); } }, S => { S.noTide(); STRIP(S); const m = S.pet(NY, MERX, MERY, 0.86, { face: 1 }), N = [[500, 486], [640, 512], [790, 484]]; let n = 0; const nt = N.map(([x, y]) => S.prop('a/p/objs/obj_net_tangle.webp', x, y, { wk: 0.95 }));
+      S.every(() => { m.z = Math.sin(G.t * 0.05) * 2; }); let on = 0; S.every(() => { if (on || !S.near(MERX, 560, 3.2)) return; on = 1; S.say(Q.Lx(nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。漁網纏了她三處，越掙扎越緊。）'), nyL('……陸上的人？別過來。'), say('shion', '別怕。我是海神的巫女。'), nyL('巫女大人……我被漁網纏住，游不回深海了。'), nyL('痛……！越拉越緊！'), inP9('shion', '別拉。網是往內收的，要從外面解。')),
+        () => N.forEach(([x, y], i) => S.pt('n' + i, x, y + 14, '漁網', () => { S.rm('n' + i); S.cut(x, y, 0.4); S.drop(nt[i]); S.prop('a/p/objs/obj_net_tangle_cut.webp', x, y, { wk: 0.95 }); n++; m.x += n === 1 ? 6 : 0;
+          if (n === 3) { S.later(16, () => { S.fx('b_gd_jorm', 'jor_fx_splash', { x: MERX, y: MERY + 10, size: G.HERO_H * 2.6, by: 'w', anc: 'b', tpf: 3 }); G.SC.shake = 5; S.later(26, () => S.say([nar('（網鬆開了。人魚的尾巴用力拍了一下，潑得大家滿身是水。）'), nyL('啊，對不起。……太高興了。')], () => S.end())); }); return; }
+          S.later(14, () => S.say(nyL(n === 1 ? '……尾巴有感覺了。' : '你的手好燙。陸上的人都這麼燙嗎？'))); }, { obj: null, free: 1 }))); }); }); }
+  function swim10(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { reef(); S.noTide(); STRIP(S); const home = C('c10_mermaid') === 'shion', H = G.H, m = S.pet(NY, MERX, MERY, 0.86, { face: 1 }), h = { n: m, q: [] }; let w = 0; S.every(() => { m.z = Math.sin(G.t * 0.06) * 2.5; });
+      const FO = [['isoonna', 'isoonna'], ['isoonna', 'umibozu']];
+      const stop = i => { m._pause = 1; S.guard({ who: h, guard: 1, wave: { foes: FO[i], n: 4 + i }, dist: 300, title: '水妖聞到血味', sub: '別讓牠們靠近人魚', barLabel: '人魚安危', failTitle: '人魚被拖走了', doneTitle: '水妖退了', keepHero: 1, hitDmg: 5, shards: false, lines: { hit: '……！', near: '水妖靠近人魚了！' } }, () => { S.say(Q.Lx(i === 0 ? [nyL('陸上的人，走路好慢。'), !home && inP9('hayate', '妳游泳的時候最好也別摔倒！')] : null), () => { m._pause = 0; }); }); };
+      const sail = () => S.lead(m, [[860, 468, 0, () => stop(0)], [1150, 474, 0, () => stop(1)], [1400, 462, 10]], { spd: 1.15, far: 4.6, onFar: () => G.UI.toast('人魚停下來等你') }, () => S.say(home ? [say('shion', '下次漲潮，妳還會來嗎？'), nyL('妳唱，我就聽得到。')] : [nyL('謝謝你們……我會告訴家人，陸上也有溫柔的人。')], () => { S.fx('b_gd_jorm', 'jor_fx_splash', { x: 1400, y: 470, size: G.HERO_H * 1.8, by: 'w', anc: 'b', tpf: 3 }); let t = 0; const f = S.every(() => { t++; m.x += 0.5; m.y -= 1.1; m.a = Math.max(0, 1 - t / 80); if (t % 20 === 0) S.fx('b_kappa', 'kappataisho_tide_wave', { x: m.x, y: m.y, size: G.HERO_H * 0.9, by: 'w', anc: 'b', tpf: 5 }); if (t < 90) return; S.off(f); S.drop(m);
+        S.say(home ? [nar('（遠遠的海上，有人把那首歌接了下去。）')] : [nar('（她潛進深海之前，回頭唱了最後一段。這一次，歌聲是高興的。）'), say('shion', '……走掉了。這樣就好。海裡的孩子，要回海裡。')], () => S.end()); }); }));
+      if (!home) return S.later(20, sail); m.a = 0; S.fade(() => { m.a = 1; H.x = 560; H.y = 600; H.face = 1; }, () => S.say(Q.Lx(nar('（過了幾天，人魚的傷好了。）'), nyL('這幾天的歌，汐音都學會了。……她唱得比我難過，比我好聽。')), sail)); }); }
   Q.add({ id: 'c10_s_mermaid', ch: 10, title: '珊庭的人魚歌', desc: '每到夜裡，三潮珊庭就傳來歌聲。', reward: { exp: 420, gold: 300 },
     giver: { map: 'W_R10_01', at: 'center', dx: 180, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => !!F().ch10 && D('c10_m3'),
       lines: [say('migiwae', '這幾晚，珊庭那邊一直有人在唱歌。好聽是好聽，可是聽起來好難過。'), say('migiwae', '漁夫們不敢出海，說是海女在招人。……你能去看看嗎？')] },
-    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', dx: 160, name: '受傷的人魚', pid: 'mermaid', key: 'c10_mermaid', text: '去珊庭找唱歌的人', lines: [nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。尾鰭被漁網割開了一道傷口。）'),
-        say('mermaid', '……陸上的人？別過來。'), say('shion', '（汐音蹲下來，輕輕握住她的手。）別怕。我是海神的巫女。'), say('mermaid', '巫女大人……我被漁網纏住，游不回深海了。'),
+    steps: [{ t: 'fn', map: 'W_R10_05', text: '去珊庭找唱歌的人', run: nets10 },
+      { t: 'choice', map: 'W_R10_05', at: [MERX, 530], name: '受傷的人魚', pid: 'mermaid', obj: null, key: 'c10_mermaid', text: '看看人魚的傷', lines: [nar('（漁網割開了她的尾鰭，傷口很長。汐音蹲下來，輕輕握住她的手。）'),
         say('mermaid', '我一直唱歌，想叫家人來找我。可是潮亂了，誰都聽不到。'), say('shion', '……我的母親，以前也是這樣唱歌的。在她離開海之前。')],
-      opts: [{ label: '包好傷口，送她回海裡', v: 'sea', lines: [nar('（汐音用海草包好傷口，你們陪她游到珊庭的邊緣。）'), say('mermaid', '謝謝你們……我會告訴家人，陸上也有溫柔的人。'),
-          nar('（她潛進深海之前，回頭唱了最後一段。這一次，歌聲是高興的。）'), say('shion', '……走掉了。這樣就好。海裡的孩子，要回海裡。')] },
+      opts: [{ label: '包好傷口，送她回海裡', v: 'sea', lines: [nar('（汐音用海草包好傷口。）'), say('shion', '走吧。陪妳到水深的地方。')] },
         { label: '帶她去汐音家養傷', v: 'shion', lines: [say('shion', '……真的可以嗎？'), say('soma', '傷好了，再送她回去。在那之前，妳可以多聽她唱歌。'),
-          say('shion', '（汐音低下頭，聲音有點抖。）母親離開以後，家裡就沒有人唱歌了。'), say('mermaid', '那……我唱給巫女大人聽。唱到傷好為止。')] }] }],
+          say('shion', '（汐音低下頭，聲音有點抖。）母親離開以後，家裡就沒有人唱歌了。'), say('mermaid', '那……我唱給巫女大人聽。唱到傷好為止。')] }] },
+      { t: 'fn', map: 'W_R10_05', text: '護著人魚游到深水邊', run: swim10 }],
     done() { F().mermaid10 = C('c10_mermaid'); } });
+  { const go = () => { if (!(G.QSTAGE && G.QSTAGE.DECO)) return setTimeout(go, 60); const on = i => Q.active('c10_s_mermaid') && Q.cur('c10_s_mermaid') === Q.by.c10_s_mermaid.steps[i];
+      G.QSTAGE.DECO.push({ map: 'W_R10_05', when: () => on(1), props: [['a/p/objs/tide_strip.webp', 965, 398, { aw: 1330, bob: 124 }], ['a/p/objs/obj_net_tangle_cut.webp', 500, 486, { wk: 0.95 }], ['a/p/objs/obj_net_tangle_cut.webp', 790, 484, { wk: 0.95 }]], pets: [[NY, MERX, MERY, 0.86, { face: 1 }]] });
+      G.QSTAGE.DECO.push({ map: 'W_R02_03', when: () => Q.active('c10_s_kappa') && Q.cur('c10_s_kappa') === Q.by.c10_s_kappa.steps[0], props: [['a/p/objs/obj_water_tubes.webp', 900, 690, { wk: 0.42 }]] });
+      G.QSTAGE.DECO.push({ map: 'W_R10_01', when: () => Q.isDone('c10_s_kappa'), props: [['a/p/objs/obj_water_tubes.webp', 700, 628, { wk: 0.36 }]] }); }; go(); }
 
   /* ---------- 第 11 章：茨木心事 ---------- */
   Q.add({ id: 'c11_s_ibaraki', ch: 11, title: '茨木心事', desc: '黃泉的霧裡，茨木看見了一個不該在這裡的人。', reward: { exp: 460, gold: 320 },
@@ -330,7 +360,7 @@ try {
     L.push(say('fumiya', '那時候在藥路聚落，你把小太從鎌鼬的山裡帶回來，那時候你還不知道，自己會走這麼遠。'));
     L.push(say('fumiya', C('c2_stone') === 'east' ? '共岸那件事。封印石給了東村。河童搬走了……可是後來，有一隻河童救了東村的孩子。' : '共岸那件事。封印石留給了河童。東村的人到現在還會在河邊放黃瓜。'));
     L.push(say('fumiya', C('c3_bride') === 'reveal' ? '狐族的婚禮。你當場揭穿了假新娘。狐族說，那是他們看過最乾脆的人類。' : '狐族的婚禮。你沒有揭穿，跟著式神走了一整晚。葛葉到現在都說你太慢。'));
-    L.push(say('fumiya', C('c4_well') === 'seal' ? (D('c7_s_workers') ? '雷原。井封了，工人們下山找新工作。平八現在在城裡蓋房子。' : '雷原。井封了，工人們下山了。……後來他們在哪裡落腳，我還沒問到。') : '雷原。雷脈改了道，礦場還開著。雷流到了爐殿……那也是你們一起收拾的。'));
+    L.push(say('fumiya', C('c4_well') === 'seal' ? (D('c7_s_workers') ? '雷原。井封了，工人們下山找新工作。平八現在跟著岩藏打鐵。' : '雷原。井封了，工人們下山了。……後來他們在哪裡落腳，我還沒問到。') : '雷原。雷脈改了道，礦場還開著。雷流到了爐殿……那也是你們一起收拾的。'));
     L.push(say('fumiya', C('c5_truth') === 'truth' ? '炭里。你說出了真相，權太被放了出來。共灶前，現在留著一個鬼族的位置。' : '炭里。權太替別人背了罪。……這一頁，我寫了很久。'));
     L.push(say('fumiya', C('c6_confess') === 'confess' ? '八岐那一戰。你在試煉場前承認了自己的錯。小雪說，那是她第一次覺得你也會害怕。' : '八岐那一戰。你沒有承認。八岐吞下的「過」，你們是用刀一刀一刀砍回來的。'));
     L.push(say('fumiya', C('c7_paper') === 'burn' ? '古都，紙閣燒了。我的書也燒了。……所以你現在聽到的，是我重寫的版本。' : '古都，紙閣封印了。紙閣替我寫了一本，我自己也寫了一本。兩本合起來，才是全部。'));

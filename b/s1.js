@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.846.0',
+  VER: 'r3.847.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -9356,6 +9356,7 @@ try{(function(){
     const s = PY.stats(P.id), hm = Math.round(P.tks ? P.tks.hp : s.hp); if (P.hpMax !== hm) { const r = P.hp / P.hpMax; P.hpMax = hm; P.hp = Math.round(P.hpMax * r); }
     stageWatch(P);
     if (P.st === 'down') { P.ms += TK; downStep(P); return; }
+    if (P.led) { const m = P.led(P); if (m !== false) { const c = m ? 'walk' : 'idle'; if (P.clip !== c || !P.loop) play(P, c, true); P.ms += TK; return; } }    
     if (P.air || P._kbT > G.t) { P.ms += TK; return; }    
     if (P.cur) { castStep(P); return; }
     if (P.after && P.ms < A.dur(P.r || {}) ) { P.ms += TK; return; } P.after = null;
@@ -10203,6 +10204,7 @@ try{(function(){
   const st = id => (SV().qs = SV().qs || {})[id];
   const qc = () => (SV().qc = SV().qc || {});
   Q.choice = k => qc()[k];
+  Q.setChoice = (k, v) => { qc()[k] = v; G.SAVE.markDirty(); };    
   Q.say = say; Q.act = act;
   const nm = id => (G.D.scenes[id] || {}).name || id;
   const pidFill = o => { if (o && o.name && !('pid' in o) && G.ID && G.ID.NM[o.name]) o.pid = G.ID.NM[o.name]; };    
@@ -10310,7 +10312,8 @@ try{(function(){
       if (step.t === 'cut') { const who = step.lines && step.lines[0] && (G.WN ? G.WN(step.lines[0]) : step.lines[0].who); if (RUNIN[who] && !G.SAVE.data.flags['join_' + RUNIN[who]]) { runIn(RUNIN[who], () => run(step.lines, () => { runOut(); next(q); })); continue; } G.STORY.later(30, () => run(step.lines, () => next(q))); continue; }
       if (step.t === 'talk' || step.t === 'choice') addNpc(q, step, q.id + ':s', step.u, step.name, () => talk(q, step), step.name);
       else if (step.t === 'look') { const p = free(P(step)); Q.marks.push({ ...OBK(step), id: q.id + ':look', q, x: p[0], y: p[1], label: step.label || '調查', kind: 'look', run: () => run(step.lines, () => next(q)) }); }
-      else if (step.t === 'gather') { (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = free(P(sp));
+      else if (step.t === 'gather') { if (step.open && step.lines && !s.got) { const k = q.id + ':o' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; G.STORY.later(40, () => { if (SC.id === step.map && cur(q) === step) run(step.lines, () => {}); }); } }    
+        (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = free(P(sp));
         Q.marks.push({ ...OBK(sp), id: q.id + ':g' + i, q, x: p[0], y: p[1], label: sp.label || step.label || '調查', kind: 'look', run: () => (sp.play ? f => sp.play(q, f) : f => run(sp.lines || [say('soma', '找到了。')], f))(() => { s.got = (s.got || 0) | (1 << i); s.k = (s.k || 0) + 1; G.SAVE.markDirty(); if (s.k >= step.spots.length) next(q); else { G.UI.toast(step.text + '　' + s.k + '／' + step.spots.length); build(); } }) }); }); }
       else if (step.t === 'kill') spawnFoes(q, step);
       else if (step.t === 'hold') { if (!(Q.hold && Q.hold.q === q) && Q.arm !== q.id) { Q.arm = q.id; G.STORY.later(40, () => { Q.arm = null; if (SC.id === step.map && cur(q) === step && !(Q.hold && Q.hold.q === q)) run(step.lines || [], () => holdStart(q, step)); }); } }    
@@ -10489,6 +10492,7 @@ try{(function(){
 
 
   const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const HHY = y => G.HERO_H * G.SC.depth(y);
   const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); };
 
 
@@ -10685,16 +10689,36 @@ try{(function(){
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
 
 
-  const C3MEM = [{ u: 'n_fox_lantern', name: '提燈狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
-    { u: 'n_fox_bride', name: '新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘狐', off: 0.9, dy: -12 }, { u: 'n_a_fox', name: '隨行狐', off: 1.45, dy: 24 }, { u: 'n_a_fox', name: '隨行狐', off: 1.85, dy: -16 }];
+
+  const FX9 = (u, name, off, dy, o) => Object.assign({ u, name, off, dy }, o || {});
+  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.3, -14, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -0.85, 18, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 30, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 0.5, -6), FX9('n_fox_parasol', '撐傘狐', 0.9, -12),
+    FX9('n_fox_lantern', '提燈狐', 1.35, -18, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 1.4, 24, { lamp: 1 }), ...[[1.8, -20], [1.85, 20], [2.25, 0], [2.65, -22], [2.7, 20], [3.1, -4], [3.45, 18]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
   const C3W = { start: '走吧，腳步放慢。新娘的步子亂不得。', wait: '劍士，別走太遠，隊伍跟不上。', low: '撐住！燈不能滅！' };
   const c3leg = (map, text, path, ambush, end, lines) => ({ t: 'fn', map, at: path[0], text, run: (q, done) => { if (G.C3FOX) try { G.C3FOX.stage(map); } catch (x) {}
     const s = q.steps.find(x => x.map === map && x.t === 'fn'), L = s && s.lines ? (typeof s.lines === 'function' ? s.lines() : s.lines) : null;
     G.QSTAGE.convoy({ map, path, members: C3MEM, speed: 0.75, title: '護送迎親隊', sub: '跟著隊伍走，別讓狐火靠近', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了',
       ambush: ambush.map(a => Object.assign({}, a, L && a.useLines ? { dlg: L } : {})), lines: Object.assign({ end }, C3W), outro: lines }, done); } });
+
+  function c3count(q, done) { SCENE(q, done, S => { const H = G.H, cx = 836, A = [], el = S.who('n_t_fox_elder', '狐族長者', 470, 716, { pid: 'fox_elder', face: 1 });
+      const put = (u, x, y, k, o) => { const n = S.pet(u, cx + (x - cx) * 0.55, y + 6, k, Object.assign({ face: 1, ph: A.length * 210 }, o || {})); S.go(n, x, y, () => { n.face = -1; }, 1.6); A.push(n); return n; };
+      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 640, F[i] === 'n_a_fox' ? 0.5 : 1));
+      const small = put('n_a_fox', 556, 724, 0.32), lan = put('n_fox_lantern', 646, 722, 1), f2 = put('n_a_fox', 736, 728, 0.5), br = put('n_fox_bride', 826, 720, 1, { noSh: 1 }), box = put('n_a_fox', 930, 728, 0.52), par = put('n_fox_parasol', 1030, 722, 1); put('n_a_fox', 1118, 728, 0.5);
+      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; lan.ox = Math.sin(S.t * 1.1) * 1.1; if (lan.st !== 'walk') { lan.x = 646 + lan.ox; } });
+      const P9 = [['提燈狐', 646, 744, [nar('（燈一直在晃。他的手在抖。）'), say('提燈狐', '我、我第一次提燈。前面的都說，掉了要賠。')]], ['撐傘狐', 1030, 744, [nar('（傘撐得歪歪的，快要打到旁邊的頭。）'), say('撐傘狐', '昨晚高興得沒睡……新娘是我表姐。')]],
+        ['背禮盒的狐', 930, 748, [nar('（背上的禮盒開著。飯糰好像少了一個。）'), say('背禮盒的狐', '我沒有偷吃！……只吃了一個。')]], ['最小的狐', 556, 744, [nar('（小小一隻，尾巴一直掃到旁邊的腳。）'), say('最小的狐', '我有報數！我是第七個！……還是第八個？')]],
+        ['新娘', 826, 744, [nar('（走了這麼遠的泥路，她的鞋底一點泥都沒有。）'), nar('（新娘沒有說話。）')]]];
+      const pick = nm => { F1().c3odd = nm; F1()['c3odd_' + (nm === '新娘' ? 'bride' : nm)] = 1; G.SAVE.markDirty(); P9.forEach((_, i) => S.rm('p' + i));
+        S.say(nm === '新娘' ? [say('fox_elder', '……你要老身說，多出來的是新娘？'), ...蒼('我只說我看到的。她的鞋是乾淨的。'), nar('（長者沉默了一下。）'), say('fox_elder', '……老身記著。先走。')]
+          : [say(nm, '不是我！我從家門口就在了！'), say('fox_elder', '這孩子是老身看著長大的。不是他。'), ...蒼('……抱歉。'), say('fox_elder', '再數也是十三。先走，別停太久。')], () => { S.clear(); S.end(); }); };
+      S.here('新娘', '提燈狐', '撐傘狐', '背禮盒的狐', '最小的狐'); S.cam(836, 640);
+      S.later(70, () => S.say([say('fox_elder', '停。老身再數一次。'), say('fox_elder', '……十一、十二、十三。老身自己沒算進去。'), ...雪('還是多一隻。'), say('fox_elder', '劍士，你的眼睛沒看過他們。說不定反而看得準。')], () => { S.cam();
+        P9.forEach(([nm, x, y, L], i) => S.pt('p' + i, x, y, nm, () => S.say(L, () => S.ask([say('fox_elder', '你覺得，多出來的是這一隻？')], [['就是這一隻', [], 1], ['再看看別的', [], 0]], v => v && pick(nm))), { obj: null, free: 1, kind: 'talk' })); })); }); }
+  const F1 = () => G.SAVE.data.flags;
   const C3LEGS = () => [
     c3leg('W_R03_01', '護送迎親隊走過紅葉狐徑', ['center', 'east_arrival'], [{ at: 0.45, foes: ['kitsunebi'], n: 3, side: 'front', title: '假的狐火！', sub: '別讓它們靠近隊伍', line: '……那狐火的顏色不對！不是我們點的！' }], '過了這段，就是外緣道。'),
-    c3leg('W_R03_02', '護送迎親隊走過婚列外緣道', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.3, foes: ['kitsunebi', 'yokyubi'], n: 3, title: '狐火又來了', sub: '從兩側包過來', line: '靠緊！別讓隊伍斷開！' }, { at: 0.72, foes: ['kitsunebi'], n: 4, side: 'front', title: '前面也有', sub: '先清出一條路', pline: ['shiro', '……前面那團，味道跟剛才一樣。'] }], '前面是稻架，再撐一下。'),
+    { t: 'fn', map: 'W_R03_02', at: 'west_arrival', text: '護送迎親隊走過婚列外緣道', run: (q, done) => { const L2 = (path, amb, o) => Object.assign({ map: 'W_R03_02', path, members: C3MEM, speed: 0.75, title: '護送迎親隊', sub: '跟著隊伍走，別讓狐火靠近', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了', ambush: amb, lines: C3W }, o || {});
+        G.QSTAGE.convoy(L2(['west_arrival', 'center'], [{ at: 0.55, foes: ['kitsunebi', 'yokyubi'], n: 3, title: '狐火又來了', sub: '從兩側包過來', line: '靠緊！別讓隊伍斷開！' }], { stay: 1 }), mem => { for (const n of mem || []) { G.NPC = G.NPC.filter(x => x !== n); G.AMB.list = G.AMB.list.filter(x => x !== n); }
+          c3count(q, () => G.QSTAGE.convoy(L2(['center', 'east_arrival'], [{ at: 0.44, foes: ['kitsunebi'], n: 4, side: 'front', title: '前面也有', sub: '先清出一條路', pline: ['shiro', '……前面那團，味道跟剛才一樣。'] }], { lines: Object.assign({ end: '前面是稻架，再撐一下。' }, C3W, { start: '走吧。別停太久。' }) }), done)); }); } },
     c3leg('W_R03_03', '擊退襲擊隊伍的狐火，護送到迎賓廳', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.42, foes: ['kitsunebi', 'yokyubi'], n: 5, elite: 1, useLines: 1, title: '狐火從稻架兩側竄出', sub: '守住迎親隊' }], '……到了。迎賓廳就在前面。')];
   Q.add({ id: 'c3_m1', ch: 3, main: true, title: '迎親隊', desc: '護送狐族的迎親隊走過狐路。', reward: { exp: 200, gold: 120 }, need: () => F().ch3,
     steps: [{ t: 'talk', map: 'W_R03_01', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '和迎親隊會合', lines: [say('fox_elder', '隊伍裡有十二隻狐，可老身數了三次，都是十三。'), say('fox_elder', '多出來的那個，混在隊伍裡。我分不出來。'), ...丸('交給我。……味道不對的，我聞得出來。')] },
@@ -10702,7 +10726,17 @@ try{(function(){
       ...C3LEGS(),
       { t: 'talk', map: 'W_R03_04', at: 'center', dx: -100, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '在婚列迎賓廳找花澄', lines: [say('hanasumi', '我是來替狐嫁祭跳舞的。'), say('hanasumi', '……可是新娘大人，從進門到現在，一次都沒有眨眼。'), ...雪('沒有眨眼……')] }] });
   Q.add({ id: 'c3_m2', ch: 3, main: true, after: 'c3_m1', title: '沒有影子的新娘', desc: '新娘似乎不是狐。', reward: { exp: 200, gold: 100 },
-    steps: [{ t: 'gather', map: 'W_R03_04', text: '查證新娘的破綻', spots: [{ at: 'center', dx: 80, label: '燈籠下', lines: [say('soma', '（燈籠下，新娘站過的地方……沒有影子。）')] }, { at: 'west_arrival', dx: 120, label: '茶杯', lines: [say('soma', '（她的茶杯一滴都沒動過，杯底黏著一點黑色的紙屑。）')] }, { at: 'east_arrival', dx: -100, label: '喜帕', lines: [say('soma', '（喜帕上沾著淡淡的墨味。）'), ...雪('是式神。用紙做的。')] }] },
+
+    steps: [{ t: 'fn', _si: 0, map: 'W_R03_04', text: '在宴席上試探新娘', lines: 蒼('她就坐在那裡。別讓她發現我們在試她。'), run: (q, done) => SCENE(q, done, S => { const FX = G.C3FOX; if (FX) FX.stage('W_R03_04'); const br = () => FX && FX.bride(), B = [916, 729]; let st = 0;
+        S.who('n_t_fox_elder', '狐族長者', 640, 640, { pid: 'fox_elder', face: 1 }); const ha = S.who('n_hanasumi', '花澄', 700, 742, { pid: 'hanasumi', face: 1 }); S.prop(OBJ('banquet_cup_table'), 800, 800); const lamp = S.prop(OBJ('banquet_lantern'), 1190, 690);
+        S.every(() => { if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: lamp.x, y: lamp.y - HHY(lamp.y) * 0.92, size: HHY(lamp.y) * 1.1, tpf: 6, loop: 2, tint: '255,206,130', a: 0.55 }); });
+        const stare = d => { const n = br(); if (n) n.face = d || (G.H.x < n.x ? -1 : 1); }, bad = (id, L, re) => { S.rm(id); stare(); S.say(L, () => S.later(260, () => { stare(1); re(); })); };
+        const dance = () => S.pt('d', 700, 764, '花澄', () => { S.rm('d'); S.say([...蒼('花澄，跳一小段。跳給新娘看。'), say('hanasumi', '現在？……好。我會離她近一點。')], () => { S.cam(860, 660); S.walk(ha, 850, 748, () => { S.do(ha, 'fan_dance'); S.later(70, () => S.do(ha, 'fan_dance')); S.later(140, () => S.say([nar('（花澄的袖子從新娘眼前掃過。旁邊的狐都眨了眼。）'), nar('（新娘沒有。）')], () => S.walk(ha, 700, 742, () => { S.cam(); st = 1; S.say([say('hanasumi', '（小聲）……我差一點打到她的鼻子。她連躲都沒躲。')]); }, 1.8))); }, 1.6); }); }, { obj: null, free: 1, kind: 'talk' });
+        const tea = () => S.pt('t', 800, 816, '茶', () => { if (st < 1) return bad('t', [nar('（新娘沒有接。她慢慢轉過頭，看著你。）'), say('hanasumi', '（趕快插話）大、大家先看舞好不好？')], tea); S.rm('t'); S.cam(870, 670);
+          S.say([...雪('新娘子，喝口茶吧。走了一整天了。'), nar('（新娘接過茶，舉到嘴邊，又放下。）'), nar('（茶沒有少。杯底多了一點黑色的紙屑。）'), ...雪('（退回來）……她的手，是乾的。像紙一樣乾。')], () => { S.cam(); st = 2; }); }, { obj: null, free: 1 });
+        const light = () => S.pt('l', 1190, 712, '燈籠', () => { if (st < 2) return bad('l', [nar('（新娘抬起袖子，擋住了燈光。）'), say('fox_elder', '劍士，坐下。別在喜堂裡走來走去。')], light); S.rm('l');
+          S.say(蒼('這盞燈太暗了。我換個位置。'), () => { S.cam(900, 670); S.go(lamp, B[0] + 96, B[1] - 6, () => S.later(30, () => S.say([nar('（燈光照過去。地上有長者的影子、花澄的影子、小雪的影子。）'), nar('（新娘的腳邊，什麼都沒有。）'), ...蒼('……沒有影子。'), ...雪('是紙做的式神。那真的新娘，一定不在這裡。')], () => { S.clear(); S.end(); })), 1.4); }); }, { obj: null, free: 1 });
+        S.say(Q.sl(q, 0), () => { dance(); tea(); light(); }); }) },
       { t: 'choice', map: 'W_R03_04', at: 'center', dx: -100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', key: 'c3_bride', text: '要揭穿假新娘嗎？', lines: [say('fox_elder', '……老身猜到了。真正的新娘，大概被藏起來了。'), say('kuzuha', '（一個紅衣的狐巫女從屏風後走出。）現在揭穿，真新娘會有危險。可是不揭穿……'), ...蒼('跟著她，就能找到藏人的地方。')],
         opts: [{ label: '當場揭穿', v: 'reveal', lines: [say('soma', '（你一刀劃開新娘的袖子。紙片四散，一隻黑色的式神尖叫著逃走。）'), say('kuzuha', '……快追！')] },
           { label: '將計就計，跟蹤她', v: 'follow', lines: [say('kuzuha', '我用狐火在她身上做了記號。今晚，她會回到主人那裡。'), say('fox_elder', '……老身就信你們一次。')] }] }] });
@@ -10712,19 +10746,49 @@ try{(function(){
         outro: () => [{ who: '', text: '（最後一個式神倒下。護在中間的「新娘」晃了一下，整個人像紙一樣折了下去。）' }, say('soma', '……紙人。')].concat(C('c3_bride') === 'follow'
           ? [say('kuzuha', '假新娘從頭到尾都是紙紮的。符上寫的「山社」……真的新娘，還藏在契約鳥居裡。'), ...雪('鳥居那麼多，要怎麼找？'), say('kuzuha', '真的那三座，會回應狐火。')]
           : [say('soma', '（紙人的袖口裡，掉出半張燒剩的符。）'), say('soma', '（符紙上寫著：「器棲山社。星散十二，次第拾之。」）'), ...雪('……這是寫給誰的？'), say('kuzuha', '給她的主人。道摩。'), say('kuzuha', '假新娘只是誘餌。真的新娘，還藏在契約鳥居裡——真的那三座，會回應狐火。')]) },
-      { t: 'gather', map: 'W_R03_07', text: '從鳥居中找出真的三座', spots: [{ at: 'west_arrival', dx: 160, label: '鳥居（一）' }, { at: 'center', label: '鳥居（二）' }, { at: 'east_arrival', dx: -160, label: '鳥居（三）' }] }] });
+
+      { t: 'fn', _si: 2, map: 'W_R03_07', text: '從五座鳥居裡找出真的三座', lines: [say('kuzuha', '假的東西，沒有影子。跟那個新娘一樣。')], run: (q, done) => SCENE(q, done, S => { const X = [[300, 640], [560, 690], [836, 632], [1112, 690], [1370, 640]], R = [1, 1, 1, 0, 0].map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]); let got = 0, miss = 0;
+        const T9 = X.map(([x, y], i) => S.prop(OBJ('torii_true'), x, y, { wk: 1.15, shd: R[i] ? 0.5 : 0 }));
+        S.every(() => { if (S.t % 26) return; X.forEach(([x, y], i) => { if (T9[i].ok) return; const k = HHY(y), a0 = Math.random() * 6.283; S.fx('fx_foeorb', 'fox', R[i] ? { x, y, size: k * 0.34, tpf: 5, loop: 4, add: 1, at: u => { const q9 = Math.min(1, u / 70); return [x + Math.cos(a0) * k * 0.5 * (1 - q9), y + k * 0.5 * (1 - q9) - k * 0.45 - q9 * k * 0.1, 0]; } }
+            : { x, y, size: k * 0.34, tpf: 5, loop: 4, add: 1, at: u => [x + Math.cos(a0 + u * 0.07) * k * 0.55, y + k * 0.16 + Math.sin(a0 + u * 0.07) * k * 0.16 - k * 0.4, 0] }); }); });
+        const SAY9 = ['對。', '你走路倒是不猶豫。', '老祖宗在看了。別東張西望。'];
+        const go = i => { const [x, y] = X[i], H = G.H; S.rm('t' + i); H.face = x < H.x ? -1 : 1; S.smoke(H.x, H.y, 1); S.fx('fx_seal_big', 'mend', { x, y: y - HHY(y) * 0.6, size: HHY(y) * 1.4, by: 'w', tpf: 3, add: 1, tint: R[i] ? '170,210,255' : '255,170,120' });
+          if (R[i]) { T9[i].ok = 1; H.x = x; H.y = y + 26; S.later(20, () => S.say([say('kuzuha', SAY9[got++])], () => { if (got >= 3) S.end(); })); return; }
+          miss++; H.x = X[0][0] - 130; H.y = 690; H.face = 1; S.smoke(H.x, H.y, 1); S.later(20, () => S.say([nar('（走了幾步，又回到坡下。）'), say('kuzuha', miss === 1 ? '哦，你回來啦。' : '……我可以假裝沒看到。')], () => pt(i))); };
+        const pt = i => S.pt('t' + i, X[i][0], X[i][1] + 22, '走進鳥居', () => go(i), { obj: null, free: 1 });
+        S.say(Q.sl(q, 2), () => X.forEach((_, i) => pt(i))); }) }] });
   Q.add({ id: 'c3_m4', ch: 3, main: true, after: 'c3_m3', title: '九尾的考驗', desc: '鳥居深處，九尾在等。', reward: { exp: 100 },
-    steps: [{ t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '在鳥居前與狐族長者會合', lines: [say('fox_elder', '真新娘就在裡面。可是守門的，是我族的老祖宗——九尾大人。'), say('fox_elder', '九尾大人不相信人類。要過去……就得讓她看看你的本事。'), say('kuzuha', '我跟你一起去。這是我族的事。')] }],
+    steps: [{ t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '在鳥居前與狐族長者會合', lines: [say('fox_elder', '真新娘就在裡面。可是守門的，是我族的老祖宗——九尾大人。'), say('fox_elder', '九尾大人不相信人類。要過去……就得讓她看看你的本事。'), say('kuzuha', '我跟你一起去。這是我族的事。')] },
+
+      { t: 'fn', _si: 'n0', map: 'W_R03_07', text: '走進最後一座鳥居', run: (q, done) => SCENE(q, done, S => { const H = G.H, c = [H.x, H.y], N = 12, W = []; let r = 5.2, md = 0; for (let i = 0; i < N; i++) { const n = S.pet('kitsunebi', c[0], c[1], 0.55, { a: 0, ph: i * 140, noSh: 1 }); n.an = i / N * 6.283; W.push(n); }
+        S.every(() => { const k = HHY(c[1]); if (md === 0 && r > 1.5) r -= 0.018; if (md === 3 && r > 0.85) r -= 0.03; W.forEach(n => { if (md === 2) { n.x += n.dv * 2.2; n.a = Math.max(0, n.a - 0.012); return; } n.an += 0.006; n.x = c[0] + Math.cos(n.an) * k * r; n.y = c[1] + Math.sin(n.an) * k * r * 0.42; n.face = n.x > c[0] ? -1 : 1; n.a = Math.min(1, (n.a || 0) + 0.02); }); if (md === 0 || md === 3) { H.x = c[0]; H.y = c[1]; } });
+        S.later(150, () => S.say([nar('（狐火從四面八方圍上來，一圈比一圈近。）'), say('九尾的聲音', '人類。你帶著刀，走進我的家。'), say('kuzuha', '（小聲）……別問我。這題，只能你自己答。'), { choice: [{ label: '把手從刀上移開', then: [act(() => { md = 3; })] }, { label: '拔刀', then: [act(() => { md = 4; })] }] }], () => {
+          if (md === 3) { F1().c3calm = 1; G.SAVE.markDirty(); S.later(70, () => S.say([nar('（狐火燒到袖子前面，停住了。）')], () => { W.forEach(n => { n.dv = n.x > c[0] ? 1 : -1; n.face = n.dv; }); md = 2; S.later(80, () => S.say([nar('（然後一朵一朵，往兩邊讓開。）'), say('kuzuha', '……我小時候，在這裡哭了一整晚才走過去。')], () => S.end())); })); return; }
+          F1().c3draw = 1; G.SAVE.markDirty(); W.forEach(n => S.drop(n)); S.fight('狐火撲了上來', [{ t: ['kitsunebi'], n: 6 }], () => S.say([say('kuzuha', '打得好。……可是她要看的，不是這個。')], () => S.end())); })); }) }],
     done() { Q.join('kuzuha'); } });
   Q.bossMod.W_R03_07 = () => C('c3_bride') === 'reveal' ? { hp: 0.85, msg: '九尾的分身少了一半' } : C('c3_bride') === 'follow' ? { hp: 1.1, msg: '九尾察覺了你的試探' } : null;
   Q.add({ id: 'c3_s_scarecrow', ch: 3, title: '會走路的稻草人', desc: '稻架農家的稻草人，晚上會自己走動。', reward: { gold: 100, exp: 90 },
     giver: { map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', lines: [say('farm_wife', '我家的稻草人，每天早上都換了位置。'), say('farm_wife', '我先生說是狐狸惡作劇，可我覺得……它在找什麼。')] },
-    steps: [{ t: 'gather', map: 'W_R03_03', text: '跟著稻草人的腳印', spots: [{ at: 'center', dx: -80, label: '腳印' }, { at: 'center', dx: 140, label: '腳印' }, { at: 'east_arrival', dx: -120, label: '稻草人' }] },
+
+    steps: [{ t: 'fn', _si: 0, map: 'Q_night_rice', text: '夜裡到月下金稻田，跟著稻草人', run: (q, done) => SCENE(q, done, S => { const H = G.H, k9 = HHY(620), sc = S.prop(OBJ('scarecrow'), 330, 650, { wk: 0.95, face: 1 }), BL = 'a/p/objs/item_old_gate_bell.webp'; let hop = 0, bell = null, shy = 0; H.x = 190; H.y = 690; H.face = 1;
+        S.every(() => { if (sc.moving) { hop += 0.17; sc.bob = -Math.abs(Math.sin(hop)) * k9 * 0.17; if (Math.abs(Math.sin(hop)) < 0.16 && S.t % 3 === 0) S.fx('x2_core', 'fx_dust', { x: sc.x, y: sc.y, size: k9 * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' }); } else sc.bob = (sc.bob || 0) * 0.7; if (bell) { bell.x = sc.x + k9 * 0.4; bell.y = sc.y + 0.5; bell.bob = sc.bob - k9 * 0.5; } });
+        const home = () => { S.lead(sc, [[930, 640], [700, 680]], { spd: 1.5, far: 99 }, () => { S.say([nar('（然後，牠一路搖著鈴，走回家了。）')], () => S.end()); }); };
+        const give = () => { bell = S.prop(BL, sc.x, sc.y, { wk: 0.2 }); G.AU.sfx('ui'); let n = 0; const sh = S.every(() => { n++; sc.jit = Math.sin(n * 0.7) * 3; bell.jit = sc.jit; if (n % 26 === 0) G.AU.sfx('ui'); if (n > 80) { S.off(sh); sc.jit = bell.jit = 0; S.say([nar('（稻草人搖了一下手。叮。又搖了一下。叮。）')], home); } }); };
+        const pond = () => { S.cam(960, 560); sc.face = 1; S.later(60, () => S.say([nar('（稻草人走到水閘邊，停了下來。牠蹲不下去，只能把手伸得長長的。）'), nar('（牠等了很久。什麼都沒有來。）')], () => { S.cam(); S.pt('g', 1040, 566, '水閘', () => { S.rm('g'); S.say([nar('（水閘的縫裡，卡著一只小鈴鐺。蒼真把它撿起來。叮的一聲。）')], () => { sc.face = -1; S.later(24, () => S.say([nar('（稻草人猛地轉過頭。）'), ...蒼('……你在等牠的主人？'), nar('（蒼真把鈴鐺掛在稻草人的手上。）')], give)); }); }, { obj: null, free: 1 }); })); };
+        const look = (t, f) => () => S.later(20, () => { sc.face = -sc.face; if (t) S.say(t); });
+        S.say([nar('（月光下，稻草人一跳一跳地走在田埂上。）')], () => S.lead(sc, [[500, 610, 70, look([nar('（稻草人在每個岔路口都停一下，往草叢裡看。）'), ...蒼('牠在找東西。')])], [700, 700, 70, look()], [860, 620, 60, look()], [975, 588]], { spd: 1.25, near: 1.05, far: 4.2, onNear: () => { sc.bob = 0; if (!shy++) S.say(Lx(nar('（稻草人停住了，張開手，假裝自己一直站在這裡。）'), ifp('shiro', '……裝得還挺像。'))); }, onFar: () => {} }, pond)); }) },
       { t: 'talk', map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', text: '告訴農婦真相', lines: [say('soma', '稻草人底下埋著一隻小狐的鈴鐺。它每天晚上都在找主人。'), say('farm_wife', '……是那隻常來偷米的小狐吧。牠被大水沖走了。'), say('farm_wife', '我替它立個小墳。稻草人……就讓它繼續守著吧。')] }] });
+  DECO({ map: 'Q_night_rice', when: () => Q.isDone('c3_s_scarecrow'), props: [[OBJ('scarecrow'), 975, 588, { wk: 0.95 }], ['a/p/objs/item_old_gate_bell.webp', 1012, 588.5, { wk: 0.2, bob: -46 }]] });
   Q.add({ id: 'c3_s_dance', ch: 3, title: '狐嫁祭的舞', desc: '花澄想在祭典上跳完整的狐舞。', reward: { gold: 120, exp: 100, mat: { cloth: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => Q.isDone('c3_m1'), lines: [say('hanasumi', '狐舞的最後一段，只有狐族的人會跳。'), say('hanasumi', '你能幫我問問狐族長者，最後一段是什麼樣子嗎？')] },
     steps: [{ t: 'talk', map: 'W_R03_01', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '向狐族長者請教', lines: [say('fox_elder', '最後一段……是新娘回頭看娘家的那一眼。'), say('fox_elder', '舞跳得再好，那一眼沒有不捨，就不是狐舞。')] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回城告訴花澄', lines: [say('hanasumi', '……回頭看娘家的那一眼。'), say('hanasumi', '我懂了。謝謝你。祭典那天，你一定要來看。')] }] });
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回城陪花澄練舞', lines: [say('hanasumi', '……回頭看娘家的那一眼。'), say('hanasumi', '我懂了。謝謝你。祭典那天，你一定要來看。')],
+
+        play: (q, nx) => { const st = q.steps[1], L = typeof st.lines === 'function' ? st.lines() : st.lines, i = Math.max(1, L.findIndex(l => /知道自己在看誰/.test(l.text || ''))), hn = () => G.NPC.find(n => n.name === '花澄' && n.un), mv = (a, f) => act(() => { const n = hn(); if (n && n.un.act[a]) { n.act = a; n.ms = 0; n.st = 'act'; } if (n && f) n.face = f; }), set = v => act(() => { const f = F1(); f.c3dance = v; f['c3dance_' + v] = 1; G.SAVE.markDirty(); });
+          G.DLG.start(L.slice(0, i).concat([say('hanasumi', '可是「捨不得」，要怎麼回頭才對？你站那邊，當她娘家。'), ...蒼('……我？'), { choice: [
+            { label: '捨不得地回頭', then: [mv('fan_dance'), nar('（花澄回過頭，停了很久。）'), say('hanasumi', '……不行，我自己快哭了。'), say('hanasumi', '就這個。'), set('long')] },
+            { label: '笑著回頭', then: [mv('fan_dance'), nar('（花澄回頭一笑。）'), say('hanasumi', '這樣？'), ...蒼('……娘家會放心。'), say('hanasumi', '那就這個！'), set('smile')] },
+            { label: '不回頭', then: [mv('adjust_sleeve'), nar('（花澄往前走，沒有回頭，只有袖子往後揚了一下。）'), say('hanasumi', '……不是不想看。是看了，就走不掉了。'), set('none')] }] }], L.slice(i)), nx); } }] });
   Q.add({ id: 'c3_s_kota', ch: 3, title: '小太的賀禮', desc: '小太想送狐族新娘一份賀禮。', reward: { exp: 90 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', need: () => Q.isDone('c3_m1'), lines: [say('kota', '蒼真哥哥！聽說狐狸要嫁女兒？'), say('kota', '我想送她這個——我自己雕的竹蜻蜓。上次鎌鼬救了我，狐狸也是妖怪的朋友吧？')] },
     steps: [{ t: 'talk', map: 'W_R03_04', at: 'center', dx: 100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '把竹蜻蜓交給狐族', lines: [say('fox_elder', '人類的孩子……送給狐的賀禮？'), say('fox_elder', '（長者把竹蜻蜓收進懷裡，笑了。）告訴那孩子，狐族記住他了。')] }] });
@@ -10809,6 +10873,11 @@ try{(function(){
   const Q = G.QST, say = Q.say, act = Q.act, F = () => G.SAVE.data.flags, C = k => Q.choice(k), D = id => Q.isDone(id);
   const T = (who, ...ls) => ls.map(l => say(who, l));
   const 蒼 = (...l) => T('蒼真', ...l), 雪 = (...l) => T('小雪', ...l), 丸 = (...l) => T('白丸', ...l);
+
+
+  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, HHY = y => G.HERO_H * G.SC.depth(y), setF = (k, v) => { F()[k] = v === undefined ? 1 : v; G.SAVE.markDirty(); };
+  const 綱 = (...l) => T('景綱', ...l), paperOff = (S, x, y) => { S.fx('fx_common', 'skill_fire_ground_a', { x, y, size: HHY(y) * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.fx('fx_foeorb', 'tal_hit', { x, y: y - HHY(y) * 0.6, size: HHY(y) * 0.9, tpf: 3, add: 1, tint: '255,190,120' }); S.smoke(x, y, 1.2); };
 
 
   Q.add({ id: 'c3_after', ch: 3, main: true, postBoss: true, silent: true, title: '後日談・狐嫁', need: () => F().boss_W_R03_07, reward: { exp: 150 },
@@ -10930,7 +10999,26 @@ try{(function(){
 
   Q.add({ id: 'c7_m1', ch: 7, main: true, title: '沒有影子的人', desc: '找出城裡被紙人取代的人。', reward: { exp: 320, gold: 220 }, need: () => F().ch7,
     steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米埠倉道與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
-      { t: 'gather', map: 'hub_city', text: '雨夜裡觀察可疑的人', spots: [{ at: 'gate', dx: 60, label: '奉行所門口', lines: [say('soma', '（門口的衛兵站在雨裡，衣服卻是乾的。）')] }, { at: 'center', dx: -260, label: '私塾', lines: [say('soma', '（私塾先生的影子，比本人慢了半拍。）')] }, { at: 'east_arrival', dx: -180, label: '米行', lines: [say('soma', '（米行老闆數錢的時候，手指發出紙張的沙沙聲。）')] }] },
+
+      { t: 'fn', _si: 1, map: 'hub_city', at: 'center', text: '雨夜裡找出三個紙人', lines: 蒼('文也說有三個。街上站著八個。'), run: (q, done) => SCENE(q, done, S => { S.empty(); let got = 0, busy = 0; const ALT = [[640, 612], [800, 770], [1500, 330], [420, 640], [1010, 610]];
+        const W = [
+          { n: '奉行所的衛兵', u: 'n_t_human_guard', x: 900, y: 306, act: 'dialogue', p: 1, L: [nar('（門口的衛兵站在雨裡，衣服卻是乾的。）'), say('soma', '雨都打上去了，衣角卻一點也不濕。'), ifp('shiro', '……我身上都滴水了，他倒乾淨。')], end: [nar('（屋簷的積水落在衛兵肩上。肩膀軟軟地塌了下去。）')] },
+          { n: '私塾先生', u: 'n_t_human_clerk', x: 540, y: 636, act: 'dialogue', p: 1, L: [nar('（私塾先生站在燈下，一直看著同一塊地磚。他踩過的水窪，沒有起一點波紋。）'), ...雪('他轉身了，地上什麼都沒跟著動。'), ifp('kuzuha', '別跟著他轉頭，盯著地上看。')], end: [say('私塾先生', '同學，走廊上不要跑……不要跑……不要跑……'), nar('（聲音越來越小，火光一閃，只剩下灰。）')] },
+          { n: '米行老闆', u: 'n_makinosuke', x: 1480, y: 612, p: 1, L: [nar('（米行老闆數錢時，手指發出紙張的沙沙聲。）'), ...雪('不是錢響。是他自己的手在響。'), ifp('shiro', '……數的是錢，怎麼像在翻書。')], end: [say('米行老闆', '一文、兩文、三文、一文、兩文、三文……'), nar('（火光一閃，銅錢掉了一地。）')] },
+          { n: '賣傘的', u: 'n_haruhisa', x: 770, y: 440, L: [nar('（淋得全身都濕了，手上那把傘還是沒撐開。）')], bad: [say('賣傘的', '撐了就是舊傘，賣不掉！你買不買？')] },
+          { n: '躲雨的車夫', u: 'n_t_human_carrier', x: 330, y: 590, act: 'dialogue', L: [nar('（一直往屋簷底下擠。）')], bad: [say('躲雨的車夫', '我怕淋雨犯法嗎！我上個月才發過燒！')] },
+          { n: '站著的武士', u: 'bushi', x: 1010, y: 640, rot: 0.13, L: [nar('（一動也不動。走近一聽，他在打呼。影子歪歪地倒在地上。）')], bad: [say('站著的武士', '……影子？在啊。它比我還醉。')] },
+          { n: '等人的婦人', u: 'n_t_human_townswoman', x: 830, y: 520, act: 'dialogue', L: [nar('（一直看著城門的方向，雨打在臉上也沒有擦。）')], bad: [say('等人的婦人', '我男人去紙倉搬紙，說一晚就回來。……已經三天了。')] },
+          { n: '提燈的老婆婆', u: 'n_p_otoku', x: 790, y: 690, act: 'dialogue', lamp: 1, L: [nar('（燈提得很高，照著路口。）')], bad: [say('提燈的老婆婆', '我在等我家老頭子。燈放低了，他會看不到。')] }];
+        W.forEach((w, i) => { w.x0 = w.x; w.o = S.pet(w.u, w.x, w.y, 1, { act: w.act, spdK: w.act ? 0 : 0.8, ph: i * 300, rot: w.rot, noSh: w.p, lsh: w.p ? 0 : 0.62, face: i % 2 ? 1 : -1 }); if (w.lamp) w.lp = S.pet('fx_c3fox', w.x + 24, w.y + 1, 0.3, { act: 'lantern', z: G.HERO_H * 0.42, noSh: 1 }); });
+        S.here(...W.map(w => w.n));
+
+        S.every(() => { for (const w of W) { if (w.off) continue; const k = HHY(w.y); if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: w.x0, y: w.y - k * 0.1, size: k * 2.2, tpf: 8, loop: 2, tint: '255,196,120', a: 0.3, layer: 'g' });
+            if (w.p) { const c = (S.t + w.x0) % 210, d = c < 14 ? c / 14 : c < 90 ? 1 : c < 104 ? 1 - (c - 90) / 14 : 0; w.o.x = w.x0 + d * k * 0.26; w.o.st = c < 14 || (c > 90 && c < 104) ? 'walk' : 'idle'; if (c === 0) S.fx('x2_core', 'fx_dust', { x: w.x0, y: w.y, size: k * 0.5, by: 'w', tpf: 3, a: 0.5, layer: 'g', tint: '190,215,240' }); } } });
+        const mark = (w, i) => S.pt('w' + i, w.x0, w.y + 16, w.n, () => S.say(w.L, () => S.ask(雪('蒼真，這個人呢？'), [['揭穿他', [], 1], ['先不動他', [], 0]], v => v && hit(w, i))), { obj: null, free: 1, kind: 'talk' });
+        const hit = (w, i) => { if (!w.p) return S.say(w.bad, () => { const L = W.filter(k => k.p && !k.off && !k.mv), t = L[Math.floor(Math.random() * L.length)], p = ALT.find(a => W.every(k => Math.hypot(k.x0 - a[0], k.y - a[1]) > 80)); w.off0 = 1; S.rm('w' + i); if (!t || !p) return; t.mv = 1; S.smoke(t.x0, t.y, 1.2); t.x0 = p[0]; t.y = t.o.y = p[1]; t.o.x = p[0]; S.smoke(p[0], p[1], 1.2); mark(t, W.indexOf(t)); S.say(Lx(nar('（街的另一頭，有人影一閃，換了位置。）'), ifp('hayate', '喂，跑了一個！')));  });
+          S.rm('w' + i); S.say(蒼('你不是他。'), () => { paperOff(S, w.o.x, w.y); w.off = 1; S.later(26, () => { S.drop(w.o); S.say(w.end, () => { if (++got < 3) return G.UI.toast('找到紙人　' + got + '／3'); W.forEach((_, k) => S.rm('w' + k)); S.say([...雪('那個婦人，還有老婆婆……她們等的人，都去了紙倉。'), ...蒼('先找假的景綱。紙倉，我記住了。')], () => S.end()); }); }); }); };
+        S.say(Q.sl(q, 1), () => W.forEach(mark)); }, { quiet: false }) },
       { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱' },
       { t: 'cut', map: 'hub_city', lines: [say('kagetsuna', '（真正的景綱被人從奉行所的地窖裡救了出來。）……咳、咳……'), say('kagetsuna', '我被關了七天。那個紙人……說要把整座城，變成紙做的。'), say('kagetsuna', '蒼真，去千扇紙閣。把源頭燒了——或是封了。')] }] });
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
@@ -10939,8 +11027,36 @@ try{(function(){
       { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
       { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['kunoichi', 'umibozu'], elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
-  Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙閣裡藏著幾百年的古籍。', reward: { exp: 320, gold: 220 },
-    steps: [{ t: 'choice', map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
+  Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
+
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R07_05', text: '在千扇紙閣前聽景綱說話', run: (q, done) => SCENE(q, done, S => { const H = G.H, k = S.who('n_kagetsuna', '景綱', Math.max(90, H.x - 330), H.y + 10, { pid: 'kagetsuna', face: 1 }); S.walk(k, H.x - 70, H.y + 6, () => { H.face = -1; S.say([...綱('（扶著牆，喘著氣）先別進去！'), ...綱('我翻了紙倉的帳。上面寫「存紙三百束」。'), ...蒼('哪裡不對？'), ...綱('每天還送三十個飯糰進去。'), ...雪('……紙不吃飯。'), ...綱('紙倉裡，還有活人。')], () => S.end()); }, 2.2); }) },
+      { t: 'fn', _si: 'n1', map: 'W_R07_04', text: '在公議外院躲開提燈的紙人', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H, S0 = [130, 700], y0 = 610, y1 = 800; H.x = S0[0]; H.y = S0[1]; H.face = 1;
+        const G4 = [[430, y0, 430, y1], [690, y1, 690, y0], [830, 700, 1090, 700], [1210, y0 + 10, 1210, y1]].map(([a, b, c, d], i) => { const h = S.pet('n_t_human_guard', a, b, 1, { noSh: 1, ph: i * 200 }), lp = S.pet('fx_c3fox', a, b, 0.3, { act: 'lantern', noSh: 1 }); return { h, lp, a: [a, b], b: [c, d], sp: i === 2 ? 1.15 : 1.0, stop: 30 }; });
+        S.every(() => { for (const g of G4) { const n = g.h, k = HHY(n.y); g.lp.x = n.x + n.face * k * 0.3; g.lp.y = n.y + 0.5; g.lp.z = G.HERO_H * 0.45; } });
+        S.say(Lx(雪('提燈的都是紙人。別走進光裡。'), ifp('shiro', '……我走路沒聲音。你呢。')), () => { let ok = 0; S.sneak(G4, { safe: S0, off: () => ok, caught: n => Lx(say('提燈的紙人', '……誰。……誰。……誰。'), n === 1 ? ifp('kuzuha', '問了三次都不會換句話。紙就是紙。') : null) });
+          S.pt('g', 1430, 640, '圍牆', () => { ok = 1; S.rm('g'); const k = S.who('n_kagetsuna', '景綱', 1340, 700, { pid: 'kagetsuna', face: 1 }); S.later(30, () => S.say(綱('（跟上來）我在這裡辦公十年，第一次爬自己的牆。'), () => S.end())); }, { obj: null, free: 1 }); }); }) },
+      { t: 'fn', _si: 'n2', map: 'W_R07_06', text: '在雙庫分存巷把人救出來', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H; H.x = 200; H.y = 690; H.face = 1; const kg = S.who('n_kagetsuna', '景綱', 130, 700, { pid: 'kagetsuna', face: 1 }); let F9 = [];
+        S.prop(OBJ('bento_box'), 1150, 536, { wk: 0.4 }); S.prop(OBJ('bento_box'), 1186, 545, { wk: 0.4 }); S.prop(OBJ('indoor_water_jar'), 1378, 532);
+        const door = (id, x, nm, L, f) => S.pt(id, x, 530, nm, () => S.say(L, () => S.ask(綱('兩間都上了鎖。先開這一間？'), [['打開', [], 1], ['再看看', [], 0]], v => v && f())), { obj: null, free: 1 });
+        door('w', 520, '白牆倉', [nar('（門前掃得很乾淨。門縫裡飄出一點墨味。）')], () => { S.rm('w'); S.cut(520, 510, 0.6); S.later(24, () => S.say([nar('（滿屋子的黑紙。最上面那張，慢慢站了起來。）')], () => S.fight('紙人從倉庫裡站起來', [{ t: ['shikigami_doll', 'shikigami'], n: 6 }], () => S.say(蒼('……是另一間。'))))); });
+        door('k', 1262, '木倉', [nar('（門檻邊疊著幾個空飯盒，旁邊有一個水缸。）')], () => { S.rm('w'); S.rm('k'); S.cut(1262, 510, 0.6); S.later(24, () => S.say([nar('（黑漆漆的倉庫裡，有人小聲說：「今天的飯，怎麼這麼晚？」）')], () => S.fade(inside))); });
+
+        const inside = () => { for (const n of S.z.props.slice()) S.drop(n); S.bg('a/m/A_HID_KATASHIRO.webp'); H.x = 330; H.y = 690; H.face = 1; S.act(kg, n => { n.x = 270; n.y = 700; });
+          const P = [['奉行所的衛兵', 'n_t_human_guard', [say('奉行所的衛兵', '奉行所的門……現在誰在守？'), ...蒼('前幾天，是一張紙。'), say('奉行所的衛兵', '……難怪沒人發現我不見了。')]],
+            ['私塾先生', 'n_t_human_clerk', [say('私塾先生', '孩子們有沒有發現，那不是我？'), ...雪('有。文也第一個發現的。'), say('私塾先生', '……好。那我教得還不差。')]],
+            ['米行老闆', 'n_makinosuke', [say('米行老闆', '這幾天，我店裡的帳誰在算？'), ...蒼('另一個你。'), say('米行老闆', '他算錯了沒有？'), ...蒼('一文都沒少。'), say('米行老闆', '……你們燒他之前，怎麼不先問他怎麼算的！')]],
+            ['搬運工', 'n_t_human_carrier', [say('搬運工', '我只是來搬紙的。搬到一半，紙把門關上了。'), ...雪('有人在街上等你。一直看著城門。'), nar('（搬運工用袖子擦了一下臉。）'), say('搬運工', '……那走快一點。')]]];
+          let n9 = 0; const X = [500, 690, 880, 1070, 1260], pr = X.map((x, i) => S.prop(OBJ('paper_prison'), x, i % 2 ? 560 : 540));
+          const one = () => { if (++n9 < 5) return; S.later(20, () => { F9.forEach(h => S.follow(h, true)); S.pt('o', 330, 676, '倉庫的門', () => { S.rm('o'); S.fade(outside, () => out2()); }, { obj: null, free: 1 }); G.UI.toast('帶大家走出倉庫'); }); };
+          const open = i => { S.rm('p' + i); const y = pr[i].y; S.cut(X[i], y, 0.7); S.drop(pr[i]); S.prop(OBJ('paper_prison_open'), X[i], y); return y; };
+          X.slice(0, 4).forEach((x, i) => S.pt('p' + i, x, pr[i].y + 22, '紙糊的牢', () => { const y = open(i), p = P[i], h = S.who(p[1], p[0], x, y + 12, { face: -1 }); F9.push(h); S.walk(h, x - 30, y + 66, null, 1.2); S.later(40, () => S.say(p[2], one)); }, { obj: null, free: 1 }));
+
+          const f4 = S.every(() => { if (n9 < 4) return; S.off(f4); S.pt('p4', X[4], pr[4].y + 22, '紙糊的牢', () => { S.prop(OBJ('broken_geta'), X[4], open(4) + 8, { wk: 0.3 }); S.later(16, () => S.say([nar('（裡面沒有人，只有一隻斷了帶子的木屐。）'), say('搬運工', '還有一位老伯。昨天送飯的時候，他踢翻飯盒，自己跑出去了。'), say('搬運工', '他叫我們等著，說他去找人來救。'), ...雪('他叫什麼名字？'), say('搬運工', '沒說。只說家門口有人替他留燈，不能太晚回去。')], one)); }, { obj: null, free: 1 }); }); };
+        const outside = () => { for (const n of S.z.props.slice()) S.drop(n); S.bg(); H.x = 1230; H.y = 600; H.face = -1; F9.forEach((h, i) => S.act(h, n => { n.x = 1270 + i * 26; n.y = 590 + (i % 2) * 40; n.follow = false; n.st = 'idle'; })); S.act(kg, n => { n.x = 150; n.y = 690; n.face = 1; }); };
+        const out2 = () => { F9.forEach(h => S.follow(h, true)); let w = 0, on = 0; const E = [['shikigami_doll', 'kinkasa'], ['shikigami', 'kinkasa']];
+          const go = () => S.pt('z', 190, 690, '巷口', () => { S.rm('z'); F9.forEach((h, i) => { S.follow(h, false); S.walk(h, 260 + i * 62, 640 + (i % 2) * 46, null, 1.6); }); S.later(70, () => S.say([...綱('……一個、兩個、三個、四個。都是熱的。')], () => { setF('c7save'); S.end(); })); }, { obj: null, free: 1 });
+          const f = S.every(() => { if (on) return; const x = [960, 560][w]; if (x && H.x < x) { on = 1; const n = w++; F9.forEach(h => S.follow(h, false)); const fight = () => S.fight('紙人追上來了', [{ t: E[n], n: 4 + n }], () => { on = 0; F9.forEach(h => S.follow(h, true)); if (n === 1) { S.off(f); go(); } }); if (n === 0) S.say([nar('（衛兵撿起一根木棍。）'), say('奉行所的衛兵', '門沒守到，這條巷子我來守。')], fight); else fight(); } }); }; }) },
+      { t: 'choice', _si: 0, map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
       opts: [{ label: '燒掉紙閣', v: 'burn', lines: [say('soma', '（火舌吞沒了千扇紙閣。紙人們發出尖叫，化成灰。）'), say('fumiya', '……書……'), say('kagetsuna', '城安全了。')] },
         { label: '封印紙閣，保留古籍', v: 'seal', lines: [...雪('（小雪在門上畫下封印。）', '……封好了。但封印不是永遠的。'), say('fumiya', '謝謝你們！我會好好研究這些書的！')] }] }] });
   Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下船渡', desc: '紙閣的主人逃往船渡。', reward: { exp: 160 },
@@ -10952,10 +11068,29 @@ try{(function(){
       { at: 'center', dx: -100, dy: -40, label: '短籤', lines: () => [say('soma', '（「希望小太的娘身體健康。」——阿松）')] },
       { at: 'center', dx: 40, dy: 60, label: '短籤', lines: () => [C('c4_well') === 'seal' ? say('soma', '（「希望能在城裡找到工作。」——平八）') : say('soma', '（「希望礦場平安。」——平八）')] },
       { at: 'gate', dx: -80, label: '短籤', lines: () => [say('soma', '（「希望大家都能回家。」——沒有署名。字跡……很像小雪。）')] }] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回報花澄', lines: [say('hanasumi', '你也寫一張吧？'), say('soma', '（你想了很久，最後寫下：「希望小雪能一直是小雪。」）')] }] });
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回報花澄', lines: [say('hanasumi', '你也寫一張吧？'), nar('（蒼真低頭寫下：「希望小雪能一直是小雪。」）')],
+
+        play: (q, nx) => { const st = q.steps[1], L = typeof st.lines === 'function' ? st.lines() : st.lines, i = Math.max(1, L.findIndex(l => /一直是小雪/.test(l.text || ''))), w = v => act(() => setF('c7wish', v)), tail = L.slice(i + 1);
+          G.DLG.start(L.slice(0, i).concat([{ choice: [{ label: '寫下小雪的名字', then: [w('name'), L[i]].concat(tail) }, { label: '寫大家一起吃飯', then: [w('meal'), nar('（蒼真低頭寫下：「希望大家能坐在一起吃飯。一個都不少。」）')].concat(tail) },
+            { label: '什麼都不寫', then: [w('blank'), nar('（蒼真想了很久，把空白的短籤掛了上去。）'), say('hanasumi', '……你這張是空的耶。'), ...蒼('嗯。'), ...雪('……那我也不問。你想說的時候，再告訴我。')] }] }]), nx); } }] });
+  function dayOut(q, done) { SCENE(q, done, S => { const st = q.steps.find(k => k._si === 0), H = G.H, O = i => { const l = st.opts[i].lines; return typeof l === 'function' ? l() : l; }, x = S.who('n_xue', '小雪', H.x + (H.x > 800 ? -50 : 50), H.y + 6, { pid: 'xue', face: 1 }); let n = 0;
+      const stall = S.prop(OBJ('fest_dango_stall'), 600, 606), LINE = [['n_p_sayuri', 672], ['n_t_human_carrier', 722], ['n_jinpei', 772], ['n_t_human_townswoman', 822]].map(([u, px], i) => S.pet(u, px, 626 + (i % 2) * 5, 1, { act: 'dialogue', spdK: 0, face: -1, ph: i * 400 }));
+      const cr = S.pet('b_seimei', 1330, 800, 0.62, { act: 'fx_crane_flight', spdK: 0, noSh: 1, face: 1 }), kid = S.pet('n_renta', 1438, 822, 0.92, { face: -1 }); S.here('小孩'); let fl = 1; S.every(() => { if (fl) { cr.x = 1330 + Math.sin(S.t * 0.012) * 30; cr.z = Math.sin(S.t * 0.08) * 2; if (S.t % 50 === 0) S.fx('x2_core', 'fx_dust', { x: cr.x, y: cr.y, size: HHY(800) * 0.6, by: 'w', tpf: 4, a: 0.4, tint: '200,225,245' }); } });
+      const ok = S.who('n_t_human_townswoman', '染布的阿紺', 330, 606, { pid: 'okon', face: -1 }); S.prop(OBJ('blue_cloth_rack'), 236, 590);
+      const PL = {}, show = () => { for (const k in PL) S.pt(k, ...PL[k], { obj: null, free: 1 }); }, go = (id, f) => () => { for (const k in PL) S.rm(k); delete PL[id]; S.follow(x, false); f(); }, back = () => { S.follow(x, true); if (++n >= 3) return S.later(20, eve); show(); },
+        at = (px, py, f) => { const a = Math.sign(px - H.x) || 1; S.walk(x, px, py, () => { S.face(x, a); f(); }, 2.4); };
+      const food = go('a', () => { at(650, 640, () => S.say([nar('（攤子前面排著很長的隊。小雪直接走到最前面。）'), ...蒼('小雪。要排隊。'), ...雪('咦？……啊！對不起！我以前都是別人拿來給我的。')], () => S.walk(x, 876, 640, () => { S.face(x, -1); const p = G.SC.snap(916, 650, 'walk', 120) || [916, 650]; H.x = p[0]; H.y = p[1]; H.face = -1;
+        S.say([nar('（兩個人排到最後面。小雪一直踮腳看前面。）'), ...雪('排隊好好玩喔。'), ...蒼('……第一次聽人這樣說。')], () => { LINE.forEach((o, i) => S.later(i * 34, () => S.off2(o, i % 2 ? 1 : -1))); S.later(150, () => S.walk(x, 660, 640, () => S.say(O(0), back), 1.6)); }); }, 2.2))); });
+      const river = go('b', () => { at(1470, 806, () => { S.face(x, -1); S.ask([nar('（一個小孩趴在河邊，伸手撈不到漂走的紙鶴。）'), say('小孩', '我的紙鶴！它要流到海裡了！')], [['幫他撈回來', [], 'get'], ['讓它流走', [...雪('讓它去吧。它說不定想看海。'), say('小孩', '……那它會回來嗎？'), ...雪('不會。可是它會記得，是你摺的。')], 'go']], v => { fl = 0;
+        if (v === 'get') { S.fx('b_kappa', 'kappataisho_water_splash', { x: 1390, y: 812, size: HHY(810) * 1.2, by: 'w', anc: 'b', tpf: 3 }); S.go(cr, 1424, 818, () => S.say([nar('（蒼真踩進水裡，把紙鶴撈了回來。袖子全濕了。）'), say('小孩', '謝謝哥哥！……哥哥你好像一隻狗喔。'), nar('（小雪笑到蹲下來。）')], () => { S.drop(cr); S.do(x, 'sit'); S.later(60, () => S.say(O(1), back)); }), 1.6); }
+        else { S.go(cr, 1240, 930, () => S.drop(cr), 1.1); S.later(80, () => S.say(O(1), back)); } }); }); });
+      const cloth = go('c', () => { at(372, 624, () => S.say([nar('（阿紺把一支白色花簪放在小雪手上。）'), say('染布的阿紺', '這支好。白色的，新娘子也能戴。'), ...雪('新——！'), ...蒼('……我們不是。'), say('染布的阿紺', '我又沒說是誰。'), ...O(2)], back)); });
+      const eve = () => { S.sky({ night: 1 }); S.follow(x, false); S.say([...雪('天要黑了。……今天，沒有人叫我巫女大人。'), ...雪('蒼真。下次，我們先去哪裡？'), { choice: [{ label: '再去吃糰子', then: [act(() => Q.setChoice('c7_date', 'food')), ...雪('那這次我來排隊。我會排了。')] }, { label: '去搭那條渡船', then: [act(() => Q.setChoice('c7_date', 'river')), ...雪('嗯。搭到最後一站，看看它停在哪裡。')] }, { label: '去挑你的', then: [act(() => Q.setChoice('c7_date', 'cloth')), ...雪('換我幫你挑！……你別又說都可以。')] }] }], () => S.end()); };
+      S.say(st.lines, () => { S.follow(x, true); PL.a = [640, 636, '茶食攤', food]; PL.b = [1438, 838, '河邊', river]; PL.c = [330, 622, '布街', cloth]; show(); }); }, { quiet: false }); }
   Q.add({ id: 'c7_s_xue', ch: 7, title: '小雪的城中一日', desc: '這次不查案，小雪想陪蒼真慢慢逛城。', reward: { exp: 220 },
     giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', need: () => D('c7_m1'), lines: [...雪('蒼真……我、我想去城裡看看。', '這次不追人，也不查古約。我想陪你慢慢逛一回。')] },
-    steps: [{ t: 'choice', map: 'hub_city', at: 'center', u: null, name: '小雪', pid: 'xue', key: 'c7_date', text: '帶小雪去哪裡逛？', lines: [...雪('好多人……好熱鬧。'), ...雪('蒼真，你最喜歡城裡的哪裡？')],
+
+    steps: [{ t: 'fn', _si: 0, map: 'hub_city', key: 'c7_date', text: '陪小雪逛城', run: (q, done) => dayOut(q, done), lines: [...雪('好多人……好熱鬧。'), ...雪('蒼真，你最喜歡城裡的哪裡？')],
       opts: [{ label: '茶食攤吃糰子', v: 'food', lines: [...雪('（小雪吃了三串糰子，嘴角沾著醬。）……好吃。', '下次，我也想做給你吃。')] },
         { label: '河邊看渡船', v: 'river', lines: [...雪('河會一直流到海裡……', '如果我是水就好了。流到哪裡，都是自己。')] },
         { label: '布街挑髮飾', v: 'cloth', lines: [...雪('（小雪拿起一支白色的花簪，又放下。）', '……我戴不適合吧。'), ...蒼('適合。'), ...雪('……那、那我收下了。')] }] }],
@@ -10967,8 +11102,24 @@ try{(function(){
     done() { F().ushiwaka = 1; } });
   Q.add({ id: 'c7_s_workers', ch: 7, title: '雷原工人的新工作', desc: '從雷原下山的工人們，在城裡找不到工作。', reward: { gold: 220, exp: 200 },
     giver: { map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', need: () => C('c4_well') === 'seal' && D('c7_m1'), lines: [say('heihachi', '蒼真……城裡沒人要我們這些挖礦的。'), say('heihachi', '我們除了力氣，什麼都沒有。')] },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '問問岩藏需不需要人手', lines: [say('iwakura', '要！我這裡缺人缺到快死了！'), say('iwakura', '挖礦的手，打鐵最合適。叫他們明天來。')] },
+
+    steps: [{ t: 'fn', _si: 0, map: 'hub_city', text: '替三個工人找到合適的店', run: (q, done) => SCENE(q, done, S => { const WK = { h: ['平八', 'n_p_heihachi', 1470, 640, '我會聽。石頭要裂之前，會有聲音。我帶的那班，沒有人被壓過。'], s: ['阿坂', 'n_t_human_carrier', 1520, 616, '我記性好。一天出幾車礦、誰推的、幾時推的，我都記得。……字不會寫。'], l: ['小六', 'n_jinpei', 1562, 646, '我會爬！還會打結！礦坑的繩子都是我綁的，沒掉過人！'] }, h = {}; let hear = 0, left = ['h', 's', 'l'];
+        for (const k in WK) h[k] = S.who(WK[k][1], WK[k][0], WK[k][2], WK[k][3], Object.assign({ face: -1 }, k === 'h' ? { pid: 'heihachi' } : {}));
+        S.prop(OBJ('anvil_set'), 1066, 606); const SH = [
+          { id: 'x', n: '岩藏', p: 'iwakura', u: 'n_p_iwakura', x: 1010, y: 634, w: 'h', ok: [nar('（岩藏敲了兩塊鐵。）'), say('iwakura', '哪一塊會裂？'), say('heihachi', '左邊的。'), say('iwakura', '……我打了三十年鐵才聽得出來！你明天就來！')], bad: [say('iwakura', '手是好手，耳朵不行。鐵在叫他都沒聽見。')] },
+          { id: 'y', n: '管帳的', u: 'n_t_human_clerk', x: 1390, y: 640, w: 's', ok: [say('管帳的', '昨天進了幾袋？'), say('阿坂', '四十三。有一袋是破的，漏在第二艘船上。'), nar('（管帳的看了他一會兒，把帳本推過去。）'), say('管帳的', '字我教你。')], bad: [say('管帳的', '我問他幾袋，他說「很多」。')] },
+          { id: 'z', n: '染布的阿紺', p: 'okon', u: 'n_t_human_townswoman', x: 330, y: 612, w: 'l', ok: [nar('（小六兩三下爬上晾布架，把打結的布全解開了。）'), say('染布的阿紺', '我在下面拿竹竿戳了一早上！')], bad: [say('染布的阿紺', '他一碰，我的布就黑了。先去洗手，洗三天。')] }];
+        S.prop(OBJ('blue_cloth_rack'), 236, 590);
+        const shop = () => { for (const k in h) S.follow(h[k], true); SH.forEach(o => { S.who(o.u, o.n, o.x, o.y, Object.assign({ face: 1 }, o.p ? { pid: o.p } : {})); S.pt(o.id, o.x + 40, o.y + 12, o.n, () => { if (o.done) return; S.ask([say(o.p || o.n, { x: '缺人！缺到快死了！你帶誰來？', y: '倉庫亂成一團。你要介紹誰？', z: '布又纏住了……你旁邊那幾個，哪個手腳快？' }[o.id])], left.map(k => [WK[k][0], [], k]).concat([['再想想', [], '']]), v => { if (!v) return; if (v !== o.w) return S.say(o.bad); o.done = 1; S.rm(o.id); left = left.filter(k => k !== v); S.follow(h[v], false);
+                S.walk(h[v], o.x + 34, o.y + 4, () => S.say(o.ok, () => { if (!left.length) S.end(); }), 1.8); }); }, { obj: null, free: 1, kind: 'talk' }); }); };
+        for (const k in WK) S.pt('t' + k, WK[k][2] + 6, WK[k][3] + 14, WK[k][0], () => { S.rm('t' + k); S.say([say(k === 'h' ? 'heihachi' : WK[k][0], WK[k][4])], () => { if (++hear >= 3) shop(); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) },
       { t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', text: '告訴平八好消息', lines: [say('heihachi', '真的？……謝謝、謝謝你！'), say('heihachi', '等我打出第一把刀，一定送給你。')] }] });
+
+  const cityOk = () => !(G.HUBV && G.HUBV.bridgeBad && G.HUBV.bridgeBad());
+  DECO({ map: 'hub_city', when: () => D('c7_s_workers') && cityOk(), props: [[OBJ('blue_cloth_rack'), 236, 590]], who: [['n_p_heihachi', '平八', 1030, 636, ['岩藏師傅罵人，比雷還大聲。……可是他有留飯給我。'], { pid: 'heihachi', face: -1 }], ['n_t_human_carrier', '阿坂', 1400, 646, ['我會寫「米」了！今天學「坂」。'], { face: -1 }], ['n_jinpei', '小六', 262, 592, ['上面風景好好喔！從這裡看得到雷原！'], { face: 1 }]] });
+  DECO({ map: 'hub_city', when: () => !!F().c7save && !!F().ch8 && cityOk(), who: [['n_p_otoku', '提燈的老婆婆', 700, 662, ['他走回來的。一隻腳光著，走了兩天。', '木屐只剩一隻，還回來做什麼。'], { face: -1 }], ['n_t_human_elder', '光腳的老伯', 652, 660, ['我去找人來救嘛！找到的時候，人家說早就救完了。', '……她的燈，我從河對面就看到了。'], { face: 1 }]] });
+
+  { const wet = () => { const v = (G.SAVE.data.qs || {}).c7_m1; return !!(v && !v.done && (v.s === 1 || v.s === 2) && G.SC.id === 'hub_city'); }; let on = false; (function hk() { if (!G.STORY || !G.STORY.step || !G.MAPFX || !G.MAPFX.sky) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.t % 20) return; const w = wet(); if (w === on) return; on = w; G.MAPFX.sky(w ? { night: 1, rain: 1 } : null); }; })(); }
   Q.add({ id: 'c7_after', ch: 7, main: true, postBoss: true, silent: true, title: '後日談・紙與海', need: () => F().boss_W_R07_07, reward: { exp: 240 },
     steps: [{ t: 'cut', map: 'hub_city', lines: () => [say('kagetsuna', '城恢復了。……這次，我欠你一條命。'), C('c7_paper') === 'seal' ? say('fumiya', '紙閣的古籍裡，我找到一段記載：「器者，非一人之名，乃代代相承之職。」……所以舊冊上沒有名字。不是沒寫，是被忘了。') : say('fumiya', '……紙閣燒了。不過我記得一句：「器者，代代相承。」'),
       say('kagetsuna', '紙是從海上來的。水軍……我會派人盯著。'), ...雪('蒼真，你看，月亮。……七夕的時候，牛郎和織女也只能見一次面呢。')] }] });
@@ -10981,8 +11132,7 @@ try{(function(){
 
 
 
-  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
-  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, SETC = (k, v) => { const d = G.SAVE.data; (d.qc = d.qc || {})[k] = v; G.SAVE.markDirty(); };
+  const SETC = (k, v) => { const d = G.SAVE.data; (d.qc = d.qc || {})[k] = v; G.SAVE.markDirty(); };
   const pass8 = () => F().c8hard ? 'hard' : C('c8_pass') === 'guide' ? 'guide' : 'cart', peace8 = () => C('c8_feast') === 'peace', truth5 = () => C('c5_truth') === 'truth', OU = 'n_oni_uncle', OV = 'n_t_oni_veteran', GD = 'n_t_human_guard';
 
   const gate8 = (q, done) => SCENE(q, done, S => { S.prop(OBJ('pass_barrier'), 1160, 690); S.prop(OBJ('log_cart'), 1400, 670); S.who(GD, '守衛', 1085, 660, { face: -1 }); S.who(GD, '', 1240, 760, { face: -1 }); S.who(OU, '買鹽的鬼', 975, 690, { face: 1 }); S.who(OV, '', 890, 740, { face: 1 }); S.who('n_oni_child', '', 930, 775, { face: 1 }); S.who('n_makinosuke', '太助', 1480, 720, { face: -1 }); let st = 0;
@@ -11258,19 +11408,61 @@ try{(function(){
   Q.trip.D_EZO_03 = { label: '驛馬・寒風雪原', who: '時雨', ask: '絲線指著北方的雪原。要出發嗎？', text: '你們順著絲線，一路往北……', need: () => Q.active('c9_m2') && Q.cur('c9_m2') && Q.cur('c9_m2').map === 'D_EZO_03' };
 
 
+  const LOG = OBJ('drift_log'), SPL = (S, x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HHY(y) * (k || 1.2), by: 'w', anc: 'b', tpf: 3 });
+
+  function tide10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, L0 = 640, R0 = 1262, S0 = [1430, 690], LEN = [300, 300, 460], im = S.img('a/p/objs/tide_water.webp'); let ph = 1, t = 0, bad = 0, over = 0, wet = 0, a = 1; H.x = S0[0]; H.y = S0[1]; H.face = -1;
+      const mi = S.who('n_migiwae', '汀江', 1530, 660, { pid: 'migiwae', face: -1 }); S.z.tide = () => [ph, over];
+      S.draw('g', c => { const m = im(); if (!m || a <= 0) return; c.globalAlpha = a * (0.93 + 0.07 * Math.sin(G.t * 0.04)); c.drawImage(m, 560 + Math.sin(G.t * 0.03) * 5, 474, 780, 440); });
+      const W = [[720, 560], [860, 700], [1000, 590], [1130, 740], [790, 800], [1180, 620]].map(([x, y]) => S.prop(LOG, x, y, { wk: 0.62, a: 0 }));
+      S.every(() => { if (over === 2) { a = Math.max(0, a - 1 / 80); W.forEach(n => { n.a = Math.min(n.a, a); }); return; } const inW = H.x > L0 && H.x < R0; if (!(ph === 2 && inW)) t++; if (t > LEN[ph]) { t = 0; ph = (ph + 1) % 3; }
+        const d = [[0.1, -1.0], [1.7, 0], [-1.7, 0]][ph]; for (const n of W) { n.x += d[0]; n.y += d[1] * 0.8; if (n.x < L0 + 20) n.x = R0 - 30; if (n.x > R0 - 20) n.x = L0 + 30; if (n.y < 500) n.y = 850; n.face = d[0] > 0 ? -1 : 1; const e = Math.min(1, (n.x - L0) / 60, (R0 - n.x) / 60, (n.y - 490) / 40, (870 - n.y) / 40); n.a += (Math.max(0, e) - n.a) * 0.08; n.z = Math.sin(G.t * 0.06 + n.x) * 2; }
+        if (S.t % 22 === 0) { const x = L0 + 60 + Math.random() * (R0 - L0 - 120), y = 540 + Math.random() * 290, k = HHY(y), vx = d[0] * 1.5, vy = d[1] * 1.3; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: k * 1.1, by: 'w', anc: 'b', tpf: 7, a: 0.75, flip: d[0] < 0, at: u => [x + vx * u, y + vy * u, 0] }); }
+        if (over) return; if (!inW) { wet = 0; if (H.x <= L0 && !over) { over = 1; far(); } return; }
+        if (++wet % 14 === 1) SPL(S, H.x, H.y, 0.7); if (ph === 2) { H.x -= 0.9 * G.SC.depth(H.y); return; }
+
+        over = 1; bad++; SPL(S, H.x, H.y, 2.2); G.SC.shake = 7; const x0 = H.x, y0 = H.y; let k = 0; const f = S.every(() => { k++; const u = Math.min(1, k / 34); H.x = x0 + (S0[0] - x0) * u; H.y = y0 + (S0[1] - y0) * u; if (k % 6 === 0) SPL(S, H.x, H.y, 1.1); if (u < 1) return; S.off(f); over = 0; wet = 0; H.face = -1;
+          const L = Lx(bad === 1 ? ifp('hayate', '哈！你剛剛像一根木頭！') : bad === 2 ? ifp('shiro', '……看浮木。它往哪漂，水就往哪走。') : null)(); if (L.length) S.say(L); }); });
+      const far = () => { S.prop(OBJ('miko_plaques_old'), 330, 560, { wk: 1.5 }); S.prop(OBJ('tide_rocks'), 520, 800, { wk: 1.1 }); S.prop(OBJ('rope_pile'), 522, 803, { wk: 0.5 }); S.act(mi, n => { n.x = 700; n.y = 700; }); S.walk(mi, 470, 640, null, 1.6);
+        S.pt('k', 330, 580, '六塊木牌', () => { S.rm('k'); S.walk(mi, 410, 610, null, 1.6); S.say(Lx(nar('（礁石下的木架上，掛著六塊木牌。字被海風磨得很淡。）'), 雪('（一塊一塊擦乾淨）阿波。小夜。源太……這是人的名字。'), say('migiwae', '……以前潮亂的時候，送出去的人。'), 蒼('潮有因為這樣變好嗎？'), say('migiwae', '……沒有。所以才有六塊。'),
+            ifp('shion', '（從頭看到尾，又看了一遍）……沒有我娘的名字。'), { who: 'xue', text: '汐音……', cond: { party: 'shion' } }, ifp('shion', '沒事。我只是，先記著。')), () =>
+          S.pt('r', 522, 818, '船繩', () => { S.rm('r'); S.say(Lx(nar('（礁石上綁著一條新的船繩。打的是水軍的結。）'), 蒼('碎片是從這裡被運走的。去找水軍。')), () => { over = 2; S.later(80, () => S.end()); }); }, { obj: null, free: 1 })); }, { obj: null, free: 1 }); };
+    }); }
   Q.add({ id: 'c10_m1', ch: 10, main: true, title: '三種潮汐', desc: '漁港的潮汐亂了。', reward: { exp: 420, gold: 300 }, need: () => F().ch10,
     steps: [{ t: 'talk', map: 'W_R10_01', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '在泊岸漁港聽漁民說明', lines: [say('migiwae', '早潮、午潮、夜潮，三種潮汐全都亂了。'), say('migiwae', '船出不去，魚也不來。祭司說，海神要祭品。'), say('shion', '……我娘當年，就是這樣被帶走的。')] },
-      { t: 'gather', map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] }] });
+      { t: 'gather', _si: 1, open: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
+
+      { t: 'fn', _si: 'n1', map: 'W_R10_03', text: '看浮木往哪裡漂，走到對面的礁石', run: tide10 }] });
+  { const step = () => Q.active('c10_m1') && Q.cur('c10_m1') && Q.cur('c10_m1')._si === 1;
+    DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
+      tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
     steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['umibozu', 'isoonna'], elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
-  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在三潮珊庭。', reward: { exp: 440, gold: 320 },
-    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', key: 'c10_tide', text: '要把寶珠碎片獻給海神嗎？', lines: [say('watatsumi', '（海面上浮出一個巨大的影子。）人類。把碎片還來，潮汐就會回來。'), say('migiwae', '獻了吧！漁港的人快撐不下去了！'), ...雪('碎片給了海神，道摩就拿不到。可是封印……就少了一角。')],
+  function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
+      const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });
+      const P = [['f', 'n_sumi', '漁婦', 770, 650, [say('漁婦', '你看！魚都留在地上了！這麼大一條！'), ...蒼('魚明天還有。先上石階。')]], ['o', 'n_gen', '老漁夫', 1010, 760, [say('老漁夫', '我在海邊住了六十年，沒看過水退這麼遠。'), ...蒼('那怎麼不走？'), say('老漁夫', '……腿在抖啊。你扶我一下。')]],
+        ['b', 'n_renta', '哥哥', 420, 640, [say('哥哥', '我妹的貝殼還在那邊！'), ...雪('貝殼我幫你記著。先牽好妹妹。')]], ['s', 'n_yuzukichi', '妹妹', 330, 720, [say('妹妹', '姊姊，海去哪裡了？'), ...雪('……去跑步。等一下就跑回來了。我們先到上面等它。')]]];
+      const go = P.map(([id, u, n, x, y, L], i) => { const h = S.who(u, n, x, y, { face: -1 }), g = { h, on: 0, up: 0, i }; S.pt(id, x, y + 4, n, () => { S.rm(id); S.face(h, H.x < x ? -1 : 1); S.say(L, () => { g.on = 1; S.follow(h, true); G.UI.toast('帶大家走上石階'); }); }, { obj: null, kind: 'talk' }); return g; });
+      const climb = g => { g.up = 1; const n = up++, e = SP[n]; S.follow(g.h, false); const leg = k => { const p = STAIR[k]; if (!p || p[1] <= e[1]) return S.walk(g.h, e[0], e[1], () => { S.face(g.h, -1); g.ok = 1; if (go.every(z => z.ok)) S.later(20, crash); }, 1.5); S.walk(g.h, p[0], p[1], () => leg(k + 1), 1.5); }; leg(0); };
+      S.every(() => { if (!wave) { w.x = Math.min(240, S.t * 0.09); } for (const g of go) if (g.on && !g.up && g.h.n && Math.hypot(g.h.n.x - 1500, (g.h.n.y - 500) * 1.2) < 210 && H.x > 1330) climb(g); if (wave && off) BO.forEach((n, i) => { if (w.x > n.x + 40) { n.z = 5 + Math.sin(G.t * 0.05 + i) * 4; n.x += Math.sin(G.t * 0.02 + i) * 0.12; } }); });
+
+      const crash = () => { wave = 1; H.face = -1; if (H.x < 1440) { S.smoke(H.x, H.y, 0.8); H.x = 1480; H.y = 520; } S.cam(1120, 560); G.SC.shake = 5; let t = 0; const X1 = off ? 1370 : 1430, f = S.every(() => { t++; w.x = Math.min(X1, w.x + (off ? 5.2 : 8.5)); if (t % 9 === 0 && w.x < X1) for (const y of [560, 690, 820]) { const k = HHY(y), y1 = y + Math.random() * 30; S.fx('b_gd_jorm', 'jor_fx_tidal_wave', { x: w.x - 30, y: y1, size: k * (off ? 2.0 : 3.0), by: 'w', anc: 'b', tpf: 4, a: 0.95 }); }
+          if (!off && w.x < X1) { G.SC.shake = Math.max(G.SC.shake || 0, 5); BO.forEach((n, i) => { if (w.x > n.x) { n.x += 2.4; n.z = 6; n.rot = 0; } }); }
+          if (w.x >= X1 && !w.hit) { w.hit = 1; for (const [x, y, k] of off ? [[1400, 540, 1.4], [1390, 700, 1.6]] : [[1440, 470, 2.6], [1530, 400, 2.4], [1420, 620, 3], [1500, 520, 2.4]]) SPL(S, x, y, k); G.SC.shake = off ? 4 : 12;
+            S.later(off ? 90 : 60, () => S.say(off ? [nar('（一整片浪湧上來，停在石階前。擱淺的船，一艘一艘浮了起來。）'), say('漁婦', '……船。船浮起來了！')] : [nar('（浪打過整片礁石灘，水花一直噴到石階上。）'), say('老漁夫', '……我剛才，就站在那裡。')], () => { S.off(f); S.cam(); const g = S.every(() => { w.x -= 6; if (w.x < 0) { S.off(g); S.end(); } }); })); } }); }; }); }
+  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在三潮珊庭。', reward: { exp: 440, gold: 320 }, mig: { v: 1, m: [0, 2] },
+    steps: [{ t: 'choice', _si: 0, map: 'W_R10_05', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', key: 'c10_tide', text: '要把寶珠碎片獻給海神嗎？', lines: [say('watatsumi', '（海面上浮出一個巨大的影子。）人類。把碎片還來，潮汐就會回來。'), say('migiwae', '獻了吧！漁港的人快撐不下去了！'), ...雪('碎片給了海神，道摩就拿不到。可是封印……就少了一角。')],
       opts: [{ label: '獻給海神', v: 'offer', lines: [say('watatsumi', '……善。'), say('migiwae', '潮回來了！')] }, { label: '拒絕，與海神談判', v: 'refuse', lines: [say('watatsumi', '……人類，竟敢拒絕我？'), say('shion', '海神大人，請聽我說！')] }] },
-      { t: 'choice', map: 'W_R10_05', at: 'center', dx: 120, u: null, name: '綿津見', pid: 'watatsumi', key: 'c10_xue', text: '海神提出另一個條件', lines: [say('watatsumi', '……那孩子。'), say('watatsumi', '守珠的巫女。讓她留在海裡，代替寶珠鎮住潮汐。這樣，誰都不用打仗。'), ...雪('……我？')],
+
+      { t: 'fn', _si: 'n1', map: 'W_R10_03B', text: '把礁石灘上的人帶上石階', run: shore10 },
+      { t: 'choice', _si: 1, map: 'W_R10_05', at: 'center', dx: 120, u: null, name: '綿津見', pid: 'watatsumi', key: 'c10_xue', text: '海神提出另一個條件', lines: [say('watatsumi', '……那孩子。'), say('watatsumi', '守珠的巫女。讓她留在海裡，代替寶珠鎮住潮汐。這樣，誰都不用打仗。'), ...雪('……我？')],
       opts: [{ label: '拒絕', v: 'refuse', lines: [...蒼('不行。'), ...雪('……蒼真。')] }, { label: '讓小雪自己決定', v: 'ask', lines: [...雪('……我不想留在海裡。', '我想跟大家一起回去。'), say('watatsumi', '……哼。')] }] }] });
   Q.add({ id: 'c10_m4', ch: 10, main: true, after: 'c10_m3', title: '夕潮社前', desc: '海神在夕潮社前等著。', reward: { exp: 220 },
-    steps: [{ t: 'goto', map: 'W_R10_07', text: '前往夕潮社前', lines: () => C('c10_tide') === 'offer' ? [say('watatsumi', '碎片我收下了。可是，那個巫女的事……我還沒放棄。'), say('watatsumi', '證明給我看，人類守得住她。')] : [say('watatsumi', '拒絕我的人類……三百年來，你是第一個。'), say('watatsumi', '來吧。')] }] });
+
+    steps: [{ t: 'fn', _si: 0, map: 'W_R10_07', text: '前往夕潮社前', run: (q, done) => { const L = Lx(Q.sl(q, 0))(), i0 = L.findIndex(l => /守得了多久/.test(l.text || '')), i = i0 >= 0 ? i0 : L.length;
+        G.DLG.start(L.slice(0, i).concat([say('watatsumi', '小雪。最後問一次。海裡不會餓，不會老，也不會有人忘記妳。'), nar('（小雪沒有馬上回答。她看了蒼真一眼。）'), { choice: [
+          { label: '替她回答', then: [...蒼('她不留。'), say('watatsumi', '我問的是她。'), ...雪('（拉住蒼真的袖子）……謝謝。可是這句，我想自己說。', '我不留。')] },
+          { label: '什麼都不說，等她', then: [...雪('海很漂亮。可是，海裡沒有人會叫我吃慢一點。', '我要回家。'), say('watatsumi', '……這種理由，三百年來第一次聽到。')] }] }], L.slice(i)), done); }, lines: () => C('c10_tide') === 'offer' ? [say('watatsumi', '碎片我收下了。可是，那個巫女的事……我還沒放棄。'), say('watatsumi', '證明給我看，人類守得住她。')] : [say('watatsumi', '拒絕我的人類……三百年來，你是第一個。'), say('watatsumi', '來吧。')] }] });
   Q.bossMod.W_R10_07 = () => C('c10_tide') === 'offer' ? { hp: 0.8, msg: '海神收下碎片，出手留了情' } : { hp: 1.1, msg: '海神的潮水全力湧來' };
   Q.add({ id: 'c10_s_shion', ch: 10, title: '汐音的母親', desc: '汐音想知道母親被帶走那天的事。', reward: { exp: 420, item: [12, 3] },
     giver: { map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => F().ch10, lines: [say('migiwae', '汐音的娘……我記得。她是共岸的巫女。'), say('migiwae', '那年潮亂，她自己走進海裡。說是要跟海神談。')] },
@@ -11298,19 +11490,70 @@ try{(function(){
   Q.add({ id: 'c11_m1', ch: 11, main: true, title: '黑暗的城', desc: '黃泉之氣漫進了兩岸城。', reward: { exp: 460, gold: 340 }, need: () => F().ch11,
     steps: [{ t: 'gather', map: 'hub_city', text: '安撫躲在屋裡的居民', spots: [{ at: 'west_arrival', dx: 200, label: '梅乃婆婆的家', lines: [say('umeno', '外面好黑……柚吉在發燒。'), ...蒼('門窗關好。天會亮的。')] }, { at: 'center', dx: 200, label: '砂狐的攤子', lines: [say('sagitsune', '狐族的燈還亮著。我替你守著城東。')] }, { at: 'gate', label: '奉行所', lines: [say('kagetsuna', '城交給我。……你去做你該做的事。')] }] },
       { t: 'talk', map: 'W_R11_01', at: 'center', u: null, name: '小雪', pid: 'xue', text: '在活訊石室與小雪會合', lines: [...雪('這裡……是亡者留下聲音的地方。'), ...雪('仔細聽。')] }] });
+
+  const MED = Q.MED11 = { yuzu: ['柚吉', 'n_yuzukichi', 0.66, 655, 535, [say('umeno', '外面好黑……柚吉還在發燒。'), say('yuzukichi', '婆婆……小黑有沒有飯吃……')], [say('umeno', '……喝下去了。喝下去了。')], [say('umeno', '沒關係，沒關係。婆婆抱著，抱著就會退燒。')]],
+    sahei: ['佐平', 'n_t_human_guard', 0.95, 725, 440, [say('佐平', '手抬不起來。弓就在旁邊，看得到，拿不到。')], [say('佐平', '給我？……好。我把這支箭，還給他們。')], [say('佐平', '給別人是對的。我還有左手。')]],
+    kuma: ['熊五郎', 'n_t_human_carrier', 1.02, 520, 668, [say('熊五郎', '我一個人能推三個人的車。現在連站都站不起來。')], [say('熊五郎', '苦死了！……有沒有第二碗？')], [say('熊五郎', '哈，我這麼大隻，多躺兩天就好了！')]],
+    gin: ['阿銀', 'n_hayano', 0.92, 1130, 560, [say('阿銀', '（用手比）……鼓……還在……手……抖……')], [say('阿銀', '……有、有聲音了！')], [nar('（阿銀指了指隔壁的帳篷，又指了指自己，擺擺手，躺了回去。）')]],
+    gen: ['源爺', 'n_gen', 0.92, 1080, 672, [say('源爺', '給年輕人。我活夠了。'), ...雪('沒有人活夠了。')], [say('源爺', '……妳這丫頭，跟我老伴一樣兇。')], [say('源爺', '這才對。……燈幫我留著就好。')]] };
+  const TENT = OBJ('tent_umeno'), LIE = k => { const m = MED[k]; return [m[1], m[3] - 34, m[4] + 26, m[2], { rot: 1.45, noSh: 1, face: 1, act: 'dialogue' }]; };
+  Q.refuge11 = (q, done) => SCENE(q, done, S => { const H = G.H, IDS = Object.keys(MED), med = {}, sp = q.steps[0].spots; let seen = 0, left = 3, side = 0, fin = 0; H.x = 830; H.y = 566; H.face = 1; S.empty();
+      const P = {}; for (const k of IDS) { const m = MED[k]; S.prop(TENT, m[3], m[4], { wk: 1.55 }); P[k] = S.pet(...LIE(k)); } S.who('n_umeno', '梅乃婆婆', MED.yuzu[3] + 62, MED.yuzu[4] + 22, { pid: 'umeno', face: -1 }); S.prop('a/p/objs/obj_war_drum.webp', MED.gin[3] + 84, MED.gin[4] + 10, { wk: 0.42 });
+      S.prop(OBJ('medicine_chest'), 930, 548, { wk: 0.75 }); const tray = S.prop(OBJ('medicine_tray'), 1000, 552, { wk: 0.5 }), hoan = S.who('n_hoan', '蓬庵', 962, 530, { pid: 'hoan', face: -1 });
+      S.prop(OBJ('ledger_desk'), 968, 478, { wk: 0.8 }); S.who('n_fumiya', '文也', 1018, 486, { pid: 'fumiya', face: -1 }); S.who('n_kagetsuna', '景綱', 850, 470, { pid: 'kagetsuna', face: 1 });
+      const over = () => { if (left <= 0 && side >= 2 && fin === 2) { fin = 3; S.later(20, () => { S.end(); G.STORY.later(2, () => G.QSTAGE.decoRe('hub_shrine')); }); } };
+      const talk = (id, x, y, n, i) => S.pt(id, x, y, n, () => { S.rm(id); S.say(Lx(sp[i].lines), () => { side++; over(); }); }, { obj: null, kind: 'talk', free: 1 }); talk('f', 1018, 502, '文也的帳冊', 1); talk('k', 850, 486, '景綱', 2);
+      const tent = (k, f) => { const m = MED[k]; S.pt('t' + k, m[3], m[4] + 30, m[0] + '的帳篷', f, { obj: null, free: 1 }); };
+      const share = () => { S.z.note = '還有 3 份藥'; IDS.forEach(k => tent(k, () => S.ask([], [['給' + MED[k][0] + '一份藥', [], 1], ['再想想', [], 0]], v => { if (!v) return; S.rm('t' + k); med[k] = 1; left--; const n = P[k]; S.z.note = left ? '還有 ' + left + ' 份藥' : ''; if (!left) S.drop(tray); S.fx('fx_seal_big', 'mend', { x: n.x + 30, y: n.y - 16, size: HHY(n.y) * 1.3, by: 'w', tpf: 3, add: 1 });
+          S.later(20, () => S.say(MED[k][6], () => { if (left > 0) return; IDS.forEach(j => S.rm('t' + j)); last(IDS.filter(j => !med[j])); })); }))); };
+      const last = L => { const k = L.shift(); if (!k) { S.cam(); S.act(hoan, n => { n.x = H.x + 90; n.y = H.y; n.face = -1; }); H.face = 1; return S.say([say('hoan', '分完了？'), ...蒼('……分完了。'), ...雪('（看著剩下的兩頂帳篷）今晚，我去那兩頂坐著。'), say('hoan', '……老夫也去。')], () => { F().c11med = med; G.SAVE.markDirty(); fin = 2; over(); if (fin === 2) G.UI.toast('再去看看景綱和文也'); }); } S.cam(MED[k][3], MED[k][4]); S.later(46, () => S.say(MED[k][7], () => last(L))); };
+      S.later(20, () => S.say(Q.sl(q, 0), () => S.pt('h', 962, 552, '蓬庵', () => { S.rm('h'); S.say([say('hoan', '（打開藥箱）剩三份。'), ...蒼('有五頂帳篷亮著燈。'), say('hoan', '老夫數過了。數了好幾遍。'), say('hoan', '沒分到的，老夫用土法子顧，死不了，就是要多躺幾天。……你來分吧。老夫分了一輩子，今天分不下去。')], () => IDS.forEach(k => tent(k, () => { S.rm('t' + k); S.say(MED[k][5], () => { if (++seen === 5) S.later(16, () => { G.UI.toast('決定把藥給誰'); share(); }); }); }))); }, { obj: null, kind: 'talk', free: 1 }))); });
+
+  DECO({ map: 'hub_shrine', when: () => !!F().c11med && !!(G.MAPART && G.MAPART.refugeNow()) && !(Q.active('c11_def') || (D('c11_after') && !D('c11_def'))), props: Object.keys(MED).map(k => [TENT, MED[k][3], MED[k][4], { wk: 1.55 }]),
+    get pets() { const m = F().c11med || {}; return D('c11_def') ? [] : Object.keys(MED).filter(k => !m[k]).map(LIE); },
+    get who() { const m = F().c11med || {}, L = { yuzu: ['婆婆煮的粥，我喝了兩碗。', '小黑一定在等我。'], sahei: ['弓拿得起來了。箭我自己削。', '下次他們再來，我在屋頂上。'], kuma: ['腳？好了！哪台車要推？', '那碗藥真的很苦。'], gin: ['聽得到嗎？我的聲音。', '鼓我擦過了。隨時可以打。'], gen: ['燈我天天點著。', '年輕人，吃飽沒有？'] };
+      return Object.keys(MED).filter(k => m[k] || D('c11_def')).map(k => [MED[k][1], MED[k][0], MED[k][3] + 60, MED[k][4] + 30, L[k], { face: -1, pid: k === 'yuzu' ? 'yuzukichi' : undefined }]); } });
+
+  function bridge11(q, done) { SCENE(q, done, S => { const H = G.H, HEAD = [190, 640]; H.x = HEAD[0]; H.y = HEAD[1]; H.face = 1; let bad = 0;
+      const mist = (x, y, k, a) => S.fx('x2_core', 'fx_smoke', { x, y, size: HHY(y) * k, by: 'w', tpf: 11, a, tint: '205,212,222', at: u => [x - u * 0.7, y - u * 0.1, 0] });
+      S.every(() => { if (S.t % 7 === 0) mist(H.x - 380 + Math.random() * 1050, 450 + Math.random() * 350, 4.2 + Math.random() * 2.2, 0.5); });
+      S.draw('o', c => { const d = [1, -1]; for (const k of d) { const x0 = H.x + k * 150, x1 = H.x + k * 520, g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(198,206,218,0)'); g.addColorStop(1, 'rgba(198,206,218,.62)'); c.fillStyle = g; c.fillRect(Math.min(x0, x0 + k * 1400), 380, 1400, 560); } });
+      const shade = (x, y) => S.pet('w_katana', x, y, 1, { dye: '#1b2230', a: 0, noSh: 1, face: 1 });
+      const R9 = [{ x: 640, L: ['英雄大人！救救我！快過來！', '蒼真，大家都在這裡。快過來。', '……走慢一點。前面的木板斷了。'], ok: 2 }, { x: 1090, L: ['蒼真！小雪掉下去了！快過來！', '刀別握那麼緊。手會酸。', '我知道你的刀叫什麼名字。過來，我告訴你。'], ok: 1 }], Y = [545, 640, 738], NM = ['左邊的聲音', '中間的聲音', '右邊的聲音'];
+      const round = i => { const r = R9[i], W = Y.map(y => S.pet('n_t_human_carrier', r.x, y, 0.98, { dye: '#232a38', a: 0, noSh: 1, face: -1 })); let on = 0, off = 0; const f = S.every(() => { for (const n of W) n.a += ((off ? 0 : 0.7) - n.a) * 0.05; if (on || !S.near(r.x - 150, 640, 1.9)) return; on = 1;
+          S.say(Lx(...r.L.map((t, k) => [say(NM[k], t), i === 1 && k === 0 ? 雪('（就站在旁邊）……我在這裡啊。') : null])), () => Y.forEach((y, k) => S.pt('v' + k, r.x, y, NM[k], () => { Y.forEach((_, j) => S.rm('v' + j)); off = 1; if (k === r.ok) { S.smoke(r.x, y, 1.6); S.later(30, () => { S.off(f); W.forEach(n => S.drop(n)); i ? across() : round(1); }); return; }
+
+              bad++; for (let h = 0; h < 7; h++) { const x = H.x - 90 + Math.random() * 190, yy = Math.min(752, Math.max(530, H.y - 60 + Math.random() * 130)); S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y: yy, size: HHY(yy) * (0.8 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 5, delay: h * 5 }); } G.SC.shake = 6;
+              S.later(46, () => S.say([nar('（霧裡伸出好多隻手。你往後退，又回到了橋頭。）')], () => S.fade(() => { S.off(f); W.forEach(n => S.drop(n)); H.x = HEAD[0]; H.y = HEAD[1]; H.face = 1; }, () => { round(i); const L = Lx(bad === 1 ? ifp('shiro', '……別聽他叫你什麼。聽他要你做什麼。') : null)(); if (L.length) S.say(L); }))); }, { obj: null, free: 1, kind: 'look' }))); }); };
+      const across = () => { const g = shade(1440, 640); let on = 0, off = 0; const f = S.every(() => { g.a += ((off ? 0 : 0.85) - g.a) * 0.05; if (on || !S.near(1330, 640, 1.7)) return; on = 1; S.say([nar('（霧散開了一點。橋的那頭，站著一個握刀的背影。）'), say('聲音', '回去。你還不該來這裡。')], () => { off = 1; mist(1440, 620, 3, 0.7); S.later(40, () => S.say(Lx(nar('（背影不見了。）'), 丸('……鐵，雨水，還有松脂。'), 蒼('你認識他？'), 丸(D('hs_3') ? '嗯。……這次，他趕上了。' : '……很久以前的味道。算了。'), 雪('那些假的，全都叫你過去。只有他，叫你別過去。')), () => S.end())); }); }); };
+      S.pets = G.ANIM.load('b_gd_hel').catch(() => {}); round(0); }); }
   Q.add({ id: 'c11_m2', ch: 11, main: true, after: 'c11_m1', title: '亡者的聲音', desc: '石室裡，迴盪著許多熟悉的聲音。', reward: { exp: 460, gold: 340 },
-    steps: [{ t: 'gather', map: 'W_R11_01', text: '聆聽石室裡的回聲', spots: [
+    steps: [{ t: 'gather', _si: 0, map: 'W_R11_01', text: '聆聽石室裡的回聲', spots: [
       { at: 'west_arrival', dx: 160, label: '回聲', lines: () => [C('c5_truth') === 'silence' && !Q.isDone('c6_s_record') ? say('回聲', '「……我沒偷。」——是權太的聲音。他死在了牢裡。') : say('回聲', '「三十年的火……總算交給下一代了。」——是炭里老爐守的聲音。')] },
       { at: 'center', label: '回聲', lines: [say('回聲', '「師父不是叛徒……」——是颯師父的聲音。'), say('hayate', '……師父。')] },
-      { at: 'east_arrival', dx: -160, label: '回聲', lines: [say('回聲', '「雪……對不起……」——是一個年輕男人的聲音。'), ...雪('……這個聲音，是道摩。'), ...丸('三百年前的道摩。')] }] }] });
+      { at: 'east_arrival', dx: -160, label: '回聲', lines: [say('回聲', '「雪……對不起……」——是一個年輕男人的聲音。'), ...雪('……這個聲音，是道摩。'), ...丸('三百年前的道摩。')] }] },
+      { t: 'fn', _si: 'n1', map: 'W_R11_04', text: '聽著霧裡的聲音，走過黃泉吊橋', run: bridge11 }] });
   Q.add({ id: 'c11_m3', ch: 11, main: true, after: 'c11_m2', title: '最後的封印檢查', desc: '回神社後山，封印石完全碎了。', reward: { exp: 480, gold: 360 },
     steps: [{ t: 'look', map: 'Q_field_seal_forest', at: [1180, 452], label: '碎裂的封印石', text: '和小雪做最後一次封印檢查', lines: () => [...雪('（小雪的手放在碎石上，碎石發出微弱的光。）', '……還有最後一點力量。', '蒼真，我要把它帶下去。黃泉的門，要用這個關上。'), Q.xue() >= 4 ? say('xue', '不管發生什麼，你都會在我旁邊吧？') : say('xue', '……走吧。')] },
       { t: 'kill', map: 'W_R11_02', at: 'center', n: 8, foes: ['skel', 'skelred', 'skelgun'], text: '沿著返程崖徑突破亡者', elite: '黃泉醜女' }] });
   Q.add({ id: 'c11_m4', ch: 11, main: true, after: 'c11_m3', title: '黃泉之門', desc: '門後，有一位女神在等。', reward: { exp: 260 },
-    steps: [{ t: 'goto', map: 'W_R11_05', text: '前往黃泉之門', lines: [say('izanami', '（一位白衣的女神，被黑色的藤蔓纏住半身。）……你來了。這一代的守珠者。'), say('izanami', '我是第一個守珠者。'), say('izanami', '我撐不住了。大禍津日的污穢，已經爬到我的心。'), say('izanami', '來——淨化我。在我變成怪物之前。')] }] });
+
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R11_05', text: '到黃泉之門，守著小雪開門', lines: () => [], run: (q, done) => SCENE(q, done, S => { const H = G.H, DX = 830; H.y = Math.max(H.y, 640); const L = Lx(Q.sl(q, 'n0'))(), P = L.length ? [S.pet('b_fumu_tetsuzo', Math.min(1500, H.x + 250), 690, 1.05, { face: -1 }), S.pet('b_fumu_gensaku', Math.min(1580, H.x + 340), 640, 0.98, { face: -1 })] : [], i = L.findIndex(l => /退進黑霧/.test(l.text || '')); if (P.length) S.here('鐵藏', '玄朔');
+        const door = () => S.pt('d', DX, 606, '石門上的手印', () => { S.rm('d'); H.face = 1; S.say([nar('（門上沒有鎖，也沒有把手。只有一個手印，小小的。）'), ...雪('……跟我的手一樣大。')], () => { S.fx('fx_common', 'skill_light_glyph_a', { x: DX, y: 500, size: HHY(600) * 1.7, by: 'w', tpf: 5, add: 1 }); G.SC.shake = 6; S.later(40, () => S.say([nar('（她把手放上去。門後面，有什麼東西醒了。）'), ...雪('門在問我是誰。蒼真，給我一點時間！')], () =>
+          S.guard({ p: [DX, 616], dur: 45, foes: ['skel', 'shikome', 'skelred'], maxN: 5, title: '小雪在開門', doneTitle: '門開了', sub: '別讓亡者靠近她', barLabel: '開門', shards: false, marks: [50], pose: 'gate_hold', lines: { 50: '我說「器」，它不開。我說「守珠者」，它也不開。', hit: '……！', near: '亡者靠近小雪了！' } }, () => { G.SC.shake = 10; S.fx('fx_common', 'skill_light_pillar_b', { x: DX, y: 600, size: HHY(600) * 3, by: 'h', anc: 'b', tpf: 4, add: 1 }); S.later(40, () => S.say([...雪('……我是小雪。'), nar('（門開了。）')], () => S.end())); }))); }); }, { obj: null, free: 1 });
+        if (!P.length) return door(); S.later(50, () => S.say(i < 0 ? L : L.slice(0, i), () => { P.forEach(n => { S.smoke(n.x, n.y, 1.6); S.drop(n); }); S.later(16, () => S.say(i < 0 ? [] : L.slice(i), door)); })); }) },
+      { t: 'goto', _si: 0, map: 'W_R11_05', text: '前往黃泉之門', lines: [say('izanami', '（一位白衣的女神，被黑色的藤蔓纏住半身。）……你來了。這一代的守珠者。'), say('izanami', '我是第一個守珠者。'), say('izanami', '我撐不住了。大禍津日的污穢，已經爬到我的心。'), say('izanami', '來——淨化我。在我變成怪物之前。')] }] });
   Q.add({ id: 'c11_s_relic', ch: 11, title: '上一代巫女的遺物', desc: '神社後山的地底，埋著一個古老的匣子。', reward: { exp: 420 },
     giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => F().ch11, lines: [say('mohei', '老夫在舊冊的夾層裡找到一張地圖。'), say('mohei', '後山的封印石下，埋著上一代巫女的遺物。')] },
-    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', dx: 120, label: '匣子', text: '在後山挖出匣子', lines: [say('soma', '（匣子裡是一支白色的花簪，和一封信。）'), say('soma', '「給下一個雪：不要當器。當你自己。」'), ...雪('……')] }] });
+
+    steps: [{ t: 'fn', _si: 'n0', map: 'Q_field_seal_forest', text: '跟著白丸到後山', run: (q, done) => SCENE(q, done, S => { const H = G.H, PY = G.PARTY, me = PY && PY.list && PY.list.find(p => p.id === 'shiro' && p.st !== 'down'), g = { x: H.x + 40, y: H.y - 30, face: 1, st: 'idle' }; let h = { n: g }, st = null;
+        if (me) { g.x = me.x; g.y = me.y; me.led = P => { P.x = g.x; P.y = g.y; P.face = g.face; return !!g.moving; }; S.onEnd(() => { me.led = null; }); } else { st = S.star('白丸', g.x, g.y, {}); if (st.n) { h = st; S.every(() => { st.n.clip = st.n.moving ? st.n._walk : st.n._idle; }); } }
+        const DIG = [1160, 540], n = h.n; S.z.dog = n; const up = [[450, 760], [452, 640], [560, 520], [800, 470], [1010, 500], [1110, 560]].filter(p => p[1] < H.y - 30 || H.x > 700 && p[0] > H.x); let said = 0; const later1 = () => { if (said++) return; S.say([nar('（白丸走得很快，沒有看地圖，也沒有聞。）'), ...蒼('……你早就知道在哪裡？')]); };
+        const P0 = up.map((p, k) => [p[0], p[1], 0, k === Math.min(2, up.length - 2) ? later1 : null]); S.lead(h, P0.length ? P0 : [[1110, 560]], { spd: 1.75, far: 3.6, onFar: () => G.UI.toast('白丸在前面等你') }, () => { n.face = 1; const f = S.every(() => { if (!S.near(1110, 560, 2.2)) return; S.off(f);
+          S.say([...丸('她埋的時候，我在旁邊看。', '她說，別告訴下一個人。等她自己來問。', '……結果妳沒問。所以我也沒說。'), ...雪('白丸！'), ...丸('……現在妳問了。這裡。挖。')], () => S.pt('d', DIG[0], DIG[1] + 6, '白丸指的地方', () => { S.rm('d'); let k = 0; const dg = S.every(() => { if (++k % 16 === 1) { S.fx('x2_core', 'fx_dust', { x: DIG[0], y: DIG[1], size: HHY(DIG[1]) * 1.4, by: 'w', anc: 'b', tpf: 3 }); G.SC.shake = 2; } if (k < 60) return; S.off(dg); S.prop(OBJ('dug_soil'), DIG[0], DIG[1] - 6, { wk: 0.9 }); const bx = S.prop(OBJ('buried_box'), DIG[0], DIG[1] + 2, { wk: 0.55 });
+            S.later(20, () => S.say(蒼('（把匣子遞給小雪）要現在看嗎？'), () => { if (C('c10_xue') !== 'ask') return S.say(雪('……回去再看。我想在有燈的地方，慢慢看。'), () => { S.drop(bx); S.end(); }); S.say(雪('現在。我不想再等有人說可以了。'), () => { S.drop(bx); S.prop(OBJ('buried_box_open'), DIG[0], DIG[1] + 2, { wk: 0.6 }); S.fx('fx_seal_big', 'mend', { x: DIG[0], y: DIG[1] - 20, size: HHY(DIG[1]) * 1.3, by: 'w', tpf: 3, add: 1 }); S.later(24, () => S.say(Q.sl(q, 0), () => S.end())); }); })); }); }, { obj: null, free: 1 })); }); }); }) },
+      { t: 'fn', _si: 0, map: 'hub_shrine', text: '回神社，在燈下打開匣子', skip: () => C('c10_xue') === 'ask', run: (q, done) => SCENE(q, done, S => { const st = (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.xue_stand) || (G.SC.def.nodes || {}).xue_stand || [900, 470], x = st[0] + 60, y = st[1] + 40; S.prop('a/p/objs/obj_stone_lantern_on.webp', x + 60, y - 6, { wk: 0.55 }); const bx = S.prop(OBJ('buried_box'), x, y, { wk: 0.5 });
+        S.pt('b', x, y + 10, '匣子', () => { S.rm('b'); S.say([nar('（她把燈移近，才打開匣子。）')], () => { S.drop(bx); S.prop(OBJ('buried_box_open'), x, y, { wk: 0.55 }); S.fx('fx_seal_big', 'mend', { x, y: y - 20, size: HHY(y) * 1.3, by: 'w', tpf: 3, add: 1 }); S.later(24, () => S.say(Q.sl(q, 0), () => S.end())); }); }, { obj: null, free: 1 }); }, { quiet: false }), lines: [say('soma', '（匣子裡是一支白色的花簪，和一封信。）'), say('soma', '「給下一個雪：不要當器。當你自己。」'), ...雪('……')] }] });
   Q.add({ id: 'c11_s_souls', ch: 11, title: '迷途的亡魂', desc: '城裡的亡魂找不到路。', reward: { gold: 400, exp: 420 },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => D('c11_m1'), lines: [say('hoan', '黃泉的門開了，城裡多了很多……找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] },
     steps: [{ t: 'kill', map: 'hub_city', at: 'center', n: 5, foes: ['onryo', 'aoonryo'], text: '淨化迷途的亡魂' },
@@ -11320,11 +11563,49 @@ try{(function(){
       Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）')] }] });
 
 
+
+  const LAST = { xue: ['小雪', [...雪('蒼真，手借我一下。'), nar('（她把手放在你手上，比了比大小。）'), ...雪('記好了。等一下要是看不見我，就找這個大小的手。')], '手還在！你也還在！'],
+    shiro: ['白丸', 丸('我守了三百年的門。', '今天不守了。門後面沒有人，都在我前面。'), '……往前走。後面有我。'],
+    shion: ['汐音', [say('shion', '我包了五十條布。'), ...蒼('這麼多？'), say('shion', '我希望一條都用不到。可是我還是包了。')], '剩四十九條了！你給我小心一點！'],
+    kuzuha: ['葛葉', [say('kuzuha', '我不說「小心」。說了，好像你會出事一樣。'), say('kuzuha', '……早去早回。')], '燈還亮著。你別想賴在這裡。'],
+    hayate: ['颯', [say('hayate', '打完來比一場。從這裡跑到神社。'), ...蒼('你會飛。'), say('hayate', '那我用跑的！……就這一次喔。')], '喂！你還欠我一場賽跑！'],
+    ibaraki: ['茨木', [say('ibaraki', '人類。活著回來。'), say('ibaraki', '……這不是拜託，是命令。')], '命令還沒完成，不准倒！'] };
+  Q.last12 = () => LAST[F().c12last] && [F().c12last, LAST[F().c12last][0], LAST[F().c12last][2]];
+  function last12(q, done) { SCENE(q, done, S => { const w = F().c7wish, W = { name: ['寫了妳的名字。', '……只有名字？', '寫了兩次。'], meal: ['大家一起吃飯。', '你的願望好小喔。', '……不小。還沒實現過。'], blank: ['沒寫。', '為什麼？', '不想交給竹子。我自己去做。'] }[w], J = id => id === 'xue' || !!(G.PARTY && G.PARTY.joined && G.PARTY.joined(id));
+      const pick = () => S.ask([], Object.keys(LAST).filter(J).map(id => ['跟' + LAST[id][0] + '說', LAST[id][1], id]), v => { F().c12last = v; G.SAVE.markDirty(); S.end(); });
+      S.later(24, () => (W ? S.say([...雪('七夕那張短籤，你寫了什麼？'), ...蒼(W[0]), ...雪(W[1]), ...蒼(W[2])], () => S.later(20, pick)) : pick())); }, { quiet: false }); }
   Q.add({ id: 'c12_m1', ch: 12, main: true, title: '斷權鳥居', desc: '最後的路上，和每位夥伴說說話。', reward: { exp: 500, gold: 400 }, need: () => F().ch12,
     steps: [{ t: 'gather', map: 'W_R12_01', text: '和夥伴們說話', spots: [
       { at: 'west_arrival', dx: 140, label: '白丸', lines: [...丸('我一開始就說了，風的味道不對。', '……現在也不對。可是我不怕了。')] },
       { at: 'center', dx: -80, label: '葛葉・颯', lines: () => [say('kuzuha', '狐族的燈，借你照路。'), D('c9_s_hayate') ? say('hayate', Q.choice('hayate_end') === 'lend' ? '師父借出去的，我今天連本帶利拿回來。' : Q.choice('hayate_end') === 'live' ? '師父沒救成的人，我替他救。而且——兩個都活著回來。' : '師父沒救成的人，我替他救。') : say('hayate', '……走吧。')] },
-      { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('shion', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('shion', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('ibaraki', '道摩的帳，今天算清。') : say('soma', '（你想起沒有跟來的茨木。）')] }] }] });
+      { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('shion', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('shion', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('ibaraki', '道摩的帳，今天算清。') : say('soma', '（你想起沒有跟來的茨木。）')] }] },
+      { t: 'fn', _si: 'n1', map: 'W_R12_01', text: '出發前，再跟一個人多說幾句', run: last12 }] });
+
+  const POST = () => Object.assign({ sky: 'tengu', water: 'kappa', road: 'fox' }, F().c12post || {});
+  const CLAN = id => ({
+    tengu: { who: 'tengu_elder', lead: ['n_t_tengu_elder', '天狗長者'], on: '天上的事，交給天上的。', off: '……守屋頂也是守。屋頂也在天上。', cry: '（哨聲）右邊的霧動了！', f: [['tengu', 1.0, 'attack'], ['aotengu', 0.95, 'attack']] },
+    kama: { who: 'kamaitachi|鎌鼬長兄', on: '三弟說，他這次要飛在最前面。……不行。', off: '孩子交給我們。他們本來就睡在我們的屋頂下。', cry: '一陣風，三把鐮刀。', f: [['b_kama', 0.86, 'kama1_spin_left3q', 'kama1_idle_left3q', 'kama1_run_left3q', -1], ['b_kama', 0.76, 'kama2_storm_left3q', 'kama2_idle_left3q', 'kama2_run_left3q', -1], ['b_kama', 0.76, 'kama3_storm_left3q', 'kama3_idle_left3q', 'kama3_run_left3q', -1]] },
+    kappa: { who: 'kappa_general', on: '水道！我閉著眼睛都會游！', off: '神社有井嗎？有？那我就守井！', cry: '來啊！來比相撲！', f: [['b_kappa', 1.2, 'kappataisho_push_right3q', 'kappataisho_idle_right3q', 'kappataisho_walk_right3q'], ['aokappa', 0.95, 'attack']] },
+    fox: { who: 'fox_elder', lead: ['n_t_fox_elder', '狐族長者'], on: '狐火一路點過去。回來的時候，照著走就好。', off: '老身年紀大了。正好，陪小孩說故事。', cry: '往燈多的地方退！', f: [['yokyubi', 0.95, 'attack'], ['kitsunebi_ao', 0.6, 'attack']] },
+    oni: { who: 'gonroku', on: F().oniFriend ? '好。誰敢過來，先問我的榔頭。' : '我一個人也算一族？……行。', off: F().oniFriend ? '……那我去煮飯。鬼族煮的，很大碗。' : '我修柵欄。閒不住。', cry: '一個！……兩個！……喂，別跑！', f: [['n_t_oni_veteran', 1.02, 'dialogue', 'dialogue', 'walk']].concat(F().oniFriend ? [['akaoni', 1.12, 'attack'], ['kioni', 1.05, 'attack']] : []) } })[id];
+
+  function squad(S, id, x, y, dir, fight) { const c = CLAN(id), L = c.f.map((f, i) => S.pet(f[0], x + dir * (i * 58 - 10), y + (i % 2 ? 40 : -12), f[1], { nat: f[5] || 1, face: dir * (f[5] || 1), act: f[3], _f: f, _i: i, ph: i * 260 })), h = c.lead ? S.who(c.lead[0], c.lead[1], x - dir * 66, y - 20, { pid: c.who, face: dir }) : { n: L[0], q: [] };
+    if (!fight) return { L, h, c }; let cried = 0; for (const n of L) { n._hx = n.x; n._hy = n.y; n._cd = 40 + n._i * 30; }
+    S.every(() => { for (const n of L) { const f = n._f, k = HHY(n.y), face = d => { if (Math.abs(d) > 3) n.face = Math.sign(d) * n.nat; };
+          if (n._at > 0) { n._at--; if (n._at === 18 && n._tg && n._tg.hp > 0 && n._tg.st !== 'dead') { const e = n._tg, sd = Math.sign(e.x - n.x) || 1; G.damageOni(e, 1.1, false, false, { party: { face: sd } }); try { G.YSK.ELFX.go(G.H, 'cross_cut', e.x, e.y - HHY(e.y) * 0.45, {}, 26); } catch (x2) {} } if (!n._at) { n.act = f[3]; n._cd = 46 + Math.random() * 30; } continue; }
+          if (n._cd > 0) n._cd--; let e = null, bd = k * 3.4; for (const q of G.E) { if (!q._qstg || q.st === 'dead' || q.hp <= 0 || q.delay > 0) continue; const d = Math.hypot(q.x - n._hx, (q.y - n._hy) * 1.3); if (d < bd) { bd = d; e = q; } }
+          const tx = e ? e.x - (Math.sign(e.x - n.x) || 1) * k * 0.55 : n._hx, ty = e ? e.y + (n._i % 2 ? 8 : -8) : n._hy, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (e && !cried) { cried = 1; G.UI.banner({ gonroku: '權六', kappa_general: '河童大將' }[c.who] || (c.lead ? c.lead[1] : c.who.split('|').pop()), c.cry); }
+          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
+          if (e && n._cd <= 0 && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < k * 0.95) { n._at = 34; n._tg = e; n.act = f[2]; face(e.x - n.x); } } }); return { L, h, c }; }
+  Q.post12 = (q, done) => SCENE(q, done, S => { const H = G.H, [X, Y] = [840, 500]; H.x = X - 10; H.y = Y + 72; H.face = 1; const kama = !!F().hw_reloc, U = [], put = (u, n, x, y, p) => S.who(u, n, x, y, Object.assign({ face: x < X ? 1 : -1 }, p || {}));
+      S.empty(); S.prop('a/p/objs/obj_floor_map.webp', X, Y + 14, { wk: 1.5 }); for (const [x, y] of [[-68, -22], [70, -20], [-84, 20], [86, 22]]) S.prop('a/p/objs/item_onigiri_one.webp', X + x, Y + 15, { wk: 0.34, bob: y - 12 }); S.here('文也', '天狗長者', '狐族長者', '權六', '鬼鍛冶權六', '河童長者', '河童大將', '鎌鼬長兄'); S.cam(X, Y + 26);
+      put('n_fumiya', '文也', X + 4, Y - 62, { pid: 'fumiya', face: 1 }); put('n_t_tengu_elder', '天狗長者', X - 172, Y - 40, { pid: 'tengu_elder' }); put('n_t_fox_elder', '狐族長者', X + 170, Y - 42, { pid: 'fox_elder' }); put('n_t_oni_veteran', '權六', X + 212, Y + 26, { pid: 'gonroku' }); put('n_t_kappa_mentor', '河童長者', X - 196, Y + 30, { pid: 'kappa_elder' }); S.pet('b_kappa', X - 120, Y + 66, 1.15, { act: 'kappataisho_idle_right3q', face: 1 }); if (kama) [0, 1, 2].forEach(i => S.pet('b_kama', X + 250 + i * 70, Y - 30 + (i % 2) * 52, i ? 0.7 : 0.82, { act: 'kama' + (i + 1) + '_idle_left3q', face: 1, ph: i * 300 }));
+      const post = {}, used = {}, NAME = { tengu: '天狗', kama: '鎌鼬三兄弟', kappa: '河童', fox: '狐族', oni: F().oniFriend ? '鬼族' : '權六' }, ask = (k, t, ids, nx) => S.ask([say('fumiya', t)], ids.filter(i => !used[i]).map(i => [NAME[i], [say(CLAN(i).who, CLAN(i).on)], i]), v => { post[k] = v; used[v] = 1; nx(); });
+      S.later(80, () => S.say([nar('（大家圍成一圈。文也把地圖攤在地上，四個角用飯糰壓著。）'), say('fumiya', '三個地方要人守。高台上空、水道、路口。'), say('fumiya', '剩下的人，留在神社保護大家。……這個也很重要，不是剩下的。')], () => ask('sky', '高台上空，誰去？', kama ? ['tengu', 'kama'] : ['tengu'], () => ask('water', '水道呢？', ['kappa', 'oni'], () => ask('road', '路口呢？', ['fox', 'oni'], () => {
+        F().c12post = post; G.SAVE.markDirty(); S.say(['tengu', 'kama', 'kappa', 'fox', 'oni'].filter(i => !used[i] && (i !== 'kama' || kama)).map(i => say(CLAN(i).who, CLAN(i).off)).concat([...雪('（看著地圖）以前，這種地方都只寫一個人的名字。'), ...蒼('現在寫不下了。')]), () => S.end()); }))))); });
+  { const show = (map, when, P) => DECO({ map, when, get pets() { const p = POST(); return ['sky', 'water', 'road'].flatMap((k, j) => CLAN(p[k]).f.map((f, i) => [f[0], P[j][0] + P[j][2] * i * 52, P[j][1] + (i % 2 ? 34 : -10), f[1], { act: f[3], face: P[j][2] * (f[5] || 1), ph: i * 260 + j * 90 }])); }, get who() { const p = POST(); return ['sky', 'water', 'road'].map((k, j) => [CLAN(p[k]), P[j]]).filter(z => z[0].lead).map(([c, z]) => [c.lead[0], c.lead[1], z[0] - z[2] * 60, z[1] - 18, null, { pid: c.who, face: z[2] }]); },
+      tick: L => { const b = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done); for (const n of L) n.a = Math.max(0, Math.min(1, (n.a === undefined ? 1 : n.a) + (b ? -0.04 : 0.04))); } });
+    show('W_R12_04', () => D('c12_m3') && !F().boss_W_R12_04, [[210, 560, 1], [250, 730, 1], [120, 830, 1]]); show('W_R12_06', () => D('c12_m4') && !F().boss_W_R12_06, [[190, 520, 1], [230, 700, 1], [300, 800, 1]]); }
   Q.add({ id: 'c12_m2', ch: 12, main: true, after: 'c12_m1', title: '全境動員', desc: '請各地的朋友前來助陣。', reward: { exp: 500, gold: 400 },
     steps: [{ t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '請河童長者助陣', skip: () => Q.isDone('hw8'), lines: () => [F().kappaFriend ? say('kappa_elder', '恩人的事，就是河童的事！') : say('kappa_elder', '……哼。看在河的份上，幫你一次。')] },
       { t: 'talk', map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '請狐族長者助陣', skip: () => Q.isDone('hw8'), lines: [say('fox_elder', '九尾大人說，狐族全員出陣。')] },
@@ -11333,10 +11614,11 @@ try{(function(){
   Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '鎮災社群', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
 
     steps: [{ t: 'fn', map: 'W_R12_03', at: 'center', text: '守住鎮災社，讓小雪收回寶珠之力', label: '鎮災社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')],
-      run: (q, done) => { const s = q.steps[0]; G.QSTAGE.ritual({ map: 'W_R12_03', at: 'center', dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
+
+      run: (q, done) => SCENE(q, done, S => { const s = q.steps[0], p = POST(); squad(S, p.road, 440, 690, -1, 1); squad(S, p.water, 1230, 690, 1, 1); squad(S, p.sky, 836, 810, 1, 1); S.guard({ at: 'center', zones: [[1500, 690], [170, 700], [836, 850]], dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
         intro: typeof s.lines === 'function' ? s.lines() : s.lines, lines: { start: '……開始了。', hit: '……唔！', near: '道摩軍靠近陣了，收回的速度變慢！',
           25: { who: 'xue', text: '第一份……回來了。' }, 50: { who: 'shiro', text: '別讓他們碰到陣！她快一半了！' }, 75: { who: 'xue', text: '還差一點……我撐得住。' } },
-        outro: [...雪('……都回來了。散掉的力量，全部。'), ...蒼('手還冷嗎？'), ...雪('不冷。……走吧，去立約殿。')] }, done); } }] });
+        outro: [...雪('……剛剛，我沒有回頭看。', '因為我知道，三邊都有人。', '……都回來了。散掉的力量，全部。'), ...蒼('手還冷嗎？'), ...雪('不冷。……走吧，去立約殿。')] }, () => S.end()); }) }] });
 
   const ORIGIN = () => { const z = G.JW ? G.JW.count() : { safe: 9, majin: 0 }, hs3 = !!(Q.isDone && Q.isDone('hs_3')); return [say('', '（立約殿的門前。風停了，四周靜得聽得見心跳。）'),
     say('shiro', '進去之前，有件事該說了。……三百年了。'),
@@ -13067,7 +13349,7 @@ try{(function(){
   const SOUTH = { rect: [748, 900, 880, 941], arr: [812, 860], mark: [892, 892], sign: [690, 298],     yk: [1600, 624] };
   const BM = { W_R03_07: 'W_R03_05', W_R07_07: 'R07_OSAKABE_TRIAL', W_R09_07: 'BG_R09_TS01', W_R11_05: 'BG_R11_IZ01' };
   const QMAP = { T_kayamori: 'W_R05_05' };
-  const QSTEP = [['c7_m4', 0, 'R07_OSAKABE_TRIAL'], ['c11_m4', 0, 'BG_R11_IZ01'], ['c11_after', 0, 'BG_R11_IZ01']];
+  const QSTEP = [['c7_m4', 0, 'R07_OSAKABE_TRIAL'], ['c11_m4', 1, 'BG_R11_IZ01'], ['c11_after', 0, 'BG_R11_IZ01']];
   const nm = id => (G.D.scenes[id] || {}).name || id;
 
   for (const q of Q.L) { if (q.giver && QMAP[q.giver.map]) q.giver.map = QMAP[q.giver.map]; for (const s of q.steps || []) if (QMAP[s.map]) s.map = QMAP[s.map]; }
@@ -15195,7 +15477,7 @@ try{(function(){
     'c6_after:0': { at: 'center', dx: 150, who: '須佐之男' },
     'c6_after:2': { at: 'hall_stand', dy: 70, who: null, label: '拜殿前的符紙' },
     'c7_m1:3': { at: 'gate', dy: 90, who: '景綱' },
-    'c7_m3:1': { at: 'east_arrival', dx: -220, who: '道摩', label: '紙閣外的影子' },
+    'c7_m3:4': { at: 'east_arrival', dx: -220, who: '道摩', label: '紙閣外的影子' },
     'c7_after:0': { at: 'center', who: '景綱', with: [{ who: '文也', dx: -64 }, { who: '長壁姬', dx: 70 }] },
     'c8_m2:2': { at: 'center', dx: 220, dy: -30, who: '道摩', label: '密信的主人' },
     'c8_after:0': { at: 'center', who: '酒吞童子', with: [{ who: '茨木', dx: -80 }, { who: '茂兵衛爺', dx: 80 }] },
@@ -15249,7 +15531,7 @@ try{(function(){
         say('shiro', '黑衣陰陽師……跟上游被移走的封印石，是同一個人。'), ...(G.C2SHION ? G.C2SHION() : []), say('soma', '先回共岸河堤。五平和真穗還在等消息。')] },
     { ch: 3, map: 'W_R03_05', boss: 'boss_W_R03_05', name: '九尾', pid: 'kyubi', next: '回婚列迎賓廳，讓迎親隊重新出發', near: { at: 'center', dx: 150, dy: -30, who: '九尾', with: [{ who: '葛葉', dx: -80, dy: 10 }] },
       lines: () => [say('kyubi', '（九條尾巴一條一條收起，狐火在她身邊慢慢熄滅。）……夠了。'), say('kyubi', '三百年來，走進這座鳥居的人類，不是想要狐族的寶，就是想要狐族的命。'),
-        say('kyubi', '你是第一個，打完之後還把刀收著的。'), say('kuzuha', '老祖宗，真新娘呢？'), say('kyubi', '我讓她睡在最後一座鳥居後面。那個沒有影子的……已經被我的狐火趕出去了。'),
+        say('kyubi', '你是第一個，打完之後還把刀收著的。'), ...(G.SAVE.data.flags.c3calm ? [say('kyubi', '進門的時候，你也沒拔。我看見了。')] : G.SAVE.data.flags.c3draw ? [say('kyubi', '進門的時候，你拔得很快。……收得更快。')] : []), say('kuzuha', '老祖宗，真新娘呢？'), say('kyubi', '我讓她睡在最後一座鳥居後面。那個沒有影子的……已經被我的狐火趕出去了。'),
         say('kyubi', '牠想混進迎親隊，跟著轎子進神社。牠要帶走的，從來就不是新娘。'), ...(C('c3_bride') === 'follow' ? [say('soma', '（拿出燒剩的符紙）紙上這個「器」……妳認得？'), say('kyubi', '……你知道得不少。')] : [say('soma', '牠要跟著轎子進神社……是衝著神社來的？'), say('kyubi', '衝著神社裡的人。')]),
         C('c3_bride') === 'follow' ? say('kyubi', '你跟在牠後面看了一路，卻沒有揭穿牠。……是想看清楚牠的主人是誰吧。聰明，但很危險。') : say('kyubi', '你在迎親隊裡就揭穿了牠。狐族欠你一份人情。'),
         say('kyubi', '葛葉。妳就跟著這個人類吧。狐族的眼睛，總要有一雙看著外面。'), say('kuzuha', '……是。'), say('kyubi', '去吧。迎親隊還在等。別讓新娘等太久。')] },
@@ -19372,6 +19654,7 @@ try{(function(){
   const TIDE = { on: false, t: 0, seat: [], gift: null, ph: -1 };
 
   TIDE.man = null; TIDE.to = 0; TIDE.sp = 0; G.FLOOD = (lv, sp) => { if (lv === null) { TIDE.man = null; return; } if (TIDE.man === null) TIDE.man = sp ? 0 : lv; TIDE.to = lv; TIDE.sp = sp || 9; };
+  G.TIDEOFF = off => { TIDE.on = !off && !!SC.def && /^W_R10_0[1-6]B?$/.test(SC.id); };
   function onEnter(id) { TIDE.man = null; TIDE.on = /^W_R10_0[1-6]B?$/.test(id); TIDE.seat = []; TIDE.gift = null; TIDE.ph = -1;
     if (/^W_R11_/.test(id) && majin() && !F().yomiAbsorb) { F().yomiAbsorb = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.DLG.start([{ who: '', text: '（黃泉的風倒灌上來。遠方的崖上，有個身影張開了雙手。）' },
       { who: 'doma', text: '黃泉之力……加上被你們弄丟的碎片。夠了，夠我站上立約殿了。' }, { who: 'xue', text: '……他身上的氣，已經不是人了。' }])); }
@@ -26804,8 +27087,13 @@ try{(function(){
           say('okon', '它……在幫我縫衣服？'), say('soma', '它在學妳。學得越像，就越能取代妳。'), nar('（阿紺把針拿了回來，握得很緊。）'), say('okon', '……我自己的衣服，我自己縫。謝謝你們。')] },
         { at: [1500, 322], label: '倉道的門縫', lines: [nar('（倉庫的門縫裡塞滿了紙人，一張疊著一張，像在排隊。）'), say('shiro', '……好多。牠們在等。等城裡的人睡著。'),
           nar('（你把整疊紙點燃。火光一下子照亮了整條倉道。）'), say('shiro', '這下，今晚大家可以安心睡了。')] },
-        { at: [1236, 640], label: '渡口的船頭', lines: [say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。'),
-          nar('（你燒掉紙人。時雨眨了眨眼，眼神清楚了一點。）'), say('shigure', '……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'), say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')] }] },
+
+        { at: [1236, 640], label: '渡口的船頭', play: (q9, f) => G.QSTAGE.scene({ q: q9, done: f, quiet: false }, S => { const H = G.H, D9 = () => S.fx('x2_core', 'fx_dust', { x: d.x, y: d.y, size: G.HERO_H * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' });
+            S.say([say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。')], () => { d = S.pet('shikigami_doll', 1236, 650, 0.8, { face: -1 }); S.smoke(1236, 650, 1); S.prop('a/p/objs/obj_puddle.webp', 800, 826, { wk: 1.3 });
+              S.later(30, () => S.say(Q.Lx(nar('（紙人沒有等火。牠跳下船頭，跑了。）'), Q.ifp('hayate', '哈！終於有一個會跑的！')), () => { const P = [[1010, 622], [820, 470], [560, 622], [330, 606], [700, 640], [806, 790]]; let i = 0, go = 1, lost = 0, end = 0;
+                S.every(() => { if (end) return; const k = G.HERO_H * G.SC.depth(d.y), far = Math.hypot(H.x - d.x, (H.y - d.y) * 1.4) / k; if (!go) { d.st = 'idle'; d.face = H.x < d.x ? -1 : 1; if (far < 1.9) { go = 1; } else if (far > 9 && !lost) { lost = 1; S.say([nar('（紙人鑽進屋簷下，不見了。過了一會兒，又從另一頭探出頭來。）')]); } return; }
+                  const t = P[i], dx = t[0] - d.x, dy = t[1] - d.y, D = Math.hypot(dx, dy), v = 3.0 * G.SC.depth(d.y); d.st = 'walk'; if (Math.abs(dx) > 2) d.face = Math.sign(dx); if (S.t % 12 === 0) D9(); if (D > v) { d.x += dx / D * v; d.y += dy / D * v; return; }
+                  if (++i < P.length) { go = far < 3.2 ? 1 : 0; return; } end = 1; d.st = 'idle'; S.pt('r', 806, 806, '紙人', () => { S.rm('r'); d.face = H.x < d.x ? -1 : 1; S.say([nar('（紙人停在水窪前面，不敢過去。牠回過頭，把臉遮住了。）'), say('xue', '……牠怕。'), say('soma', '我知道。')], () => { S.fx('fx_common', 'skill_fire_ground_a', { x: d.x, y: d.y, size: G.HERO_H * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.smoke(d.x, d.y, 1.2); S.later(26, () => { S.drop(d); S.say([nar('（火光一閃。）'), say('soma', '下一次，別再被折成人了。'), say('shigure', '（追過來，眨了眨眼，眼神清楚了一點）……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'), say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')], () => S.end()); }); }); }, { obj: null, free: 1 }); }); })); }); let d = null; }) }] },
       { t: 'cut', map: 'hub_city', lines: [say('fumiya', '五張都燒掉了。紙閣那邊……應該已經感覺到了。'), say('kagetsuna', '城裡的人，我會一戶一戶去看。你們去吧——把源頭處理掉。')] }); }
 
 
@@ -26941,19 +27229,30 @@ try {
       say('shiomaru', '……你就是在海崖上打贏的人？'), say('shiomaru', '我不是來求饒的。我是來告訴你——水軍裡，不是每個人都想跟道摩做生意。'),
       say('shiomaru', '頭領鬼灘大人，是被逼的。道摩扣著我們的漁場，不換紙，大家就沒魚可抓。'), say('xue', '所以你們才幫他運那些黑紙……'),
       say('shiomaru', '我娘在海岸營地。求你，把這封信交給她。信上寫著，城裡有人願意聽水軍說話。'), say('shiomaru', '……頭領要是知道這件事，也許，就不用打了。')] },
-      { t: 'talk', map: 'Q_coast_supply_camp', at: 'center', dx: -180, u: 'n_migiwae', name: '潮丸的娘', pid: 'migiwae', text: '把信交給潮丸的娘', lines: [
+
+      { t: 'fn', map: 'Q_coast_supply_camp', text: '避開走私的人，找到潮丸的娘', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const H = G.H, S0 = [120, 520]; H.x = S0[0]; H.y = S0[1]; H.face = 1; const mo = S.who('n_migiwae', '潮丸的娘', 1330, 560, { pid: 'migiwae', face: -1 });
+        const G3 = [[420, 380, 420, 690], [720, 700, 720, 330], [900, 470, 1150, 470], [1080, 680, 960, 600]].map(([a, b, c, d], i) => ({ h: S.pet(i % 2 ? 'bandit_knife' : 'kunoichi', a, b, 1, { ph: i * 200 }), a: [a, b], b: [c, d], sp: [1.15, 1.0, 1.1, 0.8][i], stop: 40 })); [[1180, 330], [560, 330], [960, 720]].forEach(([x, y]) => S.prop('a/p/objs/obj_dock_crate.webp', x, y));
+        S.say([say('xue', '那幾個穿黑衣的，還在搬箱子。'), say('soma', '信上有潮丸的名字。被他們看到，他娘就危險了。')], () => { let ok = 0; S.sneak(G3, { safe: S0, off: () => ok, caught: n => Q.Lx(say('走私的人', '喂，那邊的！營地不給外人進！'), n === 1 ? Q.ifp('hayate', '……我們剛才在看海。看海也不行？') : null)() });
+          S.pt('m', 1290, 572, '補網的女人', () => { ok = 1; S.rm('m'); S.say([nar('（她沒有抬頭，繼續補網。）'), say('migiwae|潮丸的娘', '別站著。蹲下來，裝作在挑魚。')], () => S.later(80, () => S.say([say('migiwae|潮丸的娘', '……好了。他們走了。你是誰？')], () => S.end()))); }, { obj: null, free: 1, kind: 'talk' }); }); }) },
+      { t: 'talk', map: 'Q_coast_supply_camp', at: [1330, 560], u: 'n_migiwae', name: '潮丸的娘', pid: 'migiwae', text: '把信交給潮丸的娘', lines: [
         say('migiwae|潮丸的娘', '……這是潮丸的字。那孩子，還活著？'), nar('（她把信貼在胸口，好一會兒說不出話。）'),
         say('migiwae|潮丸的娘', '謝謝你。我會把信送到頭領手上。'), say('migiwae|潮丸的娘', '鬼灘大人不是壞人。他只是……太久沒聽到有人跟水軍好好說話了。'),
         say('soma', '景綱說，等事情結束，潮丸就能回家。'), say('migiwae|潮丸的娘', '……那我就等。水軍的女人，最會等了。')] }],
     done() { F().envoy7 = 1; } });
 
 
-  function navy(q, done) { if (!Q.isDone('c7_s_envoy')) return done();
+
+  function navy(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { const H = G.H, o = S.who('n_jinzo', '鬼灘', 900, 430, { pid: 'onada', face: -1 }), M = [['n_t_human_guard', 1010, 345], ['n_t_human_carrier', 1080, 410], ['n_t_human_guard', 1060, 490], ['n_p_gohei', 790, 340], ['n_t_human_guard', 690, 370], ['n_t_human_carrier', 1130, 470]].map(([u, x, y]) => S.who(u, '水軍', x, y, { face: -1 }));
+      S.pt('o', 900, 446, '鬼灘', () => { S.rm('o'); S.face(o, H.x < 900 ? -1 : 1); navyTalk(q, () => { if (C('c10_navy') === 'peace') return S.end(); S.gone(o); M.forEach(h => S.gone(h)); S.end(); }); }, { obj: null, kind: 'talk', free: 1 }); }); }
+  function navyTalk(q, done) { const met = Q.isDone('c7_s_envoy');
     const fail = [say('onada', '……說得好聽。可是道摩的刀，還架在漁場上。'), say('onada', '空話換不來魚。要碎片，就自己來拿！'), act(() => set('c10_navy', 'fight'))];
-    const q2 = [say('onada', '第二件事。就算我們不跟道摩換紙，漁場被他封著，大家拿什麼過冬？'),
+    const q2 = [say('onada', (met ? '第二件事。' : '') + '就算我們不跟道摩換紙，漁場被他封著，大家拿什麼過冬？'),
       { choice: [{ label: '漁場的封印，我們來解。小雪跟汐音都在。', then: [say('shion', '海裡的封印，是海神的領域。……我去求她，她會聽的。'), say('onada', '……海神的巫女，親自開口？'), act(() => set('c10_navy', 'peace'))] },
         { label: '城裡可以先借糧給你們。', then: fail }, { label: '這是你們自己的事。', then: fail }] }];
-    G.DLG.start([nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來，手上拿著一封被海水泡皺的信。）'),
+    G.DLG.start(!met ? [nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來。）'), say('onada', '海崖上打贏我們的人，還敢自己走上來。膽子不小。'),
+      { choice: [{ label: '把紙閣的貨單拿給他看', then: [say('soma', '旗是你們的，印是道摩的。出了事，城裡只看得到旗。'), say('onada', '……他說蓋他的印，是替我們擔著。'), say('xue', '他也說，把人換成紙，就是太平。'), say('onada', '（把貨單倒過來，又轉回去）……我不識字。這張紙，沒有人唸給我聽過。'), say('onada', '好。那我只問一件事。'), ...q2] },
+        { label: '不用談了，交出碎片。', then: [act(() => set('c10_navy', 'fight')), say('onada', '……我就知道。陸上的人都一樣。')] }] }]
+      : [nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來，手上拿著一封被海水泡皺的信。）'),
       say('onada', '……潮丸的信，我讀了。你就是那個在海崖上打贏的神社劍士。'), say('onada', '說吧。你想怎麼樣？'),
       { choice: [{ label: '我來談。', then: [say('onada', '好。我只問兩件事。'), say('onada', '第一件——你們陸上的人，憑什麼要我們相信？一百年來，你們只會在水軍餓肚子的時候關城門。'),
           { choice: [{ label: '潮丸在城裡，景綱親口說，事情結束就放他回家。', then: [say('onada', '……景綱？那個死腦筋的奉行，說話倒是算數的。'), ...q2] },
@@ -26961,14 +27260,15 @@ try {
         { label: '不用談了，交出碎片。', then: [act(() => set('c10_navy', 'fight')), say('onada', '……我就知道。陸上的人都一樣。')] }] }], () => {
       if (C('c10_navy') === 'peace') G.DLG.start([nar('（鬼灘看了你很久，然後轉身對手下揮了揮手。魚叉一支一支放下了。）'),
         say('onada', '……碎片在寶箱裡。拿去吧。'), say('onada', '道摩那邊，水軍不會再幫他運一張紙。'),
-        say('onada', '還有——等你們跟那個什麼大禍津日打起來的時候，看看海上。水軍的船，欠你一次。'), say('migiwae|潮丸的娘', '（人群後面，一個女人朝你深深鞠了一躬。）')], done);
+        say('onada', '還有——等你們跟那個什麼大禍津日打起來的時候，看看海上。水軍的船，欠你一次。'), ...(met ? [say('migiwae|潮丸的娘', '（人群後面，一個女人朝你深深鞠了一躬。）')] : [])], done);
       else done(); }); }
   { const q = Q.by.c10_m2, k = q.steps.find(s => s.t === 'kill'), lk = q.steps.find(s => s.t === 'look');
     k.skip = () => C('c10_navy') === 'peace'; q.steps.unshift({ t: 'fn', map: 'Q_reef_naval_base', text: '登上礁島水軍駐地', run: navy });
     if (lk) { const L0 = lk.lines; lk.lines = () => C('c10_navy') === 'peace' ? [say('soma', '（鬼灘親手打開寶箱。裡面是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。'), say('onada', '這封信你也拿走。我不想再看到那個名字。')] : (typeof L0 === 'function' ? L0() : L0); } }
 
   if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
-    if (enc && id === 'omagatsuhi' && C('c10_navy') === 'peace') { enc._navy = { n: 6, t: 360 }; later(120, () => G.UI.banner('礁島水軍', '「神社的劍士！看海上——水軍的船，來還人情了！」')); } return enc; }; }
+    if (enc && id === 'omagatsuhi' && C('c10_navy') === 'peace') { enc._navy = { n: 6, t: 360 }; later(120, () => G.UI.banner('礁島水軍', '「神社的劍士！看海上——水軍的船，來還人情了！」')); } if (enc && id === 'omagatsuhi' && Q.last12 && Q.last12()) enc._last9 = Q.last12(); return enc; }; }
+  function lastStep() { const enc = B.enc; if (!enc || enc.done || !enc._last9 || G.DLG.active() || G.t % 20) return; const u = (enc.units || enc.list || [enc.e]).filter(Boolean)[0]; if (!u || !(u.hp > 0) || u.hp > u.hpMax * 0.4) return; const [id, n, t] = enc._last9; enc._last9 = null; if (G.BANTER && G.BANTER.say && G.PARTY.list.some(m => m.id === id && m.st !== 'down')) G.BANTER.say(id, t, true); G.UI.banner(n, '「' + t + '」'); }
   function navyStep() { const enc = B.enc; if (!enc || enc.done || !enc._navy || G.DLG.active()) return; const a = enc._navy; if (a.n <= 0 || --a.t > 0) return; a.t = 600; a.n--;
     const hit = u => { if (u.st === 'dead' || u.hp <= 1) return; const d = Math.round(u.hpMax * 0.02); u.hp = Math.max(1, u.hp - d); u.flash = 10; G.NUMS.push({ x: u.x, y: u.y - (G.HERO_H || 90) * 1.2, v: d, t: 0 });
       if (G.VX && G.VX.ring) G.VX.ring({ x: u.x, y: u.y, r1: 1.6, life: 20, col: '255,190,110' }); SC.shake = Math.max(SC.shake || 0, 5); };
@@ -27005,7 +27305,7 @@ try {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sx, 0); for (let y = 0; y <= G.LH; y += 24) ctx.lineTo(sx + 40 + Math.sin(y * 0.05 + f.t * 0.08) * 22, y); ctx.lineTo(0, G.LH); ctx.closePath(); ctx.fill(); ctx.restore(); };
 
 
-  const ls0 = G.lootStep; G.lootStep = function () { ls0.apply(this, arguments); if (DU) duStep(); if (XF) xfStep(); if (B.enc && B.enc._navy) navyStep(); };
+  const ls0 = G.lootStep; G.lootStep = function () { ls0.apply(this, arguments); if (DU) duStep(); if (XF) xfStep(); if (B.enc && B.enc._navy) navyStep(); if (B.enc && B.enc._last9) lastStep(); };
 })();
 } catch (e) { console.error('149_main1 原150段', e); }
 
@@ -27066,18 +27366,25 @@ try{(function(){
     done() { F().kid2 = east() ? 'testify' : 'thanks'; } });
 
 
+
+  const CRANE = (S, x, y, zk) => { const hh = G.HERO_H, H = G.H, n = S.pet('b_seimei', x, y, 1, { act: 'fx_crane_flight', z: hh * zk, hh, noSh: 1, face: 1, spdK: 0.7 }); const z0 = () => n.z0 = n.z; let t = 0; S.every(() => { t++; n.z += Math.sin(t * 0.07) * 0.5; });
+    n.o = { spd: 2.1, far: 5, onFar: () => { if (S.crSaid) return; S.crSaid = 1; n._pause = 1; z0(); const p = [n.x, n.y]; let u = 0; const f = S.every(() => { u++; const k = hh * G.SC.depth(H.y); if (u < 150) { const tx = H.x + Math.cos(u * 0.07) * k * 0.9, ty = H.y + Math.sin(u * 0.07) * k * 0.3, v = Math.min(1, u / 40) * 0.12; n.face = tx > n.x ? 1 : -1; n.x += (tx - n.x) * v; n.y += (ty - n.y) * v; return; } S.off(f);
+        S.say(Q.Lx(nar('（白紙鶴飛回來，在你頭上繞了一圈。）'), Q.ifp('kuzuha', '牠在等你。……比有些人有耐心。')), () => S.go(n, p[0], p[1], () => { n._pause = 0; }, 3)); }); } }; return n; };
   Q.add({ id: 'c3_s_ascetic', ch: 3, title: '山裡的修行者', desc: '茂兵衛爺說，山裡有人在用白色的式神。', reward: { exp: 300, gold: 200, item: [6, 3] },
     giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => !!F().boss_W_R03_05,
       lines: [say('mohei', '蒼真，你來得正好。'), say('mohei', '最近上山的旅人都說，迷路的時候，會有白色的紙鶴飛過來，帶他們走回大路。'),
         say('mohei', '道摩的式神是黑的。這白色的……老夫翻遍了舊冊，只找到一個名字——「役小角」，三百年前的修驗者。'), say('mohei', '要是她還在山裡……老夫想知道，她站在哪一邊。')] },
-    steps: [{ t: 'look', map: 'W_R03_01', at: 'center', dx: 160, label: '白色的紙鶴', text: '在紅葉狐徑找白色紙鶴', lines: [nar('（一隻白色的紙鶴停在楓樹枝上。你一靠近，它就往前飛了一段，又停下來等你。）'),
-        say('kuzuha', '……它在帶路。這種式神，不是用來打架的。'), say('xue', '好溫柔的術。跟著它走吧。')] },
-      { t: 'gather', map: 'W_R03_03', text: '在稻架農家打聽修行者', spots: [
-        { at: 'west_arrival', dx: 180, label: '農家的老爺爺', lines: [say('grandpa', '修行的姑娘？見過見過。穿著山伏的衣服，揹著一根比她還高的錫杖。'), say('grandpa', '她幫我把倒下的稻架扶起來，連口水都不喝就走了。')] },
-        { at: 'center', dx: -120, label: '放牛的孩子', lines: [say('cowherd', '我看到她跟兩個大鬼說話！一個紅的、一個藍的！'), say('cowherd', '大鬼在吵架，她敲了一下錫杖，兩個就都乖乖閉嘴了。好厲害！')] },
-        { at: 'east_arrival', dx: -160, label: '稻架下的符', lines: [nar('（稻架下貼著一張白符，墨色很淡，寫著「迷者歸路」。）'), say('kuzuha', '……這張符，是給人類寫的。她在幫山裡迷路的人。')] }] },
-      { t: 'look', map: 'W_R03_07', at: 'center', dx: -140, label: '鳥居上的護符', text: '到契約鳥居坂找修行者留下的東西', lines: [nar('（鳥居的柱子上，綁著一塊木製護符。正面刻著一個「役」字，背面刻著一行小字。）'),
-        say('soma', '（「山若有難，吾必再來。」）'), say('shiro', '……她在等。等山真的需要她的時候。'), say('xue', '這塊護符……收著吧。總覺得以後會再見到她。')] },
+
+    steps: [{ t: 'fn', map: 'W_R03_01', text: '在紅葉狐徑跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 1000, 590, 1.5); let on = 0; S.every(() => { if (on || !S.near(1000, 590, 2.4)) return; on = 1;
+        S.say([nar('（一隻白色的紙鶴停在楓樹枝上。你一靠近，它就往前飛了一段，又停下來等你。）'), say('kuzuha', '……它在帶路。這種式神，不是用來打架的。'), say('xue', '好溫柔的術。跟著它走吧。')], () => S.lead(cr, [[1160, 650, 50], [1330, 600, 40], [1470, 596, 20]], cr.o, () => S.say([nar('（白紙鶴繞了一圈，往稻架農家的方向飛去。）')], () => S.end()))); }); }) },
+      { t: 'fn', map: 'W_R03_03', text: '在稻架農家跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 210, 660, 1.3); S.who('n_t_human_elder', '農家的老爺爺', 420, 660, { pid: 'grandpa', face: 1 }); S.who('n_renta', '放牛的孩子', 770, 690, { pid: 'cowherd', face: 1 }); const cow = S.pet('n_a_cow', 880, 684, 1.02, { face: -1 });
+        S.lead(cr, [[380, 640]], cr.o, () => S.pt('a', 420, 676, '農家的老爺爺', () => S.say([say('grandpa', '修行的姑娘？見過見過。穿著山伏的衣服，揹著一根比她還高的錫杖。'), say('grandpa', '她幫我把倒下的稻架扶起來，連口水都不喝就走了。')], () => { S.rm('a'); let zz = 0; const f = S.every(() => { if (cr.x > 720) { cr.z += (0.92 * cr.hh - cr.z) * 0.06; if (++zz > 200) S.off(f); } });
+          S.lead(cr, [[560, 720, 30], [880, 684.5]], cr.o, () => { S.later(30, () => S.pt('b', 770, 706, '放牛的孩子', () => S.say([say('cowherd', '啊！又是牠！牠昨天也停在這裡！'), nar('（牛甩了一下尾巴。白紙鶴在牠背上，一點都不怕。）'), say('cowherd', '我看到她跟兩個大鬼說話！一個紅的、一個藍的！'), say('cowherd', '大鬼在吵架，她敲了一下錫杖，兩個就都乖乖閉嘴了。好厲害！')], () => { S.rm('b'); const g = S.every(() => { cr.z += (1.3 * cr.hh - cr.z) * 0.05; });
+            S.lead(cr, [[1080, 700, 30], [1340, 650]], cr.o, () => S.pt('c', 1362, 666, '稻架下的符', () => S.say([nar('（稻架下貼著一張白符，墨色很淡，寫著「迷者歸路」。）'), say('kuzuha', '……這張符，是給人類寫的。她在幫山裡迷路的人。')], () => S.end()))); }), { obj: null, free: 1, kind: 'talk' })); }); }), { obj: null, free: 1, kind: 'talk' })); }) },
+      { t: 'fn', map: 'W_R03_07', text: '在契約鳥居坂跟著白紙鶴走', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cr = CRANE(S, 280, 640, 1.3); S.pt('h', 760, 636, '鳥居上的護符', () => G.UI.toast('白紙鶴還在前面等你'));
+        S.lead(cr, [[430, 690, 40], [600, 660, 30], [782, 634]], cr.o, () => { const f = S.every(() => { cr.z += (2.72 * cr.hh - cr.z) * 0.06; }); S.pt('h', 760, 636, '鳥居上的護符', () => S.say([nar('（鳥居的柱子上，綁著一塊木製護符。正面刻著一個「役」字，背面刻著一行小字。）'),
+          say('soma', '（「山若有難，吾必再來。」）'), say('shiro', '……她在等。等山真的需要她的時候。'), say('xue', '這塊護符……收著吧。總覺得以後會再見到她。')], () => { S.rm('h'); S.off(f); S.cam(782, 520); S.later(40, () => { const g = S.every(() => { cr.a = Math.max(0, (cr.a === undefined ? 1 : cr.a) - 0.02); }); S.fx('fx_foeorb', 'tal_hit', { x: cr.x, y: cr.y - cr.z * G.SC.depth(cr.y), size: cr.hh * 0.9, tpf: 3, add: 1, tint: '255,250,235' });
+            S.later(60, () => S.say([nar('（白紙鶴停在鳥居上，折起翅膀，變回一張普通的白紙，被風吹走了。）')], () => { S.cam(); S.end(); })); }); })); }); }) },
       { t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '回神社告訴茂兵衛爺', lines: [say('mohei', '「山若有難，吾必再來」……是她。是役小角。'),
         say('mohei', '舊冊上說，她收服了兩個鬼，前鬼和後鬼，帶著他們在各地修行。……原來還在。'), say('mohei', '這塊護符，你帶在身上。哪天走到很遠的地方，碰到很強的修驗者——就給她看。')] }],
     done() { F().clue_enno = 1; G.UI.banner('隱藏王線索', '役小角——「山若有難，吾必再來」'); } });
@@ -27275,30 +27582,53 @@ try {
     done() { F().curfew8 = 1; } });
 
 
-  Q.add({ id: 'c10_s_kappa', ch: 10, title: '河童長者的海外親戚', desc: '漁港來了一隻說話很奇怪的河童。', reward: { exp: 400, gold: 300 },
+  Q.add({ id: 'c10_s_kappa', ch: 10, title: '河童長者的海外親戚', desc: '漁港來了一隻說話很奇怪的河童。', reward: { exp: 400, gold: 300 }, mig: { v: 1, m: [0, 2] },
     giver: { map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', need: () => !!F().ch10,
       lines: [say('kappa_sea', '喀！你就是神社的人喀？'), say('kappa_sea', '我是海裡的河童，五十年前從河裡游出海的喀。'), say('kappa_sea', '我有個表哥，住在共岸那條河。脾氣很壞、皿很亮的那個喀。'),
         say('kappa_sea', '我想見他……可是海河童游不進淡水，一進去皿就會乾喀。能幫我帶句話嗎？'), say('xue', '皿很亮、脾氣很壞……是河童長者！')] },
     steps: [{ t: 'talk', map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '回共岸找河童長者', lines: [say('kappa_elder', '……海裡的河童？說話尾巴帶「喀」的？'), say('kappa_elder', '那個笨蛋，還活著啊。'),
         nar('（河童長者轉過身，好一會兒都沒說話。）'), say('kappa_elder', '五十年前，河水乾了一整年。他說要去海裡找活路，我罵他是叛徒。'), say('kappa_elder', '……其實我只是捨不得。'),
-        say('kappa_elder', '幫我把這個帶給他。'), nar('（河童長者從皿裡倒出一點清水，裝進竹筒。）'), say('kappa_elder', '共岸的河水。他小時候最愛在這裡泡皿。')] },
-      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', text: '把河水交給海邊的河童', lines: [say('kappa_sea', '……這是，共岸的水喀？'),
+        say('kappa_elder', '幫我把這個帶給他。路上別打翻。'), nar('（河童長者把三個竹筒沉進河裡，裝得滿滿的。）'), say('kappa_elder', '共岸的河水。他小時候最愛在這裡泡皿。'), say('kappa_elder', '裝三筒。……他小時候，喝一筒，潑一筒，打翻一筒。')] },
+
+      { t: 'fn', map: 'W_R10_01', text: '帶著河水回泊岸漁港', run: (q, done) => { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { S.noTide(); const TUBE = 'a/p/objs/obj_water_tubes.webp', bag = S.prop(TUBE, G.H.x, G.H.y, { wk: 0.34 }), o = { left: 3 }; let c = null;
+          S.every(() => { const H = G.H, k = G.HERO_H * G.SC.depth(H.y); bag.x = H.x - (H.face || 1) * k * 0.2; bag.y = H.y - 1; bag.z = k * 0.42; S.z.note = '竹筒　剩 ' + (c ? c.left : o.left) + ' 筒'; });
+          const go = n => { c = S.loot({ foes: ['isoonna', 'umibozu'], m: 3, left: o.left, exit: [1470, 480], carry: [TUBE, 0.42], title: '水妖來搶河水', sub: n ? '又從海裡爬上來了' : '別讓牠們跑回海裡', got: '竹筒被搶走一筒！', back: '竹筒搶回來了', lost: '一筒河水被帶進海裡了' }, left => { o.left = left; if (!n && left > 0) return S.later(50, () => go(1)); F().c10tube = left; G.SAVE.markDirty(); S.end(); }); };
+          S.later(20, () => S.say([say('水妖', '有河水的味道！甜的！給我！')], () => go(0))); }); } },
+      { t: 'talk', map: 'W_R10_01', at: 'center', dx: -200, u: 'n_t_kappa_mentor', name: '海邊的河童', pid: 'kappa_sea', text: '把河水交給海邊的河童', lines: () => [say('kappa_sea', '……這是，共岸的水喀？'), say('kappa_sea', { 1: '只剩一筒喀？……那這筒，我不喝，也不潑喀。', 2: '少一筒？沒關係喀，反正有一筒是用來打翻的喀。' }[F().c10tube] || '三筒都在喀？……表哥還記得我會打翻一筒喀。'),
         nar('（他把竹筒裡的水倒在皿上，閉上眼睛。）'), say('kappa_sea', '……一模一樣。五十年了，還是一模一樣喀。'), say('kappa_sea', '表哥他……有說什麼嗎？'),
         say('soma', '他說，他只是捨不得。'), say('kappa_sea', '……笨表哥喀。'), say('kappa_sea', '告訴他，等打完仗，我游到河口等他。河口的水，一半淡一半鹹——剛好喀。')] }],
     done() { F().kappa10 = 1; } });
 
 
+
+  const NY = 'enemy_ningyo', MERX = 640, MERY = 470, STRIP = S => { const im = S.img('a/p/objs/tide_strip.webp'); S.draw('g', c => { const m = im(); if (m) c.drawImage(m, 300 + Math.sin(G.t * 0.03) * 6, 396 + Math.sin(G.t * 0.02) * 3, 1330, 126); }); }, nyL = t => say('mermaid', t), inP9 = Q.ifp;
+  const reef = () => G.STORY.later(2, () => G.QSTAGE.decoRe('W_R10_05'));
+  function nets10(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done: () => { done(); reef(); } }, S => { S.noTide(); STRIP(S); const m = S.pet(NY, MERX, MERY, 0.86, { face: 1 }), N = [[500, 486], [640, 512], [790, 484]]; let n = 0; const nt = N.map(([x, y]) => S.prop('a/p/objs/obj_net_tangle.webp', x, y, { wk: 0.95 }));
+      S.every(() => { m.z = Math.sin(G.t * 0.05) * 2; }); let on = 0; S.every(() => { if (on || !S.near(MERX, 560, 3.2)) return; on = 1; S.say(Q.Lx(nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。漁網纏了她三處，越掙扎越緊。）'), nyL('……陸上的人？別過來。'), say('shion', '別怕。我是海神的巫女。'), nyL('巫女大人……我被漁網纏住，游不回深海了。'), nyL('痛……！越拉越緊！'), inP9('shion', '別拉。網是往內收的，要從外面解。')),
+        () => N.forEach(([x, y], i) => S.pt('n' + i, x, y + 14, '漁網', () => { S.rm('n' + i); S.cut(x, y, 0.4); S.drop(nt[i]); S.prop('a/p/objs/obj_net_tangle_cut.webp', x, y, { wk: 0.95 }); n++; m.x += n === 1 ? 6 : 0;
+          if (n === 3) { S.later(16, () => { S.fx('b_gd_jorm', 'jor_fx_splash', { x: MERX, y: MERY + 10, size: G.HERO_H * 2.6, by: 'w', anc: 'b', tpf: 3 }); G.SC.shake = 5; S.later(26, () => S.say([nar('（網鬆開了。人魚的尾巴用力拍了一下，潑得大家滿身是水。）'), nyL('啊，對不起。……太高興了。')], () => S.end())); }); return; }
+          S.later(14, () => S.say(nyL(n === 1 ? '……尾巴有感覺了。' : '你的手好燙。陸上的人都這麼燙嗎？'))); }, { obj: null, free: 1 }))); }); }); }
+  function swim10(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { reef(); S.noTide(); STRIP(S); const home = C('c10_mermaid') === 'shion', H = G.H, m = S.pet(NY, MERX, MERY, 0.86, { face: 1 }), h = { n: m, q: [] }; let w = 0; S.every(() => { m.z = Math.sin(G.t * 0.06) * 2.5; });
+      const FO = [['isoonna', 'isoonna'], ['isoonna', 'umibozu']];
+      const stop = i => { m._pause = 1; S.guard({ who: h, guard: 1, wave: { foes: FO[i], n: 4 + i }, dist: 300, title: '水妖聞到血味', sub: '別讓牠們靠近人魚', barLabel: '人魚安危', failTitle: '人魚被拖走了', doneTitle: '水妖退了', keepHero: 1, hitDmg: 5, shards: false, lines: { hit: '……！', near: '水妖靠近人魚了！' } }, () => { S.say(Q.Lx(i === 0 ? [nyL('陸上的人，走路好慢。'), !home && inP9('hayate', '妳游泳的時候最好也別摔倒！')] : null), () => { m._pause = 0; }); }); };
+      const sail = () => S.lead(m, [[860, 468, 0, () => stop(0)], [1150, 474, 0, () => stop(1)], [1400, 462, 10]], { spd: 1.15, far: 4.6, onFar: () => G.UI.toast('人魚停下來等你') }, () => S.say(home ? [say('shion', '下次漲潮，妳還會來嗎？'), nyL('妳唱，我就聽得到。')] : [nyL('謝謝你們……我會告訴家人，陸上也有溫柔的人。')], () => { S.fx('b_gd_jorm', 'jor_fx_splash', { x: 1400, y: 470, size: G.HERO_H * 1.8, by: 'w', anc: 'b', tpf: 3 }); let t = 0; const f = S.every(() => { t++; m.x += 0.5; m.y -= 1.1; m.a = Math.max(0, 1 - t / 80); if (t % 20 === 0) S.fx('b_kappa', 'kappataisho_tide_wave', { x: m.x, y: m.y, size: G.HERO_H * 0.9, by: 'w', anc: 'b', tpf: 5 }); if (t < 90) return; S.off(f); S.drop(m);
+        S.say(home ? [nar('（遠遠的海上，有人把那首歌接了下去。）')] : [nar('（她潛進深海之前，回頭唱了最後一段。這一次，歌聲是高興的。）'), say('shion', '……走掉了。這樣就好。海裡的孩子，要回海裡。')], () => S.end()); }); }));
+      if (!home) return S.later(20, sail); m.a = 0; S.fade(() => { m.a = 1; H.x = 560; H.y = 600; H.face = 1; }, () => S.say(Q.Lx(nar('（過了幾天，人魚的傷好了。）'), nyL('這幾天的歌，汐音都學會了。……她唱得比我難過，比我好聽。')), sail)); }); }
   Q.add({ id: 'c10_s_mermaid', ch: 10, title: '珊庭的人魚歌', desc: '每到夜裡，三潮珊庭就傳來歌聲。', reward: { exp: 420, gold: 300 },
     giver: { map: 'W_R10_01', at: 'center', dx: 180, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => !!F().ch10 && D('c10_m3'),
       lines: [say('migiwae', '這幾晚，珊庭那邊一直有人在唱歌。好聽是好聽，可是聽起來好難過。'), say('migiwae', '漁夫們不敢出海，說是海女在招人。……你能去看看嗎？')] },
-    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', dx: 160, name: '受傷的人魚', pid: 'mermaid', key: 'c10_mermaid', text: '去珊庭找唱歌的人', lines: [nar('（珊瑚礁之間，一個下半身是魚尾的少女靠在岩石上。尾鰭被漁網割開了一道傷口。）'),
-        say('mermaid', '……陸上的人？別過來。'), say('shion', '（汐音蹲下來，輕輕握住她的手。）別怕。我是海神的巫女。'), say('mermaid', '巫女大人……我被漁網纏住，游不回深海了。'),
+    steps: [{ t: 'fn', map: 'W_R10_05', text: '去珊庭找唱歌的人', run: nets10 },
+      { t: 'choice', map: 'W_R10_05', at: [MERX, 530], name: '受傷的人魚', pid: 'mermaid', obj: null, key: 'c10_mermaid', text: '看看人魚的傷', lines: [nar('（漁網割開了她的尾鰭，傷口很長。汐音蹲下來，輕輕握住她的手。）'),
         say('mermaid', '我一直唱歌，想叫家人來找我。可是潮亂了，誰都聽不到。'), say('shion', '……我的母親，以前也是這樣唱歌的。在她離開海之前。')],
-      opts: [{ label: '包好傷口，送她回海裡', v: 'sea', lines: [nar('（汐音用海草包好傷口，你們陪她游到珊庭的邊緣。）'), say('mermaid', '謝謝你們……我會告訴家人，陸上也有溫柔的人。'),
-          nar('（她潛進深海之前，回頭唱了最後一段。這一次，歌聲是高興的。）'), say('shion', '……走掉了。這樣就好。海裡的孩子，要回海裡。')] },
+      opts: [{ label: '包好傷口，送她回海裡', v: 'sea', lines: [nar('（汐音用海草包好傷口。）'), say('shion', '走吧。陪妳到水深的地方。')] },
         { label: '帶她去汐音家養傷', v: 'shion', lines: [say('shion', '……真的可以嗎？'), say('soma', '傷好了，再送她回去。在那之前，妳可以多聽她唱歌。'),
-          say('shion', '（汐音低下頭，聲音有點抖。）母親離開以後，家裡就沒有人唱歌了。'), say('mermaid', '那……我唱給巫女大人聽。唱到傷好為止。')] }] }],
+          say('shion', '（汐音低下頭，聲音有點抖。）母親離開以後，家裡就沒有人唱歌了。'), say('mermaid', '那……我唱給巫女大人聽。唱到傷好為止。')] }] },
+      { t: 'fn', map: 'W_R10_05', text: '護著人魚游到深水邊', run: swim10 }],
     done() { F().mermaid10 = C('c10_mermaid'); } });
+  { const go = () => { if (!(G.QSTAGE && G.QSTAGE.DECO)) return setTimeout(go, 60); const on = i => Q.active('c10_s_mermaid') && Q.cur('c10_s_mermaid') === Q.by.c10_s_mermaid.steps[i];
+      G.QSTAGE.DECO.push({ map: 'W_R10_05', when: () => on(1), props: [['a/p/objs/tide_strip.webp', 965, 398, { aw: 1330, bob: 124 }], ['a/p/objs/obj_net_tangle_cut.webp', 500, 486, { wk: 0.95 }], ['a/p/objs/obj_net_tangle_cut.webp', 790, 484, { wk: 0.95 }]], pets: [[NY, MERX, MERY, 0.86, { face: 1 }]] });
+      G.QSTAGE.DECO.push({ map: 'W_R02_03', when: () => Q.active('c10_s_kappa') && Q.cur('c10_s_kappa') === Q.by.c10_s_kappa.steps[0], props: [['a/p/objs/obj_water_tubes.webp', 900, 690, { wk: 0.42 }]] });
+      G.QSTAGE.DECO.push({ map: 'W_R10_01', when: () => Q.isDone('c10_s_kappa'), props: [['a/p/objs/obj_water_tubes.webp', 700, 628, { wk: 0.36 }]] }); }; go(); }
 
 
   Q.add({ id: 'c11_s_ibaraki', ch: 11, title: '茨木心事', desc: '黃泉的霧裡，茨木看見了一個不該在這裡的人。', reward: { exp: 460, gold: 320 },
@@ -27343,7 +27673,7 @@ try {
     L.push(say('fumiya', '那時候在藥路聚落，你把小太從鎌鼬的山裡帶回來，那時候你還不知道，自己會走這麼遠。'));
     L.push(say('fumiya', C('c2_stone') === 'east' ? '共岸那件事。封印石給了東村。河童搬走了……可是後來，有一隻河童救了東村的孩子。' : '共岸那件事。封印石留給了河童。東村的人到現在還會在河邊放黃瓜。'));
     L.push(say('fumiya', C('c3_bride') === 'reveal' ? '狐族的婚禮。你當場揭穿了假新娘。狐族說，那是他們看過最乾脆的人類。' : '狐族的婚禮。你沒有揭穿，跟著式神走了一整晚。葛葉到現在都說你太慢。'));
-    L.push(say('fumiya', C('c4_well') === 'seal' ? (D('c7_s_workers') ? '雷原。井封了，工人們下山找新工作。平八現在在城裡蓋房子。' : '雷原。井封了，工人們下山了。……後來他們在哪裡落腳，我還沒問到。') : '雷原。雷脈改了道，礦場還開著。雷流到了爐殿……那也是你們一起收拾的。'));
+    L.push(say('fumiya', C('c4_well') === 'seal' ? (D('c7_s_workers') ? '雷原。井封了，工人們下山找新工作。平八現在跟著岩藏打鐵。' : '雷原。井封了，工人們下山了。……後來他們在哪裡落腳，我還沒問到。') : '雷原。雷脈改了道，礦場還開著。雷流到了爐殿……那也是你們一起收拾的。'));
     L.push(say('fumiya', C('c5_truth') === 'truth' ? '炭里。你說出了真相，權太被放了出來。共灶前，現在留著一個鬼族的位置。' : '炭里。權太替別人背了罪。……這一頁，我寫了很久。'));
     L.push(say('fumiya', C('c6_confess') === 'confess' ? '八岐那一戰。你在試煉場前承認了自己的錯。小雪說，那是她第一次覺得你也會害怕。' : '八岐那一戰。你沒有承認。八岐吞下的「過」，你們是用刀一刀一刀砍回來的。'));
     L.push(say('fumiya', C('c7_paper') === 'burn' ? '古都，紙閣燒了。我的書也燒了。……所以你現在聽到的，是我重寫的版本。' : '古都，紙閣封印了。紙閣替我寫了一本，我自己也寫了一本。兩本合起來，才是全部。'));
@@ -28096,10 +28426,8 @@ try{(function(){
     雪('（神社的避難所。帳篷之間，人們輪流守夜。）'), 丸('風裡有死人的味道。……從城的方向，也從後山。'),
     雪('黃泉之氣不只灌進城裡。後山的封印石……已經撐不住了。'), say('magoroku', '（從城裡回來報信，滿身是灰）本陣守得住。可是城北那道門，每天都在變大。'),
     雪('所以，要先關上後山那一道。'), 雪('蒼真，黃泉的門也一樣。我跟你一起下去。'), 蒼('太危險了。'), 雪('黃泉的門，只有「器」打得開。……也只有「器」關得上。')];
-  { const q = Q.by.c11_m1; if (q) { q.desc = '在本陣與避難所，看看大家。'; q.steps[0] = { t: 'gather', map: 'hub_shrine', text: '巡視神社的避難所', _si: 0, spots: [    
-      { at: [620, 600], label: '梅乃婆婆的帳篷', lines: [say('umeno', '外面好黑……柚吉在發燒。'), 蒼('蓋好被子。天會亮的。')] },
-      { at: [990, 600], label: '文也的帳冊', lines: [say('fumiya', '名字我都記下了。二十四個人，十三個名字。……剩下的，我會一個一個問回來。')] },
-      { at: [840, 520], label: '景綱', lines: [say('kagetsuna', '城交給孫六，避難所交給我。……你去做你該做的事。')] }] }; } }
+  { const q = Q.by.c11_m1; if (q) { q.desc = '在本陣與避難所，看看大家。'; q.steps[0] = { t: 'fn', map: 'hub_shrine', text: '在避難所把三份藥分給大家', _si: 0, run: Q.refuge11, lines: [], spots: [    
+      { lines: [] }, { lines: [say('fumiya', '名字我都記下了。二十四個人，十三個名字。……剩下的，我會一個一個問回來。')] }, { lines: [say('kagetsuna', '城交給孫六，避難所交給我。……你去做你該做的事。')] }] }; } }
   { const q = Q.by.c11_s_souls; if (q) { q.desc = '亡魂跟著避難民來到了神社。'; q.giver = Object.assign({}, q.giver, { map: 'hub_shrine', at: [1060, 600], dy: 0, dx: 0, lines: [say('hoan', '黃泉的門開了，跟著避難民來的……還有很多找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] });
        
       q.steps = [{ t: 'fn', map: 'hub_shrine', at: [800, 820], text: '淨化參道上迷途的亡魂', run: (q2, done) => { if (!G.QSTAGE) return done();
@@ -28269,6 +28597,7 @@ try {
     if (u.hp > 0 && u.hp < u.hpMax) { const w = 26 * s, y = u.y - HH() * s - 4; ctx.fillStyle = 'rgba(10,8,12,.7)'; ctx.fillRect(u.x - w / 2 - 1, y - 1, w + 2, 4); ctx.fillStyle = '#5aa0e8'; ctx.fillRect(u.x - w / 2, y, w * u.hp / u.hpMax, 2); } }
   const sxy = (type, o, ratio) => { const q = G.shotXY && G.shotXY(type, o.x, o.y, o.face, ratio); return q || [o.x, o.y - HH() * 0.55 * S(o.y)]; };    
   const sT = (type, def) => { const u = G.enemyUnit(type); return u && u.shot ? u.shot.t : def; };
+  HW.tracer = (...a) => tracer(...a);
   function tracer(x0, y0, x1, y1, k, col) { if (!VX() || !VX().custom) return; const life = k === 'gun' ? 7 : k === 'orb' ? 22 : 12;
     VX().custom((o, g) => { const a = 1 - o.t / o.life, p = Math.min(1, o.t / (life * 0.7)), x = x0 + (x1 - x0) * p, y = y0 + (y1 - y0) * p - (k === 'arrow' ? Math.sin(p * Math.PI) * 22 : 0); g.save();
       if (k === 'gun') { g.strokeStyle = 'rgba(255,200,120,' + 0.8 * a + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); }
@@ -28623,6 +28952,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const Q = G.QST, SC = G.SC, H = G.H, HUB = G.HUB, HW = G.HW; if (!Q || !Q.add || !HW) return;
@@ -28733,7 +29063,8 @@ try{(function(){
         say('kappa_general', '城門前那一仗，我把火車澆熄了。這一次，我要把大禍津日那張臉，澆到它睜不開眼！'),
         蒼('你的皿還沒長好。'), say('kappa_general', '皿裂了才好，水從縫裡噴出來，更有力！'), say('kappa_general', '……騙你的。可是河童不會在這種時候躲回河裡。'),
         say('kappa_general', '城裡的小孩叫我「清河的大將」。……大將，就要站在最前面。'),
-        act(() => { F().kappaGen12 = 1; G.SAVE.markDirty(); })] }); } }
+        act(() => { F().kappaGen12 = 1; G.SAVE.markDirty(); })] });
+    if (Q.post12) q.steps.push({ t: 'fn', _si: 'n1', map: 'hub_shrine', text: '回神社，分配誰守哪裡', run: Q.post12 }); } }
   G.HWSIDE = { talkRes, FALLEN };
 })();
 
@@ -29083,19 +29414,22 @@ try {
       { t: 'fn', map: CLIFF, text: '在斷羽崖面對崖頂的身影', run: ranFight }]; } }
 
 
-  const BAY = 'W_R10_02', REEF = 'W_R10_05'; let TD = null, CH = null;
+  const BAY = 'W_R10_02', REEF = 'W_R10_05'; let CH = null;
   const migiwa = () => [say('migiwae', '妳就是澪的女兒。……眉毛像她。哭之前先皺眉，也像她。'), say('shion', '我、我沒有要哭。'),
     say('migiwae', '那年潮亂，海神發怒，共岸要沉。她自己走進海裡，說要跟海神談。'), say('shion', '……大家都說，她是被帶走的。'), say('migiwae', '是我們這樣說的。對一個六歲的孩子，說不出口「妳娘是自己選的」。'),
     { choice: [pick('妳想繼續聽嗎？', 'shion_a', 'ask', [say('shion', '……想。蒼真，你站我旁邊。近一點。')]), pick('今天先到這裡也可以。', 'shion_a', 'rest', [say('shion', '不行。今天不問，我就再也不敢問了。')])] },
     say('migiwae', '她走之前，留了三樣東西。一樣在共岸，一樣在破船礁灣的灣底，一樣……她帶進海裡了。')];
-  function tideRun(q, done) { G.DLG.start([say('shion', '潮退了……娘的東西，在灣底。'), say('shion', '可是這裡的潮很快就會回來。蒼真，我們用跑的。')], () => { if (SC.id !== BAY) return;
-    const d = SC.def, st = d.start || [150, 690], foes = (d.foes || []).slice(0, 3);
-    G.ASSET.enemies(foes).then(() => { if (SC.id !== BAY) return; for (let i = 0; i < 5; i++) { const p = (SC.snap && SC.snap(480 + i * 190, st[1] + (i % 2 ? 40 : -30), 'open', 200)) || [480 + i * 190, st[1]]; G.spawnOni(p[0], p[1], 20 + i * 10, null, foes[i % Math.max(1, foes.length)]); }
-      TD = { done, t: 40 * 60, st, goal: (d.w || 1672) - 240, n: 0 }; G.UI.banner('退潮', '40 秒內走到灣底，漲潮會被推回來'); }); }); }
-  function tideStep() { const f = TD; if (SC.id !== BAY) { TD = null; return; } if (G.DLG.active()) return;
-    if (H.x >= f.goal) { TD = null; G.DLG.start(tideEnd(), f.done); return; }
-    if (--f.t <= 0) { f.t = 40 * 60; f.n++; H.x = f.st[0]; H.y = f.st[1]; for (const P of PY.list || []) { P.x = H.x - 30; P.y = H.y + 6; } SC.shake = 8;
-      G.UI.banner('漲潮了', '海水把你們推回了灣口'); if (f.n === 1) G.UI.toast('汐音：「再一次……！這次我跑前面！」'); } }
+
+  function tideRun(q, done) { if (!G.QSTAGE) return G.DLG.start(tideEnd(), done); G.QSTAGE.scene({ q, done }, S => { S.noTide(); const H = G.H, HH = y => G.HERO_H * SC.depth(y), RK = [[180, 600], [600, 730], [1010, 610]], GOAL = 1420; let at = 0, on = 0, n = 0, wash = 0; H.x = 230; H.y = 670; H.face = 1; const w = S.sea(-220, 498, 860);
+      for (const [x, y] of RK) { S.prop('a/p/objs/obj_tide_rocks.webp', x, y, { wk: 1.5 }); S.prop('a/p/objs/obj_mossy_boulder.webp', x - 46, y - 4, { wk: 0.8 }); } S.prop('a/p/objs/obj_buried_box.webp', 1470, 600, { wk: 0.5 });
+      const sh = inP('shion') ? null : S.star('汐音', H.x - 50, H.y + 8, {}); S.every(() => { const m = sh && sh.n; if (!m) return; const dx = H.x - (H.face || 1) * 46 - m.x, dy = H.y + 8 - m.y, d = Math.hypot(dx, dy); if (d > 6) { const v = Math.min(d, Math.max(2.2, d * 0.06)); m.x += dx / d * v; m.y += dy / d * v; m.face = Math.sign(dx) || 1; } });
+      const splash = (x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HH(y) * k, by: 'w', anc: 'b', tpf: 3 });
+      const mob = () => { const L = (SC.def.foes || []).slice(0, 3); if (!L.length) return; G.ASSET.enemies(L).then(() => { if (G.QSTAGE.Z !== S.z) return; [[760, 640], [900, 760], [1200, 690]].forEach(([x, y], i) => { const p = SC.snap(x, y, 'open', 200) || [x, y], e = G.spawnOni(p[0], p[1], 20 + i * 12, null, L[i % L.length]); if (e) e._qstg = 1; }); }).catch(() => {}); };
+      S.say([say('shion', '潮退了……娘的東西，在灣底。'), say('shion', '海等一下就會回來。蒼真，牽著我，用跑的。')], () => { mob(); on = 1; G.UI.toast('海水追上來了，往灣底跑'); });
+      S.every(() => { if (!on || wash) return; for (let i = at; i < RK.length; i++) if (H.x > RK[i][0] + 30) at = i; w.x += H.x - w.x > 520 ? 2.6 : 1.35; if (S.t % 40 === 0) splash(w.x - 10, 560 + Math.random() * 240, 1.3);
+        if (H.x >= GOAL) { on = 0; S.every(() => { w.x -= 5; }); return S.say(tideEnd(), () => S.end()); }
+        if (w.x < H.x - 14) return; wash = 1; n++; splash(H.x, H.y, 2.4); SC.shake = 8; S.fade(() => { const p = SC.snap(RK[at][0] + 60, RK[at][1] + 34, 'walk', 160) || RK[at]; H.x = p[0]; H.y = p[1]; H.face = 1; if (sh && sh.n) { sh.n.x = H.x - 40; sh.n.y = H.y + 8; } w.x = RK[at][0] - 330; for (const P of PY.list || []) { P.x = H.x - 30; P.y = H.y + 6; } },
+          () => S.say([nar('（海水漫過來，把你們推回石頭上。）')].concat(n === 1 ? [say('shion', '再一次……！這次我跑前面！')] : []), () => { wash = 0; })); }); }); }
   const tideEnd = () => [nar('（灣底的石縫裡，有一個小木盒。裡面是一件沒做完的小巫女服——袖子，只縫了一邊。）'), say('shion', '……這是六歲的尺寸。'), say('shion', '她做到一半，就去了。'),
     { choice: [pick('她是想回來把它做完的。', 'shion_b', 'back', [say('shion', '……嗯。針還插在上面。'), say('shion', '沒有人會把針留在不打算回來的地方。')]),
       pick('另一邊袖子，妳自己縫吧。', 'shion_b', 'sew', [say('shion', '……我手很笨的。會縫歪。'), say('shion', '…………'), say('shion', '……歪了，她也會說好看吧。')])] },
@@ -29150,16 +29484,15 @@ try {
   for (const id of ['c9_s_hayate', 'c10_s_shion']) { const q = Q.by[id], d0 = q && q.done; if (q) q.done = function () { doneAt = G.t; fired = 1; d0 && d0.apply(this, arguments); }; }
 
 
-  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (RF) ranStep(); if (TD) tideStep(); if (CH) chorStep(); else if (G.t % 30 === 0) echo(); } catch (e) { console.warn('heart2', e); RF = TD = CH = null; } };
+  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (RF) ranStep(); if (CH) chorStep(); else if (G.t % 30 === 0) echo(); } catch (e) { console.warn('heart2', e); RF = CH = null; } };
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (RF && e === RF.e && opt && opt.party && opt.party.id === 'hayate' && upwind()) mult *= 1.8; return dm0.call(this, e, mult, big, fc, opt); };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active()) return;
     if (CH) chorDraw();
-    if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); }
-    if (TD) { const s = Math.ceil(TD.t / 60); G.SUMI.note('走到灣底　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#bfe8ff', 15); } };
+    if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); } };
   const chOn = () => CH && G.mode === 'play' && !G.DLG.active() && !(G.MENU && G.MENU.open);
   window.addEventListener('pointerdown', e => { if (chOn()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   window.addEventListener('keydown', e => { if (chOn()) e.stopImmediatePropagation(); }, true);
-  HT.T = { rf: () => RF, td: () => TD, ch: () => CH, echo: EC };
+  HT.T = { rf: () => RF, ch: () => CH, echo: EC };
 })();
 } catch (e) { console.error('163_heart 原164段', e); }
 
@@ -29699,186 +30032,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-try{(function(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-'use strict';
-G.YFX = (function () {
-  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), K = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); };
-  const C = '198,182,236', HI = '246,238,255', AC = '150,112,236', TINT = '205,170,255';
-  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4), hs = (s, i) => { const t = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return t - Math.floor(t); };
-  const AF = () => G.AFX, alive = e => e && e.st !== 'dead', shake = v => { G.SC.shake = Math.max(G.SC.shake || 0, v); };
-
-
-  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const F = AF(), L = Math.hypot(x1 - x0, y1 - y0);
-    if (L > 10 && a > 0.02 && F && F.ok('x2_wn', 'yr_bolt')) { const head = hs(seed, 3) < 0.6, nm = head ? 'yr_bolt' : 'yr_bolt2', fi = Math.floor(hs(seed, 5) * 2.99);
-      if (F.fr('x2_wn', nm, fi, x0, y0, { size: L * (head ? 1.08 : 1.15), by: 'w', anc: head ? [0.04, 0.5] : [0.02, 0.5], ang: Math.atan2(y1 - y0, x1 - x0), sy: (hs(seed, 7) < 0.5 ? -1 : 1) * Math.max(0.6, Math.min(1.6, w * 9 / Math.max(1, L * 0.35))), a: Math.min(1, a), add: 1 })) return; }
-    return tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep); }
-  function tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
-    for (let i = 0; i <= n; i++) { const q = Math.min(1, i / n + (i > 0 && i < n ? (hs(seed, i + 50) - 0.5) * 0.55 / n : 0)), o = i === 0 ? 0 : (hs(seed, i) - 0.5) * 2 * amp * (i === n ? 0.4 : 1); P.push([x0 + dx * q + nx * o, y0 + dy * q + ny * o, q]); }
-    const wd = q => w * (1 - 0.88 * Math.pow(q, 0.75));
-    for (const [m, col] of [[2.9, 'rgba(126,86,236,' + a * 0.2 + ')'], [1.5, 'rgba(' + AC + ',' + a * 0.9 + ')'], [0.55, 'rgba(' + HI + ',' + a + ')']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); i ? ctx.lineTo(p[0] + nx * h, p[1] + ny * h) : ctx.moveTo(p[0] + nx * h, p[1] + ny * h); } for (let i = n; i >= 0; i--) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); ctx.lineTo(p[0] - nx * h, p[1] - ny * h); } ctx.closePath(); ctx.fill(); }
-    if (dep > 0) for (let b = 0; b < br; b++) { const j = 1 + Math.floor(hs(seed, 70 + b) * (n - 1)), p = P[j], q = p[2], sg = hs(seed, 75 + b) < 0.5 ? 1 : -1, ang = Math.atan2(uy, ux) + sg * (0.35 + hs(seed, 80 + b) * 0.85), bl = L * (0.14 + 0.5 * hs(seed, 90 + b)) * (1 - q * 0.55), bw = wd(q) * (0.3 + 0.45 * hs(seed, 95 + b));
-        tb(ctx, p[0], p[1], p[0] + Math.cos(ang) * bl, p[1] + Math.sin(ang) * bl, seed + b * 17.3 + 1, a * 0.9, bw, bl * 0.18, hs(seed, 99 + b) < 0.45 ? 1 : 0, dep - 1); } }
-
-  function spark(x, y, k, sc, d0, o) { sc = sc || 1; d0 = d0 || 0; o = o || {}; const U = k / 90, n = o.n || 5 + Math.floor(Math.random() * 4), B = [], D = [];
-    for (let i = 0; i < n; i++) B.push({ dir: i / n * TAU + rnd(-0.4, 0.4), len: k * sc * (Math.random() < 0.3 ? rnd(0.95, 1.4) : rnd(0.3, 0.8)), w: U * rnd(1.6, 6.5) * Math.sqrt(sc), life: rnd(7, 14), t0: rnd(0, 4), br: Math.floor(rnd(0, 3.4)), sd: Math.random() * 1e3 });
-    for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(1.2, 3.4); D.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 0.6, s: rnd(1.2, 2.6) * U, c: Math.random() < 0.5 ? HI : AC }); }
-    if (!o.noArt) AF().play('b_raiju', 'raijuo_electric_burst', { x, y, size: k * 1.7 * sc, tpf: 3, delay: d0, tint: TINT });
-    add(d0 + 20, 'o', (ctx, u) => { const v = u - d0; if (v < 0) return; if (v < 1 && sc >= 0.8) shake(3 * sc);
-      if (v < 10) { const q = v / 10, g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.8 * sc); g.addColorStop(0, 'rgba(252,246,255,' + 0.7 * (1 - q) + ')'); g.addColorStop(0.5, 'rgba(170,130,245,' + 0.3 * (1 - q) + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.8 * sc, 0, TAU); ctx.fill(); }
-      for (const b of B) { const w = v - b.t0; if (w < 0 || w > b.life) continue; const gl = b.len * (0.45 + 0.55 * Math.min(1, w / 3)); tb(ctx, x, y, x + Math.cos(b.dir) * gl, y + Math.sin(b.dir) * gl * 0.8, b.sd + Math.floor(w / 3) * 5.7, 1 - Math.pow(w / b.life, 2), b.w, gl * 0.14, b.br, 2); }
-      if (v < 16) for (const d of D) { ctx.fillStyle = 'rgba(' + d.c + ',' + (1 - v / 16) + ')'; ctx.fillRect(x + d.vx * v * 1.3, y + d.vy * v + 0.05 * v * v, d.s * 2, d.s); } }); }
-
-  function strike(x, y, k, o) { o = o || {}; const sc = o.sc || 1, d0 = o.d0 || 0, warn = o.warn === undefined ? 10 : o.warn, U = k / 90, hgt = k * rnd(3.3, 5.4) * sc, wide = rnd(0.8, 1.35), flip = Math.random() < 0.5, sd = Math.random() * 1e3, tH = d0 + warn, G0 = [];
-    for (let i = 0, n = 3 + Math.floor(Math.random() * 4); i < n; i++) G0.push({ dir: rnd(0, TAU), len: k * sc * rnd(0.35, 1.25), w: U * rnd(1.4, 5) * sc, br: Math.floor(rnd(0, 3)), sd: Math.random() * 1e3, life: rnd(10, 20) });
-    if (warn > 0) AF().play('b_susanoo', 'fx_lightning_warning', { x, y, size: k * 1.5 * sc, by: 'w', tpf: Math.max(2, Math.round(warn / 4)), delay: d0, tint: TINT, layer: 'g' });
-    const art = AF().ok('b_izanami', 'izanami_thunder'); if (!art) add(tH + 16, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; tb(ctx, x + (flip ? -0.5 : 0.5) * k, y - hgt, x, y, sd + (v < 5 ? 0 : 9.1), v < 3 ? 1 : v < 5 ? 0.5 : Math.max(0, 1 - (v - 5) / 11), U * 13 * sc * wide, k * 0.34, 4, 2); });
-    if (art) add(tH + 4, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; ctx.save(); ctx.translate(x, y + k * 0.08); ctx.scale(wide, 1); AF().fr('b_izanami', 'izanami_thunder', Math.min(3, Math.floor(v / 4)), 0, 0, { size: hgt, by: 'h', anc: 'b', flip }); ctx.restore(); });
-    AF().play('b_izanami', 'izanami_thunder', { x, y: y + k * 0.08, size: hgt, by: 'h', anc: 'b', tpf: 4, delay: tH, flip, fr: [1, 3] });
-    if (sc >= 1.5) AF().play('b_raiju', 'raijuo_bolt', { x: x + rnd(-0.3, 0.3) * k, y: y + k * 0.05, size: hgt * 1.1, by: 'h', anc: 'b', tpf: 3, delay: tH + 2, flip: !flip, tint: TINT });
-    AF().play('b_susanoo', 'fx_lightning_hit', { x, y: y + k * 0.12, size: k * 1.9 * sc, by: 'w', anc: 'b', tpf: 4, delay: tH + 3, tint: TINT });
-    add(tH + 26, 'o', (ctx, u) => { const v = u - tH - 3; if (v < 0) return; if (v < 1) shake(4 * sc); ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.4);
-      for (const b of G0) { if (v > b.life) continue; const gl = b.len * (0.4 + 0.6 * Math.min(1, v / 4)); tb(ctx, 0, 0, Math.cos(b.dir) * gl, Math.sin(b.dir) * gl, b.sd + Math.floor(v / 3) * 4.3, 1 - Math.pow(v / b.life, 2), b.w * 2, gl * 0.16, b.br, 2); } ctx.restore(); });
-    return tH + 4; }
-  const cloud = (x, y, k, life, d0) => AF().play('b_raiju', 'raijuo_storm_cloud', { x, y: y - 4.4 * k, size: k * 4.2, by: 'w', tpf: 6, loop: Math.max(1, Math.round(life / 36)), fin: 12, fade: 16, delay: d0 || 0, tint: '185,165,235' });
-
-  function gather(x, y, k, life, sc) { sc = sc || 1; const U = k / 90, B = []; for (let i = 0; i < Math.round(life * 0.7); i++) B.push({ t0: rnd(0, life - 5), dir: rnd(0, TAU), r: k * sc * rnd(0.5, 1.2), w: U * rnd(1.2, 4), sd: Math.random() * 1e3, br: Math.floor(rnd(0, 2.3)) });
-    add(life + 4, 'o', (ctx, u) => { const q = Math.min(1, u / life), g = ctx.createRadialGradient(x, y, 0, x, y, k * (0.25 + 0.3 * q) * sc); g.addColorStop(0, 'rgba(240,230,255,' + 0.55 * q * (u > life ? 1 - (u - life) / 4 : 1) + ')'); g.addColorStop(1, 'rgba(130,90,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.55 * sc, 0, TAU); ctx.fill();
-      for (const b of B) { const v = u - b.t0; if (v < 0 || v > 6) continue; tb(ctx, x, y, x + Math.cos(b.dir) * b.r, y + Math.sin(b.dir) * b.r * 0.75, b.sd + Math.floor(v / 3) * 3.1, 1 - v / 6, b.w, b.r * 0.16, b.br, 1); } }); }
-  const scorch = (x0, y, x1, k, life, seed) => add(life, 'g', (ctx, u) => { const a = Math.min(1, (life - u) / 12) * 0.55; ctx.save(); ctx.translate(0, y); ctx.scale(1, 0.4); tb(ctx, x0, 0, x1, 0, seed, a, k / 90 * 7, k * 0.14, 3, 2); ctx.restore(); });
-  const glint = (ctx, x, y, s) => { ctx.fillStyle = 'rgb(' + HI + ')'; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.quadraticCurveTo(x, y, x, y - s * 0.5); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s * 0.5); ctx.quadraticCurveTo(x, y, x - s, y); ctx.fill(); };
-
-  function thrust(o) { const f = o.face || o.f || 1, y = o.y, k = K(y), U = k / 90, big = o.big || 1, reach = (o.len || 1.8) * k * 0.95, hx = o.x + f * 0.1 * k, hy = y - (o.cy || 0.55) * k, ang = o.ang || 0, heavy = big >= 1.1 || !!o.shock, ca = Math.cos(ang), sa = Math.sin(ang), SB = Math.random() * 1e3, life = heavy ? 24 : 14;
-    const BL = []; for (let i = 0, n = heavy ? 6 : 2 + Math.floor(Math.random() * 3); i < n; i++) BL.push({ t0: 1 + rnd(0, 3), len: k * big * (Math.random() < 0.3 ? rnd(0.5, 0.8) : rnd(0.18, 0.42)), w: U * rnd(1.2, 4.5), sd: Math.random() * 1e3, life: rnd(5, 10), dir: rnd(0, TAU), br: Math.floor(rnd(0, 2.5)) });
-    if (heavy) { spark(hx + f * reach * ca, hy + reach * sa, k, 0.8 * big, 2); scorch(hx + f * reach * 0.3, y, hx + f * reach * 1.05, k, 50, SB); }
-    add(life, 'o', (ctx, u) => { const ex = ease(u / 2), tx = hx + f * reach * ex * ca, ty = hy + reach * ex * sa, a = u < 5 ? 1 : Math.max(0, 1 - (u - 5) / (heavy ? 12 : 7)), w = 0.05 * k * big;
-      if (a > 0) { const L = 1.3 * k * big, bx = tx - f * L * ca, by = ty - L * sa, g = ctx.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, 'rgba(' + AC + ',0)'); g.addColorStop(0.6, 'rgba(' + C + ',' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(' + HI + ',' + 0.95 * a + ')'); ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx - f * 0.2 * k * ca + sa * w, ty - 0.2 * k * sa - ca * w * f); ctx.lineTo(tx, ty); ctx.lineTo(tx - f * 0.2 * k * ca - sa * w, ty - 0.2 * k * sa + ca * w * f); ctx.closePath(); ctx.fill();
-        if (u >= 1 && u < 7) glint(ctx, tx, ty, k * 0.26 * big * (1 - Math.abs(u - 3.5) / 4)); }
-      if (heavy && u >= 1 && u < 10) tb(ctx, hx + f * reach * 0.05 * ca, hy + reach * 0.05 * sa, hx + f * reach * ca, hy + reach * sa, SB + Math.floor(u / 3) * 3.1, 1 - (u - 1) / 9, U * 7 * big, k * 0.11, 3, 2);
-      for (const b of BL) { const v = u - b.t0; if (v < 0 || v > b.life) continue; tb(ctx, tx, ty, tx + Math.cos(b.dir) * b.len, ty + Math.sin(b.dir) * b.len * 0.8, b.sd + Math.floor(v / 3) * 7.3, 1 - v / b.life, b.w, b.len * 0.18, b.br, 1); } }); }
-
-  function swing(o) { const f = o.f || 1, y = o.y, k = K(y), U = k / 90, dur = Math.max(3, o.dur || 4), R = (o.R || 1.7) * k, sq = o.sq || 1, a0 = o.a0, a1 = o.a1, span = a1 - a0, tl = Math.min(Math.abs(span), 2.3) * Math.sign(span), big = o.big || 1, sd = Math.random() * 1e3, n = Math.abs(span) > 4 ? 11 : 6, BL = [];
-    for (let i = 0; i < n; i++) BL.push({ q: (i + rnd(0.1, 0.9)) / n, len: Math.random() < 0.3 ? rnd(0.5, 0.85) : rnd(0.16, 0.4), w: U * rnd(1.3, 5) * big, br: Math.floor(rnd(0, 2.6)), sd: Math.random() * 1e3, lean: rnd(0.1, 0.5) });
-    add(dur + 18, 'o', (ctx, u) => { const cx = o.x + f * 0.1 * k, cy = y - (o.cy || 0.55) * k, P = (a, r) => [cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * sq];
-      const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 11) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt), N = 20; if (fade <= 0 || Math.abs(h - t) < 0.03) return;
-      for (let i = 0; i < N; i++) { const q0 = i / N, q1 = (i + 1) / N, b0 = t + (h - t) * q0, b1 = t + (h - t) * q1, o0 = P(b0, R), o1 = P(b1, R), i0 = P(b0, R * 0.84), i1 = P(b1, R * 0.84), gi = P((b0 + b1) / 2, R * 0.84), go = P((b0 + b1) / 2, R), al = 0.85 * fade * (0.06 + 0.94 * Math.pow(q1, 1.5));
-        const g = ctx.createLinearGradient(gi[0], gi[1], go[0], go[1]); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + al + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o0[0], o0[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(i0[0], i0[1]); ctx.closePath(); ctx.fill(); }
-      for (const b of BL) { const ba = a0 + span * b.q; if ((span > 0 ? ba > h : ba < h)) continue; const p = P(ba, R * 0.95), p2 = P(ba + b.lean * Math.sign(span), R * (0.95 + b.len)); tb(ctx, p[0], p[1], p2[0], p2[1], b.sd + Math.floor(u / 3) * 5, fade * 0.95, b.w, k * b.len * 0.2, b.br, 1); }
-      const hp = P(h, R); if (u <= dur + 2) glint(ctx, hp[0], hp[1], k * 0.16 * big); }); }
-
-  function held(a0, life, o) { const k = K(G.H.y), U = k / 90, path = [], sd = Math.random() * 1e3, y0 = G.H.y; let end = 0;
-    add(life + 50, 'o', (ctx, u) => { const on = G.H.act === a0 && u <= life; if (on) path.push([G.H.x, G.H.y - 0.55 * k]); else if (!end) end = u; if (path.length < 2) return; const a = on ? 1 : Math.max(0, 1 - (u - end) / 14);
-      if (a > 0) { const p0 = path[Math.max(0, path.length - 16)], p1 = path[path.length - 1]; tb(ctx, p1[0] + G.H.face * 1.2 * k * (on ? 1 : 0), p1[1], p0[0], p0[1], sd + Math.floor(u / 3) * 3.3, a, U * 8, k * 0.12, 4, 2); if (on) glint(ctx, p1[0] + G.H.face * 1.25 * k, p1[1], k * 0.22); } });
-    add(life + 60, 'g', (ctx, u) => { if (path.length < 2) return; const a = Math.min(1, (life + 60 - u) / 14) * 0.5; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.4); tb(ctx, path[path.length - 1][0], 0, path[0][0], 0, sd + 7, a, U * 8, k * 0.16, 4, 2); ctx.restore(); }); }
-  function rise(x, y, d, s) { strike(x, y, K(y), { d0: d, sc: 0.6 * (s || 1), warn: 4 }); }
-
-  function guard(a0, life, o) { const k = K(G.H.y), U = k / 90, sd = Math.random() * 1e3;
-    add(life, 'o', (ctx, u) => { if (G.H.act !== a0) return; const f = G.H.face, x = G.H.x + f * 1.5 * k, y = G.H.y, fl = Math.floor(u / 4);
-      ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 1); tb(ctx, 0, -0.5 * k, 0, 0.42 * k, sd + fl * 2.1, 0.6, U * 5, k * 0.08, 2, 1); ctx.restore();
-      for (let i = 0; i < 4; i++) { const yy = y + (i - 1.5) * 0.24 * k, xx = x + (i - 1.5) * 0.07 * k * f; if (hs(sd + fl, i) < 0.8) tb(ctx, xx, yy, xx + (hs(sd + fl, i + 4) - 0.5) * 0.3 * k, yy - (0.45 + 1.0 * hs(sd + fl, i + 8)) * k, sd + fl * 3.7 + i * 11, 0.9, U * (1.5 + 5 * hs(sd + fl, i + 12)), k * 0.08, Math.floor(hs(sd + fl, i + 16) * 3), 2); } }); }
-  const pierce = (x, y, f, ang, big) => spark(x, y, K(y), 0.45 * (big || 1), 0, { noArt: 1, n: 4 });
-  const say = (t, kk) => G.NUMS.push({ x: G.H.x, y: G.H.y - 1.25 * kk, v: t, t: 0, pop: G.t, txt: 1 });
-
-  const LV = c => c.a.mvx.lv || 1;
-  const RUN = {
-
-    skill_ryusei(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5), cnt = lv >= 5 ? 6 : lv >= 3 ? 4 : 3, t1 = 30, ts = t1 + n * 7 + 10, tot = cnt + (lv >= 7 ? 3 : 0);
-      if (t === 1) { c.a.T = ts + tot * 5 + 34 + (lv >= 10 ? 30 : 0); m.sk = []; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 12, 1); }
-      if (t === 13) held(c.a, 9, {});
-      if (t >= 13 && t <= 20) { const hx0 = G.H.x; c.move((lv >= 3 ? 3.0 : 2.4) / 8, 0); const mv = G.H.x - hx0; for (const e of m.sk) if (alive(e) && !e.boss && !e.bb && G.SC.walkable(e.x + mv, e.y)) e.x += mv;     c.inv(4); if (t % 2) c.ghost(8); c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk }).forEach(e => { m.sk.push(e); spark(e.x, e.y - 0.5 * kk, kk, 0.9, 0); }); }
-      if (t > 20 && t < t1 && t % 4 === 0) for (const e of m.sk) if (alive(e)) spark(e.x + rnd(-0.2, 0.2) * kk, e.y - rnd(0.2, 0.8) * kk, kk, 0.35, 0, { noArt: 1, n: 3 });
-      for (let i = 0; i < n; i++) if (t === t1 + i * 7) { const last = i === n - 1; c.thrust({ len: 2.0, w: 0.22, cy: 0.55 + Math.cos(i * 1.9) * 0.1, ang: Math.sin(i * 1.9) * 0.14, ext: 2, life: 8, hf: 1, m: 0.5, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 1.0, shock: last ? 1 : 0 }); }
-      if (t === ts) { const x0 = G.H.x, y0 = G.H.y; if (lv >= 10) cloud(x0, y0, kk, tot * 5 + 50);
-        for (let i = 0; i < tot; i++) { const out = i >= cnt, a = (out ? (i - cnt) / 3 : i / cnt) * TAU + (out ? 0.9 : 0.3), R = (out ? 2.9 : 1.7) * kk, x = x0 + Math.cos(a) * R, y = y0 + Math.sin(a) * R * 0.45, th = strike(x, y, kk, { d0: i * 5, sc: out ? 1.2 : rnd(0.85, 1.15) }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.35, lv: 'heavy', kind: 'pierce', launch: 30 })); }
-        if (lv >= 10) { const x = x0 + c.f * 1.3 * kk, th = strike(x, y0, kk, { d0: tot * 5 + 8, sc: 1.9, warn: 14 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x, y: y0, r: 1.8, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } } },
-
-    skill_senso(c, t) { const lv = LV(c), kk = K(c.y), n = 6 + (lv >= 3 ? 4 : 0), t1 = 28, te = t1 + n * 4 + 8;
-      if (t === 1) { c.a.T = te + 22; gather(c.x + c.f * 0.4 * kk, c.y - 0.55 * kk, kk, 5, 0.7); }
-      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1]) => { if (t === tt) swing({ x: c.x, y: c.y, f: c.f, a0, a1, dur: 5, R: 1.7, cy: 0.55 }); if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
-      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
-          if (lv >= 7 && i % 3 === 1) { const x = c.x + c.f * rnd(1.3, 2.2) * kk, y = c.y + rnd(-0.3, 0.3) * kk, th = strike(x, y, kk, { sc: 0.7, warn: 4 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.2, lv: 'light', kind: 'pierce' })); } }
-      if (t === te) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) { const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
-
-    skill_shoryu(c, t) { const lv = LV(c), kk = K(c.y), x = c.x + c.f * 1.5 * kk;
-      if (t === 1) { c.a.T = 50 + (lv >= 3 ? 14 : 0) + (lv >= 5 ? 12 : 0) + (lv >= 10 ? 24 : 0); gather(c.x + c.f * 0.6 * kk, c.y - 0.2 * kk, kk, 11, 0.9); }
-      if (t === 12) swing({ x: c.x, y: c.y, f: c.f, a0: 0.95, a1: -1.35, R: 1.85, cy: 0.45, dur: 6, big: 1.4 });
-      if (t === 15) { c.hit({ shape: 'sector', r: 2.1, arc: 1.6, m: 1.2, launch: 60, stun: 60, lv: 'heavy', kind: 'cut' }); spark(x, c.y - 0.6 * kk, kk, 0.8, 0); }
-      if (t === 20) { const th = strike(x, c.y, kk, { sc: lv >= 7 ? 1.5 : 1.2, warn: 8 }); c.later(th, () => { c.hit({ shape: 'circle', x, y: c.y, r: 1.3, m: 0.8, lv: 'heavy', kind: 'pierce', launch: 40 }); spark(x, c.y - 1.5 * kk, kk, 1.3, 0); });
-        if (lv >= 7) for (const s of [-1, 1]) { const y = c.y + s * 0.55 * kk, xx = x + 0.5 * kk * c.f, t2 = strike(xx, y, kk, { d0: 6 + (s > 0 ? 4 : 0), sc: 0.85, warn: 8 }); c.later(t2, () => c.hit({ shape: 'circle', x: xx, y, r: 0.9, m: 0.3, lv: 'mid', kind: 'pierce' })); } }
-      if (lv >= 3 && t === 46) c.thrust({ len: 2.0, ang: -0.5, m: 0.9, lv: 'heavy', big: 1.1, hf: 1, life: 10 });
-      if (lv >= 5 && t === 58) c.thrust({ len: 2.2, ang: 0.1, m: 1.0, lv: 'heavy', kb: 1.5, big: 1.25, shock: 1, hf: 1, life: 12 });
-      if (lv >= 10 && t === 66) { const xx = c.x + c.f * 2.4 * kk; cloud(xx, c.y, kk, 40); const th = strike(xx, c.y, kk, { sc: 1.9, warn: 12 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x: xx, y: c.y, r: 1.7, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 60 }); }); } },
-
-    skill_sorin(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 40; gather(c.x + c.f * 0.7 * kk, c.y - 0.1 * kk, kk, 9, 0.8); } if (t === 10) c.thrust({ len: 1.2, ang: 0.75, m: 0.3, lv: 'mid', big: 1.2, shock: 1, hf: 1, life: 10 }); if (t !== 12) return;
-      const x0 = c.x + c.f * 0.6 * kk, y0 = c.y, f = c.f, R = 3.4 * kk, half = lv >= 3 ? 0.8 : 0.6, N = lv >= 10 ? 11 : lv >= 5 ? 8 : lv >= 3 ? 6 : 5, gap = 8, life = 16 + N * gap + (lv >= 7 ? 60 : 24), sd = Math.random() * 1e3, V = [];
-      for (let i = 0, nv = lv >= 3 ? 7 : 5; i < nv; i++) V.push({ an: -half * 0.92 + half * 1.84 * i / (nv - 1) + rnd(-0.06, 0.06), len: rnd(0.55, 1.0), w: U * rnd(4, 12), br: 1 + Math.floor(rnd(0, 3.5)), sd: Math.random() * 1e3, ph: Math.floor(rnd(0, 3)) });
-      add(life, 'g', (ctx, u) => { const gr = ease(u / 14), a = Math.min(1, (life - u) / 16), fl = Math.floor(u / 4); ctx.save(); ctx.translate(x0, y0); ctx.scale(1, 0.4);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * gr); g.addColorStop(0, 'rgba(160,120,240,' + 0.3 * a + ')'); g.addColorStop(0.8, 'rgba(120,84,230,' + 0.14 * a + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 0; i <= 12; i++) { const an = -half + 2 * half * i / 12; ctx.lineTo(Math.cos(an) * R * gr * f, Math.sin(an) * R * gr); } ctx.closePath(); ctx.fill();
-        for (const v of V) tb(ctx, 0, 0, Math.cos(v.an) * R * v.len * gr * f, Math.sin(v.an) * R * v.len * gr, v.sd + ((fl + v.ph) % 3 === 0 ? fl : 0) * 1.7, a * ((fl + v.ph) % 3 === 0 ? 1 : 0.6), v.w, kk * 0.3, v.br, 2); ctx.restore(); });
-      if (lv >= 7) G.E.forEach(e => { if (alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R) { e.db = e.db || {}; e.db.slow = 40; e.slowT = life; } });
-      for (let n = 0; n < N; n++) c.later(16 + n * gap, () => { const L = G.E.filter(e => alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R * 1.05); const e = L.length && Math.random() < 0.75 ? L[Math.floor(Math.random() * L.length)] : null, an = rnd(-half, half) * 0.8, r = rnd(0.9, 3.1) * kk, x = e ? e.x + rnd(-0.2, 0.2) * kk : x0 + f * Math.cos(an) * r, y = e ? e.y : y0 + Math.sin(an) * r * 0.45;
-        const th = strike(x, y, kk, { sc: rnd(0.75, 1.25), warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.75, m: 0.24, lv: n % 3 === 2 ? 'heavy' : 'mid', kind: 'pierce', launch: 20 })); });
-      if (lv >= 10) c.later(16 + N * gap + 6, () => { const x = x0 + f * 1.9 * kk; cloud(x, y0, kk, 40); const th = strike(x, y0, kk, { sc: 2.0, warn: 14 }); c.later(th, () => { shake(10); c.hit({ shape: 'circle', x, y: y0, r: 2.0, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 70 }); }); }); },
-
-    special_backpierce(c, t) { const lv = LV(c), kk = K(c.y), len = lv >= 5 ? 3.4 : 2.8; if (t === 1) c.a.T = 62 + (lv >= 10 ? 26 : 0);
-      if (t === 3) { swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + TAU * 1.02, R: 1.55, sq: 0.4, cy: 0.5, dur: 9, big: 1.1 }); c.ghost(10); }
-      if (t === 8) { c.hit({ shape: 'circle', r: 1.7, m: 0.6, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 40 : 0 }); if (lv >= 7) for (let i = 0; i < 4; i++) spark(c.x + Math.cos(i * 1.57 + 0.5) * 1.5 * kk, c.y - 0.5 * kk + Math.sin(i * 1.57 + 0.5) * 0.6 * kk, kk, 0.6, i * 2); }
-      if (t === 20) { G.H.face = -G.H.face; c.a.face0 = G.H.face; say('返', kk); gather(c.x + G.H.face * 0.4 * kk, c.y - 0.55 * kk, kk, 12, 1); }
-      if (t === 34) { const f = G.H.face, x0 = G.H.x, y0 = G.H.y; c.thrust({ len, w: 0.3, cy: 0.55, ext: 2, life: 16, hf: 1, hold: 4, m: 1.9 * (lv >= 3 ? 1.3 : 1), lv: 'heavy', kb: 2.6, launch: 70, crit: lv >= 5, big: 1.5, shock: 1 }); shake(6);
-        if (lv >= 3) for (let i = 0; i < 4; i++) spark(x0 + f * (0.9 + i * len / 4.6) * kk, y0 - 0.55 * kk, kk, rnd(0.45, 0.8), 2 + i * 3);
-        if (lv >= 10) for (let i = 0; i < 3; i++) { const x = x0 + f * (1.2 + i * 1.1) * kk, th = strike(x, y0, kk, { d0: 14 + i * 7, sc: 1.0 + i * 0.25, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 1.0, m: 0.5, lv: 'heavy', kind: 'pierce', launch: 40 })); } } },
-
-    special_deny(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 46; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 9, 0.8); } if (t !== 10) return;
-      const f = c.f, px = c.x + f * 2.2 * kk, py = c.y, R = (lv >= 10 ? 6.5 : lv >= 7 ? 5.4 : lv >= 5 ? 4.6 : lv >= 3 ? 3.8 : 3.0) * kk, N = lv >= 10 ? 11 : lv >= 7 ? 8 : lv >= 5 ? 6 : lv >= 3 ? 4 : 3, HOLD = 120, sd = Math.random() * 1e3;
-      const th = strike(px, py, kk, { sc: 1.25, warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x: px, y: py, r: 1.0, m: 0.5, lv: 'mid', kind: 'pierce', stun: 30 }));
-      add(th + HOLD + 8, 'g', (ctx, u) => { const v = u - th; if (v < 0) return; const a = v > HOLD ? Math.max(0, 1 - (v - HOLD) / 8) : Math.min(1, v / 8); AF().fr('b_susanoo', 'fx_lightning_warning', 1 + Math.floor(v / 6) % 2, px, py, { size: kk * (1.9 + 0.15 * Math.sin(v * 0.3)), by: 'w', tint: TINT, a });
-        ctx.save(); ctx.translate(px, py); ctx.scale(1, 0.4); for (let j = 0; j < 3; j++) { const q = ((v + j * 13) % 40) / 40; ctx.strokeStyle = 'rgba(170,130,245,' + 0.4 * a * q + ')'; ctx.lineWidth = 1.5 + 2 * q; ctx.beginPath(); ctx.arc(0, 0, R * (1 - q * 0.85), 0, TAU); ctx.stroke(); }
-        const fl = Math.floor(v / 4); for (let j = 0; j < 5; j++) { const s2 = sd + fl * 7.1 + j * 3.3, an = hs(s2, 1) * TAU, r0 = R * (0.35 + 0.6 * hs(s2, 2)); tb(ctx, Math.cos(an) * r0, Math.sin(an) * r0, Math.cos(an) * r0 * 0.12, Math.sin(an) * r0 * 0.12, s2, a * 0.85, U * (2 + 7 * hs(s2, 3)), r0 * 0.14, Math.floor(hs(s2, 4) * 3), 2); } ctx.restore(); });
-      add(th + HOLD + 8, 'o', (ctx, u) => { const v = u - th - 10; if (v < 0) return; const a = (v > HOLD - 10 ? Math.max(0, 1 - (v - HOLD + 10) / 8) : 1) * (0.55 + 0.3 * hs(sd, Math.floor(v / 3))), fl = Math.floor(v / 5);
-        if (!AF().fr('b_izanami', 'izanami_thunder', 1 + fl % 2, px, py + kk * 0.08, { size: kk * (3.0 + 0.5 * hs(sd, fl)), by: 'h', anc: 'b', flip: fl % 2 === 1, a })) tb(ctx, px + (hs(sd, fl) - 0.5) * kk, py - 3.2 * kk, px, py, sd + fl * 2.3, a, U * 8, kk * 0.25, 3, 2); });
-      let hx = G.H.x, hy = G.H.y;
-      for (let i = 0; i < HOLD; i++) c.later(th + i, () => { if (Math.abs(G.IN.mx || 0) < 0.2 && Math.abs(G.IN.my || 0) < 0.2 && (G.H.st === 'idle' || G.H.act === c.a)) { G.H.x = hx; G.H.y = hy; } else { hx = G.H.x; hy = G.H.y; } for (const e of G.E) { if (!alive(e) || e.boss || e.bb) continue; const d = Math.hypot(e.x - px, (e.y - py) * 2); if (d < R && d > 0.3 * kk) { const nx = e.x + (px - e.x) * 0.05, ny = e.y + (py - e.y) * 0.05; if (G.SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } }
-        if (i % 24 === 12) { c.hit({ shape: 'circle', x: px, y: py, r: 1.3, m: 0.12, lv: 'light', kind: 'pierce' }); spark(px + rnd(-0.5, 0.5) * kk, py - rnd(0.2, 0.9) * kk, kk, 0.4, 0, { noArt: 1, n: 3 }); } });
-      c.later(th + HOLD, () => { if (lv >= 10) cloud(px, py, kk, N * 5 + 50); shake(6);
-        for (let i = 0; i < N; i++) { const an = rnd(0, TAU), r = (i ? rnd(0.3, 1.6) : 0) * kk, x = px + Math.cos(an) * r, y = py + Math.sin(an) * r * 0.45, t2 = strike(x, y, kk, { d0: i * 5, sc: rnd(0.85, 1.35), warn: 5 }); c.later(t2, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); }
-        if (lv >= 10) { const t3 = strike(px, py, kk, { d0: N * 5 + 8, sc: 2.0, warn: 12 }); c.later(t3, () => { shake(10); c.hit({ shape: 'circle', x: px, y: py, r: 2.0, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } }); },
-
-    special_lane(c, t) { const lv = LV(c), kk = K(c.y), D = 4 * (lv >= 3 ? 1.5 : 1), m = c.a.mvx;
-      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 20 : 0); m.sk = []; m.x0 = c.x; const x0 = c.x, y = c.y - 0.55 * kk, f = c.f; gather(x0 + f * 0.3 * kk, y, kk, 12, 0.8); add(14, 'o', (ctx, u) => { const g = Math.min(1, u / 9); ctx.strokeStyle = 'rgba(' + HI + ',' + (u > 10 ? 1 - (u - 10) / 4 : 0.9) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + f * (D + 1.2) * kk * g, y); ctx.stroke(); }); }
-      if (t === 14) held(c.a, 13, {});
-      if (t >= 14 && t <= 25) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0, stun: 30 }).forEach(e => m.sk.push(e)); }
-      if (t === 40) { const x1 = G.H.x, y0 = G.H.y, n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) { const x = m.x0 + (x1 - m.x0) * (i + 0.6) / n, d = i * 4; if (lv >= 10) { const th = strike(x, y0, kk, { d0: d, sc: rnd(0.8, 1.3), warn: 5 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } else { spark(x, y0 - 0.5 * kk, kk, rnd(0.6, 1.0), d); if (lv >= 7) c.later(d, () => c.hit({ shape: 'circle', x, y: y0, r: 0.8, m: 0.3, lv: 'mid', kind: 'pierce' })); } } } },
-
-    special_return(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90, r = 1.45 * (lv >= 3 ? 1.25 : 1);
-      if (t === 1) { c.a.T = 46 + (lv >= 10 ? 26 : 0); gather(c.x, c.y - 0.5 * kk, kk, 8, 0.8); }
-      if (t === 9) swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + Math.PI * 2.05, R: r, sq: 0.4, cy: 0.5, dur: 10, big: 1.2 });
-      if (t === 15) { c.hit({ shape: 'circle', r: r + 0.15, m: 1.2, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 50 : 0 }); const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + (lv >= 5 ? 20 : 10)); }
-      if (t === 20) for (let i = 0; i < 8; i++) { const a = -0.3 + i / 8 * TAU, x = c.x + Math.cos(a) * r * kk * c.f, y = c.y - 0.5 * kk + Math.sin(a) * r * kk * 0.4, sd = Math.random() * 1e3, d = i * 2, len = kk * (lv >= 7 ? 1.5 : 1) * (Math.random() < 0.35 ? rnd(0.9, 1.3) : rnd(0.4, 0.75)), w = U * rnd(2.5, 8), br = 1 + Math.floor(rnd(0, 3)), dx = Math.cos(a) * c.f, dy = Math.sin(a) * 0.4;
-          add(d + 14, 'o', (ctx, u) => { const v = u - d; if (v < 0) return; const gl = len * Math.min(1, 0.4 + v / 5); tb(ctx, x, y, x + dx * gl, y + dy * gl, sd + Math.floor(v / 3) * 3, 1 - Math.pow(v / 14, 2), w, len * 0.15, br, 2); }); }
-      if (lv >= 10 && t === 30) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, x = c.x + Math.cos(a) * 2.5 * kk, y = c.y + Math.sin(a) * 2.5 * kk * 0.45, th = strike(x, y, kk, { d0: i * 6, sc: rnd(0.9, 1.3), warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } } };
-
-  const ART = ['b_izanami', 'b_raiju', 'b_susanoo']; let loading = 0;
-  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || (G.WPN.curId() !== 'yari' && G.WPN.curId() !== 'katana') || !G.ANIM) return;     for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
-      if (loading || ART.every(k => G.ANIM.get(k))) return; loading = 1; (async () => { for (const k of ART) if (!G.ANIM.get(k)) { try { await G.ANIM.load(k); } catch (e) { } } loading = 0; })(); } catch (e) { } }, 2000);
-  return { thrust, swing, held, rise, guard, pierce, strike, spark, tb, RUN, ready: () => ART.every(k => G.ANIM && G.ANIM.get(k)) };
-})();
-
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[997,"04_ui.js"],[1227,"05_dialog.js"],[1420,"06_story_ch1.js"],[1832,"07_rpg.js"],[1994,"13_weapons.js"],[2098,"15_skill.js"],[2324,"08_menu.js"],[2387,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9110,"48_occlude.js"],[9217,"49_party.js"],[9449,"50_party_kit.js"],[9743,"51_party_grow.js"],[9875,"52_hub.js"],[10177,"53_quest.js"],[10472,"54_story_a.js"],[10795,"54_story_b.js"],[11133,"54_story_c.js"],[11381,"55_wpn_v2.js"],[12038,"56_camera.js"],[12115,"57_mem.js"],[12159,"58_forge.js"],[12501,"59_stage.js"],[12609,"60_pkit2.js"],[12692,"61_qwave.js"],[12792,"62_doma.js"],[12845,"63_text.js"],[13000,"64_fix.js"],[13046,"65_maps.js"],[13147,"66_lines.js"],[13257,"67_cast.js"],[13419,"68_xue.js"],[13519,"69_items.js"],[13593,"70_ending.js"],[13656,"71_dungeon.js"],[13704,"72_testui.js"],[14099,"73_diff.js"],[14190,"74_endui.js"],[14300,"75_partyup.js"],[14380,"76_vfx.js"],[14580,"77_moves.js"],[14744,"78_mv_ranged.js"],[14784,"81_hiden.js"],[14828,"83_skills.js"],[14901,"84_fxkit.js"],[15004,"85_normal.js"],[15081,"86_fx2.js"],[15154,"87_story2.js"],[15416,"88_rune.js"],[15820,"89_obj.js"],[15948,"90_fix.js"],[15985,"91_pfx.js"],[16107,"92_lab.js"],[16708,"93_kassen.js"],[18237,"94_gojo.js"],[18416,"95_board.js"],[18564,"96_choice.js"],[18618,"97_partner5.js"],[18746,"98_explore.js"],[18881,"99_partner6.js"],[19064,"100_meibutsu.js"],[19223,"101_shop2.js"],[19314,"102_fstory.js"],[19468,"103_title.js"],[19535,"104_side.js"],[19605,"105_forge2.js"],[19697,"106_play.js"],[19766,"107_ux2.js"],[19863,"108_route.js"],[19967,"109_katana.js"],[20289,"110_katana_hiden.js"],[20458,"111_katana_fx.js"],[20747,"112_nodachi.js"],[21097,"113_naginata.js"],[21391,"115_yumi.js"],[21807,"116_yari_fx.js"],[22313,"117_teppo.js"],[22804,"118_progress.js"],[22862,"119_banter2.js"],[22922,"120_pfx2.js"],[23364,"122_bal.js"],[23538,"124_statui.js"],[23605,"125_scenefix.js"],[23674,"126_peak.js"],[23797,"127_forge3.js"],[23868,"128_bunshin.js"],[23923,"129_magatama.js"],[24409,"130_icons.js"],[24458,"131_foes.js"],[24664,"132_shieldfx.js"],[24719,"133_bal10.js"],[24768,"134_econ.js"],[24907,"136_fort.js"],[25020,"137_props.js"],[25112,"138_feather.js"],[25211,"139_foeai.js"],[25637,"140_events.js"],[25706,"141_wboss.js"],[25777,"142_yvent.js"],[25947,"143_yaff.js"],[26029,"144_rebirth.js"],[26156,"145_leon.js"],[26492,"146_bgm.js"],[26572,"147_hubview.js"],[26623,"148_link.js"],[26693,"149_main1.js"],[27014,"151_side1.js"],[27567,"154_doma.js"],[27650,"155_heroxue.js"],[27775,"157_hubwar.js"],[28612,"160_hwside.js"],[28742,"161_hud2.js"],[28871,"162_fx3.js"],[28935,"163_heart.js"],[29421,"167_pskill.js"],[29539,"168_wfx.js"],[29703,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[997,"04_ui.js"],[1227,"05_dialog.js"],[1420,"06_story_ch1.js"],[1832,"07_rpg.js"],[1994,"13_weapons.js"],[2098,"15_skill.js"],[2324,"08_menu.js"],[2387,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9110,"48_occlude.js"],[9217,"49_party.js"],[9450,"50_party_kit.js"],[9744,"51_party_grow.js"],[9876,"52_hub.js"],[10178,"53_quest.js"],[10475,"54_story_a.js"],[10859,"54_story_b.js"],[11283,"54_story_c.js"],[11663,"55_wpn_v2.js"],[12320,"56_camera.js"],[12397,"57_mem.js"],[12441,"58_forge.js"],[12783,"59_stage.js"],[12891,"60_pkit2.js"],[12974,"61_qwave.js"],[13074,"62_doma.js"],[13127,"63_text.js"],[13282,"64_fix.js"],[13328,"65_maps.js"],[13429,"66_lines.js"],[13539,"67_cast.js"],[13701,"68_xue.js"],[13801,"69_items.js"],[13875,"70_ending.js"],[13938,"71_dungeon.js"],[13986,"72_testui.js"],[14381,"73_diff.js"],[14472,"74_endui.js"],[14582,"75_partyup.js"],[14662,"76_vfx.js"],[14862,"77_moves.js"],[15026,"78_mv_ranged.js"],[15066,"81_hiden.js"],[15110,"83_skills.js"],[15183,"84_fxkit.js"],[15286,"85_normal.js"],[15363,"86_fx2.js"],[15436,"87_story2.js"],[15698,"88_rune.js"],[16102,"89_obj.js"],[16230,"90_fix.js"],[16267,"91_pfx.js"],[16389,"92_lab.js"],[16990,"93_kassen.js"],[18519,"94_gojo.js"],[18698,"95_board.js"],[18846,"96_choice.js"],[18900,"97_partner5.js"],[19028,"98_explore.js"],[19163,"99_partner6.js"],[19346,"100_meibutsu.js"],[19505,"101_shop2.js"],[19596,"102_fstory.js"],[19751,"103_title.js"],[19818,"104_side.js"],[19888,"105_forge2.js"],[19980,"106_play.js"],[20049,"107_ux2.js"],[20146,"108_route.js"],[20250,"109_katana.js"],[20572,"110_katana_hiden.js"],[20741,"111_katana_fx.js"],[21030,"112_nodachi.js"],[21380,"113_naginata.js"],[21674,"115_yumi.js"],[22090,"116_yari_fx.js"],[22596,"117_teppo.js"],[23087,"118_progress.js"],[23145,"119_banter2.js"],[23205,"120_pfx2.js"],[23647,"122_bal.js"],[23821,"124_statui.js"],[23888,"125_scenefix.js"],[23957,"126_peak.js"],[24080,"127_forge3.js"],[24151,"128_bunshin.js"],[24206,"129_magatama.js"],[24692,"130_icons.js"],[24741,"131_foes.js"],[24947,"132_shieldfx.js"],[25002,"133_bal10.js"],[25051,"134_econ.js"],[25190,"136_fort.js"],[25303,"137_props.js"],[25395,"138_feather.js"],[25494,"139_foeai.js"],[25920,"140_events.js"],[25989,"141_wboss.js"],[26060,"142_yvent.js"],[26230,"143_yaff.js"],[26312,"144_rebirth.js"],[26439,"145_leon.js"],[26775,"146_bgm.js"],[26855,"147_hubview.js"],[26906,"148_link.js"],[26976,"149_main1.js"],[27314,"151_side1.js"],[27897,"154_doma.js"],[27980,"155_heroxue.js"],[28105,"157_hubwar.js"],[28941,"160_hwside.js"],[29073,"161_hud2.js"],[29202,"162_fx3.js"],[29266,"163_heart.js"],[29754,"167_pskill.js"],[29872,"168_wfx.js"]];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
- * 舊版    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -18,6 +18,7 @@
 
   /* r3.843.0：任務現場（356 G.QSTAGE.scene）、台詞過濾（Q.Lx）、那位夥伴同行才說的話（ifp） */
   const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const HHY = y => G.HERO_H * G.SC.depth(y);
   const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); };   /* 做完以後留在地圖上的東西 */
 
   /* ======================= 第一章 ======================= */
@@ -214,16 +215,36 @@
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
 
   /* ======================= 第三章 ======================= */
-  const C3MEM = [{ u: 'n_fox_lantern', name: '提燈狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
-    { u: 'n_fox_bride', name: '新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘狐', off: 0.9, dy: -12 }, { u: 'n_a_fox', name: '隨行狐', off: 1.45, dy: 24 }, { u: 'n_a_fox', name: '隨行狐', off: 1.85, dy: -16 }];
+  /* r3.847.0：隊伍真的有 13 隻（長者不算在內） */
+  const FX9 = (u, name, off, dy, o) => Object.assign({ u, name, off, dy }, o || {});
+  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.3, -14, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -0.85, 18, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 30, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 0.5, -6), FX9('n_fox_parasol', '撐傘狐', 0.9, -12),
+    FX9('n_fox_lantern', '提燈狐', 1.35, -18, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 1.4, 24, { lamp: 1 }), ...[[1.8, -20], [1.85, 20], [2.25, 0], [2.65, -22], [2.7, 20], [3.1, -4], [3.45, 18]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
   const C3W = { start: '走吧，腳步放慢。新娘的步子亂不得。', wait: '劍士，別走太遠，隊伍跟不上。', low: '撐住！燈不能滅！' };
   const c3leg = (map, text, path, ambush, end, lines) => ({ t: 'fn', map, at: path[0], text, run: (q, done) => { if (G.C3FOX) try { G.C3FOX.stage(map); } catch (x) {}
     const s = q.steps.find(x => x.map === map && x.t === 'fn'), L = s && s.lines ? (typeof s.lines === 'function' ? s.lines() : s.lines) : null;
     G.QSTAGE.convoy({ map, path, members: C3MEM, speed: 0.75, title: '護送迎親隊', sub: '跟著隊伍走，別讓狐火靠近', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了',
       ambush: ambush.map(a => Object.assign({}, a, L && a.useLines ? { dlg: L } : {})), lines: Object.assign({ end }, C3W), outro: lines }, done); } });
+  /* 停下來數人：13 隻站成兩排，走近看，覺得誰怪就指誰（記在 c3odd，下一個任務會有人提） */
+  function c3count(q, done) { SCENE(q, done, S => { const H = G.H, cx = 836, A = [], el = S.who('n_t_fox_elder', '狐族長者', 470, 716, { pid: 'fox_elder', face: 1 });
+      const put = (u, x, y, k, o) => { const n = S.pet(u, cx + (x - cx) * 0.55, y + 6, k, Object.assign({ face: 1, ph: A.length * 210 }, o || {})); S.go(n, x, y, () => { n.face = -1; }, 1.6); A.push(n); return n; };
+      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 640, F[i] === 'n_a_fox' ? 0.5 : 1));
+      const small = put('n_a_fox', 556, 724, 0.32), lan = put('n_fox_lantern', 646, 722, 1), f2 = put('n_a_fox', 736, 728, 0.5), br = put('n_fox_bride', 826, 720, 1, { noSh: 1 }), box = put('n_a_fox', 930, 728, 0.52), par = put('n_fox_parasol', 1030, 722, 1); put('n_a_fox', 1118, 728, 0.5);
+      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; lan.ox = Math.sin(S.t * 1.1) * 1.1; if (lan.st !== 'walk') { lan.x = 646 + lan.ox; } });
+      const P9 = [['提燈狐', 646, 744, [nar('（燈一直在晃。他的手在抖。）'), say('提燈狐', '我、我第一次提燈。前面的都說，掉了要賠。')]], ['撐傘狐', 1030, 744, [nar('（傘撐得歪歪的，快要打到旁邊的頭。）'), say('撐傘狐', '昨晚高興得沒睡……新娘是我表姐。')]],
+        ['背禮盒的狐', 930, 748, [nar('（背上的禮盒開著。飯糰好像少了一個。）'), say('背禮盒的狐', '我沒有偷吃！……只吃了一個。')]], ['最小的狐', 556, 744, [nar('（小小一隻，尾巴一直掃到旁邊的腳。）'), say('最小的狐', '我有報數！我是第七個！……還是第八個？')]],
+        ['新娘', 826, 744, [nar('（走了這麼遠的泥路，她的鞋底一點泥都沒有。）'), nar('（新娘沒有說話。）')]]];
+      const pick = nm => { F1().c3odd = nm; F1()['c3odd_' + (nm === '新娘' ? 'bride' : nm)] = 1; G.SAVE.markDirty(); P9.forEach((_, i) => S.rm('p' + i));
+        S.say(nm === '新娘' ? [say('fox_elder', '……你要老身說，多出來的是新娘？'), ...蒼('我只說我看到的。她的鞋是乾淨的。'), nar('（長者沉默了一下。）'), say('fox_elder', '……老身記著。先走。')]
+          : [say(nm, '不是我！我從家門口就在了！'), say('fox_elder', '這孩子是老身看著長大的。不是他。'), ...蒼('……抱歉。'), say('fox_elder', '再數也是十三。先走，別停太久。')], () => { S.clear(); S.end(); }); };
+      S.here('新娘', '提燈狐', '撐傘狐', '背禮盒的狐', '最小的狐'); S.cam(836, 640);
+      S.later(70, () => S.say([say('fox_elder', '停。老身再數一次。'), say('fox_elder', '……十一、十二、十三。老身自己沒算進去。'), ...雪('還是多一隻。'), say('fox_elder', '劍士，你的眼睛沒看過他們。說不定反而看得準。')], () => { S.cam();
+        P9.forEach(([nm, x, y, L], i) => S.pt('p' + i, x, y, nm, () => S.say(L, () => S.ask([say('fox_elder', '你覺得，多出來的是這一隻？')], [['就是這一隻', [], 1], ['再看看別的', [], 0]], v => v && pick(nm))), { obj: null, free: 1, kind: 'talk' })); })); }); }
+  const F1 = () => G.SAVE.data.flags;
   const C3LEGS = () => [
     c3leg('W_R03_01', '護送迎親隊走過紅葉狐徑', ['center', 'east_arrival'], [{ at: 0.45, foes: ['kitsunebi'], n: 3, side: 'front', title: '假的狐火！', sub: '別讓它們靠近隊伍', line: '……那狐火的顏色不對！不是我們點的！' }], '過了這段，就是外緣道。'),
-    c3leg('W_R03_02', '護送迎親隊走過婚列外緣道', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.3, foes: ['kitsunebi', 'yokyubi'], n: 3, title: '狐火又來了', sub: '從兩側包過來', line: '靠緊！別讓隊伍斷開！' }, { at: 0.72, foes: ['kitsunebi'], n: 4, side: 'front', title: '前面也有', sub: '先清出一條路', pline: ['shiro', '……前面那團，味道跟剛才一樣。'] }], '前面是稻架，再撐一下。'),
+    { t: 'fn', map: 'W_R03_02', at: 'west_arrival', text: '護送迎親隊走過婚列外緣道', run: (q, done) => { const L2 = (path, amb, o) => Object.assign({ map: 'W_R03_02', path, members: C3MEM, speed: 0.75, title: '護送迎親隊', sub: '跟著隊伍走，別讓狐火靠近', barLabel: '迎親隊安危', failTitle: '迎親隊被打散了', ambush: amb, lines: C3W }, o || {});
+        G.QSTAGE.convoy(L2(['west_arrival', 'center'], [{ at: 0.55, foes: ['kitsunebi', 'yokyubi'], n: 3, title: '狐火又來了', sub: '從兩側包過來', line: '靠緊！別讓隊伍斷開！' }], { stay: 1 }), mem => { for (const n of mem || []) { G.NPC = G.NPC.filter(x => x !== n); G.AMB.list = G.AMB.list.filter(x => x !== n); }
+          c3count(q, () => G.QSTAGE.convoy(L2(['center', 'east_arrival'], [{ at: 0.44, foes: ['kitsunebi'], n: 4, side: 'front', title: '前面也有', sub: '先清出一條路', pline: ['shiro', '……前面那團，味道跟剛才一樣。'] }], { lines: Object.assign({ end: '前面是稻架，再撐一下。' }, C3W, { start: '走吧。別停太久。' }) }), done)); }); } },
     c3leg('W_R03_03', '擊退襲擊隊伍的狐火，護送到迎賓廳', ['west_arrival', 'center', 'east_arrival'], [{ at: 0.42, foes: ['kitsunebi', 'yokyubi'], n: 5, elite: 1, useLines: 1, title: '狐火從稻架兩側竄出', sub: '守住迎親隊' }], '……到了。迎賓廳就在前面。')];
   Q.add({ id: 'c3_m1', ch: 3, main: true, title: '迎親隊', desc: '護送狐族的迎親隊走過狐路。', reward: { exp: 200, gold: 120 }, need: () => F().ch3,
     steps: [{ t: 'talk', map: 'W_R03_01', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '和迎親隊會合', lines: [say('fox_elder', '隊伍裡有十二隻狐，可老身數了三次，都是十三。'), say('fox_elder', '多出來的那個，混在隊伍裡。我分不出來。'), ...丸('交給我。……味道不對的，我聞得出來。')] },
@@ -231,7 +252,17 @@
       ...C3LEGS(),
       { t: 'talk', map: 'W_R03_04', at: 'center', dx: -100, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '在婚列迎賓廳找花澄', lines: [say('hanasumi', '我是來替狐嫁祭跳舞的。'), say('hanasumi', '……可是新娘大人，從進門到現在，一次都沒有眨眼。'), ...雪('沒有眨眼……')] }] });
   Q.add({ id: 'c3_m2', ch: 3, main: true, after: 'c3_m1', title: '沒有影子的新娘', desc: '新娘似乎不是狐。', reward: { exp: 200, gold: 100 },
-    steps: [{ t: 'gather', map: 'W_R03_04', text: '查證新娘的破綻', spots: [{ at: 'center', dx: 80, label: '燈籠下', lines: [say('soma', '（燈籠下，新娘站過的地方……沒有影子。）')] }, { at: 'west_arrival', dx: 120, label: '茶杯', lines: [say('soma', '（她的茶杯一滴都沒動過，杯底黏著一點黑色的紙屑。）')] }, { at: 'east_arrival', dx: -100, label: '喜帕', lines: [say('soma', '（喜帕上沾著淡淡的墨味。）'), ...雪('是式神。用紙做的。')] }] },
+    /* r3.847.0：當著她的面試三件事（看舞 → 敬茶 → 移燈）；太早做，她會轉頭盯著你，過一會兒才能再試 */
+    steps: [{ t: 'fn', _si: 0, map: 'W_R03_04', text: '在宴席上試探新娘', lines: 蒼('她就坐在那裡。別讓她發現我們在試她。'), run: (q, done) => SCENE(q, done, S => { const FX = G.C3FOX; if (FX) FX.stage('W_R03_04'); const br = () => FX && FX.bride(), B = [916, 729]; let st = 0;
+        S.who('n_t_fox_elder', '狐族長者', 640, 640, { pid: 'fox_elder', face: 1 }); const ha = S.who('n_hanasumi', '花澄', 700, 742, { pid: 'hanasumi', face: 1 }); S.prop(OBJ('banquet_cup_table'), 800, 800); const lamp = S.prop(OBJ('banquet_lantern'), 1190, 690);
+        S.every(() => { if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: lamp.x, y: lamp.y - HHY(lamp.y) * 0.92, size: HHY(lamp.y) * 1.1, tpf: 6, loop: 2, tint: '255,206,130', a: 0.55 }); });
+        const stare = d => { const n = br(); if (n) n.face = d || (G.H.x < n.x ? -1 : 1); }, bad = (id, L, re) => { S.rm(id); stare(); S.say(L, () => S.later(260, () => { stare(1); re(); })); };
+        const dance = () => S.pt('d', 700, 764, '花澄', () => { S.rm('d'); S.say([...蒼('花澄，跳一小段。跳給新娘看。'), say('hanasumi', '現在？……好。我會離她近一點。')], () => { S.cam(860, 660); S.walk(ha, 850, 748, () => { S.do(ha, 'fan_dance'); S.later(70, () => S.do(ha, 'fan_dance')); S.later(140, () => S.say([nar('（花澄的袖子從新娘眼前掃過。旁邊的狐都眨了眼。）'), nar('（新娘沒有。）')], () => S.walk(ha, 700, 742, () => { S.cam(); st = 1; S.say([say('hanasumi', '（小聲）……我差一點打到她的鼻子。她連躲都沒躲。')]); }, 1.8))); }, 1.6); }); }, { obj: null, free: 1, kind: 'talk' });
+        const tea = () => S.pt('t', 800, 816, '茶', () => { if (st < 1) return bad('t', [nar('（新娘沒有接。她慢慢轉過頭，看著你。）'), say('hanasumi', '（趕快插話）大、大家先看舞好不好？')], tea); S.rm('t'); S.cam(870, 670);
+          S.say([...雪('新娘子，喝口茶吧。走了一整天了。'), nar('（新娘接過茶，舉到嘴邊，又放下。）'), nar('（茶沒有少。杯底多了一點黑色的紙屑。）'), ...雪('（退回來）……她的手，是乾的。像紙一樣乾。')], () => { S.cam(); st = 2; }); }, { obj: null, free: 1 });
+        const light = () => S.pt('l', 1190, 712, '燈籠', () => { if (st < 2) return bad('l', [nar('（新娘抬起袖子，擋住了燈光。）'), say('fox_elder', '劍士，坐下。別在喜堂裡走來走去。')], light); S.rm('l');
+          S.say(蒼('這盞燈太暗了。我換個位置。'), () => { S.cam(900, 670); S.go(lamp, B[0] + 96, B[1] - 6, () => S.later(30, () => S.say([nar('（燈光照過去。地上有長者的影子、花澄的影子、小雪的影子。）'), nar('（新娘的腳邊，什麼都沒有。）'), ...蒼('……沒有影子。'), ...雪('是紙做的式神。那真的新娘，一定不在這裡。')], () => { S.clear(); S.end(); })), 1.4); }); }, { obj: null, free: 1 });
+        S.say(Q.sl(q, 0), () => { dance(); tea(); light(); }); }) },
       { t: 'choice', map: 'W_R03_04', at: 'center', dx: -100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', key: 'c3_bride', text: '要揭穿假新娘嗎？', lines: [say('fox_elder', '……老身猜到了。真正的新娘，大概被藏起來了。'), say('kuzuha', '（一個紅衣的狐巫女從屏風後走出。）現在揭穿，真新娘會有危險。可是不揭穿……'), ...蒼('跟著她，就能找到藏人的地方。')],
         opts: [{ label: '當場揭穿', v: 'reveal', lines: [say('soma', '（你一刀劃開新娘的袖子。紙片四散，一隻黑色的式神尖叫著逃走。）'), say('kuzuha', '……快追！')] },
           { label: '將計就計，跟蹤她', v: 'follow', lines: [say('kuzuha', '我用狐火在她身上做了記號。今晚，她會回到主人那裡。'), say('fox_elder', '……老身就信你們一次。')] }] }] });
@@ -241,19 +272,49 @@
         outro: () => [{ who: '', text: '（最後一個式神倒下。護在中間的「新娘」晃了一下，整個人像紙一樣折了下去。）' }, say('soma', '……紙人。')].concat(C('c3_bride') === 'follow'
           ? [say('kuzuha', '假新娘從頭到尾都是紙紮的。符上寫的「山社」……真的新娘，還藏在契約鳥居裡。'), ...雪('鳥居那麼多，要怎麼找？'), say('kuzuha', '真的那三座，會回應狐火。')]
           : [say('soma', '（紙人的袖口裡，掉出半張燒剩的符。）'), say('soma', '（符紙上寫著：「器棲山社。星散十二，次第拾之。」）'), ...雪('……這是寫給誰的？'), say('kuzuha', '給她的主人。道摩。'), say('kuzuha', '假新娘只是誘餌。真的新娘，還藏在契約鳥居裡——真的那三座，會回應狐火。')]) },
-      { t: 'gather', map: 'W_R03_07', text: '從鳥居中找出真的三座', spots: [{ at: 'west_arrival', dx: 160, label: '鳥居（一）' }, { at: 'center', label: '鳥居（二）' }, { at: 'east_arrival', dx: -160, label: '鳥居（三）' }] }] });
+      /* r3.847.0：五座都不標記。真的有影子、狐火往裡面飄；假的沒有影子、狐火在門口打轉。走進假的會從坡下走出來 */
+      { t: 'fn', _si: 2, map: 'W_R03_07', text: '從五座鳥居裡找出真的三座', lines: [say('kuzuha', '假的東西，沒有影子。跟那個新娘一樣。')], run: (q, done) => SCENE(q, done, S => { const X = [[300, 640], [560, 690], [836, 632], [1112, 690], [1370, 640]], R = [1, 1, 1, 0, 0].map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]); let got = 0, miss = 0;
+        const T9 = X.map(([x, y], i) => S.prop(OBJ('torii_true'), x, y, { wk: 1.15, shd: R[i] ? 0.5 : 0 }));
+        S.every(() => { if (S.t % 26) return; X.forEach(([x, y], i) => { if (T9[i].ok) return; const k = HHY(y), a0 = Math.random() * 6.283; S.fx('fx_foeorb', 'fox', R[i] ? { x, y, size: k * 0.34, tpf: 5, loop: 4, add: 1, at: u => { const q9 = Math.min(1, u / 70); return [x + Math.cos(a0) * k * 0.5 * (1 - q9), y + k * 0.5 * (1 - q9) - k * 0.45 - q9 * k * 0.1, 0]; } }
+            : { x, y, size: k * 0.34, tpf: 5, loop: 4, add: 1, at: u => [x + Math.cos(a0 + u * 0.07) * k * 0.55, y + k * 0.16 + Math.sin(a0 + u * 0.07) * k * 0.16 - k * 0.4, 0] }); }); });
+        const SAY9 = ['對。', '你走路倒是不猶豫。', '老祖宗在看了。別東張西望。'];
+        const go = i => { const [x, y] = X[i], H = G.H; S.rm('t' + i); H.face = x < H.x ? -1 : 1; S.smoke(H.x, H.y, 1); S.fx('fx_seal_big', 'mend', { x, y: y - HHY(y) * 0.6, size: HHY(y) * 1.4, by: 'w', tpf: 3, add: 1, tint: R[i] ? '170,210,255' : '255,170,120' });
+          if (R[i]) { T9[i].ok = 1; H.x = x; H.y = y + 26; S.later(20, () => S.say([say('kuzuha', SAY9[got++])], () => { if (got >= 3) S.end(); })); return; }
+          miss++; H.x = X[0][0] - 130; H.y = 690; H.face = 1; S.smoke(H.x, H.y, 1); S.later(20, () => S.say([nar('（走了幾步，又回到坡下。）'), say('kuzuha', miss === 1 ? '哦，你回來啦。' : '……我可以假裝沒看到。')], () => pt(i))); };
+        const pt = i => S.pt('t' + i, X[i][0], X[i][1] + 22, '走進鳥居', () => go(i), { obj: null, free: 1 });
+        S.say(Q.sl(q, 2), () => X.forEach((_, i) => pt(i))); }) }] });
   Q.add({ id: 'c3_m4', ch: 3, main: true, after: 'c3_m3', title: '九尾的考驗', desc: '鳥居深處，九尾在等。', reward: { exp: 100 },
-    steps: [{ t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '在鳥居前與狐族長者會合', lines: [say('fox_elder', '真新娘就在裡面。可是守門的，是我族的老祖宗——九尾大人。'), say('fox_elder', '九尾大人不相信人類。要過去……就得讓她看看你的本事。'), say('kuzuha', '我跟你一起去。這是我族的事。')] }],
+    steps: [{ t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '在鳥居前與狐族長者會合', lines: [say('fox_elder', '真新娘就在裡面。可是守門的，是我族的老祖宗——九尾大人。'), say('fox_elder', '九尾大人不相信人類。要過去……就得讓她看看你的本事。'), say('kuzuha', '我跟你一起去。這是我族的事。')] },
+      /* r3.847.0：狐火圍上來，拔不拔刀。不拔，火自己讓開；拔了，要打完才過得去（九尾打完會提） */
+      { t: 'fn', _si: 'n0', map: 'W_R03_07', text: '走進最後一座鳥居', run: (q, done) => SCENE(q, done, S => { const H = G.H, c = [H.x, H.y], N = 12, W = []; let r = 5.2, md = 0; for (let i = 0; i < N; i++) { const n = S.pet('kitsunebi', c[0], c[1], 0.55, { a: 0, ph: i * 140, noSh: 1 }); n.an = i / N * 6.283; W.push(n); }
+        S.every(() => { const k = HHY(c[1]); if (md === 0 && r > 1.5) r -= 0.018; if (md === 3 && r > 0.85) r -= 0.03; W.forEach(n => { if (md === 2) { n.x += n.dv * 2.2; n.a = Math.max(0, n.a - 0.012); return; } n.an += 0.006; n.x = c[0] + Math.cos(n.an) * k * r; n.y = c[1] + Math.sin(n.an) * k * r * 0.42; n.face = n.x > c[0] ? -1 : 1; n.a = Math.min(1, (n.a || 0) + 0.02); }); if (md === 0 || md === 3) { H.x = c[0]; H.y = c[1]; } });
+        S.later(150, () => S.say([nar('（狐火從四面八方圍上來，一圈比一圈近。）'), say('九尾的聲音', '人類。你帶著刀，走進我的家。'), say('kuzuha', '（小聲）……別問我。這題，只能你自己答。'), { choice: [{ label: '把手從刀上移開', then: [act(() => { md = 3; })] }, { label: '拔刀', then: [act(() => { md = 4; })] }] }], () => {
+          if (md === 3) { F1().c3calm = 1; G.SAVE.markDirty(); S.later(70, () => S.say([nar('（狐火燒到袖子前面，停住了。）')], () => { W.forEach(n => { n.dv = n.x > c[0] ? 1 : -1; n.face = n.dv; }); md = 2; S.later(80, () => S.say([nar('（然後一朵一朵，往兩邊讓開。）'), say('kuzuha', '……我小時候，在這裡哭了一整晚才走過去。')], () => S.end())); })); return; }
+          F1().c3draw = 1; G.SAVE.markDirty(); W.forEach(n => S.drop(n)); S.fight('狐火撲了上來', [{ t: ['kitsunebi'], n: 6 }], () => S.say([say('kuzuha', '打得好。……可是她要看的，不是這個。')], () => S.end())); })); }) }],
     done() { Q.join('kuzuha'); } });
   Q.bossMod.W_R03_07 = () => C('c3_bride') === 'reveal' ? { hp: 0.85, msg: '九尾的分身少了一半' } : C('c3_bride') === 'follow' ? { hp: 1.1, msg: '九尾察覺了你的試探' } : null;
   Q.add({ id: 'c3_s_scarecrow', ch: 3, title: '會走路的稻草人', desc: '稻架農家的稻草人，晚上會自己走動。', reward: { gold: 100, exp: 90 },
     giver: { map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', lines: [say('farm_wife', '我家的稻草人，每天早上都換了位置。'), say('farm_wife', '我先生說是狐狸惡作劇，可我覺得……它在找什麼。')] },
-    steps: [{ t: 'gather', map: 'W_R03_03', text: '跟著稻草人的腳印', spots: [{ at: 'center', dx: -80, label: '腳印' }, { at: 'center', dx: 140, label: '腳印' }, { at: 'east_arrival', dx: -120, label: '稻草人' }] },
+    /* r3.847.0：夜裡跟在稻草人後面，看牠在水邊等誰；靠太近牠會裝不動 */
+    steps: [{ t: 'fn', _si: 0, map: 'Q_night_rice', text: '夜裡到月下金稻田，跟著稻草人', run: (q, done) => SCENE(q, done, S => { const H = G.H, k9 = HHY(620), sc = S.prop(OBJ('scarecrow'), 330, 650, { wk: 0.95, face: 1 }), BL = 'a/p/objs/item_old_gate_bell.webp'; let hop = 0, bell = null, shy = 0; H.x = 190; H.y = 690; H.face = 1;
+        S.every(() => { if (sc.moving) { hop += 0.17; sc.bob = -Math.abs(Math.sin(hop)) * k9 * 0.17; if (Math.abs(Math.sin(hop)) < 0.16 && S.t % 3 === 0) S.fx('x2_core', 'fx_dust', { x: sc.x, y: sc.y, size: k9 * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' }); } else sc.bob = (sc.bob || 0) * 0.7; if (bell) { bell.x = sc.x + k9 * 0.4; bell.y = sc.y + 0.5; bell.bob = sc.bob - k9 * 0.5; } });
+        const home = () => { S.lead(sc, [[930, 640], [700, 680]], { spd: 1.5, far: 99 }, () => { S.say([nar('（然後，牠一路搖著鈴，走回家了。）')], () => S.end()); }); };
+        const give = () => { bell = S.prop(BL, sc.x, sc.y, { wk: 0.2 }); G.AU.sfx('ui'); let n = 0; const sh = S.every(() => { n++; sc.jit = Math.sin(n * 0.7) * 3; bell.jit = sc.jit; if (n % 26 === 0) G.AU.sfx('ui'); if (n > 80) { S.off(sh); sc.jit = bell.jit = 0; S.say([nar('（稻草人搖了一下手。叮。又搖了一下。叮。）')], home); } }); };
+        const pond = () => { S.cam(960, 560); sc.face = 1; S.later(60, () => S.say([nar('（稻草人走到水閘邊，停了下來。牠蹲不下去，只能把手伸得長長的。）'), nar('（牠等了很久。什麼都沒有來。）')], () => { S.cam(); S.pt('g', 1040, 566, '水閘', () => { S.rm('g'); S.say([nar('（水閘的縫裡，卡著一只小鈴鐺。蒼真把它撿起來。叮的一聲。）')], () => { sc.face = -1; S.later(24, () => S.say([nar('（稻草人猛地轉過頭。）'), ...蒼('……你在等牠的主人？'), nar('（蒼真把鈴鐺掛在稻草人的手上。）')], give)); }); }, { obj: null, free: 1 }); })); };
+        const look = (t, f) => () => S.later(20, () => { sc.face = -sc.face; if (t) S.say(t); });
+        S.say([nar('（月光下，稻草人一跳一跳地走在田埂上。）')], () => S.lead(sc, [[500, 610, 70, look([nar('（稻草人在每個岔路口都停一下，往草叢裡看。）'), ...蒼('牠在找東西。')])], [700, 700, 70, look()], [860, 620, 60, look()], [975, 588]], { spd: 1.25, near: 1.05, far: 4.2, onNear: () => { sc.bob = 0; if (!shy++) S.say(Lx(nar('（稻草人停住了，張開手，假裝自己一直站在這裡。）'), ifp('shiro', '……裝得還挺像。'))); }, onFar: () => {} }, pond)); }) },
       { t: 'talk', map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', text: '告訴農婦真相', lines: [say('soma', '稻草人底下埋著一隻小狐的鈴鐺。它每天晚上都在找主人。'), say('farm_wife', '……是那隻常來偷米的小狐吧。牠被大水沖走了。'), say('farm_wife', '我替它立個小墳。稻草人……就讓它繼續守著吧。')] }] });
+  DECO({ map: 'Q_night_rice', when: () => Q.isDone('c3_s_scarecrow'), props: [[OBJ('scarecrow'), 975, 588, { wk: 0.95 }], ['a/p/objs/item_old_gate_bell.webp', 1012, 588.5, { wk: 0.2, bob: -46 }]] });
   Q.add({ id: 'c3_s_dance', ch: 3, title: '狐嫁祭的舞', desc: '花澄想在祭典上跳完整的狐舞。', reward: { gold: 120, exp: 100, mat: { cloth: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => Q.isDone('c3_m1'), lines: [say('hanasumi', '狐舞的最後一段，只有狐族的人會跳。'), say('hanasumi', '你能幫我問問狐族長者，最後一段是什麼樣子嗎？')] },
     steps: [{ t: 'talk', map: 'W_R03_01', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '向狐族長者請教', lines: [say('fox_elder', '最後一段……是新娘回頭看娘家的那一眼。'), say('fox_elder', '舞跳得再好，那一眼沒有不捨，就不是狐舞。')] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回城告訴花澄', lines: [say('hanasumi', '……回頭看娘家的那一眼。'), say('hanasumi', '我懂了。謝謝你。祭典那天，你一定要來看。')] }] });
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回城陪花澄練舞', lines: [say('hanasumi', '……回頭看娘家的那一眼。'), say('hanasumi', '我懂了。謝謝你。祭典那天，你一定要來看。')],
+        /* r3.847.0：陪她練，選一種回頭；狐嫁祭和〈最後一段路〉照選的跳 */
+        play: (q, nx) => { const st = q.steps[1], L = typeof st.lines === 'function' ? st.lines() : st.lines, i = Math.max(1, L.findIndex(l => /知道自己在看誰/.test(l.text || ''))), hn = () => G.NPC.find(n => n.name === '花澄' && n.un), mv = (a, f) => act(() => { const n = hn(); if (n && n.un.act[a]) { n.act = a; n.ms = 0; n.st = 'act'; } if (n && f) n.face = f; }), set = v => act(() => { const f = F1(); f.c3dance = v; f['c3dance_' + v] = 1; G.SAVE.markDirty(); });
+          G.DLG.start(L.slice(0, i).concat([say('hanasumi', '可是「捨不得」，要怎麼回頭才對？你站那邊，當她娘家。'), ...蒼('……我？'), { choice: [
+            { label: '捨不得地回頭', then: [mv('fan_dance'), nar('（花澄回過頭，停了很久。）'), say('hanasumi', '……不行，我自己快哭了。'), say('hanasumi', '就這個。'), set('long')] },
+            { label: '笑著回頭', then: [mv('fan_dance'), nar('（花澄回頭一笑。）'), say('hanasumi', '這樣？'), ...蒼('……娘家會放心。'), say('hanasumi', '那就這個！'), set('smile')] },
+            { label: '不回頭', then: [mv('adjust_sleeve'), nar('（花澄往前走，沒有回頭，只有袖子往後揚了一下。）'), say('hanasumi', '……不是不想看。是看了，就走不掉了。'), set('none')] }] }], L.slice(i)), nx); } }] });
   Q.add({ id: 'c3_s_kota', ch: 3, title: '小太的賀禮', desc: '小太想送狐族新娘一份賀禮。', reward: { exp: 90 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', need: () => Q.isDone('c3_m1'), lines: [say('kota', '蒼真哥哥！聽說狐狸要嫁女兒？'), say('kota', '我想送她這個——我自己雕的竹蜻蜓。上次鎌鼬救了我，狐狸也是妖怪的朋友吧？')] },
     steps: [{ t: 'talk', map: 'W_R03_04', at: 'center', dx: 100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '把竹蜻蜓交給狐族', lines: [say('fox_elder', '人類的孩子……送給狐的賀禮？'), say('fox_elder', '（長者把竹蜻蜓收進懷裡，笑了。）告訴那孩子，狐族記住他了。')] }] });

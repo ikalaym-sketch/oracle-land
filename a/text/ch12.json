@@ -269,7 +269,7 @@
         },
         {
           "who": "kappa_elder",
-          "text": "那就分工。河底的水壓，我們輪著分擔；大將去守撤退的水道。"
+          "text": "河底的水壓，我們輪著分擔。大將和年輕的都給你，要站哪裡，你說。"
         },
         {
           "who": "xue",
@@ -346,7 +346,7 @@
         },
         {
           "who": "fox_elder",
-          "text": "路口交給狐火。誰在霧裡走散了，順著燈回來。"
+          "text": "狐火照得到的地方，我們都能守。要站哪裡，你說。"
         },
         {
           "who": "xue",
@@ -413,14 +413,14 @@
         },
         {
           "who": "tengu_elder",
-          "text": "河童說，河底的水壓他們輪著分擔，大將去守撤退的水道。",
+          "text": "河童說，河底的水壓他們輪著分擔。大將站哪裡，等你開口。",
           "cond": {
             "done": "hw8"
           }
         },
         {
           "who": "tengu_elder",
-          "text": "狐族說，路口交給狐火。誰在霧裡走散了，順著燈回來。",
+          "text": "狐族說，燈都點好了。要照哪裡，等你開口。",
           "cond": {
             "done": "hw8"
           }
@@ -435,7 +435,7 @@
         },
         {
           "who": "tengu_elder",
-          "text": "我們守高台上空。哪邊的霧先動，哨聲就從哪邊響。"
+          "text": "哪邊的霧先動，哨聲就從哪邊響。要飛去哪裡，你說。"
         },
         {
           "who": "xue",
@@ -564,7 +564,7 @@
         },
         {
           "who": "gonroku",
-          "text": "刀我來分。誰守哪個路口，也由我排，省得到時搶著往前。"
+          "text": "刀我來分。誰站哪裡你排。我只管一件事，沒有人空著手上去。"
         },
         {
           "who": "soma",
@@ -1202,6 +1202,36 @@
           }
         },
         {
+          "who": "xue",
+          "text": "……糰子。這次換我排隊。",
+          "cond": {
+            "ending": "true",
+            "choice": {
+              "c7_date": "food"
+            }
+          }
+        },
+        {
+          "who": "xue",
+          "text": "那條船，我們還沒搭到最後一站。",
+          "cond": {
+            "ending": "true",
+            "choice": {
+              "c7_date": "river"
+            }
+          }
+        },
+        {
+          "who": "xue",
+          "text": "花簪有沒有歪？你幫我看看。",
+          "cond": {
+            "ending": "true",
+            "choice": {
+              "c7_date": "cloth"
+            }
+          }
+        },
+        {
           "who": "",
           "text": "—— 真結局・第三條路 ——",
           "cond": {
@@ -1297,6 +1327,36 @@
           "text": "蒼真，回去的路，別忘了看清。",
           "cond": {
             "ending": "storm"
+          }
+        },
+        {
+          "who": "xue",
+          "text": "糰子，替我吃一串。要排隊喔。",
+          "cond": {
+            "ending": "storm",
+            "choice": {
+              "c7_date": "food"
+            }
+          }
+        },
+        {
+          "who": "xue",
+          "text": "渡船的最後一站……你替我去看看。",
+          "cond": {
+            "ending": "storm",
+            "choice": {
+              "c7_date": "river"
+            }
+          }
+        },
+        {
+          "who": "",
+          "text": "（雨裡，那支白色的花簪還別在她頭上。）",
+          "cond": {
+            "ending": "storm",
+            "choice": {
+              "c7_date": "cloth"
+            }
           }
         },
         {
@@ -1402,6 +1462,36 @@
           "text": "（大家只記得，神社裡有位溫柔的守護者。）",
           "cond": {
             "ending": "nameless"
+          }
+        },
+        {
+          "who": "",
+          "text": "（茶食攤每天都多留一串糰子。老闆說不出為什麼。）",
+          "cond": {
+            "ending": "nameless",
+            "choice": {
+              "c7_date": "food"
+            }
+          }
+        },
+        {
+          "who": "",
+          "text": "（渡船經過神社前，船夫總會慢下來。他說不出為什麼。）",
+          "cond": {
+            "ending": "nameless",
+            "choice": {
+              "c7_date": "river"
+            }
+          }
+        },
+        {
+          "who": "",
+          "text": "（神社的守護者頭上，總是別著一支白色的花簪。）",
+          "cond": {
+            "ending": "nameless",
+            "choice": {
+              "c7_date": "cloth"
+            }
           }
         },
         {

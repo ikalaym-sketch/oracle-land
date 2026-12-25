@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
- * 舊版    : r3.282.0  (2026-12-01)　新增。古約線兩場防守戰：第 10 章妖怪村告急、第 11 章神社的難民
  * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
  *             o = { map, title, sub, guards:[{u,name,x,y}], from:[[x,y]...], types:[...], secs, every, cap, elite:{t,name,at}, onWin, onFail }
  *             敵人優先打最近的守護目標；主角擋在面前時改打主角。任一目標倒下＝失敗。時間到＝勝利。
@@ -120,20 +120,30 @@
   if (Q.by.c10_m3) Q.by.c10_m3.after = ['c10_m2', 'c10_def'];
 
   /* ---------- 第 11 章　神社的難民 ---------- */
-  function shrineFight(q, done) { const intro = [nar('（神社前，躲在這裡的難民被道摩軍圍住。其他人先退進拜殿。）'), say('神社士兵', '這裡交給我們！巫女大人，退後！'),
+  function shrineFight(q, done0) { const done = () => { done0(); if (G.QSTAGE && G.QSTAGE.decoRe) G.STORY.later(2, () => G.QSTAGE.decoRe('hub_shrine')); }, intro = [nar('（神社前，躲在這裡的難民被道摩軍圍住。其他人先退進拜殿。）'), say('神社士兵', '這裡交給我們！巫女大人，退後！'),
       say('doma', '（站在鳥居外）讓開。立約殿就快準備好了。'), say('xue', '伊邪那美說過，可以分擔——'), say('doma', '三百年來，沒有人肯。')];
     const after = [nar('（文也抱著舊冊，從拜殿裡走出來。）'), say('fumiya', '我讀懂了。「伏脈」，是地脈。'),
       say('fumiya', '你們想想，玉放在哪裡？河底、鳥居、雷原、爐底……全是地脈經過的地方。'), say('fumiya', '玉留在那裡三百年，都沒事。一離開，地方就亂了。'),
       say('fumiya', '古約一開始就寫了——「求諸伏脈，庶幾長闔」。只是三百年來，沒有人讀懂。'), say('xue', '那道摩照那張假紙去做呢？'),
       say('fumiya', '把十二顆聚到一個人身上……那不是關門，是開門。寫那張紙的人，想要的就是開門。'), say('soma', '他信的是假的。'), say('xue', '那就去告訴他。用真的古約。')];
+    /* r3.847.0：第 11 章分到藥的人出來幫忙（F().c11med，54_story_c）：梅乃的熱粥、佐平的箭、熊五郎的車、阿銀的鼓、源爺的燈 */
+    const M = F().c11med || {}, MD = Q.MED11 || {}, FROM = { left: [420, 820], right: [1180, 820], gate: [800, 880] }, CALL = { left: '左邊！左邊來了！', right: '右邊！右邊來了！', gate: '鳥居！從鳥居進來了！' }, sides = M.kuma ? ['gate', 'right'] : ['gate', 'left', 'right'];
+    let ST = null; const helpers = f => { if (!G.QSTAGE || !Object.keys(M).length) return f(); G.QSTAGE.scene({ quiet: false }, S => { ST = S; const cry = (k, t) => G.UI.banner(MD[k][0], '「' + t + '」'), TT = 'a/p/objs/obj_tent_umeno.webp'; for (const k in MD) S.prop(TT, MD[k][3], MD[k][4], { wk: 1.55 });
+          if (M.sahei) { const n = S.pet(MD.sahei[1], 905, 196, 1, { act: 'dialogue', noSh: 1, face: -1 }); let c = 100, k = 0; S.every(() => { if (--c > 0) return; const L = G.E.filter(e => e.hwq && !deadE(e) && !(e.delay > 0)); if (!L.length) { c = 20; return; } const e = L[Math.floor(Math.random() * L.length)]; n.face = e.x < n.x ? -1 : 1; if (!k++) cry('sahei', '這支，是上次那支的利息。'); G.HW.tracer(n.x, n.y - 40, e.x, e.y - 40, 'arrow', 0); S.later(9, () => { if (!deadE(e)) G.damageOni(e, 1.5, false, false, { party: { face: n.face } }); }); c = 110; }); }
+          if (M.kuma) { S.prop('a/p/objs/obj_log_cart.webp', 470, 770, { wk: 2.0 }); S.who(MD.kuma[1], '熊五郎', 560, 752, { face: -1 }); S.later(200, () => cry('kuma', '這條路，停業了！')); }
+          if (M.gin) { S.prop('a/p/objs/obj_war_drum.webp', 1150, 590, { wk: 0.46 }); const g = S.who(MD.gin[1], '阿銀', 1196, 588, { face: -1 }); G.BUFF && G.BUFF.add('atk', 12, 60 * 150); let c = 60; S.every(() => { if (--c > 0) return; c = 56; S.fx('b_raiju', 'raijuo_drum_ring', { x: 1150, y: 584, size: G.HERO_H * 1.5, by: 'w', layer: 'g', tpf: 4, a: 0.7 }); S.do(g, 'work'); }); }
+          if (M.gen) { S.who(MD.gen[1], '源爺', 760, 560, { face: 1 }); S.pet('fx_c3fox', 798, 561, 0.34, { act: 'lantern', noSh: 1, z: 44 }); S.later(420, () => cry('gen', '燈我提著。你們只管往前看。')); }
+          f(); }); };
+    const wave = w => { if (!Object.keys(M).length) return; const f = G.HW.fight, s = sides[Math.floor(Math.random() * sides.length)], o = sides.filter(x => x !== s); if (f) f.from = [FROM[s], FROM[s], FROM[o[Math.floor(Math.random() * o.length)]]]; if (M.gin) G.UI.banner('阿銀', '「' + CALL[s] + '」');
+      if (M.yuzu && w === 2 && ST && ST.on) { const S = ST; S.prop('a/p/objs/obj_big_pot.webp', 540, 616, { wk: 0.8 }); S.who('n_umeno', '梅乃婆婆', 484, 612, { pid: 'umeno', face: 1 }); S.later(80, () => G.UI.banner('梅乃', '「趁熱！柚吉說，要給打架的哥哥喝！」')); S.pt('soup', 540, 632, '熱粥', () => { S.rm('soup'); G.H.hp = Math.min(G.H.hpMax, G.H.hp + G.H.hpMax * 0.6); S.fx('fx_seal_big', 'mend', { x: G.H.x, y: G.H.y - 40, size: G.HERO_H * 1.8, by: 'w', tpf: 3, add: 1 }); G.UI.toast('體力恢復了'); }, { obj: null, free: 1 }); } };
     const go = () => { clearNpc(); D.manual = 1; G.DEF.allies([['n_t_human_guard', 700, 560, '神社士兵'], ['n_t_human_guard', 860, 560, '神社衛士'], ['n_t_human_guard', 780, 640, '神社守衛']]);   /* 同名會被去重，三人各取一名 */
-      const end = () => { G.DEF.clearAllies(); backNpc(); };
-      G.HW.startFight({ map: 'hub_shrine', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: 130, name: '避難所' }, from: [[800, 880], [420, 820], [1180, 820]],
+      const end = () => { G.DEF.clearAllies(); backNpc(); if (ST) { ST.end(); ST = null; } }; helpers(() => {
+      G.HW.startFight({ map: 'hub_shrine', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: M.gen ? 88 : 130, name: '避難所' }, from: sides.map(k => FROM[k]), onWave: wave,
         waves: [{ t: ['ashigun', 'yaribushi'], n: 5 }, { t: ['ashiyumi', 'akaoni', 'yaribushi'], n: 6 }, { t: ['ashigun', 'shikome'], n: 5, elite: '道摩軍的組頭', eliteT: 'yaribushi', eliteSub: '道摩親自點的兵' }],
         onWin: () => { end(); F().def_c11 = 'win'; G.SAVE.markDirty(); G.DLG.start([say('xue', '在鳥居外跟我道歉的那個人……去哪裡了？'), say('shiro', '他還在裡面。只是越來越小聲了。'), ...after], done); },
         onFail: () => { end(); const got = raid(1, '道摩軍衝進神社，從祭壇搶走了'); F().def_c11 = 'lose'; G.SAVE.markDirty();
           G.DLG.start([nar('（祭壇上的' + (got.length ? jn(got[0]) : '玉') + '被黑紙鶴叼走了。）'), say('xue', '他連神社都……'), ...after],
-            () => { G.UI.banner('被奪走了：' + (got.length ? jn(got[0]) : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } }); };
+            () => { G.UI.banner('被奪走了：' + (got.length ? jn(got[0]) : '—'), '被奪 ' + G.JW.count().stolen + '／' + G.JW.TH); done(); }); } }); }); };
     if (F().def_c11_in) return whenFree(go); whenFree(() => G.DLG.start(intro, () => { F().def_c11_in = 1; G.SAVE.markDirty(); go(); })); }
   Q.add({ id: 'c11_def', ch: 11, main: true, after: 'c11_after', title: '神社的難民', desc: '道摩軍攻向躲在神社的難民。', reward: { exp: 600, gold: 420 },
     need: () => !Q.isDone('hw7'), steps: [{ t: 'fn', map: 'hub_shrine', text: '回神社，守住避難的人', run: shrineFight }] });

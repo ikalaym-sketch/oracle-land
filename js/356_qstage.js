@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
- * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -33,7 +33,8 @@
   const frm = (u, c, i, x, y, o) => { const A = AF(); return A ? A.fr(u, c, i, x, y, o) : false; };
   const pre = L => { for (const k of L) if (G.ANIM && !G.ANIM.get(k)) G.ANIM.load(k).catch(() => {}); };
   const SAY = (L, cb) => { const v = typeof L === 'function' ? L() : (L || []); if (v.length) G.DLG.start(v, cb); else cb && cb(); };
-  const bub = (n, t, life) => { try { if (n && G.AMB && G.AMB.bubble) { G.AMB.bubs = (G.AMB.bubs || []).filter(b => b.n !== n); G.AMB.bubble(n, t, life || 200); } } catch (x) {} };
+  const bub = (n, t, life) => { if (n && n.pet && !n.un) return G.UI.toast(t);   /* r3.847.0：妖怪圖（pet）沒有人物資料，泡泡會畫錯 → 改成提示 */
+    try { if (n && G.AMB && G.AMB.bubble) { G.AMB.bubs = (G.AMB.bubs || []).filter(b => b.n !== n); G.AMB.bubble(n, t, life || 200); } } catch (x) {} };
   const inParty = id => !!(id && G.PARTY && G.PARTY.list && G.PARTY.list.some(m => m.id === id && m.st !== 'down'));
   const party = (id, t) => { const B = G.BANTER; if (B && B.say && G.PARTY && G.PARTY.list && G.PARTY.list.some(m => m.id === id && m.st !== 'down')) B.say(id, t, true); };
   /* 持續特效：活到 off() 為止 */
@@ -46,8 +47,9 @@
   /* 敵人「打到」施法者／隊伍：出手那一下（atkHit 變 true）且在攻擊距離內 */
   /* 敵人打到施法者／隊伍：敵人出手時目標是 LURE → 49 PY.hurt 把次數記在 LURE.hits（近戰、招式、飛彈都算） */
   function hitsOn() { const n = (LURE && LURE.hits) || 0; if (LURE) LURE.hits = 0; return n; }
+  let ZN = 0;   /* r3.847.0：ritual 的 zones＝固定幾個方向輪流來 */
   function spawnRing(types, n, cx, cy, lv, opt) { const out = []; opt = opt || {};
-    for (let i = 0; i < n; i++) { let p = null; for (let k = 0; k < 20; k++) { const side = opt.front ? opt.front : (i % 2 ? 1 : -1), a = (opt.front ? 0 : 0) + (Math.random() - 0.5) * 0.9, d = (opt.dist || 420) + Math.random() * 160;
+    for (let i = 0; i < n; i++) { let p = null; if (opt.at) { const z = opt.at[(ZN++) % opt.at.length]; p = snap(z[0] + (Math.random() - 0.5) * 90, z[1] + (Math.random() - 0.5) * 50, 200); } for (let k = 0; k < 20 && !p; k++) { const side = opt.front ? opt.front : (i % 2 ? 1 : -1), a = (opt.front ? 0 : 0) + (Math.random() - 0.5) * 0.9, d = (opt.dist || 420) + Math.random() * 160;
         const x = cx + side * Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.45; if (SC.walkable(x, y)) { p = [x, y]; break; } }
       if (!p) { const sd = opt.front ? opt.front : (i % 2 ? 1 : -1), q = SC.snap && SC.snap(cx + sd * (opt.dist || 420) * (0.6 + Math.random() * 0.5), cy, 'walk', 320); if (q && Math.hypot(q[0] - H.x, q[1] - H.y) > 120) p = q; }   /* 窄路圖：隨機點都落在路外時，往路上吸 */
       if (!p) continue; if (opt.sfx) play(opt.sfx[0], opt.sfx[1], { x: p[0], y: p[1] - HH(p[1]) * 0.45, size: HH(p[1]) * (opt.sfx[3] || 1.0), by: 'w', tpf: 3, add: 1, tint: opt.sfx[2] });
@@ -110,7 +112,7 @@
     /* 生怪：同時最多 5 隻（o.maxN），間隔隨進度縮短 */
     if (r.o.wave) { const W = r.o.wave; if (!r.wv && !r.ready) return; if (!r.wv) { r.wv = 1; r.wTot = W.n; r.list = r.list.concat(spawnRing(W.foes, W.n, r.p[0], r.p[1], lvNow(), { elite: W.elite, sfx: r.o.sfx, dist: r.o.dist || 300, front: W.side })); }
       const kills = Math.max(0, r.wTot - r.list.filter(alive).length); r.wTot = Math.max(r.wTot, r.list.length); r.prog = Math.min(100, kills / Math.max(1, r.wTot) * 100); r.spT = 1e9; }
-    const MX = r.o.maxN || 5; if (!r.o.wave && r.ready && --r.spT <= 0 && r.prog < 96) { const n = r.list.length < MX ? Math.min(MX - r.list.length, r.prog < 40 ? 2 : 3) : 0; if (n) r.list = r.list.concat(spawnRing(r.o.foes, n, r.p[0], r.p[1], lvNow(), { elite: r.o.elite !== false && r.prog > 45 && !r.el && (r.el = 1), sfx: r.o.sfx, dist: r.o.dist, front: r.o.side })); r.spT = r.o.every || (r.prog < 50 ? 540 : 440); }
+    const MX = r.o.maxN || 5; if (!r.o.wave && r.ready && --r.spT <= 0 && r.prog < 96) { const n = r.list.length < MX ? Math.min(MX - r.list.length, r.prog < 40 ? 2 : 3) : 0; if (n) r.list = r.list.concat(spawnRing(r.o.foes, n, r.p[0], r.p[1], lvNow(), { elite: r.o.elite !== false && r.prog > 45 && !r.el && (r.el = 1), sfx: r.o.sfx, dist: r.o.dist, front: r.o.side, at: r.o.zones })); r.spT = r.o.every || (r.prog < 50 ? 540 : 440); }
     if (r.o.bolts && r.t % (r.o.bolts > 1 ? r.o.bolts : 150) === 0) bolt(r);
     if (r.o.evac) evacStep(r);
     if (r.o.cam) { const k = HH(r.p[1]); G.CAMLOOK = { x: H.x * 0.55 + r.p[0] * 0.45, y: Math.min(H.y - 40, (r.p[1] - k * r.o.cam + H.y) / 2) }; }
@@ -174,12 +176,13 @@
   function ritFail() { const r = R; G.UI.banner(r.o.failTitle || '守不住了', '從頭再來一次'); const o = r.o, d = r.done; ritEnd(false); G.STORY.later(120, () => { if (SC.id === o.map) ritual(Object.assign({}, o, { intro: null }), d); }); }
   /* 被守護的小動物（敵人圖當道具畫）：待機、敵人靠近時發抖縮起來、被打到白閃 */
   /* n.act＝動作（沒寫：走動時用走路、其他用待機）、n.lie＝倒在地上（倒下動作的最後一格）、n.a＝透明度、n.z＝離地、n.hop＝跳幾下（自己會減） */
-  const DYE = new Map(); function dyeFr(u, fr, dye) { const im = u.imgs && u.imgs[fr[7] || 0]; if (!im || !im.width) return null; let m = DYE.get(im); if (!m) DYE.set(im, m = {}); const key = dye + ':' + fr[0] + ',' + fr[1]; if (m[key]) return m[key]; const cv = m[key] = document.createElement('canvas'); cv.width = fr[2]; cv.height = fr[3]; const g = cv.getContext('2d'); g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]);
-    g.globalCompositeOperation = 'color'; g.fillStyle = dye; g.fillRect(0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); return cv; }
+  const DYE = new Map(); function dyeFr(u, fr, dye, flat) { const im = u.imgs && u.imgs[fr[7] || 0]; if (!im || !im.width) return null; let m = DYE.get(im); if (!m) DYE.set(im, m = {}); const key = (flat ? 'f' : '') + dye + ':' + fr[0] + ',' + fr[1]; if (m[key]) return m[key]; const cv = m[key] = document.createElement('canvas'); cv.width = fr[2]; cv.height = fr[3]; const g = cv.getContext('2d'); g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]);
+    g.globalCompositeOperation = flat ? 'source-in' : 'color'; g.fillStyle = dye; g.fillRect(0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); return cv; }
   function drawPet(n) { const A = G.ANIM, u = (G.enemyUnit && G.enemyUnit(n.pet.type)) || A.get(n.pet.type); if (!u || !u.act) return; const X = u.act, dead = n.lie && (X.death || X.hit || X.hurt), rec = dead || X[n.act] || (n.st === 'walk' && (X.walk || X.fly)) || X.idle || X.perch_idle || X.walk || Object.values(X)[0], r = R;
     const scared = r && r.near > 0, fr = dead ? dead.f[dead.f.length - 1] : A.frameAt(rec, (scared ? 0.4 : n.spdK || 1) * G.t * 16.7 + (n.ph || 0)), sc = G.HERO_H * (n.pet.k || 0.5) * SC.depth(n.y) / (u.vm || u.refE || u.refH || 140) * (scared ? 0.94 : 1);
     let y = n.y - (n.z || 0) * SC.depth(n.y); if (n.hop > 0) { n.hop -= 1 / 24; y -= Math.abs(Math.sin(n.hop * Math.PI)) * HH(n.y) * 0.22; }
-    if (n.a !== 0 && !n.z && G.oniShadow !== 0) { const c = G.ctx; c.save(); c.globalAlpha = 0.24 * (n.a === undefined ? 1 : n.a); c.fillStyle = '#140e08'; c.beginPath(); c.ellipse(n.x, n.y, HH(n.y) * (n.pet.k || 0.5) * 0.3, HH(n.y) * (n.pet.k || 0.5) * 0.09, 0, 0, 6.283); c.fill(); c.restore(); }
+    if (n.a !== 0 && !n.z && !n.noSh && G.oniShadow !== 0) { const c = G.ctx; c.save(); c.globalAlpha = 0.24 * (n.a === undefined ? 1 : n.a); c.fillStyle = '#140e08'; c.beginPath(); c.ellipse(n.x, n.y, HH(n.y) * (n.pet.k || 0.5) * 0.3, HH(n.y) * (n.pet.k || 0.5) * 0.09, 0, 0, 6.283); c.fill(); c.restore(); }
+    if (n.lsh) { const im = dyeFr(u, fr, '#05060c', 1); if (im) { const c = G.ctx; c.save(); c.globalAlpha = n.lsh * (n.a === undefined ? 1 : n.a); c.transform(n.face < 0 ? -1 : 1, 0, n.face < 0 ? 0.9 : -0.9, -0.38, n.x, n.y); c.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }   /* r3.847.0：lsh＝燈下的長影子 */
     const jx = scared ? Math.sin(G.t * 1.7) * 1.4 : 0; if (n.rot) { const c = G.ctx; c.save(); c.translate(n.x, y); c.rotate(n.rot * (n.face < 0 ? -1 : 1)); A.draw(u, fr, 0, 0, sc, n.face < 0, n.a === undefined ? 1 : n.a); c.restore(); }   /* n.rot＝整隻歪倒（弧度，繞腳底） */
     else if (n.dye) { const im = dyeFr(u, fr, n.dye); if (im) { const c = G.ctx; c.save(); c.globalAlpha *= n.a === undefined ? 1 : n.a; if (n.face < 0) { c.translate(n.x * 2, 0); c.scale(-1, 1); } c.drawImage(im, n.x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }   /* n.dye＝換色（變異退掉以後恢復原本的毛色） */
     else A.draw(u, fr, n.x + jx, y, sc, n.face < 0, n.a === undefined ? 1 : n.a);
@@ -204,7 +207,7 @@
     play('fx_common', 'skill_light_pillar_b', { x, y, size: k * 3.6, by: 'h', anc: 'b', tpf: 3, add: 1 });
     play('fx_seal_big', 'shatter', { x, y: y - k * 0.6, size: k * 3.0, by: 'w', tpf: 3, add: 1 });
     if (KF() && KF().use) KF().use('moon', () => { KF().light(x, y, 2.6, 90, 1, 0.6); KF().motes(x, y, 0.8, 40, { life: 70 }); });
-    SC.shake = 6; G.UI.banner(r.o.doneTitle || '力量收回了', '');
+    SC.shake = 6; G.UI.banner(r.o.doneTitle || (r.o.guard || r.o.wave || r.o.npc || r.o.body ? '守住了' : '力量收回了'), '');
     for (const e of r.list) if (alive(e)) { G.STORY.later(6 + Math.floor(Math.random() * 20), () => { if (!alive(e)) return; play('fx_common', 'skill_light_glyph_a', { x: e.x, y: e.y - HH(e.y) * 0.5, size: HH(e.y) * 1.1, by: 'h', tpf: 3, add: 1 }); e.noDrop = 1; e.hp = 0; e.st = 'dead'; e.t = 0; }); }
     G.STORY.later(80, () => { const d = r.done; SAY(r.o.outro, () => { ritEnd(false); d && d(); }); }); }
   function ritEnd(abort) { const r = R; if (!r) return; R = null; if (r.evL && G.AMB) r.evL.forEach(n => G.AMB.remove(n)); quiet(false); if (r.o.cam) G.CAMLOOK = null; LURE = null; if (r.gfx) r.gfx.off(); if (r.ofx) r.ofx.off(); if (!r.o.body) G.NPC = G.NPC.filter(n => n !== r.caster); if (r.npcN && G.AMB) G.AMB.remove(r.npcN); const X = G.XUE; if (X && !r.caster.ghost && !r.o.body) X.pose = null;
@@ -228,9 +231,11 @@
     SAY(o.intro, start); }
   /* 船：敵人／主角都在岸上，所以「隊伍位置」對岸上來說是船正下方的岸邊 */
   function shoreOf(c) { return c.o.boat ? snap(c.lx, c.ly + (c.o.boat.shore || 70), 200) : [c.lx, c.ly]; }
+  const SIL = new Map(); function silOf(im) { let c = SIL.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0c18'; g.fillRect(0, 0, c.width, c.height); SIL.set(im, c); return c; }
   (function hkN() { if (!G.drawNpc) return setTimeout(hkN, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.qsdraw) { try { n.qsdraw(n); } catch (x) {} return; } if (!n || !n.qsimg) return d0.apply(this, arguments);
     const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); const c = G.ctx; c.save();
     if (n.a !== undefined) c.globalAlpha *= n.a;   /* r3.843.0：a 透明度、rot 旋轉（繞圖中心，水車用） */
+    if (n.shd) { const q = silOf(im); c.save(); c.globalAlpha *= n.shd; c.transform(1, 0, -0.75, -0.42, x, y); c.drawImage(q, -w / 2, -h * n.base, w, h); c.restore(); }   /* r3.847.0：shd＝把自己的形狀當影子，斜斜投在地上 */
     if (n.rot !== undefined) { c.translate(x, y - h * (n.base - 0.5)); c.rotate(n.rot); c.drawImage(im, -w / 2, -h / 2, w, h); } else if (n.face < 0) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, y - h * n.base, w, h); } else c.drawImage(im, x - w / 2, y - h * n.base, w, h); c.restore(); }; })();
   function boatSpawn(c, a) { const out = [], k = HH(c.ly), n = a.n || 3;
     for (let i = 0; i < n; i++) { const wx = c.lx + (i % 2 ? 1 : -1) * k * (0.9 + Math.random() * 1.8), wy = c.ly + 6 + Math.random() * 14, p = snap(wx, c.ly + (c.o.boat.shore || 70) + 10 + Math.random() * 40, 200);
@@ -375,7 +380,9 @@
       const V = SC.view(); if (Math.abs(n.x - SC.cam.x) > V.vw / 2 + 70 || Math.abs(n.y - SC.cam.y) > V.vh / 2 + 130) { rmv(n); off(); continue; }
       const m = g.m; if (!m || G.DLG.active()) continue; const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); if (d <= sp + 0.5) { g.m = null; n.st = 'idle'; n.spd = n._sp || 0.6; if (m.cb) { rmv(n); off(); } } else { n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.x += dx / d * sp; n.y += dy / d * sp; } } }
   const lingerOut = nm => { for (const g of LG.slice()) if (g.n.name === nm) { rmv(g.n); LG = LG.filter(x => x !== g); } };
-  function scene(o, run) { if (Z) sceneEnd(); const z = Z = { o, map: SC.id, marks: [], ppl: [], props: [], fns: [], mv: [], t: 0, q0: o.quiet !== false }, live = () => Z === z && SC.id === z.map && !SC.trans;
+  /* r3.847.0：兩件任務的戲撞在同一張圖（雨夜找紙人時接了「陪小雪逛城」）→ 後來的等前一場演完，不把前一場打斷 */
+  let ENT = 0; function scene(o, run) { if (Z && Z.map === SC.id && o.q && Z.o.q && Z.o.q.id !== o.q.id) { const e0 = ENT, w = () => { if (e0 !== ENT) return; if (Z || G.DLG.active() || SC.trans) return void G.STORY.later(30, w); scene(o, run); }; G.STORY.later(30, w); return; }
+    if (Z) sceneEnd(); const z = Z = { o, map: SC.id, marks: [], ppl: [], props: [], fns: [], mv: [], t: 0, q0: o.quiet !== false }, live = () => Z === z && SC.id === z.map && !SC.trans;
     const L9 = v => G.QST.Lx(v)(), sync = () => { const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z || z.marks.includes(m)); for (const m of z.marks) if (!Q.marks.includes(m)) Q.marks.push(m); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m.q && !m._z).concat(Q.marks); };
     const S = { z, get on() { return live(); }, get t() { return z.t; },
       prop(src, x, y, p) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
@@ -405,7 +412,7 @@
       cut(x, y, k) { H.face = x < H.x ? -1 : 1; try { G.YSK.ELFX.go(H, 'cross_cut', x, y - HH(y) * (k || 0.5), {}, 26); } catch (x2) {} SC.shake = Math.max(SC.shake || 0, 4); G.AU && G.AU.sfx && G.AU.sfx('hit'); },
       fx(u, c, p) { return play(u, c, p); },
       /* 一群小妖怪（用敵人圖站著，不會打人、不會被打）：回傳可改 x、y、tx、ty */
-      pet(type, x, y, k, p) { if (/^n_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = Object.assign({ x, y, pet: { type, k: k || 0.4 }, qsdraw: drawPet, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, face: H.x < x ? -1 : 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
+      pet(type, x, y, k, p) { if (/^(n|b|fx)_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = Object.assign({ x, y, pet: { type, k: k || 0.4 }, qsdraw: drawPet, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, face: H.x < x ? -1 : 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       /* 一條拉緊的絲：圖沿兩點拉長；a、b＝[x, y] 或回傳位置的函式；y＝前後順序 */
       line(src, a, b, p) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const at = v => (typeof v === 'function' ? v() : v), n = Object.assign({ x: at(a)[0], y: Math.max(at(a)[1], at(b)[1]), qsdraw: lineDraw, a, b, at, im: k, th: 0.09, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       /* 清場／恢復（不清場開始的現場，演到一半才要安靜）；here＝這些名字的人（或妖怪）已經在畫面上，對話時不另外生 */
@@ -414,6 +421,48 @@
       go(n, x, y, cb, spd) { S.walk({ n, q: [] }, x, y, cb, spd); },
       /* 淡出離開：往 dir 走幾步，邊走邊淡 */
       off2(n, dir, cb, d) { const k = HH(n.y), x = n.x + (dir || (H.x < n.x ? 1 : -1)) * k * (d || 2.2); S.go(n, x, n.y, null, 1.3); let q = 1; const f = S.every(() => { q -= 1 / 90; n.a = Math.max(0, q); if (q <= 0) { S.off(f); S.drop(n); cb && cb(); } }); },
+      /* r3.847.0：巡守——L=[{ h 人（who 或 pet）, a:[x,y], b:[x,y], sp 速度, stop 到頭停幾格 }]，來回走、前面一圈燈光；主角走進光裡＝被看到，說完 o.caught(第幾次) 就退回 o.safe（陣列或函式）。回傳 { stop } */
+      sneak(L, o) { const G9 = L.map(g => Object.assign({ to: g.b, d: [Math.sign(g.b[0] - g.a[0]) || 1, 0] }, g)); let cd = 0, cnt = 0; pre(['x2_boss']);
+        const f = S.every(() => { for (const g of G9) { const n = g.h.n || (g.h.qsdraw ? g.h : null); if (!n) continue; const k = HH(n.y);
+              if (g.wt > 0) { g.wt--; n.st = 'idle'; n.tx = undefined; } else { const dx = g.to[0] - n.x, dy = g.to[1] - n.y, d = Math.hypot(dx, dy), v = (g.sp || 1) * SC.depth(n.y); if (d <= v) { g.to = g.to === g.a ? g.b : g.a; g.wt = g.stop === undefined ? 36 : g.stop; } else { g.d = [dx / d, dy / d]; n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.tx = g.to[0]; n.ty = g.to[1]; n.spd = 0; if (Math.abs(dx) > 3) n.face = Math.sign(dx); } }
+              g.ex = n.x + g.d[0] * k * 0.72; g.ey = n.y + g.d[1] * k * 0.5; g.r = (g.R || o.r || 0.62) * k; if (S.t % 30 === 0) play('x2_boss', 'fx_warn_circle', { x: g.ex, y: g.ey, size: g.r * 2.1, by: 'w', sy: 0.5, tpf: 5, loop: 1, layer: 'g', a: 0.5, tint: o.tint || '255,214,120', at: () => [g.ex, g.ey, 0] }); }
+          if (o.off && o.off()) return; if (cd > 0) { cd--; return; } const w = G9.find(g => g.ex && Math.hypot(H.x - g.ex, (H.y - g.ey) * 1.7) < g.r); if (!w) return; cd = 90; cnt++; S.say(o.caught(cnt, w), () => { const p = typeof o.safe === 'function' ? o.safe() : o.safe; S.smoke(H.x, H.y, 1); H.x = p[0]; H.y = p[1]; S.smoke(H.x, H.y, 0.8); o.back && o.back(cnt); }); }); z.snk = G9; return { stop() { S.off(f); }, L: G9 }; },
+      /* r3.847.0：持續畫在地面（g）或最上層（o）；收場自動停 */
+      draw(layer, f) { const h = persist(layer, f); S.onEnd(() => h.off()); return h; },
+      img(src) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); return () => G.IMG[k]; },
+      noTide() { if (!G.TIDEOFF) return; G.TIDEOFF(1); S.onEnd(() => G.TIDEOFF(0)); },
+      /* r3.847.0：漫上來的海水——右緣（浪頭）在 w.x，直接改 w.x 就前進後退；y0、y1＝上下範圍 */
+      sea(x, y0, y1) { pre(['b_kappa', 'b_gd_jorm', 'fx_common']); const w = { x, y0, y1, a: 1 }, im = S.img('a/p/objs/tide_sheet.webp');
+        S.draw('g', c => { const m = im(); if (!m || w.x < 4) return; const X = w.x + Math.sin(G.t * 0.035) * 9, W = Math.max(m.width, X + 60); c.globalAlpha = w.a; c.drawImage(m, X - W, y0, W, y1 - y0); });
+        S.every(() => { if (w.x > 60 && S.t % 26 === 0) { const y = y0 + 30 + Math.random() * (y1 - y0 - 50), k = HH(y); play('b_kappa', 'kappataisho_tide_wave', { x: w.x - 20, y, size: k * 1.5, by: 'w', anc: 'b', tpf: 5, a: 0.85, at: u => [w.x - 34 + Math.min(18, u * 0.6), y, 0] }); } }); return w; },
+      /* r3.847.0：有東西會被搶——敵人貼近主角就搶走一件往 o.exit 跑；打倒他就拿回來，跑掉就少一件，最後一件搶不走。o：{ foes, m 一次幾隻, left 件數, exit:[x, y], carry:[圖, 寬], title, sub, got, back, lost }；cb(剩幾件) */
+      loot(o, cb) { const c = { left: o.left, list: [], on: 0 }, tgt = { lure: 1, kind: 'flee', x: o.exit[0], y: o.exit[1], st: 'ok', hp: 1, hpMax: 1, id: 'flee' }, im = S.img(o.carry[0]);
+        G.ASSET.enemies([].concat(o.foes)).catch(() => {}).then(() => { if (Z !== z) return; c.list = spawnRing([].concat(o.foes), o.m || 3, H.x, H.y, lvNow(), { front: o.front, dist: HH(H.y) * 3 }); c.on = 1; G.UI.banner(o.title, o.sub || ''); });
+        const h = S.draw('o', q => { const m = im(); if (m) for (const e of c.list) if (alive(e) && e._got) { const w = HH(e.y) * (o.carry[1] || 0.4), b = w * m.height / m.width; q.drawImage(m, e.x - w / 2, e.y - HH(e.y) * 1.0 * Math.max(1, e.ratio || 1) - b, w, b); } });
+        const f = S.every(() => { if (!c.on) return; lureTick(c.list); for (const e of c.list.slice()) { if (!alive(e)) { c.list = c.list.filter(x => x !== e); if (e._got) G.UI.toast(o.back || '搶回來了'); continue; }
+              const k = HH(e.y); if (!e._got) { if (!(e._aggT > 0) && e.cd > 0 && G.t % 2) e.cd++;   /* 牠們是來搶東西的：沒被打的時候出手慢一半 */
+              if (c.left - c.list.filter(x => x._got).length > 1 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < k * (0.95 + Math.max(0, (e.ratio || 1) - 1) * 0.6) && (e._tc = (e._tc || 0) + 1) > 26) { e._got = 1; e._flee = tgt; e._aggT = 0; e.tgO = null; G.UI.toast(o.got || '被搶走一件！'); } else { const dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy); if (!(e.delay > 0)) e._tn = (e._tn || 0) + 1; if (d > k * (e._tn > 200 ? 0.6 : 3) && !(e.delay > 0) && (e.st === 'walk' || e.st === 'idle')) { const v = 1.6 * SC.depth(e.y), nx = e.x + dx / d * v, ny = e.y + dy / d * v; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } else if (SC.walkable(nx, e.y)) e.x = nx; e.face = Math.sign(dx) || e.face; e.st = 'walk'; } } continue; }   /* 離太遠會發呆的自己走過來；過幾秒還沒搶到就貼上來搶（站遠遠放招的、個子大的也會搶） */
+              if (e._aggT > 0 || e.delay > 0 || e.stun > 0 || e.st === 'hurt') e._lootX = undefined;   /* 被打到就停下來，之後從那裡再跑 */
+              else { if (e._lootX === undefined) { e._lootX = e.x; e._lootY = e.y; }   /* 搶到就只顧著跑：位置、姿勢都由這裡決定，不再回頭出手 */
+                if (e.mv) { try { G.BOSS.api.end(e); } catch (x) {} e.mv = null; } e.cd = Math.max(e.cd || 0, 30); if (e.st !== 'walk') { e.st = 'walk'; e.t = 0; }
+                const dx = tgt.x - e._lootX, dy = tgt.y - e._lootY, d = Math.hypot(dx, dy) || 1, v = 1.7 * SC.depth(e._lootY), nx = e._lootX + dx / d * v, ny = e._lootY + dy / d * v * 0.8; if (SC.walkable(nx, ny)) { e._lootX = nx; e._lootY = ny; } else if (SC.walkable(nx, e._lootY)) e._lootX = nx; else if (SC.walkable(e._lootX, ny)) e._lootY = ny; e.x = e._lootX; e.y = e._lootY; e.face = Math.sign(dx) || e.face; }
+              if (Math.hypot(e.x - tgt.x, (e.y - tgt.y) * 1.4) < k * 0.9 * Math.max(1, e.ratio || 1)) { c.left--; c.list = c.list.filter(x => x !== e); S.smoke(e.x, e.y, 1.3); e.noDrop = 1; e.hp = 0; e.st = 'dead'; e.t = 99; G.UI.toast(o.lost || '跑掉了'); } }
+          if (!c.list.length) { S.off(f); h.off(); cb(c.left); } }); return c; },
+      /* r3.847.0：帶路——n（who、pet、prop）照 P=[[x, y, 停幾格, 到了做什麼], …] 一站一站走；主角太遠（o.far）停下來等；o.near＝太近就停住（裝不動），退開才繼續 */
+      lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; };
+          if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } n._shy = 0;
+          if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
+          const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
+          n.x += dx / D * v; n[n.gy ? 'gy' : 'y'] += dy / D * v; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; if (h.n) n.spd = 0; }); return { stop() { S.off(f); }, get i() { return i; } }; },
+      /* r3.847.0：這段戲的天色（217 MAPFX.sky）：{ night:1, rain:1 }；收場自動恢復 */
+      sky(o) { if (!G.MAPFX || !G.MAPFX.sky) return; G.MAPFX.sky(o); if (!z.sky) { z.sky = 1; S.onEnd(() => G.MAPFX.sky(null)); } },
+      /* r3.847.0：全黑一下再亮（中間換佈景、換位置） */
+      fade(mid, cb) { z.fd = { t: 0, mid, cb }; },
+      /* r3.847.0：換佈景（走進屋子裡）：bg(圖檔)；bg() 換回來；收場自動換回來 */
+      bg(src) { const put = im => { if (Z !== z && src) return; SC.img = im; if (G.MMAP) G.MMAP.id = null; }; if (!z.bg0) { z.bg0 = SC.img; S.onEnd(() => { if (SC.id === z.map && z.bg0) put(z.bg0); }); } if (!src) return put(z.bg0); return G.ASSET.img('zbg_' + src.replace(/\W/g, '_'), src).then(put).catch(() => {}); },
+      /* r3.847.0：街上清空——原本的路人先離開，收場再回來 */
+      empty() { const out = G.AMB.list.filter(n => !n._evc && !n.follow); if (!out.length) return; G.AMB.list = G.AMB.list.filter(n => !out.includes(n)); G.NPC = G.NPC.filter(n => !out.includes(n));
+        S.onEnd(() => { if (SC.id !== z.map) return; for (const n of out) { if (!G.AMB.list.includes(n)) G.AMB.list.push(n); if (!G.NPC.includes(n)) { n.alpha = 0; G.NPC.push(n); } } }); },
       onEnd(f) { (z.ends = z.ends || []).push(f); },   /* 收場（做完、換圖）一定會跑 */
       smoke(x, y, k) { play('x2_core', 'fx_smoke', { x, y: y - HH(y) * 0.3, size: HH(y) * (k || 1.2), by: 'w', tpf: 3, a: 0.75 }); },
       end() { if (Z !== z) return; const d = o.done; sceneEnd(); d && d(); } };
@@ -422,6 +471,7 @@
   function sceneEnd() { const z = Z; if (!z) return; Z = null; for (const f of z.ends || []) try { f(); } catch (x) { console.warn('scene end', x); } linger(z); G.NPC = G.NPC.filter(n => !z.props.includes(n)); G.CAMLOOK = null; const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m._z); if (z.q0 && SC.id === z.map) quiet(false); }
   function sceneStep() { lingerStep(); const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
     if (z.t % 30 === 0) { for (const n of z.ppl) { if (G.AMB && !G.AMB.list.includes(n)) G.AMB.list.push(n); if (!G.NPC.includes(n)) G.NPC.push(n); } for (const n of z.props) if (!G.NPC.includes(n)) G.NPC.push(n); if (z.q0) SC.auto = false; }
+    if (z.fd) { const d = z.fd; d.t++; if (d.t === 26) { d.mid && d.mid(); } if (d.t >= 64) { z.fd = null; d.cb && d.cb(); } return; }
     if (G.DLG.active()) return; z.t++;
     for (const m of z.mv.slice()) { const n = m.n, dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx);
       if (n._walk) n.clip = d <= sp + 0.5 ? n._idle : n._walk; if (d <= sp + 0.5) { n.x = m.x; n.y = m.y; n.st = 'idle'; n.spd = n._sp || 0.6; z.mv = z.mv.filter(k => k !== m); m.cb && m.cb(); } else { n.x += dx / d * sp; n.y += dy / d * sp; } if (Z !== z) return; }
@@ -429,12 +479,13 @@
 
   /* ---------- 做完以後留在地圖上的東西 ----------
    * DECO.push({ map, when(), props:[[圖檔, x, y, 設定]…], lines:[[圖, 起點, 終點, 設定]…], who:[[人物圖, 名字, x, y, 台詞陣列, 設定]…], tick(格) })：進圖時符合條件就擺上去 */
-  const DECO = []; let dOn = [];
+  const DECO = []; let dOn = [];   /* r3.847.0：pets:[[妖怪或特效, x, y, 大小, 設定]…] */
   function decoOn(id) { dOn = []; for (const d of DECO) { if (d.map !== id) continue; let ok = false; try { ok = !!d.when(); } catch (x) { ok = false; } if (!ok) continue;
       const it = { d, L: (d.props || []).map(([src, x, y, p]) => { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); return n; }) };
       for (const [src, A, B, p] of d.lines || []) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ x: A[0], y: Math.max(A[1], B[1]), qsdraw: lineDraw, a: A, b: B, at: v => v, im: k, th: 0.09, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
+      for (const [type, x, y, k, p] of d.pets || []) { if (/^(n|b|fx)_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = Object.assign({ x, y, pet: { type, k: k || 0.4 }, qsdraw: drawPet, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1, face: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
       it.P = []; dOn.push(it);
-      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) it.P.push(n); }).catch(() => {}); } } }
+      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) { it.P.push(n); if (p && p.fly) n.fly = p.fly; } }).catch(() => {}); } } }
   function decoRe(id) { if (SC.id !== id) return; for (const it of dOn) for (const n of it.L) G.NPC = G.NPC.filter(x => x !== n); decoOn(id); }   /* 任務當場做完：不用換圖就看得到 */
   function decoStep() { if (!dOn.length) return; for (const it of dOn) { if (G.t % 60 === 0) for (const n of it.L) if (!G.NPC.includes(n)) G.NPC.push(n); if (it.d.tick) it.d.tick(it.L);
       /* r3.846.0：頭目一開打，路上的人全部退場；打完把留下來的人放回來 */
@@ -445,11 +496,13 @@
     G.STORY.step = function () { st0(); try { ritStep(); convStep(); chaseStep(); sceneStep(); decoStep(); } catch (x) { console.warn('qstage', x); } };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { bars(); } catch (x) {} }; })();
   function bar(label, v, col, marks) { if (G.mode !== 'play' || G.DLG.active()) return; const bad = col === '#f07a5a'; G.SUMI.task({ n: label, r: Math.floor(v) + '%', rc: bad ? '#FF8A6A' : null, v: v / 100, col: bad ? null : '#E8BB60', w: 300, marks: (marks || []).map(m => [m / 100]) }); }
-  function bars() { if (R && !R.fin && R.o.wave) bar((R.o.barLabel || '安危') + '　剩下 ' + R.list.filter(alive).length + ' 隻', R.o.guard ? R.hp : R.prog, R.o.guard && R.hp < 40 ? '#f07a5a' : '#9fd8ff');
+  function bars() { if (Z && Z.fd && G.mode === 'play') { const t = Z.fd.t, c = G.ctx; c.save(); c.globalAlpha = t < 24 ? t / 24 : t < 36 ? 1 : Math.max(0, 1 - (t - 36) / 28); c.fillStyle = '#060507'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
+    if (Z && Z.note && !Z.fd && G.mode === 'play' && !G.DLG.active()) G.SUMI.note(Z.note);   /* r3.847.0：z.note＝現場的一行提示（剩幾份藥） */
+    if (R && !R.fin && R.o.wave) bar((R.o.barLabel || '安危') + '　剩下 ' + R.list.filter(alive).length + ' 隻', R.o.guard ? R.hp : R.prog, R.o.guard && R.hp < 40 ? '#f07a5a' : '#9fd8ff');
     else if (R && !R.fin && R.o.guard) bar((typeof R.o.barLabel === 'function' ? R.o.barLabel(R) : R.o.barLabel || '安危') + '　還要 ' + Math.max(0, Math.ceil((100 - R.prog) / R.rate / 60)) + ' 秒', R.hp, R.hp < 40 ? '#f07a5a' : '#9fd8ff');
     if (K && !K.fin) bar((K.o.barLabel || '抓到') + '　' + K.got + '／' + K.need + (K.esc ? '　跑掉 ' + K.esc + ' 次' : ''), K.got / K.need * 100, '#f0a060');
     if (R && !R.fin && (R.o.guard || R.o.wave)) {} else if (R && !R.fin) bar(R.o.barLabel || '寶珠之力', R.prog, R.hitFx > 0 ? '#c890ff' : '#9fd8ff', R.o.marks || [25, 50, 75]); if (C) bar(C.o.barLabel || '隊伍安危', C.hp, C.hp < 40 ? '#f07a5a' : '#e3c27a'); }
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (R && id !== R.o.map) ritEnd(true); if (C && id !== C.o.map) convEnd(true); if (K && id !== K.o.map) chaseEnd(true); if (Z) sceneEnd(); dOn = []; const r9 = en0.apply(this, arguments); G.STORY.later(4, () => { if (SC.id === id) try { decoOn(id); } catch (x) { console.warn('deco', x); } }); return r9; };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { ENT++; if (R && id !== R.o.map) ritEnd(true); if (C && id !== C.o.map) convEnd(true); if (K && id !== K.o.map) chaseEnd(true); if (Z) sceneEnd(); dOn = []; const r9 = en0.apply(this, arguments); G.STORY.later(4, () => { if (SC.id === id) try { decoOn(id); } catch (x) { console.warn('deco', x); } }); return r9; };
 
   { const h0 = G.STAGEHERE; G.STAGEHERE = () => (h0 ? h0() : []).concat((Z && Z.map === SC.id && Z.here) || []); }
   G.QSTAGE = { ritual, convoy, chase, scene, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };

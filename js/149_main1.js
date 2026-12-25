@@ -1,11 +1,11 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.827.0  (2026-12-22)　第五章對照證詞改成頁面
- * 舊版    : r3.796.0  (2026-12-18)　任務演出第六～九章：護送旅人（火符）、守門（白丸）、護送宗八、護送景綱、救出織娘（割蛛絲）；預警圈改用地面紅圈
  * 說明    : 劇情補完・主線第 1 批（第 4、6、7、8 章）。
  *           ‧ 第 4 章「夢中的後山」（c4_dream）：小雪的夢，白衣的巫女問 3 題，答案決定小雪醒來的話；伏筆第 11 章遺物（後山封印石下的匣子，c11_s_relic）。
  *           ‧ 第 6 章「古約的幻影」：卸扣回身坡（W_R06_06）隨機 3 隻前章頭目幻影（60% 血），各留一句古約。
@@ -112,8 +112,13 @@
           say('okon', '它……在幫我縫衣服？'), say('soma', '它在學妳。學得越像，就越能取代妳。'), nar('（阿紺把針拿了回來，握得很緊。）'), say('okon', '……我自己的衣服，我自己縫。謝謝你們。')] },
         { at: [1500, 322], label: '倉道的門縫', lines: [nar('（倉庫的門縫裡塞滿了紙人，一張疊著一張，像在排隊。）'), say('shiro', '……好多。牠們在等。等城裡的人睡著。'),
           nar('（你把整疊紙點燃。火光一下子照亮了整條倉道。）'), say('shiro', '這下，今晚大家可以安心睡了。')] },
-        { at: [1236, 640], label: '渡口的船頭', lines: [say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。'),
-          nar('（你燒掉紙人。時雨眨了眨眼，眼神清楚了一點。）'), say('shigure', '……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'), say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')] }] },
+        /* r3.847.0：船頭這一張會跑，追到水窪邊才燒得到 */
+        { at: [1236, 640], label: '渡口的船頭', play: (q9, f) => G.QSTAGE.scene({ q: q9, done: f, quiet: false }, S => { const H = G.H, D9 = () => S.fx('x2_core', 'fx_dust', { x: d.x, y: d.y, size: G.HERO_H * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' });
+            S.say([say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。')], () => { d = S.pet('shikigami_doll', 1236, 650, 0.8, { face: -1 }); S.smoke(1236, 650, 1); S.prop('a/p/objs/obj_puddle.webp', 800, 826, { wk: 1.3 });
+              S.later(30, () => S.say(Q.Lx(nar('（紙人沒有等火。牠跳下船頭，跑了。）'), Q.ifp('hayate', '哈！終於有一個會跑的！')), () => { const P = [[1010, 622], [820, 470], [560, 622], [330, 606], [700, 640], [806, 790]]; let i = 0, go = 1, lost = 0, end = 0;
+                S.every(() => { if (end) return; const k = G.HERO_H * G.SC.depth(d.y), far = Math.hypot(H.x - d.x, (H.y - d.y) * 1.4) / k; if (!go) { d.st = 'idle'; d.face = H.x < d.x ? -1 : 1; if (far < 1.9) { go = 1; } else if (far > 9 && !lost) { lost = 1; S.say([nar('（紙人鑽進屋簷下，不見了。過了一會兒，又從另一頭探出頭來。）')]); } return; }
+                  const t = P[i], dx = t[0] - d.x, dy = t[1] - d.y, D = Math.hypot(dx, dy), v = 3.0 * G.SC.depth(d.y); d.st = 'walk'; if (Math.abs(dx) > 2) d.face = Math.sign(dx); if (S.t % 12 === 0) D9(); if (D > v) { d.x += dx / D * v; d.y += dy / D * v; return; }
+                  if (++i < P.length) { go = far < 3.2 ? 1 : 0; return; } end = 1; d.st = 'idle'; S.pt('r', 806, 806, '紙人', () => { S.rm('r'); d.face = H.x < d.x ? -1 : 1; S.say([nar('（紙人停在水窪前面，不敢過去。牠回過頭，把臉遮住了。）'), say('xue', '……牠怕。'), say('soma', '我知道。')], () => { S.fx('fx_common', 'skill_fire_ground_a', { x: d.x, y: d.y, size: G.HERO_H * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.smoke(d.x, d.y, 1.2); S.later(26, () => { S.drop(d); S.say([nar('（火光一閃。）'), say('soma', '下一次，別再被折成人了。'), say('shigure', '（追過來，眨了眨眼，眼神清楚了一點）……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'), say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')], () => S.end()); }); }); }, { obj: null, free: 1 }); }); })); }); let d = null; }) }] },
       { t: 'cut', map: 'hub_city', lines: [say('fumiya', '五張都燒掉了。紙閣那邊……應該已經感覺到了。'), say('kagetsuna', '城裡的人，我會一戶一戶去看。你們去吧——把源頭處理掉。')] }); }
 
   /* ================= 第 7 章：護送渡船夫 ================= */
@@ -249,19 +254,30 @@ try {
       say('shiomaru', '……你就是在海崖上打贏的人？'), say('shiomaru', '我不是來求饒的。我是來告訴你——水軍裡，不是每個人都想跟道摩做生意。'),
       say('shiomaru', '頭領鬼灘大人，是被逼的。道摩扣著我們的漁場，不換紙，大家就沒魚可抓。'), say('xue', '所以你們才幫他運那些黑紙……'),
       say('shiomaru', '我娘在海岸營地。求你，把這封信交給她。信上寫著，城裡有人願意聽水軍說話。'), say('shiomaru', '……頭領要是知道這件事，也許，就不用打了。')] },
-      { t: 'talk', map: 'Q_coast_supply_camp', at: 'center', dx: -180, u: 'n_migiwae', name: '潮丸的娘', pid: 'migiwae', text: '把信交給潮丸的娘', lines: [
+      /* r3.847.0：營地裡還有走私的人，避開他們去找她 */
+      { t: 'fn', map: 'Q_coast_supply_camp', text: '避開走私的人，找到潮丸的娘', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const H = G.H, S0 = [120, 520]; H.x = S0[0]; H.y = S0[1]; H.face = 1; const mo = S.who('n_migiwae', '潮丸的娘', 1330, 560, { pid: 'migiwae', face: -1 });
+        const G3 = [[420, 380, 420, 690], [720, 700, 720, 330], [900, 470, 1150, 470], [1080, 680, 960, 600]].map(([a, b, c, d], i) => ({ h: S.pet(i % 2 ? 'bandit_knife' : 'kunoichi', a, b, 1, { ph: i * 200 }), a: [a, b], b: [c, d], sp: [1.15, 1.0, 1.1, 0.8][i], stop: 40 })); [[1180, 330], [560, 330], [960, 720]].forEach(([x, y]) => S.prop('a/p/objs/obj_dock_crate.webp', x, y));
+        S.say([say('xue', '那幾個穿黑衣的，還在搬箱子。'), say('soma', '信上有潮丸的名字。被他們看到，他娘就危險了。')], () => { let ok = 0; S.sneak(G3, { safe: S0, off: () => ok, caught: n => Q.Lx(say('走私的人', '喂，那邊的！營地不給外人進！'), n === 1 ? Q.ifp('hayate', '……我們剛才在看海。看海也不行？') : null)() });
+          S.pt('m', 1290, 572, '補網的女人', () => { ok = 1; S.rm('m'); S.say([nar('（她沒有抬頭，繼續補網。）'), say('migiwae|潮丸的娘', '別站著。蹲下來，裝作在挑魚。')], () => S.later(80, () => S.say([say('migiwae|潮丸的娘', '……好了。他們走了。你是誰？')], () => S.end()))); }, { obj: null, free: 1, kind: 'talk' }); }); }) },
+      { t: 'talk', map: 'Q_coast_supply_camp', at: [1330, 560], u: 'n_migiwae', name: '潮丸的娘', pid: 'migiwae', text: '把信交給潮丸的娘', lines: [
         say('migiwae|潮丸的娘', '……這是潮丸的字。那孩子，還活著？'), nar('（她把信貼在胸口，好一會兒說不出話。）'),
         say('migiwae|潮丸的娘', '謝謝你。我會把信送到頭領手上。'), say('migiwae|潮丸的娘', '鬼灘大人不是壞人。他只是……太久沒聽到有人跟水軍好好說話了。'),
         say('soma', '景綱說，等事情結束，潮丸就能回家。'), say('migiwae|潮丸的娘', '……那我就等。水軍的女人，最會等了。')] }],
     done() { F().envoy7 = 1; } });
 
   /* ================= 第 10 章：礁島水軍和談 ================= */
-  function navy(q, done) { if (!Q.isDone('c7_s_envoy')) return done();
+  /* r3.847.0：沒做過〈水軍的密使〉也談得成——拿紙閣的貨單給他看，只問漁場那一件；鬼灘和水軍真的站在現場 */
+  function navy(q, done) { if (!G.QSTAGE) return done(); G.QSTAGE.scene({ q, done }, S => { const H = G.H, o = S.who('n_jinzo', '鬼灘', 900, 430, { pid: 'onada', face: -1 }), M = [['n_t_human_guard', 1010, 345], ['n_t_human_carrier', 1080, 410], ['n_t_human_guard', 1060, 490], ['n_p_gohei', 790, 340], ['n_t_human_guard', 690, 370], ['n_t_human_carrier', 1130, 470]].map(([u, x, y]) => S.who(u, '水軍', x, y, { face: -1 }));
+      S.pt('o', 900, 446, '鬼灘', () => { S.rm('o'); S.face(o, H.x < 900 ? -1 : 1); navyTalk(q, () => { if (C('c10_navy') === 'peace') return S.end(); S.gone(o); M.forEach(h => S.gone(h)); S.end(); }); }, { obj: null, kind: 'talk', free: 1 }); }); }
+  function navyTalk(q, done) { const met = Q.isDone('c7_s_envoy');
     const fail = [say('onada', '……說得好聽。可是道摩的刀，還架在漁場上。'), say('onada', '空話換不來魚。要碎片，就自己來拿！'), act(() => set('c10_navy', 'fight'))];
-    const q2 = [say('onada', '第二件事。就算我們不跟道摩換紙，漁場被他封著，大家拿什麼過冬？'),
+    const q2 = [say('onada', (met ? '第二件事。' : '') + '就算我們不跟道摩換紙，漁場被他封著，大家拿什麼過冬？'),
       { choice: [{ label: '漁場的封印，我們來解。小雪跟汐音都在。', then: [say('shion', '海裡的封印，是海神的領域。……我去求她，她會聽的。'), say('onada', '……海神的巫女，親自開口？'), act(() => set('c10_navy', 'peace'))] },
         { label: '城裡可以先借糧給你們。', then: fail }, { label: '這是你們自己的事。', then: fail }] }];
-    G.DLG.start([nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來，手上拿著一封被海水泡皺的信。）'),
+    G.DLG.start(!met ? [nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來。）'), say('onada', '海崖上打贏我們的人，還敢自己走上來。膽子不小。'),
+      { choice: [{ label: '把紙閣的貨單拿給他看', then: [say('soma', '旗是你們的，印是道摩的。出了事，城裡只看得到旗。'), say('onada', '……他說蓋他的印，是替我們擔著。'), say('xue', '他也說，把人換成紙，就是太平。'), say('onada', '（把貨單倒過來，又轉回去）……我不識字。這張紙，沒有人唸給我聽過。'), say('onada', '好。那我只問一件事。'), ...q2] },
+        { label: '不用談了，交出碎片。', then: [act(() => set('c10_navy', 'fight')), say('onada', '……我就知道。陸上的人都一樣。')] }] }]
+      : [nar('（駐地的木柵後面，站滿了拿著魚叉的水軍。一個滿臉鬍子的大漢走了出來，手上拿著一封被海水泡皺的信。）'),
       say('onada', '……潮丸的信，我讀了。你就是那個在海崖上打贏的神社劍士。'), say('onada', '說吧。你想怎麼樣？'),
       { choice: [{ label: '我來談。', then: [say('onada', '好。我只問兩件事。'), say('onada', '第一件——你們陸上的人，憑什麼要我們相信？一百年來，你們只會在水軍餓肚子的時候關城門。'),
           { choice: [{ label: '潮丸在城裡，景綱親口說，事情結束就放他回家。', then: [say('onada', '……景綱？那個死腦筋的奉行，說話倒是算數的。'), ...q2] },
@@ -269,14 +285,15 @@ try {
         { label: '不用談了，交出碎片。', then: [act(() => set('c10_navy', 'fight')), say('onada', '……我就知道。陸上的人都一樣。')] }] }], () => {
       if (C('c10_navy') === 'peace') G.DLG.start([nar('（鬼灘看了你很久，然後轉身對手下揮了揮手。魚叉一支一支放下了。）'),
         say('onada', '……碎片在寶箱裡。拿去吧。'), say('onada', '道摩那邊，水軍不會再幫他運一張紙。'),
-        say('onada', '還有——等你們跟那個什麼大禍津日打起來的時候，看看海上。水軍的船，欠你一次。'), say('migiwae|潮丸的娘', '（人群後面，一個女人朝你深深鞠了一躬。）')], done);
+        say('onada', '還有——等你們跟那個什麼大禍津日打起來的時候，看看海上。水軍的船，欠你一次。'), ...(met ? [say('migiwae|潮丸的娘', '（人群後面，一個女人朝你深深鞠了一躬。）')] : [])], done);
       else done(); }); }
   { const q = Q.by.c10_m2, k = q.steps.find(s => s.t === 'kill'), lk = q.steps.find(s => s.t === 'look');
     k.skip = () => C('c10_navy') === 'peace'; q.steps.unshift({ t: 'fn', map: 'Q_reef_naval_base', text: '登上礁島水軍駐地', run: navy });
     if (lk) { const L0 = lk.lines; lk.lines = () => C('c10_navy') === 'peace' ? [say('soma', '（鬼灘親手打開寶箱。裡面是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。'), say('onada', '這封信你也拿走。我不想再看到那個名字。')] : (typeof L0 === 'function' ? L0() : L0); } }
   /* 終章：水軍船砲支援 */
   if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
-    if (enc && id === 'omagatsuhi' && C('c10_navy') === 'peace') { enc._navy = { n: 6, t: 360 }; later(120, () => G.UI.banner('礁島水軍', '「神社的劍士！看海上——水軍的船，來還人情了！」')); } return enc; }; }
+    if (enc && id === 'omagatsuhi' && C('c10_navy') === 'peace') { enc._navy = { n: 6, t: 360 }; later(120, () => G.UI.banner('礁島水軍', '「神社的劍士！看海上——水軍的船，來還人情了！」')); } if (enc && id === 'omagatsuhi' && Q.last12 && Q.last12()) enc._last9 = Q.last12(); return enc; }; }   /* r3.847.0：出發前多說過話的那個人，決戰打到四成血以下喊一句 */
+  function lastStep() { const enc = B.enc; if (!enc || enc.done || !enc._last9 || G.DLG.active() || G.t % 20) return; const u = (enc.units || enc.list || [enc.e]).filter(Boolean)[0]; if (!u || !(u.hp > 0) || u.hp > u.hpMax * 0.4) return; const [id, n, t] = enc._last9; enc._last9 = null; if (G.BANTER && G.BANTER.say && G.PARTY.list.some(m => m.id === id && m.st !== 'down')) G.BANTER.say(id, t, true); G.UI.banner(n, '「' + t + '」'); }
   function navyStep() { const enc = B.enc; if (!enc || enc.done || !enc._navy || G.DLG.active()) return; const a = enc._navy; if (a.n <= 0 || --a.t > 0) return; a.t = 600; a.n--;
     const hit = u => { if (u.st === 'dead' || u.hp <= 1) return; const d = Math.round(u.hpMax * 0.02); u.hp = Math.max(1, u.hp - d); u.flash = 10; G.NUMS.push({ x: u.x, y: u.y - (G.HERO_H || 90) * 1.2, v: d, t: 0 });
       if (G.VX && G.VX.ring) G.VX.ring({ x: u.x, y: u.y, r1: 1.6, life: 20, col: '255,190,110' }); SC.shake = Math.max(SC.shake || 0, 5); };
@@ -313,6 +330,6 @@ try {
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sx, 0); for (let y = 0; y <= G.LH; y += 24) ctx.lineTo(sx + 40 + Math.sin(y * 0.05 + f.t * 0.08) * 22, y); ctx.lineTo(0, G.LH); ctx.closePath(); ctx.fill(); ctx.restore(); };
 
   /* ================= 每幀（只在有事時） ================= */
-  const ls0 = G.lootStep; G.lootStep = function () { ls0.apply(this, arguments); if (DU) duStep(); if (XF) xfStep(); if (B.enc && B.enc._navy) navyStep(); };
+  const ls0 = G.lootStep; G.lootStep = function () { ls0.apply(this, arguments); if (DU) duStep(); if (XF) xfStep(); if (B.enc && B.enc._navy) navyStep(); if (B.enc && B.enc._last9) lastStep(); };
 })();
 } catch (e) { console.error('149_main1 原150段', e); }

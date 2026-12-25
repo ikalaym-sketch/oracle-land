@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 181_ch3fox.js
- * Version : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：換上正式素材：狐嫁新娘（待機／走路／鞠躬／點符）、提燈隨從、撐傘侍女、浮空狐火燈籠、紙片碎散
  * 舊版    : r3.263.0  (2026-11-29)　新增。第三章狐嫁：畫面上補出迎親隊與新娘、揭穿／跟蹤的實際演出與去向
@@ -26,10 +27,11 @@
   function bride(x, y, fake) { return add(BRIDE_U, x, y, { name: fake ? '新娘' : '狐嫁新娘' }).then(n => { if (!n) return n; n._bride = 1; n._fake = !!fake; n.face = -1; if (fake) n.fly = 0.001; n.onTalk = () => { if (!fake) lock(n, 'bow', 1400); G.DLG.start(fake ? [nar('（新娘低著頭，一動也不動。綿帽子底下，看不見她的眼睛。）')] : [say('狐嫁新娘', '……謝謝你們，把我找回來。')]); }; return n; }); }
   const lock = (n, a, ms) => { n._lock = a; n._lockT = performance.now(); if (ms) setTimeout(() => { if (n._lock === a) n._lock = null; }, ms); };
   /* r3.264.0：迎親隊＝前方兩位提燈隨從（錯開步相）＋新娘左後方撐傘侍女＋後面兩隻狐狸；浮空狐火燈籠由 drawFx 畫 */
-  function foxes(x, y, n, dir) { const bh = G.HERO_H * SC.depth(y) * 0.86, face = f => { if (f) f.face = dir; return f; }, L = [
+  function foxes(x, y, n, dir, all) { const bh = G.HERO_H * SC.depth(y) * 0.86, face = f => { if (f) f.face = dir; return f; }, L = [
       add('n_fox_lantern', x + dir * bh * 0.85, y - 14, {}).then(face).then(f => add('n_fox_lantern', x + dir * bh * 1.5, y + 12, {}).then(g => { if (g) g.ms = 600; face(g); return f; })),
       add('n_fox_parasol', x - dir * bh * 0.32, y - 8, {}).then(face)];
-    for (let i = 0; i < Math.min(2, n); i++) L.push(add('n_a_fox', x - dir * (bh * 0.9 + i * 46), y + (i % 2 ? 26 : -18), {}).then(face)); return Promise.all(L); }
+    if (all) for (const d of [-16, 26]) L.push(add('n_fox_lantern', x - dir * bh * 0.95, y + d, {}).then(face));   /* r3.847.0：第一次見面就看得到 13 隻 */
+    for (let i = 0; i < Math.min(all ? 7 : 2, n); i++) L.push(add('n_a_fox', x - dir * (bh * (all ? 1.5 : 0.9) + i * (all ? 34 : 46)), y + (i % 2 ? 26 : -18), {}).then(face)); return Promise.all(L); }
   /* ---------- 紙片特效 ---------- */
   function paper(x, y, n) { for (let i = 0; i < (n || 26); i++) PAP.push({ x, y: y - 40 - Math.random() * 60, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 4 - 1, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, t: 0, life: 60 + Math.random() * 30, s: 4 + Math.random() * 5 }); }
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawPapW(); } catch (x) { PAP = []; } return r; };
@@ -46,7 +48,7 @@
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n._lock || !n.un || !n.un.act[n._lock]) return dn0.apply(this, arguments); const a = n.act, m = n.ms; n.act = n._lock; n.ms = performance.now() - n._lockT; try { return dn0.apply(this, arguments); } finally { n.act = a; n.ms = m; } };
   /* ---------- 依進度擺迎親隊 ---------- */
   function stage(id) { clear(); BUR = []; if (!G.AMB || !G.AMB.add) return; if (/^W_R03_0[1345]$/.test(id)) ['n_fox_bride', 'n_fox_lantern', 'n_fox_parasol', 'fx_c3fox', 'fx_c3burst'].forEach(k => G.ANIM.load(k).catch(() => {}));
-    if (id === 'W_R03_01' && at('c3_m1', 0)) { const c = node('center'); bride(c[0] + 150, c[1] + 10, 1); foxes(c[0] + 150, c[1] + 10, 4, -1); }
+    if (id === 'W_R03_01' && at('c3_m1', 0)) { const c = node('center'); bride(c[0] + 150, c[1] + 10, 1); foxes(c[0] + 150, c[1] + 10, 7, -1, 1); }
     else if (id === 'W_R03_04' && (at('c3_m1', 4) || (sv('c3_m2') && !done('c3_m2')))) { const c = node('center'); bride(c[0] + 80, c[1] - 40, 1); foxes(c[0] + 80, c[1] - 40, 4, 1); }
     else if (id === 'W_R03_04' && at('c3_after', 0)) { const c = node('center'); bride(c[0] + 60, c[1], 0); foxes(c[0] + 60, c[1], 4, 1); }
     else if (id === 'W_R03_05' && at('c3_m3', 0) && C('c3_bride') === 'follow' && !F().c3walk) { /* 由 fn 步驟演出 */ } }
@@ -75,5 +77,5 @@
           G.DLG.start([nar('（她在鳥居後停下，從袖子裡抽出一張符，點上了火。）')].concat(L0), () => { F().c3walk = 1; G.SAVE.markDirty(); walk.on = 0; Q.next('c3_m3');   /* 直接接原本的台詞，再推進到下一步 */
             G.STORY.later(30, () => { if (!G.NPC.includes(b)) return; burst(b.x, b.y, b.face); G.NPC = G.NPC.filter(n => n !== b); G.AMB.list = G.AMB.list.filter(n => n !== b); G.UI.toast('式神化成紙片，往月下金稻田飛去了'); }); }); };
         chk(0); }); }); }
-  G.C3FOX = { stage, reveal, follow, walk };
+  G.C3FOX = { stage, reveal, follow, walk, bride: () => MINE.find(n => n._bride && G.NPC.includes(n)) };
 })();

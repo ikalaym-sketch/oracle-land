@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -149,19 +149,22 @@ try {
       { t: 'fn', map: CLIFF, text: '在斷羽崖面對崖頂的身影', run: ranFight }]; } }
 
   /* ============================ 汐音 ============================ */
-  const BAY = 'W_R10_02', REEF = 'W_R10_05'; let TD = null, CH = null;
+  const BAY = 'W_R10_02', REEF = 'W_R10_05'; let CH = null;
   const migiwa = () => [say('migiwae', '妳就是澪的女兒。……眉毛像她。哭之前先皺眉，也像她。'), say('shion', '我、我沒有要哭。'),
     say('migiwae', '那年潮亂，海神發怒，共岸要沉。她自己走進海裡，說要跟海神談。'), say('shion', '……大家都說，她是被帶走的。'), say('migiwae', '是我們這樣說的。對一個六歲的孩子，說不出口「妳娘是自己選的」。'),
     { choice: [pick('妳想繼續聽嗎？', 'shion_a', 'ask', [say('shion', '……想。蒼真，你站我旁邊。近一點。')]), pick('今天先到這裡也可以。', 'shion_a', 'rest', [say('shion', '不行。今天不問，我就再也不敢問了。')])] },
     say('migiwae', '她走之前，留了三樣東西。一樣在共岸，一樣在破船礁灣的灣底，一樣……她帶進海裡了。')];
-  function tideRun(q, done) { G.DLG.start([say('shion', '潮退了……娘的東西，在灣底。'), say('shion', '可是這裡的潮很快就會回來。蒼真，我們用跑的。')], () => { if (SC.id !== BAY) return;
-    const d = SC.def, st = d.start || [150, 690], foes = (d.foes || []).slice(0, 3);
-    G.ASSET.enemies(foes).then(() => { if (SC.id !== BAY) return; for (let i = 0; i < 5; i++) { const p = (SC.snap && SC.snap(480 + i * 190, st[1] + (i % 2 ? 40 : -30), 'open', 200)) || [480 + i * 190, st[1]]; G.spawnOni(p[0], p[1], 20 + i * 10, null, foes[i % Math.max(1, foes.length)]); }
-      TD = { done, t: 40 * 60, st, goal: (d.w || 1672) - 240, n: 0 }; G.UI.banner('退潮', '40 秒內走到灣底，漲潮會被推回來'); }); }); }
-  function tideStep() { const f = TD; if (SC.id !== BAY) { TD = null; return; } if (G.DLG.active()) return;
-    if (H.x >= f.goal) { TD = null; G.DLG.start(tideEnd(), f.done); return; }
-    if (--f.t <= 0) { f.t = 40 * 60; f.n++; H.x = f.st[0]; H.y = f.st[1]; for (const P of PY.list || []) { P.x = H.x - 30; P.y = H.y + 6; } SC.shake = 8;
-      G.UI.banner('漲潮了', '海水把你們推回了灣口'); if (f.n === 1) G.UI.toast('汐音：「再一次……！這次我跑前面！」'); } }
+  /* r3.847.0：沒有倒數，海水真的在後面追；被追到就回到最近經過的石頭再跑（原本 40 秒倒數） */
+  function tideRun(q, done) { if (!G.QSTAGE) return G.DLG.start(tideEnd(), done); G.QSTAGE.scene({ q, done }, S => { S.noTide(); const H = G.H, HH = y => G.HERO_H * SC.depth(y), RK = [[180, 600], [600, 730], [1010, 610]], GOAL = 1420; let at = 0, on = 0, n = 0, wash = 0; H.x = 230; H.y = 670; H.face = 1; const w = S.sea(-220, 498, 860);
+      for (const [x, y] of RK) { S.prop('a/p/objs/obj_tide_rocks.webp', x, y, { wk: 1.5 }); S.prop('a/p/objs/obj_mossy_boulder.webp', x - 46, y - 4, { wk: 0.8 }); } S.prop('a/p/objs/obj_buried_box.webp', 1470, 600, { wk: 0.5 });
+      const sh = inP('shion') ? null : S.star('汐音', H.x - 50, H.y + 8, {}); S.every(() => { const m = sh && sh.n; if (!m) return; const dx = H.x - (H.face || 1) * 46 - m.x, dy = H.y + 8 - m.y, d = Math.hypot(dx, dy); if (d > 6) { const v = Math.min(d, Math.max(2.2, d * 0.06)); m.x += dx / d * v; m.y += dy / d * v; m.face = Math.sign(dx) || 1; } });
+      const splash = (x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HH(y) * k, by: 'w', anc: 'b', tpf: 3 });
+      const mob = () => { const L = (SC.def.foes || []).slice(0, 3); if (!L.length) return; G.ASSET.enemies(L).then(() => { if (G.QSTAGE.Z !== S.z) return; [[760, 640], [900, 760], [1200, 690]].forEach(([x, y], i) => { const p = SC.snap(x, y, 'open', 200) || [x, y], e = G.spawnOni(p[0], p[1], 20 + i * 12, null, L[i % L.length]); if (e) e._qstg = 1; }); }).catch(() => {}); };
+      S.say([say('shion', '潮退了……娘的東西，在灣底。'), say('shion', '海等一下就會回來。蒼真，牽著我，用跑的。')], () => { mob(); on = 1; G.UI.toast('海水追上來了，往灣底跑'); });
+      S.every(() => { if (!on || wash) return; for (let i = at; i < RK.length; i++) if (H.x > RK[i][0] + 30) at = i; w.x += H.x - w.x > 520 ? 2.6 : 1.35; if (S.t % 40 === 0) splash(w.x - 10, 560 + Math.random() * 240, 1.3);
+        if (H.x >= GOAL) { on = 0; S.every(() => { w.x -= 5; }); return S.say(tideEnd(), () => S.end()); }
+        if (w.x < H.x - 14) return; wash = 1; n++; splash(H.x, H.y, 2.4); SC.shake = 8; S.fade(() => { const p = SC.snap(RK[at][0] + 60, RK[at][1] + 34, 'walk', 160) || RK[at]; H.x = p[0]; H.y = p[1]; H.face = 1; if (sh && sh.n) { sh.n.x = H.x - 40; sh.n.y = H.y + 8; } w.x = RK[at][0] - 330; for (const P of PY.list || []) { P.x = H.x - 30; P.y = H.y + 6; } },
+          () => S.say([nar('（海水漫過來，把你們推回石頭上。）')].concat(n === 1 ? [say('shion', '再一次……！這次我跑前面！')] : []), () => { wash = 0; })); }); }); }
   const tideEnd = () => [nar('（灣底的石縫裡，有一個小木盒。裡面是一件沒做完的小巫女服——袖子，只縫了一邊。）'), say('shion', '……這是六歲的尺寸。'), say('shion', '她做到一半，就去了。'),
     { choice: [pick('她是想回來把它做完的。', 'shion_b', 'back', [say('shion', '……嗯。針還插在上面。'), say('shion', '沒有人會把針留在不打算回來的地方。')]),
       pick('另一邊袖子，妳自己縫吧。', 'shion_b', 'sew', [say('shion', '……我手很笨的。會縫歪。'), say('shion', '…………'), say('shion', '……歪了，她也會說好看吧。')])] },
@@ -216,16 +219,15 @@ try {
   for (const id of ['c9_s_hayate', 'c10_s_shion']) { const q = Q.by[id], d0 = q && q.done; if (q) q.done = function () { doneAt = G.t; fired = 1; d0 && d0.apply(this, arguments); }; }
 
   /* ============================ 接線 ============================ */
-  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (RF) ranStep(); if (TD) tideStep(); if (CH) chorStep(); else if (G.t % 30 === 0) echo(); } catch (e) { console.warn('heart2', e); RF = TD = CH = null; } };
+  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (RF) ranStep(); if (CH) chorStep(); else if (G.t % 30 === 0) echo(); } catch (e) { console.warn('heart2', e); RF = CH = null; } };
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (RF && e === RF.e && opt && opt.party && opt.party.id === 'hayate' && upwind()) mult *= 1.8; return dm0.call(this, e, mult, big, fc, opt); };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active()) return;
     if (CH) chorDraw();
-    if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); }
-    if (TD) { const s = Math.ceil(TD.t / 60); G.SUMI.note('走到灣底　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#bfe8ff', 15); } };
+    if (RF) { const up = upwind(); G.SUMI.note('風向 ' + (RF.wind > 0 ? '→→→' : '←←←') + (up ? '　順風！颯的箭貫穿中' : '　站到上風處'), up ? '#9ff0c0' : null, 13); } };
   const chOn = () => CH && G.mode === 'play' && !G.DLG.active() && !(G.MENU && G.MENU.open);
   window.addEventListener('pointerdown', e => { if (chOn()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   window.addEventListener('keydown', e => { if (chOn()) e.stopImmediatePropagation(); }, true);
-  HT.T = { rf: () => RF, td: () => TD, ch: () => CH, echo: EC };
+  HT.T = { rf: () => RF, ch: () => CH, echo: EC };
 })();
 } catch (e) { console.error('163_heart 原164段', e); }
 

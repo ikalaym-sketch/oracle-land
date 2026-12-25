@@ -138,6 +138,18 @@
           "text": "（三座潮柱立在舞台邊，海水在下方翻動。）"
         },
         {
+          "who": "migiwae",
+          "text": "小時候，我娘教我唱——早潮送人走，午潮推人回，夜潮帶人過。"
+        },
+        {
+          "who": "xue",
+          "text": "帶人過……過去哪裡？"
+        },
+        {
+          "who": "migiwae",
+          "text": "對面的礁石。以前收東西的地方。現在，沒人敢過去了。"
+        },
+        {
           "who": "soma",
           "text": "三種潮各有一根柱子，一根一根看。"
         },
@@ -599,6 +611,21 @@
           "cond": {
             "party": "ibaraki"
           }
+        },
+        {
+          "who": "watatsumi",
+          "text": "三天份的潮，現在一次還給你們。……叫岸上的人，站遠一點。"
+        },
+        {
+          "who": "shion",
+          "text": "……海在吸氣。",
+          "cond": {
+            "party": "shion"
+          }
+        },
+        {
+          "who": "xue",
+          "text": "蒼真！礁石灘上還有人！"
         }
       ]
     },
@@ -672,6 +699,21 @@
           "cond": {
             "party": "ibaraki"
           }
+        },
+        {
+          "who": "",
+          "text": "（海沒有再說話。海水往後退，退得很遠很遠。）"
+        },
+        {
+          "who": "shion",
+          "text": "……海在吸氣。",
+          "cond": {
+            "party": "shion"
+          }
+        },
+        {
+          "who": "xue",
+          "text": "蒼真！礁石灘上還有人！"
         }
       ]
     },
@@ -679,6 +721,24 @@
       "slot": "c10_m3:s1",
       "key": "……那孩子。",
       "lines": [
+        {
+          "who": "watatsumi",
+          "text": "……沒有人淹死。很久沒有這樣了。",
+          "cond": {
+            "choice": {
+              "c10_tide": "offer"
+            }
+          }
+        },
+        {
+          "who": "watatsumi",
+          "text": "你拒絕我，又跑去替他們擋水。……人類，真是忙。",
+          "cond": {
+            "notchoice": {
+              "c10_tide": "offer"
+            }
+          }
+        },
         {
           "who": "watatsumi",
           "text": "……那孩子。"

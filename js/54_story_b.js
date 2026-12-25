@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 舊版    : r3.753.0  (2026-12-14)　鬼宴揭穿毒酒時，酒吞補一句三百年前的毒酒
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -15,6 +15,11 @@
   const Q = G.QST, say = Q.say, act = Q.act, F = () => G.SAVE.data.flags, C = k => Q.choice(k), D = id => Q.isDone(id);
   const T = (who, ...ls) => ls.map(l => say(who, l));
   const 蒼 = (...l) => T('蒼真', ...l), 雪 = (...l) => T('小雪', ...l), 丸 = (...l) => T('白丸', ...l);
+
+  /* r3.847.0：任務現場（356 G.QSTAGE.scene）的小工具 */
+  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, HHY = y => G.HERO_H * G.SC.depth(y), setF = (k, v) => { F()[k] = v === undefined ? 1 : v; G.SAVE.markDirty(); };
+  const 綱 = (...l) => T('景綱', ...l), paperOff = (S, x, y) => { S.fx('fx_common', 'skill_fire_ground_a', { x, y, size: HHY(y) * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.fx('fx_foeorb', 'tal_hit', { x, y: y - HHY(y) * 0.6, size: HHY(y) * 0.9, tpf: 3, add: 1, tint: '255,190,120' }); S.smoke(x, y, 1.2); };
 
   /* ---------- 第三、四章後日談 ---------- */
   Q.add({ id: 'c3_after', ch: 3, main: true, postBoss: true, silent: true, title: '後日談・狐嫁', need: () => F().boss_W_R03_07, reward: { exp: 150 },
@@ -136,7 +141,26 @@
   /* ======================= 第七章　千扇紙閣 ======================= */
   Q.add({ id: 'c7_m1', ch: 7, main: true, title: '沒有影子的人', desc: '找出城裡被紙人取代的人。', reward: { exp: 320, gold: 220 }, need: () => F().ch7,
     steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米埠倉道與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
-      { t: 'gather', map: 'hub_city', text: '雨夜裡觀察可疑的人', spots: [{ at: 'gate', dx: 60, label: '奉行所門口', lines: [say('soma', '（門口的衛兵站在雨裡，衣服卻是乾的。）')] }, { at: 'center', dx: -260, label: '私塾', lines: [say('soma', '（私塾先生的影子，比本人慢了半拍。）')] }, { at: 'east_arrival', dx: -180, label: '米行', lines: [say('soma', '（米行老闆數錢的時候，手指發出紙張的沙沙聲。）')] }] },
+      /* r3.847.0：雨夜的街上站著八個人，三個是紙人（燈下沒有影子、雨滴過來會往旁邊躲）。認錯人會被罵，紙人趁機換位置 */
+      { t: 'fn', _si: 1, map: 'hub_city', at: 'center', text: '雨夜裡找出三個紙人', lines: 蒼('文也說有三個。街上站著八個。'), run: (q, done) => SCENE(q, done, S => { S.empty(); let got = 0, busy = 0; const ALT = [[640, 612], [800, 770], [1500, 330], [420, 640], [1010, 610]];
+        const W = [
+          { n: '奉行所的衛兵', u: 'n_t_human_guard', x: 900, y: 306, act: 'dialogue', p: 1, L: [nar('（門口的衛兵站在雨裡，衣服卻是乾的。）'), say('soma', '雨都打上去了，衣角卻一點也不濕。'), ifp('shiro', '……我身上都滴水了，他倒乾淨。')], end: [nar('（屋簷的積水落在衛兵肩上。肩膀軟軟地塌了下去。）')] },
+          { n: '私塾先生', u: 'n_t_human_clerk', x: 540, y: 636, act: 'dialogue', p: 1, L: [nar('（私塾先生站在燈下，一直看著同一塊地磚。他踩過的水窪，沒有起一點波紋。）'), ...雪('他轉身了，地上什麼都沒跟著動。'), ifp('kuzuha', '別跟著他轉頭，盯著地上看。')], end: [say('私塾先生', '同學，走廊上不要跑……不要跑……不要跑……'), nar('（聲音越來越小，火光一閃，只剩下灰。）')] },
+          { n: '米行老闆', u: 'n_makinosuke', x: 1480, y: 612, p: 1, L: [nar('（米行老闆數錢時，手指發出紙張的沙沙聲。）'), ...雪('不是錢響。是他自己的手在響。'), ifp('shiro', '……數的是錢，怎麼像在翻書。')], end: [say('米行老闆', '一文、兩文、三文、一文、兩文、三文……'), nar('（火光一閃，銅錢掉了一地。）')] },
+          { n: '賣傘的', u: 'n_haruhisa', x: 770, y: 440, L: [nar('（淋得全身都濕了，手上那把傘還是沒撐開。）')], bad: [say('賣傘的', '撐了就是舊傘，賣不掉！你買不買？')] },
+          { n: '躲雨的車夫', u: 'n_t_human_carrier', x: 330, y: 590, act: 'dialogue', L: [nar('（一直往屋簷底下擠。）')], bad: [say('躲雨的車夫', '我怕淋雨犯法嗎！我上個月才發過燒！')] },
+          { n: '站著的武士', u: 'bushi', x: 1010, y: 640, rot: 0.13, L: [nar('（一動也不動。走近一聽，他在打呼。影子歪歪地倒在地上。）')], bad: [say('站著的武士', '……影子？在啊。它比我還醉。')] },
+          { n: '等人的婦人', u: 'n_t_human_townswoman', x: 830, y: 520, act: 'dialogue', L: [nar('（一直看著城門的方向，雨打在臉上也沒有擦。）')], bad: [say('等人的婦人', '我男人去紙倉搬紙，說一晚就回來。……已經三天了。')] },
+          { n: '提燈的老婆婆', u: 'n_p_otoku', x: 790, y: 690, act: 'dialogue', lamp: 1, L: [nar('（燈提得很高，照著路口。）')], bad: [say('提燈的老婆婆', '我在等我家老頭子。燈放低了，他會看不到。')] }];
+        W.forEach((w, i) => { w.x0 = w.x; w.o = S.pet(w.u, w.x, w.y, 1, { act: w.act, spdK: w.act ? 0 : 0.8, ph: i * 300, rot: w.rot, noSh: w.p, lsh: w.p ? 0 : 0.62, face: i % 2 ? 1 : -1 }); if (w.lamp) w.lp = S.pet('fx_c3fox', w.x + 24, w.y + 1, 0.3, { act: 'lantern', z: G.HERO_H * 0.42, noSh: 1 }); });
+        S.here(...W.map(w => w.n));
+        /* 每個人腳邊一盞暖光（燈籠照得到，影子才看得清）；紙人怕雨，隔一陣子就往旁邊躲 */
+        S.every(() => { for (const w of W) { if (w.off) continue; const k = HHY(w.y); if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: w.x0, y: w.y - k * 0.1, size: k * 2.2, tpf: 8, loop: 2, tint: '255,196,120', a: 0.3, layer: 'g' });
+            if (w.p) { const c = (S.t + w.x0) % 210, d = c < 14 ? c / 14 : c < 90 ? 1 : c < 104 ? 1 - (c - 90) / 14 : 0; w.o.x = w.x0 + d * k * 0.26; w.o.st = c < 14 || (c > 90 && c < 104) ? 'walk' : 'idle'; if (c === 0) S.fx('x2_core', 'fx_dust', { x: w.x0, y: w.y, size: k * 0.5, by: 'w', tpf: 3, a: 0.5, layer: 'g', tint: '190,215,240' }); } } });
+        const mark = (w, i) => S.pt('w' + i, w.x0, w.y + 16, w.n, () => S.say(w.L, () => S.ask(雪('蒼真，這個人呢？'), [['揭穿他', [], 1], ['先不動他', [], 0]], v => v && hit(w, i))), { obj: null, free: 1, kind: 'talk' });
+        const hit = (w, i) => { if (!w.p) return S.say(w.bad, () => { const L = W.filter(k => k.p && !k.off && !k.mv), t = L[Math.floor(Math.random() * L.length)], p = ALT.find(a => W.every(k => Math.hypot(k.x0 - a[0], k.y - a[1]) > 80)); w.off0 = 1; S.rm('w' + i); if (!t || !p) return; t.mv = 1; S.smoke(t.x0, t.y, 1.2); t.x0 = p[0]; t.y = t.o.y = p[1]; t.o.x = p[0]; S.smoke(p[0], p[1], 1.2); mark(t, W.indexOf(t)); S.say(Lx(nar('（街的另一頭，有人影一閃，換了位置。）'), ifp('hayate', '喂，跑了一個！')));  });
+          S.rm('w' + i); S.say(蒼('你不是他。'), () => { paperOff(S, w.o.x, w.y); w.off = 1; S.later(26, () => { S.drop(w.o); S.say(w.end, () => { if (++got < 3) return G.UI.toast('找到紙人　' + got + '／3'); W.forEach((_, k) => S.rm('w' + k)); S.say([...雪('那個婦人，還有老婆婆……她們等的人，都去了紙倉。'), ...蒼('先找假的景綱。紙倉，我記住了。')], () => S.end()); }); }); }); };
+        S.say(Q.sl(q, 1), () => W.forEach(mark)); }, { quiet: false }) },
       { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱' },
       { t: 'cut', map: 'hub_city', lines: [say('kagetsuna', '（真正的景綱被人從奉行所的地窖裡救了出來。）……咳、咳……'), say('kagetsuna', '我被關了七天。那個紙人……說要把整座城，變成紙做的。'), say('kagetsuna', '蒼真，去千扇紙閣。把源頭燒了——或是封了。')] }] });
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
@@ -145,8 +169,36 @@
       { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
       { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['kunoichi', 'umibozu'], elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
-  Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙閣裡藏著幾百年的古籍。', reward: { exp: 320, gold: 220 },
-    steps: [{ t: 'choice', map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
+  Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
+    /* r3.847.0：先潛進紙倉把真人帶出來，再決定燒或封 */
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R07_05', text: '在千扇紙閣前聽景綱說話', run: (q, done) => SCENE(q, done, S => { const H = G.H, k = S.who('n_kagetsuna', '景綱', Math.max(90, H.x - 330), H.y + 10, { pid: 'kagetsuna', face: 1 }); S.walk(k, H.x - 70, H.y + 6, () => { H.face = -1; S.say([...綱('（扶著牆，喘著氣）先別進去！'), ...綱('我翻了紙倉的帳。上面寫「存紙三百束」。'), ...蒼('哪裡不對？'), ...綱('每天還送三十個飯糰進去。'), ...雪('……紙不吃飯。'), ...綱('紙倉裡，還有活人。')], () => S.end()); }, 2.2); }) },
+      { t: 'fn', _si: 'n1', map: 'W_R07_04', text: '在公議外院躲開提燈的紙人', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H, S0 = [130, 700], y0 = 610, y1 = 800; H.x = S0[0]; H.y = S0[1]; H.face = 1;
+        const G4 = [[430, y0, 430, y1], [690, y1, 690, y0], [830, 700, 1090, 700], [1210, y0 + 10, 1210, y1]].map(([a, b, c, d], i) => { const h = S.pet('n_t_human_guard', a, b, 1, { noSh: 1, ph: i * 200 }), lp = S.pet('fx_c3fox', a, b, 0.3, { act: 'lantern', noSh: 1 }); return { h, lp, a: [a, b], b: [c, d], sp: i === 2 ? 1.15 : 1.0, stop: 30 }; });
+        S.every(() => { for (const g of G4) { const n = g.h, k = HHY(n.y); g.lp.x = n.x + n.face * k * 0.3; g.lp.y = n.y + 0.5; g.lp.z = G.HERO_H * 0.45; } });
+        S.say(Lx(雪('提燈的都是紙人。別走進光裡。'), ifp('shiro', '……我走路沒聲音。你呢。')), () => { let ok = 0; S.sneak(G4, { safe: S0, off: () => ok, caught: n => Lx(say('提燈的紙人', '……誰。……誰。……誰。'), n === 1 ? ifp('kuzuha', '問了三次都不會換句話。紙就是紙。') : null) });
+          S.pt('g', 1430, 640, '圍牆', () => { ok = 1; S.rm('g'); const k = S.who('n_kagetsuna', '景綱', 1340, 700, { pid: 'kagetsuna', face: 1 }); S.later(30, () => S.say(綱('（跟上來）我在這裡辦公十年，第一次爬自己的牆。'), () => S.end())); }, { obj: null, free: 1 }); }); }) },
+      { t: 'fn', _si: 'n2', map: 'W_R07_06', text: '在雙庫分存巷把人救出來', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H; H.x = 200; H.y = 690; H.face = 1; const kg = S.who('n_kagetsuna', '景綱', 130, 700, { pid: 'kagetsuna', face: 1 }); let F9 = [];
+        S.prop(OBJ('bento_box'), 1150, 536, { wk: 0.4 }); S.prop(OBJ('bento_box'), 1186, 545, { wk: 0.4 }); S.prop(OBJ('indoor_water_jar'), 1378, 532);
+        const door = (id, x, nm, L, f) => S.pt(id, x, 530, nm, () => S.say(L, () => S.ask(綱('兩間都上了鎖。先開這一間？'), [['打開', [], 1], ['再看看', [], 0]], v => v && f())), { obj: null, free: 1 });
+        door('w', 520, '白牆倉', [nar('（門前掃得很乾淨。門縫裡飄出一點墨味。）')], () => { S.rm('w'); S.cut(520, 510, 0.6); S.later(24, () => S.say([nar('（滿屋子的黑紙。最上面那張，慢慢站了起來。）')], () => S.fight('紙人從倉庫裡站起來', [{ t: ['shikigami_doll', 'shikigami'], n: 6 }], () => S.say(蒼('……是另一間。'))))); });
+        door('k', 1262, '木倉', [nar('（門檻邊疊著幾個空飯盒，旁邊有一個水缸。）')], () => { S.rm('w'); S.rm('k'); S.cut(1262, 510, 0.6); S.later(24, () => S.say([nar('（黑漆漆的倉庫裡，有人小聲說：「今天的飯，怎麼這麼晚？」）')], () => S.fade(inside))); });
+        /* 倉庫裡面：五座紙糊的牢，一座一座打開 */
+        const inside = () => { for (const n of S.z.props.slice()) S.drop(n); S.bg('a/m/A_HID_KATASHIRO.webp'); H.x = 330; H.y = 690; H.face = 1; S.act(kg, n => { n.x = 270; n.y = 700; });
+          const P = [['奉行所的衛兵', 'n_t_human_guard', [say('奉行所的衛兵', '奉行所的門……現在誰在守？'), ...蒼('前幾天，是一張紙。'), say('奉行所的衛兵', '……難怪沒人發現我不見了。')]],
+            ['私塾先生', 'n_t_human_clerk', [say('私塾先生', '孩子們有沒有發現，那不是我？'), ...雪('有。文也第一個發現的。'), say('私塾先生', '……好。那我教得還不差。')]],
+            ['米行老闆', 'n_makinosuke', [say('米行老闆', '這幾天，我店裡的帳誰在算？'), ...蒼('另一個你。'), say('米行老闆', '他算錯了沒有？'), ...蒼('一文都沒少。'), say('米行老闆', '……你們燒他之前，怎麼不先問他怎麼算的！')]],
+            ['搬運工', 'n_t_human_carrier', [say('搬運工', '我只是來搬紙的。搬到一半，紙把門關上了。'), ...雪('有人在街上等你。一直看著城門。'), nar('（搬運工用袖子擦了一下臉。）'), say('搬運工', '……那走快一點。')]]];
+          let n9 = 0; const X = [500, 690, 880, 1070, 1260], pr = X.map((x, i) => S.prop(OBJ('paper_prison'), x, i % 2 ? 560 : 540));
+          const one = () => { if (++n9 < 5) return; S.later(20, () => { F9.forEach(h => S.follow(h, true)); S.pt('o', 330, 676, '倉庫的門', () => { S.rm('o'); S.fade(outside, () => out2()); }, { obj: null, free: 1 }); G.UI.toast('帶大家走出倉庫'); }); };
+          const open = i => { S.rm('p' + i); const y = pr[i].y; S.cut(X[i], y, 0.7); S.drop(pr[i]); S.prop(OBJ('paper_prison_open'), X[i], y); return y; };
+          X.slice(0, 4).forEach((x, i) => S.pt('p' + i, x, pr[i].y + 22, '紙糊的牢', () => { const y = open(i), p = P[i], h = S.who(p[1], p[0], x, y + 12, { face: -1 }); F9.push(h); S.walk(h, x - 30, y + 66, null, 1.2); S.later(40, () => S.say(p[2], one)); }, { obj: null, free: 1 }));
+          /* 最後一座是空的：四個人都放出來才開 */
+          const f4 = S.every(() => { if (n9 < 4) return; S.off(f4); S.pt('p4', X[4], pr[4].y + 22, '紙糊的牢', () => { S.prop(OBJ('broken_geta'), X[4], open(4) + 8, { wk: 0.3 }); S.later(16, () => S.say([nar('（裡面沒有人，只有一隻斷了帶子的木屐。）'), say('搬運工', '還有一位老伯。昨天送飯的時候，他踢翻飯盒，自己跑出去了。'), say('搬運工', '他叫我們等著，說他去找人來救。'), ...雪('他叫什麼名字？'), say('搬運工', '沒說。只說家門口有人替他留燈，不能太晚回去。')], one)); }, { obj: null, free: 1 }); }); };
+        const outside = () => { for (const n of S.z.props.slice()) S.drop(n); S.bg(); H.x = 1230; H.y = 600; H.face = -1; F9.forEach((h, i) => S.act(h, n => { n.x = 1270 + i * 26; n.y = 590 + (i % 2) * 40; n.follow = false; n.st = 'idle'; })); S.act(kg, n => { n.x = 150; n.y = 690; n.face = 1; }); };
+        const out2 = () => { F9.forEach(h => S.follow(h, true)); let w = 0, on = 0; const E = [['shikigami_doll', 'kinkasa'], ['shikigami', 'kinkasa']];
+          const go = () => S.pt('z', 190, 690, '巷口', () => { S.rm('z'); F9.forEach((h, i) => { S.follow(h, false); S.walk(h, 260 + i * 62, 640 + (i % 2) * 46, null, 1.6); }); S.later(70, () => S.say([...綱('……一個、兩個、三個、四個。都是熱的。')], () => { setF('c7save'); S.end(); })); }, { obj: null, free: 1 });
+          const f = S.every(() => { if (on) return; const x = [960, 560][w]; if (x && H.x < x) { on = 1; const n = w++; F9.forEach(h => S.follow(h, false)); const fight = () => S.fight('紙人追上來了', [{ t: E[n], n: 4 + n }], () => { on = 0; F9.forEach(h => S.follow(h, true)); if (n === 1) { S.off(f); go(); } }); if (n === 0) S.say([nar('（衛兵撿起一根木棍。）'), say('奉行所的衛兵', '門沒守到，這條巷子我來守。')], fight); else fight(); } }); }; }) },
+      { t: 'choice', _si: 0, map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
       opts: [{ label: '燒掉紙閣', v: 'burn', lines: [say('soma', '（火舌吞沒了千扇紙閣。紙人們發出尖叫，化成灰。）'), say('fumiya', '……書……'), say('kagetsuna', '城安全了。')] },
         { label: '封印紙閣，保留古籍', v: 'seal', lines: [...雪('（小雪在門上畫下封印。）', '……封好了。但封印不是永遠的。'), say('fumiya', '謝謝你們！我會好好研究這些書的！')] }] }] });
   Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下船渡', desc: '紙閣的主人逃往船渡。', reward: { exp: 160 },
@@ -158,10 +210,29 @@
       { at: 'center', dx: -100, dy: -40, label: '短籤', lines: () => [say('soma', '（「希望小太的娘身體健康。」——阿松）')] },
       { at: 'center', dx: 40, dy: 60, label: '短籤', lines: () => [C('c4_well') === 'seal' ? say('soma', '（「希望能在城裡找到工作。」——平八）') : say('soma', '（「希望礦場平安。」——平八）')] },
       { at: 'gate', dx: -80, label: '短籤', lines: () => [say('soma', '（「希望大家都能回家。」——沒有署名。字跡……很像小雪。）')] }] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回報花澄', lines: [say('hanasumi', '你也寫一張吧？'), say('soma', '（你想了很久，最後寫下：「希望小雪能一直是小雪。」）')] }] });
+      { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回報花澄', lines: [say('hanasumi', '你也寫一張吧？'), nar('（蒼真低頭寫下：「希望小雪能一直是小雪。」）')],
+        /* r3.847.0：蒼真的願望自己選（第 12 章斷權鳥居小雪會問） */
+        play: (q, nx) => { const st = q.steps[1], L = typeof st.lines === 'function' ? st.lines() : st.lines, i = Math.max(1, L.findIndex(l => /一直是小雪/.test(l.text || ''))), w = v => act(() => setF('c7wish', v)), tail = L.slice(i + 1);
+          G.DLG.start(L.slice(0, i).concat([{ choice: [{ label: '寫下小雪的名字', then: [w('name'), L[i]].concat(tail) }, { label: '寫大家一起吃飯', then: [w('meal'), nar('（蒼真低頭寫下：「希望大家能坐在一起吃飯。一個都不少。」）')].concat(tail) },
+            { label: '什麼都不寫', then: [w('blank'), nar('（蒼真想了很久，把空白的短籤掛了上去。）'), say('hanasumi', '……你這張是空的耶。'), ...蒼('嗯。'), ...雪('……那我也不問。你想說的時候，再告訴我。')] }] }]), nx); } }] });
+  function dayOut(q, done) { SCENE(q, done, S => { const st = q.steps.find(k => k._si === 0), H = G.H, O = i => { const l = st.opts[i].lines; return typeof l === 'function' ? l() : l; }, x = S.who('n_xue', '小雪', H.x + (H.x > 800 ? -50 : 50), H.y + 6, { pid: 'xue', face: 1 }); let n = 0;
+      const stall = S.prop(OBJ('fest_dango_stall'), 600, 606), LINE = [['n_p_sayuri', 672], ['n_t_human_carrier', 722], ['n_jinpei', 772], ['n_t_human_townswoman', 822]].map(([u, px], i) => S.pet(u, px, 626 + (i % 2) * 5, 1, { act: 'dialogue', spdK: 0, face: -1, ph: i * 400 }));
+      const cr = S.pet('b_seimei', 1330, 800, 0.62, { act: 'fx_crane_flight', spdK: 0, noSh: 1, face: 1 }), kid = S.pet('n_renta', 1438, 822, 0.92, { face: -1 }); S.here('小孩'); let fl = 1; S.every(() => { if (fl) { cr.x = 1330 + Math.sin(S.t * 0.012) * 30; cr.z = Math.sin(S.t * 0.08) * 2; if (S.t % 50 === 0) S.fx('x2_core', 'fx_dust', { x: cr.x, y: cr.y, size: HHY(800) * 0.6, by: 'w', tpf: 4, a: 0.4, tint: '200,225,245' }); } });
+      const ok = S.who('n_t_human_townswoman', '染布的阿紺', 330, 606, { pid: 'okon', face: -1 }); S.prop(OBJ('blue_cloth_rack'), 236, 590);
+      const PL = {}, show = () => { for (const k in PL) S.pt(k, ...PL[k], { obj: null, free: 1 }); }, go = (id, f) => () => { for (const k in PL) S.rm(k); delete PL[id]; S.follow(x, false); f(); }, back = () => { S.follow(x, true); if (++n >= 3) return S.later(20, eve); show(); },   /* 逛完一處才開下一處：她還在走的時候點別處，這一處會演到一半斷掉 */
+        at = (px, py, f) => { const a = Math.sign(px - H.x) || 1; S.walk(x, px, py, () => { S.face(x, a); f(); }, 2.4); };
+      const food = go('a', () => { at(650, 640, () => S.say([nar('（攤子前面排著很長的隊。小雪直接走到最前面。）'), ...蒼('小雪。要排隊。'), ...雪('咦？……啊！對不起！我以前都是別人拿來給我的。')], () => S.walk(x, 876, 640, () => { S.face(x, -1); const p = G.SC.snap(916, 650, 'walk', 120) || [916, 650]; H.x = p[0]; H.y = p[1]; H.face = -1;
+        S.say([nar('（兩個人排到最後面。小雪一直踮腳看前面。）'), ...雪('排隊好好玩喔。'), ...蒼('……第一次聽人這樣說。')], () => { LINE.forEach((o, i) => S.later(i * 34, () => S.off2(o, i % 2 ? 1 : -1))); S.later(150, () => S.walk(x, 660, 640, () => S.say(O(0), back), 1.6)); }); }, 2.2))); });
+      const river = go('b', () => { at(1470, 806, () => { S.face(x, -1); S.ask([nar('（一個小孩趴在河邊，伸手撈不到漂走的紙鶴。）'), say('小孩', '我的紙鶴！它要流到海裡了！')], [['幫他撈回來', [], 'get'], ['讓它流走', [...雪('讓它去吧。它說不定想看海。'), say('小孩', '……那它會回來嗎？'), ...雪('不會。可是它會記得，是你摺的。')], 'go']], v => { fl = 0;
+        if (v === 'get') { S.fx('b_kappa', 'kappataisho_water_splash', { x: 1390, y: 812, size: HHY(810) * 1.2, by: 'w', anc: 'b', tpf: 3 }); S.go(cr, 1424, 818, () => S.say([nar('（蒼真踩進水裡，把紙鶴撈了回來。袖子全濕了。）'), say('小孩', '謝謝哥哥！……哥哥你好像一隻狗喔。'), nar('（小雪笑到蹲下來。）')], () => { S.drop(cr); S.do(x, 'sit'); S.later(60, () => S.say(O(1), back)); }), 1.6); }
+        else { S.go(cr, 1240, 930, () => S.drop(cr), 1.1); S.later(80, () => S.say(O(1), back)); } }); }); });
+      const cloth = go('c', () => { at(372, 624, () => S.say([nar('（阿紺把一支白色花簪放在小雪手上。）'), say('染布的阿紺', '這支好。白色的，新娘子也能戴。'), ...雪('新——！'), ...蒼('……我們不是。'), say('染布的阿紺', '我又沒說是誰。'), ...O(2)], back)); });
+      const eve = () => { S.sky({ night: 1 }); S.follow(x, false); S.say([...雪('天要黑了。……今天，沒有人叫我巫女大人。'), ...雪('蒼真。下次，我們先去哪裡？'), { choice: [{ label: '再去吃糰子', then: [act(() => Q.setChoice('c7_date', 'food')), ...雪('那這次我來排隊。我會排了。')] }, { label: '去搭那條渡船', then: [act(() => Q.setChoice('c7_date', 'river')), ...雪('嗯。搭到最後一站，看看它停在哪裡。')] }, { label: '去挑你的', then: [act(() => Q.setChoice('c7_date', 'cloth')), ...雪('換我幫你挑！……你別又說都可以。')] }] }], () => S.end()); };
+      S.say(st.lines, () => { S.follow(x, true); PL.a = [640, 636, '茶食攤', food]; PL.b = [1438, 838, '河邊', river]; PL.c = [330, 622, '布街', cloth]; show(); }); }, { quiet: false }); }
   Q.add({ id: 'c7_s_xue', ch: 7, title: '小雪的城中一日', desc: '這次不查案，小雪想陪蒼真慢慢逛城。', reward: { exp: 220 },
     giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', need: () => D('c7_m1'), lines: [...雪('蒼真……我、我想去城裡看看。', '這次不追人，也不查古約。我想陪你慢慢逛一回。')] },
-    steps: [{ t: 'choice', map: 'hub_city', at: 'center', u: null, name: '小雪', pid: 'xue', key: 'c7_date', text: '帶小雪去哪裡逛？', lines: [...雪('好多人……好熱鬧。'), ...雪('蒼真，你最喜歡城裡的哪裡？')],
+    /* r3.847.0：三個地方都逛，順序自己選；最後那句「下次先去哪裡」＝原本的選擇（好處照舊），結局會提到 */
+    steps: [{ t: 'fn', _si: 0, map: 'hub_city', key: 'c7_date', text: '陪小雪逛城', run: (q, done) => dayOut(q, done), lines: [...雪('好多人……好熱鬧。'), ...雪('蒼真，你最喜歡城裡的哪裡？')],
       opts: [{ label: '茶食攤吃糰子', v: 'food', lines: [...雪('（小雪吃了三串糰子，嘴角沾著醬。）……好吃。', '下次，我也想做給你吃。')] },
         { label: '河邊看渡船', v: 'river', lines: [...雪('河會一直流到海裡……', '如果我是水就好了。流到哪裡，都是自己。')] },
         { label: '布街挑髮飾', v: 'cloth', lines: [...雪('（小雪拿起一支白色的花簪，又放下。）', '……我戴不適合吧。'), ...蒼('適合。'), ...雪('……那、那我收下了。')] }] }],
@@ -173,8 +244,24 @@
     done() { F().ushiwaka = 1; } });
   Q.add({ id: 'c7_s_workers', ch: 7, title: '雷原工人的新工作', desc: '從雷原下山的工人們，在城裡找不到工作。', reward: { gold: 220, exp: 200 },
     giver: { map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', need: () => C('c4_well') === 'seal' && D('c7_m1'), lines: [say('heihachi', '蒼真……城裡沒人要我們這些挖礦的。'), say('heihachi', '我們除了力氣，什麼都沒有。')] },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '問問岩藏需不需要人手', lines: [say('iwakura', '要！我這裡缺人缺到快死了！'), say('iwakura', '挖礦的手，打鐵最合適。叫他們明天來。')] },
+    /* r3.847.0：聽三個人各會什麼，介紹到三家店；介紹錯會被退回來 */
+    steps: [{ t: 'fn', _si: 0, map: 'hub_city', text: '替三個工人找到合適的店', run: (q, done) => SCENE(q, done, S => { const WK = { h: ['平八', 'n_p_heihachi', 1470, 640, '我會聽。石頭要裂之前，會有聲音。我帶的那班，沒有人被壓過。'], s: ['阿坂', 'n_t_human_carrier', 1520, 616, '我記性好。一天出幾車礦、誰推的、幾時推的，我都記得。……字不會寫。'], l: ['小六', 'n_jinpei', 1562, 646, '我會爬！還會打結！礦坑的繩子都是我綁的，沒掉過人！'] }, h = {}; let hear = 0, left = ['h', 's', 'l'];
+        for (const k in WK) h[k] = S.who(WK[k][1], WK[k][0], WK[k][2], WK[k][3], Object.assign({ face: -1 }, k === 'h' ? { pid: 'heihachi' } : {}));
+        S.prop(OBJ('anvil_set'), 1066, 606); const SH = [
+          { id: 'x', n: '岩藏', p: 'iwakura', u: 'n_p_iwakura', x: 1010, y: 634, w: 'h', ok: [nar('（岩藏敲了兩塊鐵。）'), say('iwakura', '哪一塊會裂？'), say('heihachi', '左邊的。'), say('iwakura', '……我打了三十年鐵才聽得出來！你明天就來！')], bad: [say('iwakura', '手是好手，耳朵不行。鐵在叫他都沒聽見。')] },
+          { id: 'y', n: '管帳的', u: 'n_t_human_clerk', x: 1390, y: 640, w: 's', ok: [say('管帳的', '昨天進了幾袋？'), say('阿坂', '四十三。有一袋是破的，漏在第二艘船上。'), nar('（管帳的看了他一會兒，把帳本推過去。）'), say('管帳的', '字我教你。')], bad: [say('管帳的', '我問他幾袋，他說「很多」。')] },
+          { id: 'z', n: '染布的阿紺', p: 'okon', u: 'n_t_human_townswoman', x: 330, y: 612, w: 'l', ok: [nar('（小六兩三下爬上晾布架，把打結的布全解開了。）'), say('染布的阿紺', '我在下面拿竹竿戳了一早上！')], bad: [say('染布的阿紺', '他一碰，我的布就黑了。先去洗手，洗三天。')] }];
+        S.prop(OBJ('blue_cloth_rack'), 236, 590);
+        const shop = () => { for (const k in h) S.follow(h[k], true); SH.forEach(o => { S.who(o.u, o.n, o.x, o.y, Object.assign({ face: 1 }, o.p ? { pid: o.p } : {})); S.pt(o.id, o.x + 40, o.y + 12, o.n, () => { if (o.done) return; S.ask([say(o.p || o.n, { x: '缺人！缺到快死了！你帶誰來？', y: '倉庫亂成一團。你要介紹誰？', z: '布又纏住了……你旁邊那幾個，哪個手腳快？' }[o.id])], left.map(k => [WK[k][0], [], k]).concat([['再想想', [], '']]), v => { if (!v) return; if (v !== o.w) return S.say(o.bad); o.done = 1; S.rm(o.id); left = left.filter(k => k !== v); S.follow(h[v], false);
+                S.walk(h[v], o.x + 34, o.y + 4, () => S.say(o.ok, () => { if (!left.length) S.end(); }), 1.8); }); }, { obj: null, free: 1, kind: 'talk' }); }); };
+        for (const k in WK) S.pt('t' + k, WK[k][2] + 6, WK[k][3] + 14, WK[k][0], () => { S.rm('t' + k); S.say([say(k === 'h' ? 'heihachi' : WK[k][0], WK[k][4])], () => { if (++hear >= 3) shop(); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) },
       { t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -160, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', text: '告訴平八好消息', lines: [say('heihachi', '真的？……謝謝、謝謝你！'), say('heihachi', '等我打出第一把刀，一定送給你。')] }] });
+  /* 做完以後：三個人真的在店裡；紙倉救完人，第 8 章起老伯回家了 */
+  const cityOk = () => !(G.HUBV && G.HUBV.bridgeBad && G.HUBV.bridgeBad());
+  DECO({ map: 'hub_city', when: () => D('c7_s_workers') && cityOk(), props: [[OBJ('blue_cloth_rack'), 236, 590]], who: [['n_p_heihachi', '平八', 1030, 636, ['岩藏師傅罵人，比雷還大聲。……可是他有留飯給我。'], { pid: 'heihachi', face: -1 }], ['n_t_human_carrier', '阿坂', 1400, 646, ['我會寫「米」了！今天學「坂」。'], { face: -1 }], ['n_jinpei', '小六', 262, 592, ['上面風景好好喔！從這裡看得到雷原！'], { face: 1 }]] });
+  DECO({ map: 'hub_city', when: () => !!F().c7save && !!F().ch8 && cityOk(), who: [['n_p_otoku', '提燈的老婆婆', 700, 662, ['他走回來的。一隻腳光著，走了兩天。', '木屐只剩一隻，還回來做什麼。'], { face: -1 }], ['n_t_human_elder', '光腳的老伯', 652, 660, ['我去找人來救嘛！找到的時候，人家說早就救完了。', '……她的燈，我從河對面就看到了。'], { face: 1 }]] });
+  /* 雨夜：找紙人、打假景綱這兩步，整座城是下雨的晚上 */
+  { const wet = () => { const v = (G.SAVE.data.qs || {}).c7_m1; return !!(v && !v.done && (v.s === 1 || v.s === 2) && G.SC.id === 'hub_city'); }; let on = false; (function hk() { if (!G.STORY || !G.STORY.step || !G.MAPFX || !G.MAPFX.sky) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.t % 20) return; const w = wet(); if (w === on) return; on = w; G.MAPFX.sky(w ? { night: 1, rain: 1 } : null); }; })(); }
   Q.add({ id: 'c7_after', ch: 7, main: true, postBoss: true, silent: true, title: '後日談・紙與海', need: () => F().boss_W_R07_07, reward: { exp: 240 },
     steps: [{ t: 'cut', map: 'hub_city', lines: () => [say('kagetsuna', '城恢復了。……這次，我欠你一條命。'), C('c7_paper') === 'seal' ? say('fumiya', '紙閣的古籍裡，我找到一段記載：「器者，非一人之名，乃代代相承之職。」……所以舊冊上沒有名字。不是沒寫，是被忘了。') : say('fumiya', '……紙閣燒了。不過我記得一句：「器者，代代相承。」'),
       say('kagetsuna', '紙是從海上來的。水軍……我會派人盯著。'), ...雪('蒼真，你看，月亮。……七夕的時候，牛郎和織女也只能見一次面呢。')] }] });
@@ -187,8 +274,7 @@
   /* ======================= 第八章　宴盟山路 ======================= */
   /* r3.843.0：主線改成自己動手（關卡→折廊→放行一次→護送時多一個決定→會場→分兩隊撤人）。台詞在 a/text/ch08.json 與這裡
    * 記錄 qc：c8_look 看哪一邊、c8_pass 放行方式（cart 先車後人／guide 一起走）、c8_tail 送酒的人（guard 守著／seen 看見／lost 跟丟）、c8_team 帶哪一隊（guest／wound）、c8_hand 小雪的手（take／stand）；flags.c8hard 硬開過門 */
-  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
-  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, SETC = (k, v) => { const d = G.SAVE.data; (d.qc = d.qc || {})[k] = v; G.SAVE.markDirty(); };
+  const SETC = (k, v) => { const d = G.SAVE.data; (d.qc = d.qc || {})[k] = v; G.SAVE.markDirty(); };
   const pass8 = () => F().c8hard ? 'hard' : C('c8_pass') === 'guide' ? 'guide' : 'cart', peace8 = () => C('c8_feast') === 'peace', truth5 = () => C('c5_truth') === 'truth', OU = 'n_oni_uncle', OV = 'n_t_oni_veteran', GD = 'n_t_human_guard';
   /* 關卡：鬼族買鹽的人排在外面，木頭車把出口堵住 */
   const gate8 = (q, done) => SCENE(q, done, S => { S.prop(OBJ('pass_barrier'), 1160, 690); S.prop(OBJ('log_cart'), 1400, 670); S.who(GD, '守衛', 1085, 660, { face: -1 }); S.who(GD, '', 1240, 760, { face: -1 }); S.who(OU, '買鹽的鬼', 975, 690, { face: 1 }); S.who(OV, '', 890, 740, { face: 1 }); S.who('n_oni_child', '', 930, 775, { face: 1 }); S.who('n_makinosuke', '太助', 1480, 720, { face: -1 }); let st = 0;

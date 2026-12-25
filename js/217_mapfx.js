@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 版本    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.787.0  (2026-12-17)　劇情夜晚自動夜色；下一步提示不再在劇情換圖時亂跳；任務人物一定有身體（含仙鶴、傘妖、無名武士）；野外任務人物不再因附近有怪而消失；路人索引缺漏自動補；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 舊版    : r3.786.0  (2026-12-17)　劇情夜晚：對話開頭寫夜裡／深夜…或任務這一步寫明入夜時，白天的圖整張壓成夜色（對話與接著那場打完就恢復）
- * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -96,7 +96,7 @@
   function parse(id) { const s = TAB[id]; if (!s) return null; const [p, f, t, l, g, o] = s.split('|');
     return { parts: p.split(','), fog: +f, tone: t, light: l, ground: g, wet: o.includes('w') || g === 'water', wind: o.includes('W'), flash: o.includes('f'), hero: o.includes('h') }; }
   MF.conf = parse;
-  AX.pick = function (id) { const c = parse(id); MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
+  AX.pick = function (id) { const c = parse(id); if (c && MF.rainAt === id) { c.parts = ['rain']; c.fog = 0.28; c.wet = true; c.light = 'none'; } MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
     if (!c) return null; AX.wk = c.wind ? 2.2 : 1;
     if (c.light === 'dapple') for (let i = 0; i < 11; i++) MF.dap.push({ x: rnd(0, 1200), y: rnd(0.5, 0.95), w: rnd(34, 86), ph: rnd(0, 6.28), sp: rnd(0.6, 1.4) });
     return [c.parts, c.fog]; };
@@ -193,8 +193,10 @@
     let base = null, idle = 0;
     (function hk() { const D = G.DLG; if (!D || !D.start || !G.STORY || !G.STORY.step) return setTimeout(hk, 80);
       const st0 = D.start.bind(D); D.start = function (L) { try { if (!MF.nt && (nightList(L) || nightStep()) && !isNightMap(SC.id)) { MF.nt = SC.id; base = new Set(G.E); idle = 0; } } catch (x) {} return st0.apply(this, arguments); };
-      const sp0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sp0(); if (!MF.nt) return; if (MF.nt !== SC.id) { MF.nt = null; base = null; return; }
+      const sp0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sp0(); if (!MF.nt) return; if (MF.nt !== SC.id) { MF.nt = null; base = null; return; } if (MF.hold === SC.id) { idle = 0; return; }   /* r3.847.0：hold＝整段任務都是夜裡（356 S.sky） */
         const fight = G.E.some(e => !base.has(e) && !e.ally && e.st !== 'dead' && e.hp > 0) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.QWAVE && G.QWAVE.on);
         if (G.DLG.list || G.STORY.cut || SC.trans || fight) { idle = 0; return; } if (++idle > 90) { MF.nt = null; base = null; } }; })();
+    /* r3.847.0：任務現場的天色：night 夜裡、rain 下雨（null＝恢復這張圖原本的） */
+    MF.sky = o => { const n = o && o.night ? SC.id : null, r = o && o.rain ? SC.id : null; if (MF.hold !== n) { MF.hold = n; MF.nt = n; base = n ? new Set(G.E) : null; } if ((MF.rainAt || null) !== r) { MF.rainAt = r; AX.sid = null; } };
     MF.night = on => { MF.nt = on ? SC.id : null; base = new Set(G.E); idle = 0; }; }
 })();

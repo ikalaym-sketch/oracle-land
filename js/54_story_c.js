@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.753.0  (2026-12-14)　黃泉回聲：補登過證詞的權太不再說「死在牢裡」；颯台詞改「族裡說他是叛徒」
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
- * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -126,19 +126,61 @@
   Q.trip.D_EZO_03 = { label: '驛馬・寒風雪原', who: '時雨', ask: '絲線指著北方的雪原。要出發嗎？', text: '你們順著絲線，一路往北……', need: () => Q.active('c9_m2') && Q.cur('c9_m2') && Q.cur('c9_m2').map === 'D_EZO_03' };
 
   /* ======================= 第十章　三潮珊庭 ======================= */
+  const LOG = OBJ('drift_log'), SPL = (S, x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HHY(y) * (k || 1.2), by: 'w', anc: 'b', tpf: 3 });
+  /* 三種潮：0 早潮（往海裡）、1 午潮（推回東岸）、2 夜潮（帶到西岸）；水道 x 626～1276 */
+  function tide10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, L0 = 640, R0 = 1262, S0 = [1430, 690], LEN = [300, 300, 460], im = S.img('a/p/objs/tide_water.webp'); let ph = 1, t = 0, bad = 0, over = 0, wet = 0, a = 1; H.x = S0[0]; H.y = S0[1]; H.face = -1;
+      const mi = S.who('n_migiwae', '汀江', 1530, 660, { pid: 'migiwae', face: -1 }); S.z.tide = () => [ph, over];
+      S.draw('g', c => { const m = im(); if (!m || a <= 0) return; c.globalAlpha = a * (0.93 + 0.07 * Math.sin(G.t * 0.04)); c.drawImage(m, 560 + Math.sin(G.t * 0.03) * 5, 474, 780, 440); });
+      const W = [[720, 560], [860, 700], [1000, 590], [1130, 740], [790, 800], [1180, 620]].map(([x, y]) => S.prop(LOG, x, y, { wk: 0.62, a: 0 }));
+      S.every(() => { if (over === 2) { a = Math.max(0, a - 1 / 80); W.forEach(n => { n.a = Math.min(n.a, a); }); return; } const inW = H.x > L0 && H.x < R0; if (!(ph === 2 && inW)) t++; if (t > LEN[ph]) { t = 0; ph = (ph + 1) % 3; }
+        const d = [[0.1, -1.0], [1.7, 0], [-1.7, 0]][ph]; for (const n of W) { n.x += d[0]; n.y += d[1] * 0.8; if (n.x < L0 + 20) n.x = R0 - 30; if (n.x > R0 - 20) n.x = L0 + 30; if (n.y < 500) n.y = 850; n.face = d[0] > 0 ? -1 : 1; const e = Math.min(1, (n.x - L0) / 60, (R0 - n.x) / 60, (n.y - 490) / 40, (870 - n.y) / 40); n.a += (Math.max(0, e) - n.a) * 0.08; n.z = Math.sin(G.t * 0.06 + n.x) * 2; }
+        if (S.t % 22 === 0) { const x = L0 + 60 + Math.random() * (R0 - L0 - 120), y = 540 + Math.random() * 290, k = HHY(y), vx = d[0] * 1.5, vy = d[1] * 1.3; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: k * 1.1, by: 'w', anc: 'b', tpf: 7, a: 0.75, flip: d[0] < 0, at: u => [x + vx * u, y + vy * u, 0] }); }
+        if (over) return; if (!inW) { wet = 0; if (H.x <= L0 && !over) { over = 1; far(); } return; }
+        if (++wet % 14 === 1) SPL(S, H.x, H.y, 0.7); if (ph === 2) { H.x -= 0.9 * G.SC.depth(H.y); return; }
+        /* 潮不對：被沖回來 */
+        over = 1; bad++; SPL(S, H.x, H.y, 2.2); G.SC.shake = 7; const x0 = H.x, y0 = H.y; let k = 0; const f = S.every(() => { k++; const u = Math.min(1, k / 34); H.x = x0 + (S0[0] - x0) * u; H.y = y0 + (S0[1] - y0) * u; if (k % 6 === 0) SPL(S, H.x, H.y, 1.1); if (u < 1) return; S.off(f); over = 0; wet = 0; H.face = -1;
+          const L = Lx(bad === 1 ? ifp('hayate', '哈！你剛剛像一根木頭！') : bad === 2 ? ifp('shiro', '……看浮木。它往哪漂，水就往哪走。') : null)(); if (L.length) S.say(L); }); });
+      const far = () => { S.prop(OBJ('miko_plaques_old'), 330, 560, { wk: 1.5 }); S.prop(OBJ('tide_rocks'), 520, 800, { wk: 1.1 }); S.prop(OBJ('rope_pile'), 522, 803, { wk: 0.5 }); S.act(mi, n => { n.x = 700; n.y = 700; }); S.walk(mi, 470, 640, null, 1.6);
+        S.pt('k', 330, 580, '六塊木牌', () => { S.rm('k'); S.walk(mi, 410, 610, null, 1.6); S.say(Lx(nar('（礁石下的木架上，掛著六塊木牌。字被海風磨得很淡。）'), 雪('（一塊一塊擦乾淨）阿波。小夜。源太……這是人的名字。'), say('migiwae', '……以前潮亂的時候，送出去的人。'), 蒼('潮有因為這樣變好嗎？'), say('migiwae', '……沒有。所以才有六塊。'),
+            ifp('shion', '（從頭看到尾，又看了一遍）……沒有我娘的名字。'), { who: 'xue', text: '汐音……', cond: { party: 'shion' } }, ifp('shion', '沒事。我只是，先記著。')), () =>
+          S.pt('r', 522, 818, '船繩', () => { S.rm('r'); S.say(Lx(nar('（礁石上綁著一條新的船繩。打的是水軍的結。）'), 蒼('碎片是從這裡被運走的。去找水軍。')), () => { over = 2; S.later(80, () => S.end()); }); }, { obj: null, free: 1 })); }, { obj: null, free: 1 }); };
+    }); }
   Q.add({ id: 'c10_m1', ch: 10, main: true, title: '三種潮汐', desc: '漁港的潮汐亂了。', reward: { exp: 420, gold: 300 }, need: () => F().ch10,
     steps: [{ t: 'talk', map: 'W_R10_01', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '在泊岸漁港聽漁民說明', lines: [say('migiwae', '早潮、午潮、夜潮，三種潮汐全都亂了。'), say('migiwae', '船出不去，魚也不來。祭司說，海神要祭品。'), say('shion', '……我娘當年，就是這樣被帶走的。')] },
-      { t: 'gather', map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] }] });
+      { t: 'gather', _si: 1, open: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
+      /* r3.847.0：棄流收穢礁——看浮木往哪漂，等「帶人過」的那種潮走到對面；走錯會被沖回來。對面有六塊舊木牌、水軍的船繩 */
+      { t: 'fn', _si: 'n1', map: 'W_R10_03', text: '看浮木往哪裡漂，走到對面的礁石', run: tide10 }] });
+  { const step = () => Q.active('c10_m1') && Q.cur('c10_m1') && Q.cur('c10_m1')._si === 1;   /* 三根柱子後面的海：浮木各往一邊漂 */
+    DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
+      tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
     steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['umibozu', 'isoonna'], elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
-  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在三潮珊庭。', reward: { exp: 440, gold: 320 },
-    steps: [{ t: 'choice', map: 'W_R10_05', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', key: 'c10_tide', text: '要把寶珠碎片獻給海神嗎？', lines: [say('watatsumi', '（海面上浮出一個巨大的影子。）人類。把碎片還來，潮汐就會回來。'), say('migiwae', '獻了吧！漁港的人快撐不下去了！'), ...雪('碎片給了海神，道摩就拿不到。可是封印……就少了一角。')],
+  function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
+      const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });
+      const P = [['f', 'n_sumi', '漁婦', 770, 650, [say('漁婦', '你看！魚都留在地上了！這麼大一條！'), ...蒼('魚明天還有。先上石階。')]], ['o', 'n_gen', '老漁夫', 1010, 760, [say('老漁夫', '我在海邊住了六十年，沒看過水退這麼遠。'), ...蒼('那怎麼不走？'), say('老漁夫', '……腿在抖啊。你扶我一下。')]],
+        ['b', 'n_renta', '哥哥', 420, 640, [say('哥哥', '我妹的貝殼還在那邊！'), ...雪('貝殼我幫你記著。先牽好妹妹。')]], ['s', 'n_yuzukichi', '妹妹', 330, 720, [say('妹妹', '姊姊，海去哪裡了？'), ...雪('……去跑步。等一下就跑回來了。我們先到上面等它。')]]];
+      const go = P.map(([id, u, n, x, y, L], i) => { const h = S.who(u, n, x, y, { face: -1 }), g = { h, on: 0, up: 0, i }; S.pt(id, x, y + 4, n, () => { S.rm(id); S.face(h, H.x < x ? -1 : 1); S.say(L, () => { g.on = 1; S.follow(h, true); G.UI.toast('帶大家走上石階'); }); }, { obj: null, kind: 'talk' }); return g; });
+      const climb = g => { g.up = 1; const n = up++, e = SP[n]; S.follow(g.h, false); const leg = k => { const p = STAIR[k]; if (!p || p[1] <= e[1]) return S.walk(g.h, e[0], e[1], () => { S.face(g.h, -1); g.ok = 1; if (go.every(z => z.ok)) S.later(20, crash); }, 1.5); S.walk(g.h, p[0], p[1], () => leg(k + 1), 1.5); }; leg(0); };
+      S.every(() => { if (!wave) { w.x = Math.min(240, S.t * 0.09); } for (const g of go) if (g.on && !g.up && g.h.n && Math.hypot(g.h.n.x - 1500, (g.h.n.y - 500) * 1.2) < 210 && H.x > 1330) climb(g); if (wave && off) BO.forEach((n, i) => { if (w.x > n.x + 40) { n.z = 5 + Math.sin(G.t * 0.05 + i) * 4; n.x += Math.sin(G.t * 0.02 + i) * 0.12; } }); });
+      /* 浪回來：獻＝停在石階前，擱淺的船浮起來；拒＝打過整片礁石灘，水花噴到石階上 */
+      const crash = () => { wave = 1; H.face = -1; if (H.x < 1440) { S.smoke(H.x, H.y, 0.8); H.x = 1480; H.y = 520; } S.cam(1120, 560); G.SC.shake = 5; let t = 0; const X1 = off ? 1370 : 1430, f = S.every(() => { t++; w.x = Math.min(X1, w.x + (off ? 5.2 : 8.5)); if (t % 9 === 0 && w.x < X1) for (const y of [560, 690, 820]) { const k = HHY(y), y1 = y + Math.random() * 30; S.fx('b_gd_jorm', 'jor_fx_tidal_wave', { x: w.x - 30, y: y1, size: k * (off ? 2.0 : 3.0), by: 'w', anc: 'b', tpf: 4, a: 0.95 }); }
+          if (!off && w.x < X1) { G.SC.shake = Math.max(G.SC.shake || 0, 5); BO.forEach((n, i) => { if (w.x > n.x) { n.x += 2.4; n.z = 6; n.rot = 0; } }); }
+          if (w.x >= X1 && !w.hit) { w.hit = 1; for (const [x, y, k] of off ? [[1400, 540, 1.4], [1390, 700, 1.6]] : [[1440, 470, 2.6], [1530, 400, 2.4], [1420, 620, 3], [1500, 520, 2.4]]) SPL(S, x, y, k); G.SC.shake = off ? 4 : 12;
+            S.later(off ? 90 : 60, () => S.say(off ? [nar('（一整片浪湧上來，停在石階前。擱淺的船，一艘一艘浮了起來。）'), say('漁婦', '……船。船浮起來了！')] : [nar('（浪打過整片礁石灘，水花一直噴到石階上。）'), say('老漁夫', '……我剛才，就站在那裡。')], () => { S.off(f); S.cam(); const g = S.every(() => { w.x -= 6; if (w.x < 0) { S.off(g); S.end(); } }); })); } }); }; }); }
+  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在三潮珊庭。', reward: { exp: 440, gold: 320 }, mig: { v: 1, m: [0, 2] },
+    steps: [{ t: 'choice', _si: 0, map: 'W_R10_05', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', key: 'c10_tide', text: '要把寶珠碎片獻給海神嗎？', lines: [say('watatsumi', '（海面上浮出一個巨大的影子。）人類。把碎片還來，潮汐就會回來。'), say('migiwae', '獻了吧！漁港的人快撐不下去了！'), ...雪('碎片給了海神，道摩就拿不到。可是封印……就少了一角。')],
       opts: [{ label: '獻給海神', v: 'offer', lines: [say('watatsumi', '……善。'), say('migiwae', '潮回來了！')] }, { label: '拒絕，與海神談判', v: 'refuse', lines: [say('watatsumi', '……人類，竟敢拒絕我？'), say('shion', '海神大人，請聽我說！')] }] },
-      { t: 'choice', map: 'W_R10_05', at: 'center', dx: 120, u: null, name: '綿津見', pid: 'watatsumi', key: 'c10_xue', text: '海神提出另一個條件', lines: [say('watatsumi', '……那孩子。'), say('watatsumi', '守珠的巫女。讓她留在海裡，代替寶珠鎮住潮汐。這樣，誰都不用打仗。'), ...雪('……我？')],
+      /* r3.847.0：海水先退得很遠再打回來——把礁石灘上的四個人帶上石階 */
+      { t: 'fn', _si: 'n1', map: 'W_R10_03B', text: '把礁石灘上的人帶上石階', run: shore10 },
+      { t: 'choice', _si: 1, map: 'W_R10_05', at: 'center', dx: 120, u: null, name: '綿津見', pid: 'watatsumi', key: 'c10_xue', text: '海神提出另一個條件', lines: [say('watatsumi', '……那孩子。'), say('watatsumi', '守珠的巫女。讓她留在海裡，代替寶珠鎮住潮汐。這樣，誰都不用打仗。'), ...雪('……我？')],
       opts: [{ label: '拒絕', v: 'refuse', lines: [...蒼('不行。'), ...雪('……蒼真。')] }, { label: '讓小雪自己決定', v: 'ask', lines: [...雪('……我不想留在海裡。', '我想跟大家一起回去。'), say('watatsumi', '……哼。')] }] }] });
   Q.add({ id: 'c10_m4', ch: 10, main: true, after: 'c10_m3', title: '夕潮社前', desc: '海神在夕潮社前等著。', reward: { exp: 220 },
-    steps: [{ t: 'goto', map: 'W_R10_07', text: '前往夕潮社前', lines: () => C('c10_tide') === 'offer' ? [say('watatsumi', '碎片我收下了。可是，那個巫女的事……我還沒放棄。'), say('watatsumi', '證明給我看，人類守得住她。')] : [say('watatsumi', '拒絕我的人類……三百年來，你是第一個。'), say('watatsumi', '來吧。')] }] });
+    /* r3.847.0：開打前，海神最後再問小雪一次 */
+    steps: [{ t: 'fn', _si: 0, map: 'W_R10_07', text: '前往夕潮社前', run: (q, done) => { const L = Lx(Q.sl(q, 0))(), i0 = L.findIndex(l => /守得了多久/.test(l.text || '')), i = i0 >= 0 ? i0 : L.length;
+        G.DLG.start(L.slice(0, i).concat([say('watatsumi', '小雪。最後問一次。海裡不會餓，不會老，也不會有人忘記妳。'), nar('（小雪沒有馬上回答。她看了蒼真一眼。）'), { choice: [
+          { label: '替她回答', then: [...蒼('她不留。'), say('watatsumi', '我問的是她。'), ...雪('（拉住蒼真的袖子）……謝謝。可是這句，我想自己說。', '我不留。')] },
+          { label: '什麼都不說，等她', then: [...雪('海很漂亮。可是，海裡沒有人會叫我吃慢一點。', '我要回家。'), say('watatsumi', '……這種理由，三百年來第一次聽到。')] }] }], L.slice(i)), done); }, lines: () => C('c10_tide') === 'offer' ? [say('watatsumi', '碎片我收下了。可是，那個巫女的事……我還沒放棄。'), say('watatsumi', '證明給我看，人類守得住她。')] : [say('watatsumi', '拒絕我的人類……三百年來，你是第一個。'), say('watatsumi', '來吧。')] }] });
   Q.bossMod.W_R10_07 = () => C('c10_tide') === 'offer' ? { hp: 0.8, msg: '海神收下碎片，出手留了情' } : { hp: 1.1, msg: '海神的潮水全力湧來' };
   Q.add({ id: 'c10_s_shion', ch: 10, title: '汐音的母親', desc: '汐音想知道母親被帶走那天的事。', reward: { exp: 420, item: [12, 3] },
     giver: { map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => F().ch10, lines: [say('migiwae', '汐音的娘……我記得。她是共岸的巫女。'), say('migiwae', '那年潮亂，她自己走進海裡。說是要跟海神談。')] },
@@ -166,19 +208,70 @@
   Q.add({ id: 'c11_m1', ch: 11, main: true, title: '黑暗的城', desc: '黃泉之氣漫進了兩岸城。', reward: { exp: 460, gold: 340 }, need: () => F().ch11,
     steps: [{ t: 'gather', map: 'hub_city', text: '安撫躲在屋裡的居民', spots: [{ at: 'west_arrival', dx: 200, label: '梅乃婆婆的家', lines: [say('umeno', '外面好黑……柚吉在發燒。'), ...蒼('門窗關好。天會亮的。')] }, { at: 'center', dx: 200, label: '砂狐的攤子', lines: [say('sagitsune', '狐族的燈還亮著。我替你守著城東。')] }, { at: 'gate', label: '奉行所', lines: [say('kagetsuna', '城交給我。……你去做你該做的事。')] }] },
       { t: 'talk', map: 'W_R11_01', at: 'center', u: null, name: '小雪', pid: 'xue', text: '在活訊石室與小雪會合', lines: [...雪('這裡……是亡者留下聲音的地方。'), ...雪('仔細聽。')] }] });
+  /* r3.847.0：避難所的夜——五頂帳篷、三份藥。先看過五頂再決定給誰，給出去就不能拿回來（F().c11med）；拿到藥的人，守神社那一戰會出來幫忙（190） */
+  const MED = Q.MED11 = { yuzu: ['柚吉', 'n_yuzukichi', 0.66, 655, 535, [say('umeno', '外面好黑……柚吉還在發燒。'), say('yuzukichi', '婆婆……小黑有沒有飯吃……')], [say('umeno', '……喝下去了。喝下去了。')], [say('umeno', '沒關係，沒關係。婆婆抱著，抱著就會退燒。')]],
+    sahei: ['佐平', 'n_t_human_guard', 0.95, 725, 440, [say('佐平', '手抬不起來。弓就在旁邊，看得到，拿不到。')], [say('佐平', '給我？……好。我把這支箭，還給他們。')], [say('佐平', '給別人是對的。我還有左手。')]],
+    kuma: ['熊五郎', 'n_t_human_carrier', 1.02, 520, 668, [say('熊五郎', '我一個人能推三個人的車。現在連站都站不起來。')], [say('熊五郎', '苦死了！……有沒有第二碗？')], [say('熊五郎', '哈，我這麼大隻，多躺兩天就好了！')]],
+    gin: ['阿銀', 'n_hayano', 0.92, 1130, 560, [say('阿銀', '（用手比）……鼓……還在……手……抖……')], [say('阿銀', '……有、有聲音了！')], [nar('（阿銀指了指隔壁的帳篷，又指了指自己，擺擺手，躺了回去。）')]],
+    gen: ['源爺', 'n_gen', 0.92, 1080, 672, [say('源爺', '給年輕人。我活夠了。'), ...雪('沒有人活夠了。')], [say('源爺', '……妳這丫頭，跟我老伴一樣兇。')], [say('源爺', '這才對。……燈幫我留著就好。')]] };
+  const TENT = OBJ('tent_umeno'), LIE = k => { const m = MED[k]; return [m[1], m[3] - 34, m[4] + 26, m[2], { rot: 1.45, noSh: 1, face: 1, act: 'dialogue' }]; };
+  Q.refuge11 = (q, done) => SCENE(q, done, S => { const H = G.H, IDS = Object.keys(MED), med = {}, sp = q.steps[0].spots; let seen = 0, left = 3, side = 0, fin = 0; H.x = 830; H.y = 566; H.face = 1; S.empty();   /* 鳥居的橫樑蓋住 y 580～690，人不要站在那裡 */
+      const P = {}; for (const k of IDS) { const m = MED[k]; S.prop(TENT, m[3], m[4], { wk: 1.55 }); P[k] = S.pet(...LIE(k)); } S.who('n_umeno', '梅乃婆婆', MED.yuzu[3] + 62, MED.yuzu[4] + 22, { pid: 'umeno', face: -1 }); S.prop('a/p/objs/obj_war_drum.webp', MED.gin[3] + 84, MED.gin[4] + 10, { wk: 0.42 });
+      S.prop(OBJ('medicine_chest'), 930, 548, { wk: 0.75 }); const tray = S.prop(OBJ('medicine_tray'), 1000, 552, { wk: 0.5 }), hoan = S.who('n_hoan', '蓬庵', 962, 530, { pid: 'hoan', face: -1 });
+      S.prop(OBJ('ledger_desk'), 968, 478, { wk: 0.8 }); S.who('n_fumiya', '文也', 1018, 486, { pid: 'fumiya', face: -1 }); S.who('n_kagetsuna', '景綱', 850, 470, { pid: 'kagetsuna', face: 1 });
+      const over = () => { if (left <= 0 && side >= 2 && fin === 2) { fin = 3; S.later(20, () => { S.end(); G.STORY.later(2, () => G.QSTAGE.decoRe('hub_shrine')); }); } };
+      const talk = (id, x, y, n, i) => S.pt(id, x, y, n, () => { S.rm(id); S.say(Lx(sp[i].lines), () => { side++; over(); }); }, { obj: null, kind: 'talk', free: 1 }); talk('f', 1018, 502, '文也的帳冊', 1); talk('k', 850, 486, '景綱', 2);
+      const tent = (k, f) => { const m = MED[k]; S.pt('t' + k, m[3], m[4] + 30, m[0] + '的帳篷', f, { obj: null, free: 1 }); };
+      const share = () => { S.z.note = '還有 3 份藥'; IDS.forEach(k => tent(k, () => S.ask([], [['給' + MED[k][0] + '一份藥', [], 1], ['再想想', [], 0]], v => { if (!v) return; S.rm('t' + k); med[k] = 1; left--; const n = P[k]; S.z.note = left ? '還有 ' + left + ' 份藥' : ''; if (!left) S.drop(tray); S.fx('fx_seal_big', 'mend', { x: n.x + 30, y: n.y - 16, size: HHY(n.y) * 1.3, by: 'w', tpf: 3, add: 1 });
+          S.later(20, () => S.say(MED[k][6], () => { if (left > 0) return; IDS.forEach(j => S.rm('t' + j)); last(IDS.filter(j => !med[j])); })); }))); };
+      const last = L => { const k = L.shift(); if (!k) { S.cam(); S.act(hoan, n => { n.x = H.x + 90; n.y = H.y; n.face = -1; }); H.face = 1; return S.say([say('hoan', '分完了？'), ...蒼('……分完了。'), ...雪('（看著剩下的兩頂帳篷）今晚，我去那兩頂坐著。'), say('hoan', '……老夫也去。')], () => { F().c11med = med; G.SAVE.markDirty(); fin = 2; over(); if (fin === 2) G.UI.toast('再去看看景綱和文也'); }); } S.cam(MED[k][3], MED[k][4]); S.later(46, () => S.say(MED[k][7], () => last(L))); };
+      S.later(20, () => S.say(Q.sl(q, 0), () => S.pt('h', 962, 552, '蓬庵', () => { S.rm('h'); S.say([say('hoan', '（打開藥箱）剩三份。'), ...蒼('有五頂帳篷亮著燈。'), say('hoan', '老夫數過了。數了好幾遍。'), say('hoan', '沒分到的，老夫用土法子顧，死不了，就是要多躺幾天。……你來分吧。老夫分了一輩子，今天分不下去。')], () => IDS.forEach(k => tent(k, () => { S.rm('t' + k); S.say(MED[k][5], () => { if (++seen === 5) S.later(16, () => { G.UI.toast('決定把藥給誰'); share(); }); }); }))); }, { obj: null, kind: 'talk', free: 1 }))); });
+  /* 分完藥以後：拿到藥的站起來了，沒拿到的還躺著；守完神社以後，大家都起來了 */
+  DECO({ map: 'hub_shrine', when: () => !!F().c11med && !!(G.MAPART && G.MAPART.refugeNow()) && !(Q.active('c11_def') || (D('c11_after') && !D('c11_def'))), props: Object.keys(MED).map(k => [TENT, MED[k][3], MED[k][4], { wk: 1.55 }]),
+    get pets() { const m = F().c11med || {}; return D('c11_def') ? [] : Object.keys(MED).filter(k => !m[k]).map(LIE); },
+    get who() { const m = F().c11med || {}, L = { yuzu: ['婆婆煮的粥，我喝了兩碗。', '小黑一定在等我。'], sahei: ['弓拿得起來了。箭我自己削。', '下次他們再來，我在屋頂上。'], kuma: ['腳？好了！哪台車要推？', '那碗藥真的很苦。'], gin: ['聽得到嗎？我的聲音。', '鼓我擦過了。隨時可以打。'], gen: ['燈我天天點著。', '年輕人，吃飽沒有？'] };
+      return Object.keys(MED).filter(k => m[k] || D('c11_def')).map(k => [MED[k][1], MED[k][0], MED[k][3] + 60, MED[k][4] + 30, L[k], { face: -1, pid: k === 'yuzu' ? 'yuzukichi' : undefined }]); } });
+  /* r3.847.0：黃泉吊橋——霧裡三個聲音，走向叫你「別過來」的那一個；走錯被霧裡的手推回橋頭。橋的那頭是蒼真的祖先（先不說破） */
+  function bridge11(q, done) { SCENE(q, done, S => { const H = G.H, HEAD = [190, 640]; H.x = HEAD[0]; H.y = HEAD[1]; H.face = 1; let bad = 0;
+      const mist = (x, y, k, a) => S.fx('x2_core', 'fx_smoke', { x, y, size: HHY(y) * k, by: 'w', tpf: 11, a, tint: '205,212,222', at: u => [x - u * 0.7, y - u * 0.1, 0] });
+      S.every(() => { if (S.t % 7 === 0) mist(H.x - 380 + Math.random() * 1050, 450 + Math.random() * 350, 4.2 + Math.random() * 2.2, 0.5); });
+      S.draw('o', c => { const d = [1, -1]; for (const k of d) { const x0 = H.x + k * 150, x1 = H.x + k * 520, g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(198,206,218,0)'); g.addColorStop(1, 'rgba(198,206,218,.62)'); c.fillStyle = g; c.fillRect(Math.min(x0, x0 + k * 1400), 380, 1400, 560); } });   /* 走近才看得清 */
+      const shade = (x, y) => S.pet('w_katana', x, y, 1, { dye: '#1b2230', a: 0, noSh: 1, face: 1 });
+      const R9 = [{ x: 640, L: ['英雄大人！救救我！快過來！', '蒼真，大家都在這裡。快過來。', '……走慢一點。前面的木板斷了。'], ok: 2 }, { x: 1090, L: ['蒼真！小雪掉下去了！快過來！', '刀別握那麼緊。手會酸。', '我知道你的刀叫什麼名字。過來，我告訴你。'], ok: 1 }], Y = [545, 640, 738], NM = ['左邊的聲音', '中間的聲音', '右邊的聲音'];
+      const round = i => { const r = R9[i], W = Y.map(y => S.pet('n_t_human_carrier', r.x, y, 0.98, { dye: '#232a38', a: 0, noSh: 1, face: -1 })); let on = 0, off = 0; const f = S.every(() => { for (const n of W) n.a += ((off ? 0 : 0.7) - n.a) * 0.05; if (on || !S.near(r.x - 150, 640, 1.9)) return; on = 1;
+          S.say(Lx(...r.L.map((t, k) => [say(NM[k], t), i === 1 && k === 0 ? 雪('（就站在旁邊）……我在這裡啊。') : null])), () => Y.forEach((y, k) => S.pt('v' + k, r.x, y, NM[k], () => { Y.forEach((_, j) => S.rm('v' + j)); off = 1; if (k === r.ok) { S.smoke(r.x, y, 1.6); S.later(30, () => { S.off(f); W.forEach(n => S.drop(n)); i ? across() : round(1); }); return; }
+              /* 走錯：霧裡伸出手 */
+              bad++; for (let h = 0; h < 7; h++) { const x = H.x - 90 + Math.random() * 190, yy = Math.min(752, Math.max(530, H.y - 60 + Math.random() * 130)); S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y: yy, size: HHY(yy) * (0.8 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 5, delay: h * 5 }); } G.SC.shake = 6;
+              S.later(46, () => S.say([nar('（霧裡伸出好多隻手。你往後退，又回到了橋頭。）')], () => S.fade(() => { S.off(f); W.forEach(n => S.drop(n)); H.x = HEAD[0]; H.y = HEAD[1]; H.face = 1; }, () => { round(i); const L = Lx(bad === 1 ? ifp('shiro', '……別聽他叫你什麼。聽他要你做什麼。') : null)(); if (L.length) S.say(L); }))); }, { obj: null, free: 1, kind: 'look' }))); }); };
+      const across = () => { const g = shade(1440, 640); let on = 0, off = 0; const f = S.every(() => { g.a += ((off ? 0 : 0.85) - g.a) * 0.05; if (on || !S.near(1330, 640, 1.7)) return; on = 1; S.say([nar('（霧散開了一點。橋的那頭，站著一個握刀的背影。）'), say('聲音', '回去。你還不該來這裡。')], () => { off = 1; mist(1440, 620, 3, 0.7); S.later(40, () => S.say(Lx(nar('（背影不見了。）'), 丸('……鐵，雨水，還有松脂。'), 蒼('你認識他？'), 丸(D('hs_3') ? '嗯。……這次，他趕上了。' : '……很久以前的味道。算了。'), 雪('那些假的，全都叫你過去。只有他，叫你別過去。')), () => S.end())); }); }); };
+      S.pets = G.ANIM.load('b_gd_hel').catch(() => {}); round(0); }); }
   Q.add({ id: 'c11_m2', ch: 11, main: true, after: 'c11_m1', title: '亡者的聲音', desc: '石室裡，迴盪著許多熟悉的聲音。', reward: { exp: 460, gold: 340 },
-    steps: [{ t: 'gather', map: 'W_R11_01', text: '聆聽石室裡的回聲', spots: [
+    steps: [{ t: 'gather', _si: 0, map: 'W_R11_01', text: '聆聽石室裡的回聲', spots: [
       { at: 'west_arrival', dx: 160, label: '回聲', lines: () => [C('c5_truth') === 'silence' && !Q.isDone('c6_s_record') ? say('回聲', '「……我沒偷。」——是權太的聲音。他死在了牢裡。') : say('回聲', '「三十年的火……總算交給下一代了。」——是炭里老爐守的聲音。')] },
       { at: 'center', label: '回聲', lines: [say('回聲', '「師父不是叛徒……」——是颯師父的聲音。'), say('hayate', '……師父。')] },
-      { at: 'east_arrival', dx: -160, label: '回聲', lines: [say('回聲', '「雪……對不起……」——是一個年輕男人的聲音。'), ...雪('……這個聲音，是道摩。'), ...丸('三百年前的道摩。')] }] }] });
+      { at: 'east_arrival', dx: -160, label: '回聲', lines: [say('回聲', '「雪……對不起……」——是一個年輕男人的聲音。'), ...雪('……這個聲音，是道摩。'), ...丸('三百年前的道摩。')] }] },
+      { t: 'fn', _si: 'n1', map: 'W_R11_04', text: '聽著霧裡的聲音，走過黃泉吊橋', run: bridge11 }] });
   Q.add({ id: 'c11_m3', ch: 11, main: true, after: 'c11_m2', title: '最後的封印檢查', desc: '回神社後山，封印石完全碎了。', reward: { exp: 480, gold: 360 },
     steps: [{ t: 'look', map: 'Q_field_seal_forest', at: [1180, 452], label: '碎裂的封印石', text: '和小雪做最後一次封印檢查', lines: () => [...雪('（小雪的手放在碎石上，碎石發出微弱的光。）', '……還有最後一點力量。', '蒼真，我要把它帶下去。黃泉的門，要用這個關上。'), Q.xue() >= 4 ? say('xue', '不管發生什麼，你都會在我旁邊吧？') : say('xue', '……走吧。')] },
       { t: 'kill', map: 'W_R11_02', at: 'center', n: 8, foes: ['skel', 'skelred', 'skelgun'], text: '沿著返程崖徑突破亡者', elite: '黃泉醜女' }] });
   Q.add({ id: 'c11_m4', ch: 11, main: true, after: 'c11_m3', title: '黃泉之門', desc: '門後，有一位女神在等。', reward: { exp: 260 },
-    steps: [{ t: 'goto', map: 'W_R11_05', text: '前往黃泉之門', lines: [say('izanami', '（一位白衣的女神，被黑色的藤蔓纏住半身。）……你來了。這一代的守珠者。'), say('izanami', '我是第一個守珠者。'), say('izanami', '我撐不住了。大禍津日的污穢，已經爬到我的心。'), say('izanami', '來——淨化我。在我變成怪物之前。')] }] });
+    /* r3.847.0：門上只有一個小小的手印——小雪開門，守著她；鐵藏、玄朔那段（293）改在門前說 */
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R11_05', text: '到黃泉之門，守著小雪開門', lines: () => [], run: (q, done) => SCENE(q, done, S => { const H = G.H, DX = 830; H.y = Math.max(H.y, 640); const L = Lx(Q.sl(q, 'n0'))(), P = L.length ? [S.pet('b_fumu_tetsuzo', Math.min(1500, H.x + 250), 690, 1.05, { face: -1 }), S.pet('b_fumu_gensaku', Math.min(1580, H.x + 340), 640, 0.98, { face: -1 })] : [], i = L.findIndex(l => /退進黑霧/.test(l.text || '')); if (P.length) S.here('鐵藏', '玄朔');
+        const door = () => S.pt('d', DX, 606, '石門上的手印', () => { S.rm('d'); H.face = 1; S.say([nar('（門上沒有鎖，也沒有把手。只有一個手印，小小的。）'), ...雪('……跟我的手一樣大。')], () => { S.fx('fx_common', 'skill_light_glyph_a', { x: DX, y: 500, size: HHY(600) * 1.7, by: 'w', tpf: 5, add: 1 }); G.SC.shake = 6; S.later(40, () => S.say([nar('（她把手放上去。門後面，有什麼東西醒了。）'), ...雪('門在問我是誰。蒼真，給我一點時間！')], () =>
+          S.guard({ p: [DX, 616], dur: 45, foes: ['skel', 'shikome', 'skelred'], maxN: 5, title: '小雪在開門', doneTitle: '門開了', sub: '別讓亡者靠近她', barLabel: '開門', shards: false, marks: [50], pose: 'gate_hold', lines: { 50: '我說「器」，它不開。我說「守珠者」，它也不開。', hit: '……！', near: '亡者靠近小雪了！' } }, () => { G.SC.shake = 10; S.fx('fx_common', 'skill_light_pillar_b', { x: DX, y: 600, size: HHY(600) * 3, by: 'h', anc: 'b', tpf: 4, add: 1 }); S.later(40, () => S.say([...雪('……我是小雪。'), nar('（門開了。）')], () => S.end())); }))); }); }, { obj: null, free: 1 });
+        if (!P.length) return door(); S.later(50, () => S.say(i < 0 ? L : L.slice(0, i), () => { P.forEach(n => { S.smoke(n.x, n.y, 1.6); S.drop(n); }); S.later(16, () => S.say(i < 0 ? [] : L.slice(i), door)); })); }) },
+      { t: 'goto', _si: 0, map: 'W_R11_05', text: '前往黃泉之門', lines: [say('izanami', '（一位白衣的女神，被黑色的藤蔓纏住半身。）……你來了。這一代的守珠者。'), say('izanami', '我是第一個守珠者。'), say('izanami', '我撐不住了。大禍津日的污穢，已經爬到我的心。'), say('izanami', '來——淨化我。在我變成怪物之前。')] }] });
   Q.add({ id: 'c11_s_relic', ch: 11, title: '上一代巫女的遺物', desc: '神社後山的地底，埋著一個古老的匣子。', reward: { exp: 420 },
     giver: { map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', need: () => F().ch11, lines: [say('mohei', '老夫在舊冊的夾層裡找到一張地圖。'), say('mohei', '後山的封印石下，埋著上一代巫女的遺物。')] },
-    steps: [{ t: 'look', map: 'Q_field_seal_forest', at: 'center', dx: 120, label: '匣子', text: '在後山挖出匣子', lines: [say('soma', '（匣子裡是一支白色的花簪，和一封信。）'), say('soma', '「給下一個雪：不要當器。當你自己。」'), ...雪('……')] }] });
+    /* r3.847.0：白丸在前面帶路 → 挖出來 → 小雪決定現在看還是回神社看（第 10 章海神第二次問時你怎麼選） */
+    steps: [{ t: 'fn', _si: 'n0', map: 'Q_field_seal_forest', text: '跟著白丸到後山', run: (q, done) => SCENE(q, done, S => { const H = G.H, PY = G.PARTY, me = PY && PY.list && PY.list.find(p => p.id === 'shiro' && p.st !== 'down'), g = { x: H.x + 40, y: H.y - 30, face: 1, st: 'idle' }; let h = { n: g }, st = null;
+        if (me) { g.x = me.x; g.y = me.y; me.led = P => { P.x = g.x; P.y = g.y; P.face = g.face; return !!g.moving; }; S.onEnd(() => { me.led = null; }); } else { st = S.star('白丸', g.x, g.y, {}); if (st.n) { h = st; S.every(() => { st.n.clip = st.n.moving ? st.n._walk : st.n._idle; }); } }
+        const DIG = [1160, 540], n = h.n; S.z.dog = n; const up = [[450, 760], [452, 640], [560, 520], [800, 470], [1010, 500], [1110, 560]].filter(p => p[1] < H.y - 30 || H.x > 700 && p[0] > H.x); let said = 0; const later1 = () => { if (said++) return; S.say([nar('（白丸走得很快，沒有看地圖，也沒有聞。）'), ...蒼('……你早就知道在哪裡？')]); };
+        const P0 = up.map((p, k) => [p[0], p[1], 0, k === Math.min(2, up.length - 2) ? later1 : null]); S.lead(h, P0.length ? P0 : [[1110, 560]], { spd: 1.75, far: 3.6, onFar: () => G.UI.toast('白丸在前面等你') }, () => { n.face = 1; const f = S.every(() => { if (!S.near(1110, 560, 2.2)) return; S.off(f);
+          S.say([...丸('她埋的時候，我在旁邊看。', '她說，別告訴下一個人。等她自己來問。', '……結果妳沒問。所以我也沒說。'), ...雪('白丸！'), ...丸('……現在妳問了。這裡。挖。')], () => S.pt('d', DIG[0], DIG[1] + 6, '白丸指的地方', () => { S.rm('d'); let k = 0; const dg = S.every(() => { if (++k % 16 === 1) { S.fx('x2_core', 'fx_dust', { x: DIG[0], y: DIG[1], size: HHY(DIG[1]) * 1.4, by: 'w', anc: 'b', tpf: 3 }); G.SC.shake = 2; } if (k < 60) return; S.off(dg); S.prop(OBJ('dug_soil'), DIG[0], DIG[1] - 6, { wk: 0.9 }); const bx = S.prop(OBJ('buried_box'), DIG[0], DIG[1] + 2, { wk: 0.55 });
+            S.later(20, () => S.say(蒼('（把匣子遞給小雪）要現在看嗎？'), () => { if (C('c10_xue') !== 'ask') return S.say(雪('……回去再看。我想在有燈的地方，慢慢看。'), () => { S.drop(bx); S.end(); }); S.say(雪('現在。我不想再等有人說可以了。'), () => { S.drop(bx); S.prop(OBJ('buried_box_open'), DIG[0], DIG[1] + 2, { wk: 0.6 }); S.fx('fx_seal_big', 'mend', { x: DIG[0], y: DIG[1] - 20, size: HHY(DIG[1]) * 1.3, by: 'w', tpf: 3, add: 1 }); S.later(24, () => S.say(Q.sl(q, 0), () => S.end())); }); })); }); }, { obj: null, free: 1 })); }); }); }) },
+      { t: 'fn', _si: 0, map: 'hub_shrine', text: '回神社，在燈下打開匣子', skip: () => C('c10_xue') === 'ask', run: (q, done) => SCENE(q, done, S => { const st = (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.xue_stand) || (G.SC.def.nodes || {}).xue_stand || [900, 470], x = st[0] + 60, y = st[1] + 40; S.prop('a/p/objs/obj_stone_lantern_on.webp', x + 60, y - 6, { wk: 0.55 }); const bx = S.prop(OBJ('buried_box'), x, y, { wk: 0.5 });
+        S.pt('b', x, y + 10, '匣子', () => { S.rm('b'); S.say([nar('（她把燈移近，才打開匣子。）')], () => { S.drop(bx); S.prop(OBJ('buried_box_open'), x, y, { wk: 0.55 }); S.fx('fx_seal_big', 'mend', { x, y: y - 20, size: HHY(y) * 1.3, by: 'w', tpf: 3, add: 1 }); S.later(24, () => S.say(Q.sl(q, 0), () => S.end())); }); }, { obj: null, free: 1 }); }, { quiet: false }), lines: [say('soma', '（匣子裡是一支白色的花簪，和一封信。）'), say('soma', '「給下一個雪：不要當器。當你自己。」'), ...雪('……')] }] });
   Q.add({ id: 'c11_s_souls', ch: 11, title: '迷途的亡魂', desc: '城裡的亡魂找不到路。', reward: { gold: 400, exp: 420 },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => D('c11_m1'), lines: [say('hoan', '黃泉的門開了，城裡多了很多……找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] },
     steps: [{ t: 'kill', map: 'hub_city', at: 'center', n: 5, foes: ['onryo', 'aoonryo'], text: '淨化迷途的亡魂' },
@@ -188,11 +281,49 @@
       Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）')] }] });
 
   /* ======================= 第十二章　立約 ======================= */
+  /* r3.847.0：出發前再跟誰多說幾句（F().c12last）；最後打大禍津日時，那個人會多一句（149） */
+  const LAST = { xue: ['小雪', [...雪('蒼真，手借我一下。'), nar('（她把手放在你手上，比了比大小。）'), ...雪('記好了。等一下要是看不見我，就找這個大小的手。')], '手還在！你也還在！'],
+    shiro: ['白丸', 丸('我守了三百年的門。', '今天不守了。門後面沒有人，都在我前面。'), '……往前走。後面有我。'],
+    shion: ['汐音', [say('shion', '我包了五十條布。'), ...蒼('這麼多？'), say('shion', '我希望一條都用不到。可是我還是包了。')], '剩四十九條了！你給我小心一點！'],
+    kuzuha: ['葛葉', [say('kuzuha', '我不說「小心」。說了，好像你會出事一樣。'), say('kuzuha', '……早去早回。')], '燈還亮著。你別想賴在這裡。'],
+    hayate: ['颯', [say('hayate', '打完來比一場。從這裡跑到神社。'), ...蒼('你會飛。'), say('hayate', '那我用跑的！……就這一次喔。')], '喂！你還欠我一場賽跑！'],
+    ibaraki: ['茨木', [say('ibaraki', '人類。活著回來。'), say('ibaraki', '……這不是拜託，是命令。')], '命令還沒完成，不准倒！'] };
+  Q.last12 = () => LAST[F().c12last] && [F().c12last, LAST[F().c12last][0], LAST[F().c12last][2]];
+  function last12(q, done) { SCENE(q, done, S => { const w = F().c7wish, W = { name: ['寫了妳的名字。', '……只有名字？', '寫了兩次。'], meal: ['大家一起吃飯。', '你的願望好小喔。', '……不小。還沒實現過。'], blank: ['沒寫。', '為什麼？', '不想交給竹子。我自己去做。'] }[w], J = id => id === 'xue' || !!(G.PARTY && G.PARTY.joined && G.PARTY.joined(id));
+      const pick = () => S.ask([], Object.keys(LAST).filter(J).map(id => ['跟' + LAST[id][0] + '說', LAST[id][1], id]), v => { F().c12last = v; G.SAVE.markDirty(); S.end(); });
+      S.later(24, () => (W ? S.say([...雪('七夕那張短籤，你寫了什麼？'), ...蒼(W[0]), ...雪(W[1]), ...蒼(W[2])], () => S.later(20, pick)) : pick())); }, { quiet: false }); }
   Q.add({ id: 'c12_m1', ch: 12, main: true, title: '斷權鳥居', desc: '最後的路上，和每位夥伴說說話。', reward: { exp: 500, gold: 400 }, need: () => F().ch12,
     steps: [{ t: 'gather', map: 'W_R12_01', text: '和夥伴們說話', spots: [
       { at: 'west_arrival', dx: 140, label: '白丸', lines: [...丸('我一開始就說了，風的味道不對。', '……現在也不對。可是我不怕了。')] },
       { at: 'center', dx: -80, label: '葛葉・颯', lines: () => [say('kuzuha', '狐族的燈，借你照路。'), D('c9_s_hayate') ? say('hayate', Q.choice('hayate_end') === 'lend' ? '師父借出去的，我今天連本帶利拿回來。' : Q.choice('hayate_end') === 'live' ? '師父沒救成的人，我替他救。而且——兩個都活著回來。' : '師父沒救成的人，我替他救。') : say('hayate', '……走吧。')] },
-      { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('shion', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('shion', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('ibaraki', '道摩的帳，今天算清。') : say('soma', '（你想起沒有跟來的茨木。）')] }] }] });
+      { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('shion', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('shion', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('ibaraki', '道摩的帳，今天算清。') : say('soma', '（你想起沒有跟來的茨木。）')] }] },
+      { t: 'fn', _si: 'n1', map: 'W_R12_01', text: '出發前，再跟一個人多說幾句', run: last12 }] });
+  /* r3.847.0：三個地方各給誰守——F().c12post = { sky, water, road }；下一戰（鎮災社群）他們真的在那三邊打，立約殿前、終焉高台下也看得到 */
+  const POST = () => Object.assign({ sky: 'tengu', water: 'kappa', road: 'fox' }, F().c12post || {});
+  const CLAN = id => ({   /* f：[圖, 大小, 出手, 站著, 走路, 原圖朝向] */
+    tengu: { who: 'tengu_elder', lead: ['n_t_tengu_elder', '天狗長者'], on: '天上的事，交給天上的。', off: '……守屋頂也是守。屋頂也在天上。', cry: '（哨聲）右邊的霧動了！', f: [['tengu', 1.0, 'attack'], ['aotengu', 0.95, 'attack']] },
+    kama: { who: 'kamaitachi|鎌鼬長兄', on: '三弟說，他這次要飛在最前面。……不行。', off: '孩子交給我們。他們本來就睡在我們的屋頂下。', cry: '一陣風，三把鐮刀。', f: [['b_kama', 0.86, 'kama1_spin_left3q', 'kama1_idle_left3q', 'kama1_run_left3q', -1], ['b_kama', 0.76, 'kama2_storm_left3q', 'kama2_idle_left3q', 'kama2_run_left3q', -1], ['b_kama', 0.76, 'kama3_storm_left3q', 'kama3_idle_left3q', 'kama3_run_left3q', -1]] },
+    kappa: { who: 'kappa_general', on: '水道！我閉著眼睛都會游！', off: '神社有井嗎？有？那我就守井！', cry: '來啊！來比相撲！', f: [['b_kappa', 1.2, 'kappataisho_push_right3q', 'kappataisho_idle_right3q', 'kappataisho_walk_right3q'], ['aokappa', 0.95, 'attack']] },
+    fox: { who: 'fox_elder', lead: ['n_t_fox_elder', '狐族長者'], on: '狐火一路點過去。回來的時候，照著走就好。', off: '老身年紀大了。正好，陪小孩說故事。', cry: '往燈多的地方退！', f: [['yokyubi', 0.95, 'attack'], ['kitsunebi_ao', 0.6, 'attack']] },
+    oni: { who: 'gonroku', on: F().oniFriend ? '好。誰敢過來，先問我的榔頭。' : '我一個人也算一族？……行。', off: F().oniFriend ? '……那我去煮飯。鬼族煮的，很大碗。' : '我修柵欄。閒不住。', cry: '一個！……兩個！……喂，別跑！', f: [['n_t_oni_veteran', 1.02, 'dialogue', 'dialogue', 'walk']].concat(F().oniFriend ? [['akaoni', 1.12, 'attack'], ['kioni', 1.05, 'attack']] : []) } })[id];
+  /* 站一隊；fight＝會打：守著自己那一邊，敵人靠近就上前砍，打完走回來 */
+  function squad(S, id, x, y, dir, fight) { const c = CLAN(id), L = c.f.map((f, i) => S.pet(f[0], x + dir * (i * 58 - 10), y + (i % 2 ? 40 : -12), f[1], { nat: f[5] || 1, face: dir * (f[5] || 1), act: f[3], _f: f, _i: i, ph: i * 260 })), h = c.lead ? S.who(c.lead[0], c.lead[1], x - dir * 66, y - 20, { pid: c.who, face: dir }) : { n: L[0], q: [] };
+    if (!fight) return { L, h, c }; let cried = 0; for (const n of L) { n._hx = n.x; n._hy = n.y; n._cd = 40 + n._i * 30; }
+    S.every(() => { for (const n of L) { const f = n._f, k = HHY(n.y), face = d => { if (Math.abs(d) > 3) n.face = Math.sign(d) * n.nat; };
+          if (n._at > 0) { n._at--; if (n._at === 18 && n._tg && n._tg.hp > 0 && n._tg.st !== 'dead') { const e = n._tg, sd = Math.sign(e.x - n.x) || 1; G.damageOni(e, 1.1, false, false, { party: { face: sd } }); try { G.YSK.ELFX.go(G.H, 'cross_cut', e.x, e.y - HHY(e.y) * 0.45, {}, 26); } catch (x2) {} } if (!n._at) { n.act = f[3]; n._cd = 46 + Math.random() * 30; } continue; }
+          if (n._cd > 0) n._cd--; let e = null, bd = k * 3.4; for (const q of G.E) { if (!q._qstg || q.st === 'dead' || q.hp <= 0 || q.delay > 0) continue; const d = Math.hypot(q.x - n._hx, (q.y - n._hy) * 1.3); if (d < bd) { bd = d; e = q; } }
+          const tx = e ? e.x - (Math.sign(e.x - n.x) || 1) * k * 0.55 : n._hx, ty = e ? e.y + (n._i % 2 ? 8 : -8) : n._hy, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (e && !cried) { cried = 1; G.UI.banner({ gonroku: '權六', kappa_general: '河童大將' }[c.who] || (c.lead ? c.lead[1] : c.who.split('|').pop()), c.cry); }
+          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
+          if (e && n._cd <= 0 && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < k * 0.95) { n._at = 34; n._tg = e; n.act = f[2]; face(e.x - n.x); } } }); return { L, h, c }; }
+  Q.post12 = (q, done) => SCENE(q, done, S => { const H = G.H, [X, Y] = [840, 500]; H.x = X - 10; H.y = Y + 72; H.face = 1; const kama = !!F().hw_reloc, U = [], put = (u, n, x, y, p) => S.who(u, n, x, y, Object.assign({ face: x < X ? 1 : -1 }, p || {}));
+      S.empty(); S.prop('a/p/objs/obj_floor_map.webp', X, Y + 14, { wk: 1.5 }); for (const [x, y] of [[-68, -22], [70, -20], [-84, 20], [86, 22]]) S.prop('a/p/objs/item_onigiri_one.webp', X + x, Y + 15, { wk: 0.34, bob: y - 12 }); S.here('文也', '天狗長者', '狐族長者', '權六', '鬼鍛冶權六', '河童長者', '河童大將', '鎌鼬長兄'); S.cam(X, Y + 26);
+      put('n_fumiya', '文也', X + 4, Y - 62, { pid: 'fumiya', face: 1 }); put('n_t_tengu_elder', '天狗長者', X - 172, Y - 40, { pid: 'tengu_elder' }); put('n_t_fox_elder', '狐族長者', X + 170, Y - 42, { pid: 'fox_elder' }); put('n_t_oni_veteran', '權六', X + 212, Y + 26, { pid: 'gonroku' }); put('n_t_kappa_mentor', '河童長者', X - 196, Y + 30, { pid: 'kappa_elder' }); S.pet('b_kappa', X - 120, Y + 66, 1.15, { act: 'kappataisho_idle_right3q', face: 1 }); if (kama) [0, 1, 2].forEach(i => S.pet('b_kama', X + 250 + i * 70, Y - 30 + (i % 2) * 52, i ? 0.7 : 0.82, { act: 'kama' + (i + 1) + '_idle_left3q', face: 1, ph: i * 300 }));
+      const post = {}, used = {}, NAME = { tengu: '天狗', kama: '鎌鼬三兄弟', kappa: '河童', fox: '狐族', oni: F().oniFriend ? '鬼族' : '權六' }, ask = (k, t, ids, nx) => S.ask([say('fumiya', t)], ids.filter(i => !used[i]).map(i => [NAME[i], [say(CLAN(i).who, CLAN(i).on)], i]), v => { post[k] = v; used[v] = 1; nx(); });
+      S.later(80, () => S.say([nar('（大家圍成一圈。文也把地圖攤在地上，四個角用飯糰壓著。）'), say('fumiya', '三個地方要人守。高台上空、水道、路口。'), say('fumiya', '剩下的人，留在神社保護大家。……這個也很重要，不是剩下的。')], () => ask('sky', '高台上空，誰去？', kama ? ['tengu', 'kama'] : ['tengu'], () => ask('water', '水道呢？', ['kappa', 'oni'], () => ask('road', '路口呢？', ['fox', 'oni'], () => {
+        F().c12post = post; G.SAVE.markDirty(); S.say(['tengu', 'kama', 'kappa', 'fox', 'oni'].filter(i => !used[i] && (i !== 'kama' || kama)).map(i => say(CLAN(i).who, CLAN(i).off)).concat([...雪('（看著地圖）以前，這種地方都只寫一個人的名字。'), ...蒼('現在寫不下了。')]), () => S.end()); }))))); });
+  { const show = (map, when, P) => DECO({ map, when, get pets() { const p = POST(); return ['sky', 'water', 'road'].flatMap((k, j) => CLAN(p[k]).f.map((f, i) => [f[0], P[j][0] + P[j][2] * i * 52, P[j][1] + (i % 2 ? 34 : -10), f[1], { act: f[3], face: P[j][2] * (f[5] || 1), ph: i * 260 + j * 90 }])); }, get who() { const p = POST(); return ['sky', 'water', 'road'].map((k, j) => [CLAN(p[k]), P[j]]).filter(z => z[0].lead).map(([c, z]) => [c.lead[0], c.lead[1], z[0] - z[2] * 60, z[1] - 18, null, { pid: c.who, face: z[2] }]); },
+      tick: L => { const b = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done); for (const n of L) n.a = Math.max(0, Math.min(1, (n.a === undefined ? 1 : n.a) + (b ? -0.04 : 0.04))); } });
+    show('W_R12_04', () => D('c12_m3') && !F().boss_W_R12_04, [[210, 560, 1], [250, 730, 1], [120, 830, 1]]); show('W_R12_06', () => D('c12_m4') && !F().boss_W_R12_06, [[190, 520, 1], [230, 700, 1], [300, 800, 1]]); }
   Q.add({ id: 'c12_m2', ch: 12, main: true, after: 'c12_m1', title: '全境動員', desc: '請各地的朋友前來助陣。', reward: { exp: 500, gold: 400 },
     steps: [{ t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '請河童長者助陣', skip: () => Q.isDone('hw8'), lines: () => [F().kappaFriend ? say('kappa_elder', '恩人的事，就是河童的事！') : say('kappa_elder', '……哼。看在河的份上，幫你一次。')] },
       { t: 'talk', map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '請狐族長者助陣', skip: () => Q.isDone('hw8'), lines: [say('fox_elder', '九尾大人說，狐族全員出陣。')] },
@@ -201,10 +332,11 @@
   Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '鎮災社群', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
     /* r3.796.0：守點改成真的施法（356 ritual）：小雪在陣中收回寶珠之力，進度條、碎玉飛回、敵人衝向小雪 */
     steps: [{ t: 'fn', map: 'W_R12_03', at: 'center', text: '守住鎮災社，讓小雪收回寶珠之力', label: '鎮災社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')],
-      run: (q, done) => { const s = q.steps[0]; G.QSTAGE.ritual({ map: 'W_R12_03', at: 'center', dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
+      /* r3.847.0：你派的三隊真的守在那三邊，敵人從三個方向來 */
+      run: (q, done) => SCENE(q, done, S => { const s = q.steps[0], p = POST(); squad(S, p.road, 440, 690, -1, 1); squad(S, p.water, 1230, 690, 1, 1); squad(S, p.sky, 836, 810, 1, 1); S.guard({ at: 'center', zones: [[1500, 690], [170, 700], [836, 850]], dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
         intro: typeof s.lines === 'function' ? s.lines() : s.lines, lines: { start: '……開始了。', hit: '……唔！', near: '道摩軍靠近陣了，收回的速度變慢！',
           25: { who: 'xue', text: '第一份……回來了。' }, 50: { who: 'shiro', text: '別讓他們碰到陣！她快一半了！' }, 75: { who: 'xue', text: '還差一點……我撐得住。' } },
-        outro: [...雪('……都回來了。散掉的力量，全部。'), ...蒼('手還冷嗎？'), ...雪('不冷。……走吧，去立約殿。')] }, done); } }] });
+        outro: [...雪('……剛剛，我沒有回頭看。', '因為我知道，三邊都有人。', '……都回來了。散掉的力量，全部。'), ...蒼('手還冷嗎？'), ...雪('不冷。……走吧，去立約殿。')] }, () => S.end()); }) }] });
   /* r3.238.0：第 12 章「由來」——立約殿門前，白丸把整個故事從頭說完（打道摩前） */
   const ORIGIN = () => { const z = G.JW ? G.JW.count() : { safe: 9, majin: 0 }, hs3 = !!(Q.isDone && Q.isDone('hs_3')); return [say('', '（立約殿的門前。風停了，四周靜得聽得見心跳。）'),   /* r3.282.0：由來段縮短（古約、地脈已在第 6、11 章講過） */
     say('shiro', '進去之前，有件事該說了。……三百年了。'),
