@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 184_carrier.js
- * Version : r3.789.0  (2026-12-17)　全境動員補上開章條件，不再在第十一章頭目後提早出現
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.789.0  (2026-12-17)　全境動員補上開章條件，不再在第十一章頭目後提早出現
  * 舊版    : r3.395.0  (2026-12-01)　第一章調查點也擺物件（水車旁、供奉台、尋人告示）
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.266.0  (2026-11-30)　新增。調查點承載物（人／物指定）、暫用物件、第 12 章送行與動員順序、宴廳三證、任務名稱與台詞修正
@@ -22,7 +23,7 @@
   const NM = { shiro: '白丸', kuzuha: '葛葉', hayate: '颯', shion: '汐音', ibaraki: '茨木童子' };
   const cast = ids => () => ids.filter(id => joined(id) && !out(id)).map(id => NM[id]);
   /* ---------- 暫用物件：標籤 → 物件 ---------- */
-  const TMP = [[/^米埠的米袋$/, 'pr:pr_deco:rice_cargo_static'], [/^布街的(黑布|布棚下)$/, 'pr:pr_deco:goods_cloth_static'], [/^(雨廊的屋簷|雨廊下|倉道的門縫|渡口的船頭)$/, 'obj_talisman_black'],
+  const TMP = [[/^米埠的米袋$/, 'pr:pr_deco:rice_cargo_static'], [/^布街的(黑布|布棚下)$/, 'pr:pr_deco:goods_cloth_static'], [/^(雨廊的屋簷|倉道的門縫|渡口的船頭)$/, 'obj_talisman_black'],
     [/^鬼族的烤魚攤$/, 'pr:pr_deco:offering_table_static'], [/^橋上的燈籠$/, 'img:obj_lantern_pole_on'], [/^撈金魚$/, 'pr:pr_deco:feed_bowl_static'], [/^蘋果糖$/, 'pr:pr_deco:offering_table_static'], [/^橋上的煙火$/, 'img:obj_festival_lanterns'],
     [/^供奉台$/, 'pr:pr_deco:offering_table_static'], [/^尋人告示$/, 'pr:pr_village:sign_village_idle']];   /* r3.395.0：第一章調查點補物件 */
   (function hkObj(n) { n = n || 0; if (!G.OBJX) { if (n < 300) return setTimeout(() => hkObj(n + 1), 50); return; } const ox = G.OBJX;

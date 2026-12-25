@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
- * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 變更    : r3.40.0 新增。
  *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪菁英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
  *              開機把底材依亮度上色一次（每色一張快取），之後逐格只 drawImage。原型模組改寫成遊戲內版本（不用 ES module）。
@@ -75,7 +75,19 @@
     [/「天」之架/, 'obj_shelf_sign_ten'], [/「地」之架/, 'obj_shelf_sign_chi'], [/「人」之架/, 'obj_shelf_sign_jin'], [/書庫屋簷/, 'obj_crane_nest'], [/黑紙堆/, 'obj_paper_pile'], [/補給棚/, 'obj_crate_fallen'],
     [/短籤/, 'obj_tanzaku'], [/書頁/, 'obj_book_page'], [/密信/, 'obj_letter_secret'], [/^木材$/, 'obj_lumber'], [/^稻草$/, 'obj_lumber_b'], [/芒草絲|封印絲/, 'obj_silk_thread'],
     [/早潮/, 'obj_tide_pillar_dawn'], [/午潮/, 'obj_tide_pillar_noon'], [/夜潮/, 'obj_tide_pillar_night'], [/水軍的寶箱/, 'obj_sea_chest'], [/封印石/, 'obj_stone_shard'], [/匣子/, 'obj_relic_box'], [/鈴(?!緒)/, 'obj_bell_small']];
-  const objOf = l => { if (/^碎裂的封印石$/.test(l || '')) return null;   /* r3.842.0：後山的大封印石本來就畫在那裡（182_hill），不再另外擺小石片 */ const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return typeof n === 'function' ? n() : n;   /* r3.659.0：巨石依神石／光陣換圖 */ for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
+  /* r3.843.0：調查點專用圖（O42～O122，每個調查點畫的就是名稱說的東西、大小照真人比例） */
+  const OBJ6 = [
+    [/^枯竹$/, 'dry_bamboo'], [/^退熱草$/, 'herb_fever'], [/^止血藤$/, 'herb_vine'], [/^安神香$/, 'incense_box'], [/掉落的黑符|^黑紙$|符紙/, 'black_talismans'], [/鳥居上的紙鶴|^廊橋$/, 'black_crane_rope'], [/白色的紙鶴/, 'crane_on_branch'],
+    [/黑紙堆/, 'black_paper_heap'], [/門檻下/, 'threshold_page'], [/密信/, 'secret_letter'], [/燒了一半的帳冊/, 'burnt_ledger'], [/半張單據/, 'torn_receipt'], [/燒焦的告示/, 'burnt_notice'], [/^鎮釘$/, 'seal_nail'], [/斷掉的封繩/, 'broken_shimenawa'],
+    [/^封符$/, 'seal_slips'], [/冥火的灰/, 'ghostfire_ash'], [/斷掉的封印絲/, 'seal_silk_cut'], [/牆角石縫/, 'wet_crack_silk'], [/芒草絲/, 'pampas_silk'], [/雷石堆/, 'thunder_cairn'], [/雷紋石/, 'thunder_rock'], [/^水溝$/, 'seal_fragment'],
+    [/匣子/, 'buried_box'], [/車輪痕|^車痕$/, 'wheel_tracks'], [/酒桶後面|地上的拖痕/, 'drag_marks'], [/^雨廊下$/, 'prints_oni_child'], [/^腳印$/, 'prints_straw'], [/灰堆|餘燼/, 'burnt_pile'], [/^爐灰$|灶房後/, 'furnace_ash'],
+    [/^黑灰$/, 'black_ash'], [/麻繩堆|^繩索$/, 'rope_pile'], [/米缸/, 'rice_jar_tipped'], [/^鎬頭$/, 'miner_tools'], [/平八的行李/, 'travel_bundle'], [/鐵料/, 'iron_heap'], [/鬼鐵/, 'oni_iron'], [/^木材$/, 'lumber_stack'],
+    [/碼頭的木箱|路障後面的木箱|補給棚的貨/, 'dock_crate'], [/水軍的寶箱/, 'navy_chest'], [/井邊/, 'stone_well'], [/石頭後面/, 'mossy_boulder'], [/翻過的田土/, 'dug_soil'], [/稻草堆|^稻草$/, 'straw_heap'], [/稻架下/, 'rice_rack'], [/蘆葦叢/, 'flat_reeds'],
+    [/礁石間/, 'tide_rocks'], [/杉並木下/, 'cedar_root_tag'], [/石壁後的水聲/, 'waterfall_rock'], [/水簾後的洞口/, 'waterfall_rock_open'], [/水桶後/, 'ore_cart_tipped'], [/空籠子|最裡面的舊籠/, 'old_cage'], [/新籠與新木牌/, 'new_cage'], [/石壁上的舊木牌/, 'old_name_tags'], [/^田埂$/, 'fox_cub_bell'],
+    [/晾衣竿下/, 'peddler_basket'], [/染坊後院/, 'dye_vat'], [/河邊晒場/, 'indigo_basket'], [/^雨廊布街$/, 'indigo_seeds'], [/小橋下/, 'bridge_pier_dish'], [/^坑道口$/, 'mine_post_cloth'], [/吊橋邊/, 'ropebridge_post'], [/棧道口/, 'plank_rail'],
+    [/倒塌的茶屋/, 'collapsed_teahouse'], [/驛站馬廄/, 'hay_manger'], [/船骸旁/, 'mast_mask'], [/鎮災社/, 'charm_table'], [/立約殿前/, 'charm_cloth'], [/城東的廢屋/, 'kitten_cabinet'], [/短籤/, 'tanabata_bamboo'], [/「天」之架/, 'shelf_heaven'],
+    [/「人」之架/, 'shelf_human'], [/發光的紙片/, 'glow_paper']];
+  const objOf = l => { if (/^碎裂的封印石$/.test(l || '')) return null;   /* r3.842.0：後山的大封印石本來就畫在那裡（182_hill），不再另外擺小石片 */ const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n] of OBJ6) if (re.test(l || '')) return 'img:obj_' + n; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return typeof n === 'function' ? n() : n;   /* r3.659.0：巨石依神石／光陣換圖 */ for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
   G.OBJOF = objOf;
   G.OBJIMG = (n, k) => { const o = n.objd; n.objd = 'img:' + k; n.t = (n.t || 0) + 1; try { drawImg(n); } finally { n.objd = o; } };   /* r3.658.0：給祈願石換外傳樣式用 */   /* r3.395.0：給物件盤點用（調查點 → 物件圖） */
   let OL = [], tk = 0;
@@ -84,7 +96,7 @@
     for (const dir of [-1, 1]) { let k = 0; while (k < 200 && W(m.x, m.y + dir * (k + 10))) k += 10; if (k >= 200) continue; if (!best || k < best.k) best = { k, dir }; }
     if (!best || best.k < 50) return; const ny = m.y + best.dir * Math.max(0, best.k - 34); m.y = ny; if (m.n === undefined) {} }
   function sync() { const marks = (G.QST && G.QST.marks || []).concat(G.HUB && G.HUB.marks || [], G.CH1LOOK ? G.CH1LOOK() : []), want = [];   /* r3.395.0：含第一章調查點 */
-    for (const m of marks) { const tk2 = m.kind === 'talk'; if ((m.kind !== 'look' && !tk2) || !(m.x > -999) || m.hide) continue; const n = objOf(m.label); if (!n || (tk2 && n !== 'img:obj_bush')) continue; m._obj = 1; if (!tk2 && !/:door_/.test(n)) roadside(m);   /* r3.109.0：封印門留在原位 */ if (!want.some(o => o.m === m)) want.push({ m, n }); }
+    for (const m of marks) { const tk2 = m.kind === 'talk'; if ((m.kind !== 'look' && !tk2) || !(m.x > -999) || m.hide) continue; const n = m.objk !== undefined ? m.objk : objOf(m.label); if (!n || (tk2 && n !== 'img:obj_bush')) continue; m._obj = 1; if (!tk2 && !/:door_/.test(n)) roadside(m);   /* r3.109.0：封印門留在原位 */ if (!want.some(o => o.m === m)) want.push({ m, n }); }
     /* r3.104.2：標記每秒會被重建（98 探索入口等），用 id（沒有 id 用名稱＋位置）配對同一個物件，不重新淡入＝不再一直閃 */
     const key = m => m.id || (m.label + '@' + Math.round(m.x / 20) + ',' + Math.round(m.y / 20)), same = (o, w) => o.m === w.m || (o.k === key(w.m) && o.objd === w.n);
     for (const o of OL) { const w = want.find(q => same(o, q)); if (w) { o.m = w.m; o.gone = 0; if (o.objd !== w.n) { o.objd = w.n; o.t = 0; } } else o.gone = 1; }
@@ -100,9 +112,9 @@
   const IMGS = {};
   function drawImg(n) { const k = n.objd.slice(4); let im = IMGS[k]; if (!im) { im = IMGS[k] = new Image(); im._try = (im._try || 0) + 1; im.onerror = () => { const t = im._try; if (t < 4) setTimeout(() => { if (IMGS[k] === im) { delete IMGS[k]; IMGS['_t' + k] = t; } }, 1500 * t); }; im.src = 'a/p/objs/' + k + '.webp?v=' + G.VER + (IMGS['_t' + k] ? '&r=' + IMGS['_t' + k] : ''); if (IMGS['_t' + k]) im._try = IMGS['_t' + k] + 1; }   /* r3.266.0：第一次載入失敗會隔一下重試（最多 3 次），原本失敗後永遠空白 */
     if (!im.complete || !im.naturalWidth) { if (n.objd && /hearth|stove|灶/.test(k)) { ctx.save(); ctx.fillStyle = 'rgba(60,44,34,.85)'; const s = HH() * S(n.y) * 0.5; G.rr(n.x - s * 0.6, n.y - s, s * 1.2, s, 4); ctx.fill(); ctx.restore(); } return; }
-    const sc = HH() * S(n.y) / 256, w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-    ctx.save(); n._top = n.y - h; n._otop = 1;   /* r3.409.0：不畫影子 */
-    ctx.globalAlpha = Math.min(1, n.t / 15); ctx.drawImage(im, n.x - w / 2, n.y - h, w, h); ctx.restore(); }
+    const hg = n.m && n.m.hang, sc = HH() * S(n.y) / 256 * (hg ? hg[1] : 1), w = im.naturalWidth * sc, h = im.naturalHeight * sc, up = hg ? hg[0] : 0;   /* r3.843.0：hang＝[離地高度, 大小]，掛在橫木上的東西 */
+    ctx.save(); n._top = n.y - h - up; n._otop = 1;   /* r3.409.0：不畫影子 */
+    ctx.globalAlpha = Math.min(1, n.t / 15); ctx.drawImage(im, n.x - w / 2, n.y - h - up, w, h); ctx.restore(); }
   const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.objd) return dN.apply(this, arguments); if (/^img:/.test(n.objd)) { n.t++; return drawImg(n); } if (/^pr:/.test(n.objd)) { n.t++; return drawPr(n); } if (!VX.draw2) return; n.t++;
     const R = VX.frames2 && VX.frames2(n.objd) ? 1 : 0; if (!R) return; const u = G.ANIM.get('x2_obj'), f = u && u.fx[n.objd] && u.fx[n.objd].f[0], mx = f ? Math.max(f[2], f[3]) / (u.pph || 160) : 0.3, k = Math.max(1, 0.34 / mx);
     if (f) { n._top = n.y - f[3] * k * HH() * S(n.y) / (u.pph || 160); n._otop = 1; }   /* r3.409.0：不畫影子；名牌貼著物件頂端 */

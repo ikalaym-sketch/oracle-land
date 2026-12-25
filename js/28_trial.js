@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 28_trial.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.752.0  (2026-12-14)　試煉石傳聞：任務在同一張圖進行中時先不說（不插進任務波次之間）
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.670.0  (2026-12-11)　試煉石和風化：左側分頁（三神器守護／隱藏頭目）＋木札（印記、等級、討伐／可挑戰／傳聞章），右側和紙面板（試煉場或頭目所在地縮圖＋半身像、已討伐朱印、說明、解鎖條件、藏寶圖碎片、招募信物），底部邀請入隊＋進入試煉／再次挑戰
  * 舊版    : r3.647.0  (2026-12-11)　人物圖鑑（119人、半身像、雪與道滿隱藏）、後山試煉石三態開啟（傳聞）
- * 舊版    : r3.109.0  (2026-11-26)　r3.109.0：試煉石的外框橢圓線改成地面柔光（石碑本體由 137_props 畫）
  * 變更    : r3.8.2 新增。神社後山（hub_mountain）試煉石：列出全部小頭目試煉與隱藏王試煉、解鎖條件；
  *           頭目逐隻接入前一律灰階「未開放」，接好的頭目在 OPEN 加上即可開放。
  * 說明    : ・後山由神社東側過橋抵達；磐座前方 70 範圍內出現「試煉石」互動。
@@ -79,7 +79,7 @@
     if (T.pend && ARENA[T.pend[0]] === id) { const r = T.pend; T.pend = null; G.STORY.later(70, () => { if (G.SC.id === id) fight(r); }); }
     G.STORY.later(30, () => placeFrags(id)); };
   function placeFrags(id) { if (G.SC.id !== id || !G.HUB || !G.HUB.marks || !G.WORLD) return;
-    for (const r of LIST) { const jg = JG[r[0]]; if (!jg || !isOpen0(r) || F()['trial_' + r[0]]) continue; const L = (G.WORLD.chapters[jg[1]] || []), i = L.indexOf(id); if (i < 1 || i > 3) continue;
+    for (const r of LIST) { const jg = JG[r[0]]; if (!jg || !isOpen0(r) || F()['trial_' + r[0]]) continue; const L = (G.WORLD.chapters[jg[1]] || []).filter(m => !(G.D.scenes[m] || {}).town), i = L.indexOf(id); if (i < 1 || i > 3) continue;
       const key = 'tmap_' + jg[0] + '_' + i; if (F()[key] || G.HUB.marks.some(m => m.id === key)) continue;
       const c = (G.SC.def.nodes && G.SC.def.nodes.center) || [G.SC.def.w / 2, G.SC.def.h * 0.6], p = (G.SC.snap && G.SC.snap(c[0] + [0, -320, 300, 120][i], c[1] + [0, 20, -10, 30][i], 'open', 260)) || c;
       G.HUB.marks.push({ id: key, tmap: 1, x: p[0], y: p[1], label: '發光的紙片', kind: 'look', main: false, run: () => { F()[key] = 1; G.SAVE.markDirty(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== key);

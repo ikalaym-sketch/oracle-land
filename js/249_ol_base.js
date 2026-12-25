@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/249_ol_base.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.394.0  (2026-12-04)　新增：希臘線地圖（第 26 批）O01～O05 接入——頭目結界、石像掩體、競技場暴雨底圖
  * 說明    : 一、地圖：O01 克里特・迷宮之門、O02 石像之庭、O03 呂基亞火山谷（west 出口回 O04 神殿）、O04 奧林匹斯神殿（雲橋金環 ↔ O05；左下光圈回 E01）、
  *               O05 奧林匹斯競技場。劇情、魔物、頭目另批；目前從測試選單「地圖 › 外傳」進入。
@@ -45,6 +46,6 @@
   (function hkH() { if (!G.heroStep) return setTimeout(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { try { brStep(); } catch (x) {} return hs0.apply(this, arguments); }; })();
   const en0 = SC.enter.bind(SC); SC.enter = function () { if (BR.poly && SC.def) { SC.def.obstacles = SC.def.obstacles.filter(o => o !== BR.poly); BR.poly = null; } BR.map = null; STM.on = false; STM.a = 0; return en0.apply(this, arguments); };
   /* 希臘地圖也不出日本的路邊事件 */
-  (function he() { const EV = G.EV; if (!EV || !EV.enter) return setTimeout(he, 80); const e0 = EV.enter; EV.enter = function (id) { if (/^O\d\d$/.test(id) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* r3.826：天下爭霸的仗照常進場 */  EV.cur = null; EV.props = []; EV.wprops = []; G.NPC = G.NPC.filter(n => !n.wp); return; } return e0.apply(this, arguments); }; })();
+  (function he() { const EV = G.EV; if (!EV || !EV.enter) return setTimeout(he, 80); const e0 = EV.enter; EV.enter = function (id) { if (/^O\d\d$/.test(id) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* r3.826：天下爭霸的仗照常進場 */  EV.cur = null; EV.props = []; EV.wprops = []; G.NPC = G.NPC.filter(n => !n.wp); if (G.MYE && G.MYE.enter(id)) EV.cool = 1; return; }   /* r3.844.0：地圖上的妖怪（355）、堵路的東西（24）這裡也會有 */ return e0.apply(this, arguments); }; })();
   G.OL = { L: () => LAY, BR, barrier, hidden, storm: on => { STM.on = !!on; }, STM };
 })();

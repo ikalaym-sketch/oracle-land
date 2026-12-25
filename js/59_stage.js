@@ -1,15 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 59_stage.js
- * Version : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.490.0  (2026-12-01)　窟之鬼王對話改用自己的圖（不再借本篇鬼王）
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
  * 舊版    : r3.482.0  (2026-12-05)　連續幾段對話人物不再退場又跑進來（2.5 秒內留著、15 秒內回原位）；外傳頭目圖對話大小對齊、三女神各自外觀
  * 舊版    : r3.446.0  (2026-12-05)　場景自己畫出的人物（G.STAGEHERE() 回傳名字，例如奧丁兩側的芙蕾雅、詩蔻蒂）說話時不再另外生一個
  * 舊版    : r3.292.0  (2026-12-01)　頭目打完後在本圖說話可指定外觀（D.stage）
- * 舊版    : r3.266.1  (2026-11-30)　頭目非戰鬥體型統一（戰後、對話、村裡同一數值）；名稱比對不把道摩部下當本人（r3.266.0）
- * 舊版    : r3.266.0  (2026-11-30)　名稱比對不再把「道摩兵、道摩的使者、副將」當成道摩本人（部下擋掉本人、錯圖）
- * 舊版    : r3.141.0  (2026-11-27)　r3.141.0：說話的人到位才出對話框（最多 2 秒）；頭目角色在別張圖講話用 1.0 大小；本圖頭目已打倒後，說完話照常退場（原本一直留著＝同圖兩個須佐之男）；亡魂半透明（原 156_castfix 併入）
- * 舊版    : r3.58.0  (2026-11-24)　r3.58.0：修正 r3.56.0 註解吞掉 idle／mv 宣告（劇情登場角色報錯）
- * 舊版    : r3.56.0  (2026-11-24)　r3.56.0：夥伴登場大小與戰鬥一致　r3.41.0：對話中路人不會走（AM.step 停）→ 畫面外的同名路人與新生成的路人直接站到說話位置（不透明）；
  *           只有「本圖的頭目」說完話才留在原地，其他頭目圖（如第 2 章的道摩）對話後照常退場；走位不再用 tryMove（擠住時來回抖），最多 1.5 秒到位
  * 舊版    : r3.30.0  (2026-11-16)　r3.30.0：說話者以別名比對（五平＝東村・五平）；同圖已有此人就不另生，路人在畫面外改成走過來
  * 舊版    : r3.27.0  (2026-11-14)
@@ -80,6 +76,10 @@
       let idl = idle; if (/^b_(gd|ts)_/.test(key)) { const cn = GDCN[n] && u.act[GDCN[n]]; if (cn) idl = cn; let h = 0; for (const q of idl.f) h = Math.max(h, q[3] * (q[8] || 1)); if (h > 0) a.hk = (GDH[n] || 1.05) * (u.refH || 130) / h; }
       if (fb) { a.clip = idl; return; } a.clip = idl === idle ? mv : idl; let k = 0; const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy);
         if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); a.x += dx / d * s; a.y += dy / d * s; requestAnimationFrame(go); }; go(); }, () => 0); }
+  /* r3.843.0：任務現場（356 S.star）用：把有專屬圖的角色（酒吞、茨木、道摩…）站在指定位置；身高算法和上面登場相同 */
+  G.STAGEPUT = function (n, x, y, p) { const f = (G.CAST && G.CAST.unit(n)) || find(n), key = f && f.k !== 'amb' && f.k !== 'npc' && f.key && f.key(); if (!key) return null; const a = Object.assign({ anim: key, hk: f.hk || 1, nat: f.nat || 1, name: n, x, y, face: -1 }, p || {}); G.NPC.push(a);
+    Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
+      a._idle = (f.cn && u.act[f.cn]) || u.act.idle || u.act[clipOf(u, /idle|stand|wait/)] || u.act[Object.keys(u.act)[0]]; a._walk = u.act.walk || u.act.run || u.act[clipOf(u, /walk|run|step/)] || a._idle; a.clip = a._idle; }, () => 0); return a; };
   function leave(o) { ST.on = ST.on.filter(x => x !== o); if (!o.a) return; if (o.a.x > -999) RC[o.name] = { x: o.a.x, y: o.a.y, t: G.t, sid: o.sid }; if (o.a.anim || o.a.npc) G.NPC = G.NPC.filter(x => x !== o.a); else if (G.AMB) G.AMB.remove(o.a); }   /* 借用的路人不會被移除（67_cast） */
   function speakers(list) { const s = []; for (const L of list || []) { if (L && L.choice) for (const c of L.choice) s.push(...speakers(c.then)); else if (L && L.who && !SKIP.has(L.who) && !s.includes(L.who)) s.push(L.who); } return s; }
   const st0 = G.DLG.start; G.DLG.start = function (list, done) {

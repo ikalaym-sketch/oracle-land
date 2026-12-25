@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 舊版    : r3.789.0  (2026-12-17)　匯出 bustKey 給任務頁頭像
  * 舊版    : r3.767.0  (2026-12-16)　說話的人沒有半身像時名字牌放中間（旁邊的半身像照常變暗）；對話開始時，倒下中的敵人直接躺平
- * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
- * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -40,15 +39,30 @@
     '鬼族的孩子': 'oni_child', '鬼族的大叔': 'oni_uncle', '人類的攤販': 'vendor_human', '鬼族的攤販': 'vendor_oni', '老人': 'old_man', '陰陽頭': 'onmyo_head', '漁婦': 'fishwife', '掌櫃': 'innkeeper', '老闆娘': 'landlady',
     '老爺爺': 'grandpa', '放牛的孩子': 'cowherd', '前鬼': 'zenki', '後鬼': 'goki', '形代御前': 'h_katashiro', '道反之大神・荒魂': 'h_chigaeshi', '被綁住的小妖': 'bound_imp', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '玄符': 'kurofu', '仙鶴': 'crane', '人類代表': 'rep_human', '鬼族代表': 'rep_oni',
     '村婦': 'village_woman', '小河童': 'kappa_child', '鬼族的長老': 'oni_elder', '使者': 'messenger', '宿場的老闆': 'post_owner', '農婦': 'farm_wife', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki' };
+  /* r3.843.0：原本只有對話、沒有半身像的人——居民、委託人沿用現有的半身像（站在地圖上的人跟用同一張人物圖的半身像對齊）；專屬臉不借給別人。
+   *  跟 BN 分開放：BN 同時是人物編號（同一個代號＝同一個人，地圖上只留一位），這裡只是共用臉 */
+  const BN_R = { '農夫': 'res_farmer_jp', '村民': 'res_farmer_jp', '東村的人': 'res_farmer_jp', '茂作的哥哥': 'res_farmer_jp', '逃難的村民': 'res_refugee_jp',
+    '茶屋老闆娘': 'landlady', '茶食攤': 'landlady', '旅店老闆娘': 'landlady', '旅籠老闆': 'post_owner', '茶屋老闆': 'innkeeper', '小孩': 'cowherd', '孩子': 'cowherd', '缺門牙的孩子': 'cowherd',
+    '渡船頭': 'ferryman', '船夫': 'ferryman', '船頭・與作': 'ferryman', '商人': 'vendor_human', '鹽商': 'vendor_human', '賣布的人': 'vendor_human', '賣糰子的與吉': 'vendor_human', '迷路的貨郎': 'vendor_human',
+    '漁夫的妻子': 'fishwife', '平八的娘': 'farm_wife', '阿鈴的母親': 'farm_wife', '阿鈴': 'village_woman', '多吉的妻子': 'village_woman', '布街的人': 'village_woman', '漁村的老漁夫': 'grandpa', '老鐵匠・又兵衛': 'old_man',
+    '老婆婆': 'teahouse_granny', '阿久婆婆': 'otoku', '阿常婆婆': 'otoku', '芳庵': 'hoan', '鷺狐': 'sagitsune', '石工頭・權太': 'porter_akichi', '驛卒': 'messenger', '僧兵': 'res_monk_jp', '僧兵隊長': 'res_monk_jp',
+    '老河童': 'kappa_elder', '河童長老': 'kappa_elder', '天狗長老': 'tengu_elder', '買鹽的鬼': 'oni_uncle', '醉鬼': 'oni_uncle', '阿岩': 'oni_keeper', '鬼族孩子': 'oni_child', '鬼族的老人': 'oni_elder', '被抓的小妖': 'bound_imp',
+    '道摩軍兵': 'doma_soldier', '逃出來的小兵': 'doma_soldier', '大禍津日': 'b_omagatsuhi', '大禍津日神・幻影': 'b_omagatsuhi', '蚩尤': 'chiyou',
+    '軒轅劍君': 'av_xuanyuan', '印龍君': 'av_kongtong', '百草仙姑': 'av_shennong', '忘弦樂君': 'av_fuxi', '補天神女': 'av_nuwa', '鏡中人': 'av_kunlun', '化妖仙翁': 'av_lianyao', '七曜神將': 'av_haotian', '東皇神女': 'av_donghuang', '開天戰神': 'av_pangu',
+    '洛基的影子': 'gd_loki_abyss', '蘇爾特的影子': 'gd_surtr_abyss', '克洛諾斯的影子': 'kronos', '許珀里翁的影子': 'hyperion', '伊阿珀托斯的影子': 'iapetus', '蚩尤的影子': 'chiyou', '屠剛的影子': 'sz_tu_gang', '洛千機的影子': 'luo_qianji',
+    '商隊的車夫': 'sz_folk_driver', '官兵': 'sz_gate_officer' };
+  /* 神州（終章）同名的人用中國服裝的那一張 */
+  const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist' };
+  const bOf = n => n[0] === '#' ? n.slice(1) : (BN_SZ[n] && G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id] ? BN_SZ[n] : BN[n] || BN_R[n]);
   const BREQ = {};
-  function bustKey(n) { const b = n && n[0] === '#' ? n.slice(1) : BN[n]; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;
+  function bustKey(n) { const b = n ? bOf(n) : null; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }   /* 還沒有圖的角色：記下失敗，之後不再等 */ return null; }
   const D = G.DLG = { list: null, i: 0, shown: 0, done: null, choice: null, log: false, skip: false, B: {},
     active() { return !!this.list; },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
     start(list, done) { for (const e of G.E || []) if (e.st === 'dead' && !e.boss && !(e.t >= 200)) { e.t = 200; e.dHold = 200; }   /* r3.767.0：對話一開始，正在倒下的敵人直接跳到躺在地上那一格（對話中畫面不更新，會停在還站著的那格）；對話完再照常淡出 */
-      if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && BN[L.who]) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
-      for (const n of need) bustKey(n); for (const n of [...need]) { const b = n[0] === '#' ? n.slice(1) : BN[n]; if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
+      if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && bOf(L.who)) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
+      for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; this.prep(); },
     prep() {
       while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; f(); }
@@ -103,7 +117,7 @@
     if (L.length > 2) { ctx.font = `900 ${11 * fs}px ${G.FONT_S}`; const L2 = G.wrap(t, maxW); L.length = 0; L.push(...L2.slice(0, 2)); if (L2.length > 2) L[1] = L[1].slice(0, -1) + '…'; }
     L.slice(0, 2).forEach((l, i) => G.txt(l, cx, cy + (i - (Math.min(2, L.length) - 1) / 2) * lh, s2, ink, 'left', G.FONT_S, 900)); }
   D.bustKey = bustKey;   /* r3.789.0：任務頁「可接」委託人頭像共用 */
-  D.draw = function () { const hd = this.hold; if (hd) { if (G.t - hd.t > 36 || hd.names.every(n => G.IMG['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] || BREQ['bust_' + (n[0] === '#' ? n.slice(1) : BN[n])] === 2)) this.hold = null; else return; }
+  D.draw = function () { const hd = this.hold; if (hd) { if (G.t - hd.t > 36 || hd.names.every(n => G.IMG['bust_' + bOf(n)] || BREQ['bust_' + bOf(n)] === 2)) this.hold = null; else return; }
     const L = this.list && this.list[this.i]; if (!L) return;
     if (this.log) return drawLog();
     /* 選項不另開畫面：對話框維持原樣（半身像、名牌、上一句都留著），選項排在下方、靠右。

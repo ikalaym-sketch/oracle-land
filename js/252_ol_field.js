@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/252_ol_field.js
- * 版本    : r3.429.0  (2026-12-05)　野外等級改讀換算後的地圖等級（265_gdlv）
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.429.0  (2026-12-05)　野外等級改讀換算後的地圖等級（265_gdlv）
  * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
  * 舊版    : r3.398.0  (2026-12-01)　希臘線劇情：神石、巨石光陣、神殿（宙斯雅典娜）、三地討伐、回報開雲之橋、競技場五連戰；任務 ol_m1～m5
  * 舊版    : r3.396.0  (2026-12-04)　新增：希臘野外流程（O01～O03 三波＋結界＋頭目；E01 魔物）
@@ -51,7 +52,7 @@
     G.STORY.later(60, () => { if (SC.id !== id) return; const t0 = G.t, wait = () => { if (SC.id !== id) return; if (!c.foes.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait);
         const QS = G.QST; if (QS && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === id && s.t !== 'fn'; })) return;   /* 任務步驟在這張圖：交給任務 */
         ST.ready = 1;
-        if (!c.boss || F()[c.flag]) { const d = SC.def; d.foes = c.foes; d.safe = false; d.spawn = [3, 5]; d.lv = c.lv; SC.autoSpawn(); if (Math.random() < 0.35) { const p = d.nodes.center; elite(c, p[0] + 200, p[1]); } return; }
+        if (!c.boss || F()[c.flag]) { const d = SC.def; d.foes = c.foes; d.safe = false; d.spawn = [3, 5]; d.lv = c.lv; SC.autoSpawn(); if (Math.random() < 0.35 && !(G.QSTAGE && G.QSTAGE.Z && G.QSTAGE.Z.q0)) { const p = d.nodes.center; elite(c, p[0] + 200, p[1]); } return; }
         SC.def.lv = c.lv; SC.def.spawn = null; SC.def.safe = false; ST.wave = 0; step(); };
       wait(); }); };
   (function hk() { if (!G.heroStep) return setTimeout(hk, 60); const hs0 = G.heroStep; G.heroStep = function () { try { if ((G.t & 15) === 0) step(); } catch (x) {} return hs0.apply(this, arguments); }; })();

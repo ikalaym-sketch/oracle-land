@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/338_kengo2.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.749.0  (2026-12-14)　東郷蜻蛉蓄力光改用須佐之男蓄劍素材
  * 舊版    : r3.706.0  (2026-12-12)　新增：道場第四批（二）——東郷重位、柳生石舟齋、佐佐木小次郎、宮本武藏、上泉信綱（故事、決鬥、招式演出、再戰）
  * 說明    : 一、沿用 336 的劍豪框架（G.KENGO.U 工具、霸體、踉蹌、跪地、單挑、再戰、傳聞與遭遇）；本檔只放五位的招式、故事與台詞。
@@ -130,21 +131,21 @@
   ST.togo = { ch: 5, rank: 2, by: '鬼塚', rumor: '有個薩摩來的劍士，說要找鬼族裡最強的單挑！好猛！', maps: ['W_R05_01', 'W_R05_06'],
     scene: [
       done => npc('togo', 2.4, 0).then(() => dlg([nar('（鬼族的街口，一個矮壯的劍士把刀舉在右耳邊，對面圍著十幾個鬼。）'), say('東郷重位', '哪一個最強？出來。我只打一個。'), say('鬼族', '這傢伙從早上就站在這裡……'),
-        蒼('你在幹什麼？'), say('東郷重位', '修行。我的劍只有一刀。我想知道這一刀，砍不砍得過鬼。'), say('鬼族的長老', '人類，我們現在不想打架。'), say('東郷重位', '……那我等。等到有人想打。')], () => { clearNpc(); done(); })),
+        蒼('你在幹什麼？'), say('東郷重位', ks('togo').road ? '……是你。我在修行。我的劍只有一刀。我想知道這一刀，砍不砍得過鬼。' : '修行。我的劍只有一刀。我想知道這一刀，砍不砍得過鬼。'), say('鬼族的長老', '人類，我們現在不想打架。'), say('東郷重位', '……那我等。等到有人想打。')], () => { clearNpc(); done(); })),
       done => npc('togo', -1.6, 0.2, H.face).then(() => dlg([nar('（夜裡，黃泉兵從地底冒出來，包圍了鬼族的坡道。）'), say('鬼族', '是黃泉的兵！怎麼會在這裡……'), say('東郷重位', '（舉刀）這些可以砍嗎？'), 蒼('可以。'), say('東郷重位', '好。')],
         () => waves([[['yomigun'], 4], [['yomigun'], 5], [['yomigun'], 5]], () => dlg([say('鬼族的長老', '……人類。謝謝。'), say('東郷重位', '不用謝。我只是想砍。'), say('鬼族的長老', '（笑）這種人類，比較好懂。')], () => { clearNpc(); done(); }), 'w')))],
     duel: { open: '示現流沒有第二刀。我砍下去，你要不躲開，要不就接住。', post: [say('東郷重位', '……接住了。'), say('東郷重位', '我回薩摩以後，要跟大家說：兩岸城有個人，接住了我的刀。'), nar('（學會心得「雲耀」。）')] } };
   ST.sekishusai = { ch: 6, rank: 3, by: '千鶴', rumor: '參道旁的村子被山賊佔了，可是聽說有個老先生一個人進村，一刀都沒拔。', maps: ['W_R06_01', 'W_R06_06'],
     scene: [
       done => npc('sekishusai', 2.2, 0).then(() => dlg([nar('（參道旁的村口，山賊拿著刀，一個灰髮老人空著手走過去。）'), say('山賊', '老頭子，回去！'), say('柳生石舟齋', '村裡有孩子在哭。我進去看看。'), say('山賊', '（揮刀）找死！'),
-        nar('（老人側身，一手抓住對方手腕。刀掉在地上。）'), say('柳生石舟齋', '刀太重了。拿著累，就放下吧。'), 蒼('你一個人進去？'), say('柳生石舟齋', '裡面有三十幾個人。殺了他們很簡單，可是他們也有家人。'), say('柳生石舟齋', '年輕人，你願意幫我嗎？條件是：一個都不能殺。')], () => { clearNpc(); done(); })),
+        nar('（老人側身，一手抓住對方手腕。刀掉在地上。）'), say('柳生石舟齋', '刀太重了。拿著累，就放下吧。'), 蒼('你一個人進去？'), say('柳生石舟齋', '裡面有三十幾個人。殺了他們很簡單，可是他們也有家人。'), say('柳生石舟齋', ks('sekishusai').road ? '年輕人，又要麻煩你了。跟上次一樣，一個都不能殺。' : '年輕人，你願意幫我嗎？條件是：一個都不能殺。')], () => { clearNpc(); done(); })),
       done => npc('sekishusai', -1.5, 0.2, H.face).then(() => dlg([say('柳生石舟齋', '記得，打倒就好。')], () => waves([[['nobushi', 'bushi'], 4], [['nobushi', 'yaribushi'], 5], [['bushi', 'nobushi', 'yaribushi'], 5]],
         () => dlg([nar('（被打倒的山賊一個個跪在地上。）'), say('山賊頭', '你們……為什麼不殺我？'), say('柳生石舟齋', '因為你還能種田。村子的田荒了一年，需要人手。'), say('山賊頭', '……'), say('柳生石舟齋', '刀放下，鋤頭拿起來。秋天的時候，我來看看收成。')], () => { clearNpc(); done(); }), 'w')))],
     duel: { open: '我不拔刀。你只要讓我拔刀，就算你贏。', post: [say('柳生石舟齋', '（拔刀，又收回）……被你逼出來了。'), say('柳生石舟齋', '三十年前，有個人也這樣逼我拔刀。我輸了，跟他學了一輩子。'), say('柳生石舟齋', '他叫上泉信綱。以後你要是遇到他，替我問聲好。'), nar('（學會心得「奪刀」。）')] } };
   ST.kojiro = { ch: 7, rank: 3, by: '千鶴', rumor: '有個背著很長的刀的劍士，替鐵藏的人當保鏢，晚上在布街押貨。', maps: ['W_R07_03', 'W_R07_07'],
     scene: [
       done => npc('kojiro', 2.6, -0.2).then(() => dlg([nar('（夜裡的布街，鐵藏的手下押著一車貨，旁邊跟著一個背著長刀的年輕劍士。）'), say('手下', '小次郎大人，有人跟過來了！'), say('佐佐木小次郎', '……看到了。'),
-        say('佐佐木小次郎', '你是玄武館的？玄齋的弟子？'), 蒼('你為什麼替鐵藏做事？'), say('佐佐木小次郎', '錢多。而且他說，跟著他，就能遇到我想打的人。'), say('佐佐木小次郎', '讓開。我今天只收保鏢的錢，不想殺人。')],
+        say('佐佐木小次郎', ks('kojiro').road ? '……是你。原來你是玄武館的。' : '你是玄武館的？玄齋的弟子？'), 蒼('你為什麼替鐵藏做事？'), say('佐佐木小次郎', '錢多。而且他說，跟著他，就能遇到我想打的人。'), say('佐佐木小次郎', '讓開。我今天只收保鏢的錢，不想殺人。')],
         () => waves([[['ashigun', 'bushi'], 4], [['ashigun', 'yaribushi'], 5]], () => dlg([say('佐佐木小次郎', '（沒出手，看完全場）……不錯。改天，我們單獨打一場。')], () => { clearNpc(); done(); }), 'w'))),
       done => npc('kojiro', 2.4, 0).then(() => dlg([say('佐佐木小次郎', '我等你很久了。'), say('佐佐木小次郎', '這把刀叫物干竿，比一般的刀長一尺。很多人說太長，用不了。'), say('佐佐木小次郎', '我說，用不了，是因為他們太慢。')], () => { clearNpc(); done(); }))],
     duel: { open: '燕子飛下來，再飛上去。看你接不接得住。', post: [say('佐佐木小次郎', '（跪下）……接住了第二刀。'), say('佐佐木小次郎', '你不是我在等的人。可是你很強。'), 蒼('你在等誰？'), say('佐佐木小次郎', '一個說要跟我決鬥、卻一直沒來的人。宮本武藏。'),
@@ -152,7 +153,7 @@
   ST.musashi = { ch: 8, rank: 3, need: () => !!ks('kojiro').won, by: '堅田', rumor: '吉岡一門的人在城裡到處找一個叫宮本武藏的人。……聽說他往山路的宿場去了。', maps: ['W_R08_04', 'W_R02_02'],
     scene: [
       done => npc('musashi', 2.4, 0).then(() => dlg([nar('（宿場外，一群穿著柿色衣服的劍士包圍了一個頭髮蓬亂的劍士。）'), say('吉岡門人', '宮本武藏！你打敗了清十郎師兄、打斷傳七郎師兄的手，今天吉岡一門跟你算帳！'),
-        say('宮本武藏', '……我只是跟他們比試。他們輸了。'), say('吉岡門人', '上！'), say('宮本武藏', '（看見蒼真）你，要幫哪一邊？'),
+        say('宮本武藏', '……我只是跟他們比試。他們輸了。'), say('吉岡門人', '上！'), say('宮本武藏', ks('musashi').road ? '（看見蒼真）……飯糰的那個。你，要幫哪一邊？' : '（看見蒼真）你，要幫哪一邊？'),
         { choice: [{ label: '幫武藏', then: [] }, { label: '叫雙方住手', then: [say('吉岡門人', '外人閉嘴！')] }] }],
         () => waves([[['bushi', 'yaribushi'], 4], [['bushi', 'nobushi'], 5], [['yaribushi', 'bushi', 'nobushi'], 5]], () => dlg([say('宮本武藏', '一對幾十個，本來就打得贏。只是會累。'), say('宮本武藏', '謝了。我要去海島，有人在等我。'), 蒼('佐佐木小次郎？'), say('宮本武藏', '……你認識他？')], () => { clearNpc(); done(); }), 'w'))),
       done => Promise.all([npc('kojiro', 2.6, -0.2), npc('musashi', 1.2, 0.3, H.face)]).then(() => dlg([nar('（海邊的沙灘。小次郎站著，物干竿已經出鞘。太陽很高。）'), say('佐佐木小次郎', '武藏。你遲到了兩個時辰。'),
@@ -169,6 +170,116 @@
         say('玄齋', '（走出來，停住）……信綱先生。'), say('上泉信綱', '三十年了。你的道場，比我想的大。'), say('玄齋', '先生來，是為了什麼？'), say('上泉信綱', '聽說你收了一個有趣的徒弟。')].concat(ks('sekishusai').won ? [
           act(() => npc('sekishusai', -1.6, 0.3, H.face)), say('柳生石舟齋', '信綱先生！'), say('上泉信綱', '宗嚴，你也來了。'), say('柳生石舟齋', '三十年前，我輸給您。今天，請再指教一次。'), say('上泉信綱', '好。用這個。'),
           nar('（信綱遞出袋竹刀。石舟齋的刀被打落，他空手抓住了信綱的袋竹刀。）'), act(() => { flash(1); G.slowT = 20; }), say('上泉信綱', '……無刀取。你做到了。'), say('柳生石舟齋', '（行禮）是先生教的。'), say('上泉信綱', '（轉向蒼真）接下來，換你。')]
-          : [say('上泉信綱', '（轉向蒼真）你就是那個徒弟？來，讓我看看。')]), () => { clearNpc(); done(); }))],
+          : [say('上泉信綱', ks('nobutsuna').road ? '（轉向蒼真）原來是你。那天在海邊，我就在想是誰教的。來，讓我看看。' : '（轉向蒼真）你就是那個徒弟？來，讓我看看。')]), () => { clearNpc(); done(); }))],
     duel: { open: '劍，是用來讓人活下去的。你讓我看看，你的劍是做什麼的。', post: [say('上泉信綱', '（收起袋竹刀）好劍。'), say('上泉信綱', '玄齋，你教得很好。'), say('玄齋', '……是他自己學的。'), say('上泉信綱', '等他免許皆傳的那天，我再來。'), nar('（學會心得「活人劍」。）')] } };
+})();
+
+/* ==========================================================================
+ * 路上的變異者和劍豪 G.KENGO.ROAD（r3.844.0）
+ *   ・八章各一場（2 甚助、3 卜傳、4 一刀齋、5 重位、6 石舟齋、7 小次郎、8 武藏、10 信綱），台詞：2026-12-25_0920_DIALOGUE_B2_KENGO_v1。
+ *   ・時機：該章主線做到一半以後，第二次走進那一章的野外一定遇到，每章一次；沒加入道場、沒聽過傳聞也遇得到。輸了再進圖重來。
+ *   ・變異的人用守護之龍的怪（fuka_*、kyocho、yoko_tora）；打倒以後人會醒。劍豪用走路圖進場，打的時候是地圖友軍（281）。
+ *   ・遇過＝rpg.dojo.kgs[劍豪].road：之後他的故事第一次見面換一句（336、338 的 STORY）、道場聽傳聞多一句。
+ *   ・守護之龍結束後：常見事件，變異的人和劍豪都隨機，只有打贏過的劍豪會來。
+ *   ・抽選由 355 G.MYE.enter 先問這裡；「之後」的人放在 G.MYE.AF。
+ * ========================================================================== */
+(function bootR() {
+  const KD = G.KENGO; if (!KD || !KD.ks || !G.QSTAGE || !G.QSTAGE.scene || !G.MYE || !G.MALLY || !G.QST || !G.QST.Lx) return setTimeout(bootR, 150);
+  const SC = G.SC, H = G.H, Q = G.QST, F = () => G.SAVE.data.flags, HK = y => G.HERO_H * SC.depth(y), ks = KD.ks, rnd = a => a[Math.floor(Math.random() * a.length)];
+  const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('蒼真', t), ifp = Q.ifp, elx = (n, x, y, l) => { try { G.YSK.ELFX.go({ x, y, face: 1 }, n, x, y, { g: 1 }, l || 40); } catch (_) {} };
+  const near = (x, y, r) => (SC.snap && SC.snap(x, y, 'walk', r || 200)) || [x, y], inX = x => Math.max(175, Math.min(SC.def.w - 175, x)), dojo = () => { try { return !!G.DOJO.st().on; } catch (_) { return false; } };
+  /* 變異的 → 醒來的樣子：[圖, 名字, 身高, 躺法] */
+  const MAN = { fuka_ashigaru: ['ashigun', '足輕', 1.02, 'lie'], fuka_kikori: ['n_t_human_carrier', '樵夫', 1, 'rot'], fuka_kaji: ['n_sakubei', '鍛冶', 1, 'rot'], fuka_sohei: ['sohei', '僧兵', 1.05, 'lie'], fuka_ryoshi: ['n_gd_ferryman', '漁夫', 1, 'rot'] };
+
+  /* w1＝靠近時（主角還沒看清楚）、join＝劍豪進來以後、post＝打完、un／won＝還沒打過／打贏過、mob＝同伴、n＝同伴人數、boss＝帶頭的 */
+  const R = {
+    hayashizaki: { ch: 2, lead: 'fuka_ashigaru', mob: ['fuka_ashigaru'], n: 4, name: '足輕', w1: [nar('（路口有個足輕，不停地拔刀、收刀、再拔刀。手已經磨破了。）'), 蒼('喂。你的手在流血。'), say('足輕', '……下面……下面在叫……'), nar('（他抬起頭。眼白是紫色的，黑色的紋路從脖子爬到臉上。路的另一頭，又走出幾個一樣的人。）')],
+      join: [say('林崎甚助', '他的刀，拔得太快了。人跟不上。'), 蒼('他們是人，不能殺。'), say('林崎甚助', '知道。我只打刀。')],
+      post: [nar('（黑色的紋路一條一條退掉。足輕倒在地上喘氣。）'), say('足輕', '……手好痛。……痛？太好了，會痛。'), 蒼('發生什麼事？'), say('足輕', '晚上我在守水閘，腳底下有人在喊。我蹲下去聽……後面就不記得了。')],
+      un: [say('林崎甚助', '我練了十年拔刀。今天才知道，人也會被刀拖著走。'), 蒼('你叫什麼名字？'), say('林崎甚助', '林崎。……我還要趕路。')], won: [say('林崎甚助', '你好了以後，來我的道場。我教你怎麼把刀收起來。')] },
+    bokuden: { ch: 3, lead: 'fuka_kikori', mob: ['fuka_kikori'], n: 4, name: '樵夫', prop: ['a/p/objs/obj_hacked_stump.webp', 46, 4, 0.9], w1: [nar('（樹早就倒了。一個樵夫還在砍樹樁，木屑堆到了膝蓋。）'), 蒼('樹已經倒了。'), say('樵夫', '……還沒……根是黑的……根還在動……'), nar('（他轉過頭，眼睛發紫。林子裡，又走出幾個拿斧頭的人。）')],
+      join: [say('塚原卜傳', '別急。等他自己砍累。'), 蒼('這樣他會砍到死。'), say('塚原卜傳', '所以要讓他砍空。砍空幾次，人就沒力氣了。')],
+      post: [say('樵夫', '……我的斧頭呢？'), 蒼('你砍了多久？'), say('樵夫', '我早上看到樹根在流黑色的水……現在還是早上吧？'), say('塚原卜傳', '是早上。第三天的。'), say('塚原卜傳', '樹根喝的，是地底下的水。年輕人，這件事記著。')],
+      un: [say('塚原卜傳', '（坐下來）我坐一會兒就走。你們去忙吧。')], unStay: 1, won: [say('塚原卜傳', '這次你等了。好多了。')] },
+    ittosai: { ch: 4, lead: 'fuka_kaji', mob: ['fuka_kaji'], n: 4, name: '鍛冶', spark: 1, w1: [nar('（一個鍛冶舉著鐵鎚，對著空氣打。什麼都沒有的地方，冒出一串火星。）'), say('鍛冶', '……再打……再打……還不夠硬……'), nar('（他抬起頭，鐵鎚上爬滿紫黑色的紋路。）')],
+      join: [say('伊東一刀齋', '哈！這才有意思！'), 蒼('他是人！'), say('伊東一刀齋', '知道！所以我用刀背！')],
+      post: [say('鍛冶', '……爐子呢？我的爐子熄了沒有？'), 蒼('你在荒地上。這裡沒有爐子。'), say('鍛冶', '我用新打上來的井水淬火。那水有鐵鏽味……後來，手就停不下來了。'), 蒼('井水。……也是從地底下來的。')],
+      un: [say('伊東一刀齋', '打鐵的人，力氣真大。痛快！小子，下次換我們兩個打！')], won: [say('伊東一刀齋', '典膳要是在，又要念我出手太重。……別告訴他。')] },
+    togo: { ch: 5, lead: 'kyocho', mob: null, n: 1, name: '狂豬', bossK: 9, w1: [nar('（地面在震。一頭山豬撞翻炭車，直直衝過來。眼睛是紫色的。）'), say('炭里的人', '快讓開！牠昨天把炭棚撞穿了！')], helper: ['n_t_human_carrier', '炭里的人'], charge: 1,
+      join: [say('東郷重位', '——喝啊啊啊啊！'), nar('（一聲大吼。山豬的腳停了一下。）'), say('東郷重位', '現在。')], roar: 1,
+      post: [nar('（紫色的紋路退掉。山豬搖搖晃晃站起來。三隻小豬從炭堆後面跑了出來。）'), say('東郷重位', '……還砍嗎？'), 蒼('不砍。牠有孩子。'), say('東郷重位', '嗯。（收刀）'), 蒼('牠鼻子上的土是黑的。……牠往地底下挖過。')],
+      un: [蒼('剛才那一聲，也是劍法？'), say('東郷重位', '是。聲音先到，刀再到。')], won: [say('東郷重位', '今天，不用你接。')] },
+    sekishusai: { ch: 6, lead: 'fuka_sohei', mob: ['fuka_sohei'], n: 7, name: '僧兵', row: 1, w1: [nar('（一整隊僧兵排在參道上，低著頭唸經。）'), ifp('shiro', '……經是倒著唸的。'), say('僧兵', '下來……下來……一起下來……')],
+      join: [say('柳生石舟齋', '年輕人。一個都不能殺。'), 蒼('他們有八個人。'), say('柳生石舟齋', '那就是八個人，都要平安回去。')],
+      post: [say('僧兵隊長', '……我們怎麼會在這裡？'), say('僧兵', '昨晚在本堂唸經，唸到一半，地板底下有人跟著一起唸。'), say('僧兵隊長', '聲音很低，很大。像是……有什麼很大的東西，在說夢話。'), 蒼('地板底下。')],
+      un: [say('柳生石舟齋', '你剛才有三次可以砍下去，都停住了。……很好。')], won: [say('柳生石舟齋', '下次我去看那個村子的收成，你也一起來吧。')] },
+    kojiro: { ch: 7, lead: 'fuka_ryoshi', mob: ['fuka_ryoshi'], n: 4, name: '漁夫', w1: [nar('（這裡離海很遠。一個漁夫對著石板路，一次又一次地撒網。）'), say('漁夫', '……好大……好大的魚……在翻身……'), nar('（他轉過頭，眼睛發紫。）')],
+      join: [say('佐佐木小次郎', '魚不在這裡。'), 蒼('你要幫忙？'), say('佐佐木小次郎', '他擋到我的路了。')],
+      post: [say('漁夫', '……這裡是哪裡？我的船呢？'), 蒼('兩岸城附近。你從海邊走來的？'), say('漁夫', '我做了一個夢。海底有一條很大很大的魚，比島還大，一直在翻身。'), say('漁夫', '牠看起來好痛。我想把牠撈起來。'), say('佐佐木小次郎', '撈起來做什麼？'), say('漁夫', '不知道。就是覺得，不能放著不管。'), say('佐佐木小次郎', '……（把幾枚錢放在漁夫手上）網子，是我砍破的。')],
+      un: [蒼('你的刀好長。'), say('佐佐木小次郎', '是你們的太短。')], won: [say('佐佐木小次郎', '武藏昨天又撕了一張畫。……我覺得畫得還可以。別跟他說。')] },
+    musashi: { ch: 8, lead: 'yoko_tora', mob: ['fuka_ashigaru'], n: 5, name: '妖虎', bossK: 7, w1: [nar('（林子裡一聲低吼。一頭從沒見過的大老虎走了出來，後面跟著幾個眼睛發紫的足輕。）'), 蒼('老虎？')],
+      join: [say('宮本武藏', '……我剛好路過。'), say('宮本武藏', '人交給你。老虎，我試試看。')],
+      post: [nar('（老虎眼裡的紫色退掉了。牠看了武藏一眼，轉身走進山裡。）'), say('宮本武藏', '……牠也不想打。'), say('足輕', '隊、隊長呢？我們在巡山，看到地上裂了一條縫。有東西從裡面爬出來……'), 蒼('那條縫在哪裡？'), say('足輕', '天亮再去看，已經合起來了。'), say('足輕', '那個……這是我們的午飯。不嫌棄的話，一起吃吧。')],
+      un: [say('宮本武藏', '（看著飯糰）……我不習慣跟人吃飯。先走了。')], won: [say('宮本武藏', '（接過飯糰，坐下來）……坐。一起吃。')], wonStay: 1 },
+    nobutsuna: { ch: 10, lead: 'fuka_ashigaru', mob: ['fuka_sohei', 'fuka_ryoshi', 'fuka_kikori', 'fuka_kaji'], n: 4, name: '足輕', all: 1, sea: 1, maps: ['W_R10_01', 'W_R10_02', 'W_R10_03', 'W_R10_05'], alias: () => ks('nobutsuna').won ? '上泉信綱' : '老人',
+      w1: [nar('（退潮的沙灘上站著五個人。足輕、僧人、漁夫、樵夫、鍛冶。五個人都看著海，一動也不動。）'), 蒼('……他們在看什麼？'), nar('（五個人一起轉過頭來。眼睛全是紫色的。）')],
+      join: n => [say(n, '借過一下。（拿出一把包著皮的竹刀）'), say(n, '年輕人，你把他們攔下來。我叫醒他們。')],
+      post: n => [nar('（老人用竹刀，在五個人的額頭上各敲了一下。）'), say(n, '天亮了。起來。'), say('漁夫', '……我們認識嗎？'), say('樵夫', '不認識。'), say('鍛冶', '我也不認識你們。'), 蒼('你們從哪裡來的？'), nar('（五個人，住在五個地方。最遠的那個，走了十二天。）'), say(n, '走了十二天，都走到同一片海。……海的那一頭，有東西在叫他們。'), 蒼('是什麼東西？'), say(n, '我也不知道。（看著海）只聽得出來，它很累。')],
+      un: () => [say('老人', '你的刀，不急著砍人。是誰教的？')].concat(dojo() ? [蒼('玄武館的玄齋師範。'), say('老人', '（笑了）……原來如此。')] : [蒼('自己學的。'), say('老人', '那就更難得了。')]), won: [say('上泉信綱', '蒼真，你的刀比上次慢了一點。'), 蒼('慢了？'), say('上泉信綱', '慢了，就看得見人了。')] } };
+  const KN = KD.NAME, NPCK = KD.NPCK;
+
+  /* ---------- 一場 ---------- */
+  function play(k, o, id, rand) { const nm = o.alias ? o.alias() : KN[k], won = !!ks(k).won, u = NPCK[k] || 'n_kg_' + k, V = v => (typeof v === 'function' ? v(nm) : v);
+    G.QSTAGE.scene({ q: { id: 'road', title: '', steps: [] }, map: id, quiet: false }, S => { ST.last = k; ST.at = 'wait'; const hy = H.y, dir = H.x < SC.def.w / 2 ? 1 : -1, p = near(inX(H.x + dir * 360), hy, 260), kk = HK(p[1]), L = [], EDK = t => { const i = G.ENEMY_IDX && G.ENEMY_IDX[t], r = (i && i.ratio) || 1; return r * (G.EDK ? G.EDK({ type: t, ratio: r, r0: r }) : 1.1); };
+      G.ASSET.enemies([o.lead].concat(o.mob || [])).catch(() => {}); for (const t of [o.lead].concat(o.mob || [])) if (MAN[t]) (/^n_/.test(MAN[t][0]) ? G.ANIM.load(MAN[t][0]).catch(() => {}) : G.ASSET.enemies([MAN[t][0]]).catch(() => {})); G.ANIM.load(u).catch(() => {});
+      S.here(o.name, '炭里的人', '僧兵', '僧兵隊長', '漁夫', '樵夫', '鍛冶', '足輕'); const seaF = o.sea ? 1 : 0;
+      const ld = S.pet(o.lead, p[0], p[1], EDK(o.lead), { face: seaF ? 1 : o.prop ? 1 : -dir, act: o.charge || seaF || o.row ? 'idle' : o.lead === 'yoko_tora' ? 'idle' : 'attack', spdK: o.lead === 'fuka_ashigaru' && !seaF ? 1.3 : 0.8 }); L.push(ld); if (o.prop) S.prop(o.prop[0], p[0] + o.prop[1], p[1] + o.prop[2], { wk: o.prop[3] });
+      const spots = o.row ? [[-1, -26], [-1, 22], [-2, -26], [-2, 22], [-3, -26], [-3, 22], [-4, 0]].map(([a, b]) => [p[0] - a * dir * 56, p[1] + b]) : seaF ? [[1, 8], [2, -6], [3, 10], [-1, 6]].map(([a, b]) => [p[0] + a * 58, p[1] + b]) : null;
+      if (spots) spots.forEach((q, i) => { const t = o.mob[i % o.mob.length], a = near(q[0], q[1], 60); L.push(S.pet(t, a[0], a[1], EDK(t), { face: seaF ? 1 : -dir, act: 'idle', spdK: 0.3, ph: i * 130 })); }); if (seaF || o.row) ld.spdK = 0.3;
+      if (o.spark) S.every(() => { if (ld.act === 'attack' && S.t % 40 === 20) G.QSTAGE.play('x2_core', 'fx_hit_blunt', { x: ld.x + ld.face * kk * 0.6, y: ld.y - kk * 0.4, size: kk * 0.6, by: 'h', tpf: 2, add: 1 }); });
+      const f = S.every(() => { if (!S.near(p[0], p[1], 3.0)) return; S.off(f); ST.at = 'talk'; S.hush(true); H.face = dir; S.cam(p[0] - dir * kk * 1.2, (p[1] + H.y) / 2);
+        let hp = null; if (o.helper) hp = S.who(o.helper[0], o.helper[1], H.x - dir * 40, H.y + 26, { face: dir });
+        const enter = () => { ld.act = 'idle'; ld.face = -dir; for (const n of L) n.face = -dir; if (!spots && o.mob) for (let i = 0; i < Math.min(4, o.n); i++) { const t = o.mob[i % o.mob.length], q = near(inX(p[0] + dir * (70 + i * 46)), p[1] + [-34, 26, -12, 40][i], 90), n = S.pet(t, q[0] + dir * 160, q[1], EDK(t), { face: -dir }); L.push(n); S.go(n, q[0], q[1], null, 1.7); }
+          if (o.charge) { SC.shake = 6; S.go(ld, p[0] - dir * kk * 0.9, p[1], null, 3.2); }
+          S.later(o.mob && !spots ? 70 : 40, () => { const kx = near(inX(H.x - dir * kk * 2.6), H.y - 10, 160), g = S.who(u, nm, kx[0], kx[1], { face: dir }); if (o.roar) S.later(20, () => { elx('howl', kx[0], kx[1] - kk, 40); SC.shake = 9; });
+            const kp = near(inX(H.x + dir * kk * 0.2), H.y + (H.y > p[1] ? 30 : -30), 120); S.walk(g, kp[0], kp[1], () => S.say(V(o.join), () => battle(g, hp)), 2.2); }); };
+        S.say(V(o.w1), enter); });
+      function battle(g, hp) { ST.at = 'fight'; S.cam(); const gx = g.n ? [g.n.x, g.n.y] : [H.x - dir * 50, H.y]; for (const n of L) S.drop(n); S.gone(g); if (hp) S.walk(hp, H.x - dir * 300, H.y + 20, () => S.gone(hp), 2);
+        const lv = Math.max((SC.def.lv || 1), (G.RPG.d().lv || 1) - 1), m = G.MALLY.spawn({ map: id, u, x: gx[0], y: gx[1], lv, hpK: 6, atkK: 1.2, leash: G.HERO_H * 12, name: nm, cl: { attack: 'atk1' } }), man = o.lead !== 'kyocho' && o.lead !== 'yoko_tora';
+        const wv = o.mob ? [{ t: o.mob, n: o.n }].concat(o.all || o.row ? [] : [{ t: o.mob, n: 3 }]) : [{ t: [o.lead], n: 0 }], last = wv[wv.length - 1]; Object.assign(last, { elite: o.name, eliteT: o.lead, eliteSub: '', eliteK: o.bossK || 4 });
+        S.fight(man ? '變異的人' : o.name, wv, () => { const i = G.MALLY.list.indexOf(m); if (i >= 0) G.MALLY.list.splice(i, 1); after(gx, m); });
+        if (o.all || o.row) { const seen = new Set(), h = S.every(() => { for (const e of G.E) if (e.hwq && !e.elite && !seen.has(e)) { seen.add(e); e.hp = e.hpMax = Math.round(e.hpMax * 1.8); } }); void h; } }
+      function after(gx, m) { ST.at = 'post'; const c = near(inX(H.x + dir * kk * 1.5), H.y - 6, 200), D = []; const put = (t, x, y) => { const M = MAN[t], q = near(x, y, 80), n = S.pet(M[0], q[0], q[1], M[2], M[3] === 'lie' ? { lie: 1, face: -dir } : { rot: 1.45, act: 'idle', spdK: 0.1, face: -dir }); D.push(n); elx('holy_glint', q[0], q[1] - 10, 50); return n; }, up = n => { n.lie = 0; n.rot = 0; n.act = 'idle'; n.spdK = 1; n.face = H.x < n.x ? -1 : 1; };
+        const T = o.lead === 'kyocho' ? [] : o.lead === 'yoko_tora' ? ['fuka_ashigaru', 'fuka_ashigaru', 'fuka_ashigaru'] : o.all ? [o.lead].concat(o.mob) : o.row ? Array(6).fill(o.lead) : [o.lead, o.mob[0], o.mob[0]]; T.forEach((t, i) => put(t, c[0] + dir * [0, 62, 120, 176, 90, 150][i], c[1] + [0, -26, 18, -10, 40, 52][i]));
+        let bz = null; if (o.lead === 'kyocho' || o.lead === 'yoko_tora') bz = S.pet(o.lead, c[0] + dir * (o.lead === 'yoko_tora' ? 40 : 10), c[1] - 24, EDK(o.lead), { face: -dir, lie: o.lead === 'kyocho' ? 1 : 0, dye: o.lead === 'kyocho' ? 'rgb(126,88,56)' : 'rgb(196,122,48)' });
+        const g = S.who(u, nm, m.x || gx[0], m.y || gx[1], { face: dir }), gp = near(inX(H.x - dir * kk * 0.7), H.y + 10, 120); S.walk(g, o.all ? c[0] - dir * 30 : gp[0], o.all ? c[1] + 10 : gp[1], () => S.face(g, dir), 1.8); S.cam((H.x + c[0]) / 2, H.y - 10);
+        S.later(70, () => { const P = V(o.post), first = P.slice(0, 1), rest = P.slice(1); const go = () => S.say(first, () => {
+              if (bz && o.lead === 'kyocho') { bz.lie = 0; [0, 1, 2].forEach(i => { const q = S.pet('kyocho', c[0] + dir * 260, c[1] - 10 + i * 16, EDK('kyocho') * 0.34, { face: -dir, dye: 'rgb(150,104,62)' }); S.go(q, c[0] + dir * (52 + i * 26), c[1] - 6 + i * 14, () => { q.hop = 2; }, 2.2); D.push(q); }); }
+              else if (bz) S.off2(bz, dir, null, 5); for (const n of D) if (n !== bz && !n.dye) up(n);
+              S.later(bz ? 80 : 36, () => S.say(rest, () => tail(g, D, bz))); });
+          if (o.all) { let i = 0; const tap = () => { if (i >= D.length) return S.later(20, go); const n = D[i++]; S.walk(g, n.x - 26, n.y + 4, () => { S.do(g, 'atk1'); S.later(16, () => { G.QSTAGE.play('x2_core', 'fx_hit_blunt', { x: n.x, y: n.y - 14, size: kk * 0.5, by: 'h', tpf: 2 }); up(n); tap(); }); }, 3); }; tap(); } else go(); }); }
+      function tail(g, D, bz) { const w9 = won ? o.won : o.un, stay = won ? o.wonStay : o.unStay; if (k === 'musashi') { const n = D[0], q = near(n.x - dir * 24, n.y + 6, 60); S.prop('a/ic2/gift_onigiri.webp', q[0], q[1], { wk: 0.42 }); }
+        S.say(V(w9), () => { S.cam(); ks(k).road = 1; if (rand) ST.rand = k; G.SAVE.markDirty(); G.EV.H.reward({ lv: SC.def.lv || 1 }, 3, 2); if (!stay) S.later(20, () => S.walk(g, inX(H.x - dir * 520), H.y + 10, () => S.gone(g), 2));
+          D.forEach((n, i) => S.later(60 + i * 14, () => { if (!stay) S.off2(n, dir, null, 5); })); void bz; S.later(stay ? 260 : 220, () => { ST.at = 'end'; S.end(); }); }); } }); }
+
+  /* ---------- 守護之龍之後：隨機 ---------- */
+  const RD = { hayashizaki: ['刀我來打掉。', '學生還在等我。'], bokuden: ['又是這個啊。慢慢來。', '下次換你請我喝茶。'], ittosai: ['哈！算我一個！', '痛快！走了！'], togo: ['退後。我要喊了。', '……喉嚨有點痛。'], sekishusai: ['老規矩，一個都不能殺。', '都平安。那就好。'], kojiro: ['又擋路。', '不用謝。'], musashi: ['……我剛好路過。', '有飯糰的話，我可以留下來。'], nobutsuna: ['你攔住，我叫醒。', '你越來越不需要我了。'] };
+  const WAKE = ['我夢到一條龍。牠一直跟我說對不起。', '夢裡有人在唱歌哄孩子睡覺。……我也跟著睡著了。', '我在這裡站多久了？……糟了，家裡的火沒關！'];
+  function random(id) { const W = Object.keys(RD).filter(k => ks(k).won); if (!W.length) return false; const k = rnd(W), t = rnd(Object.keys(MAN)), nm = MAN[t][1], ln = RD[k];
+    play(k, { ch: 0, lead: t, mob: [t], n: 4, name: nm, w1: [nar('（路上有個人，一直重複同一個動作。）'), 蒼('……又有人碰到地底的苦水了。')], join: [say(KN[k], ln[0])], roar: k === 'togo', post: [nar('（紫色的紋路退掉了。）'), say(nm, rnd(WAKE))], won: [say(KN[k], ln[1])], un: [], spark: t === 'fuka_kaji' }, id, 1); return true; }
+
+  /* ---------- 時機 ---------- */
+  const half = ch => { const M = Q.L.filter(q => q.main && q.ch === ch); if (!M.length) return false; return M.filter(q => Q.isDone(q.id)).length >= Math.ceil(M.length / 2); }, ST = {};
+  const go = (f, id, n) => { if (SC.id !== id) return; if (SC.trans || G.DLG.active() || G.mode !== 'play' || (G.HUB && G.HUB.card)) return n < 60 ? G.STORY.later(10, () => go(f, id, n + 1)) : 0; if (G.QSTAGE.Z || KD.on || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return; f(); };
+  function enter(id) { if (!G.MYE.okMap(id)) return false; const g = G.MYE.grp(id); if (ST.force) { const k = ST.force; ST.force = null; G.STORY.later(46, () => go(() => (k === 'rand' ? random(id) : play(k, R[k], id)), id, 0)); return true; }
+    const k = Object.keys(R).find(k => R[k].ch === g); if (k && !ks(k).road && (!R[k].maps || R[k].maps.includes(id)) && half(g)) { const s = ks(k); s.rn = (s.rn || 0) + 1; G.SAVE.markDirty(); if (s.rn >= 2) { G.STORY.later(46, () => go(() => play(k, R[k], id), id, 0)); return true; } }
+    if (F().dr_done && typeof g === 'number' && Math.random() < 0.08) { G.STORY.later(46, () => go(() => random(id), id, 0)); return true; } return false; }
+
+  /* 之後：在那一帶遇得到醒來的人 */
+  const af = (k, map, u, name, at, L) => G.MYE.AF.push({ id: 'rd_' + k, ok: () => !!ks(k).road, map, u, name, at, L: [L] });
+  af('hayashizaki', 'T_ashihomura', 'n_t_human_guard', '足輕', [180, 40], '手好了。現在拔刀之前，我會先數到三。'); af('bokuden', 'W_R03_03', 'n_t_human_carrier', '樵夫', [-160, 30], '我現在砍一棵，種兩棵。動手前先挖開來，看看根是什麼顏色。');
+  af('ittosai', 'W_R04_03', 'n_sakubei', '鍛冶', [170, 20], '現在用河水淬火。刀沒那麼硬，人比較清醒。'); af('togo', 'W_R05_01', 'n_t_human_carrier', '炭里的人', [-170, 30], '那頭山豬又來了。帶著三隻小的，在門口等剩飯。');
+  af('sekishusai', 'W_R06_01', 'n_chogaku', '僧兵', [160, 20], '本堂的地板鋪了三層。……半夜還是聽得到一點。'); af('kojiro', 'T_kawagishi', 'n_gd_ferryman', '漁夫', [-190, 40], '我改在河邊撒網了。小魚就好。大的，我撈不動。');
+  af('musashi', 'W_R08_04', 'n_t_human_guard', '足輕', [170, 30], '現在巡山都兩個人一組。看到縫，就跑。'); af('nobutsuna', 'W_R10_01', 'n_t_human_carrier', '樵夫', [-170, 30], '我們五個約好了，明年再來這裡吃烤魚。這次，慢慢走過來。');
+  KD.ROAD = { R, enter, play, random, half, ST };
 })();

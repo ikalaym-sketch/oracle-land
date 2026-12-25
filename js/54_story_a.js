@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.413.0  (2026-12-01)　第三章月下金稻田打完補收尾：假新娘變回紙人；揭穿路線在此拿到半張符，跟隨路線不重複；任務步驟可加 outro 台詞
  * 舊版    : r3.411.0  (2026-12-01)　任務動線：下一步在別張圖可直接前往；祈願歸城→神社出入口右側、合戰結束→時雨旁；傳點不畫影子；第三章月下金稻田改出式神
- * 舊版    : r3.410.0  (2026-12-01)　兩岸城：安神香調查點移開，不再和蘋果糖名牌重疊
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -16,7 +16,54 @@
   const T = (who, ...ls) => ls.map(l => say(who, l));
   const 蒼 = (...l) => T('蒼真', ...l), 雪 = (...l) => T('小雪', ...l), 丸 = (...l) => T('白丸', ...l);
 
+  /* r3.843.0：任務現場（356 G.QSTAGE.scene）、台詞過濾（Q.Lx）、那位夥伴同行才說的話（ifp） */
+  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); };   /* 做完以後留在地圖上的東西 */
+
   /* ======================= 第一章 ======================= */
+  /* ---------- r3.843.0　採藥的獸徑：分辨腳印 → 找到赤鬼過夜的地方 → 陪阿絹綁布條（原本是「打倒 8 隻」） ---------- */
+  const TRAIL = 'E01_1', TIES = [[430, 560], [860, 540], [1290, 560]];
+  Q.add({ id: 'c1_s2_a', ch: 1, self: 1, title: '採藥的獸徑', desc: '採藥要走的獸徑，夜裡有東西在走動。', reward: { exp: 200, gold: 150 }, mig: { v: 1, m: [0, 2] },
+    giver: { map: 'W_R01_01', at: 'center', dx: 220, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', need: () => !F().s2a_1, lines: [say('okinu', '聚落採藥都走杉林裡那條獸徑，現在沒有人敢去了。'), say('okinu', '夜裡有東西在林子裡走動。我不知道是野獸，還是鬼。'), ...蒼('我去看腳印。是鬼的話，我把牠們趕走。')] },
+    steps: [{ t: 'fn', _si: 'n0', map: TRAIL, text: '看獸徑上的腳印，找出赤鬼往哪裡去', run: (q, done) => SCENE(q, done, S => { let n = 0;
+        const seen = id => () => { S.rm(id); if (++n >= 3) S.later(10, pick); };
+        const pick = () => S.ask([say('xue', '三種腳印，往三個方向。蒼真，要跟哪一個？')], [
+          ['兩個半圓的腳印', [say('xue', '這邊的腳印是鹿的。鬼的腳印，是三根腳趾那種。')], false],
+          ['前面有爪子的腳印', Lx(say('xue', '那是熊。早就走遠了。鬼的腳印，是三根腳趾那種。')), false],
+          ['三根腳趾的腳印', 蒼('就是這個。跟上去。'), true]], () => S.end());
+        S.pt('a', 470, 590, '地上的腳印', () => S.say([nar('（腳印小小的，兩個半圓並在一起。）'), say('xue', '是鹿。牠也怕，跑得很急。')], seen('a')), { obj: 'img:obj_prints_deer', free: 1 });
+        S.pt('b', 860, 700, '樹下的腳印', () => S.say([nar('（腳印又寬又深，前面有爪子。旁邊的樹皮被抓掉一大片。）'), say('soma', '……熊。早就走遠了。')], seen('b')), { obj: 'img:obj_prints_beast', free: 1 });
+        S.pt('c', 1230, 600, '很大的腳印', () => S.say([nar('（腳印比人大一倍，只有三根腳趾，陷得很深。）'), say('soma', '赤鬼。往林子裡面去了。')], seen('c')), { obj: 'img:obj_prints_oni_big', free: 1 }); }) },
+      { t: 'fn', _si: 0, map: TRAIL, text: '趕走過夜的赤鬼', run: (q, done) => SCENE(q, done, S => { S.prop(OBJ('oni_nest'), 1330, 640);
+        S.say([nar('（大樹底下有一堆還沒冷的灰，旁邊丟著啃過的骨頭。幾隻赤鬼站了起來。）')], () => S.fight('趕走過夜的赤鬼', [{ t: ['akaoni'], n: 3 }, { t: ['akaoni', 'onichochin'], n: 4 }], () => S.end())); }) },
+      { t: 'talk', _si: 1, map: 'W_R01_01', at: 'center', dx: 220, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', text: '告訴阿絹獸徑可以走了', lines: [say('okinu', '真的走得過去了？……陪我走一趟好不好？我帶了布條。')] },
+      { t: 'fn', _si: 'n1', map: TRAIL, text: '陪阿絹在獸徑上綁布條', run: (q, done) => SCENE(q, done, S => { const h = S.who('n_p_kinu', '阿絹', 260, 600, { pid: 'okinu' }), L = ['這裡綁一條，霧大的時候才看得到路。', '這棵樹下有當歸。……你別踩。', '最後一條。以後大家照著布條走就好。']; S.follow(h, true); let i = 0;
+        const next = () => { if (i >= 3) return S.say([say('okinu', '我奶奶也是這樣，一條一條綁過來的。')], () => S.end()); const [x, y] = TIES[i];
+          S.pt('t', x, y + 26, '綁布條', () => { S.rm('t'); S.follow(h, false); S.walk(h, x - 34, y + 8, () => { S.prop(OBJ('trail_marker'), x, y); S.smoke(x, y, 0.6); S.say([say('okinu', L[i])], () => { i++; S.follow(h, true); next(); }); }, 1.6); }, { obj: null, free: 1 }); };
+        next(); }) }] });
+  DECO({ map: TRAIL, when: () => Q.isDone('c1_s2_a'), props: TIES.map(([x, y]) => [OBJ('trail_marker'), x, y]), who: [['n_p_kinu', '阿絹', 720, 560, ['照著布條走，就不會迷路。', '今天採到好多當歸。……謝謝你那天陪我走。'], { pid: 'okinu' }]] });
+
+  /* ---------- r3.843.0　多吉的工具箱：搬到停輪匠院；三件工具三種拿法 → 照順序修 → 水車真的轉 ---------- */
+  const MILL = 'W_R01_02';
+  Q.add({ id: 'c1_s2_b', ch: 1, self: 1, title: '多吉的工具箱', desc: '木匠多吉修水車修到一半，被赤鬼嚇跑了。', reward: { exp: 176, gold: 128 }, mig: { v: 1, m: [0, 2] },
+    giver: { map: MILL, at: [1290, 470], u: 'n_t_human_carrier', name: '木匠多吉', lines: [say('木匠多吉', '我來修水車，才拆開軸，幾隻赤鬼就衝過來了。'), say('木匠多吉', '我丟下工具箱就跑。……那是我爹傳下來的，磨了三十年。'), say('木匠多吉', '鑿子、墨斗，還有箱子，都散在這附近。能幫我找回來嗎？')] },
+    steps: [{ t: 'fn', _si: 0, map: MILL, text: '找回鑿子和墨斗', run: (q, done) => SCENE(q, done, S => { S.who('n_t_human_carrier', '木匠多吉', 1290, 470, { face: -1 }); let got = 0, hit = 3; const one = () => { if (++got >= 2) S.later(20, () => S.end()); };
+        S.pt('f', 820, 452, '倒下的籬笆', () => { if (hit === 3) { hit = 2; return S.say(Lx(nar('（鑿子卡在兩根竹子中間，拔不出來。）'), 蒼('先把籬笆劈開。'), ifp('shiro', '……輕一點。那把鑿子比你的刀還老。')), () => S.cut(820, 452, 0.3)); }
+          S.cut(820, 452, 0.3); if (--hit > 0) return; S.rm('f'); S.smoke(820, 452, 1.4); S.later(16, () => S.say([nar('（籬笆散開，鑿子掉了下來。）')], one)); }, { obj: 'img:obj_fence_chisel', free: 1 });
+        /* 墨斗在水道上漂：沖到水車底下就從上游再漂一次 */
+        const X0 = 1152, X1 = 1288, ink = S.prop(OBJ('ink_tool'), X0, 402); let said = 0, took = 0;
+        const m = S.pt('k', X0, 418, '墨斗', () => { took = 1; S.rm('k'); S.drop(ink); S.say([nar('（蒼真伸手一撈，把濕淋淋的墨斗抓了起來。）')], one); }, { obj: null, free: 1 });
+        S.every(() => { if (took) return; ink.x += 0.3; ink.bob = Math.sin(S.t * 0.12) * 2; if (ink.x > X1) { ink.x = X0; S.smoke(X1, 404, 0.5); } m.x = ink.x; if (!said && S.near(ink.x, 420, 3.2)) { said = 1; S.say([nar('（墨斗漂在水道上，一直往下流。）'), say('xue', '蒼真，走前面攔住它！')]); } }); }) },
+      { t: 'fn', _si: 'n0', map: MILL, text: '追上拖走箱子的小鬼', run: (q, done) => G.QSTAGE.chase({ map: MILL, from: [1080, 640], exit: 'west_arrival', runners: { foes: ['akaoni'], n: 1, k: 0.62, n1: '小鬼' }, runSpd: 1.15, carry: [OBJ('mine_crates'), 0.5, 0.55], title: '追上小鬼', sub: '牠拖著空箱子跑了', barLabel: '搶回箱子', gotText: '搶回來了', doneTitle: '箱子搶回來了', escTitle: '跑掉了！',
+        intro: [nar('（竹林口，一隻小鬼拖著空箱子，看到人就跑。）'), ...蒼('那不是玩具。放下！')] }, done) },
+      { t: 'talk', _si: 1, map: MILL, at: [1290, 470], u: 'n_t_human_carrier', name: '木匠多吉', text: '把工具交給多吉，一起修水車',
+        play: (q, nx) => SCENE(q, nx, S => { S.say([say('木匠多吉', '都在、都在！……你站那邊，替我照順序遞。')], () => {
+          const Z9 = say('木匠多吉', '線還沒畫，鑿下去就歪了。再來。'), Z8 = say('木匠多吉', '還沒開槽，敲不進去的。再來。');
+          S.ask([say('木匠多吉', '先墨斗畫線，再鑿子開槽，最後用槌子敲進去。先哪一樣？')], [['槌子', [Z9], false], ['墨斗', [nar('（一條黑線，筆直地彈在木軸上。）')], 1], ['鑿子', [Z9], false]], () =>
+            S.ask([say('木匠多吉', '好，再來呢？')], [['鑿子', [nar('（木屑一片一片掉下來，槽開好了。）')], 1], ['槌子', [Z8], false]], () =>
+              S.say([nar('（咚、咚、咚。最後一下，木軸卡進了槽裡。）')], () => { F().c1wheel = 1; G.SAVE.markDirty(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe(MILL); S.cam(1360, 420); S.later(90, () => { S.cam(); S.say([nar('（水車晃了兩下，慢慢轉了起來。水嘩啦嘩啦流進田裡。）'), say('木匠多吉', '……就是這個聲音。停了三天，我都睡不著。'), say('木匠多吉', '我住兩岸城的河岸町。哪天門壞了，來找我。')], () => S.end()); }); }))); }); }, { quiet: false }) }],
+    after2: { map: 'T_kawagishi', at: [338, 690], u: 'n_t_human_townswoman', name: '多吉的妻子', lines: [say('多吉的妻子', '你就是替他找回鑿子的人？他回來以後，一個人笑了一整晚。'), say('多吉的妻子', '進來坐。今晚煮了他最愛的芋頭湯，多煮了一碗。')] } });
+  DECO({ map: MILL, when: () => !!F().c1wheel || Q.isDone('c1_s2_b'), props: [[OBJ('wheel_rotor'), 1401, 405, { aw: 122, base: 0.975, rot: 0 }], [OBJ('wheel_front'), 1413.9, 406, { aw: 70.75, base: 0.881 }]], tick: L => { L[0].rot -= 0.012; } });
   Q.add({ id: 'c1_s_porridge', ch: 1, title: '阿松的粥', desc: '替阿松撿回灶邊用的柴火。', reward: { gold: 60, exp: 40 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', need: () => F().matsu, lines: [
       say('okinu', '阿松姐一直守著灶，柴都燒完了。小太回來的時候，總要有一碗熱粥吧？'), say('okinu', '竹林那邊有倒下的枯竹，能幫我撿三捆嗎？')] },
@@ -61,50 +108,108 @@
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，向小雪報告', lines: [...雪('辛苦了。……封印石，又裂了一道。', '鎌鼬說得沒錯，這不是第一次，也不會是最後一次。', '蒼真，接下來的路，可能會越來越遠。'), ...蒼('那就一起走。'), ...雪('……嗯。')] }] });
 
   /* ======================= 第二章 ======================= */
-  Q.add({ id: 'c2_m1', ch: 2, main: true, title: '調停兩岸', desc: '東村與西村為了水閘吵得不可開交。', reward: { exp: 150, gold: 100 },
+  const GATE = 'W_R02_04', EAST = 'T_higashimura';
+  /* r3.843.0：水閘修好以前用「壞掉」的底圖（a/m/W_R02_04_broken.webp，路面位置完全相同），修好的當下慢慢換回原圖 */
+  const gateBad = () => { try { return !F().c2gate && !Q.isDone('c2_m3'); } catch (x) { return false; } }, GSRC = b => 'a/m/' + GATE + (b ? '_broken' : '') + '.webp';
+  (function () { const SC = G.SC, img0 = G.ASSET.img.bind(G.ASSET), st = () => (gateBad() ? 'b' : 'o');
+    G.ASSET.img = function (k, src) { if (k !== GATE) return img0(k, src); const s = st(), im = G.IMG[GATE]; if (im && im._st !== s) { G.PACK && G.PACK.drop(im); delete G.IMG[GATE]; } return img0(k, GSRC(s === 'b')).then(i => { i._st = s; return i; }); };
+    const en0 = SC.enter; SC.enter = function (id, at) { if (id === GATE) { const d = G.D.scenes[GATE], im = G.IMG[GATE]; if (d && d._ready && (!im || im._st !== st())) d._ready = false; } return en0.call(this, id, at); }; })();
+  /* 換好的圖先放到底層，原本壞掉的圖蓋在地面層慢慢淡掉 */
+  const gateMend = () => { const bad = G.IMG[GATE]; if (!bad || bad._st === 'o') return; G.ASSET.img(GATE + '_ok', GSRC(0)).then(ok => { if (G.SC.id !== GATE) return; const d = G.SC.def, N = 70; let t = 0; ok._st = 'o'; G.IMG[GATE] = G.SC.img = ok;
+    if (G.VX && G.VX.custom) G.VX.custom((o, c) => { if (++t > N || G.SC.id !== GATE) return; c.save(); c.globalAlpha = 1 - t / N; c.drawImage(bad, 0, 0, d.w, d.h); c.restore(); }, N + 2, 'g'); }).catch(() => {}); };
+  Q.add({ id: 'c2_m1', ch: 2, main: true, title: '調停兩岸', desc: '東村與西村為了水閘吵得不可開交。', reward: { exp: 150, gold: 100 }, mig: { v: 1, m: [0, 2, 4] },
     need: () => F().ch2,
-    steps: [{ t: 'talk', map: 'W_R02_01', at: 'center', dx: -80, u: 'n_p_gohei', name: '東村・五平', text: '聽東村代表怎麼說', lines: [
-      say('gohei', '西村那群人，半夜把水閘拉開，水全往他們田裡流！'), say('gohei', '橋一拆，我們連去城裡賣米都不行。這不是河童，是西村請來的妖怪！'), ...蒼('你親眼看見是西村的人？'), say('gohei', '……沒有。可除了他們，還有誰？')] },
-      { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_maho', name: '西村・真穗', text: '到葦穗村，聽西村代表怎麼說', lines: [
-        say('maho', '我們拉水閘？我們的田也淹了一半！'), say('maho', '是水自己往西邊流的。河道……像是被人在上游動了手腳。'), ...丸('她沒說謊。……河水的味道，從上游就不對了。')] },
-      { t: 'look', map: 'W_R02_01', at: 'east_arrival', dx: -100, label: '斷橋邊', text: '調查斷橋', lines: [say('soma', '（斷掉的橋柱上，有一圈圈新的麻繩勒痕。）'), ...蒼('河童用的是爪子，不會用繩子。'), ...雪('是人做的。……故意讓兩邊吵起來。')] }] });
+    /* r3.843.0：斷橋改成上游水閘；自己量兩村的水痕、查水閘三個地方、想出先後順序（台詞在 a/text/ch02.json） */
+    steps: [{ t: 'talk', _si: 0, map: EAST, at: 'center', dx: -80, u: 'n_p_gohei', name: '東村・五平', text: '聽東村代表怎麼說', lines: [say('gohei', '水全往西邊去了，現在連水閘都給砸了！')] },
+      { t: 'look', _si: 'n0', map: EAST, at: [598, 556], pin: 1, obj: 'img:obj_water_gauge', label: '堤邊的木樁', text: '量東村的水淹到哪裡', lines: [nar('（木樁上有一圈乾掉的泥，到小腿那麼高。）'), ...雪('東村的水，淹到這裡。'), ...蒼('我在竹竿上刻一道。等一下拿去西村比。')] },
+      { t: 'talk', _si: 1, map: 'T_ashihomura', at: 'center', u: 'n_maho', name: '西村・真穗', text: '到西村，聽真穗怎麼說', lines: [say('maho', '我們拉水閘？我們的田也淹了一半！')] },
+      { t: 'look', _si: 'n1', map: 'T_ashihomura', at: [760, 432], pin: 1, obj: 'img:obj_water_gauge_flood', label: '穀倉的柱子', text: '量西村的水淹到哪裡', lines: [nar('（穀倉柱子上的泥印，到腰那麼高。）'), ...雪('比東村高好多……西村淹得更深。'), ...蒼('要是真搶了水，不會把自己家淹成這樣。'), say('maho', '那根竹竿，替我拿給五平看。他不信我，總該信那兩道刻痕。')] },
+      { t: 'gather', _si: 2, map: GATE, text: '到水閘查三個地方', spots: [
+        { at: [800, 560], pin: 1, obj: 'img:obj_gate_board_broken', label: '裂開的閘板', lines: [nar('（厚厚的閘板從中間裂開，上面全是爪印。）'), ...雪('宗八沒看錯，河童真的來過……可是牠們為什麼要砸？')] },
+        { at: [1240, 560], pin: 1, obj: 'img:obj_gate_post_rope', label: '柱子上的繩痕', lines: Lx(nar('（柱子上勒出一圈圈新的繩痕。有幾道爪印，就抓在繩痕上面。）'), 蒼('麻繩。很粗，拖過很重的東西。'), ifp('shiro', '……木頭上還有燒過的味道。')) },
+        { at: [1030, 575], pin: 1, obj: 'img:obj_seal_seat', label: '閘底的石座', lines: [nar('（從水閘底下露出來的石座，上面是空的。邊上留著半道刻紋。）'), ...雪('這個紋……跟神社後山的封印石一樣。'), ...蒼('原本壓在這裡的石頭，被人拖走了。')] }] },
+      { t: 'fn', _si: 'n2', map: GATE, text: '想一想，哪一件先發生', run: (q, done) => SCENE(q, done, S => S.ask(雪('爪印、繩痕、空掉的石座……蒼真，哪一件先發生？'), [
+        ['石頭先被拖走，水閘後來才被砸', [...蒼('爪印抓在繩痕上面。先有繩子，河童才來的。'), ...雪('石頭沒了，水才開始亂。河童砸閘，是在那之後。'), ...蒼('拿繩子的人是誰，還不知道。麻繩買得到，城裡應該有人記得。'), ...雪('去問砂狐吧。他常替各地的人帶貨。')], 1],
+        ['河童先砸閘，才有人來拖石頭', [...雪('可是爪印抓在繩痕上面。繩子要是後來才綁，爪印早就被磨掉了。'), ...蒼('……對。我再想一次。')], false],
+        ['是同一群人做的', [...雪('河童有爪子，用不到繩子。真穗也說，水閘壞掉以前，水就亂了。'), ...蒼('那就是兩群人。先來的是誰？')], false]], () => S.end()), { quiet: false }) }] });
   Q.add({ id: 'c2_m2', ch: 2, main: true, after: 'c2_m1', title: '買繩子的人', desc: '有人大量買了麻繩。去城裡問問砂狐。', reward: { exp: 150, gold: 80 },
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', text: '回兩岸城，向行商砂狐打聽', lines: [
       say('sagitsune', '麻繩？嘿嘿，這消息可不便宜。'), say('sagitsune', '……算了，看在神社的面子上。前幾天有群穿黑衣的人，把城裡的麻繩全買光了。'), say('sagitsune', '他們腰上掛著一種黑色的符。我做了二十年生意，沒見過那種符。'), ...雪('黑符……'), say('sagitsune', '他們在東海道的關宿落過腳，之後才往共岸去。小心點，那些人身上有屍臭。')] },
-      { t: 'talk', map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', text: '到關宿本陣打聽黑衣人', lines: [say('innkeeper', '黑衣人？前天住了一晚，付的是古錢。'), say('innkeeper', '他們半夜在院子裡燒符，說什麼「水亂則人亂」。天一亮就往共岸去了。'), ...丸('符灰的味道……和斷橋上的一樣。')] },
+      { t: 'talk', map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', text: '到關宿本陣打聽黑衣人', lines: [say('innkeeper', '黑衣人？前天住了一晚，付的是古錢。'), say('innkeeper', '他們半夜在院子裡燒符，說什麼「水亂則人亂」。天一亮就往共岸去了。'), ...丸('符灰的味道……和水閘那裡的一樣。')] },
       { t: 'kill', map: 'W_R02_04', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], elite: '黑符的山賊頭', text: '擊退水閘木橋的黑衣人' },
       { t: 'look', map: 'W_R02_04', at: 'center', dx: 80, label: '掉落的黑符', text: '調查黑符', lines: [say('soma', '（黑色的符紙上，用硃砂寫著一個「道」字。）'), ...雪('這筆跡……和後山封印石上的刮痕，是同一個人。'), ...丸('有人在到處拆封印。')] }] });
-  Q.add({ id: 'c2_m3', ch: 2, main: true, after: 'c2_m2', title: '上游的封印石', desc: '上游的封印石被移走了。找回它。', reward: { exp: 180, gold: 120 },
-    steps: [{ t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '在救田阡陌找到河童', lines: [
-      say('kappa_elder', '人類！……你也是來趕我們走的嗎？'), ...蒼('我是來問橋的事。'), say('kappa_elder', '橋是我們拆的。不拆，水就會淹進我們的窩。'), say('kappa_elder', '上游的石頭被人搬走了，河才會亂流。我們找了三天，只找到三塊碎片。'), say('kappa_elder', '剩下的……被黑衣人藏在田裡。')] },
-      { t: 'gather', map: 'W_R02_05', text: '找出被藏起來的封印碎片', spots: [{ at: 'center', dx: -160, label: '翻過的田土' }, { at: 'center', dx: 120, dy: 30, label: '稻草堆' }, { at: 'east_arrival', dx: -140, label: '水溝' }] },
-      { t: 'choice', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', key: 'c2_stone', text: '封印石要交給誰？', lines: [
-        say('kappa_elder', '把石頭給我們，我們能讓河回到原本的路。'), say('gohei', '（五平趕了過來。）別信妖怪！石頭交給東村，我們自己修閘！'), ...雪('兩邊都想保護自己的家……')],
-        opts: [{ label: '交給東村修水閘', v: 'east', lines: [say('gohei', '好！這才像話！'), say('kappa_elder', '……人類，果然只相信人類。'), ...丸('河童生氣了。')] },
-          { label: '交給河童導回河道', v: 'kappa', lines: [say('kappa_elder', '……謝謝你。河會記得的。'), say('gohei', '你、你這是幫妖怪！'), ...蒼('河回到原本的路，東村的田也不會再淹。')] }] }] });
-  Q.add({ id: 'c2_m4', ch: 2, main: true, after: 'c2_m3', title: '河灣的河童大將', desc: '河灣深處，河童大將被黑符纏住了。', reward: { exp: 100 },
-    steps: [{ t: 'goto', map: 'W_R02_06', text: '前往河灣小徑', lines: () => [...丸('前面……有很重的東西在水裡呼吸。'), say('kappa_elder', '是大將！他的背上……貼著黑符！'),
-      C('c2_stone') === 'kappa' ? say('kappa_elder', '（河童們跟了過來。）大將被那符逼瘋了！撕掉它，我們幫你纏住他！') : say('soma', '（河童們沒有跟來。河面上，只有一雙被黑符燒紅的眼睛。）')] }] });
+  /* r3.843.0：先看河童的窩、找拖痕 → 找回碎石 → 原本的選擇 → 守著他們把石頭放回去（水當場改道） */
+  const fixGate = (q, done) => { const kp = C('c2_stone') === 'kappa'; SCENE(q, done, S => {
+      const seat = S.prop(OBJ('seal_seat'), 1010, 556), board = kp ? null : S.prop(OBJ('gate_board_broken'), 800, 552); let kids = [];
+      const go = S.who('n_p_gohei', '五平', kp ? 460 : 1010, kp ? 640 : 612, { pid: 'gohei', face: 1 }), el = kp ? S.who('n_t_kappa_mentor', '河童長者', 1010, 612, { pid: 'kappa_elder', face: 1 }) : null;
+      if (kp) { for (const [x, y] of [[880, 566], [1130, 566], [1210, 590]]) kids.push(S.who('n_t_kappa_mentor', '', x, y, { r: 0.6, noTalk: 1 })); }
+      else { S.who('n_t_human_carrier', '東村的人', 860, 580, { face: -1 }); S.who('n_jinzo', '東村的人', 730, 590, { face: 1 }); }
+      S.say(kp ? [nar('（河童們抱著碎石潛到閘底。水面冒起一串一串的泡泡。）'), say('kappa_elder', '放回去要一點時間。別讓牠們靠近！'), say('gohei', '你們要是騙我，我就跳下去找你們！'), ...蒼('五平，退到岸上。牠們我來擋。')]
+        : Lx(nar('（東村的人扛著新閘板趕到，把碎石一塊一塊放回石座。）'), say('gohei', '釘子給我！板子扶穩！'), ifp('shiro', '……喂，水底下有東西上來了。'), 蒼('你們釘你們的。牠們我來擋。')), () => {
+        S.guard({ who: kp ? el : go, dur: 34, foes: ['slime'], maxN: 5, every: 300, dist: 360, sigil: false, aura: false, shards: false, inflow: false, fin: kp ? undefined : 'plain', cam: 0.9,
+          title: kp ? '守住河童' : '守住修閘的人', sub: '泥妖從水裡爬上來了', barLabel: kp ? '石頭放回去' : '水閘修好', doneTitle: kp ? '河道回來了' : '水閘修好了',
+          lines: kp ? { hit: '別讓牠們碰石頭！', near: '泥妖靠近石座了！', 25: '第一塊放好了！', 50: '水轉過來了！', 75: '最後一塊，撐住！' } : { hit: '板子！別讓牠們碰板子！', near: '泥妖靠近水閘了！', 25: '第一塊釘上了！', 50: '水小了！再撐一下！', 75: '最後一塊！' } }, () => {
+          S.drop(seat); if (board) S.drop(board); S.prop(OBJ('seal_seat_set'), 1010, 556); F().c2gate = 1; G.SAVE.markDirty(); gateMend();
+          S.say(kp ? [nar('（閘底亮了一下。河水轉了個彎，慢慢流回原本的河道。）'), say('gohei', '……水，真的回去了。'), say('kappa_elder', '河童說過的話，算數。'), nar('（河童的窩露出水面。東村那一側，五平帶著人一桶一桶往外舀水。）'), ...蒼('我還要去看河灣。'), say('kappa_elder', '河裡還不太平。我們過去幫你。')]
+            : [nar('（最後一塊閘板落下去。水慢了下來，東村的田露出了稻子。）'), say('gohei', '擋住了……擋住了！'), ...雪('可是河童那邊，水還沒退。'), nar('（河的另一側，河童們還在泥裡，一塊一塊補窩。）'), ...雪('我們去河灣。水的動靜還沒停。')], () => S.end()); }); }); }); };
+  Q.add({ id: 'c2_m3', ch: 2, main: true, after: 'c2_m2', title: '上游的封印石', desc: '壓在水閘底下的封印石被人拖走了。找回它。', reward: { exp: 180, gold: 120 }, mig: { v: 1, m: [0, 2, 3, 5] },
+    steps: [{ t: 'talk', _si: 0, map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '在救田阡陌找到河童', lines: [say('kappa_elder', '人類！你們也是來趕我們走的？')] },
+      { t: 'gather', _si: 'n0', map: 'W_R02_07', text: '跟河童長者去看被淹的窩', spots: [
+        { at: [330, 665], pin: 1, obj: 'img:obj_kappa_nest_flood', label: '泡在水裡的窩', lines: [nar('（岸邊的洞口全是泥。洞裡的草鋪浮在水上，幾隻小河童擠在旁邊的石頭上。）'), say('kappa_elder', '這是孩子睡的地方。三天沒乾過。'), ...蒼('西村的穀倉也淹到腰。你們跟他們，淹的是同一場水。'), say('kappa_elder', '……人類的穀倉，我沒去看過。'), ...雪('等水退了，我帶你去看。')] },
+        { at: [930, 640], pin: 1, obj: 'img:obj_drag_marks', label: '地上的拖痕', lines: [nar('（泥地上有一道很深的拖痕，旁邊散著麻繩的碎屑。拖痕離開河邊，往田裡去了。）'), ...雪('跟水閘柱子上的繩子一樣。'), ...蒼('石頭沒往下游去。他們把它拖進田裡藏起來了。'), say('kappa_elder', '翻過的土、草堆、水溝。能藏的就這幾處，替我看一看。')] }] },
+      { t: 'gather', _si: 1, map: 'W_R02_05', text: '找出被藏起來的封印碎片', spots: [{ at: 'center', dx: -160, label: '翻過的田土' }, { at: 'center', dx: 120, dy: 30, label: '稻草堆' }, { at: 'east_arrival', dx: -140, label: '水溝' }] },
+      { t: 'choice', _si: 2, map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', key: 'c2_stone', text: '封印石要交給誰？', lines: [say('kappa_elder', '石頭給我們，我們把河導回原來的路。')],
+        opts: [{ label: '交給東村修水閘', v: 'east', lines: [say('gohei', '我這就叫人來。不能再讓田泡下去。')] },
+          { label: '交給河童導回河道', v: 'kappa', lines: [say('kappa_elder', '你肯把石頭交來，我們就把河道弄回去。')] }] },
+      { t: 'fn', _si: 'n1', map: GATE, text: '到水閘，守著他們把石頭放回去', run: fixGate }] });
+  const c2dry = () => !!F().c2gate || Q.isDone('c2_m3');   /* 水退了沒 */
+  DECO({ map: 'W_R02_07', when: () => Q.active('c2_m3') && Q.cur('c2_m3') && Q.cur('c2_m3')._si === 'n0', who: [['n_t_kappa_mentor', '河童長者', 500, 640, ['跟我來。窩就在水窪那裡。'], { pid: 'kappa_elder' }], ['n_t_kappa_mentor', '小河童', 250, 720, ['……冷。', '……草鋪濕了，睡不著。'], { r: 0.55 }], ['n_t_kappa_mentor', '小河童', 400, 735, ['……你是來趕我們的嗎？', '……長者說，不可以靠近人類。'], { r: 0.5 }]] });
+  DECO({ map: 'W_R02_07', when: () => c2dry() && C('c2_stone') === 'kappa', props: [[OBJ('kappa_nest'), 330, 667]] });
+  DECO({ map: 'W_R02_07', when: () => c2dry() && C('c2_stone') === 'east' && !Q.isDone('c2_after'), props: [[OBJ('kappa_nest_flood'), 330, 667]], who: [['n_t_kappa_mentor', '小河童', 470, 690, ['……草鋪還是濕的。', '……長者說，我們要搬到很遠的地方。'], { r: 0.55 }]] });
+  DECO({ map: GATE, when: () => !!F().c2gate, props: [[OBJ('seal_seat_set'), 1010, 556]] });
+  /* 東村掛藍布、西村掛橙布；和好以後兩種布一起掛在水閘旁，看得到對岸的人來串門子 */
+  const c2pal = () => Q.isDone('c2_after') && C('c2_stone') === 'kappa';
+  DECO({ map: EAST, when: () => F().ch2 && !c2dry(), who: [['n_t_human_carrier', '賣魚的阿六', 232, 592, ['河一亂，魚都不知道躲去哪了。', '架上這三條是最後的。……不賣，留給孩子。']],
+    ['n_t_human_townswoman', '染布的阿藍', 470, 590, ['藍布是我們東村的。曬乾了，下田就綁在頭上。', '水濁成這樣，布染出來都是泥的顏色。']],
+    ['n_sakubei', '修船的源治', 1310, 596, ['水退了沒？……我一天問三次，自己都煩。', '船底朝天，也比漂走好。']]] });
+  DECO({ map: EAST, when: c2dry, who: [['n_t_human_carrier', '賣魚的阿六', 232, 592, ['今天有鱒魚。……河乾淨了，牠們自己會回來。', '要活的還是烤的？烤的要等，我手慢。']],
+    ['n_t_human_townswoman', '染布的阿藍', 470, 590, ['水清了，藍色才染得出來。你看，像不像天？', '門口那隻白鷺是我染的。飛了三年，還沒飛走。']],
+    ['n_sakubei', '修船的源治', 1310, 596, ['船都下水了。剩這兩條，等人來領。', '敲三下，聲音悶的地方就是要補的地方。']]] });
+  DECO({ map: 'T_ashihomura', when: () => F().ch2, props: [[OBJ('orange_cloth_rack'), 900, 424]] });
+  DECO({ map: GATE, when: c2pal, props: [[OBJ('blue_cloth_rack'), 330, 548], [OBJ('orange_cloth_rack'), 1420, 548]], who: [['n_p_gohei', '五平', 640, 600, ['今天換我們開閘。……真穗，妳看好了，水有分妳一半。', '輪到西村那天，她也會喊我來看。'], { pid: 'gohei' }], ['n_maho', '真穗', 1130, 610, ['五平開閘的時候，嘴巴比水還吵。', '兩邊都有人在，水就不會只往一邊跑。'], { pid: 'maho' }]] });
+  DECO({ map: EAST, when: c2pal, props: [[OBJ('orange_cloth_rack'), 1160, 560]], who: [['n_fuyuno', '西村的人', 1060, 600, ['五平說缺人補網，我就過來了。', '那邊那塊橙布是我掛的。……好看吧？']]] });
+  DECO({ map: 'T_ashihomura', when: c2pal, who: [['n_t_human_carrier', '東村的人', 1000, 520, ['來還上次借的鋤頭。……順便喝碗茶。']]] });
+  Q.add({ id: 'c2_m4', ch: 2, main: true, after: 'c2_m3', title: '河灣的河童大將', desc: '河灣深處，河童大將被黑符纏住了。', reward: { exp: 100 }, mig: { v: 1, m: [0] },
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R02_06', text: '前往河灣小徑', run: (q, done) => SCENE(q, done, S => { const kp = C('c2_stone') === 'kappa'; if (G.FLOOD) G.FLOOD(2.5, 0.03);
+        S.later(110, () => S.say([nar('（河灣的水一下子漲上來，淹過了小路。）'), kp ? say('kappa_elder', '水交給我們！你們走中間！') : say('gohei', '你們先別過去！我叫人把閘關小！'), nar(kp ? '（河童們跳進水裡，把水往兩邊推開。中間露出一塊沙地。）' : '（上游傳來水閘落下的聲音。水退了一截，中間露出一塊沙地。）')], () => { if (G.FLOOD) G.FLOOD(0.7, 0.014); S.later(130, () => S.end()); })); }) },
+      { t: 'goto', _si: 0, map: 'W_R02_06', text: '前往河灣小徑', lines: () => [say('soma', '有東西在水底，先離開岸邊。')] }] });
   Q.bossMod.W_R02_06 = () => C('c2_stone') === 'kappa' ? { hp: 0.85, msg: '河童們纏住了河童大將的腳' } : C('c2_stone') === 'east' ? { hp: 1.15, atk: 1.1, msg: '被背叛的怒氣讓河童大將更強了' } : null;
-  Q.add({ id: 'c2_s_cow', ch: 2, title: '五平的牛', desc: '五平家的牛在大水後跑丟了。', reward: { gold: 90, exp: 80 },
+  Q.add({ id: 'c2_s_cow', ch: 2, mig: { v: 1, m: [0, 2] }, title: '五平的牛', desc: '五平家的牛在大水後跑丟了。', reward: { gold: 90, exp: 80 },
     giver: { map: 'T_ashihomura', at: 'east_arrival', dx: -120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', lines: [say('otoku', '五平那孩子嘴硬，其實最疼他那頭牛。'), say('otoku', '大水那晚牛跑了，聽說往河堤去了。')] },
     steps: [{ t: 'talk', map: 'W_R02_01', at: 'west_arrival', dx: 200, u: 'n_a_cow', name: '迷路的牛', text: '在河堤找到牛', lines: [say('soma', '（牛在河堤邊悠閒地吃草，看到你，哞了一聲。）'), ...丸('牠說：草比較好吃。')] },
-      { t: 'talk', map: 'W_R02_01', at: 'center', dx: -80, u: 'n_p_gohei', name: '五平', pid: 'gohei', text: '告訴五平牛在哪裡', lines: () => [say('gohei', '牛！我的牛！'), say('gohei', '……謝了。'), C('c2_stone') === 'kappa' ? say('gohei', '河童的事……我會再想想。') : say('gohei', '水閘修好了，以後牛也不會再被沖走。')] }] });
+      { t: 'fn', _si: 'n0', map: 'W_R02_01', text: '牽牛往東村走，別靠近河邊', run: (q, done) => SCENE(q, done, S => { const cow = S.who('n_a_cow', '五平的牛', 340, 610, { an: true }); S.follow(cow, true); let said = 0, stop = 0;
+        /* 堤上靠河那一側水聲大：牛走進去就停下來，往回退 */
+        S.every(() => { const n = cow.n; if (!n || stop) return; if (n.x > 1330) { stop = 1; S.follow(cow, false); return S.end(); }
+          if (n.y < 590 && n.x > 460) { stop = 1; S.follow(cow, false); const back = () => S.walk(cow, Math.max(330, n.x - 130), 660, () => { stop = 0; S.follow(cow, true); }, 1.6);
+            if (said) { S.bub(cow, '……哞。', 120); return back(); } said = 1; S.say(Lx(nar('（牛停下來，耳朵往後貼，怎麼拉都不動。）'), 蒼('……怕水聲？大水那晚嚇到了吧。'), ifp('shiro', '……繞田那邊走。離河遠一點。')), back); } }); }) },
+      { t: 'talk', _si: 1, map: EAST, at: 'center', dx: -80, u: 'n_p_gohei', name: '五平', pid: 'gohei', text: '把牛還給五平', lines: () => [say('gohei', '牛！我的牛！'), say('gohei', '……謝了。'), C('c2_stone') === 'kappa' ? say('gohei', '河童的事……我會再想想。') : say('gohei', '水閘修好了，以後牛也不會再被沖走。')] }] });
   Q.add({ id: 'c2_s_box', ch: 2, title: '水閘下的古箱', desc: '水閘退水後，露出一個古老的木箱。', reward: { exp: 100, mat: { jade: 1 } },
     giver: { map: 'W_R02_04', at: 'west_arrival', dx: 140, u: 'n_makinosuke', name: '槇之介', pid: 'makinosuke', need: () => Q.isDone('c2_m2'), lines: [say('makinosuke', '你看，閘底下卡著一個箱子。上面的鎖……刻的是神社的紋。')] },
     steps: [{ t: 'look', map: 'W_R02_04', at: 'center', dx: -120, label: '古箱', text: '打開古箱', lines: [say('soma', '（箱子裡是一卷被水泡爛的古約，只剩最後一行字還看得清。）'), say('soma', '「器者，承珠之重，以身為鎖。」'), ...雪('……器？'), ...蒼('先帶回去，給文也看看。')] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: -60, dy: -60, u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '把古約交給文也', lines: [say('fumiya', '這是……古約的殘卷！'), say('fumiya', '「器」就是守珠者——用自己的身體承住寶珠的人。「以身為鎖」……我得再查查。'), say('fumiya', '這卷我先收著。其他的部分，說不定散在別的地方。')] }] });
   Q.add({ id: 'c2_s_song', ch: 2, title: '渡船夫的歌', desc: '渡船夫說，河上的老歌能讓河水安靜。', reward: { gold: 70, exp: 70 },
-    giver: { map: 'W_R02_01', at: 'east_arrival', dx: -60, u: 'n_sohachi', name: '渡船夫・宗八', need: () => Q.isDone('c2_m1'), lines: [say('sohachi', '我爺爺說，以前河鬧脾氣的時候，船夫會唱一首歌給它聽。'), say('sohachi', '歌詞我忘了一半。村裡的老人，或許還記得。')] },
+    giver: { map: EAST, at: [800, 874], u: 'n_sohachi', name: '渡船夫・宗八', need: () => Q.isDone('c2_m1'), lines: [say('sohachi', '我爺爺說，以前河鬧脾氣的時候，船夫會唱一首歌給它聽。'), say('sohachi', '歌詞我忘了一半。村裡的老人，或許還記得。')] },
     steps: [{ t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', text: '向村裡的老人問歌詞', lines: [say('otoku', '那首歌啊……「河啊河，你從山上來，要往海裡去，路上別帶走孩子」。'), say('otoku', '以前每個孩子都會唱。現在……沒人唱了。')] },
-      { t: 'talk', map: 'W_R02_01', at: 'east_arrival', dx: -60, u: 'n_sohachi', name: '渡船夫・宗八', text: '把歌詞告訴宗八', lines: [say('sohachi', '對、對，就是這首！'), say('sohachi', '（宗八在船頭低聲唱起來。河面上，忽然泛起一圈一圈的漣漪。）'), ...丸('……河在聽。')] }] });
+      { t: 'talk', map: EAST, at: [800, 874], u: 'n_sohachi', name: '渡船夫・宗八', text: '把歌詞告訴宗八', play: (q, nx) => SCENE(q, nx, S => { const no = [say('sohachi', '不對不對，船都晃起來了。爺爺不是這樣唱的。')], A9 = '河啊河，你從山上來', B9 = '要往海裡去', C9 = '路上別帶走孩子';
+        S.ask([say('sohachi', '你說，我跟著唱。第一句是哪一句？')], [[B9, no, false], [A9, [say('sohachi', '河啊河，你從山上來——')], 1], [C9, no, false]], () => S.ask([say('sohachi', '再來呢？')], [[C9, no, false], [B9, [say('sohachi', '要往海裡去——')], 1]], () =>
+          S.say(Lx(say('soma', '最後一句，路上別帶走孩子。'), nar('（宗八扶著船頭，輕輕唱完最後一句。）'), say('sohachi', '路上別帶走孩子。'), say('sohachi', '對，就是這樣！爺爺最後一句，也是唱得很輕。'), nar('（河面泛起一圈圈漣漪，往船邊靠攏。）'), ifp('shiro', '……別停。水聲比剛才輕了。'), 蒼('唱慢些。岸上的人也聽得見。')), () => S.end()))); }, { quiet: false }), lines: [say('sohachi', '對、對，就是這首！'), say('sohachi', '（宗八在船頭低聲唱起來。河面上，忽然泛起一圈一圈的漣漪。）'), ...丸('……河在聽。')] }] });
   Q.add({ id: 'c2_b_mud', ch: 2, boss: true, postBoss: true, title: '河童的清淤', desc: '河童長者請你幫忙清掉堵塞河道的泥妖。', reward: { gold: 150, exp: 150, mat: { jade: 2 } },
     giver: { map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', need: () => F().boss_W_R02_06, lines: () => [C('c2_stone') === 'kappa' ? say('kappa_elder', '恩人！河道是回來了，可上游沖下來一堆泥妖。') : say('kappa_elder', '……你還敢來？哼。算了，河道塞住，人類的田也會淹。'), say('kappa_elder', '幫我把牠們清掉吧。')] },
     steps: [{ t: 'kill', map: 'W_R02_05', at: 'center', n: 6, foes: ['aokappa', 'akakappa'], text: '清除泥妖' },
       { t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '回報河童長者', lines: [say('kappa_elder', '乾淨了！'), say('kappa_elder', '以後到城裡的河邊，找河童的親戚。我們會給你好東西。')] }],
     done() { F().kappaFriend = 1; } });
   Q.add({ id: 'c2_after', ch: 2, main: true, postBoss: true, silent: true, title: '後日談・兩岸', need: () => F().boss_W_R02_06, reward: { exp: 100 },
-    steps: [{ t: 'cut', map: 'W_R02_01', lines: () => C('c2_stone') === 'kappa' ? [say('gohei', '……河童把河道導回去了。我的田，一滴水都沒淹。'), say('maho', '五平，橋……我們一起修吧。'), say('gohei', '哼。……嗯。')] : [say('gohei', '水閘修好了！東村的田保住了！'), say('maho', '（真穗遠遠看著，沒有說話。）'), ...雪('河童搬走了。……西村的田，下一場雨還是會淹。')] },
+    steps: [{ t: 'cut', map: 'W_R02_01', lines: () => C('c2_stone') === 'kappa' ? [say('gohei', '……河童把河道導回去了。我的田，一滴水都沒淹。'), say('maho', '五平，水閘，一起修吧。'), say('gohei', '哼。……嗯。')] : [say('gohei', '水閘修好了！東村的田保住了！'), say('maho', '（真穗遠遠看著，沒有說話。）'), ...雪('河童搬走了。……西村的田，下一場雨還是會淹。')] },
       { t: 'cut', map: 'W_R02_01', lines: [say('shion', '（河邊，一個穿著巫女服的少女向你跑來。）你就是修好河的人？'), say('shion', '我叫汐音，是共岸的見習巫女。我娘……也是。'), say('shion', '河的哭聲停了。可是我聽到，海那邊還在哭。'), say('shion', '讓我跟你們一起走吧。我會治傷，也聽得懂水說的話。'), act(() => Q.join('shion'))] },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
 

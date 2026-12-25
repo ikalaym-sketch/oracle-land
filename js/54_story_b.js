@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 舊版    : r3.753.0  (2026-12-14)　鬼宴揭穿毒酒時，酒吞補一句三百年前的毒酒
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -185,34 +185,135 @@
       { t: 'talk', map: 'W_R07_05', at: 'center', name: '長壁姬', pid: 'osakabe', text: '把書頁還給長壁姬', lines: [say('osakabe', '……這一頁，畫的是三百年前那位巫女。……臉還在，名字被吃掉了。'), say('osakabe', '她最後，自己走進了寶珠裡。……她說，這樣大家就能回家。')] }] });
 
   /* ======================= 第八章　宴盟山路 ======================= */
-  Q.add({ id: 'c8_m1', ch: 8, main: true, title: '宴前的條件', desc: '收集人類與鬼族雙方的和談條件。', reward: { exp: 340, gold: 240 }, need: () => F().ch8,
-    steps: [{ t: 'talk', map: 'W_R08_01', at: 'center', u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '在楓谷宴里聽景綱的條件', lines: [say('kagetsuna', '人類的條件：鬼族不得下山，山路歸人類管。'), say('kagetsuna', '……我知道很難。可城裡的人，怕了一百年。')] },
-      { t: 'talk', map: 'W_R08_03', at: 'center', u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', text: '在紅葉茶屋聽鬼族的條件', lines: [say('oni_envoy', '鬼族的條件：山是我們的家，人類不得再砍山裡的神木。'), say('oni_envoy', '還有——鬼族要能進城買鹽。我們也要吃飯。')] },
-      { t: 'gather', map: 'W_R08_04', text: '在山路宿場說服雙方各讓一步', spots: [{ at: 'west_arrival', dx: 160, label: '人類代表', lines: [say('rep_human', '……鹽，可以讓他們買。山路，可以共用。')] }, { at: 'east_arrival', dx: -160, label: '鬼族代表', lines: [say('rep_oni', '……神木以外的樹，人類可以砍。鬼族不下山搶東西。')] }] }] });
+  /* r3.843.0：主線改成自己動手（關卡→折廊→放行一次→護送時多一個決定→會場→分兩隊撤人）。台詞在 a/text/ch08.json 與這裡
+   * 記錄 qc：c8_look 看哪一邊、c8_pass 放行方式（cart 先車後人／guide 一起走）、c8_tail 送酒的人（guard 守著／seen 看見／lost 跟丟）、c8_team 帶哪一隊（guest／wound）、c8_hand 小雪的手（take／stand）；flags.c8hard 硬開過門 */
+  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, SETC = (k, v) => { const d = G.SAVE.data; (d.qc = d.qc || {})[k] = v; G.SAVE.markDirty(); };
+  const pass8 = () => F().c8hard ? 'hard' : C('c8_pass') === 'guide' ? 'guide' : 'cart', peace8 = () => C('c8_feast') === 'peace', truth5 = () => C('c5_truth') === 'truth', OU = 'n_oni_uncle', OV = 'n_t_oni_veteran', GD = 'n_t_human_guard';
+  /* 關卡：鬼族買鹽的人排在外面，木頭車把出口堵住 */
+  const gate8 = (q, done) => SCENE(q, done, S => { S.prop(OBJ('pass_barrier'), 1160, 690); S.prop(OBJ('log_cart'), 1400, 670); S.who(GD, '守衛', 1085, 660, { face: -1 }); S.who(GD, '', 1240, 760, { face: -1 }); S.who(OU, '買鹽的鬼', 975, 690, { face: 1 }); S.who(OV, '', 890, 740, { face: 1 }); S.who('n_oni_child', '', 930, 775, { face: 1 }); S.who('n_makinosuke', '太助', 1480, 720, { face: -1 }); let st = 0;
+    S.every(() => { if (st || G.H.x < 760) return; st = 1; S.cam(1080, 640); S.ask([nar('（路口擺著柵欄。鬼族買鹽的人排在外面，一台裝木頭的車把出口堵住了。）'), say('守衛', '站住！鬼不准過！'), say('買鹽的鬼', '我只買鹽，三包。家裡的醃菜要壞了。'), say('守衛', '上次也有人這樣說，後頭跟著一整隊拿刀的。')],
+      [['留下來，看守衛怎麼放人', [say('守衛', '你看！前面拿斧頭的鬼，把我們的車攔住了！')], 'guard'], ['跟著買鹽的鬼走', [say('買鹽的鬼', '拿斧頭的？那是守林的阿岩。他不是在攔車。')], 'salt']], v => { SETC('c8_look', v); S.cam(); S.end(); }); }); });
+  /* 折廊：看清楚木車為什麼卡住 */
+  const cart8 = (q, done) => SCENE(q, done, S => { const salt = C('c8_look') === 'salt'; S.prop(OBJ('cedar_root_tag'), 1210, 610); S.prop(OBJ('red_cord'), 1165, 616); const c = S.prop(OBJ('log_cart'), 1010, 660, { rot: 0.07 }); S.who(OV, '阿岩', 1108, 668, { face: -1 }); S.who('n_makinosuke', '太助', 890, 690, { face: 1 }); if (salt) S.who(OU, '買鹽的鬼', 700, 720, { face: 1 });
+    S.every(() => { c.rot = 0.07 + Math.sin(S.t * 0.09) * 0.012; });
+    const end = () => S.say(蒼('木頭太長，轉不過這個彎。得先往後倒。'), () => S.end());
+    if (salt) S.pt('k', 800, 770, '輪子的痕跡', () => S.say([nar('（輪子的痕跡一路歪向神木。再往前一步，樹根就斷了。）'), say('買鹽的鬼', '看到沒有？車再走一步，就壓到樹了。')], end), { obj: 'img:obj_wheel_tracks', free: 1 });
+    else S.pt('k', 985, 690, '木車', () => S.say([nar('（走近才看清楚。拿斧頭的鬼用肩膀頂著車身，車才沒有翻下去。）'), say('阿岩', '別推！再推就壓到神木了！'), say('太助', '他……一直在幫我撐著。')], end), { obj: null, free: 1 }); });
+  /* 山路宿場：真的放行一次。三個辦法，直接開門會卡死，得再想 */
+  const pass8run = (q, done) => SCENE(q, done, S => { const BX = 860, BY = 690; let bar = S.prop(OBJ('pass_barrier'), BX, BY), cart = S.prop(OBJ('log_cart'), 1120, 760), hard = 0, f = null; const gate = o => { S.drop(bar); bar = S.prop(OBJ(o ? 'pass_barrier_open' : 'pass_barrier'), BX, BY); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
+    S.prop(OBJ('cedar_root_tag'), 1010, 615); S.prop(OBJ('red_cord'), 965, 621); S.prop(OBJ('salt_cart'), 1490, 640); S.who('n_stall_vendor', '鹽商', 1400, 660, { face: -1 });
+    const G1 = S.who(GD, '守衛', 945, 660, { face: -1 }), KG = S.who('n_kagetsuna', '景綱', 1010, 830, { pid: 'kagetsuna', face: -1 }), IW = S.who(OV, '阿岩', 1200, 690, { face: -1 }), TS = S.who('n_makinosuke', '太助', 1235, 790, { face: -1 }), EN = S.who(OV, '鬼族使者', 520, 640, { pid: 'oni_envoy', face: 1 });
+    const O0 = [[690, 690], [610, 735], [560, 690]], ON = [S.who(OU, '買鹽的鬼', ...O0[0], { face: 1 }), S.who(OV, '', ...O0[1], { face: 1 }), S.who('n_oni_child', '', ...O0[2], { face: 1 })];
+    const ask = () => { S.cam(880, 660); S.ask(hard ? [...雪('先讓一邊過，還是一起走？')] : [...雪('等鹽的人跟木車，兩邊都要過。蒼真，怎麼辦？')], [['先讓木車過，再換買鹽的人', [], 'cart'], ['請鬼族使者帶路，大家一起走', [], 'guide']].concat(hard ? [] : [['叫守衛直接開門', [], 'open']]), v => { if (v !== 'open') S.cam(); (v === 'cart' ? byCart : v === 'guide' ? byGuide : byOpen)(); }); };
+    /* 做完：鹽真的賣出去、木車過去、神木沒事 */
+    const fin = v => { SETC('c8_pass', v); const L = [nar('（買鹽的鬼把錢一枚一枚排在桌上。）'), say('鹽商', '三包，九十文。'), say('買鹽的鬼', '……你給了四包。'), say('鹽商', '路上會灑掉一點。算我的。'), nar('（木車從神木旁邊過去，紅繩一根都沒有斷。）')]; S.cam(1330, 640);
+      S.say(hard ? [say('守衛', '……門是你說要開的。害我們多堵了一個時辰。')].concat(L) : L, () => { S.cam(); S.say(Q.sl(q, 2), () => S.end()); }); };
+    /* 一、把木車倒回去三次、轉過彎，再換買鹽的人 */
+    const byCart = () => { let n = 0, to = cart.x; const m = S.pt('c', cart.x - 90, 776, '推木車', () => { if (cart.x < to - 1) return; n++; to = cart.x + 62; G.SC.shake = 2; if (n >= 3) { S.rm('c'); S.later(50, go); } }, { obj: null, free: 1 });
+      f = S.every(() => { if (cart.x < to) { cart.x = Math.min(to, cart.x + 1.6); cart.jit = Math.sin(S.t) * 0.8; m.x = cart.x - 90; } });
+      const go = () => { S.off(f); gate(1); S.walk(TS, 330, 800, null, 1.75); f = S.every(() => { cart.x -= 1.6; cart.y += cart.y < 790 ? 0.15 : 0; if (cart.x > 300) return; S.off(f); gate(0); S.say([say('守衛', '車過了，今天收關！'), say('買鹽的鬼', '……說好輪到我們的。'), ...蒼('景綱，剛才說好的，車過了就換他們。'), say('景綱', '照約定，再開一次。'), say('守衛', '……是。（他記住了蒼真舉手的樣子。）')], () => { gate(1); ON.forEach((h, i) => S.walk(h, 1310 - i * 60, 690 + i * 26, i ? null : () => fin('cart'), 2)); }); }); }; };
+    /* 二、使者帶路：主角跟在旁邊才會往前；走到一半兩邊起口角 */
+    const byGuide = () => { gate(1); let st = 0; const P = [EN, ...ON, G1, IW], X1 = [1300, 1230, 1170, 1110, 420, 470], Y1 = [650, 700, 740, 705, 640, 700]; const mv = n => { for (let i = 0; i < P.length; i++) { const a = P[i].n; if (!a) continue; const dx = X1[i] - a.x, dy = Y1[i] - a.y, d = Math.hypot(dx, dy); if (d < 3) { a.st = 'idle'; continue; } a.x += dx / d * n; a.y += dy / d * n; a.st = 'walk'; a.tx = X1[i]; a.ty = Y1[i]; a.spd = 0; a.face = Math.sign(dx) || 1; } if (cart.x > 300) cart.x -= n * 1.05; if (TS.n) { TS.n.x = cart.x + 115; TS.n.st = 'walk'; TS.n.tx = TS.n.x - 50; TS.n.ty = TS.n.y; TS.n.spd = 0; TS.n.face = -1; } };
+      const rest = () => { for (const h of P.concat([TS])) if (h.n) h.n.st = 'idle'; };
+      f = S.every(() => { const e = EN.n; if (!e || st === 1) return; if (!S.near(e.x, e.y, 3.2)) { rest(); if (S.t % 240 === 0) S.bub(EN, '……跟上來。', 120); return; } mv(1.5);
+        if (!st && e.x > 830) { st = 1; rest(); return S.say([say('守衛', '他的斧頭離我太近了！'), say('阿岩', '是你的槍先指過來的！')], () => S.ask(雪('蒼真，先讓哪一邊放下？'), [['請守衛放低槍', [nar('（守衛把槍尖朝下。阿岩看了一眼，也把斧頭背到背後。）')], 1], ['請阿岩把斧頭背好', [nar('（阿岩把斧頭背到背後。守衛看了一眼，也把槍尖放低。）')], 1]], () => { st = 2; })); }
+        if (st === 2 && e.x > 1285) { S.off(f); rest(); S.say([say('鬼族使者', '……一起走，也不過就這麼一段路。')], () => fin('guide')); } }); };
+    /* 三、直接開門：兩邊同時往前擠，卡死 */
+    const byOpen = () => { gate(1); let t = 0; const x0 = cart.x; ON.forEach((h, i) => S.walk(h, 800 + i * 16, 700 + i * 34, null, 2.6)); S.walk(IW, 905, 700, null, 2.6); f = S.every(() => { t++; if (cart.x > 960) cart.x -= 2.6; else cart.jit = Math.sin(t * 0.9) * 2.4; if (t < 100) return; S.off(f); cart.jit = 0; G.SC.shake = 5;
+      S.say([nar('（柵欄一拉開，兩邊的人同時往前擠。木車卡在路中間，動也動不了。）'), say('買鹽的鬼', '是你們的車擋路！'), say('太助', '是你們搶著過！'), ...雪('蒼真，這樣誰都過不去。')], () => { hard = 1; F().c8hard = 1; G.SAVE.markDirty(); ON.forEach((h, i) => S.walk(h, ...O0[i], () => S.face(h, 1), 2.2)); S.walk(IW, 1200, 690, () => S.face(IW, -1), 2.2); let k = 0; f = S.every(() => { cart.x = Math.min(x0, cart.x + 2.2); if (++k < 100) return; S.off(f); gate(0); ask(); }); }); }); };
+    S.later(20, ask); });
+  /* 護送第二波：有一個人往送酒的方向跑 */
+  const CARRY = 'a/p/objs/obj_sake_jar.webp';
+  const chase8 = () => { const Z = G.QSTAGE; if (!Z) return; const c = Z.C; if (c) c.list.slice(0, 3).forEach(e => { e.noDrop = 1; e.hp = 0; e.st = 'dead'; e.t = 99; });   /* 護衛擋下一半 */
+    Z.scene({ q: null, quiet: false }, S => { const X1 = 230, y = 640, T = [[190, 625], [130, 660], [90, 630]]; T.forEach(([x, yy], i) => { S.who('n_t_human_carrier', '', x, yy, { face: 1 }); S.prop(CARRY, x + 4, yy - 34, { wk: 0.4 }); });
+      const h = S.who('n_p_heihachi', '', Math.max(700, G.H.x - 210), y, { face: -1 }); S.walk(h, X1, y, () => { const ok = Math.abs(G.H.x - X1) < 330; SETC('c8_tail', ok ? 'seen' : 'lost');
+        if (ok) { S.cam(210, 600); S.prop(CARRY, X1 + 4, y - 36, { wk: 0.4 }); S.say([nar('（那人鑽進送酒的隊伍，肩上多了一桶酒，低著頭往山上走。）'), ...蒼('他混進送酒的人裡了。')], () => { S.cam(); S.end(); }); } else S.say(蒼('……跑遠了。先回去，別把景綱丟下。'), () => S.end()); }, 2.5); }); };
+  Q.add({ id: 'c8_m1', ch: 8, main: true, title: '宴前的條件', desc: '收集人類與鬼族雙方的和談條件。', reward: { exp: 340, gold: 240 }, mig: { v: 1, m: [0, 3, 4] }, need: () => F().ch8,
+    steps: [{ t: 'talk', _si: 0, map: 'W_R08_01', at: 'center', dx: -260, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '在楓谷宴里聽景綱的條件', lines: [say('kagetsuna', '人類的條件：鬼族不得下山，山路歸人類管。'), say('kagetsuna', '……我知道很難。可城裡的人，怕了一百年。')] },
+      { t: 'fn', _si: 'n0', map: 'W_R08_01', text: '去看前面的關卡', run: gate8 },
+      { t: 'fn', _si: 'n1', map: 'W_R08_02', text: '到長炊折廊，看木車為什麼卡住', run: cart8 },
+      { t: 'talk', _si: 1, map: 'W_R08_03', at: 'center', u: OV, name: '鬼族使者', pid: 'oni_envoy', text: '在紅葉茶屋聽鬼族的條件', lines: [say('oni_envoy', '鬼族的條件：山是我們的家，人類不得再砍山裡的神木。'), say('oni_envoy', '還有——鬼族要能進城買鹽。我們也要吃飯。')] },
+      { t: 'fn', _si: 2, map: 'W_R08_04', text: '在山路宿場放行一次：鹽賣出去、木車過去、神木沒事', lines: [say('rep_human', '……鹽，可以讓他們買。山路，可以共用。'), say('rep_oni', '……神木以外的樹，人類可以砍。鬼族不下山搶東西。')], run: pass8run }] });
   Q.add({ id: 'c8_m2', ch: 8, main: true, after: 'c8_m1', title: '暗中的刺客', desc: '有人在宴前埋伏。', reward: { exp: 340, gold: 220 },
     /* r3.796.0：景綱帶著兩名護衛走過驛站；刺客先從兩側埋伏、再從前方截殺（第二次帶「道摩的刺客」）（356 convoy） */
     steps: [{ t: 'fn', map: 'Q_post_nikko', at: 'center', text: '護送景綱經杉並木驛站，擊退刺客', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_post_nikko', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.75, title: '護送景綱', sub: '宴前有人埋伏', barLabel: '景綱安危', failTitle: '景綱被刺客纏住了', hitOrb: ['x2_core', 'fx_hit_blunt'],
           members: [{ u: 'n_t_human_guard', name: '護衛', off: -0.6, dy: -12 }, { u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_guard', name: '護衛', off: 0.7, dy: 14 }],
-          ambush: [{ at: 0.3, foes: ['nobushi', 'bandit_archer'], n: 4, title: '埋伏！', sub: '樹後有人' }, { at: 0.68, foes: ['nobushi', 'bandit_archer'], n: 4, side: 'front', elite: 1, title: '道摩的刺客', sub: '衝著景綱來的' }],
+          ambush: [{ at: 0.3, foes: ['nobushi', 'bandit_archer'], n: 4, title: '埋伏！', sub: '樹後有人' }, { at: 0.68, foes: ['nobushi', 'bandit_archer'], n: 4, side: 'front', elite: 1, title: '道摩的刺客', sub: '衝著景綱來的',
+            dlg: [nar('（有一個人沒有過來。他看護衛一離開隊伍，就往送酒的方向跑了。）'), ...雪('蒼真，那個人不是衝著景綱大人來的！'), { choice: [{ label: '守著景綱', then: [say('景綱', '……多謝。宴上要是有人不信你，我替你說話。'), act(() => SETC('c8_tail', 'guard'))] }, { label: '交給護衛，我去追', then: [say('景綱', '去吧。我這裡有人。'), act(() => { SETC('c8_tail', 'lost'); G.STORY.later(4, chase8); })] }] }] }],
           lines: { start: '走吧。宴前的路，我想親自走一遍。', wait: '別離太遠。刺客等的就是落單的人。', low: '……刀擦過去了。我沒事，繼續。', end: '……到驛站了。這些刺客身上，應該帶著什麼。' } }, done); } },
       { t: 'look', map: 'Q_post_nikko', at: 'center', dx: 100, label: '刺客的密信', text: '讀刺客的密信', lines: [say('soma', '（密信：「宴中下毒於酒吞之杯，嫁禍人類，令兩族永戰。」）'), say('kagetsuna', '……道摩想讓我們打起來。'), ...丸('酒裡的毒……我聞得出來。')] }] });
   Q.add({ id: 'c8_m3', ch: 8, main: true, after: 'c8_m2', title: '赴宴', desc: '宴盟山上的和談。', reward: { exp: 360, gold: 260 },
-    steps: [{ t: 'choice', map: 'T_akebi', at: 'center', u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', key: 'c8_feast', text: '要赴宴和談，還是突襲鬼宴？', lines: () => [say('gonroku', '宴席就在山上。酒吞大人已經在等了。'), say('magoroku|巡檢孫六', '這是天大的機會！趁他們喝酒，一口氣打上去，山就是我們的了！'),
+    steps: [{ t: 'choice', _si: 0, map: 'T_akebi', at: 'center', u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', key: 'c8_feast', text: '要赴宴和談，還是突襲鬼宴？', lines: () => [say('gonroku', '宴席就在山上。酒吞大人已經在等了。'), say('magoroku|巡檢孫六', '這是天大的機會！趁他們喝酒，一口氣打上去，山就是我們的了！'),
       C('c5_truth') === 'truth' ? say('ibaraki', '（茨木從樹上躍下。）蒼真，權太的事，鬼族記得。這一次，我替你擋刀。') : say('ibaraki', '（茨木從樹上看著你。）……人類。你這次，又要找誰替罪？'), ...雪('蒼真……')],
-      opts: [{ label: '赴宴和談，當場揭穿毒酒', v: 'peace', lines: () => [say('soma', '（你在宴席上打翻了酒吞的酒杯。酒灑在地上，冒出黑煙。）'), say('shuten', '……毒？'), say('shuten', '……哈。三百年前，也有人在我的酒裡下過毒。那一次，沒有人打翻杯子。'), C('c5_truth') === 'truth' ? say('ibaraki', '是道摩。我看見他的人了。') : say('shuten', '人類，你救了我？……為什麼？')] },
-        { label: '突襲鬼宴', v: 'raid', lines: [say('shuten', '人類……果然。'), say('ibaraki', '我就知道！'), ...丸('……這是道摩想要的。')] }] }] });
-  Q.add({ id: 'c8_m4', ch: 8, main: true, after: 'c8_m3', title: '安置退路', desc: '戰火波及山路，村民需要撤離。', reward: { exp: 180 },
-    steps: [{ t: 'goto', map: 'W_R08_07', text: '前往安置退路', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（酒吞捂著頭，身上冒出黑氣。）……毒進了我的身體……道摩的符……'), say('shuten', '人類……快、打倒我……在我還是我的時候！')] : [say('shuten', '既然要打，就打到底！'), say('ibaraki', '酒吞大人，我來！')] }] });
+      opts: [{ label: '赴宴和談，走正門進去', v: 'peace', lines: [...蒼('走正門。信帶著，刀要我交出去也可以。'), say('magoroku|巡檢孫六', '你瘋了！那裡面全是鬼！'), say('gonroku', '……好。我帶你去。')] },
+        { label: '突襲鬼宴，搶下送酒的路', v: 'raid', lines: [say('magoroku|巡檢孫六', '早該這樣！全員上山！'), say('gonroku', '鹽跟山路才剛談好，你打算怎麼跟他們說？'), ...蒼('先把酒攔下來。後面的事，我自己去說。')] }] },
+      { t: 'fn', _si: 1, skip: () => C('c8_feast') !== 'peace', map: 'W_R08_05', text: '在鬼宴會場找出被換掉的杯子', lines: [say('shuten', '……毒？這是誰放進來的？')], run: (q, done) => SCENE(q, done, S => {
+        const D1 = S.who(OV, '守門的鬼', 330, 660, { face: -1 }), D2 = S.who(OV, '', 330, 780, { face: -1 }), SH = S.star('酒吞童子', 960, 640, { face: -1 }), IB = S.star('茨木童子', 1050, 652, { face: -1 }); S.prop(OBJ('banquet_guest_table'), 960, 676); [[560, 640], [760, 620], [820, 760]].forEach(([x, y], i) => { S.who(i % 2 ? OU : OV, '', x, y, { face: i ? 1 : -1 }); S.prop(OBJ('banquet_guest_table'), x + 10, y + 30); });
+        const WT = S.who('n_p_heihachi', '侍者', 1230, 660, { face: -1 }); let ok = 0; const p = pass8();
+        const spill = () => S.ask([nar('（眾人抵達席前，酒吞已先抿了一口。）')], [['當著大家的面打翻杯子', [...蒼('杯子放下！那酒有毒！'), nar('（蒼真打翻酒杯，落地的酒冒出黑煙。）'), nar('（旁邊的鬼正要舉杯，看見黑煙，手停在半空中。）')], 1], ['先叫茨木抓住送杯子的人', [...蒼('茨木，抓住那個送杯子的！'), nar('（茨木一把扣住侍者的手腕。杯子翻倒，酒灑了一地，冒出黑煙。）')], 2]], v => { const w = WT.n, x = w ? w.x : 1230, y = w ? w.y : 660; S.fx('x2_core', 'fx_smoke', { x: 960, y: 650, size: 70, by: 'w', tpf: 4, a: 0.9, tint: '40,20,50' }); G.SC.shake = 3;
+          S.smoke(x, y, 1.3); S.gone(WT); S.prop(OBJ('paper_doll_ash'), x, y); S.cam((x + 960) / 2, 620); S.later(40, () => S.say([nar('（侍者的手忽然軟了下去，變成一張黑紙，落在酒裡。）')], () => { S.cam(); S.say(Q.sl(q, 1), () => S.end()); })); });
+        const found = () => { S.rm('a'); S.rm('b'); S.rm('c'); S.later(10, spill); };
+        const look = () => { S.pt('a', 600, 700, '大家用的酒壺', Lx(雪('這一壺大家都喝過了，沒事。'), ifp('shiro', '……不是這個。')), { obj: 'img:obj_banquet_sake_set', free: 1 });
+          S.pt('b', 905, 700, '酒吞旁邊的杯子', () => S.say(Lx(雪('兩排杯子，只有這一只的花紋不一樣。'), ifp('shiro', '……這個。別碰。')), found), { obj: 'img:obj_banquet_cup_table', free: 1 });
+          S.pt('c', 1230, 676, '收杯子的侍者', () => { if (C('c8_tail') === 'seen') return S.say(蒼('……是他。剛才混進送酒隊伍的那個。'), found); S.say([nar('（侍者低著頭收杯子，一句話也不說。）')], () => S.rm('c')); }, { obj: null, kind: 'talk', free: 1, lh: 1.1 }); };
+        let st = 0; S.every(() => { if (st || G.H.x < 210) return; st = 1; const inn = () => { S.walk(D1, 330, 600, null, 1.6); S.walk(D2, 330, 850, null, 1.6); look(); };
+          S.say(p === 'guide' ? [say('鬼族使者', '他替我們帶過路。讓他進去。')] : p === 'hard' ? [say('守門的鬼', '聽說山路上那場亂子，就是你弄的。刀留下。'), nar('（蒼真解下刀，交給權六。）'), say('gonroku', '我替你拿著。出來的時候，原樣還你。')] : [say('ibaraki', '讓開，我帶他進去。'), say('守門的鬼', '茨木大人……是。')], inn); }); }) },
+      { t: 'fn', _si: 2, skip: () => C('c8_feast') !== 'raid', map: 'W_R08_05', text: '在鬼宴會場截下那盤酒', lines: [say('shuten', '人類……果然。')], run: (q, done) => SCENE(q, done, S => {
+        const SH = S.star('酒吞童子', 960, 640, { face: -1 }), IB = S.star('茨木童子', 860, 668, { face: -1 }), AR = S.who(GD, '巡檢', 640, 720, { face: 1 }); S.who(GD, '孫六', 520, 660, { pid: 'magoroku', face: 1 }); [[900, 760], [830, 620]].forEach(([x, y]) => S.who(OV, '', x, y, { face: -1 }));
+        const CV = [S.who(OU, '', 1160, 625, { face: 1 }), S.who('n_oni_child', '', 1195, 640, { face: -1 }), S.who('n_t_human_townswoman', '', 1130, 645, { face: 1 })], tb = S.prop(OBJ('banquet_guest_table'), 1260, 680, { wk: 1.5 });
+        const s3 = () => { const w = S.who('n_p_heihachi', '', 1560, 700, { face: -1 }), tr = S.prop(OBJ('banquet_sake_set'), 1552, 668, { wk: 0.34 }); let go = 1; const m = S.pt('w', 1560, 716, '端酒的人', () => { go = 0; S.rm('w'); S.stop(w); S.say([nar('（端酒的人低著頭往裡走。盤子上的酒，冒著一點黑氣。）'), ...蒼('這盤不准再往前。')], () => { const n = w.n, x = n ? n.x : 1400, y = n ? n.y : 700; S.smoke(x, y, 1.3); S.gone(w); S.drop(tr); S.prop(OBJ('paper_doll_ash'), x, y); S.fx('x2_core', 'fx_smoke', { x: x - 20, y, size: 70, by: 'w', tpf: 4, a: 0.9, tint: '40,20,50' }); G.SC.shake = 3;
+            S.later(30, () => S.say([nar('（端酒的人手一軟，變成一張黑紙。盤子摔在地上，酒冒出黑煙。）'), say('孫六', '……停！全都停下來！'), say('shuten', '酒裡有東西？……現在才說？我的人已經流血了。')], () => S.end())); }); }, { obj: null, kind: 'talk', free: 1, lh: 1.1 });
+          S.every(() => { const n = w.n; if (!n || !go) return; if (n.x > 1080) { n.x -= 0.55; n.st = 'walk'; n.tx = n.x - 40; n.ty = n.y; n.spd = 0; n.face = -1; } else n.st = 'idle'; m.x = n.x; m.y = n.y + 16; tr.x = n.x - 12; tr.y = n.y - 28; if (S.t % 40 === 0) S.fx('x2_core', 'fx_smoke', { x: tr.x, y: tr.y - 14, size: 26, by: 'w', tpf: 4, a: 0.7, tint: '50,30,60' }); }); };
+        const s2 = () => S.pt('t', 1260, 700, '擋在柱子旁的長桌', () => { S.rm('t'); let t = 0; const f = S.every(() => { tb.x += 1.6; tb.y -= 0.5; if (++t < 50) return; S.off(f); S.say([nar('（蒼真推開長桌，露出一條往外的路。）'), say('ibaraki', '……這邊！沒拿刀的先走！')], () => { CV.forEach((h, i) => S.walk(h, 1600, 720 + i * 20, () => S.gone(h), 2.6 - i * 0.2)); S.later(50, s3); }); }); }, { obj: null, free: 1 });
+        S.say(Q.sl(q, 2), () => { S.cam(1010, 620); S.later(20, () => S.say([nar('（茨木身後的鬼，刀都朝著外面。柱子後面，有人抱著孩子。）'), ...雪('蒼真，他們不是要打。他們在護著後面的人！')], () => { S.cam(); S.pt('b', 640, 736, '舉著弓的巡檢', () => S.say([...蒼('把弓放下。那邊有孩子。'), say('巡檢', '可是他們拿著刀！'), ...蒼('你再射，他們才會衝過來。')], () => { S.rm('b'); S.face(AR, -1); s2(); }), { obj: null, kind: 'talk', free: 1, lh: 1.1 }); })); }); }) }] });
+  Q.add({ id: 'c8_m4', ch: 8, main: true, after: 'c8_m3', title: '安置退路', desc: '戰火波及山路，村民需要撤離。', reward: { exp: 180 }, mig: { v: 1, m: [1] },
+    /* r3.843.0：宴後留白縁分兩隊撤人——自己帶一隊，另一隊由同伴帶著走，兩隊都到了酒吞才開打 */
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R08_06', text: '分兩隊，把人帶到安全的地方', run: (q, done) => SCENE(q, done, S => { const ib = peace8() && truth5(), hd = pass8() === 'hard';
+        const GS = [['n_t_human_townswoman', 420, 600], ['n_t_human_carrier', 370, 625], [OU, 460, 640], ['n_yuzukichi', 330, 650, 0.7], ['n_oni_child', 505, 620]].map(([u, x, y, k]) => S.who(u, '', x, y, k ? { r: k } : {})), WS = [S.who('n_stretcher_team', '', 640, 760), S.who('n_stretcher_team', '', 760, 800), S.who(OV, '鬼兵', 560, 745), S.who(OV, '', 860, 760)];
+        let bar = S.prop(OBJ('pass_barrier'), 1080, 690), open = 0; const g1 = S.who(GD, '守衛', 1150, 660, { face: -1 }); S.who(GD, '', 1170, 770, { face: -1 }); const EX = 1520, lead = ib ? S.star('茨木童子', 700, 700, { face: 1 }) : null;
+        const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
+        const start = mine => { SETC('c8_team', mine); const A = mine === 'guest' ? GS : WS, B = mine === 'guest' ? WS : GS, oy = mine === 'guest' ? 800 : 585; let bx = B === WS ? 700 : 430, st = 0, hand = 0;
+          S.every(() => { /* 我帶的隊：跟在主角後面；另一隊：由同伴帶著自己走，柵欄沒開就停在前面等 */
+            const lim = open ? EX + 60 : 1000; A.forEach((h, i) => step(h, Math.min(lim, G.H.x - 64 - i * 46), Math.max(560, Math.min(830, G.H.y + (i % 2 ? 30 : -16))), 2.1));
+            bx = Math.min(open ? EX + 40 : 940, bx + 1.25); B.forEach((h, i) => step(h, bx - i * 62, oy + (i % 2 ? 24 : -8), 1.6)); if (lead) step(lead, bx + 80, oy - 4, 1.7);
+            if (!st && G.H.x > 930) { st = 1; atGate(() => { open = 1; }); }
+            if (open && !hand && G.H.x > 1230) { hand = 1; xue(); }
+            const home = X => X.every(h => !h.n || h.n.x > EX - 440); if (open && hand === 2 && st < 9 && G.H.x > 1380 && home(A) && home(B)) { st = 9; S.later(20, () => S.end()); } });
+          const swap = k => { S.drop(bar); if (k) bar = S.prop(OBJ('pass_barrier_open'), 1080, 690); };
+          const xue = () => { const kid = GS[4].n || {}; S.ask([nar('（一個孩子走到一半，回頭找娘。小雪伸手去牽。）'), nar('（火光照過她的手。手指淡得看不見。）'), say('孩子', '……姊姊？')], [['接過孩子的手', [nar('（蒼真牽住孩子。小雪把手縮進袖子裡，什麼也沒說。）')], 'take'], ['站到彎口，讓小雪先走', [nar('（小雪低著頭走過去，把手縮進袖子裡，什麼也沒說。）')], 'stand']], v => { SETC('c8_hand', v); hand = 2; }); };
+          const atGate = ok => { if (peace8() && !hd) return S.say([nar('（守衛的手還按在刀柄上。看清楚抬擔架的人以後，他走過去，把柵欄搬開了。）'), say('守衛', '……買鹽的那個。'), say('買鹽的鬼', '……是我。'), say('守衛', '走吧。快。')], () => { swap(1); ok(); });
+            if (peace8()) return S.say([say('守衛', '又是你。上次聽你的，我們堵了一個時辰。'), ...蒼('這次我自己搬。')], () => { let n = 0; S.pt('g', 1060, 706, '柵欄', () => { S.cut(1080, 690, 0.4); if (++n < 3) return; S.rm('g'); S.smoke(1080, 690, 2); swap(1); ok(); }, { obj: null, free: 1 }); });
+            S.ask([say('守衛', '鬼不准過！剛剛還在打！')], [['把刀放在地上', [nar('（蒼真解下刀，放在守衛腳邊。）')], 1], ['我來抬', [nar('（蒼真接過擔架的一頭。鬼兵愣了一下，沒有放手，也沒有搶回去。）')], 2]], () => S.say([nar('（守衛看著擔架上的人，看了很久，把柵欄拉開一半。）'), say('守衛', '傷兵先走。……你們別靠過來。')], () => { swap(1); ok(); })); }; };
+        S.ask([nar('（路口擠成一團。能走的客人縮在屋簷下，不敢靠近鬼兵。鬼兵把擔架護在中間，誰也不讓碰。）'), ...雪('前面的彎很窄，兩邊一起走會堵住。')], [
+          ['我帶客人先走', Lx(蒼('客人跟我。擔架等前面空了再走。'), ib ? [say('ibaraki', '擔架我護著。誰敢碰，先問我。')] : 雪('擔架我陪著。……我慢慢走，他們會跟的。')), 'guest'],
+          ['我護著擔架先走', [...蒼('擔架跟我。客人從旁邊的小路繞過去。'), ...雪('大家跟著我。看著腳下，一個牽一個。')], 'wound']], start); }) },
+      { t: 'goto', _si: 0, map: 'W_R08_07', text: '前往安置退路', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（酒吞捂著頭，身上冒出黑氣。）……毒進了我的身體……道摩的符……'), say('shuten', '人類……快、打倒我……在我還是我的時候！')] : [say('shuten', '既然要打，就打到底！'), say('ibaraki', '酒吞大人，我來！')] }] });
   Q.bossMod.W_R08_07 = () => C('c8_feast') === 'peace' ? { hp: 0.85, msg: '酒吞在用意志抵抗道摩的符' } : C('c8_feast') === 'raid' ? { hp: 1.2, atk: 1.15, msg: '鬼族全軍激怒' } : null;
-  Q.add({ id: 'c8_s_akebi', ch: 8, title: '曙火寄居地', desc: '撤離的村民需要新家。', reward: { gold: 260, exp: 260, mat: { wood: 4 } },
+  Q.add({ id: 'c8_s_akebi', ch: 8, title: '曙火寄居地', desc: '撤離的村民需要新家。', reward: { gold: 260, exp: 260, mat: { wood: 4 } }, mig: { v: 1, m: [0, 1, 3] },
     giver: { map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [say('mohei', '老夫帶著村民逃到這裡。可這裡只有幾間破屋。'), say('mohei', '需要木材、需要稻草、還需要人手。')] },
-    steps: [{ t: 'gather', map: 'W_R08_03', text: '收集木材與稻草', spots: [{ at: 'west_arrival', dx: 160, label: '木材' }, { at: 'center', label: '稻草' }, { at: 'east_arrival', dx: -160, label: '木材' }] },
-      { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '到城裡請工匠幫忙', lines: () => [say('iwakura', '蓋房子？交給我！'), C('c4_well') === 'seal' && D('c7_s_workers') ? say('heihachi', '我們也去！挖礦的手，蓋房子也行！') : say('iwakura', '我叫幾個徒弟跟你上山。')] },
-      { t: 'talk', map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '回報茂兵衛爺', lines: [say('mohei', '房子蓋起來了……'), say('mohei', '老夫活了七十年，第一次覺得，逃難也能逃出一個家。')] }] });
+    steps: [{ t: 'gather', _si: 0, map: 'W_R08_03', text: '收集木材與稻草', spots: [{ at: 'west_arrival', dx: 160, label: '木材' }, { at: 'center', label: '稻草' }, { at: 'east_arrival', dx: -160, label: '木材' }] },
+      { t: 'talk', _si: 1, map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '到城裡請工匠幫忙', lines: () => [say('iwakura', '蓋房子？交給我！'), C('c4_well') === 'seal' && D('c7_s_workers') ? say('heihachi', '我們也去！挖礦的手，蓋房子也行！') : say('iwakura', '我叫幾個徒弟跟你上山。')] },
+      /* r3.843.0：帶岩藏上山看一次，決定怎麼蓋；蓋好的樣子留在寄居地 */
+      { t: 'fn', _si: 'n0', map: 'T_akebi', text: '帶岩藏看漏雨的屋子，決定怎麼蓋', run: (q, done) => SCENE(q, done, S => { const [hx, hy] = HUT, h = S.prop(OBJ('leaky_hut'), hx, hy), iw = S.who('n_p_iwakura', '岩藏', hx - 130, hy + 34, { pid: 'iwakura', face: 1 });
+        S.pt('h', hx, hy + 18, '漏雨的屋子', () => S.ask([say('岩藏', '屋頂能補，可是人比屋子多。你說怎麼蓋？')], [
+          ['蓋一間大屋', [say('岩藏', '行。那得有人先開口說要一起住。'), say('逃難的村民', '……跟鬼睡同一間？'), say('鬼族的老人', '我們也怕你們的刀。'), ...蒼('中間放一個爐子。冷了，兩邊都會靠過來。')], 'big'],
+          ['分開蓋幾間小棚', [say('岩藏', '行。中間留寬一點，擔架才過得去。')], 'small']], v => { SETC('c8_house', v); S.rm('h'); let t = 0; const f = S.every(() => { t++; if (t % 22 === 0) { S.smoke(hx + (Math.random() - 0.5) * 120, hy, 1.4); G.SC.shake = 2; G.AU && G.AU.sfx && G.AU.sfx('hit'); } if (t === 70) S.drop(h); if (t < 110) return; S.off(f); S.end(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe('T_akebi'); }); }), { obj: null, free: 1 }); }, { quiet: false }) },
+      { t: 'talk', _si: 2, map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '回報茂兵衛爺', lines: [say('mohei', '房子蓋起來了……'), say('mohei', '老夫活了七十年，第一次覺得，逃難也能逃出一個家。')] }] });
+  const HUT = [560, 600];
+  DECO({ map: 'T_akebi', when: () => F().ch8 && !C('c8_house') && !Q.isDone('c8_s_akebi'), props: [[OBJ('leaky_hut'), HUT[0], HUT[1]]] });
+  DECO({ map: 'T_akebi', when: () => C('c8_house') === 'big', props: [[OBJ('long_hut'), HUT[0], HUT[1]]], who: [['n_oni_child', '鬼族的孩子', HUT[0] - 110, HUT[1] + 50, ['爐子旁邊的位子，是我的。', '隔壁的爺爺打呼好大聲。'], { pid: 'oni_child' }]] });
+  DECO({ map: 'T_akebi', when: () => C('c8_house') === 'small', props: [[OBJ('small_huts'), HUT[0], HUT[1]]], who: [['n_oni_child', '鬼族的孩子', HUT[0] - 110, HUT[1] + 50, ['綠色布簾那間是我家。', '跑過去找隔壁的，只要數到五。'], { pid: 'oni_child' }]] });
   Q.add({ id: 'c8_s_kota', ch: 8, title: '小太想學劍', desc: '小太想跟蒼真學劍。', reward: { exp: 240 },
     giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', need: () => F().ch8, lines: [say('kota', '蒼真哥哥！我想學劍！'), say('kota', '我也想像你一樣，保護娘，保護村子。')] },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', pid: 'toma', text: '帶小太到城裡的道場', lines: [say('toma', '這孩子？……眼神不錯。'), say('toma', '好，我收了。'), say('kota', '謝謝師父！……蒼真哥哥，等我長大，換我保護你！')] }] });
+    steps: [{ t: 'talk', map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', pid: 'toma', text: '帶小太到城裡的道場',
+      /* r3.843.0：先示範護住身後的人，再換小太選 */
+      play: (q, nx) => SCENE(q, nx, S => { const L = Lx(Q.sl(q, 0))(), i = L.findIndex(l => /當成鬼/.test(l.text || '')) + 1, h = G.H, x = Math.round(h.x), y = Math.round(h.y) + 40, W = a => (G.SC.snap(a[0], a[1], 'walk', 200) || a); const A = W([x + 120, y]), B = W([x - 110, y]), M = W([x, y]);
+        const d1 = S.prop(OBJ('scarecrow'), A[0], A[1]); S.prop(OBJ('scarecrow'), B[0], B[1]); const k = S.who('n_kota', '小太', B[0] - 50, B[1] + 14, { pid: 'kota', face: 1 });
+        const hit = n => { d1.jit = 5; S.cut(A[0], A[1], 0.6); S.later(12, () => { d1.jit = 0; n && n(); }); };
+        const turn = () => S.ask([say('冬馬', '換你。鬼跑了，你追不追？')], [['追出去', [say('小太', '我打到了！'), say('冬馬', '回頭看看。你娘呢？'), say('小太', '……啊。')], 'go'], ['守著', [say('小太', '……我不追了。我要站在這裡。'), say('冬馬', '好。這樣的徒弟，我收。')], 'stay']], v => { if (v === 'go') { S.walk(k, A[0] - 34, A[1] + 6, () => { S.do(k, 'swing'); hit(() => S.walk(k, B[0] + 46, B[1] + 6, turn, 1.6)); }, 2.2); return; } S.do(k, 'guard'); S.later(40, () => S.say(L.slice(i), () => S.end())); });
+        S.say(i > 0 ? L.slice(0, i) : L.slice(0, 3), () => S.pt('m', M[0], M[1], '站在中間擋住', () => { S.rm('m'); hit(() => { S.walk(k, B[0] + 46, B[1] + 6, turn, 1.6); }); }, { obj: null, free: 1 })); }, { quiet: false }), lines: [say('toma', '這孩子？……眼神不錯。'), say('toma', '好，我收了。'), say('kota', '謝謝師父！……蒼真哥哥，等我長大，換我保護你！')] }] });
   Q.add({ id: 'c8_s_legend', ch: 8, title: '源賴光的傳說', desc: '山路宿場的老人說起斬鬼武士的故事。', reward: { exp: 260, item: [9, 3] },
     giver: { map: 'W_R08_04', at: 'center', dx: 120, u: 'n_t_human_elder', name: '宿場的老人', lines: [say('old_man', '很久以前，有個叫源賴光的武士，帶著四天王上山斬鬼。'), say('old_man', '他的刀還留在山上的某個地方。……聽說，在火山那邊的樹海裡。')] },
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口向時雨打聽樹海', lines: [say('shigure', '樹海？那裡平常沒人敢進，路也認不得。'), say('shigure', '源賴光的刀……我聽過。他把刀插在山頂的鳥居下，說「等一個不殺鬼的人來拔」。')] }],
@@ -223,8 +324,12 @@
     done() { if (C('c8_feast') === 'peace' && C('c5_truth') === 'truth') Q.join('ibaraki'); } });
   Q.add({ id: 'c8_b_sake', ch: 8, boss: true, postBoss: true, title: '鬼宴的酒', desc: '酒吞想重辦一次宴會，請人類和鬼一起喝。', reward: { gold: 320, exp: 340, item: [10, 3] },
     giver: { map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', need: () => F().boss_W_R08_07 && C('c8_feast') === 'peace', lines: [say('oni_envoy', '酒吞大人說，上次的宴被毀了。這次要重辦。'), say('oni_envoy', '需要人類的米、鬼族的酒麴，還有……城裡的鹽。')] },
-    steps: [{ t: 'talk', map: 'W_R02_01', at: 'center', dx: -80, u: 'n_p_gohei', name: '五平', pid: 'gohei', text: '向共岸的五平要米', lines: [say('gohei', '鬼要米釀酒？……哈。'), say('gohei', '拿去吧。替我跟鬼說，喝醉了別下山。')] },
+    steps: [{ t: 'talk', map: 'T_higashimura', at: 'center', dx: -80, u: 'n_p_gohei', name: '五平', pid: 'gohei', text: '到東村向五平要米', lines: [say('gohei', '鬼要米釀酒？……哈。'), say('gohei', '拿去吧。替我跟鬼說，喝醉了別下山。')] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', text: '向砂狐買鹽', lines: [say('sagitsune', '鹽？給鬼族的？'), say('sagitsune', '……這次，算我請客。人和鬼能坐下來喝酒，比什麼生意都值錢。')] },
-      { t: 'talk', map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', text: '把米和鹽交給鬼族', lines: [say('oni_envoy', '齊了！'), say('shuten', '（遠處傳來酒吞的大笑。）今晚，不醉不歸！')] }],
+      { t: 'talk', map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', text: '把米和鹽交給鬼族',
+      /* r3.843.0：封壺、開壺，人和鬼一起看著 */
+      play: (q, nx) => SCENE(q, nx, S => { const L = Lx(Q.sl(q, 2))(), i = L.findIndex(l => /大笑/.test(l.text || '')), a = i > 0 ? L.slice(0, i) : [], b = i > 0 ? L.slice(i) : L, m = G.H, p = G.SC.snap(m.x + 60, m.y + 46, 'walk', 160) || [m.x + 60, m.y + 46]; let jar = S.prop(OBJ('sealed_sake'), p[0], p[1]);
+        S.say(a, () => S.ask([say('鬼族使者', '這次的壺，誰來看著？只有我們看，人類不敢喝。')], [['人和鬼各一個，一起看', [nar('（五平和鬼族使者蹲在酒壺兩邊，誰也不肯先走開。）')], 1], ['只請人類看', [say('鬼族使者', '那換我們不敢喝了。再想想？')], false]], () => { S.who('n_p_gohei', '五平', p[0] + 70, p[1] + 6, { pid: 'gohei', face: -1 });
+          S.pt('o', p[0], p[1] + 14, '打開酒壺', () => { S.rm('o'); S.drop(jar); jar = S.prop(OBJ('sealed_sake_open'), p[0], p[1]); S.say([say('五平', '……紙條還在，沒人動過。'), say('鬼族使者', '那我先喝。你跟著。')].concat(b), () => S.end()); }, { obj: null, free: 1 }); })); }, { quiet: false }), lines: [say('oni_envoy', '齊了！'), say('shuten', '（遠處傳來酒吞的大笑。）今晚，不醉不歸！')] }],
     done() { F().oniFriend = 1; } });
 })();

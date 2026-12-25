@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.797.0  (2026-12-18)　孫六有任務時，軍備與任務一起列
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.797.0  (2026-12-18)　孫六有任務時，軍備與任務一起列
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
  * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
  * 舊版    : r3.787.0  (2026-12-17)　野外有怪時躲開的規則不再套用在任務人物（原本任務 NPC 附近有怪就整個消失、只剩名牌）
- * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 變更    : r3.30.0 新增。一人一實體＋委託選單。
  *           ・別名：名字一邊是另一邊的結尾／開頭（兩字以上），或「・」後半相同 → 視為同一人（五平＝東村・五平、景綱＝綾小路景綱、茨木＝茨木童子）。
  *           ・任務／劇情要加一個人到地圖時（G.AMB.add），同圖已有同名的人 → 直接借用他（不另生）；同時加兩次也只生一個。
@@ -32,7 +32,7 @@
     const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
     if (o && o.onTalk && story(name, pid)) return Promise.resolve(null);   /* 同圖已有這位劇情人物 → 不另生（任務記號由 sync 移到他身上） */
     const k = SC.id + '|' + core(name), prev = pend[k] || Promise.resolve();
-    const p = prev.then(() => { const ex = findHere(name, pid); if (ex) { attach(ex, o); if (pid && !ex.pid) ex.pid = pid; return ex; } return add0(u, x, y, o).then(n => { if (n) { n.qnew = 1; if (pid) n.pid = pid; if (o.onTalk) n.onTalk = () => talk(n); } return n; }); });
+    const p = prev.then(() => { const ex = findHere(name, pid); if (ex) { attach(ex, o); if (pid && !ex.pid) ex.pid = pid; return ex; } return add0(u, x, y, o).then(n => { if (n) { n.qnew = 1; if (pid) n.pid = pid; if (o.onTalk) n.onTalk = () => (o.own && !marksOf(n).length ? o.onTalk(n) : talk(n)); } return n; }); });   /* r3.844.0：own＝這個人有自己的話要說（不說路人閒聊） */
     pend[k] = p.catch(() => 0); return p; };
   function attach(n, o) { n.hold = true; if (o.pace && !n.pace) { n.pace = 1; n.px = n.x; n.py = n.y; }   /* r3.151.3：借用的路人也在原地附近小走動 */ if (n.st === 'walk' && !o.onArrive) n.st = 'idle'; if (o.onTalk) n.onTalk = () => talk(n); if (o.onArrive) n.onArrive = o.onArrive; n.borrowed = (n.borrowed || 0) + 1; }
   AM.remove = function (n) { if (n && n.keep) return; if (n && !n.qnew && n.amb) { n.borrowed = Math.max(0, (n.borrowed || 1) - 1); return; } return rm0(n); };   // 借來的路人不收掉
@@ -89,11 +89,14 @@
   const UA = { '鬼族守爐人': 'n_t_oni_veteran', '鬼族使者': 'n_t_oni_veteran', '鬼族': 'n_t_oni_veteran',   // 路人圖
     /* r3.141.0：新劇情（r3.130～r3.137）沒有專屬圖的角色 */
     '半兵衛': 'n_t_human_carrier', '村長': 'n_t_human_elder', '老爺爺': 'n_p_gohei', '阿菊': 'n_p_kinu', '阿吉': 'n_jinzo', '鈴緒': 'n_suzuo', '宿場的老闆': 'n_sakubei',
-    '放牛的孩子': 'n_renta', '鬼族的孩子': 'n_yuzukichi', '鬼族的攤販': 'n_t_oni_veteran', '鬼族的大叔': 'n_t_oni_veteran', '鬼灘': 'n_t_oni_veteran', '人類的攤販': 'n_stall_vendor',
+    '放牛的孩子': 'n_renta', '鬼族的孩子': 'n_oni_child', '鬼族的攤販': 'n_oni_uncle', '鬼族的大叔': 'n_oni_uncle', '鬼灘': 'n_t_oni_veteran', '人類的攤販': 'n_stall_vendor',
     '劍士的亡魂': 'n_toma', '時雨': 'n_t_human_clerk',
-    '冬馬': 'n_toma', '孫六': 'n_t_human_guard', '甚藏': 'n_jinzo', '真穗': 'n_maho' };   /* r3.159.0：兩岸城攻防篇 */
+    '冬馬': 'n_toma', '孫六': 'n_t_human_guard', '甚藏': 'n_jinzo', '真穗': 'n_maho',   /* r3.159.0：兩岸城攻防篇 */
+    /* r3.843.0：道場任務、道場看板的委託人：說話時本人走過來（原本只有字） */
+    '農夫': 'n_t_human_carrier', '樵夫': 'n_t_human_carrier', '茶屋老闆娘': 'n_stall_vendor', '巡邏的捕快': 'n_t_human_guard', '瞭望台的哨兵': 'n_t_human_guard', '小孩': 'n_renta', '旅籠老闆': 'n_sakubei', '渡船頭': 'n_gd_ferryman', '小道場的館主': 'n_chogaku', '獵戶': 'n_jinpei',
+    '商隊領隊': 'n_handcart_porter', '商人': 'n_handcart_porter', '漁夫': 'n_gd_ferryman', '漁夫的妻子': 'n_t_human_townswoman', '藥舖學徒': 'n_t_human_clerk', '老婆婆': 'n_t_human_elder', '路人': 'n_t_human_carrier' };
   const UX = { '小河童': { k: 'an', key: () => 'n_t_kappa_mentor', hk: 0.6 }, '受傷的人魚': { k: 'an', key: () => 'e_kijo', hk: 0.9, en: 'kijo' } };   // r3.141.0：縮小的長者圖（原本被比對成河童頭目）／人魚借鬼女圖
-  const UE = { '鬼女': 'kijo', '被綁住的小妖': 'amanojaku', '玄符': 'kuroonmyo', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '道摩的副將': 'doma_general', '道摩兵': 'doma_soldier', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki', '道摩的使者': 'doma_ritualist', '無名武士': 'kengo', '傘妖': 'karakasa' };   // 敵人圖（站著不打）
+  const UE = { '鬼女': 'kijo', '被綁住的小妖': 'amanojaku', '玄符': 'kuroonmyo', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '道摩的副將': 'doma_general', '道摩兵': 'doma_soldier', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki', '道摩的使者': 'doma_ritualist', '無名武士': 'kengo', '傘妖': 'karakasa', '浪人': 'kengo', '浪人頭': 'nobushi', '手下': 'bushi', '舊門生': 'kengo' };   // 敵人圖（站著不打）
   // r3.41.0：完全同名才套（原本「道摩」會被別名比對成「道摩的使者」→ 用了黑衣兵的圖）
   function unit(n) { for (const k in UA) if (k === n) return { k: 'amb', u: UA[k] }; if (UX[n]) { pre(UX[n].en); return UX[n]; } for (const k in UE) if (k === n) { const t = UE[k]; if (G.ANIM.get && G.ANIM.get('e_' + t)) return { k: 'an', key: () => 'e_' + t, hk: 1 }; pre(t); return null; } return null; }
   const pre = t => { if (G.ENEMY_IDX && G.ENEMY_IDX[t] && G.ASSET.enemies) G.ASSET.enemies([t]); };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.807.0  (2026-12-18)　菁英詞綴數量 普通1/困難2；新詞綴 瞬影/連擊/統率/荊棘/不屈/焦土；出手動作/間隔依難度；r3.825 天下合戰不畫菁英血條
- * 舊版    : r3.767.0  (2026-12-16)　世界事件避開：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖（任務做完才補發）
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -126,7 +126,7 @@
   /* ---------- 世界事件 ---------- */
   const TOWNS = [['W_R01_01', 1], ['T_ashihomura', 2], ['W_R05_05', 5], ['hub_city', 7], ['T_akebi', 8]];
   const WEV = {
-    invade: { n: '妖怪入侵', d: m => '妖怪攻進了「' + nm(m) + '」！', town: 1, start(c) { const ch = Math.max(1, SC.def.ch || 1), sp = SPEC[ch] || SPEC[1], f = foesOf(G.D.scenes[(G.WORLD.chapters[ch] || [])[1]] || {}).concat(sp[1]);
+    invade: { n: '妖怪入侵', d: m => '妖怪攻進了「' + nm(m) + '」！', town: 1, start(c) { const ch = Math.max(1, SC.def.ch || 1), sp = SPEC[ch] || SPEC[1], f = foesOf(G.D.scenes[(G.WORLD.chapters[ch] || []).filter(m => !(G.D.scenes[m] || {}).town)[1]] || {}).concat(sp[1]);
       AM.list.forEach(n => { if (!n.an && Math.random() < 0.5) AM.bubble(n, rnd(['救命啊！', '妖怪來了！', '快躲起來！']), 140); });
       EV.fort([G.H.x, G.H.y], 'invade');   // r3.54.0：村民架起的拒馬與篝火
       waves(c, [[f, 6], [f, 8], [f, 5, { elite: has(sp[2]) ? sp[2] : f[0], ek: 7, boss: 0 }]], () => { reward(c, 4, 2, 3); finish(c, '守住了' + nm(SC.id), '妖玉 +3'); AM.list.forEach(n => { if (!n.an && Math.random() < 0.5) AM.bubble(n, rnd(['得救了！', '謝謝你！', '好厲害……']), 140); }); });
@@ -153,7 +153,7 @@
     [11, 'W_R11_04', 'skelred', '赤骨將'], [12, 'W_R12_04', 'hoikazuchi', '火雷大神']];
   EV.WBOSS = WBOSS;
   /* r3.767.0：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖，不放世界事件 */
-  const busyX = id => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id)); };
+  const busyX = id => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id) || (G.QSTAGE && G.QSTAGE.Z && SC.id === id)); };   /* r3.844.0：地圖上正在演一段戲，世界事件先等 */
   EV.busyX = busyX;
   EV.world = function () { const s = S(), now = Date.now(); let w = s.wev; if (w && w.until > now) return w;
     const P = AM.P(), seen = s.seen || {}, maps = []; for (let c = 2; c <= Math.min(12, P); c++) (G.WORLD.chapters[c] || []).forEach(id => { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && seen[id] && !busyX(id)) maps.push(id); });
@@ -202,12 +202,15 @@
     if (d.dungeon) { d._lv0 = d._lv0 || d.lv; const D = S().diff; d.lv = D ? (G.BAL ? Math.round(H * G.BAL.wmul(D)) : H + D.off) : d._lv0;   /* r3.472.0：副本＝主角等級 × 難度倍率（普通 1／困難 1.2／地獄 1.5／無間 2） */ EV.mul = D ? D : null; }
     if (S().war && S().war.map !== id) delete S().war;
     if (S().war && S().war.map === id && G.WARP) { const w = S().war; EV.mul = w.diff; EV.cur = G.WARP.battle(w, { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd }); return; }
+    if (G.HKID && G.HKID.busy(id)) return;   /* r3.844.0：跟千代丸、鈴去舊屋子（343） */
     /* 世界事件 */
     const w = EV.world();
     if (w.map === id && !w.done && !busyX(id) && (P >= 2 || F().nest) && (d.safe || G.STORY.autoSpawnOk(id))) { const def = WEV[w.k]; const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, H), world: 1 }); if (c) { G.UI.banner('世界事件：' + def.n, def.d(id)); return; } }
     /* 世界頭目 */
     EV.wbWorld(); wbSpawn(id);   // 只在宣告的地圖、有效時間內出現
     if (EV.force) { const def = RAND.find(e => e.k === EV.force); EV.force = null; if (def) { begin(def); return; } }   // 測試用
+    /* r3.844.0：地圖上的妖怪（355 G.MYE）先抽；抽到就不再抽下面原本的隨機事件 */
+    if (G.MYE && G.MYE.enter(id)) { EV.cool = 1; return; }
     /* 隨機事件（野外） */
     if (d.safe || d.boss || d.dungeon || !d.spawn) return; if (!G.STORY.autoSpawnOk(id) || busyX(id)) return;
     if (EV.cool > 0) { EV.cool--; return; } if (Math.random() >= 0.25) return;
@@ -223,7 +226,8 @@
     const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, heroLv()), world: 1 }); if (c) G.UI.banner('世界事件：' + def.n, def.d(id)); };
   /* autoSpawn：事件期間暫停（keepSpawn 例外） */
   const as0 = SC.autoSpawn.bind(SC);
-  SC.autoSpawn = function () { const c = EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) { this.auto = false; return; } return as0(); };
+  SC.autoSpawn = function () { const z = G.QSTAGE && G.QSTAGE.Z; if (z && z.q0 && z.map === SC.id) { this.auto = false; return; }   /* r3.844.0：事件請怪退場的時候，外傳的圖（245、252、264）晚一步載好也不出怪 */
+    const c = EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) { this.auto = false; return; } return as0(); };
   for (const r of RAND) if (r.quiet) r.start = (f => function (c) { c.quiet = 1; c.keepSpawn = 1; return f(c); })(r.start);
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); EV.enter(id); };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 104_side.js
- * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
- * 舊版    : r3.281.0  (2026-12-01)　探索區討伐：標題、說明改玩家用語，委託人說明敵人為何在那裡（拿掉「探索標記」等開發用語）
  * 變更    : r3.62.0 新增。F 項目第二批：
  *           1. 各章支線再補 2 條（共 24 條）：A＝探索區討伐（到該章探索區打倒指定數量後回報）；B＝尋物／問話（章節地圖調查 3 處後送到兩岸城）。
  *           2. 立約殿最終抉擇（第 12 章「終焉高台」開頭）：
@@ -39,15 +39,16 @@
     9: ['峽谷的蛛群', '蛛群是從「X」爬出來的。源頭不清掉，還會再來。'], 10: ['礁灣的海賊', '海賊就躲在「X」，搶來的東西也藏在那裡。'], 11: ['迷路的亡者', '他們全聚在「X」，找不到出口。'], 12: ['決戰前的掃蕩', '殘兵退到「X」集結了。'] };
   /* r3.842.0：名稱寫哪裡就去哪裡——第 2、10、12 章改回名稱說的地方，其餘的名稱照實際地圖改 */
   const AT = { 2: 'W_R02_01', 10: 'W_R10_02', 12: 'W_R12_05' }, exOf = c => AT[c] || 'E' + String(c).padStart(2, '0') + '_' + (c % 2 ? 1 : 2);
-  function build() { if (Q.by.c1_s2_a) return; const HUB = G.HUB;
+  let built = 0; const self = id => Q.by[id] && Q.by[id].self;   /* r3.843.0：self＝已經改寫成專屬任務（54_story_a），不用範本 */
+  function build() { if (built) return; built = 1; const HUB = G.HUB;
     for (const [c, ua, na, ta, la, ra, ub, nb, tb, spots, uc, rc] of SIDE) {
-      const first = HUB.firstOf(c), L = (HUB.ids ? HUB.ids(c) : [first]).filter(id => G.D.scenes[id] && id !== HUB.bossOf(c)), second = L[1] || first, ex = exOf(c), exd = G.D.scenes[ex];
+      const first = HUB.firstOf(c), L = (HUB.ids ? HUB.ids(c) : [first]).filter(id => G.D.scenes[id] && !G.D.scenes[id].town && id !== HUB.bossOf(c)), second = L[1] || first, ex = exOf(c), exd = G.D.scenes[ex];
       const exName = exd ? exd.name.replace(/^探索・/, '') : '';
-      if (G.D.scenes[first] && exd) Q.add({ id: 'c' + c + '_s2_a', ch: c, title: S2T[c][0], desc: ta + '。', reward: { exp: 160 + c * 40, gold: 120 + c * 30 },
+      if (G.D.scenes[first] && exd && !self('c' + c + '_s2_a')) Q.add({ id: 'c' + c + '_s2_a', ch: c, title: S2T[c][0], desc: ta + '。', reward: { exp: 160 + c * 40, gold: 120 + c * 30 },
         giver: { map: first, at: 'center', dx: 220, u: ua, name: na, need: () => !!F()['ch' + c] || c === 1, lines: [say(na, la), say(na, S2T[c][1].replace('X', exName))] },
         steps: [{ t: 'kill', map: ex, at: 'center', n: 8, foes: (exd.foes || []).slice(0, 3), text: '在「' + exName + '」打倒 8 個敵人' },
           { t: 'talk', map: first, at: 'center', dx: 220, u: ua, name: na, text: '回報' + na, lines: [say(na, ra)] }] });
-      if (G.D.scenes[second]) Q.add({ id: 'c' + c + '_s2_b', ch: c, title: tb, desc: nb + '在找' + tb.replace(/^.*的/, '') + '。', reward: { exp: 140 + c * 36, gold: 100 + c * 28 },
+      if (G.D.scenes[second] && !self('c' + c + '_s2_b')) Q.add({ id: 'c' + c + '_s2_b', ch: c, title: tb, desc: nb + '在找' + tb.replace(/^.*的/, '') + '。', reward: { exp: 140 + c * 36, gold: 100 + c * 28 },
         giver: { map: 'hub_city', at: 'center', dx: -260 + c * 30, u: ub, name: nb, need: () => !!F()['ch' + c] && Q.isDone && Q.isDone(Q.L.find(q => q.ch === c && q.main) ? Q.L.find(q => q.ch === c && q.main).id : ''), lines: [say(nb, '我在「' + (G.D.scenes[second].name || '') + '」弄丟了東西……可以幫我找找嗎？')] },
         steps: [{ t: 'gather', map: second, text: '在「' + (G.D.scenes[second].name || '') + '」找線索', spots: spots.map((s, i) => ({ at: 'center', dx: [-260, 40, 300][i], label: s, lines: [say('soma', i < 2 ? '（' + s + '……沒有。）' : '（找到了！）')] })) },
           { t: 'talk', map: 'hub_city', at: 'center', dx: -260 + c * 30, u: uc, name: uc === ub ? nb : '委託人家屬', text: '把東西送回去', lines: [say(uc === ub ? nb : '委託人家屬', rc)] }] }); }

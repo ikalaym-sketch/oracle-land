@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npcdata.js
- * Version : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
  * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 舊版    : r3.494.0  (2026-12-06)　「小太找回來了」等第一章路人台詞只在第 2～3（5）章出現（原本到結局後還在說）
  * 舊版    : r3.282.0  (2026-12-01)　「扛」改成承擔／分擔
  * 舊版    : r3.250.0  (2026-11-28)　r3.250.0：澄岳改用男性外觀（原本是老婆婆圖，跟和尚頭像不合）
- * 舊版    : r3.152.0  （r3.88.0：妖玉交換（狐族長者）搬到妖怪村）
  * 變更    : r3.11.1 神社閒話：名冊／柱子改為尋人告示。
  * 變更    : r3.8.2 神社加鍛冶晴久（smith_shrine）；新增神社後山（hub_mountain）蝴蝶與烏鴉。
  * 變更    : r3.5.1 神社加 7 位參拜者＋貓；神社地點台詞。
@@ -36,8 +36,9 @@ G.NPCD = {
     hub_shrine: { h: ['n_chogaku', 'n_umeno', 'n_t_human_elder', 'n_p_sayuri', 'n_yuiha', 'n_p_otoku', 'n_yuzukichi'], s: [ ['n_haruhisa', 'smith_shrine']], a: ['n_a_sparrow', 'n_a_sparrow', 'n_a_butterfly', 'n_a_cat'] },
     hub_mountain: { h: [], a: ['n_a_butterfly', 'n_a_butterfly', 'n_a_crow'] },
     W_R01_01: { h: ['n_umeno', 'n_maho', 'n_renta'], a: ['n_a_hen', 'n_a_chick', 'n_a_chick', 'n_a_dog'] },
-    T_ashihomura: { h: ['n_maho', 'n_p_gohei', 'n_umeno', 'n_yuzukichi', 'n_sohachi', 'n_t_human_elder', 'n_fuyuno'], s: [['n_hoan', 'med_ashi'], ['n_stall_vendor', 'tea_ashi']],
+    T_ashihomura: { h: ['n_maho', 'n_umeno', 'n_yuzukichi', 'n_t_human_elder', 'n_fuyuno'], s: [['n_hoan', 'med_ashi'], ['n_stall_vendor', 'tea_ashi']],
       a: ['n_a_hen', 'n_a_chick', 'n_a_rooster', 'n_a_cow', 'n_a_dog'] },
+    T_higashimura: { h: ['n_p_gohei', 'n_yuiha', 'n_renta'], s: [['n_stall_vendor', 'tea_higa']], a: ['n_a_hen', 'n_a_chick', 'n_a_cat', 'n_a_dog'] },   /* r3.843.0：東村 */
     W_R05_05: { h: ['n_sakubei', 'n_p_heihachi', 'n_t_human_carrier', 'n_chikage', 'n_renta', 'n_handcart_porter'], s: [['n_p_iwakura', 'smith_kaya'], ['n_suzuo', 'goods_kaya']],
       a: ['n_a_dog', 'n_a_crow', 'n_a_cat'] },
     Q_post_seki: { h: ['n_jinzo', 'n_handcart_porter', 'n_yuiha', 'n_jinpei'], a: ['n_a_packhorse', 'n_a_dog'] },   // r3.152.0：任務安全區也放居民

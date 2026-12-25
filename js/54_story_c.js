@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.753.0  (2026-12-14)　黃泉回聲：補登過證詞的權太不再說「死在牢裡」；颯台詞改「族裡說他是叛徒」
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -23,26 +23,76 @@
   /* r3.709.0：第 5 章明知權太無辜仍讓他頂罪 −1（原本是推理猜錯扣分） */
   Q.xue = () => (G.SAVE.data.xueLove || 0) - (C('c5_truth') === 'silence' ? 1 : 0) + (C('c6_confess') === 'confess' ? 2 : 0) + (C('c10_xue') === 'refuse' ? 2 : 0) + (D('c11_s_relic') ? 1 : 0) + (D('c7_s_xue') ? 1 : 0) + (D('c9_s_song') ? 1 : 0);
 
+  /* r3.843.0：任務現場（356 G.QSTAGE.scene）、台詞過濾（Q.Lx）、那位夥伴同行才說的話（ifp） */
+  const nar = t => say('', t), ifp = Q.ifp, Lx = Q.Lx, OBJ = n => 'a/p/objs/obj_' + n + '.webp', SILK = 'a/p/objs/silk_line.webp', SCENE = (q, done, run, o) => G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done();
+  const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, HHY = y => G.HERO_H * G.SC.depth(y);
+
   /* ======================= 第九章　八絃蛛窟 ======================= */
-  Q.add({ id: 'c9_m1', ch: 9, main: true, title: '三條封印絲', desc: '剪斷連到各地封印的蛛絲。', reward: { exp: 380, gold: 260 }, need: () => F().ch9,
-    steps: [{ t: 'talk', map: 'W_R09_01', at: 'center', u: 'n_sasane', name: '笹音', pid: 'sasane', text: '在織梭工房問織工', lines: [say('sasane', '織娘大人被拖走的那天，工房裡的線全都自己動了起來。'), say('sasane', '有三條最粗的，一條往雨廊，一條往狐路，一條……往這裡的染場。'), ...雪('這三條線，連著三個地方的封印。剪斷它，蜘蛛就拉不動了。')] },
-      { t: 'hold', map: 'W_R09_03', at: 'center', sec: 35, waves: 3, n: 4, foes: ['kogumo', 'kumohei'], text: '在反流染場剪斷第一條絲', label: '粗蛛絲' },
-      { t: 'hold', map: 'W_R07_03', at: 'center', sec: 30, waves: 2, n: 4, foes: ['kogumo', 'jorogumo'], text: '回雨廊布街剪斷第二條絲', label: '粗蛛絲' },
-      { t: 'hold', map: 'W_R03_03', at: 'center', sec: 30, waves: 2, n: 4, foes: ['kogumo', 'kumohei'], text: '回狐路的稻架農家剪斷第三條絲', label: '粗蛛絲' }] });
-  Q.add({ id: 'c9_m2', ch: 9, main: true, after: 'c9_m1', title: '北方的織娘', desc: '絲線指向北方的雪原。', reward: { exp: 380, gold: 260 },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口找時雨，前往雪原', lines: [say('shigure', '這幾夜港口都封了。你那團線上結的是北岸的霜，我認得那片淺灘。'), say('shigure', '……不過，絲線指著那裡的話，我就破例一次。')] },
-      /* r3.796.0：織娘被蛛絲裹在雪原中央——靠近她才能割斷絲線（進度條），蜘蛛兵一直撲上來重新纏絲；過半時絡新婦現身；割完繭破、織娘脫身（356 ritual channel＋wrap） */
-      { t: 'fn', map: 'D_EZO_03', at: 'center', text: '在寒風雪原救出織娘', run: (q, done) => { if (!G.QSTAGE) return done();
-        G.QSTAGE.ritual({ map: 'D_EZO_03', at: 'center', npc: { u: 'n_chikage', name: '織娘・八絃', face: 1 }, channel: 1, wrap: 1, dur: 32, foes: ['kumohei', 'jorogumo'], maxN: 5, every: 420, sigil: false, aura: false, shards: false, inflow: false, marks: [25, 50, 75], fin: 'free', cam: 1.4,
+  /* r3.843.0：染場倒染料認出真的那條絲 → 布街先救人再剪 → 稻架農家不剪，綁起來留著帶路（台詞在 a/text/ch09.json） */
+  const RACK = [[520, 590], [810, 590], [1100, 590]], TIE0 = [1400, 612], top3 = (p, k) => () => [p[0], p[1] - HHY(p[1]) * k];
+  Q.add({ id: 'c9_m1', ch: 9, main: true, title: '三條封印絲', desc: '三條粗絲，連著三個地方的封印。', reward: { exp: 380, gold: 260 }, need: () => F().ch9,
+    steps: [{ t: 'talk', _si: 0, map: 'W_R09_01', at: 'center', u: 'n_sasane', name: '笹音', pid: 'sasane', text: '在織梭工房問織工', lines: [say('sasane', '織娘大人被拖走的那天，工房裡的線全都自己動了起來。'), say('sasane', '有三條最粗的，一條往雨廊，一條往狐路，一條……往這裡的染場。'), ...雪('這三條線，連著三個地方的封印。')] },
+      { t: 'fn', _si: 1, map: 'W_R09_03', text: '在反流染場找出吸走靈氣的那條絲', lines: [nar('（染場裡繃著三條絲，粗細都一樣。染缸裡的水，一圈一圈往下沉。）')], run: (q, done) => SCENE(q, done, S => {
+        const X = [[470, 640], [836, 612], [1210, 640]], ok = Math.floor(Math.random() * 3), silk = X.map(([x, y]) => S.prop(OBJ('big_silk'), x, y)), tub = S.prop(OBJ('dye_tub'), 836, 770); let busy = 0;
+        const cut = i => { const [x, y] = X[i]; S.cut(x, y, 0.8); S.drop(silk[i]); S.prop(OBJ('big_silk_cut'), x, y); S.smoke(x, y, 1.4); };
+        const pick = () => X.forEach(([x, y], i) => { if (silk[i].gone) return; S.pt('s' + i, x, y + 14, '蛛絲', () => { if (busy) return; busy = 1; S.rm('s' + i); silk[i].gone = 1; cut(i);
+          S.later(24, () => { if (i === ok) return S.say([nar('（變紅的絲斷了。染缸裡的水停住，慢慢漲了回來。）'), ...雪('封印就是這樣鬆的……力氣一點一點被吸走。')], () => S.end());
+            S.say([nar('（絲一斷，上頭掉下一窩小蜘蛛。）'), ...雪('這條沒有變色，不是它！')], () => S.fight('小蜘蛛掉下來了', [{ t: ['kogumo'], n: 5 }], () => { busy = 0; })); }); }, { obj: null, free: 1 }); });
+        S.say(Q.sl(q, 1), () => S.pt('d', 836, 786, '染料桶', () => { S.rm('d'); S.drop(tub); S.prop(OBJ('dye_tub_spill'), 836, 770); let t = 0; const [x, y] = X[ok];
+          /* 紅色順著地面流向真的那條，再一路爬上去 */
+          const f = S.every(() => { t++; const k = HHY(700); if (t < 80 && t % 5 === 0) S.fx('fx_foeorb', 'wisp', { x: 836 + (x - 836) * t / 80, y: 770 + (y - 770) * t / 80, size: k * 0.5, tpf: 5, tint: '255,70,50', layer: 'g' });
+            if (t === 80) { S.drop(silk[ok]); silk[ok] = S.prop(OBJ('big_silk_red'), x, y, { a: 0 }); S.prop(OBJ('big_silk'), x, y - 0.5); } if (t > 80) silk[ok].a = Math.min(1, (t - 80) / 50);
+            if (t === 140) { S.off(f); S.say([nar('（紅色順著水道流過去，被吸進其中一條絲裡。）'), ...雪('變紅了！是那一條！')], pick); } }); }, { obj: null, free: 1 })); }) },
+      { t: 'fn', _si: 2, map: 'W_R07_03', text: '在雨廊布街救出被布捲走的人，再剪斷絲', lines: [nar('（掛著的布全被扯向同一邊。布堆裡有人在喊。）'), say('阿紺', '救命！布自己捲起來了！')], run: (q, done) => SCENE(q, done, S => {
+        const W = [['n_jinpei', '買布的客人', '我、我只是來挑一塊布……'], ['n_renta', '跑腿的孩子', '鞋子！我的鞋子還在裡面！'], ['n_t_human_townswoman', '阿紺', '我掛了二十年的布，第一次看見它們自己走路。']], P = [[420, 650], [760, 690], [1080, 650]], S0 = [1440, 640];
+        S.prop(OBJ('big_silk'), S0[0], S0[1]); let n = 0; const L = P.map(([x, y]) => ({ x0: x, y, p: S.prop(OBJ('cloth_wrapped'), x, y), l: null }));
+        L.forEach(o => { o.l = S.line(SILK, () => [o.p.x + 10, o.y - HHY(o.y) * 0.7], () => [S0[0] - 8, S0[1] - HHY(S0[1]) * 0.8], { th: 0.05, y: 600 }); });
+        /* 被絲一點一點往外拖 */
+        S.every(() => { for (const o of L) if (!o.ok && o.p.x < o.x0 + 170) { o.p.x += 0.22; o.p.jit = Math.sin(S.t * 0.6) * 1.2; if (o.m) o.m.x = o.p.x; } });
+        const tail = () => { S.rm('z'); S.cut(S0[0], S0[1], 0.8); S.z.props.filter(z => z.x === S0[0]).forEach(z => S.drop(z)); S.prop(OBJ('big_silk_cut'), S0[0], S0[1]); S.smoke(S0[0], S0[1], 1.4); S.later(20, () => S.say([nar('（絲一斷，整條街的布一起落了下來。）'), ...蒼('兩條了。')], () => S.end())); };
+        S.say(Q.sl(q, 2), () => L.forEach((o, i) => { o.m = S.pt('p' + i, o.p.x, o.y + 12, '被布捲住的人', () => { S.rm('p' + i); o.ok = 1; const w = W[n++], x = o.p.x; S.cut(x, o.y, 0.6); S.drop(o.l); S.drop(o.p); S.prop(OBJ('cloth_wrapped_open'), x, o.y); const h = S.who(w[0], w[1], x + 40, o.y + 16, {});
+          S.later(16, () => S.say([say(w[1], w[2])], () => { S.walk(h, 150, 740, () => S.gone(h), 2.2); if (n >= 3) S.fight('別讓牠們再捲走人', [{ t: ['kogumo', 'jorogumo'], n: 4 }], () => S.pt('z', S0[0], S0[1] + 14, '粗蛛絲', tail, { obj: null, free: 1 })); })); }, { obj: null, free: 1 }); })); }) },
+      { t: 'fn', _si: 3, map: 'W_R03_03', text: '在稻架農家把絲綁上稻架', lines: [nar('（粗絲穿過稻架，拉得架上的草輕輕晃動。）')], run: (q, done) => SCENE(q, done, S => { const R = RACK.map(([x, y]) => S.prop(OBJ('rice_rack'), x, y)); S.prop(OBJ('big_silk'), TIE0[0], TIE0[1]); let i = 2;
+        S.every(() => { R.forEach((r, k) => { r.jit = k > i ? 0 : Math.sin(S.t * 0.5 + k) * 1.6; }); });
+        const next = () => { if (i < 0) return S.later(20, () => S.say([nar('（絲繃得緊緊的，稻架嘎吱作響，可是沒有再往外滑。）'), ...蒼('往北走。')], () => { F().c9tie = 1; G.SAVE.markDirty(); S.end(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe('W_R03_03'); }));
+          const p = RACK[i], from = i === 2 ? TIE0 : RACK[i + 1]; S.pt('t', p[0], p[1] + 14, '綁上稻架', () => { S.rm('t'); S.line(SILK, top3(from, i === 2 ? 0.9 : 0.95), top3(p, 0.95), { th: 0.08, y: 592 }); G.SC.shake = 3; i--; const w = i; S.fight('擋住來搶絲的蜘蛛兵', [{ t: ['kogumo', 'kumohei'], n: w === 1 ? 3 : 4 }], next); }, { obj: null, free: 1 }); };
+        S.say(Q.sl(q, 3), next); }) }] });
+  /* 綁著的絲留在稻架農家，一直到谷底那一聲「錚」 */
+  DECO({ map: 'W_R03_03', when: () => !!F().c9tie && !D('c9_m3'), props: RACK.map(([x, y]) => [OBJ('rice_rack'), x, y]).concat([[OBJ('big_silk'), TIE0[0], TIE0[1]]]),
+    get lines() { return [[SILK, top3(TIE0, 0.9)(), top3(RACK[2], 0.95)(), { th: 0.08, y: 592 }], [SILK, top3(RACK[2], 0.95)(), top3(RACK[1], 0.95)(), { th: 0.08, y: 592 }], [SILK, top3(RACK[1], 0.95)(), top3(RACK[0], 0.95)(), { th: 0.08, y: 592 }]]; } });
+  DECO({ map: 'W_R03_03', when: () => !!F().c9tie && D('c9_m3') && !D('c9_b_thread'), props: RACK.map(([x, y]) => [OBJ('rice_rack'), x, y]).concat([[OBJ('big_silk_cut'), TIE0[0], TIE0[1]]]) });
+  Q.add({ id: 'c9_m2', ch: 9, main: true, after: 'c9_m1', title: '北方的織娘', desc: '絲線指向北方的雪原。', reward: { exp: 380, gold: 260 }, mig: { v: 1, m: [0, 1, 3] },
+    steps: [{ t: 'talk', _si: 0, map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口找時雨，前往雪原', lines: [say('shigure', '這幾夜港口都封了。你那團線上結的是北岸的霜，我認得那片淺灘。'), say('shigure', '……不過，絲線指著那裡的話，我就破例一次。')] },
+      /* r3.843.0：先沿著雪裡的絲一路找過去 */
+      { t: 'fn', _si: 1, map: 'D_EZO_03', text: '沿著雪裡的絲找人', lines: [nar('（雪地裡的絲線繃向前方，蒼真停住腳步。）')], run: (q, done) => SCENE(q, done, S => { S.prop(OBJ('snow_cocoon'), 836, 600); corners(S);
+        S.say(Q.sl(q, 1), () => S.pt('a', 330, 640, '雪底下的絲', () => S.say([nar('（絲埋在雪底下，拉起來還在動。）'), ...蒼('往裡面去了。')], () => { S.rm('a');
+          S.pt('b', 560, 742, '掉在雪上的梭子', () => S.say([nar('（雪上有拖過的痕跡，旁邊掉著一支織布的梭子。）'), ...雪('是織娘的東西……她一路都在留記號。')], () => { S.rm('b');
+            S.pt('c', 700, 660, '前面的雪地', () => { S.cam(800, 560); S.later(40, () => S.say([nar('（前面的雪地中央，立著一個白色的繭。）'), ...雪('蒼真，那裡面有人！')], () => { S.cam(); S.end(); })); }, { obj: null, free: 1 }); }), { obj: 'img:obj_shuttle', free: 1 }); }), { obj: 'img:obj_snow_stake', free: 1 })); }) },
+      /* r3.796.0：靠近她才能割斷絲線（進度條），蜘蛛兵一直撲上來重新纏絲；過半時絡新婦現身；割完繭破、織娘脫身 */
+      { t: 'fn', _si: 'n0', map: 'D_EZO_03', at: 'center', text: '割斷蛛絲，救出織娘', run: (q, done) => SCENE(q, done, S => { corners(S);
+        S.guard({ p: [836, 600], prop: { k: 'snow_cocoon', src: OBJ('snow_cocoon'), wk: COC, base: 1 }, channel: 1, dur: 32, foes: ['kumohei', 'jorogumo'], maxN: 5, every: 420, sigil: false, aura: false, shards: false, inflow: false, marks: [25, 50, 75], fin: 'free', cam: 1.4,
           title: '救出織娘', sub: '靠近她，割斷蛛絲', barLabel: '割斷蛛絲', doneTitle: '救出織娘了', voice: 'xue',
-          lines: { far: '靠近織娘才能割斷蛛絲！', near: '蜘蛛又在纏絲了！', hit: '……絲、又纏上來了……', 25: { who: 'xue', text: '斷了一根！再來！' }, 50: { who: 'shiro', text: '大的來了。……絡新婦。' }, 75: { who: 'xue', text: '快好了，撐住！' } } }, done); } },
-      { t: 'talk', map: 'D_EZO_03', at: 'center', dx: -100, u: 'n_chikage', name: '織娘・八絃', text: '和織娘說話', lines: [say('yatsuo', '……你們來了。'), say('yatsuo', '土蜘蛛要我織一張網，網住全國的封印，把力量全部拉到一個地方。'), say('yatsuo', '那個地方是深山的谷底盆地。……道摩在那裡等著。')] }] });
+          lines: { far: '靠近織娘才能割斷蛛絲！', near: '蜘蛛又在纏絲了！', hit: { who: 'xue', text: '絲又纏上來了！' }, 25: { who: 'xue', text: '斷了一根！再來！' }, 50: { who: 'shiro', text: '大的來了。……絡新婦。' }, 75: { who: 'xue', text: '快好了，撐住！' } } }, () => { F().c9coc = 1; G.SAVE.markDirty(); S.end(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe('D_EZO_03'); }); }) },
+      { t: 'talk', _si: 2, map: 'D_EZO_03', at: 'center', dx: -100, dy: 40, u: 'n_chikage', name: '織娘・八絃', text: '和織娘說話', lines: [say('yatsuo', '……你們來了。'), say('yatsuo', '土蜘蛛要我織一張網，網住全國的封印，把力量全部拉到一個地方。'), say('yatsuo', '那個地方是深山的谷底盆地。……道摩在那裡等著。')] },
+      /* r3.843.0：送她回城，母女見面 */
+      { t: 'fn', _si: 'n1', map: 'hub_city', text: '送織娘回兩岸城', run: (q, done) => SCENE(q, done, S => { const g = S.who('n_yuzukichi', '織娘之女', 1010, 640, { pid: 'weaver_girl', face: -1 }), m = S.who('n_chikage', '織娘・八絃', 740, 640, { pid: 'yatsuo', face: 1 });
+        S.cam(860, 600); S.later(50, () => S.walk(g, 768, 644, () => { S.face(g, -1); S.later(12, () => S.say([nar('（女孩丟下手裡的絲，撲進八絃懷裡。）'), say('weaver_girl', '娘！'), say('yatsuo', '手怎麼都是傷……妳一直抓著那團線？'), say('weaver_girl', '我怕一放手，就找不到妳了。'), say('yatsuo', '……不用抓了。娘回來了。'), say('yatsuo', '蒼真，去蛛窟的時候叫我。那裡的小傢伙認得我。')], () => { S.cam(); S.end(); })); }, 2.6)); }, { quiet: false }) }] });
+  const COC = 259 / 256, corners = S => { for (const [x, y] of [[640, 560], [1040, 560], [620, 690], [1060, 690]]) { S.prop(OBJ('snow_stake'), x, y, { wk: 0.8 }); S.line(SILK, () => [x, y - HHY(y) * 0.6], () => [836 + (x < 836 ? -14 : 14), 600 - HHY(600) * 0.8], { th: 0.05 }); } };
+  DECO({ map: 'D_EZO_03', when: () => !!F().c9coc, props: [[OBJ('snow_cocoon_open'), 836, 600]] });
   Q.add({ id: 'c9_m3', ch: 9, main: true, after: 'c9_m2', title: '谷底的道摩', desc: '第一次正面面對道摩。', reward: { exp: 420, gold: 300 },
     steps: [{ t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '（谷底盆地的中央，一個穿黑衣的陰陽師靜靜站著。）……終於見面了，守珠者的守護者。'), say('doma', '我叫道摩。三百年前，我也是神社的人。'), say('doma', '我親眼看著初代的器走進寶珠，消失。……那時候，誰也沒有救她。'), say('doma', '所以這一次，我要自己成為器。讓那個孩子……活下去。'), ...雪('……什麼？'), say('doma', '可惜，你們不會相信我。')] },
       { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身' },
       { t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '……不錯。'), say('doma', '我們會在立約殿再見。到時候，你得選——讓她消失，還是讓我取代她。'), ...雪('（小雪跪在地上，手指透明得能看見地板。）……蒼真，他說的……是真的嗎？')] }] });
-  Q.add({ id: 'c9_m4', ch: 9, main: true, after: 'c9_m3', title: '蛛窟的抉擇', desc: '土蜘蛛的巢裡，還有許多幼蛛。', reward: { exp: 200 },
-    steps: [{ t: 'choice', map: 'W_R09_07', at: 'west_arrival', dx: 160, u: 'n_chikage', name: '織娘・八絃', key: 'c9_spider', text: '要怎麼處理蛛窟裡的幼蛛？', lines: [say('yatsuo', '土蜘蛛被道摩利用了。巢裡的幼蛛……什麼都不知道。'), say('magoroku|巡檢孫六', '全燒了！留著遲早是禍害！')],
+  Q.add({ id: 'c9_m4', ch: 9, main: true, after: 'c9_m3', title: '蛛窟的抉擇', desc: '土蜘蛛的巢裡，還有許多幼蛛。', reward: { exp: 200 }, mig: { v: 1, m: [2] },
+    /* r3.843.0：兩界手動閘看絲往哪裡去 → 守住八絃哼歌安撫小蜘蛛 → 原本的抉擇 */
+    steps: [{ t: 'look', _si: 'n0', map: 'W_R09_06', at: [1240, 540], pin: 1, obj: null, label: '纏滿蛛絲的絞盤', text: '在兩界手動閘看絲往哪裡去', lines: [nar('（絞盤上纏滿了蛛絲。絲的另一頭，往東邊的山崖去了。）'), ...雪('三條絲都從這裡過去……再往前，就是牠的窩。'), ...蒼('收力氣的走了。剩下扯線的。')] },
+      { t: 'fn', _si: 'n1', map: 'W_R09_07', text: '在蛛窟崖茶屋守住八絃', run: (q, done) => SCENE(q, done, S => { const h = S.who('n_chikage', '織娘・八絃', 900, 700, { pid: 'yatsuo', face: 1 }), K = []; let calm = 0;
+        for (let i = 0; i < 11; i++) K.push(S.pet('kogumo', 1180 + (i % 4) * 78 + (i % 2) * 20, 625 + Math.floor(i / 4) * 62 + (i % 3) * 8, 0.32 + (i % 3) * 0.05));
+        S.every(() => { const k = calm * K.length; K.forEach((n, i) => { if (i >= k) return; const a = i / K.length * 6.283, tx = 900 + Math.cos(a) * (70 + (i % 3) * 22), ty = 712 + Math.sin(a) * 34, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d > 3) { n.x += dx / d * 1.5; n.y += dy / d * 1.1; n.face = Math.sign(dx) || 1; } }); if (G.QSTAGE.R) calm = Math.max(calm, G.QSTAGE.R.prog >= 75 ? 0.75 : G.QSTAGE.R.prog >= 50 ? 0.5 : G.QSTAGE.R.prog >= 25 ? 0.25 : 0); });
+        S.say([nar('（洞口擠滿了小蜘蛛，一隻疊著一隻，擋著不讓人過。）'), ...蒼('……牠們不是要咬人。在發抖。'), say('yatsuo', '裡面那隻，是帶大牠們的。牠們以為你們是來殺牠的。'), say('yatsuo', '讓我哼首歌。牠們在工房聽過，會認得。')], () =>
+          S.guard({ who: h, dur: 34, foes: ['kumohei', 'jorogumo'], maxN: 4, every: 330, dist: 380, side: -1, sigil: false, aura: false, shards: false, inflow: false, fin: 'calm', cam: 0.8, title: '守住八絃', sub: '別讓被黑符控制的蜘蛛靠近她', barLabel: '哼歌', doneTitle: '小蜘蛛安靜下來了',
+            lines: { near: '大蜘蛛靠近八絃了！', hit: '……！別過來、別嚇到牠們！', 25: '……乖，不怕。', 50: '對，到我這邊來。', 75: '再一下，牠們快睡著了。' } }, () => { calm = 1; S.later(110, () => S.say([nar('（小蜘蛛一隻一隻安靜下來，退到八絃腳邊。）')], () => S.end())); })); }) },
+      { t: 'choice', _si: 0, map: 'W_R09_07', at: 'west_arrival', dx: 160, u: 'n_chikage', name: '織娘・八絃', key: 'c9_spider', text: '要怎麼處理蛛窟裡的幼蛛？', lines: [say('yatsuo', '土蜘蛛被道摩利用了。巢裡的幼蛛……什麼都不知道。'), say('magoroku|巡檢孫六', '全燒了！留著遲早是禍害！')],
       opts: [{ label: '放過幼蛛，讓八絃照顧', v: 'spare', lines: [say('yatsuo', '……我會教牠們織布，而不是織網。')] }, { label: '全部清除', v: 'purge', lines: [say('magoroku|巡檢孫六', '這才對。'), say('yatsuo', '（八絃別過頭去。）')] }] }] });
   Q.add({ id: 'c9_s_hayate', ch: 9, title: '天狗族的叛徒', desc: '颯的師父被說成是天狗族的叛徒。', reward: { exp: 360, item: [11, 3] },
     giver: { map: 'W_R04_04', at: 'center', dx: 100, u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', need: () => F().ch9, lines: [say('tengu_elder', '颯的師父……三百年前，被族裡當成叛徒趕出去。'), say('tengu_elder', '因為他幫了一個人類女子。……那個女子，就是三百年前走進寶珠的巫女。')] },
@@ -62,9 +112,16 @@
     steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: () => [...雪('蒼真。道摩說的話……我想了很久。', '如果他取代我成為器，我就能活下來。', '可是那樣，他會變成什麼？'), D('c9_s_cat') ? say('soma', '……貓又說，三百年前那位巫女，名字也叫「雪」。') : say('soma', '……我不知道。'), ...雪('……')] }] });
   Q.add({ id: 'c9_b_thread', ch: 9, boss: true, postBoss: true, title: '絲線修補', desc: '八絃要修補各地被扯壞的封印絲。', reward: { gold: 360, exp: 380 },
     giver: { map: 'W_R09_05', at: 'center', u: 'n_chikage', name: '織娘・八絃', need: () => F().boss_W_R09_07, lines: [say('yatsuo', '網拆掉了，可是各地的封印絲也斷得一塌糊塗。'), say('yatsuo', '幫我把斷絲接回去吧。')] },
-    steps: [{ t: 'look', map: 'W_R05_04', at: 'center', label: '斷掉的封印絲', text: '接回炭里爐殿的封印絲', lines: [say('soma', '（你把絲線繞回柱上，絲線發出一聲輕響。）')] },
-      { t: 'look', map: 'W_R06_03', at: 'center', label: '斷掉的封印絲', text: '接回雲上書庫的封印絲', lines: [say('soma', '（書庫的書架輕輕一震，回到原位。）')] },
-      { t: 'talk', map: 'W_R09_05', at: 'center', u: 'n_chikage', name: '織娘・八絃', text: '回報八絃', lines: [say('yatsuo', '接好了。……這張網，以後只用來保護人。')] }] });
+    /* r3.843.0：爐殿先放下擋板、書庫先撐住書架，才接得上 */
+    steps: [{ t: 'fn', _si: 0, map: 'W_R05_04', text: '接回炭里爐殿的封印絲', lines: [say('soma', '（你把絲線繞回柱上，絲線發出一聲輕響。）')], run: (q, done) => SCENE(q, done, S => { const P = [960, 610], cut = S.prop(OBJ('seal_silk_cut'), P[0], P[1]); let shut = 0;
+        S.every(() => { if (shut || S.t % 26) return; const k = HHY(560); S.fx('fx_common', 'skill_fire_ground_a', { x: 836 + (Math.random() - 0.5) * 30, y: 560, size: k * (1.1 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 4, add: 1 }); });
+        S.pt('s', P[0], P[1] + 14, '斷掉的封印絲', () => { if (!shut) return S.say([nar('（斷掉的絲垂在爐口上方。火一竄起來，絲就往後縮。）'), ...蒼('火太大，一靠近就燒焦了。先把擋板放下來。')]); S.rm('s'); S.drop(cut); S.prop(OBJ('seal_silk_cut_fixed'), P[0], P[1]); S.later(16, () => S.say(Q.sl(q, 0), () => S.end())); }, { obj: null, free: 1 });
+        S.pt('b', 836, 586, '爐口的擋板', () => { S.rm('b'); shut = 1; S.smoke(836, 560, 2); G.SC.shake = 3; S.say([nar('（擋板落下來，火一下子變小了。）')]); }, { obj: null, free: 1 }); }, { quiet: false }) },
+      { t: 'fn', _si: 1, map: 'W_R06_03', text: '接回雲上書庫的封印絲', lines: [say('soma', '（書庫的書架輕輕一震，回到原位。）')], run: (q, done) => SCENE(q, done, S => { const P = [836, 650], cut = S.prop(OBJ('seal_silk_cut'), P[0], P[1]), B = [[560, 640, 'shelf_heaven'], [1110, 640, 'shelf_human']].map(([x, y, n]) => S.prop(OBJ(n), x, y)); let n = 0;
+        S.every(() => { for (const b of B) b.jit = b.ok ? 0 : Math.sin(S.t * 0.35 + b.x) * 3.2; });
+        S.pt('s', P[0], P[1] + 14, '斷掉的封印絲', () => { if (n < 2) return S.say([nar('（書架一直晃。絲一拉，整排都會倒。）'), ...雪('先把兩邊撐住，再來接。')]); S.rm('s'); S.drop(cut); S.prop(OBJ('seal_silk_cut_fixed'), P[0], P[1]); S.later(16, () => S.say(Q.sl(q, 1), () => S.end())); }, { obj: null, free: 1 });
+        B.forEach((b, i) => S.pt('b' + i, b.x, b.y + 14, '搖晃的書架', () => { S.rm('b' + i); b.ok = 1; n++; S.smoke(b.x, b.y, 1); G.SC.shake = 2; }, { obj: null, free: 1 })); }, { quiet: false }) },
+      { t: 'talk', _si: 2, map: 'W_R09_05', at: 'center', u: 'n_chikage', name: '織娘・八絃', text: '回報八絃', lines: [say('yatsuo', '接好了。……這張網，以後只用來保護人。')] }] });
 
   Q.trip.D_EZO_03 = { label: '驛馬・寒風雪原', who: '時雨', ask: '絲線指著北方的雪原。要出發嗎？', text: '你們順著絲線，一路往北……', need: () => Q.active('c9_m2') && Q.cur('c9_m2') && Q.cur('c9_m2').map === 'D_EZO_03' };
 

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/294_yokai_more.js
- * 版本    : r3.758.0  (2026-12-14)　頭目選單可由 G.YMX[名字] 追加項目（須佐之男「大蛇從哪裡來」）
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.758.0  (2026-12-14)　頭目選單可由 G.YMX[名字] 追加項目（須佐之男「大蛇從哪裡來」）
  * 舊版    : r3.501.0  (2026-12-06)　頭目「以前的事」改白話、加長，拿掉「第幾章」用語；須佐之男／綿津見依當時抉擇換說法
  * 說明    : ・頭目對話改成選單：聊聊／最近有什麼麻煩嗎？／（好感 Lv3）說說以前的事／離開。
  *             「麻煩」＝這位頭目的委託（66：清精英）或事件（142：失控、找東西、追世界頭目），有進行中的委託就顯示進度／回報。
@@ -157,7 +158,7 @@
   let humT = 0;
   function humans() { if (!clear() || !G.AMB || !G.AMB.add) return; const mine = G.NPC.filter(o => o && o._yhum); if (mine.length) return;
     for (const [u, nm, at, L] of HUM) { const p = (SC.snap && SC.snap(at[0], at[1], 'walk', 200)) || at; let i = 0;
-      G.AMB.add(u, p[0], p[1], { name: nm, R: 120, onTalk: () => { const A = L[EI()]; G.DLG.start([say(nm, A[(i++) % A.length])]); } }).then(o => { if (o && SC.id === VIL) o._yhum = 1; else if (o) G.AMB.remove(o); }).catch(() => {}); } }
+      G.AMB.add(u, p[0], p[1], { name: nm, R: 120, own: 1, onTalk: () => { const A = L[EI()]; G.DLG.start([say(nm, A[(i++) % A.length])]); } }).then(o => { if (o && SC.id === VIL) o._yhum = 1; else if (o) G.AMB.remove(o); }).catch(() => {}); } }
 
   /* ============================ 頭目之間的對話（頭上泡泡） ============================ */
   let duo = null, duoT = 0;

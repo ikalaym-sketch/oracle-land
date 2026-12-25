@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/343_hyakki.js
- * 版本    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.827.0  (2026-12-22)　行列輪入道：滾一段會煞車停下喘氣（破綻，受傷 ×1.5），喘完原地空轉再滾；滾速降到跟朧車衝刺差不多；兩個輪流停
  * 說明    : 一、開放：第 12 章任一結局看完（flags.gameClear 或 flags.ending）。
  *           二、第一次（劇情）：回到第一章的藥路水車聚落（W_R01_01）→ 天黑、阿松說起村口的告示 → 百鬼夜行開始。
  *               ・規則：數到 100 結束、限時 5 分鐘（超時退回，可再來）；場上同時 6 → 10 → 14 隻；
@@ -322,11 +322,87 @@
     ['dr_m4', '到龍頭找裂縫', 'HK_H05'], ['dr_m5', '走進龍的身體裡', 'HK_H06'], ['dr_m6', '到心室，讓巨龍睡回去', 'HK_H07'], ['dr_done', '回海邊平原找滑瓢他們', CO]];
   if (G.QST.extra) G.QST.extra.push(() => { if (!open() || F().dr_done) return []; const r = DRSTEP.find(x => !F()[x[0]]); return r ? [{ kind: '守護之龍', title: '守護之龍', text: r[1], map: r[2] }] : []; });
 
+  /* ======================= 四之二、千代丸和鈴（r3.844.0） =======================
+   * 守護之龍結束後（dr_done），每次來海邊平原抽一件，不連續同一件；台詞：2026-12-25_0920_DIALOGUE_B2_BLOCK_KIDS_v1 第二節。
+   * 「第一個家」只有一次：海邊 → 溪橋古道的舊屋子（勘婆）→ 回海邊、水車聚落各有後續。「出門玩」在各地的村子偶爾遇到。
+   * 存檔：G.SAVE.data.hkd = { last 上次那件, n:{代號:次數}, sb 撿到的小海坊主（1 養著、2 走之前、3 走了）, home（1 去舊屋、2 回來了、3 說過）, out（在哪個村子遇過）, outS（白霙說過沒） } */
+  const KID = (() => { const DD = () => { const s = G.SAVE.data; s.hkd = s.hkd || {}; s.hkd.n = s.hkd.n || {}; return s.hkd; }, dirty = () => G.SAVE.markDirty(), CH = t => say('hk_chiyomaru', t), SU = t => say('hk_suzu', t), SH = t => say('hk_shirami', t), NU = t => say('hk_nurarihyon', t), so = t => say('soma', t), okan = t => say('okan', t);
+    const OBJ = n => 'a/p/objs/obj_' + n + '.webp', RICE = 'a/ic2/gift_onigiri.webp', PQ = { id: 'hkd', title: '', steps: [] }, gift = (k, q) => G.EV.H.reward({ lv: Math.max(70, lv()) }, k, q), XM = () => G.MYE && G.MYE.X, elx = (n, x, y, l) => { const m = XM(); m && m.elx(n, x, y, l); }, ask = (S, L, o) => XM().ask(S, L, o);
+    const h = k => ({ n: live[k], q: [] }), at = (S, x, y, label, fn, kind) => S.pt('k', x, y, label, () => { S.rm('k'); fn(); }, { obj: null, free: 1, kind: kind || 'talk' });
+    const act2 = (k, a, t, S) => { const n = live[k]; if (!n) return; lock(n, a); if (t && S) S.later(t, () => lock(n, 'idle')); };
+    /* 兩個孩子在畫面上走動：先解開固定動作 */
+    const go = (S, k, x, y, cb, spd) => { const n = live[k]; if (!n) return cb && cb(); lock(n, 'idle'); S.walk({ n, q: [] }, x, y, () => { n.st = 'idle'; lock(n, 'idle'); cb && cb(); }, spd || 1.6); };
+    const home = S => { const c = CAST; go(S, 'ch', c.ch[2], c.ch[3]); go(S, 'su', c.su[2], c.su[3]); };
+    const done = (S, id, w) => { const d = DD(); d.n[id] = (d.n[id] || 0) + 1; d.last = id; dirty(); S.later(w || 60, () => S.end()); };
+    const E = {
+      /* 1 狗狗來了 */
+      dog: { ok: () => XM().inP('shiro'), run(S) { const n = live.su; at(S, n.x, n.y + 4, '鈴', () => { if (DD().n.dog) return S.say([SU('今天可以摸幾下？'), say('shiro', '……兩下。')], () => { act2('su', 'clap', 90, S); done(S, 'dog'); });
+          act2('su', 'point'); S.say([SU('（指著白丸）狗狗！'), CH('鈴，牠說過牠不是狗。'), say('shiro', '我是石狛犬。'), SU('石頭做的狗狗！'), say('shiro', '……只准摸一下。')], () => { lock(live.su, 'idle'); S.later(14, () => { act2('su', 'clap', 80, S); S.say([nar('（鈴摸了一下。又摸了一下。）'), say('shiro', '兩下了。'), SU('剛才那下是千代丸的。')], () => { gift(1.2); done(S, 'dog', 90); }); }); }); }); } },
+      /* 2 抓到你了 */
+      tag: { run(S) { const n = live.ch; at(S, n.x, n.y + 4, '千代丸', () => S.say([CH('你當鬼！我們跑！')], () => { const got = {}; go(S, 'ch', 900, 640, () => { got.go = 1; }, 3.2); go(S, 'su', 700, 590, () => { act2('su', 'yawn'); }, 1.8); let vx = 1.9;
+          const f = S.every(() => { const c = live.ch, s = live.su, k = HH() * S0(c.y); if (!got.ch && got.go) { const dx = c.x - H.x, dy = c.y - H.y, d = Math.hypot(dx, dy); if (d < k * 3) { let x = c.x + (dx / (d || 1)) * vx, y = c.y + (dy / (d || 1)) * vx * 0.7; if (x < 260 || x > 1300) x = c.x; if (y < 540 || y > 760) y = c.y + (y < 540 ? 1 : -1) * vx; if (SC.walkable(x, y)) { c.x = x; c.y = y; } else if (SC.walkable(c.x, y)) c.y = y; c.st = 'walk'; c.tx = c.x; c.ty = c.y; c.spd = 0; c.face = dx > 0 ? 1 : -1; } else { c.st = 'idle'; } vx = Math.max(1.0, vx - 0.0008); if (d < 36) { got.ch = 1; c.st = 'idle'; lock(c, 'cheer'); S.say([CH('啊！被抓到了！……再一次！')], end); return; } }
+            if (!got.su && got.go && Math.hypot(s.x - H.x, s.y - H.y) < 40) { got.su = 1; S.say([SU('我沒有在跑。我在休息。')], end); } });
+          function end() { if (!got.ch || !got.su) return; S.off(f); lock(live.ch, 'idle'); lock(live.su, 'idle'); S.say([CH('換我當鬼！你躲好，我數到十！'), SU('他那麼高，躲不起來的。')], () => { gift(1.4); home(S); done(S, 'tag', 200); }); } })); } },
+      /* 3 睡著的守夜人 */
+      sleep: { run(S) { for (const k of ['ch', 'su']) if (live[k]) { live[k].x0k = live[k].x; live[k].x = -5000; } const c = CAST.sp; let sp = null; G.AMB.add(c[0], c[2], c[3], { name: '', hold: 1, pace: 0, noAct: 1, hk: hkOf(c[0]) }).then(n => { sp = n; if (n) { n.hk = hkOf(c[0]); n._qsKeep = 1; lock(n, 'sleep_pair'); } }); S.z.kidBack = () => { for (const k of ['ch', 'su']) if (live[k] && live[k].x < -900) { live[k].x = CAST[k][2]; live[k].y = CAST[k][3]; } if (sp) G.AMB.remove(sp); };
+          at(S, c[2], c[3] + 6, '千代丸和鈴', () => S.say([nar('（結界的朱柱下，兩個孩子靠在一起睡著了。海面上，有黑影往這邊來。）')], () => S.fight('海上來的黑影', [{ t: ['isoonna', 'umibozu', 'enemy_ningyo'], n: 6 }], () => { S.z.kidBack(); S.z.kidBack = null; H.x = Math.max(300, Math.min(900, H.x)); act2('su', 'wake'); act2('ch', 'rub_eyes');
+            S.later(30, () => S.say([SU('（跳起來）我沒有睡！'), CH('（揉眼睛）……我也沒有！'), so('嗯。守得很好。'), SH('（從帳篷後面走出來）……我都看到了。讓他們再睡一會兒吧。')], () => { gift(1.8, 1); act2('ch', 'idle'); act2('su', 'yawn'); done(S, 'sleep', 100); })); })), 'look'); } },
+      /* 4 飯糰 */
+      rice: { run(S) { const n = live.su; at(S, n.x, n.y + 4, '千代丸和鈴', () => { const P = [S.prop(OBJ('bento_box'), 549, 540, { wk: 0.95 })]; act2('su', 'point'); act2('ch', 'cheer');
+          ask(S, [nar('（你帶了三個飯糰：梅子、鮭魚、昆布。）'), SU('飯糰！'), SH('手。'), nar('（兩個孩子一起把手藏到背後。）'), SH('去洗。'), CH('滑瓢大人也沒洗！'), NU('（把飯糰藏進袖子裡）……我洗過了。'), SH('大人。')], [
+            ['梅子給鈴', [SU('你怎麼知道我最喜歡梅子？')], () => { P.forEach(p => S.drop(p)); act2('su', 'clap', 90, S); lock(live.ch, 'idle'); gift(1.2); done(S, 'rice', 100); }],
+            ['梅子給千代丸', [CH('（酸到閉上眼睛）……鈴，我跟你換。'), SU('好！')], () => { P.forEach(p => S.drop(p)); act2('su', 'clap', 90, S); lock(live.ch, 'idle'); gift(1.2); done(S, 'rice', 100); }]]); }); } },
+      /* 5 撿到的東西（養到好＝之後再來兩次各有一段） */
+      found: { ok: () => !DD().sb && !DD().n.found, run(S) { const n = live.ch, p = S.pet('umibozu', n.x - 34, n.y + 2, 0.34, { face: 1 }); at(S, n.x, n.y + 4, '千代丸', () => ask(S, [nar('（千代丸把什麼東西藏在背後。）'), CH('……我們可以養牠嗎？'), nar('（是一隻很小的海坊主，手上破了一塊皮。）')], [
+            ['養到好', [SH('三天。三天以後，牠要回家。'), say('hk_chiyomaru|千代丸、鈴', '三天！')], () => { DD().sb = 1; act2('ch', 'cheer', 90, S); act2('su', 'clap', 90, S); p.hop = 3; done(S, 'found', 120); }],
+            ['現在就送牠回去', [], () => { const m = S.pet('umibozu', 1330, 400, 2.4, { face: -1, a: 0 }); S.cam(1050, 480); S.go(p, 1290, 520, null, 2.6); const f = S.every(() => { m.a = Math.min(0.85, m.a + 0.008); }); S.later(130, () => S.say([nar('（海面上，慢慢浮出一個很大很大的影子，低下頭來。）'), SU('是牠媽媽！')], () => { S.off(f); const g = S.every(() => { m.a -= 0.012; p.a = Math.max(0, m.a); if (m.a <= 0) { S.off(g); S.drop(m); S.drop(p); elx('landing_splash', 1290, 510, 40); S.cam(); S.say([nar('（兩個影子一起沉下去。沙灘上留下一顆很大的珍珠。）'), SU('……我們的媽媽呢？'), SH('（把手放在兩個人頭上）……飯要涼了。回去吃吧。')], () => { DD().sb = 3; gift(2.4, 2); done(S, 'found', 60); }); } }); })); }]])); } },
+      found2: { ok: () => DD().sb === 1, first: 1, run(S) { const n = live.su, p = S.pet('umibozu', n.x + 40, n.y + 6, 0.34, { face: -1 }), r = S.prop(OBJ('red_cord'), p.x, p.y + 1, { wk: 0.2, bob: -HH() * S0(p.y) * 0.34 }); void r; at(S, p.x, p.y + 4, '小海坊主', () => S.say([nar('（小海坊主的頭上，綁著鈴的紅繩。）')], () => { p.hop = 3; DD().sb = 2; done(S, 'found2', 90); }), 'look'); } },
+      found3: { ok: () => DD().sb === 2, first: 1, run(S) { const p = S.pet('umibozu', 1000, 560, 0.34, { face: 1 }); at(S, p.x, p.y + 4, '小海坊主', () => S.go(p, 1250, 525, () => { p.face = -1; p.hop = 4; S.say([nar('（小海坊主走進海裡，回頭揮了揮手。）'), SU('要記得吃飯喔！')], () => { elx('landing_splash', p.x, p.y, 40); S.off2(p, 1, null, 2); DD().sb = 3; gift(2, 1); done(S, 'found3', 110); }); }, 1.4), 'look'); } },
+      /* 6 金色的 */
+      gold: { run(S) { const n = live.su; at(S, n.x, n.y + 4, '鈴', () => { act2('su', 'point'); S.say([SU('（指著遠處）有金色的！'), CH('那是太陽。'), SU('太陽不會跑。')], () => { S.cam(900, 600); G.QST.load(['kinkasa']).then(() => { if (!S.on) return; const e = G.spawnOni(820, 640, 0, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1), 'kinkasa'); if (!e) return S.end(); e._qstg = 1; e.elite = '金色的妖怪'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.noDrop = 1; const f0 = SC.def.safe; SC.def.safe = false;
+            S.say([nar('（真的有一隻金色的妖怪。）')], () => { S.cam(); const end = (ok) => { S.off(f); SC.def.safe = f0; lock(live.su, 'idle'); S.later(30, () => S.say(ok ? [SU('我就說吧。')] : [SU('跑掉了。……你好慢。')], () => { if (ok) gift(3.2, 2); done(S, 'gold'); })); };
+              const f = S.every(() => { if (e.st === 'dead' || e.hp <= 0) return end(1); e.stun = Math.max(e.stun || 0, 4); if (e.st !== 'hurt') e.st = 'walk'; const t0 = (e._kt = (e._kt || 0) + 1), v = t0 > 900 ? 2.6 : e.flash > 0 ? 0.6 : 1.75, tx = 1420, ty = 560 + Math.sin(S.t * 0.03) * 60, d = Math.hypot(tx - e.x, ty - e.y); e.x += (tx - e.x) / d * v; e.y += (ty - e.y) / d * v; e.face = 1; if (S.t % 24 === 0) elx('holy_glint', e.x, e.y - 24, 30); if (e.x > 1400) { S.smoke(e.x, e.y, 1.2); e.noDrop = 1; e.hp = 0; e.st = 'dead'; e.t = 99; end(0); } }); }); }); }); }); } },
+      /* 7 第一個家（海邊這一段） */
+      home: { ok: () => !DD().home && Object.keys(DD().n).length >= 2, run(S) { const n = live.su; at(S, n.x, n.y + 4, '鈴', () => S.say([SU('我夢到以前的家了。聽得到水車的聲音。'), CH('那個家，已經沒有人了。'), SU('……我想回去看看。'), so('走吧。')], () => { DD().home = 1; DD().last = 'home'; dirty(); S.end(); G.HUB.travel(0, '兩個孩子一人牽著一隻手，走在前面……', [], 'W_R01_03'); })); } },
+      home2: { ok: () => DD().home === 2, first: 1, run(S) { const n = live.sh; at(S, n.x, n.y + 4, '白霙', () => S.say([SH('他們今天很安靜。……眼睛紅紅的，可是一直在笑。')], () => { DD().home = 3; done(S, 'home2'); })); } },
+      /* 8 出門玩：回到海邊 */
+      out2: { ok: () => DD().out && !DD().outS, first: 1, run(S) { const n = live.sh; at(S, n.x, n.y + 4, '白霙', () => S.say([SH('他們昨天又溜出去了。回來的時候，袖子上都是紅豆。')], () => { DD().outS = 1; done(S, 'out2'); })); } } };
+    const S0 = y => SC.depth(y); let force = null;
+    /* 海邊：人都站好以後抽一件 */
+    function coast(n) { if (SC.id !== CO || !F().dr_done) return; if (!XM() || !live.ch || !live.su || !live.sh || SC.trans || G.DLG.active() || (G.HUB && G.HUB.card)) return (n || 0) < 60 ? G.STORY.later(12, () => coast((n || 0) + 1)) : 0; if (G.QSTAGE.Z || HK.on || (G.HW && G.HW.fight)) return; const d = DD(), ks = Object.keys(E), ok = k => !E[k].ok || E[k].ok(); let k = force && E[force] ? force : null; force = null;
+      if (!k) { const f = ks.filter(k => E[k].first && ok(k)); if (f.length) k = f[0]; else { const c = ks.filter(k => !E[k].first && k !== d.last && ok(k)), m = Math.min(...c.map(k => d.n[k] || 0)); k = pick(c.filter(k => (d.n[k] || 0) === m)); } } if (!k) return;
+      KID.last = k; G.QSTAGE.scene({ q: PQ, map: CO, quiet: false }, S => { S.here('千代丸', '鈴', '白霙', '滑瓢', '千代丸、鈴'); E[k].run(S); const z = S.z, t = setInterval(() => { if (G.QSTAGE.Z !== z) { clearInterval(t); if (z.kidBack && SC.id === CO) z.kidBack(); } }, 400); }); }
+    /* 溪橋古道的舊屋子 */
+    function oldHouse(n) { if (SC.id !== 'W_R01_03' || DD().home !== 1) return; if (SC.trans || G.DLG.active() || (G.HUB && G.HUB.card) || !XM()) return (n || 0) < 60 ? G.STORY.later(12, () => oldHouse((n || 0) + 1)) : 0; if (G.QSTAGE.Z) return;
+      G.QSTAGE.scene({ q: PQ, map: 'W_R01_03', quiet: true }, S => { S.here('千代丸', '鈴'); const X0 = 1300, Y0 = 548; H.x = 1050; H.y = 600; H.face = 1; const hk = u => ({ hk: hkOf(u), r: hkOf(u) }); 
+        const c = S.who('n_hk_chiyomaru', '千代丸', 1100, 588, Object.assign({ face: 1 }, hk('n_hk_chiyomaru'))), s = S.who('n_hk_suzu', '鈴', 1140, 612, Object.assign({ face: 1 }, hk('n_hk_suzu'))); for (const [h9, u] of [[c, 'n_hk_chiyomaru'], [s, 'n_hk_suzu']]) S.act(h9, n9 => { n9.hk = hkOf(u); });
+        S.cam(1220, 540);
+        S.later(50, () => S.say([nar('（屋子空了很久。可是門口掃得很乾淨，風鈴也是新的。）'), CH('奇怪。沒有人住，為什麼這麼乾淨？')], () => { S.walk(s, X0 + 10, Y0 + 26, () => S.say([SU('（跑到廊下）有飯糰！兩個！')], () => { const o = S.who('n_p_okan', '勘婆', 1470, 590, { pid: 'okan', face: -1 }); S.walk(o, X0 + 110, Y0 + 30, () => S.say([nar('（有人走過來。是水車聚落的勘婆，手上拿著掃把。）'), okan('……蒼真？你怎麼在這裡。'), so('這裡是妳家？'), okan('小時候的家。我嫁到下面的聚落以後，就空著了。'), okan('以前啊，家裡有兩個只有我看得見的朋友。我每天放兩個飯糰在這裡，早上就不見了。'), okan('長大以後，就看不見了。……飯糰還是一直放。大概都是被老鼠吃了吧。')], () => { S.walk(c, X0 - 40, Y0 + 32, () => {
+            ask(S, [CH('……阿勘？'), SU('是阿勘！她的手好皺。'), nar('（勘婆看不到他們。她低著頭，把廊下的落葉掃乾淨。）')], [
+              ['他們說，飯糰很好吃', [okan('（掃把停了下來）……他們？'), so('一個老是說不累。一個老是打呵欠。'), nar('（勘婆很久沒有說話。）'), okan('……愛打呵欠的那個，喜歡梅子的。'), SU('她記得！千代丸，她還記得！'), okan('你跟他們說，下個月，我多包兩個。')], () => fin7(S, c, s, 'tell')],
+              ['不說，讓他們坐在她旁邊', [], () => { const y = Y0 + 32; S.walk(c, X0 + 62, y, () => {}, 1.4); S.walk(s, X0 + 158, y, () => S.say([nar('（兩個孩子在她身邊坐下，一人一邊。）'), okan('……奇怪。今天的風，怎麼暖暖的。'), nar('（她笑了一下，坐著沒有動。）')], () => fin7(S, c, s, 'sit')), 1.4); }]]); }, 1.6); }), 1.1); }), 2.6); })); }); }
+    function fin7(S, c, s, v) { const d = DD(); d.home = 2; d.homeV = v; dirty(); S.cam(); S.do(s, 'clap'); gift(3, 2); S.later(170, () => { S.end(); }); }
+    /* 水車聚落的勘婆：之後每次經過 */
+    const VG = ['T_ashihomura', 'T_higashimura', 'W_R05_05', 'T_akebi', 'T_kawagishi'];
+    function town(id) { const d = DD(); if (id === VIL && d.home >= 2) { let t = 0; const f = () => { if (SC.id !== VIL || t > 900) return; t++; const n = G.NPC.find(o => o && o.name === '勘婆' && o.x > -900) || ((G.HUB && G.HUB.marks) || []).find(m => m && m.label === '勘婆' && m.x > -900); if (n && !G.DLG.active() && Math.hypot(H.x - n.x, (H.y - n.y) * 1.4) < 95) { G.DLG.start([okan('我飯糰包太多了，你拿兩個去。……給誰吃都好。')], () => { H.hp = H.hpMax; const c = G.SHOP && G.SHOP.cons && G.SHOP.cons(); if (c) { c.herb = Math.min(20, (c.herb || 0) + 1); G.UI.toast('生命補滿　止血草藥 +1'); } }); return; } G.STORY.later(12, f); }; G.STORY.later(80, f); return; }
+      if (!F().dr_done || !VG.includes(id) || !XM()) return;
+      if (d.out === id && !d.soup) { G.STORY.later(60, () => { if (SC.id !== id) return; const p = G.MEV.at(-150, 30); G.AMB.add('n_t_human_townswoman', p[0], p[1], { name: '村裡的人', hold: true, pace: 1, px: p[0], py: p[1], noMerge: 1, own: 1, onTalk: () => G.DLG.start([say('村裡的人', '最近什麼事都很順，真奇怪。……紅豆湯煮多了，你們拿去喝。')], () => { if (!d.soup) { d.soup = 1; dirty(); G.BUFF && G.BUFF.add('exp', 10, 36000); H.hp = H.hpMax; G.UI.toast('生命補滿'); } }) }); }); return; }
+      if (d.out || (!KID.fout && Math.random() >= 0.15)) return; KID.fout = 0;
+      G.STORY.later(70, () => { if (SC.id !== id || G.QSTAGE.Z || G.QST.mapBusy(id)) return; G.QSTAGE.scene({ q: PQ, map: id, quiet: false }, S => { S.here('千代丸', '鈴'); const p = G.MEV.at(190, 10), T = [['n_hk_chiyomaru', '千代丸', -26, 1], ['n_hk_suzu', '鈴', 26, -1]].map(([u, nm, dx, f]) => { const h9 = S.who(u, nm, p[0] + dx, p[1], { face: f, r: hkOf(u) }); S.act(h9, n9 => { n9.hk = hkOf(u); n9.x = p[0] + dx; n9.y = p[1]; }); return h9; }), b = S.prop(OBJ('temari'), p[0], p[1] + 8, { wk: 0.5 }); void b;
+        const f = S.every(() => { if (S.t % 130 === 10) S.do(T[(S.t / 130 | 0) % 2], 'clap'); }); at(S, p[0], p[1] + 12, '千代丸和鈴', () => S.say([nar('（屋簷下，兩個孩子在玩手鞠。大人從旁邊走過去，沒有人發現。）'), SU('噓。我們今天是這家的小孩。'), CH('這家在煮紅豆。婆婆數碗的時候，多拿了兩個。')], () => { S.off(f); d.out = id; dirty(); gift(1.4); S.later(40, () => S.end()); })); }); }); }
+    /* 舊屋子（和廊下的兩個飯糰）：去過以後就一直在那裡 */
+    (function deco() { if (!G.QSTAGE || !G.QSTAGE.DECO) return setTimeout(deco, 80); G.QSTAGE.DECO.push({ map: 'W_R01_03', when: () => (DD().home || 0) >= 1, props: [[OBJ('zashiki_house'), 1300, 548, { wk: 4.6 }], [RICE, 1326, 551, { wk: 0.3, bob: -14 }], [RICE, 1348, 551, { wk: 0.3, bob: -14 }]] }); })();
+    /* 正要去舊屋子：那張圖先不出別的事件（22_event 會問） */
+    const busy = id => id === 'W_R01_03' && DD().home === 1;
+    return { E, coast, oldHouse, town, busy, D: DD, force: k => { force = k; }, fout: 0 }; })();
+  G.HKID = KID;
+
   /* ======================= 五、掛勾 ======================= */
   const en0 = G.STORY.onEnter.bind(G.STORY);
-  G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; bgSt = -1;
+  G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in live) delete live[k]; bgSt = -1; try { KID.town(id); } catch (x) { console.warn('hkd', x); }
     if (HK.on && id !== HK.on.map) { HK.on = null; setNight(false); }
-    if (id === CO) { Promise.all([obLoad(), dayBase()]).then(() => { G.STORY.later(2, () => bgState(0)); }); G.STORY.later(30, () => { if (SC.id !== CO) return; const f = F(); if (f.hk_s1 && !f.hk_s2) { if (f.hk_s2a) retry2(); else story2(); } else if (f.dr_m6 && !f.dr_done) story9(); else cast(['nu', 'sh', 'ch', 'su', 'cr'].concat(f.dr_done ? ['fu'] : [])); }); }
+    if (id === CO) { Promise.all([obLoad(), dayBase()]).then(() => { G.STORY.later(2, () => bgState(0)); }); G.STORY.later(30, () => { if (SC.id !== CO) return; const f = F(); if (f.hk_s1 && !f.hk_s2) { if (f.hk_s2a) retry2(); else story2(); } else if (f.dr_m6 && !f.dr_done) story9(); else cast(['nu', 'sh', 'ch', 'su', 'cr'].concat(f.dr_done ? ['fu'] : [])).then(() => { if (f.dr_done) G.STORY.later(40, () => KID.coast()); }); }); }
+    else if (id === 'W_R01_03' && G.SAVE.data.hkd && G.SAVE.data.hkd.home === 1) G.STORY.later(40, () => KID.oldHouse());
     else if (id === VIL && open() && !F().hk_s1) { obLoad(); G.STORY.later(45, () => { if (SC.id !== VIL || HK.on || (G.HW && G.HW.sc)) return; if (!F().hk_s0) story0(); else retry0(); }); } };
   /* 防守戰：沒跟主角纏鬥的腐化妖怪往結界走（不然站遠一點結界就永遠不會被碰到） */
   function march(f) { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const g = f.guard; for (const e of G.E) { if (!e.hwq || e.st !== 'walk' || e.hp <= 0 || e.mv || e.stun > 0) continue;

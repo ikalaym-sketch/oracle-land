@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.788.0  (2026-12-17)　第十章潮汐重做：60 秒一階；水只淹低處可走地面與海側（岩石房子不淹）、流動波紋、閃光、水邊浪花；人物腳邊水面與水波；避潮台木台圖、退潮海箱（水退到才出現）；計時移到右上，滿潮前 5 秒預告
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.278.1  (2026-12-01)　道摩橫幅改「連替她撐一夜都不夠」
  * 舊版    : r3.246.0  (2026-11-28)　r3.246.0：魔化扣羈絆只在「一起守」時算；選「小雪一個人守」固定走無名結局（原本會被扣成暴雨）
- * 舊版    : r3.244.0  (2026-11-28)　r3.244.0：修正非魔化路線道摩「收手」時沒記成擊敗（終焉高台任務不會出現，卡關）
  * 變更    : r3.62.0 新增。F 項目第一批：
  *           1. 寶珠碎片：每章一片。章節頭目打倒時結算——壞抉擇（頭目變強的那一邊）＝被道摩奪走；第 10 章獻給海神＝獻；其他＝守住。
  *              道摩軍世界事件沒打完就離開＝道摩多奪 1 片（最多 3 片）。角色頁顯示進度；被奪 4 片以上＝魔化路線。
@@ -57,7 +57,9 @@
       if (mj) L = [{ who: 'doma', text: '（倒下的道摩身上，黑色的碎片一片片剝落。）……我奪走的，你們替我還回去吧。' }].concat(L); return L; }; })();
   /* ---------- 進場：第 11 章吸收黃泉、第 10 章潮汐 ---------- */
   const TIDE = { on: false, t: 0, seat: [], gift: null, ph: -1 };
-  function onEnter(id) { TIDE.on = /^W_R10_0[1-6]B?$/.test(id); TIDE.seat = []; TIDE.gift = null; TIDE.ph = -1;
+  /* r3.843.0：任務用的淹水（第 2 章河灣）：G.FLOOD(水位 0～3, 每格變化)；換圖自動退掉。只有畫面，不影響走路 */
+  TIDE.man = null; TIDE.to = 0; TIDE.sp = 0; G.FLOOD = (lv, sp) => { if (lv === null) { TIDE.man = null; return; } if (TIDE.man === null) TIDE.man = sp ? 0 : lv; TIDE.to = lv; TIDE.sp = sp || 9; };
+  function onEnter(id) { TIDE.man = null; TIDE.on = /^W_R10_0[1-6]B?$/.test(id); TIDE.seat = []; TIDE.gift = null; TIDE.ph = -1;
     if (/^W_R11_/.test(id) && majin() && !F().yomiAbsorb) { F().yomiAbsorb = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.DLG.start([{ who: '', text: '（黃泉的風倒灌上來。遠方的崖上，有個身影張開了雙手。）' },
       { who: 'doma', text: '黃泉之力……加上被你們弄丟的碎片。夠了，夠我站上立約殿了。' }, { who: 'xue', text: '……他身上的氣，已經不是人了。' }])); }
     if (TIDE.on) { const d = SC.def, n = d.nodes || {}, c = n.center || [d.w / 2, (SC.y0 + SC.y1) / 2];
@@ -70,7 +72,7 @@
   const tidePh = () => { const t = (G.t % CYC); return t < PHL ? 0 : t < PHL * 2 ? 1 : 2; };   // 0 早潮 1 滿潮 2 退潮
   const PHN = ['早潮', '滿潮', '退潮'];
   const LOW = () => SC.y1 - (SC.y1 - SC.y0) * 0.34;
-  const lvlNow = () => { const ph = tidePh(), q = (G.t % PHL) / PHL; return ph === 0 ? q : ph === 1 ? 1 : 1 - q; };
+  const lvlNow = () => { if (TIDE.man !== null) return TIDE.man; const ph = tidePh(), q = (G.t % PHL) / PHL; return ph === 0 ? q : ph === 1 ? 1 : 1 - q; };
   const topY = lvl => SC.y1 + 50 - (SC.y1 + 50 - LOW()) * lvl;
   const WG = { id: null, cw: 0, ch: 0, walk: null, lastW: null, water: null, top: 1e9, mc: null, edge: [], seatR: 90 };
   function wgInit() { const d = SC.def, cw = Math.ceil(d.w / GS), ch = Math.ceil(d.h / GS), walk = new Uint8Array(cw * ch), lastW = new Int16Array(cw).fill(-1);
@@ -83,13 +85,13 @@
     const mc = WG.mc || (WG.mc = document.createElement('canvas')); mc.width = cw; mc.height = ch; const g = mc.getContext('2d'), im = g.createImageData(cw, ch);
     for (let i = 0; i < water.length; i++) if (water[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
     const E = WG.edge = []; for (let c = 0; c < cw; c++) for (let r = r0; r < ch; r++) { const i = r * cw + c; if (water[i] && (r === 0 || !water[i - cw])) { E.push([c * GS + GS / 2, r * GS + 2, (c * 37) % 100]); break; } } }
-  const wetAt = (x, y) => { if (!TIDE.on || WG.id !== SC.id || !WG.water) return false; const c = Math.floor(x / GS), r = Math.floor(y / GS); return c >= 0 && r >= 0 && c < WG.cw && r < WG.ch && !!WG.water[r * WG.cw + c]; };
+  const wetAt = (x, y) => { if (!(TIDE.on || TIDE.man !== null) || WG.id !== SC.id || !WG.water) return false; const c = Math.floor(x / GS), r = Math.floor(y / GS); return c >= 0 && r >= 0 && c < WG.cw && r < WG.ch && !!WG.water[r * WG.cw + c]; };
   /* 波紋圖（一次產生、可平鋪） */
   let RP = null; function ripple() { if (RP) return RP; const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.strokeStyle = 'rgba(225,245,255,.55)'; g.lineCap = 'round';
     for (let k = 0; k < 26; k++) { const y = Math.random() * 96, x = Math.random() * 256, L = 18 + Math.random() * 46, a = 2 + Math.random() * 3; g.lineWidth = 0.8 + Math.random() * 1.4; g.globalAlpha = 0.35 + Math.random() * 0.5; g.beginPath();
       for (let i = 0; i <= 12; i++) { const px = x + L * i / 12, py = y + Math.sin(i / 12 * Math.PI) * -a; i ? g.lineTo(px % 256, py) : g.moveTo(px % 256, py); } g.stroke(); } return (RP = c); }
   let OC = null; const SEAT_IM = new Image(); SEAT_IM.src = 'a/p/objs/obj_stage_edge.webp?v=' + G.VER;
-  function tideDraw() { if (!TIDE.on || WG.id !== SC.id && !SC.def) return; const lvl = lvlNow(), top = topY(lvl); wgUpdate(top); if (!WG.mc) return;
+  function tideDraw() { if (TIDE.man !== null) TIDE.man += Math.max(-TIDE.sp, Math.min(TIDE.sp, TIDE.to - TIDE.man)); if (!(TIDE.on || TIDE.man !== null) || WG.id !== SC.id && !SC.def) return; const lvl = lvlNow(), top = topY(lvl); wgUpdate(top); if (!WG.mc) return;
     const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, ow = WG.cw * sc, oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
     const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, 0, 0, ow, oh);
     g.globalCompositeOperation = 'source-in'; const ty = top / GS * sc, gr = g.createLinearGradient(0, ty, 0, oh); gr.addColorStop(0, 'rgba(120,195,225,' + (0.38 + 0.12 * lvl) + ')'); gr.addColorStop(0.35, 'rgba(60,140,195,' + (0.5 + 0.12 * lvl) + ')'); gr.addColorStop(1, 'rgba(25,80,140,' + (0.62 + 0.1 * lvl) + ')'); g.fillStyle = gr; g.fillRect(0, 0, ow, oh);
@@ -113,10 +115,10 @@
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x, y - rh * 0.2, rw, rh, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(230,248,255,' + (0.35 + 0.2 * Math.sin(G.t * 0.12 + x)) + ')'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, y - rh * 0.2, rw * 0.82, rh * 0.8, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.restore();
     if (mov && G.VX && G.VX.ring && G.t % 16 === 0) G.VX.ring({ x, y, r0: 0.15, r1: 0.7, lw: 0.05, life: 26, col: '215,240,255' }); }
   (function hkW() { if (!G.drawOni || !G.drawNpc || !G.drawHero || !G.PARTY || !G.PARTY.draw) return setTimeout(hkW, 80);
-    const o0 = G.drawOni; G.drawOni = function (e) { const r = o0.apply(this, arguments); if (TIDE.on && e && e.st !== 'dead' && !e.bb && !e.fly) try { wade(e.x, e.y, (e.ratio || 1) * 0.9, e.st === 'walk'); } catch (x) {} return r; };
-    const n0 = G.drawNpc; G.drawNpc = function (n) { const r = n0.apply(this, arguments); if (TIDE.on && n && (n.u || n.anim || n.npc) && !n.prop && !n.objd && !n.evOff && !n.fly) try { wade(n.x, n.y, 0.9, n.st === 'walk' || n.walking); } catch (x) {} return r; };
-    const h0 = G.drawHero; G.drawHero = function () { const r = h0.apply(this, arguments); if (TIDE.on) try { wade(H.x, H.y, 1, !!(H.mv || H.st === 'walk' || H.st === 'run' || Math.abs(H.vx || 0) > 0.5)); } catch (x) {} return r; };
-    const p0 = G.PARTY.draw; G.PARTY.draw = function (P) { const r = p0.apply(this, arguments); if (TIDE.on && P) try { wade(P.x, P.y, 0.9, P.st === 'walk' || P.st === 'run'); } catch (x) {} return r; }; })();
+    const o0 = G.drawOni; G.drawOni = function (e) { const r = o0.apply(this, arguments); if ((TIDE.on || TIDE.man) && e && e.st !== 'dead' && !e.bb && !e.fly) try { wade(e.x, e.y, (e.ratio || 1) * 0.9, e.st === 'walk'); } catch (x) {} return r; };
+    const n0 = G.drawNpc; G.drawNpc = function (n) { const r = n0.apply(this, arguments); if ((TIDE.on || TIDE.man) && n && (n.u || n.anim || n.npc) && !n.prop && !n.objd && !n.evOff && !n.fly) try { wade(n.x, n.y, 0.9, n.st === 'walk' || n.walking); } catch (x) {} return r; };
+    const h0 = G.drawHero; G.drawHero = function () { const r = h0.apply(this, arguments); if (TIDE.on || TIDE.man) try { wade(H.x, H.y, 1, !!(H.mv || H.st === 'walk' || H.st === 'run' || Math.abs(H.vx || 0) > 0.5)); } catch (x) {} return r; };
+    const p0 = G.PARTY.draw; G.PARTY.draw = function (P) { const r = p0.apply(this, arguments); if ((TIDE.on || TIDE.man) && P) try { wade(P.x, P.y, 0.9, P.st === 'walk' || P.st === 'run'); } catch (x) {} return r; }; })();
   function tideStep() { if (!TIDE.on || SC.trans || G.DLG.active()) return; const ph = tidePh();
     if (ph !== TIDE.ph) { TIDE.ph = ph; G.UI.toast(ph === 1 ? '滿潮了！低處淹水（變慢、慢慢扣血），快上避潮台' : ph === 2 ? '退潮了。退下去的地方好像露出了什麼' : '早潮。海水慢慢漲上來');
       if (ph === 2) { let p = null; const low = LOW(); for (let k = 0; k < 60 && !p; k++) { const x = 160 + Math.random() * (SC.def.w - 320), y = low + 20 + Math.random() * (SC.y1 - low - 30); if (SC.walkable(x, y)) p = [x, y]; } TIDE.gift = p ? { x: p[0], y: p[1] } : null; } else TIDE.gift = null; }
