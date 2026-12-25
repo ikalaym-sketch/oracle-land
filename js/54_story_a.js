@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
- * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -304,6 +304,8 @@
         const look = (t, f) => () => S.later(20, () => { sc.face = -sc.face; if (t) S.say(t); });
         S.say([nar('（月光下，稻草人一跳一跳地走在田埂上。）')], () => S.lead(sc, [[500, 610, 70, look([nar('（稻草人在每個岔路口都停一下，往草叢裡看。）'), ...蒼('牠在找東西。')])], [700, 700, 70, look()], [860, 620, 60, look()], [975, 588]], { spd: 1.25, near: 1.05, far: 4.2, onNear: () => { sc.bob = 0; if (!shy++) S.say(Lx(nar('（稻草人停住了，張開手，假裝自己一直站在這裡。）'), ifp('shiro', '……裝得還挺像。'))); }, onFar: () => {} }, pond)); }) },
       { t: 'talk', map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', text: '告訴農婦真相', lines: [say('soma', '稻草人底下埋著一隻小狐的鈴鐺。它每天晚上都在找主人。'), say('farm_wife', '……是那隻常來偷米的小狐吧。牠被大水沖走了。'), say('farm_wife', '我替它立個小墳。稻草人……就讓它繼續守著吧。')] }] });
+  /* r3.848.0：停在田邊的迎親隊（截下式神護衛那一步） */
+  DECO({ map: 'Q_night_rice', when: () => { const s = (G.SAVE.data.qs || {}).c3_m3; return !!(s && !s.done && s.s === 1); }, who: [['n_fox_lantern', '提燈狐', 268, 606, ['……前、前面有東西。', '燈還亮著。我有好好拿著。']], ['n_fox_parasol', '撐傘狐', 336, 612, ['表姐還在等我們。']], ['n_fox_lantern', '提燈狐', 200, 604, ['劍士，拜託你了。']], ['n_a_fox', '隨行狐', 304, 650, null], ['n_a_fox', '隨行狐', 390, 636, null]] });
   DECO({ map: 'Q_night_rice', when: () => Q.isDone('c3_s_scarecrow'), props: [[OBJ('scarecrow'), 975, 588, { wk: 0.95 }], ['a/p/objs/item_old_gate_bell.webp', 1012, 588.5, { wk: 0.2, bob: -46 }]] });
   Q.add({ id: 'c3_s_dance', ch: 3, title: '狐嫁祭的舞', desc: '花澄想在祭典上跳完整的狐舞。', reward: { gold: 120, exp: 100, mat: { cloth: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => Q.isDone('c3_m1'), lines: [say('hanasumi', '狐舞的最後一段，只有狐族的人會跳。'), say('hanasumi', '你能幫我問問狐族長者，最後一段是什麼樣子嗎？')] },
@@ -336,7 +338,7 @@
   Q.add({ id: 'c4_m2', ch: 4, main: true, after: 'c4_m1', title: '鎮雷符', desc: '天狗長者說，只有修驗者的鎮雷符能壓住雷脈。', reward: { exp: 240, gold: 120 },
     steps: [{ t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '在雷原井場見天狗長者', lines: [say('tengu_elder', '颯，信送到了？很好。'), say('tengu_elder', '雷脈是古代立約時釘下的。井打穿了，釘子鬆了。'), say('tengu_elder', '要釘回去，得有鎮雷符。神社的僧人澄岳，懂得畫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '回神社請澄岳畫符', lines: [say('chogaku', '鎮雷符？……三十年沒人求過了。'), say('chogaku', '貧僧可以畫，但需要雷原的「雷紋石」做墨。'), ...雪('雷紋石……我在夢裡見過。在深山的赤壁上，有一座小祠。')] },
-      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉霧嶺' },
+      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉霧嶺', cutAt: /霧氣從杉樹間掠過/ },
       { t: 'look', map: 'Q_mountain_redcliff', at: 'center', label: '赤壁的雷紋石', text: '在赤壁雲棧的小祠旁找雷紋石', lines: [say('soma', '（石頭表面浮著細細的雷紋，摸上去，指尖發麻。）'), ...丸('這東西……在叫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '把雷紋石交給澄岳', lines: [say('chogaku', '（澄岳磨墨、落筆，一張符一口氣寫成。）'), say('chogaku', '拿去。記住——符只能壓，不能消。真正的問題，是那口井。')] }] });
   Q.add({ id: 'c4_m3', ch: 4, main: true, after: 'c4_m2', title: '三個雷脈閥', desc: '在雷鳴高原貼符，關掉雷脈閥。', reward: { exp: 260, gold: 160 },

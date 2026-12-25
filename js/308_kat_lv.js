@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 308_kat_lv.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.605.0  (2026-12-09)　打刀／野太刀刀光：每刀間距（打刀短、野太刀長）、一刀一刀收、每刀輕微變化、迴旋不在腳下
@@ -88,8 +89,8 @@
         if (L >= 3 && t === D + 6) { const [x, y] = m.p; NF.shockDust(x, y, k, 1.3); NF.chips(x, y, k, 1.2); shake(5); for (const e of c.hit({ shape: 'circle', x, y, r: 1.9, m: 0.8, lv: 'heavy', kind: 'blunt' }) || []) if (L >= 5) NF.fly(e, 1.1, 2.4, Math.sign(e.x - x) || c.f); } },
       /* 幻步三閃：敵人左前、右前、正面各閃一次各斬一刀；下一擊必暴 */
       sheathed_retreat(c, t) { const L = lv(), k = c.hh, m = c.a.mvx, P = [5, 13, 22], OFF = [[0.75, -0.55], [0.7, 0.55], [0.5, 0]];
-        if (t === 1) { MX.len(c, L >= 5 ? 44 : 38, L >= 5 ? 36 : 30); m.e = MX.tgt(c, 2.8, 1.1, 0.5); m.x0 = m.e ? 0 : H.x + c.f * 1.2 * k; m.y0 = H.y; }
-        for (let i = 0; i < 3; i++) { const p = P[i]; if (t === p - 4) { const e = alive(m.e) ? m.e : null, ex = e ? e.x - c.f * G.bodyX(e) : m.x0, ey = e ? e.y : m.y0; m.tx = ex - c.f * OFF[i][0] * k; m.ty = MX.okY(H.y, ey + OFF[i][1] * k - H.y); }
+        if (t === 1) { MX.len(c, L >= 5 ? 44 : 38, L >= 5 ? 36 : 30); m.e = MX.tgt(c, 2.8, 1.1, 0.5); m.x0 = m.e ? m.e.x - c.f * G.bodyX(m.e) : H.x + c.f * 1.2 * k; m.y0 = m.e ? m.e.y : H.y; }
+        for (let i = 0; i < 3; i++) { const p = P[i]; if (t === p - 4) { const e = alive(m.e) ? m.e : (m.e = MX.tgt(c, 2.8, 1.1, 0.5)); if (e) { m.x0 = e.x - c.f * G.bodyX(e); m.y0 = e.y; } const ex = m.x0, ey = m.y0;   /* 目標中途倒下：改找旁邊的，沒有就留在原地附近（原本會退回 x＝0，飛到地圖最左邊） */ m.tx = ex - c.f * OFF[i][0] * k; m.ty = MX.okY(H.y, ey + OFF[i][1] * k - H.y); }
           MX.to(c, t, p - 4, p - 1, m.tx, m.ty); if (t >= p - 4 && t < p) { c.ghost(14); if (L >= 3) c.inv(3); }
           if (t === p) { const last = i === 2; cut(c, ['A02', 'A03', 'A01'][i], { r: 1.6, arc: 2.9, m: last ? 1.3 : 0.7, lv: last ? 'heavy' : 'mid', kb: last ? 1.0 : 0, crit: !!c.fin, def: c.fin ? 15 : undefined }); NF.dust(H.x, H.y, k, 0.6); stop(last ? 8 : 3); if (last) { G.slowT = Math.max(G.slowT || 0, 10); shake(4); G.BUFF.add('nextCrit', 100, 300); } } }
         MX.seg(c, t, [[1, 5, 'iai_basic', 0.05, 0.3], [5, 9, 'iai_basic', 0.4, 0.55], [9, 13, 'attack_2', 0.1, 0.4], [13, 18, 'attack_2', 0.45, 0.65], [18, 22, 'iai_master', 0.1, 0.35], [22, 99, 'iai_master', 0.42, 1]]); c.body(t < 22 ? 0.1 : 0);

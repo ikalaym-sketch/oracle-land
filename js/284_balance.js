@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/284_balance.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.805.0  (2026-12-18)　雜兵／精英血量：契約5→6刀、×(1+0.017×巔峰等級)；精英血量不再額外×1.5（攻擊照舊）
  * 舊版    : r3.794.0  (2026-12-17)　整體難度上調：雜兵血量×3.4、頭目×3.0（實測校正）；等級倍率 困難1.5／修羅2／無間4；難度等級差不算級距；精英血攻再×1.5；獎勵等級上限主角+10／20／30
  * 舊版    : r3.763.0  (2026-12-15)　神州大陸頭目（sz_）照外傳級 300 秒
- * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 說明    : 一、標準主角表 STD：每個等級「一般玩家的裝備」（照遊戲實際掉落規則，依該等級前後打怪掉到的件數、每部位取最好的一件，15 次取中位數），
  *               主角的攻擊、生命、減傷（def/(def+DEFK)）。量測腳本：scratchpad stdhero.js（改掉落或裝備後重跑、貼回 STD）。
  *           二、雜兵契約（普通難度、同等級、標準主角）：普通攻擊 5 下打死、被打一下扣 7%。
@@ -84,9 +84,10 @@
         if (!e._pkH && !(e.hwObj || e.kz || e.train || e.ally)) { e._pkH = 1;   /* r3.832.0：雜兵／精英的血、攻照實力表（體型、種類、精英的係數照乘）；頭目、合戰士兵不套 */
           const [k, ka] = foeK(e.lv);
           e.hpMax = Math.max(1, Math.round(e.hpMax * k)); e.hp = Math.max(1, Math.round(e.hp * k)); e.atk = Math.max(1, Math.round(e.atk * ka)); }
-        const b = band(Math.round(Lb) - (own ? baseLv() : Math.min(heroLv(), Math.max(baseLv(), Math.round(Lb))))),   /* r3.832.0：只跟主角本級比，巔峰不再讓敵人降級（神州等取高者的地圖，敵人比主角＋巔峰還高時才算往上的級距） */   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
+        const b = band(Math.round(Lb) - (own ? baseLv() : Math.min(heroLv(), Math.max(baseLv(), Math.round(Lb))))),   /* r3.832.0：只跟主角本級比，巔峰不再讓敵人降級（神州等取高者的地圖，敵人比主角＋巔峰還高時才算往上的級距） */   /* r3.794.0：難度造成的等級差不算級距（只算地圖本身比主角高或低） */ m = Math.max(0, Math.min(0.9, baseMit(e.lv || 1) + DMIT[ctxIdx(e)] + 0.03 * b)); e.def = defOf(m); if (own && range(SC0().id) === CH[1]) e.xlv = Math.max(5, e.lv || 1);   /* 第 1 章的怪等級降了，經驗照原本 5 級給，升級不變慢 */ e._band = b; if (b) e.atk = Math.round(e.atk * Math.max(0.5, 1 + 0.03 * b)); } catch (x) {} return e; }; })();
   /* ---------- 五、章節等級 ---------- */
-  const CH = [null, [5, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
+  /* r3.848.0：第 1 章底線 5 → 1（新存檔 1～4 級時，怪跟主角同級；原本一律 5 級，1 級主角 7 下就倒） */
+  const CH = [null, [1, 10], [10, 15], [15, 20], [24, 29], [33, 38], [42, 47], [51, 56], [60, 65], [69, 74], [78, 83], [87, 92], [95, 100]];
   const GD = { G: [60, 80], T: [80, 92], E: [80, 92], O: [92, 100] };
   function range(id) { if (!id) return null; let m = /^W_R(\d\d)_/.exec(id); if (m) return CH[+m[1]] || null;
     m = /^E(\d\d)_(\d)(B?)$/.exec(id); if (m) { const r = CH[+m[1]]; if (!r) return null; const a = 3 + (m[3] || ((+m[1] === 2 || +m[1] === 5) && m[2] === '2') ? 3 : 0); return [r[0] + a, r[1] + a]; }   /* r3.507.1：探索、祕境也用底線／固定（該章 +3，深處再 +3） */ m = /^([GTEO])\d\d$/.exec(id); return m ? GD[m[1]] : null; }
@@ -94,7 +95,7 @@
   /* r3.832.0：困難以上，舊章節、外傳的敵人至少跟主角同級（再加轉生、乘難度倍率）；輕鬆、普通照章節上限 */
   const hLv = () => di() >= 2 ? baseLv() : 0;
   const mapLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[0], Math.min(r[1], baseLv()), hLv()) + rb()) * DLV[di()])); };
-  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r[1], hLv()) + 5 + rb()) * DLV[di()])); };
+  const bossLv = id => { const r = range(id); if (!r) return null; return Math.max(1, Math.round((Math.max(r === CH[1] ? Math.min(r[1], baseLv() + 1) : r[1], hLv()) + 5 + rb()) * DLV[di()])); };   /* r3.848.0：第 1 章頭目也跟主角走（實力＝主角＋1 級，最高照舊 10 級）；原本 2 級就要打 15 級的鎌鼬 */
   function fix() { const S = G.D && G.D.scenes; if (!S) return; for (const id in S) { const d = S[id]; if (!d || d._lv2 || !range(id)) continue;
       let base = d.lv; Object.defineProperty(d, 'lv', { configurable: true, enumerable: true, get: () => mapLv(id), set(v) { base = v; } }); Object.defineProperty(d, '_lv2', { value: 1 }); d._lvDesign = () => base; } }
   const en0 = G.SC.enter.bind(G.SC); G.SC.enter = function () { try { fix(); } catch (e) {} return en0.apply(this, arguments); };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.753.0  (2026-12-14)　鎌鼬戰後的獨白：「燒焦的收貨單」改「燒焦的紙」（這時還認不出是收貨單）
- * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
  * 變更    : r3.12.0 劇情固定互動點（如神社小雪）在同位置有任務互動點時讓位（不畫、不選），避免雙記號且觸發到舊台詞。
  * 變更    : r3.11.1 第一章劇情整理：失蹤名冊／刮名字改為「尋人告示」；主線因果＝黑衣人偷走鎌鼬的風玉 → 山風失控、鎌鼬翻人包袱找風玉，
  *           小太餵過受傷的鎌鼬而被藏進風裡躲過赤鬼；燒焦的紙改為黑衣人的「收貨單」（伏筆）。小雪改指引去兩岸城找景綱；
@@ -296,7 +296,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_03: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 90, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 240, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().basket, '供奉台那邊好像有東西');
         marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹海舊社'); }) }];
       },
@@ -306,7 +306,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_04: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 60, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 150, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 200, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 400, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().shoe, '古社旁好像有痕跡');
         marks = [{ id: 'shoe', node: 'shrine_stand', label: '古社旁', kind: 'look', main: true, when: () => S().cleared.W_R01_04 && !F().shoe,
           run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口護巢灘'); }) }];

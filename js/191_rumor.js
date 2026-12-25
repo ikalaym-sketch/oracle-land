@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 191_rumor.js
- * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.283.0  (2026-12-01)　新增。真結局相關支線改由夥伴轉述傳聞（S3）
@@ -37,6 +38,6 @@
   let tk = 0;
   (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
       if (++tk % 45 || G.mode !== 'play' || busy() || (G.QSTAGE && (G.QSTAGE.Z || G.QSTAGE.R || G.QSTAGE.C || G.QSTAGE.K)) || !['hub_city', 'hub_shrine'].includes(SC.id)) return;
-      if (Q.L.some(q => { if (!q.main || !Q.active(q.id)) return false; const c = Q.cur(q.id); return c && c.map === SC.id && (c.t === 'fn' || c.t === 'kill'); })) return;   /* r3.847.0：主線正在這張圖演戲或打架，先不邀別的事 */
+      if (Q.L.some(q => { if (!q.main || !Q.active(q.id)) return false; const c = Q.cur(q.id); return c && c.map === SC.id && (c.t === 'fn' || c.t === 'kill' || c.t === 'cut'); })) return;   /* r3.847.0：主線正在這張圖演戲或打架，先不邀別的事 */
       const seen = F().rum || {}; for (const r of R) { const q = Q.by[r[0]]; if (!q || seen[r[0]] || !Q.avail(q)) continue; try { ask(r); } catch (x) { console.warn('rumor', x); } break; } }; })();
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 舊版    : r3.753.0  (2026-12-14)　黃泉回聲：補登過證詞的權太不再說「死在牢裡」；颯台詞改「族裡說他是叛徒」
- * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -81,7 +81,7 @@
   DECO({ map: 'D_EZO_03', when: () => !!F().c9coc, props: [[OBJ('snow_cocoon_open'), 836, 600]] });
   Q.add({ id: 'c9_m3', ch: 9, main: true, after: 'c9_m2', title: '谷底的道摩', desc: '第一次正面面對道摩。', reward: { exp: 420, gold: 300 },
     steps: [{ t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '（谷底盆地的中央，一個穿黑衣的陰陽師靜靜站著。）……終於見面了，守珠者的守護者。'), say('doma', '我叫道摩。三百年前，我也是神社的人。'), say('doma', '我親眼看著初代的器走進寶珠，消失。……那時候，誰也沒有救她。'), say('doma', '所以這一次，我要自己成為器。讓那個孩子……活下去。'), ...雪('……什麼？'), say('doma', '可惜，你們不會相信我。')] },
-      { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身' },
+      { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身', cutAt: /「錚」的一聲/ },
       { t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '……不錯。'), say('doma', '我們會在立約殿再見。到時候，你得選——讓她消失，還是讓我取代她。'), ...雪('（小雪跪在地上，手指透明得能看見地板。）……蒼真，他說的……是真的嗎？')] }] });
   Q.add({ id: 'c9_m4', ch: 9, main: true, after: 'c9_m3', title: '蛛窟的抉擇', desc: '土蜘蛛的巢裡，還有許多幼蛛。', reward: { exp: 200 }, mig: { v: 1, m: [2] },
     /* r3.843.0：兩界手動閘看絲往哪裡去 → 守住八絃哼歌安撫小蜘蛛 → 原本的抉擇 */
@@ -147,14 +147,14 @@
     }); }
   Q.add({ id: 'c10_m1', ch: 10, main: true, title: '三種潮汐', desc: '漁港的潮汐亂了。', reward: { exp: 420, gold: 300 }, need: () => F().ch10,
     steps: [{ t: 'talk', map: 'W_R10_01', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '在泊岸漁港聽漁民說明', lines: [say('migiwae', '早潮、午潮、夜潮，三種潮汐全都亂了。'), say('migiwae', '船出不去，魚也不來。祭司說，海神要祭品。'), say('shion', '……我娘當年，就是這樣被帶走的。')] },
-      { t: 'gather', _si: 1, open: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
+      { t: 'gather', _si: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
       /* r3.847.0：棄流收穢礁——看浮木往哪漂，等「帶人過」的那種潮走到對面；走錯會被沖回來。對面有六塊舊木牌、水軍的船繩 */
       { t: 'fn', _si: 'n1', map: 'W_R10_03', text: '看浮木往哪裡漂，走到對面的礁石', run: tide10 }] });
   { const step = () => Q.active('c10_m1') && Q.cur('c10_m1') && Q.cur('c10_m1')._si === 1;   /* 三根柱子後面的海：浮木各往一邊漂 */
     DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
       tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
-    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['umibozu', 'isoonna'], elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
+    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
   function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
       const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });

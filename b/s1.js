@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.847.0',
+  VER: 'r3.848.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -492,7 +492,7 @@ G.ONI_RATIO = 1.38;
 
    
   const isSk = a => !!(a && a.sk && a.kind !== 'ult' && a.sk.t !== '奧義' && a.chainK == null && !(a.mvx && a.mvx.hd));    
-  function canDodge() { if (canCancel(1)) return true; const a = H.act; return isSk(a) && H.t >= (a._h1 != null ? a._h1 + 2 : a.T * 0.8); }
+  function canDodge() { if (canCancel(1)) return true; const a = H.act; if (a && G.BODY2 && G.BODY2.anyTime(a)) return true;     return isSk(a) && H.t >= (a._h1 != null ? a._h1 + 2 : a.T * 0.8); }
 
    
   function hitN(a, fn) { const pa = G.HITA; G.HITA = a; G.HITN = 1; try { fn(); } finally { G.HITA = pa; G.HITN = 0; } }
@@ -519,13 +519,9 @@ G.ONI_RATIO = 1.38;
     if (H.chainBuf && (!H.act || canCancel(1))) { IN[H.chainBuf] = true; H.chainBuf = null; }    
     for (const key of KEYS) { if (!IN[key]) continue; IN[key] = false;
       if (key[0] === 'c' && H.act && !canCancel(1)) { H.chainBuf = key; continue; }    
-      if (key === 'm1' || key === 'm2') { if (!(free || canDodge())) { if (H.act && H.act.kind !== 'hurt') H.bodyBuf = { k: key, t: isSk(H.act) ? 12 : 6 }; continue; } }    
-      else if (!(free || canCancel(1))) continue;
        
-      if (key === 'm1' || key === 'm2') { const b = wp.BD[sl.M[key === 'm1' ? 0 : 1]]; if (!b) continue; const ck = 'm:' + b.id; if ((H.cd[ck] || 0) > 0) continue;
-        let clip = b.a; if (b.id === 'dodge') { if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); else clip = REC('backstep') ? 'backstep' : clip; } else if (b.id !== 'backstep') face(); const cutA = H.act, early = isSk(cutA) && !canCancel(1);        
-        if (startAct(clip, b.id === 'shunpo' || b.id === 'slide' ? 'dash' : 'dodge')) { if (early) cutA._cut = /yumi|teppo/.test(W.curId()) ? 2 : 1; const GW = G.GROW; CD(ck, GW && b.id !== 'dodge' && b.id !== 'backstep' ? Math.max(6, Math.round(b.cd * GW.dodgeMul())) : b.cd);     H.inv = Math.max(H.inv, 12); H.act.dm = (GW ? GW.distMul(H.act.kind) : 1);     H.lastBody = b.id; if (GW && H.act.kind === 'dodge') GW.onDodge(); }
-        continue; }
+      if (key === 'm1' || key === 'm2') { if (G.BODY2 && !G.BODY2.press(key === 'm1' ? 0 : 1, free || canDodge()) && H.act && H.act.kind !== 'hurt') H.bodyBuf = { k: key, t: isSk(H.act) ? 12 : 6 }; continue; }    
+      if (!(free || canCancel(1))) continue;
        
       const T4 = W.tk4 ? W.tk4() : null; if (T4 && (key === 'skB' || (key[0] === 'c' && !T4[key]))) continue;    
       if (key[0] === 'c' && !T4) { const ci = +key[1] - 1, ch = W.chain(ci), cs = H.chainSt;    
@@ -641,7 +637,7 @@ G.ONI_RATIO = 1.38;
   function dashHit() { const wp = G.WPN.cur();
     for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || H.hits.includes(e)) continue;
       if (Math.abs(e.x - H.x) < 34 && Math.abs(e.y - H.y) < 30) { H.hits.push(e); G.damageOni(e, 1.4, true); hitFx(e, wp); G.hitstop = 4; SC.shake = 5;
-        if (G.GROW && G.GROW.F && G.GROW.F.dashHit) e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 12 : 30); } } }    
+ } } }
   function hitFx(e, wp) { if (G.KTOWN && G.KTOWN(H.act) && G.SLASHFX && G.SLASHFX.genHit) { G.SLASHFX.genHit(e, 'mid'); return; }     const s = SC.depth(e.y); spawnFx(HITFX[wp.hitfx], 0, e.x - H.face * 6, e.y - G.HERO_H * 0.5 * e.ratio * s, H.face, s * 1.4);
     for (let i = 0; i < 4; i++) G.FX.push({ k: 'spark', x: e.x - H.face * 8, y: e.y - 50 * s, vx: H.face * (1 + Math.random() * 3), vy: -1 - Math.random() * 2.5, t: 0, life: 18 }); }
    
@@ -767,9 +763,10 @@ G.ONI_RATIO = 1.38;
    
   const iOK = () => H.inv <= 0 || (H._iT === G.t && (H._iN || 0) < 3), iMark = () => { if (H._iT === G.t) H._iN = (H._iN || 0) + 1; else { H._iT = G.t; H._iN = 1; } };
   G.hurtHero = function (atk, srcX) {
+    if (G.BODY2 && !G.PRJ && G.BODY2.air()) return false;    
     if (G.FOEHIT && H.hp > 0) G.FOEHIT(null, srcX);    
     if (!iOK() || H.hp <= 0 || cheat('god')) return false; iMark();
-    const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr;
+    const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr; if (gd && H.act && H.act.bx && G.BODY2.blocked(srcX)) { H.inv = Math.max(H.inv, 10); return false; }
     let d = Math.max(1, Math.round(atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (gd ? 0.3 : 1)));
     if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));     H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
@@ -832,9 +829,10 @@ G.ONI_RATIO = 1.38;
       if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; { const fx = (T.x - e.x) * e.face, hd = fx > -10 && fx < reach && Math.abs(T.y - e.y) < 30 ? 200 : 70; e.hold = hd; e.atkMs += hd; }     SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);    
         G.FX.push({ k: 'dust', x: e.x + e.face * 60 * rr, y: e.y, t: 0, life: 20 });
         const rx = (H.x - e.x) * e.face;
-        if (G.FOEHIT && T === H) { const da = H.act && H.act.kind === 'dodge' && H.act.ox != null ? H.act : null, ox = da ? da.ox : H.x, oy = da ? da.oy : H.y, rxo = (ox - e.x) * e.face; if ((rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) || (rxo > -10 && rxo < reach && Math.abs(oy - e.y) < 30)) G.FOEHIT(e, e.x); }    
+        if (G.FOEHIT && T === H) { const da = G.BODY2 && G.BODY2.pfo(), ox = da ? da.ox : H.x, oy = da ? da.oy : H.y, rxo = (ox - e.x) * e.face; if ((rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) || (rxo > -10 && rxo < reach && Math.abs(oy - e.y) < 30)) G.FOEHIT(e, e.x); }    
         if (T !== H) { const px = (T.x - e.x) * e.face; if (px > -10 && px < reach && Math.abs(T.y - e.y) < 30) G.PARTY.hurt(T, e.atk, e.x, e); }
-        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard) {    
+        else if (G.BODY2 && G.BODY2.air()) { }    
+        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard && !(H.act && H.act.bx && Math.sign(e.x - H.x) === -H.face)) {    
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god') && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();    
           const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),     d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);     G.AU && G.AU.sfx('hurt');
@@ -1179,6 +1177,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (IN.stick) { const s = IN.stick; ctx.strokeStyle = 'rgba(243,232,210,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 46, 0, 6.283); ctx.stroke();
       ctx.fillStyle = 'rgba(243,232,210,.32)'; ctx.beginPath(); ctx.arc(s.x, s.y, 20, 0, 6.283); ctx.fill(); }
     else if (G.playT < 60 * 30 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.txt('左側滑動移動', 18 + G.SAFE.l, G.LH - 20 - G.SAFE.b, 11, C.dim, 'left', G.FONT, 500);
+    const B8 = { guard: '擋', dash: '衝', roll: '翻', jump: '跳', shunpo: '瞬', shukuchi: '縮', shikku: '疾', kiri: '霧' };
     const W = G.WPN, wp = W.cur(), sl = W.slots(), n2 = t => t ? t.slice(0, 2) : '';
     const cdOf = (k, tot) => tot ? Math.min(1, (H.cd[k] || 0) / tot) : 0;
     const pz = G.TK && G.TK.KZ && G.TK.KZ.pos;    
@@ -1190,7 +1189,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (!bst && !T4) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);    
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok || !qok, mv && 'mv:' + mv.id);
       const b = B[k]; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } });    
-    if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd) : 0, b ? b.n : ''); });
+    if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; B[k].label = B8[b.id] || B[k].label;     round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd1 || b.cd) : 0, b ? b.n : ''); });
     if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
     if (G.ESK && !bst && !T4) G.ESK.draw(B.es, round);    
     const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk && !bst) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
@@ -1715,7 +1714,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_03: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 90, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 240, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().basket, '供奉台那邊好像有東西');
         marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹海舊社'); }) }];
       },
@@ -1725,7 +1724,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_04: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 60, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 150, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 200, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 400, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().shoe, '古社旁好像有痕跡');
         marks = [{ id: 'shoe', node: 'shrine_stand', label: '古社旁', kind: 'look', main: true, when: () => S().cleared.W_R01_04 && !F().shoe,
           run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口護巢灘'); }) }];
@@ -1977,8 +1976,8 @@ try{(function(){
     salvage(i) { const d = R.d(), it = d.bag[i]; if (!it || it.lk) return 0;     const g = R.value(it); d.bag.splice(i, 1); d.gold += g; G.SAVE.markDirty(); return g; },
     salvageBelow(q) { const d = R.d(); let g = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) {     g += R.value(it); return false; } return true; }); d.gold += g; G.SAVE.markDirty(); return g; },
 
-    onKill(e) { const lv = e.lv || 1, d = R.d();
-      R.gainExp(Math.round((10 + lv * 6) * (1.2 + lv / 200)));     G.WPN.gainProf(5 + lv);
+    onKill(e) { const lv = e.lv || 1, xl = e.xlv || lv, d = R.d();
+      R.gainExp(Math.round((10 + xl * 6) * (1.2 + xl / 200)));     G.WPN.gainProf(5 + lv);
       const S = R.S, sp = () => ({ x: e.x + (Math.random() - 0.5) * 40, y: e.y + (Math.random() - 0.5) * 14, t: 0 });
       G.LOOT.push(Object.assign(sp(), { kind: 'gold', v: Math.round((ri(3, 6) + lv * 2) * (1 + S.gf / 100)) }));
       if (Math.random() < 0.5) { const keys = Object.keys(MATS), ml = G.SC.def.mats && G.SC.def.mats.length ? G.SC.def.mats : keys, m = ml[ri(0, ml.length - 1)];
@@ -2036,7 +2035,7 @@ try{(function(){
       if (s.t !== '奧義' && W.lv(s.id) === 1) { const sl = W.slots(); if (!sl.A) sl.A = s.id; else if (!sl.B && sl.A !== s.id) sl.B = s.id; }
       G.SAVE.markDirty(); return true; },
     slots(w) { const d = G.RPG.d(); w = w || W.curId(); d.wslot = d.wslot || {}; const s = d.wslot[w] || (d.wslot[w] = { A: null, B: null });
-      if (!s.C) s.C = BY[w].mv.slice(0, 3).map(m => m.id); if (!s.M) s.M = ['dodge', 'shunpo']; return s; },
+      if (!s.C) s.C = BY[w].mv.slice(0, 3).map(m => m.id); if (!s.M) s.M = ['roll', 'shunpo']; return s; },
 
     mvOk(m) { return (G.DOJO && G.DOJO.gated()) || W.prof().lv >= m.u || G.CHEAT && G.CHEAT.on.unlock; },
     mvLv() { return 1; },
@@ -2462,12 +2461,13 @@ try{(function(){
 
   const T = (id, cat, n, d1, d5, per, lv5, req, na) => ({ id, cat, n, d1, d5, per, lv5, req: req || 0, na: na || 0 });
   const TRAIN = [
-    T('dodge', '身法', '閃避強化', '完美後反擊時限 +0.03 秒', '完美判定 +0.03 秒、完美後多保護 0.1 秒', { pfCtr: 2 }, 'dodgeInv60'),
-    T('dash', '身法', '衝刺', '瞬步按住時最大距離 +5%', '穿過的小怪停頓 0.5 秒', { dashDist: 5 }, 'dashHit'),
-    T('decoy', '身法', '誘敵分身', '閃避時留下誘餌，持續 +0.2 秒', '誘餌被打破時爆炸，範圍傷害 80%', { decoy: 1 }, 'decoyBoom'),
-    T('sprint', '身法', '疾走', '戰鬥移速 +2%', '脫戰 3 秒後移速 +20%', { spd: 2 }, 'sprint'),
-    T('light', '身法', '身輕', '瞬步、分身、縮地、疾驅、霧隱冷卻 −8%', '閃避後 0.5 秒移動速度 +30%', { dodgeCd: 8 }, 'lightRun'),
-    T('leap', '身法', '踏跳', '長後跳距離 +5%', '落地 1 秒內第一擊 +30%', { backDist: 5 }, 'leapHit'),
+
+    T('dodge', '身法', '見切', '完美閃避的判定 +0.1 秒', '完美時，周圍變慢 0.7 秒', {}, null),
+    T('dash', '身法', '連步', '身法接另一種身法，能更早接上', '接出來的那一招，多 0.1 秒無敵', {}, null),
+    T('decoy', '身法', '受身', '被打中時按身法，翻身脫離；冷卻 −0.4 秒', '那一下只受一半傷害', {}, null),
+    T('sprint', '身法', '疾走', '移動速度 +2%', '脫離戰鬥後，移動速度 +20%', { spd: 2 }, 'sprint'),
+    T('light', '身法', '身輕', '身法冷卻 −8%', '用身法後，移動速度 +30%，0.5 秒', { dodgeCd: 8 }, 'lightRun'),
+    T('leap', '身法', '輕功', '身法的距離、高度 +3%', '動作中，可以推搖桿改變落點', {}, null),
     T('body', '基礎', '體魄', '生命 +3%', '生命低於 30% 時受傷 −15%', { hpP: 3 }, 'lowDr'),
     T('power', '基礎', '力量', '攻擊 +2%', '會心傷害 +20%', { atkP: 2 }, 'critD20'),
     T('guard', '基礎', '硬氣', '防禦 +3%', '受擊 5% 機率完全格擋', { defP: 3 }, 'block5'),
@@ -2477,7 +2477,7 @@ try{(function(){
     T('insight', '基礎', '洞察', '會心率 +1%', '會心時回復 1 氣力', { crit: 1 }, 'critQi'),
     T('ward', '基礎', '護體', '全抗 +3%', '異常狀態時間 −50%', { res: 3 }, null),
     T('combo', '進階', '連段延伸', '終結技 +5%', '普攻連段多 1 段', { finP: 5 }, null, 40),
-    T('counter', '進階', '閃避反擊', '完美閃避自動反擊 125%，每級 +25%', '反擊附帶暈眩 1 秒（頭目 0.5 秒）', {}, null, 40),
+    T('counter', '進階', '後之先', '完美閃避後，敵人站不穩的時間 +0.06 秒', '旁邊的敵人也站不穩', {}, null, 40),
     T('burst', '進階', '氣力爆發', '氣力滿時武技 +6%', '施放奧義後 3 秒內，武技仍享有氣力滿的加成', { qiSk: 6 }, null, 50),
     T('breach', '進階', '破綻追擊', '對暈眩／破綻中的敵人傷害 +6%', '對暈眩／破綻中的敵人必定會心', {}, null, 50),
     T('chain', '進階', '武技連鎖', '技接不同技 +4%', '第 3 個不同武技傷害 +50%', { chain: 4 }, 'chain3', 60),
@@ -10286,6 +10286,26 @@ try{(function(){
     if (u && G.AMB) G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } } }).then(n => { if (!n) return; m.n = n; n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
     return m; }
   const OBK = s => Object.assign({}, s.obj !== undefined ? { objk: s.obj } : {}, s.pin ? { _rs: 1 } : {}, s.hang ? { hang: s.hang } : {});    
+  
+
+
+  let OPN = [], ACT = [];
+  const opAll = step => (typeof step.lines === 'function' ? step.lines() : step.lines) || [], opAt = (step, L) => { const i = step.cutAt ? L.findIndex(l => l && step.cutAt.test(l.text || '')) : -1; return i < 0 ? L.length : i; };
+  function opArm(q, step, s) { if (s.op === s.s) return false; const L = opAll(step); if (!opAt(step, L)) return false; if (!OPN.some(o => o.step === step)) OPN.push({ q, step, t: G.t + 40 }); return true; }
+  function actsOff(smoke) { for (const a of ACT) { if (a.n) { if (smoke && G.VX && G.VX.smoke) try { G.VX.smoke({ x: a.n.x, y: a.n.y, n: 9 }); } catch (x) {} G.AMB.remove(a.n); } a.dead = 1; } ACT = []; }
+  function actsOn(q, step) { if (ACT.some(a => a.step === step) || !G.AMB) return; const p = P(step); for (const [u, name, dx, dy, pid] of step.acts) ACT.push({ q, step, u, name, pid: pid || null, x: p[0] + (dx || 0), y: p[1] + (dy || 0) }); actsKeep(); }
+   
+  function actsKeep() { for (const a of ACT) { const same = n => n && n.name === a.name && n !== a.n; G.NPC = G.NPC.filter(n => !same(n)); G.AMB.list = G.AMB.list.filter(n => !same(n));
+      if (a.n) { if (!G.NPC.includes(a.n)) G.NPC.push(a.n); if (!G.AMB.list.includes(a.n)) G.AMB.list.push(a.n); continue; }
+      if (a.wait) continue; a.wait = 1; G.AMB.add(a.u, a.x, a.y, { name: a.name, pid: a.pid, hold: true, pace: 1, noMerge: 1, px: a.x, py: a.y, _act: 1 }).then(n => { a.wait = 0; if (!n) return; if (a.dead) return G.AMB.remove(n); a.n = n; n.face = G.H.x < n.x ? -1 : 1; }, () => { a.wait = 0; }); } }
+  function opStep() { if (ACT.length) { if (cur(ACT[0].q) !== ACT[0].step) actsOff(); else if (G.t % 20 === 0) actsKeep(); }
+    if (!OPN.length) return; OPN = OPN.filter(o => o.step.map === SC.id && cur(o.q) === o.step); if (!OPN.length) return;
+    if (G.mode !== 'play' || G.DLG.active() || SC.trans || (HUB && HUB.card) || (G.QSTAGE && G.QSTAGE.Z)) { for (const o of OPN) o.t = Math.max(o.t, G.t + 24); return; }
+    const w = SC.view().vw * 0.27, near = (x, y) => Math.abs(x - G.H.x) < w && Math.abs(y - G.H.y) < w * 0.8;
+    for (const o of OPN) { if (G.t < o.t) continue; const { q, step } = o, s = st(q.id);
+      if (step.t === 'kill' && !(step.acts ? Math.hypot(P(step)[0] - G.H.x, (P(step)[1] - G.H.y) * 1.4) < w * 0.5 : G.E.some(e => e.qid === q.id && e.st !== 'dead' && !(e.delay > 0) && (near(e.x, e.y) || e.hp < e.hpMax)))) continue;
+      OPN = OPN.filter(k => k !== o); s.op = s.s; G.SAVE.markDirty(); const L = opAll(step); run(L.slice(0, opAt(step, L)), () => { if (step.acts && cur(q) === step && SC.id === step.map) { actsOff(1); spawnFoes(q, step); } }); return; } }
+  function killEnd(q, step) { const L = opAll(step), T = L.slice(opAt(step, L)); if (!T.length) return next(q); if (Q.tail === step) return; Q.tail = step; const go = () => { if (cur(q) !== step || SC.id !== step.map) { Q.tail = null; return; } if (G.DLG.active() || G.mode !== 'play') return G.STORY.later(20, go); run(T, () => { Q.tail = null; if (cur(q) === step) next(q); }); }; G.STORY.later(50, go); }
   let building = false, again = false;
   function enterStep(q) { if (!SC.id) return; Q.pidAll(); if (building) { again = true; return; } build(); }
   function spawnFoes(q, step) { const key = q.id + ':' + st(q.id).s; if (Q.spawned[key] === SC.id) return; Q.spawned[key] = SC.id;
@@ -10312,10 +10332,10 @@ try{(function(){
       if (step.t === 'cut') { const who = step.lines && step.lines[0] && (G.WN ? G.WN(step.lines[0]) : step.lines[0].who); if (RUNIN[who] && !G.SAVE.data.flags['join_' + RUNIN[who]]) { runIn(RUNIN[who], () => run(step.lines, () => { runOut(); next(q); })); continue; } G.STORY.later(30, () => run(step.lines, () => next(q))); continue; }
       if (step.t === 'talk' || step.t === 'choice') addNpc(q, step, q.id + ':s', step.u, step.name, () => talk(q, step), step.name);
       else if (step.t === 'look') { const p = free(P(step)); Q.marks.push({ ...OBK(step), id: q.id + ':look', q, x: p[0], y: p[1], label: step.label || '調查', kind: 'look', run: () => run(step.lines, () => next(q)) }); }
-      else if (step.t === 'gather') { if (step.open && step.lines && !s.got) { const k = q.id + ':o' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; G.STORY.later(40, () => { if (SC.id === step.map && cur(q) === step) run(step.lines, () => {}); }); } }    
+      else if (step.t === 'gather') { if (!s.got) opArm(q, step, s);
         (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = free(P(sp));
         Q.marks.push({ ...OBK(sp), id: q.id + ':g' + i, q, x: p[0], y: p[1], label: sp.label || step.label || '調查', kind: 'look', run: () => (sp.play ? f => sp.play(q, f) : f => run(sp.lines || [say('soma', '找到了。')], f))(() => { s.got = (s.got || 0) | (1 << i); s.k = (s.k || 0) + 1; G.SAVE.markDirty(); if (s.k >= step.spots.length) next(q); else { G.UI.toast(step.text + '　' + s.k + '／' + step.spots.length); build(); } }) }); }); }
-      else if (step.t === 'kill') spawnFoes(q, step);
+      else if (step.t === 'kill') { if ((s.k || 0) >= (step.n || 3)) killEnd(q, step); else { const wait = !s.k && opArm(q, step, s); if (wait && step.acts) actsOn(q, step); else spawnFoes(q, step); } }
       else if (step.t === 'hold') { if (!(Q.hold && Q.hold.q === q) && Q.arm !== q.id) { Q.arm = q.id; G.STORY.later(40, () => { Q.arm = null; if (SC.id === step.map && cur(q) === step && !(Q.hold && Q.hold.q === q)) run(step.lines || [], () => holdStart(q, step)); }); } }    
       if (step.escort) escortNpc(q, step);
     }
@@ -10346,7 +10366,7 @@ try{(function(){
    
   const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { k0(e); if (!e || !e.qid) return; const q = Q.by[e.qid], s = st(e.qid), step = q && cur(q);
     if (!step || step.t !== 'kill') return; s.k = (s.k || 0) + 1; G.SAVE.markDirty();
-    if (s.k >= (step.n || 3)) next(q); else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
+    if (s.k >= (step.n || 3)) killEnd(q, step); else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
 
    
   const TR = () => G.RPG.d().track;    
@@ -10365,12 +10385,12 @@ try{(function(){
   let gk = '', gv = null;    
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
     if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
-    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length;
+    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length;
     if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }     gk = key; gv = guide0(q, s, step); return gv; };
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
-      if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; }
+      if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; const a = ACT.find(k => k.step === step); if (a) return { text, x: a.x, y: a.y, label: a.name }; }
       return { text }; }
     const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = '';        
     if (here && here === there) { const r = HUB.exitTo(to); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where, x, y, label: nm(r.p.to) }; } }
@@ -10420,8 +10440,8 @@ try{(function(){
         { label: '出發', then: [act(() => HUB.travel(0, t.text || '驛馬沿著街道一路疾行……', [], to))] }, { label: '不了', then: [] }] }]) }); } }
 
    
-  const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.call(G.STORY, id); Q.spawned = {}; Q.fixOld(); build(); gateMark(); tripMarks(); };
-  const s0 = G.STORY.step; G.STORY.step = function () { for (const m of Q.marks) if (m.n && m.x > -999) { m.x = m.n.x; m.y = m.n.y; } s0.call(G.STORY); holdStep();
+  const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.call(G.STORY, id); Q.spawned = {}; OPN = []; ACT = []; Q.tail = null; Q.fixOld(); build(); gateMark(); tripMarks(); };
+  const s0 = G.STORY.step; G.STORY.step = function () { for (const m of Q.marks) if (m.n && m.x > -999) { m.x = m.n.x; m.y = m.n.y; } s0.call(G.STORY); holdStep(); try { opStep(); } catch (x) { console.warn('qopen', x); }
      
     if (G.t % 60 === 0 && !building && !SC.trans && !G.DLG.active() && Q.L.some(q => !st(q.id) && avail(q) && (!q.giver || (q.giver.map === SC.id && (!q.giver.need || q.giver.need()) && !Q.marks.some(m => m.id === q.id + ':giver'))))) build(); };    
    
@@ -10449,7 +10469,7 @@ try{(function(){
       '牛若丸': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'], '九尾': ['b_kyubi_h', 1.1, 'kyubih_idle_right3q'], '道摩': ['b_doma', 1.0], '時雨': ['n_t_human_clerk', 1, null, 1],
       '酒吞童子': ['b_shuten', 1.1], '玄朔': ['b_fumu_gensaku', 1.0], '鐵藏': ['b_fumu_tetsuzo', 1.0], '朱鷺': ['b_fumu_toki', 1.0], '鎌鼬三兄弟': ['b_kama', 0.9, 'kama1_idle_left3q', -1],
       '傘妖': ['e:karakasa', 0.75], '仙鶴': ['b_enno', 1.6, 'enno_ao_wing_guard'], '無名武士': ['e:skel', 0.5] };    
-    const ROLE = [[/代表|使者|使節/, n => /鬼/.test(n) ? 'n_t_oni_veteran' : 'n_t_human_clerk'], [/河童/, 'n_t_kappa_mentor'], [/狐/, 'n_t_fox_elder'], [/天狗/, 'n_t_tengu_elder'], [/鬼(?!火)/, 'n_t_oni_veteran'],
+    const ROLE = [[/^行商/, 'n_t_human_carrier'], [/代表|使者|使節/, n => /鬼/.test(n) ? 'n_t_oni_veteran' : 'n_t_human_clerk'], [/河童/, 'n_t_kappa_mentor'], [/狐/, 'n_t_fox_elder'], [/天狗/, 'n_t_tengu_elder'], [/鬼(?!火)/, 'n_t_oni_veteran'],
       [/婆|娘|阿[^修]|女|妻|母|姊|姐|妹/, 'n_t_human_townswoman'], [/爺|老人|長者|翁|住持|和尚/, 'n_t_human_elder'], [/兵|武士|衛|守|巡檢|浪人|門人|師範/, 'n_t_human_guard'], [/商|掌櫃|船夫|船頭|漁|工|匠|夫|販|攤|行商|孩子|少年/, 'n_t_human_carrier']];
     const PARTYP = { xue: 1, shiro: 1, soma: 1 }, OBJ = /調查|石|符|紙|碑|門|井|箱|祠|燈|木札|看板|告示|殘頁|痕|足跡|樹|花|草|水|火堆|壺|甕|刀|劍|鏡|玉|鈴|旗|船$/;
     let N2U = null; const n2u = () => { if (N2U) return N2U; N2U = {}; for (const q of Q.L) for (const s of [q.giver].concat(q.steps || [])) if (s && s.u && s.name && !N2U[s.name]) N2U[s.name] = s.u; return N2U; };
@@ -10778,6 +10798,8 @@ try{(function(){
         const look = (t, f) => () => S.later(20, () => { sc.face = -sc.face; if (t) S.say(t); });
         S.say([nar('（月光下，稻草人一跳一跳地走在田埂上。）')], () => S.lead(sc, [[500, 610, 70, look([nar('（稻草人在每個岔路口都停一下，往草叢裡看。）'), ...蒼('牠在找東西。')])], [700, 700, 70, look()], [860, 620, 60, look()], [975, 588]], { spd: 1.25, near: 1.05, far: 4.2, onNear: () => { sc.bob = 0; if (!shy++) S.say(Lx(nar('（稻草人停住了，張開手，假裝自己一直站在這裡。）'), ifp('shiro', '……裝得還挺像。'))); }, onFar: () => {} }, pond)); }) },
       { t: 'talk', map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', text: '告訴農婦真相', lines: [say('soma', '稻草人底下埋著一隻小狐的鈴鐺。它每天晚上都在找主人。'), say('farm_wife', '……是那隻常來偷米的小狐吧。牠被大水沖走了。'), say('farm_wife', '我替它立個小墳。稻草人……就讓它繼續守著吧。')] }] });
+
+  DECO({ map: 'Q_night_rice', when: () => { const s = (G.SAVE.data.qs || {}).c3_m3; return !!(s && !s.done && s.s === 1); }, who: [['n_fox_lantern', '提燈狐', 268, 606, ['……前、前面有東西。', '燈還亮著。我有好好拿著。']], ['n_fox_parasol', '撐傘狐', 336, 612, ['表姐還在等我們。']], ['n_fox_lantern', '提燈狐', 200, 604, ['劍士，拜託你了。']], ['n_a_fox', '隨行狐', 304, 650, null], ['n_a_fox', '隨行狐', 390, 636, null]] });
   DECO({ map: 'Q_night_rice', when: () => Q.isDone('c3_s_scarecrow'), props: [[OBJ('scarecrow'), 975, 588, { wk: 0.95 }], ['a/p/objs/item_old_gate_bell.webp', 1012, 588.5, { wk: 0.2, bob: -46 }]] });
   Q.add({ id: 'c3_s_dance', ch: 3, title: '狐嫁祭的舞', desc: '花澄想在祭典上跳完整的狐舞。', reward: { gold: 120, exp: 100, mat: { cloth: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => Q.isDone('c3_m1'), lines: [say('hanasumi', '狐舞的最後一段，只有狐族的人會跳。'), say('hanasumi', '你能幫我問問狐族長者，最後一段是什麼樣子嗎？')] },
@@ -10810,7 +10832,7 @@ try{(function(){
   Q.add({ id: 'c4_m2', ch: 4, main: true, after: 'c4_m1', title: '鎮雷符', desc: '天狗長者說，只有修驗者的鎮雷符能壓住雷脈。', reward: { exp: 240, gold: 120 },
     steps: [{ t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '在雷原井場見天狗長者', lines: [say('tengu_elder', '颯，信送到了？很好。'), say('tengu_elder', '雷脈是古代立約時釘下的。井打穿了，釘子鬆了。'), say('tengu_elder', '要釘回去，得有鎮雷符。神社的僧人澄岳，懂得畫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '回神社請澄岳畫符', lines: [say('chogaku', '鎮雷符？……三十年沒人求過了。'), say('chogaku', '貧僧可以畫，但需要雷原的「雷紋石」做墨。'), ...雪('雷紋石……我在夢裡見過。在深山的赤壁上，有一座小祠。')] },
-      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉霧嶺' },
+      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉霧嶺', cutAt: /霧氣從杉樹間掠過/ },
       { t: 'look', map: 'Q_mountain_redcliff', at: 'center', label: '赤壁的雷紋石', text: '在赤壁雲棧的小祠旁找雷紋石', lines: [say('soma', '（石頭表面浮著細細的雷紋，摸上去，指尖發麻。）'), ...丸('這東西……在叫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '把雷紋石交給澄岳', lines: [say('chogaku', '（澄岳磨墨、落筆，一張符一口氣寫成。）'), say('chogaku', '拿去。記住——符只能壓，不能消。真正的問題，是那口井。')] }] });
   Q.add({ id: 'c4_m3', ch: 4, main: true, after: 'c4_m2', title: '三個雷脈閥', desc: '在雷鳴高原貼符，關掉雷脈閥。', reward: { exp: 260, gold: 160 },
@@ -10925,7 +10947,7 @@ try{(function(){
       { t: 'talk', map: 'W_R05_05', at: 'center', u: 'n_p_otoku', name: '阿久婆婆', text: '把棉被送回長屋', lines: [say('阿久婆婆', '這麼多……'), say('阿久婆婆', '城裡的人，還記得我們啊。')] }] });
   Q.add({ id: 'c5_s_impostor', ch: 5, title: '城裡的假商人', desc: '有人在城裡收購炭灰做墨。', reward: { gold: 200, exp: 180 },
     giver: { map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', need: () => D('c5_m1'), lines: [say('sagitsune', '收炭灰的那個商人，我盯了他三天。'), say('sagitsune', '他每天傍晚都在城東的茶食攤附近晃。你去看看。')] },
-    steps: [{ t: 'kill', map: 'hub_city', at: 'east_arrival', dx: -200, n: 3, foes: ['kunoichi', 'kageshinobi'], elite: '假商人（黑符陰陽師）', text: '揭穿假商人' },
+    steps: [{ t: 'kill', map: 'hub_city', at: 'east_arrival', dx: -200, n: 3, foes: ['kunoichi', 'kageshinobi'], elite: '假商人', text: '揭穿假商人', acts: [['n_t_human_clerk', '收炭灰的商人', 0, 0]] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', text: '回報砂狐', lines: [say('sagitsune', '果然是道摩的人。'), say('sagitsune', '……蒼真，我跟你說實話。我不只是商人，我是狐族派在城裡的耳目。'), say('sagitsune', '以後有什麼想打聽的，就來找我。')] }] });
   Q.add({ id: 'c5_s_thunder', ch: 5, title: '雷獸的火', desc: '共灶需要新的火引，雷獸或許能幫忙。', reward: { exp: 160, mat: { jade: 1 } },
     giver: { map: 'W_R05_01', at: 'west_arrival', dx: 160, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', need: () => F().boss_W_R04_07, lines: [say('fuyuno', '火種就算拿回來，也燒得很弱。'), say('fuyuno', '聽說雷原的雷獸，能點燃任何東西……')] },
@@ -10997,6 +11019,13 @@ try{(function(){
       { t: 'talk', map: 'W_R06_07', at: 'west_arrival', dx: 160, name: '須佐之男', pid: 'susanoo', text: '回報須佐之男', lines: [say('susanoo', '……還不錯。'), say('susanoo', '天上的雲裡，有我留下的神殿。哪天你準備好了，就上來找我。'), say('susanoo', '還有——出雲有一個陰陽師，你遲早要見他。他叫晴明。')] }] });
 
 
+  DECO({ map: 'hub_city', when: () => { const s = (G.SAVE.data.qs || {}).c7_m1; return !!(s && !s.done && s.s === 2); }, props: [['a/p/objs/obj_lantern_pole_on.webp', 860, 268, { wk: 0.5 }]] });
+
+  const OROCHI = (x, y) => { const H9 = (k, dx, z, f, dy) => ['b_orochi', x + dx, y + dy, 1.5, { a: 0.55, noSh: 1, face: f, z, act: 'orochi_head_' + k + '_right3q', ph: (dx + 200) * 9 }]; return [H9('gold', -40, 70, -1, -3), H9('poison', 40, 78, 1, -3), H9('fire', -100, 56, -1, -2), H9('water', 104, 58, 1, -2), ['b_orochi', x, y, 1.9, { a: 0.6, noSh: 1, face: -1, act: 'orochi_idle_right3q' }], H9('water', -66, 26, -1, 2), H9('fire', 70, 28, 1, 2), H9('poison', -132, 14, -1, 3), H9('gold', 136, 16, 1, 3)]; };
+
+  DECO({ map: 'W_R06_05', when: () => { const s = (G.SAVE.data.qs || {}).c6_b_sword; return !!(s && !s.done && s.s === 0); }, pets: OROCHI(840, 600), tick: L => { const s = (G.SAVE.data.qs || {}).c6_b_sword; if (s && !s.done && s.s === 0) return; for (const n of L) { n.a = Math.max(0, n.a - 0.01); if (!n.a) n.x = -9999; } } });
+
+
   Q.add({ id: 'c7_m1', ch: 7, main: true, title: '沒有影子的人', desc: '找出城裡被紙人取代的人。', reward: { exp: 320, gold: 220 }, need: () => F().ch7,
     steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米埠倉道與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
 
@@ -11019,13 +11048,13 @@ try{(function(){
         const hit = (w, i) => { if (!w.p) return S.say(w.bad, () => { const L = W.filter(k => k.p && !k.off && !k.mv), t = L[Math.floor(Math.random() * L.length)], p = ALT.find(a => W.every(k => Math.hypot(k.x0 - a[0], k.y - a[1]) > 80)); w.off0 = 1; S.rm('w' + i); if (!t || !p) return; t.mv = 1; S.smoke(t.x0, t.y, 1.2); t.x0 = p[0]; t.y = t.o.y = p[1]; t.o.x = p[0]; S.smoke(p[0], p[1], 1.2); mark(t, W.indexOf(t)); S.say(Lx(nar('（街的另一頭，有人影一閃，換了位置。）'), ifp('hayate', '喂，跑了一個！')));  });
           S.rm('w' + i); S.say(蒼('你不是他。'), () => { paperOff(S, w.o.x, w.y); w.off = 1; S.later(26, () => { S.drop(w.o); S.say(w.end, () => { if (++got < 3) return G.UI.toast('找到紙人　' + got + '／3'); W.forEach((_, k) => S.rm('w' + k)); S.say([...雪('那個婦人，還有老婆婆……她們等的人，都去了紙倉。'), ...蒼('先找假的景綱。紙倉，我記住了。')], () => S.end()); }); }); }); };
         S.say(Q.sl(q, 1), () => W.forEach(mark)); }, { quiet: false }) },
-      { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱' },
+      { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱', acts: [['n_kagetsuna', '綾小路景綱', 0, 0, 'kagetsuna']] },
       { t: 'cut', map: 'hub_city', lines: [say('kagetsuna', '（真正的景綱被人從奉行所的地窖裡救了出來。）……咳、咳……'), say('kagetsuna', '我被關了七天。那個紙人……說要把整座城，變成紙做的。'), say('kagetsuna', '蒼真，去千扇紙閣。把源頭燒了——或是封了。')] }] });
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在雨廊布街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
       { t: 'look', map: 'W_R07_03', at: 'east_arrival', dx: -160, label: '黑紙堆', text: '調查黑紙', lines: [say('soma', '（黑紙上印著海浪的紋章。）'), ...雪('這是礁島水軍的旗紋……'), ...蒼('紙是從海上來的。')] },
       { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
-      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['kunoichi', 'umibozu'], elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
+      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
   Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
 
@@ -11363,7 +11392,7 @@ try{(function(){
   DECO({ map: 'D_EZO_03', when: () => !!F().c9coc, props: [[OBJ('snow_cocoon_open'), 836, 600]] });
   Q.add({ id: 'c9_m3', ch: 9, main: true, after: 'c9_m2', title: '谷底的道摩', desc: '第一次正面面對道摩。', reward: { exp: 420, gold: 300 },
     steps: [{ t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '（谷底盆地的中央，一個穿黑衣的陰陽師靜靜站著。）……終於見面了，守珠者的守護者。'), say('doma', '我叫道摩。三百年前，我也是神社的人。'), say('doma', '我親眼看著初代的器走進寶珠，消失。……那時候，誰也沒有救她。'), say('doma', '所以這一次，我要自己成為器。讓那個孩子……活下去。'), ...雪('……什麼？'), say('doma', '可惜，你們不會相信我。')] },
-      { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身' },
+      { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身', cutAt: /「錚」的一聲/ },
       { t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '……不錯。'), say('doma', '我們會在立約殿再見。到時候，你得選——讓她消失，還是讓我取代她。'), ...雪('（小雪跪在地上，手指透明得能看見地板。）……蒼真，他說的……是真的嗎？')] }] });
   Q.add({ id: 'c9_m4', ch: 9, main: true, after: 'c9_m3', title: '蛛窟的抉擇', desc: '土蜘蛛的巢裡，還有許多幼蛛。', reward: { exp: 200 }, mig: { v: 1, m: [2] },
 
@@ -11429,14 +11458,14 @@ try{(function(){
     }); }
   Q.add({ id: 'c10_m1', ch: 10, main: true, title: '三種潮汐', desc: '漁港的潮汐亂了。', reward: { exp: 420, gold: 300 }, need: () => F().ch10,
     steps: [{ t: 'talk', map: 'W_R10_01', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '在泊岸漁港聽漁民說明', lines: [say('migiwae', '早潮、午潮、夜潮，三種潮汐全都亂了。'), say('migiwae', '船出不去，魚也不來。祭司說，海神要祭品。'), say('shion', '……我娘當年，就是這樣被帶走的。')] },
-      { t: 'gather', _si: 1, open: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
+      { t: 'gather', _si: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
 
       { t: 'fn', _si: 'n1', map: 'W_R10_03', text: '看浮木往哪裡漂，走到對面的礁石', run: tide10 }] });
   { const step = () => Q.active('c10_m1') && Q.cur('c10_m1') && Q.cur('c10_m1')._si === 1;
     DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
       tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
-    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['umibozu', 'isoonna'], elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
+    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
   function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
       const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });
@@ -11692,16 +11721,18 @@ try{(function(){
   const W = G.WPN, H = G.H, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, s0 = () => SC.depth(H.y);
 
 
-  const BODY = ['dodge', 'shunpo', 'backstep'];
+
+  const BODY8 = [['guard', '格擋', 48], ['dash', '衝刺', 20], ['roll', '翻滾', 20], ['jump', '跳躍', 30], ['shunpo', '瞬步', 150], ['shukuchi', '縮地', 240], ['shikku', '疾驅', 180], ['kiri', '霧隱', 360]], BODY = ['roll', 'shunpo', 'dash'], BMAP = { dodge: 'roll', backstep: 'dash', bunshin: 'dash', slide: 'dash', utsu: 'dash' };
   const KEEP_MV = { teppo: [['retreat_shot', '後躍擊', 'attack', 1, 30], ['close_scatter', '突肩散擊', 'attack', 3, 36], ['denial_fire', '躍空轟地', 'attack', 6, 48], ['shoulder_guard', '三列掃射', 'guard', 9, 30]],
     yumi: [['moving_shot', '側閃雙矢', 'attack', 1, 30], ['piercing_shot', '突進貫矢', 'attack', 3, 36], ['denial_shot', '迴身弓掃', 'attack', 6, 36], ['covered_step', '後翻射', 'attack', 9, 30]], katana: [['step_cut', '踏步引刃', 'attack', 1, 30], ['turning_sweep', '旋步分月', 'attack', 3, 48], ['rising_disrupt', '昇月斬', 'attack', 6, 30], ['blade_receive', '踢月翻斬', 'attack', 9, 30]] };
   const MAPMV = { teppo: { aim_shift: 'shoulder_guard', focused_shot: 'retreat_shot', point_shot: 'retreat_shot', pressure_shot: 'denial_fire', ramrod_load: 'close_scatter', rifle_retreat: 'retreat_shot', steady_rifle: 'shoulder_guard', stock_deflect: 'shoulder_guard' },
     yumi: { fan_release: 'denial_shot', follow_shot: 'piercing_shot', full_aim: 'piercing_shot', lower_retreat: 'covered_step', mark_aim: 'piercing_shot', quick_shot: 'moving_shot', spread_shot: 'denial_shot', steady_focus: 'covered_step' }, katana: { arc_step: 'turning_sweep', diagonal_lane: 'step_cut', downward_finish: 'rising_disrupt', leaving_cut: 'step_cut', low_probe: 'rising_disrupt', open_guard: 'blade_receive', return_weave: 'turning_sweep', sheathed_retreat: 'step_cut' } };
   for (const w of W.LIST) {
-    w.body = w.body.filter(b => BODY.includes(b.id)); w.BD = {}; for (const b of w.body) w.BD[b.id] = b;
+    { const sp = w.body.find(b => b.id === 'shunpo'); w.body = BODY8.map(([id, n, cd]) => ({ id, n, cd: id === 'shunpo' && sp ? sp.cd : cd })); w.BD = {}; for (const b of w.body) w.BD[b.id] = b; }
     const km = KEEP_MV[w.id]; if (km) { w.mv = km.map(([id, n, k, u, cd]) => ({ id, n, k, u, cd })); w.MV = {}; for (const m of w.mv) w.MV[m.id] = m; } }
   const slots0 = W.slots;
   W.slots = function (wid) { const id = wid || W.curId(), s = slots0.call(W, id), w = W.BY[id];
+    if (s._b8 !== 1) { s._b8 = 1; s.M = (s.M || []).map(m => BMAP[m] || m).filter((m, i, A) => w.BD[m] && A.indexOf(m) === i); for (const b of BODY) if (s.M.length < 2 && !s.M.includes(b)) s.M.push(b); G.SAVE.markDirty(); }
     if (s._v2 !== 2) { s._v2 = 2; const mp = MAPMV[id] || {}, fix = m => m && (w.MV[m] ? m : mp[m] || null);
       s.M = (s.M || []).filter(m => w.BD[m]); for (const b of BODY) if (s.M.length < 2 && !s.M.includes(b) && w.BD[b]) s.M.push(b);
       if (KEEP_MV[id]) { if (s.C) s.C = s.C.map(fix); if (s.K) s.K = s.K.map(c => c.map(fix)); }
@@ -12612,36 +12643,20 @@ try{(function(){
 
 
 
-
 (function () {
   const GR = G.GROW, H = G.H, PY = G.PARTY, A = () => GR.A || {}, Fl = () => GR.F || {}, lv = id => ((G.RPG.d().train || {})[id] || 0);
-  let decoy = null; G.DECOY = () => decoy;
-  const boom = d => { if (!Fl().decoyBoom) return; const s = G.SC.depth(d.y); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - d.x, (e.y - d.y) * 1.4) < G.HERO_H * s * 2.2) G.damageOni(e, 0.8, true);
-    G.spawnFx && G.spawnFx('feedback_guard_a', 0, d.x, d.y - G.HERO_H * s * 0.5, 1, s * 2); G.SC.shake = Math.max(G.SC.shake, 5); };
-  const kill = () => { if (!decoy) return; boom(decoy); decoy = null; };
-  const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); const n = lv('decoy');
-    if (n) { kill(); const u = G.WPN.unit(); decoy = { x: H.x, y: H.y, st: 'decoy', life: 90 + 12 * n, t: 0, face: H.face, u: u && u.key, fr: G.heroFrame(), lv: (G.LEON && G.LEON.ghost && G.LEON.ghost({ y: H.y, face: H.face })) || null }; }
-    if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30);
-    if (H.lastBody === 'backstep' && Fl().leapHit) GR.st.leapT = G.t + 60 + 20 + 3 * Math.max(0, Math.min(lv('leap'), 9) - 5); };
-
-  if (PY) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => decoy && Math.hypot(e.x - decoy.x, e.y - decoy.y) < 300 * (1 + 0.05 * Math.max(0, Math.min(lv('decoy'), 9) - 5)) ? decoy : tg0(e);
-    const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') { const on = P === decoy; if (on) kill(); return on; }
+  G.DECOY = () => null;
+  const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30); };
+  if (PY) { const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') return false;
        if (P && Fl().allyGuard) atk *= 0.8; return hu0(P, atk, ...r); }; }
-
-  const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e); if (GR.st.leapT > G.t) { m += 0.3; GR.st.leapT = 0; } return m; };
   const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (opt && opt.party && A().allyDmg) G.DZ.add(A().allyDmg / 100); return do0(e, mult, big, fc, opt); };
 
   let regenT = 0, lastHp = H.hp;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
-    if (decoy && ++decoy.t >= decoy.life) decoy = null;
     const P = A().autoPot; if (P && H.hp > 0 && H.hp < H.hpMax * (0.1 + 0.02 * P) && G.SHOP && !(G.SHOP.qcd > 0)) { const c = G.SHOP.cons(); if ((c.herb || 0) + (c.herb2 || 0) > 0) { G.SHOP.quick(); if (Fl().potInv) H.inv = Math.max(H.inv, 60); } }
     const R = A().regenLow; if (R && H.hp > 0 && H.hp < H.hpMax * 0.25 && ++regenT >= 60) { regenT = 0; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * R); }
     if (Fl().reviveGuard && lastHp < H.hpMax * 0.05 && H.hp >= H.hpMax * 0.99 && G.SAVE.data.flags.downs) { H.inv = Math.max(H.inv, 180); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12; }
     lastHp = H.hp; };
-
-  const fx0 = G.drawFx; G.drawFx = function (Z) { fx0(Z); if (decoy && decoy.lv) { G.ANIM.draw(decoy.lv.u, decoy.lv.fr, decoy.x, decoy.y, decoy.lv.k, decoy.lv.flip, 0.45 + 0.15 * Math.sin(decoy.t * 0.3)); return; } if (!decoy || !decoy.u) return; const u = G.ANIM.get(decoy.u); if (!u || !decoy.fr) return; const s = G.SC.depth(decoy.y);
-    G.ANIM.draw(u, decoy.fr, decoy.x, decoy.y, G.HERO_H * s / (u.refH || 130) * G.WPN.actK('idle'), decoy.face < 0, 0.45 + 0.15 * Math.sin(decoy.t * 0.3)); };
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { decoy = null; en0(id); };
 })();
 
 
@@ -14894,7 +14909,7 @@ try{(function(){
 
   function ctxOf(a) { const m = a.mvx; if (m.c) return m.c;
     const c = m.c = { a, def: m.def, get t() { return H.t; }, get f() { return a.face0; }, get s() { return S(H.y); }, get x() { return H.x; }, get y() { return H.y; }, get hh() { return HH() * S(H.y); }, mul: m.mul, fin: m.fin, hiden: m.hiden,
-      move(dx, dy) { const k = HH() * S(H.y); if (!(G.tryMove && G.tryMove(H, dx * k * a.face0, (dy || 0) * k))) { H.x += dx * k * a.face0; } },
+      move(dx, dy) { const k = HH() * S(H.y); G.tryMove(H, dx * k * a.face0, (dy || 0) * k); },
       inv(n) { H.inv = Math.max(H.inv, n); },
 
       clip(n, q) { if (a.cn !== n) { const u = W.unit(), r = u && u.act && u.act[n]; if (!r) return; if (!r._p && W.patchAct) W.patchAct(n, r); a.r = r; a.cn = n; } a.anq = Math.max(0, Math.min(1, q || 0)); a.animMs = a.anq * (G.ANIM.dur(a.r) - 1); },
@@ -14945,7 +14960,7 @@ try{(function(){
     SK.start = function (a, s, lv) { const u = MV2.U[W.curId()] && MV2.U[W.curId()][s.id]; if (u && a.chainK === undefined) { begin(a, u, true); a.mvx.mul = a.mult || 1; a.mvx.lv = lv; return true; }
       const d = DEF(W.curId(), s.id); if (!d || a.chainK === undefined) return st0(a, s, lv); begin(a, d, false); return true; };
     SK.tick = function (a, mx, my) { if (a.mvx) return; return tk0(a, mx, my); };
-    SK.counter = function (e) { const a = H.act; if (a && a.mvx && a.mvx.def.counter) { const c = ctxOf(a); try { a.mvx.def.counter(c, e); } catch (x) { console.warn(x); } G.hitstop = 8; SC.shake = 6; G.UI.toast('格擋反擊！'); return true; } return ct0(e); };
+    SK.counter = function (e) { const a = H.act; if (a && a.mvx && a.mvx.def.counter) { const c = ctxOf(a); try { a.mvx.def.counter(c, e); } catch (x) { console.warn(x); } if (a.bx) return true; G.hitstop = 8; SC.shake = 6; G.UI.toast('格擋反擊！'); return true; } return ct0(e); };
 
     const hs0 = G.heroStep; G.heroStep = function () { const IN = G.IN, R = H.hidenRdy;
       if (R) { R.t++; const key = 'c' + (R.k + 1); if (IN[key] && (!H.act || H.act.mvx && !H.act.mvx.hiden)) { const Q = G.MVQI, d = G.RPG.d(), c = Q && !(G.CHEAT && G.CHEAT.on.qi) ? Q.hiden : 0; if (d.qi >= c) { IN[key] = false; d.qi -= c; startHiden(R); } else if (Q) Q.short(); }     else if (R.t > R.end) H.hidenRdy = null; }
@@ -20541,30 +20556,16 @@ try {
   regMv(); regN(); const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { regMv(); regU(); regN(); } catch (e) { console.warn('katana', e); } return r; });
 
   const BOD = G.BODY = { pf: 0 };
-  (function hook() { if (!G.heroStep || !G.heroStartAct) return setTimeout(hook, 30); BOD.perfect = () => perfect();
-    const hs0 = G.heroStep; G.heroStep = function () { const a0 = H.act, cd0 = H.cd['m:dodge'] || 0, cb0 = H.cd['m:backstep'] || 0, px = H.x, py = H.y; const r = hs0.apply(this, arguments); const a = H.act;
-      if (a && a !== a0 && (a.kind === 'dodge')) { a.ox = px; a.oy = py;     const by = (H.cd['m:backstep'] || 0) > cb0 ? 'backstep' : (H.cd['m:dodge'] || 0) > cd0 ? 'dodge' : 'other'; a.bd = by; a.t0 = G.t;
-        if (by === 'dodge' && a.name === 'backstep' && Math.hypot(G.IN.mx || 0, G.IN.my || 0) < 0.2) { a.dm = 0; a.side = (H.y > (SC.y0 + SC.y1) / 2 ? -1 : 1); H.inv = Math.max(H.inv, 18); }
-        else if (by === 'backstep') { a.back = 1; a.land = 1; } }
-      if (a && a.back && H.t <= 10) { const x = H.x - H.face * 0.075 * HH() * S(H.y); if (SC.walkable(x, H.y)) H.x = x; }
-      if (a && a.side && H.t <= 9) { const y = H.y + a.side * 0.09 * HH() * S(H.y); if (SC.walkable(H.x, y)) H.y = y; if (H.t === 2) VX.ghost && VX.ghost(12); }
+  (function hook() { if (!G.heroStep || !G.heroStartAct) return setTimeout(hook, 30); BOD.perfect = e => G.BODY2 && G.BODY2.perfect(e);
+    const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments), a = H.act;
       if (H.hidenRdy && !H.hidenRdy.ext) { H.hidenRdy.ext = 1; H.hidenRdy.end += 24; H.hidenRdy.max = H.hidenRdy.end; }
 
       if (a && a.mvx && !a.mvx.hiden && H.t === 10 && !a.mvx.rec && (a.mvx.def.cat === '架' || a.mvx.def.noHit)) { a.mvx.hit = 1; MV2.onHit && MV2.onHit(a); }
-      if (a0 && a0.land && a0 !== a && !(G.GROW && G.GROW.F && G.GROW.F.leapHit)) { G.BUFF.add('atk', 20, 60); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: '攻 +20%', t: 0, col: '#ffd76a' }); }
-
-
-      if (a && a !== a0 && a.kind === 'dodge') { if (G.t - (BOD.invT || -99) < 24) H.inv = Math.min(H.inv, 4); else BOD.invT = G.t; }
       return r; };
 
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); const R = H.hidenRdy, B = G.UI.B; if (!R || !B || !R.max) return; const b = B['c' + (R.k + 1)]; if (!b) return; const ctx = G.ctx, q = Math.max(0, 1 - R.t / R.max);
       ctx.save(); ctx.strokeStyle = 'rgba(255,215,120,.95)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, -Math.PI / 2, -Math.PI / 2 + 6.283 * q); ctx.stroke(); ctx.restore(); };
-
-    G.FOEHIT = function (e, srcX) { const a = H.act; if (!a || a.kind !== 'dodge' || a.pf || H.inv <= 0) return; const F = (G.GROW && G.GROW.F) || {}, W = 8 + (F.dodgeInv60 ? 2 : 0), dt = G.t - (a.t0 || G.t);
-      if (dt <= W) { a.pf = 1; perfect(); if (F.dodgeInv60) H.inv += 6; } else if (dt <= W + 3 && G.TRAIN10 && G.TRAIN10.mikiri && G.TRAIN10.mikiri()) { a.pf = 1; perfect(); } };
-    function perfect() { BOD.pf++; H._pfT = G.t; H._pfU = 0; const k = HH() * S(H.y); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 3.5 * k) { e.stun = Math.max(e.stun || 0, 24); e.flash = 4; }
-      VX.dim && VX.dim(24, 0.4); VX.ghost && VX.ghost(18); KF().light(H.x, H.y, 1.4, 20, 0.55, 0.6); dust(H.x, H.y, 0.6, 10, 1.2, 30);
-      G.NUMS.push({ x: H.x, y: H.y - k - 14, v: '見切', t: 0, col: '#9fd0ff' }); const d = G.RPG.d(), tl = ((d.train || {}).dodge || 0); d.qi = Math.min(100, (d.qi || 0) + 10 + Math.max(0, Math.min(tl, 9) - 5)); G.BUFF.add('atk', 30, 60); G.hitstop = Math.max(G.hitstop || 0, 6); } })();
+  })();
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("109_katana.js："+(e&&e.message));console.error("109_katana.js",e)}
@@ -23760,19 +23761,6 @@ try{(function(){
   G.BAL.ccWrap = ccWrap;
 
 
-  const dodging = () => H.inv > 0 && H.act && /dodge|dash/.test(H.act.kind);
-  function counter(e) { const L = lv('counter'); if (!L || !e || e.st === 'dead' || st.ctrCd > 0) return; st.ctrCd = 30;
-    G.damageOni(e, 1 + 0.25 * L, true); if (L >= 5 && e.st !== 'dead') e.stun = Math.max(e.stun || 0, e.bb || e.boss ? 30 : 60);
-    G.NUMS && G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 18, v: '反擊', gold: true, t: 0 }); G.hitstop = Math.max(G.hitstop || 0, 4); }
-  const os0 = G.oniStep; G.oniStep = function (e) { const was = e.st === 'atk' && !e.atkHit; os0(e);
-    if (!was || e.bb || !e.atkHit || !dodging()) return;
-    const rr = e.ratio / 1.38, reach = Math.max(54, 104 * Math.min(rr, 1.05)) + (G.bodyX ? G.bodyX(e) : 0), rx = (H.x - e.x) * e.face;
-    if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) counter(e); };
-  if (G.hurtHero) { const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (dodging()) { let b = null, bd = 1e9;
-      for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0) continue; const dd = Math.abs(e.x - (srcX !== undefined ? srcX : H.x)) + Math.abs(e.y - H.y); if (dd < bd) { bd = dd; b = e; } }
-      if (b && Math.hypot(b.x - H.x, b.y - H.y) < G.HERO_H * 4) counter(b); }
-    return hh0.apply(this, arguments); }; }
-
   (function wait() { if (!G.SAVE || !G.SAVE.data || !G.RPG || !G.RPG.d) return setTimeout(wait, 50); try { migrate(); } catch (x) { console.warn('bal migrate', x); } })();
 })();
 
@@ -24160,45 +24148,30 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const W = G.WPN, H = G.H, SC = G.SC, GR = G.GROW, PY = G.PARTY, A = G.ANIM, HH = () => G.HERO_H, S = y => SC.depth(y); if (!W || !GR) return;
-  const DEF = { id: 'bunshin', n: '分身', a: 'backstep', cd: 480, u: 4 };
-  for (const w of W.LIST) if (w.BD && !w.BD.bunshin) { const b = Object.assign({}, DEF); w.body.push(b); w.BD.bunshin = b; }
-  const CL = []; let pend = null;
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  function boom(c) { const s = S(c.y); for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - c.x, (e.y - c.y) * 1.4) < HH() * s * 2.2) G.damageOni(e, 0.8, true);
-    G.FX.push({ k: 'dust', x: c.x, y: c.y, t: 0, life: 20 }); if (G.spawnFx) G.spawnFx('feedback_guard_a', 0, c.x, c.y - HH() * s * 0.5, 1, s * 1.6); SC.shake = Math.max(SC.shake || 0, 4); }
-  function kill(c) { const i = CL.indexOf(c); if (i < 0) return; CL.splice(i, 1); G.NPC = G.NPC.filter(n => n !== c); boom(c); }
+  const CL = [];
+  const rm = c => { const i = CL.indexOf(c); if (i >= 0) CL.splice(i, 1); G.NPC = G.NPC.filter(n => n !== c); };
+  function puff(c) { const k = HH() * S(c.y); if (G.AFX) G.AFX.play('b_kyubi', 'kyubi_clone_smoke', { x: c.x, y: c.y + 0.1 * k, size: 1.7 * k, anc: 'b', tpf: 4, a: 0.9 }); G.FX.push({ k: 'dust', x: c.x, y: c.y, t: 0, life: 20 }); }
+  function kill(c) { if (CL.indexOf(c) < 0) return; rm(c); puff(c); }
+  const clear = smoke => { for (const c of CL.slice()) { rm(c); if (smoke) puff(c); } };
 
-  const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { const r = od0.apply(this, arguments);
-    if (H.lastBody === 'bunshin' && H.act) { const a = H.act, my = (G.IN && G.IN.my) || 0; a._bs = 1; a._vy = Math.abs(my) > 0.3 ? Math.sign(my) * 0.6 * HH() * S(H.y) / Math.max(8, a.T || 20) : 0;
-      pend = { a, fr: G.heroFrame && G.heroFrame(), u: W.unit && W.unit() && W.unit().key, face: H.face }; }
-    return r; };
-  function place() { const s = S(H.y), k = HH() * s;
-    const pts = [[H.x - rnd(0.8, 1.0) * k, H.y + rnd(-0.2, 0.2) * k], [H.x + rnd(0.8, 1.0) * k, H.y + rnd(-0.2, 0.2) * k]];
-    for (const c of CL.slice()) { CL.splice(CL.indexOf(c), 1); G.NPC = G.NPC.filter(n => n !== c); }
-    for (const [x0, y0] of pts) { const q = (SC.snap && SC.snap(x0, y0, 'walk', 60)) || [x0, y0];
-      const c = { bunshin: 1, st: 'decoy', x: q[0], y: q[1], face: H.face, t: 0, life: 180, u: pend && pend.u, fr: (G.heroFrame && G.heroFrame()) || (pend && pend.fr), hp: 1, hpMax: 1, sk: G.SKIN2 && G.SKIN2.pose() };
-      CL.push(c); G.NPC.push(c); } }
-
-  const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
-    if (pend) { const a = pend.a; if (H.act === a && a._vy) { const ny = H.y + a._vy; if (SC.walkable(H.x, ny)) H.y = ny; }
-      if (H.act !== a) { place(); pend = null; } }
-    for (const c of CL.slice()) if (++c.t >= c.life) { const i = CL.indexOf(c); if (i >= 0) CL.splice(i, 1); G.NPC = G.NPC.filter(n => n !== c); }
-    return r; };
+  function put(pts, life) { clear(); for (const [x, y, f] of pts) { const c = { bunshin: 1, st: 'decoy', x, y, face: f || H.face, t: 0, life, u: W.unit && W.unit() && W.unit().key, fr: G.heroFrame && G.heroFrame(), hp: 1, hpMax: 1, sk: G.SKIN2 && G.SKIN2.pose() }; CL.push(c); G.NPC.push(c); } }
+  const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); for (const c of CL.slice()) if (++c.t >= c.life) rm(c); return r; };
 
   if (G.DECOY) { const dc0 = G.DECOY; G.DECOY = () => dc0() || CL[0] || null; } else G.DECOY = () => CL[0] || null;
   if (PY && PY.targetOf) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => { let b = null, bd = 300; for (const c of CL) { const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; b = c; } } return b || tg0(e); };
     const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, ...r) { if (P && P.bunshin) { kill(P); return true; } return hu0(P, ...r); }; }
 
   const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.bunshin) return dN.apply(this, arguments); const u = n.sk ? n.sk.u : n.u && A.get(n.u); if (!u || !n.fr) return;
-    const s = S(n.y), k = Math.min(1, n.t / 8) * (0.45 + 0.55 * Math.max(0, (n.life - n.t) / n.life)), ctx = G.ctx;
+    const s = S(n.y), k = Math.min(1, n.t / 4) * Math.min(1, (n.life - n.t) / 14) * 1.55, ctx = G.ctx;
     ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.18)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, HH() * s * 0.22, HH() * s * 0.06, 0, 0, 6.283); ctx.fill(); ctx.restore();
     if (n.sk) { A.draw(u, n.sk.fr, n.x, n.y, HH() * s * n.sk.k, n.face < 0, 0.55 * k); return; } A.draw(u, n.fr, n.x, n.y, HH() * s * W.actK(H.act && H.act.name) / (u.refH || 130), n.face < 0, 0.55 * k); };
 
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { CL.length = 0; pend = null; return en0(id); };
-  G.BUNSHIN = { CL };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { CL.length = 0; return en0(id); };
+  G.BUNSHIN = { CL, put, clear };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("128_bunshin.js："+(e&&e.message));console.error("128_bunshin.js",e)}
@@ -24872,7 +24845,7 @@ try{(function(){
     const P = { x, y, z, dead: 0, gun }; const EP = G.EPROJ = (G.EPROJ || []).filter(p => !p.dead); EP.push(P);
     const va = Math.atan2(Math.sin(ang) * 0.6, Math.cos(ang));
     VX.custom((q, c) => { if (!gun && G.AFX) { const lf = Math.cos(va) < 0; const ag = lf ? Math.PI - va : va; G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(G.t / 4) % 2, x - Math.cos(va) * k * 0.42, y - z - Math.sin(va) * k * 0.42, { size: k * 0.85, by: 'w', ang: ag, flip: lf, a: 0.75 });     if (G.AFX.fr('fx_common', 'projectile_arrow_a', Math.floor(G.t / 4) % 4, x, y - z, { size: k * 0.5, by: 'w', ang: ag, flip: lf })) return; }         c.save(); c.translate(x, y - z); c.rotate(va); if (VX.arrow2) VX.arrow2(c, k * (gun ? 0.3 : 0.5), '', false); c.restore(); }, 200, 'o',
-      { step: q => { if (P.dead) { q.t = q.life; return; } x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * 0.6; dist += sp; P.x = x; P.y = y; P.z = z; if (q.t + 1 >= q.life) P.dead = 1; if (Math.abs(H.x - x) < 0.25 * k && Math.abs(H.y - y) < 18) { const hp0 = H.hp; G.hurtHero(atk, e.x); if (e._af && H.hp < hp0) heroHit(e, hp0 - H.hp, true); q.t = q.life; P.dead = 1; } else if (dist > 9 * k) { q.t = q.life; P.dead = 1; } } }); }
+      { step: q => { if (P.dead) { q.t = q.life; return; } x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * 0.6; dist += sp; P.x = x; P.y = y; P.z = z; if (q.t + 1 >= q.life) P.dead = 1; if (Math.abs(H.x - x) < 0.25 * k && Math.abs(H.y - y) < 18) { const hp0 = H.hp; G.PRJ = 1; try { G.hurtHero(atk, e.x); } finally { G.PRJ = 0; } if (e._af && H.hp < hp0) heroHit(e, hp0 - H.hp, true); q.t = q.life; P.dead = 1; } else if (dist > 9 * k) { q.t = q.life; P.dead = 1; } } }); }
 
   (function hk() { if (!G.heroStep) return setTimeout(hk, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
       for (let i = AF.length - 1; i >= 0; i--) { const e = AF[i]; if (e.st === 'dead' || !(e.hp > 0) || !G.E.includes(e)) { AF.splice(i, 1); continue; } try { affStep(e); } catch (x) { AF.splice(i, 1); } } return r; }; })();
@@ -25541,8 +25514,8 @@ try{(function(){
   
 
   const SETS = {
-    1: ['a karakasa chochin baketanuki', 'a kogumo gaki amanojaku', 'a hitotsume akachochin amanojaku', 'a kodama baketanuki kogumo', 'a kyokotsu setotaisho karakasa',
-      'b bamboo hihi yamauba', 'b baketanuki kogumo tsurube_otoshi', 'b yamawaro amanojaku hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kyokotsu chochin',
+    1: ['a karakasa chochin tesso', 'a kogumo gaki onichochin', 'a hitotsume onichochin gaki', 'a kodama kogumo kitsunebi', 'a kinkasa akachochin tesso',    
+      'b bamboo yamauba kogumo', 'b baketanuki tesso tsurube_otoshi', 'b yamawaro kitsunebi_ao hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kinkasa onichochin', 'b kitsunebi kitsunebi_ao tesso',
       'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara kyokotsu setotaisho', 'd fuka_kikori kyocho fuka_kaji'],
     2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f akachochin', 'kyokotsu setotaisho karakasa', 'd fuka_ryoshi fuka_ashigaru kyocho'],
     3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku kyokotsu kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],
@@ -26690,7 +26663,7 @@ try{(function(){
       if (a && !(a.kind === 'atk' && H.t >= a.T * 0.45)) { if (a.kind !== 'hurt') BUF = k; continue; }
       const c = gt(); if (!c) { G.UI.toast(k === 'ult' ? '還沒有設定秘奧義' : '還沒有設定晶術'); continue; } fire(c, -1, 0); }
 
-    if (IN.m1 || IN.m2 || (H.act && (H.act.kind === 'dodge' || H.act.kind === 'dash'))) return hs0.apply(this, arguments);
+    if (IN.m1 || IN.m2 || (H.act && (H.act.bx || H.act.kind === 'dodge' || H.act.kind === 'dash'))) return hs0.apply(this, arguments);
     return asKat(() => hs0.apply(this, arguments)); };
   const en0 = G.STORY.onEnter; G.STORY.onEnter = function () { CASTS = []; LGS = []; if (CUR) end(); return en0.apply(this, arguments); };
 
@@ -30032,4 +30005,186 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[997,"04_ui.js"],[1227,"05_dialog.js"],[1420,"06_story_ch1.js"],[1832,"07_rpg.js"],[1994,"13_weapons.js"],[2098,"15_skill.js"],[2324,"08_menu.js"],[2387,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9110,"48_occlude.js"],[9217,"49_party.js"],[9450,"50_party_kit.js"],[9744,"51_party_grow.js"],[9876,"52_hub.js"],[10178,"53_quest.js"],[10475,"54_story_a.js"],[10859,"54_story_b.js"],[11283,"54_story_c.js"],[11663,"55_wpn_v2.js"],[12320,"56_camera.js"],[12397,"57_mem.js"],[12441,"58_forge.js"],[12783,"59_stage.js"],[12891,"60_pkit2.js"],[12974,"61_qwave.js"],[13074,"62_doma.js"],[13127,"63_text.js"],[13282,"64_fix.js"],[13328,"65_maps.js"],[13429,"66_lines.js"],[13539,"67_cast.js"],[13701,"68_xue.js"],[13801,"69_items.js"],[13875,"70_ending.js"],[13938,"71_dungeon.js"],[13986,"72_testui.js"],[14381,"73_diff.js"],[14472,"74_endui.js"],[14582,"75_partyup.js"],[14662,"76_vfx.js"],[14862,"77_moves.js"],[15026,"78_mv_ranged.js"],[15066,"81_hiden.js"],[15110,"83_skills.js"],[15183,"84_fxkit.js"],[15286,"85_normal.js"],[15363,"86_fx2.js"],[15436,"87_story2.js"],[15698,"88_rune.js"],[16102,"89_obj.js"],[16230,"90_fix.js"],[16267,"91_pfx.js"],[16389,"92_lab.js"],[16990,"93_kassen.js"],[18519,"94_gojo.js"],[18698,"95_board.js"],[18846,"96_choice.js"],[18900,"97_partner5.js"],[19028,"98_explore.js"],[19163,"99_partner6.js"],[19346,"100_meibutsu.js"],[19505,"101_shop2.js"],[19596,"102_fstory.js"],[19751,"103_title.js"],[19818,"104_side.js"],[19888,"105_forge2.js"],[19980,"106_play.js"],[20049,"107_ux2.js"],[20146,"108_route.js"],[20250,"109_katana.js"],[20572,"110_katana_hiden.js"],[20741,"111_katana_fx.js"],[21030,"112_nodachi.js"],[21380,"113_naginata.js"],[21674,"115_yumi.js"],[22090,"116_yari_fx.js"],[22596,"117_teppo.js"],[23087,"118_progress.js"],[23145,"119_banter2.js"],[23205,"120_pfx2.js"],[23647,"122_bal.js"],[23821,"124_statui.js"],[23888,"125_scenefix.js"],[23957,"126_peak.js"],[24080,"127_forge3.js"],[24151,"128_bunshin.js"],[24206,"129_magatama.js"],[24692,"130_icons.js"],[24741,"131_foes.js"],[24947,"132_shieldfx.js"],[25002,"133_bal10.js"],[25051,"134_econ.js"],[25190,"136_fort.js"],[25303,"137_props.js"],[25395,"138_feather.js"],[25494,"139_foeai.js"],[25920,"140_events.js"],[25989,"141_wboss.js"],[26060,"142_yvent.js"],[26230,"143_yaff.js"],[26312,"144_rebirth.js"],[26439,"145_leon.js"],[26775,"146_bgm.js"],[26855,"147_hubview.js"],[26906,"148_link.js"],[26976,"149_main1.js"],[27314,"151_side1.js"],[27897,"154_doma.js"],[27980,"155_heroxue.js"],[28105,"157_hubwar.js"],[28941,"160_hwside.js"],[29073,"161_hud2.js"],[29202,"162_fx3.js"],[29266,"163_heart.js"],[29754,"167_pskill.js"],[29872,"168_wfx.js"]];
+try{(function(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+'use strict';
+G.YFX = (function () {
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), K = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); };
+  const C = '198,182,236', HI = '246,238,255', AC = '150,112,236', TINT = '205,170,255';
+  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4), hs = (s, i) => { const t = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return t - Math.floor(t); };
+  const AF = () => G.AFX, alive = e => e && e.st !== 'dead', shake = v => { G.SC.shake = Math.max(G.SC.shake || 0, v); };
+
+
+  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const F = AF(), L = Math.hypot(x1 - x0, y1 - y0);
+    if (L > 10 && a > 0.02 && F && F.ok('x2_wn', 'yr_bolt')) { const head = hs(seed, 3) < 0.6, nm = head ? 'yr_bolt' : 'yr_bolt2', fi = Math.floor(hs(seed, 5) * 2.99);
+      if (F.fr('x2_wn', nm, fi, x0, y0, { size: L * (head ? 1.08 : 1.15), by: 'w', anc: head ? [0.04, 0.5] : [0.02, 0.5], ang: Math.atan2(y1 - y0, x1 - x0), sy: (hs(seed, 7) < 0.5 ? -1 : 1) * Math.max(0.6, Math.min(1.6, w * 9 / Math.max(1, L * 0.35))), a: Math.min(1, a), add: 1 })) return; }
+    return tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep); }
+  function tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
+    for (let i = 0; i <= n; i++) { const q = Math.min(1, i / n + (i > 0 && i < n ? (hs(seed, i + 50) - 0.5) * 0.55 / n : 0)), o = i === 0 ? 0 : (hs(seed, i) - 0.5) * 2 * amp * (i === n ? 0.4 : 1); P.push([x0 + dx * q + nx * o, y0 + dy * q + ny * o, q]); }
+    const wd = q => w * (1 - 0.88 * Math.pow(q, 0.75));
+    for (const [m, col] of [[2.9, 'rgba(126,86,236,' + a * 0.2 + ')'], [1.5, 'rgba(' + AC + ',' + a * 0.9 + ')'], [0.55, 'rgba(' + HI + ',' + a + ')']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); i ? ctx.lineTo(p[0] + nx * h, p[1] + ny * h) : ctx.moveTo(p[0] + nx * h, p[1] + ny * h); } for (let i = n; i >= 0; i--) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); ctx.lineTo(p[0] - nx * h, p[1] - ny * h); } ctx.closePath(); ctx.fill(); }
+    if (dep > 0) for (let b = 0; b < br; b++) { const j = 1 + Math.floor(hs(seed, 70 + b) * (n - 1)), p = P[j], q = p[2], sg = hs(seed, 75 + b) < 0.5 ? 1 : -1, ang = Math.atan2(uy, ux) + sg * (0.35 + hs(seed, 80 + b) * 0.85), bl = L * (0.14 + 0.5 * hs(seed, 90 + b)) * (1 - q * 0.55), bw = wd(q) * (0.3 + 0.45 * hs(seed, 95 + b));
+        tb(ctx, p[0], p[1], p[0] + Math.cos(ang) * bl, p[1] + Math.sin(ang) * bl, seed + b * 17.3 + 1, a * 0.9, bw, bl * 0.18, hs(seed, 99 + b) < 0.45 ? 1 : 0, dep - 1); } }
+
+  function spark(x, y, k, sc, d0, o) { sc = sc || 1; d0 = d0 || 0; o = o || {}; const U = k / 90, n = o.n || 5 + Math.floor(Math.random() * 4), B = [], D = [];
+    for (let i = 0; i < n; i++) B.push({ dir: i / n * TAU + rnd(-0.4, 0.4), len: k * sc * (Math.random() < 0.3 ? rnd(0.95, 1.4) : rnd(0.3, 0.8)), w: U * rnd(1.6, 6.5) * Math.sqrt(sc), life: rnd(7, 14), t0: rnd(0, 4), br: Math.floor(rnd(0, 3.4)), sd: Math.random() * 1e3 });
+    for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(1.2, 3.4); D.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 0.6, s: rnd(1.2, 2.6) * U, c: Math.random() < 0.5 ? HI : AC }); }
+    if (!o.noArt) AF().play('b_raiju', 'raijuo_electric_burst', { x, y, size: k * 1.7 * sc, tpf: 3, delay: d0, tint: TINT });
+    add(d0 + 20, 'o', (ctx, u) => { const v = u - d0; if (v < 0) return; if (v < 1 && sc >= 0.8) shake(3 * sc);
+      if (v < 10) { const q = v / 10, g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.8 * sc); g.addColorStop(0, 'rgba(252,246,255,' + 0.7 * (1 - q) + ')'); g.addColorStop(0.5, 'rgba(170,130,245,' + 0.3 * (1 - q) + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.8 * sc, 0, TAU); ctx.fill(); }
+      for (const b of B) { const w = v - b.t0; if (w < 0 || w > b.life) continue; const gl = b.len * (0.45 + 0.55 * Math.min(1, w / 3)); tb(ctx, x, y, x + Math.cos(b.dir) * gl, y + Math.sin(b.dir) * gl * 0.8, b.sd + Math.floor(w / 3) * 5.7, 1 - Math.pow(w / b.life, 2), b.w, gl * 0.14, b.br, 2); }
+      if (v < 16) for (const d of D) { ctx.fillStyle = 'rgba(' + d.c + ',' + (1 - v / 16) + ')'; ctx.fillRect(x + d.vx * v * 1.3, y + d.vy * v + 0.05 * v * v, d.s * 2, d.s); } }); }
+
+  function strike(x, y, k, o) { o = o || {}; const sc = o.sc || 1, d0 = o.d0 || 0, warn = o.warn === undefined ? 10 : o.warn, U = k / 90, hgt = k * rnd(3.3, 5.4) * sc, wide = rnd(0.8, 1.35), flip = Math.random() < 0.5, sd = Math.random() * 1e3, tH = d0 + warn, G0 = [];
+    for (let i = 0, n = 3 + Math.floor(Math.random() * 4); i < n; i++) G0.push({ dir: rnd(0, TAU), len: k * sc * rnd(0.35, 1.25), w: U * rnd(1.4, 5) * sc, br: Math.floor(rnd(0, 3)), sd: Math.random() * 1e3, life: rnd(10, 20) });
+    if (warn > 0) AF().play('b_susanoo', 'fx_lightning_warning', { x, y, size: k * 1.5 * sc, by: 'w', tpf: Math.max(2, Math.round(warn / 4)), delay: d0, tint: TINT, layer: 'g' });
+    const art = AF().ok('b_izanami', 'izanami_thunder'); if (!art) add(tH + 16, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; tb(ctx, x + (flip ? -0.5 : 0.5) * k, y - hgt, x, y, sd + (v < 5 ? 0 : 9.1), v < 3 ? 1 : v < 5 ? 0.5 : Math.max(0, 1 - (v - 5) / 11), U * 13 * sc * wide, k * 0.34, 4, 2); });
+    if (art) add(tH + 4, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; ctx.save(); ctx.translate(x, y + k * 0.08); ctx.scale(wide, 1); AF().fr('b_izanami', 'izanami_thunder', Math.min(3, Math.floor(v / 4)), 0, 0, { size: hgt, by: 'h', anc: 'b', flip }); ctx.restore(); });
+    AF().play('b_izanami', 'izanami_thunder', { x, y: y + k * 0.08, size: hgt, by: 'h', anc: 'b', tpf: 4, delay: tH, flip, fr: [1, 3] });
+    if (sc >= 1.5) AF().play('b_raiju', 'raijuo_bolt', { x: x + rnd(-0.3, 0.3) * k, y: y + k * 0.05, size: hgt * 1.1, by: 'h', anc: 'b', tpf: 3, delay: tH + 2, flip: !flip, tint: TINT });
+    AF().play('b_susanoo', 'fx_lightning_hit', { x, y: y + k * 0.12, size: k * 1.9 * sc, by: 'w', anc: 'b', tpf: 4, delay: tH + 3, tint: TINT });
+    add(tH + 26, 'o', (ctx, u) => { const v = u - tH - 3; if (v < 0) return; if (v < 1) shake(4 * sc); ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.4);
+      for (const b of G0) { if (v > b.life) continue; const gl = b.len * (0.4 + 0.6 * Math.min(1, v / 4)); tb(ctx, 0, 0, Math.cos(b.dir) * gl, Math.sin(b.dir) * gl, b.sd + Math.floor(v / 3) * 4.3, 1 - Math.pow(v / b.life, 2), b.w * 2, gl * 0.16, b.br, 2); } ctx.restore(); });
+    return tH + 4; }
+  const cloud = (x, y, k, life, d0) => AF().play('b_raiju', 'raijuo_storm_cloud', { x, y: y - 4.4 * k, size: k * 4.2, by: 'w', tpf: 6, loop: Math.max(1, Math.round(life / 36)), fin: 12, fade: 16, delay: d0 || 0, tint: '185,165,235' });
+
+  function gather(x, y, k, life, sc) { sc = sc || 1; const U = k / 90, B = []; for (let i = 0; i < Math.round(life * 0.7); i++) B.push({ t0: rnd(0, life - 5), dir: rnd(0, TAU), r: k * sc * rnd(0.5, 1.2), w: U * rnd(1.2, 4), sd: Math.random() * 1e3, br: Math.floor(rnd(0, 2.3)) });
+    add(life + 4, 'o', (ctx, u) => { const q = Math.min(1, u / life), g = ctx.createRadialGradient(x, y, 0, x, y, k * (0.25 + 0.3 * q) * sc); g.addColorStop(0, 'rgba(240,230,255,' + 0.55 * q * (u > life ? 1 - (u - life) / 4 : 1) + ')'); g.addColorStop(1, 'rgba(130,90,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.55 * sc, 0, TAU); ctx.fill();
+      for (const b of B) { const v = u - b.t0; if (v < 0 || v > 6) continue; tb(ctx, x, y, x + Math.cos(b.dir) * b.r, y + Math.sin(b.dir) * b.r * 0.75, b.sd + Math.floor(v / 3) * 3.1, 1 - v / 6, b.w, b.r * 0.16, b.br, 1); } }); }
+  const scorch = (x0, y, x1, k, life, seed) => add(life, 'g', (ctx, u) => { const a = Math.min(1, (life - u) / 12) * 0.55; ctx.save(); ctx.translate(0, y); ctx.scale(1, 0.4); tb(ctx, x0, 0, x1, 0, seed, a, k / 90 * 7, k * 0.14, 3, 2); ctx.restore(); });
+  const glint = (ctx, x, y, s) => { ctx.fillStyle = 'rgb(' + HI + ')'; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.quadraticCurveTo(x, y, x, y - s * 0.5); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s * 0.5); ctx.quadraticCurveTo(x, y, x - s, y); ctx.fill(); };
+
+  function thrust(o) { const f = o.face || o.f || 1, y = o.y, k = K(y), U = k / 90, big = o.big || 1, reach = (o.len || 1.8) * k * 0.95, hx = o.x + f * 0.1 * k, hy = y - (o.cy || 0.55) * k, ang = o.ang || 0, heavy = big >= 1.1 || !!o.shock, ca = Math.cos(ang), sa = Math.sin(ang), SB = Math.random() * 1e3, life = heavy ? 24 : 14;
+    const BL = []; for (let i = 0, n = heavy ? 6 : 2 + Math.floor(Math.random() * 3); i < n; i++) BL.push({ t0: 1 + rnd(0, 3), len: k * big * (Math.random() < 0.3 ? rnd(0.5, 0.8) : rnd(0.18, 0.42)), w: U * rnd(1.2, 4.5), sd: Math.random() * 1e3, life: rnd(5, 10), dir: rnd(0, TAU), br: Math.floor(rnd(0, 2.5)) });
+    if (heavy) { spark(hx + f * reach * ca, hy + reach * sa, k, 0.8 * big, 2); scorch(hx + f * reach * 0.3, y, hx + f * reach * 1.05, k, 50, SB); }
+    add(life, 'o', (ctx, u) => { const ex = ease(u / 2), tx = hx + f * reach * ex * ca, ty = hy + reach * ex * sa, a = u < 5 ? 1 : Math.max(0, 1 - (u - 5) / (heavy ? 12 : 7)), w = 0.05 * k * big;
+      if (a > 0) { const L = 1.3 * k * big, bx = tx - f * L * ca, by = ty - L * sa, g = ctx.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, 'rgba(' + AC + ',0)'); g.addColorStop(0.6, 'rgba(' + C + ',' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(' + HI + ',' + 0.95 * a + ')'); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx - f * 0.2 * k * ca + sa * w, ty - 0.2 * k * sa - ca * w * f); ctx.lineTo(tx, ty); ctx.lineTo(tx - f * 0.2 * k * ca - sa * w, ty - 0.2 * k * sa + ca * w * f); ctx.closePath(); ctx.fill();
+        if (u >= 1 && u < 7) glint(ctx, tx, ty, k * 0.26 * big * (1 - Math.abs(u - 3.5) / 4)); }
+      if (heavy && u >= 1 && u < 10) tb(ctx, hx + f * reach * 0.05 * ca, hy + reach * 0.05 * sa, hx + f * reach * ca, hy + reach * sa, SB + Math.floor(u / 3) * 3.1, 1 - (u - 1) / 9, U * 7 * big, k * 0.11, 3, 2);
+      for (const b of BL) { const v = u - b.t0; if (v < 0 || v > b.life) continue; tb(ctx, tx, ty, tx + Math.cos(b.dir) * b.len, ty + Math.sin(b.dir) * b.len * 0.8, b.sd + Math.floor(v / 3) * 7.3, 1 - v / b.life, b.w, b.len * 0.18, b.br, 1); } }); }
+
+  function swing(o) { const f = o.f || 1, y = o.y, k = K(y), U = k / 90, dur = Math.max(3, o.dur || 4), R = (o.R || 1.7) * k, sq = o.sq || 1, a0 = o.a0, a1 = o.a1, span = a1 - a0, tl = Math.min(Math.abs(span), 2.3) * Math.sign(span), big = o.big || 1, sd = Math.random() * 1e3, n = Math.abs(span) > 4 ? 11 : 6, BL = [];
+    for (let i = 0; i < n; i++) BL.push({ q: (i + rnd(0.1, 0.9)) / n, len: Math.random() < 0.3 ? rnd(0.5, 0.85) : rnd(0.16, 0.4), w: U * rnd(1.3, 5) * big, br: Math.floor(rnd(0, 2.6)), sd: Math.random() * 1e3, lean: rnd(0.1, 0.5) });
+    add(dur + 18, 'o', (ctx, u) => { const cx = o.x + f * 0.1 * k, cy = y - (o.cy || 0.55) * k, P = (a, r) => [cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * sq];
+      const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 11) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt), N = 20; if (fade <= 0 || Math.abs(h - t) < 0.03) return;
+      for (let i = 0; i < N; i++) { const q0 = i / N, q1 = (i + 1) / N, b0 = t + (h - t) * q0, b1 = t + (h - t) * q1, o0 = P(b0, R), o1 = P(b1, R), i0 = P(b0, R * 0.84), i1 = P(b1, R * 0.84), gi = P((b0 + b1) / 2, R * 0.84), go = P((b0 + b1) / 2, R), al = 0.85 * fade * (0.06 + 0.94 * Math.pow(q1, 1.5));
+        const g = ctx.createLinearGradient(gi[0], gi[1], go[0], go[1]); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + al + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o0[0], o0[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(i0[0], i0[1]); ctx.closePath(); ctx.fill(); }
+      for (const b of BL) { const ba = a0 + span * b.q; if ((span > 0 ? ba > h : ba < h)) continue; const p = P(ba, R * 0.95), p2 = P(ba + b.lean * Math.sign(span), R * (0.95 + b.len)); tb(ctx, p[0], p[1], p2[0], p2[1], b.sd + Math.floor(u / 3) * 5, fade * 0.95, b.w, k * b.len * 0.2, b.br, 1); }
+      const hp = P(h, R); if (u <= dur + 2) glint(ctx, hp[0], hp[1], k * 0.16 * big); }); }
+
+  function held(a0, life, o) { const k = K(G.H.y), U = k / 90, path = [], sd = Math.random() * 1e3, y0 = G.H.y; let end = 0;
+    add(life + 50, 'o', (ctx, u) => { const on = G.H.act === a0 && u <= life; if (on) path.push([G.H.x, G.H.y - 0.55 * k]); else if (!end) end = u; if (path.length < 2) return; const a = on ? 1 : Math.max(0, 1 - (u - end) / 14);
+      if (a > 0) { const p0 = path[Math.max(0, path.length - 16)], p1 = path[path.length - 1]; tb(ctx, p1[0] + G.H.face * 1.2 * k * (on ? 1 : 0), p1[1], p0[0], p0[1], sd + Math.floor(u / 3) * 3.3, a, U * 8, k * 0.12, 4, 2); if (on) glint(ctx, p1[0] + G.H.face * 1.25 * k, p1[1], k * 0.22); } });
+    add(life + 60, 'g', (ctx, u) => { if (path.length < 2) return; const a = Math.min(1, (life + 60 - u) / 14) * 0.5; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.4); tb(ctx, path[path.length - 1][0], 0, path[0][0], 0, sd + 7, a, U * 8, k * 0.16, 4, 2); ctx.restore(); }); }
+  function rise(x, y, d, s) { strike(x, y, K(y), { d0: d, sc: 0.6 * (s || 1), warn: 4 }); }
+
+  function guard(a0, life, o) { const k = K(G.H.y), U = k / 90, sd = Math.random() * 1e3;
+    add(life, 'o', (ctx, u) => { if (G.H.act !== a0) return; const f = G.H.face, x = G.H.x + f * 1.5 * k, y = G.H.y, fl = Math.floor(u / 4);
+      ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 1); tb(ctx, 0, -0.5 * k, 0, 0.42 * k, sd + fl * 2.1, 0.6, U * 5, k * 0.08, 2, 1); ctx.restore();
+      for (let i = 0; i < 4; i++) { const yy = y + (i - 1.5) * 0.24 * k, xx = x + (i - 1.5) * 0.07 * k * f; if (hs(sd + fl, i) < 0.8) tb(ctx, xx, yy, xx + (hs(sd + fl, i + 4) - 0.5) * 0.3 * k, yy - (0.45 + 1.0 * hs(sd + fl, i + 8)) * k, sd + fl * 3.7 + i * 11, 0.9, U * (1.5 + 5 * hs(sd + fl, i + 12)), k * 0.08, Math.floor(hs(sd + fl, i + 16) * 3), 2); } }); }
+  const pierce = (x, y, f, ang, big) => spark(x, y, K(y), 0.45 * (big || 1), 0, { noArt: 1, n: 4 });
+  const say = (t, kk) => G.NUMS.push({ x: G.H.x, y: G.H.y - 1.25 * kk, v: t, t: 0, pop: G.t, txt: 1 });
+
+  const LV = c => c.a.mvx.lv || 1;
+  const RUN = {
+
+    skill_ryusei(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5), cnt = lv >= 5 ? 6 : lv >= 3 ? 4 : 3, t1 = 30, ts = t1 + n * 7 + 10, tot = cnt + (lv >= 7 ? 3 : 0);
+      if (t === 1) { c.a.T = ts + tot * 5 + 34 + (lv >= 10 ? 30 : 0); m.sk = []; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 12, 1); }
+      if (t === 13) held(c.a, 9, {});
+      if (t >= 13 && t <= 20) { const hx0 = G.H.x; c.move((lv >= 3 ? 3.0 : 2.4) / 8, 0); const mv = G.H.x - hx0; for (const e of m.sk) if (alive(e) && !e.boss && !e.bb && G.SC.walkable(e.x + mv, e.y)) e.x += mv;     c.inv(4); if (t % 2) c.ghost(8); c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk }).forEach(e => { m.sk.push(e); spark(e.x, e.y - 0.5 * kk, kk, 0.9, 0); }); }
+      if (t > 20 && t < t1 && t % 4 === 0) for (const e of m.sk) if (alive(e)) spark(e.x + rnd(-0.2, 0.2) * kk, e.y - rnd(0.2, 0.8) * kk, kk, 0.35, 0, { noArt: 1, n: 3 });
+      for (let i = 0; i < n; i++) if (t === t1 + i * 7) { const last = i === n - 1; c.thrust({ len: 2.0, w: 0.22, cy: 0.55 + Math.cos(i * 1.9) * 0.1, ang: Math.sin(i * 1.9) * 0.14, ext: 2, life: 8, hf: 1, m: 0.5, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 1.0, shock: last ? 1 : 0 }); }
+      if (t === ts) { const x0 = G.H.x, y0 = G.H.y; if (lv >= 10) cloud(x0, y0, kk, tot * 5 + 50);
+        for (let i = 0; i < tot; i++) { const out = i >= cnt, a = (out ? (i - cnt) / 3 : i / cnt) * TAU + (out ? 0.9 : 0.3), R = (out ? 2.9 : 1.7) * kk, x = x0 + Math.cos(a) * R, y = y0 + Math.sin(a) * R * 0.45, th = strike(x, y, kk, { d0: i * 5, sc: out ? 1.2 : rnd(0.85, 1.15) }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.35, lv: 'heavy', kind: 'pierce', launch: 30 })); }
+        if (lv >= 10) { const x = x0 + c.f * 1.3 * kk, th = strike(x, y0, kk, { d0: tot * 5 + 8, sc: 1.9, warn: 14 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x, y: y0, r: 1.8, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } } },
+
+    skill_senso(c, t) { const lv = LV(c), kk = K(c.y), n = 6 + (lv >= 3 ? 4 : 0), t1 = 28, te = t1 + n * 4 + 8;
+      if (t === 1) { c.a.T = te + 22; gather(c.x + c.f * 0.4 * kk, c.y - 0.55 * kk, kk, 5, 0.7); }
+      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1]) => { if (t === tt) swing({ x: c.x, y: c.y, f: c.f, a0, a1, dur: 5, R: 1.7, cy: 0.55 }); if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
+      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
+          if (lv >= 7 && i % 3 === 1) { const x = c.x + c.f * rnd(1.3, 2.2) * kk, y = c.y + rnd(-0.3, 0.3) * kk, th = strike(x, y, kk, { sc: 0.7, warn: 4 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.2, lv: 'light', kind: 'pierce' })); } }
+      if (t === te) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) { const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
+
+    skill_shoryu(c, t) { const lv = LV(c), kk = K(c.y), x = c.x + c.f * 1.5 * kk;
+      if (t === 1) { c.a.T = 50 + (lv >= 3 ? 14 : 0) + (lv >= 5 ? 12 : 0) + (lv >= 10 ? 24 : 0); gather(c.x + c.f * 0.6 * kk, c.y - 0.2 * kk, kk, 11, 0.9); }
+      if (t === 12) swing({ x: c.x, y: c.y, f: c.f, a0: 0.95, a1: -1.35, R: 1.85, cy: 0.45, dur: 6, big: 1.4 });
+      if (t === 15) { c.hit({ shape: 'sector', r: 2.1, arc: 1.6, m: 1.2, launch: 60, stun: 60, lv: 'heavy', kind: 'cut' }); spark(x, c.y - 0.6 * kk, kk, 0.8, 0); }
+      if (t === 20) { const th = strike(x, c.y, kk, { sc: lv >= 7 ? 1.5 : 1.2, warn: 8 }); c.later(th, () => { c.hit({ shape: 'circle', x, y: c.y, r: 1.3, m: 0.8, lv: 'heavy', kind: 'pierce', launch: 40 }); spark(x, c.y - 1.5 * kk, kk, 1.3, 0); });
+        if (lv >= 7) for (const s of [-1, 1]) { const y = c.y + s * 0.55 * kk, xx = x + 0.5 * kk * c.f, t2 = strike(xx, y, kk, { d0: 6 + (s > 0 ? 4 : 0), sc: 0.85, warn: 8 }); c.later(t2, () => c.hit({ shape: 'circle', x: xx, y, r: 0.9, m: 0.3, lv: 'mid', kind: 'pierce' })); } }
+      if (lv >= 3 && t === 46) c.thrust({ len: 2.0, ang: -0.5, m: 0.9, lv: 'heavy', big: 1.1, hf: 1, life: 10 });
+      if (lv >= 5 && t === 58) c.thrust({ len: 2.2, ang: 0.1, m: 1.0, lv: 'heavy', kb: 1.5, big: 1.25, shock: 1, hf: 1, life: 12 });
+      if (lv >= 10 && t === 66) { const xx = c.x + c.f * 2.4 * kk; cloud(xx, c.y, kk, 40); const th = strike(xx, c.y, kk, { sc: 1.9, warn: 12 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x: xx, y: c.y, r: 1.7, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 60 }); }); } },
+
+    skill_sorin(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 40; gather(c.x + c.f * 0.7 * kk, c.y - 0.1 * kk, kk, 9, 0.8); } if (t === 10) c.thrust({ len: 1.2, ang: 0.75, m: 0.3, lv: 'mid', big: 1.2, shock: 1, hf: 1, life: 10 }); if (t !== 12) return;
+      const x0 = c.x + c.f * 0.6 * kk, y0 = c.y, f = c.f, R = 3.4 * kk, half = lv >= 3 ? 0.8 : 0.6, N = lv >= 10 ? 11 : lv >= 5 ? 8 : lv >= 3 ? 6 : 5, gap = 8, life = 16 + N * gap + (lv >= 7 ? 60 : 24), sd = Math.random() * 1e3, V = [];
+      for (let i = 0, nv = lv >= 3 ? 7 : 5; i < nv; i++) V.push({ an: -half * 0.92 + half * 1.84 * i / (nv - 1) + rnd(-0.06, 0.06), len: rnd(0.55, 1.0), w: U * rnd(4, 12), br: 1 + Math.floor(rnd(0, 3.5)), sd: Math.random() * 1e3, ph: Math.floor(rnd(0, 3)) });
+      add(life, 'g', (ctx, u) => { const gr = ease(u / 14), a = Math.min(1, (life - u) / 16), fl = Math.floor(u / 4); ctx.save(); ctx.translate(x0, y0); ctx.scale(1, 0.4);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * gr); g.addColorStop(0, 'rgba(160,120,240,' + 0.3 * a + ')'); g.addColorStop(0.8, 'rgba(120,84,230,' + 0.14 * a + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 0; i <= 12; i++) { const an = -half + 2 * half * i / 12; ctx.lineTo(Math.cos(an) * R * gr * f, Math.sin(an) * R * gr); } ctx.closePath(); ctx.fill();
+        for (const v of V) tb(ctx, 0, 0, Math.cos(v.an) * R * v.len * gr * f, Math.sin(v.an) * R * v.len * gr, v.sd + ((fl + v.ph) % 3 === 0 ? fl : 0) * 1.7, a * ((fl + v.ph) % 3 === 0 ? 1 : 0.6), v.w, kk * 0.3, v.br, 2); ctx.restore(); });
+      if (lv >= 7) G.E.forEach(e => { if (alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R) { e.db = e.db || {}; e.db.slow = 40; e.slowT = life; } });
+      for (let n = 0; n < N; n++) c.later(16 + n * gap, () => { const L = G.E.filter(e => alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R * 1.05); const e = L.length && Math.random() < 0.75 ? L[Math.floor(Math.random() * L.length)] : null, an = rnd(-half, half) * 0.8, r = rnd(0.9, 3.1) * kk, x = e ? e.x + rnd(-0.2, 0.2) * kk : x0 + f * Math.cos(an) * r, y = e ? e.y : y0 + Math.sin(an) * r * 0.45;
+        const th = strike(x, y, kk, { sc: rnd(0.75, 1.25), warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.75, m: 0.24, lv: n % 3 === 2 ? 'heavy' : 'mid', kind: 'pierce', launch: 20 })); });
+      if (lv >= 10) c.later(16 + N * gap + 6, () => { const x = x0 + f * 1.9 * kk; cloud(x, y0, kk, 40); const th = strike(x, y0, kk, { sc: 2.0, warn: 14 }); c.later(th, () => { shake(10); c.hit({ shape: 'circle', x, y: y0, r: 2.0, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 70 }); }); }); },
+
+    special_backpierce(c, t) { const lv = LV(c), kk = K(c.y), len = lv >= 5 ? 3.4 : 2.8; if (t === 1) c.a.T = 62 + (lv >= 10 ? 26 : 0);
+      if (t === 3) { swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + TAU * 1.02, R: 1.55, sq: 0.4, cy: 0.5, dur: 9, big: 1.1 }); c.ghost(10); }
+      if (t === 8) { c.hit({ shape: 'circle', r: 1.7, m: 0.6, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 40 : 0 }); if (lv >= 7) for (let i = 0; i < 4; i++) spark(c.x + Math.cos(i * 1.57 + 0.5) * 1.5 * kk, c.y - 0.5 * kk + Math.sin(i * 1.57 + 0.5) * 0.6 * kk, kk, 0.6, i * 2); }
+      if (t === 20) { G.H.face = -G.H.face; c.a.face0 = G.H.face; say('返', kk); gather(c.x + G.H.face * 0.4 * kk, c.y - 0.55 * kk, kk, 12, 1); }
+      if (t === 34) { const f = G.H.face, x0 = G.H.x, y0 = G.H.y; c.thrust({ len, w: 0.3, cy: 0.55, ext: 2, life: 16, hf: 1, hold: 4, m: 1.9 * (lv >= 3 ? 1.3 : 1), lv: 'heavy', kb: 2.6, launch: 70, crit: lv >= 5, big: 1.5, shock: 1 }); shake(6);
+        if (lv >= 3) for (let i = 0; i < 4; i++) spark(x0 + f * (0.9 + i * len / 4.6) * kk, y0 - 0.55 * kk, kk, rnd(0.45, 0.8), 2 + i * 3);
+        if (lv >= 10) for (let i = 0; i < 3; i++) { const x = x0 + f * (1.2 + i * 1.1) * kk, th = strike(x, y0, kk, { d0: 14 + i * 7, sc: 1.0 + i * 0.25, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 1.0, m: 0.5, lv: 'heavy', kind: 'pierce', launch: 40 })); } } },
+
+    special_deny(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 46; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 9, 0.8); } if (t !== 10) return;
+      const f = c.f, px = c.x + f * 2.2 * kk, py = c.y, R = (lv >= 10 ? 6.5 : lv >= 7 ? 5.4 : lv >= 5 ? 4.6 : lv >= 3 ? 3.8 : 3.0) * kk, N = lv >= 10 ? 11 : lv >= 7 ? 8 : lv >= 5 ? 6 : lv >= 3 ? 4 : 3, HOLD = 120, sd = Math.random() * 1e3;
+      const th = strike(px, py, kk, { sc: 1.25, warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x: px, y: py, r: 1.0, m: 0.5, lv: 'mid', kind: 'pierce', stun: 30 }));
+      add(th + HOLD + 8, 'g', (ctx, u) => { const v = u - th; if (v < 0) return; const a = v > HOLD ? Math.max(0, 1 - (v - HOLD) / 8) : Math.min(1, v / 8); AF().fr('b_susanoo', 'fx_lightning_warning', 1 + Math.floor(v / 6) % 2, px, py, { size: kk * (1.9 + 0.15 * Math.sin(v * 0.3)), by: 'w', tint: TINT, a });
+        ctx.save(); ctx.translate(px, py); ctx.scale(1, 0.4); for (let j = 0; j < 3; j++) { const q = ((v + j * 13) % 40) / 40; ctx.strokeStyle = 'rgba(170,130,245,' + 0.4 * a * q + ')'; ctx.lineWidth = 1.5 + 2 * q; ctx.beginPath(); ctx.arc(0, 0, R * (1 - q * 0.85), 0, TAU); ctx.stroke(); }
+        const fl = Math.floor(v / 4); for (let j = 0; j < 5; j++) { const s2 = sd + fl * 7.1 + j * 3.3, an = hs(s2, 1) * TAU, r0 = R * (0.35 + 0.6 * hs(s2, 2)); tb(ctx, Math.cos(an) * r0, Math.sin(an) * r0, Math.cos(an) * r0 * 0.12, Math.sin(an) * r0 * 0.12, s2, a * 0.85, U * (2 + 7 * hs(s2, 3)), r0 * 0.14, Math.floor(hs(s2, 4) * 3), 2); } ctx.restore(); });
+      add(th + HOLD + 8, 'o', (ctx, u) => { const v = u - th - 10; if (v < 0) return; const a = (v > HOLD - 10 ? Math.max(0, 1 - (v - HOLD + 10) / 8) : 1) * (0.55 + 0.3 * hs(sd, Math.floor(v / 3))), fl = Math.floor(v / 5);
+        if (!AF().fr('b_izanami', 'izanami_thunder', 1 + fl % 2, px, py + kk * 0.08, { size: kk * (3.0 + 0.5 * hs(sd, fl)), by: 'h', anc: 'b', flip: fl % 2 === 1, a })) tb(ctx, px + (hs(sd, fl) - 0.5) * kk, py - 3.2 * kk, px, py, sd + fl * 2.3, a, U * 8, kk * 0.25, 3, 2); });
+      let hx = G.H.x, hy = G.H.y;
+      for (let i = 0; i < HOLD; i++) c.later(th + i, () => { if (Math.abs(G.IN.mx || 0) < 0.2 && Math.abs(G.IN.my || 0) < 0.2 && (G.H.st === 'idle' || G.H.act === c.a)) { G.H.x = hx; G.H.y = hy; } else { hx = G.H.x; hy = G.H.y; } for (const e of G.E) { if (!alive(e) || e.boss || e.bb) continue; const d = Math.hypot(e.x - px, (e.y - py) * 2); if (d < R && d > 0.3 * kk) { const nx = e.x + (px - e.x) * 0.05, ny = e.y + (py - e.y) * 0.05; if (G.SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } }
+        if (i % 24 === 12) { c.hit({ shape: 'circle', x: px, y: py, r: 1.3, m: 0.12, lv: 'light', kind: 'pierce' }); spark(px + rnd(-0.5, 0.5) * kk, py - rnd(0.2, 0.9) * kk, kk, 0.4, 0, { noArt: 1, n: 3 }); } });
+      c.later(th + HOLD, () => { if (lv >= 10) cloud(px, py, kk, N * 5 + 50); shake(6);
+        for (let i = 0; i < N; i++) { const an = rnd(0, TAU), r = (i ? rnd(0.3, 1.6) : 0) * kk, x = px + Math.cos(an) * r, y = py + Math.sin(an) * r * 0.45, t2 = strike(x, y, kk, { d0: i * 5, sc: rnd(0.85, 1.35), warn: 5 }); c.later(t2, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); }
+        if (lv >= 10) { const t3 = strike(px, py, kk, { d0: N * 5 + 8, sc: 2.0, warn: 12 }); c.later(t3, () => { shake(10); c.hit({ shape: 'circle', x: px, y: py, r: 2.0, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } }); },
+
+    special_lane(c, t) { const lv = LV(c), kk = K(c.y), D = 4 * (lv >= 3 ? 1.5 : 1), m = c.a.mvx;
+      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 20 : 0); m.sk = []; m.x0 = c.x; const x0 = c.x, y = c.y - 0.55 * kk, f = c.f; gather(x0 + f * 0.3 * kk, y, kk, 12, 0.8); add(14, 'o', (ctx, u) => { const g = Math.min(1, u / 9); ctx.strokeStyle = 'rgba(' + HI + ',' + (u > 10 ? 1 - (u - 10) / 4 : 0.9) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + f * (D + 1.2) * kk * g, y); ctx.stroke(); }); }
+      if (t === 14) held(c.a, 13, {});
+      if (t >= 14 && t <= 25) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0, stun: 30 }).forEach(e => m.sk.push(e)); }
+      if (t === 40) { const x1 = G.H.x, y0 = G.H.y, n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) { const x = m.x0 + (x1 - m.x0) * (i + 0.6) / n, d = i * 4; if (lv >= 10) { const th = strike(x, y0, kk, { d0: d, sc: rnd(0.8, 1.3), warn: 5 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } else { spark(x, y0 - 0.5 * kk, kk, rnd(0.6, 1.0), d); if (lv >= 7) c.later(d, () => c.hit({ shape: 'circle', x, y: y0, r: 0.8, m: 0.3, lv: 'mid', kind: 'pierce' })); } } } },
+
+    special_return(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90, r = 1.45 * (lv >= 3 ? 1.25 : 1);
+      if (t === 1) { c.a.T = 46 + (lv >= 10 ? 26 : 0); gather(c.x, c.y - 0.5 * kk, kk, 8, 0.8); }
+      if (t === 9) swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + Math.PI * 2.05, R: r, sq: 0.4, cy: 0.5, dur: 10, big: 1.2 });
+      if (t === 15) { c.hit({ shape: 'circle', r: r + 0.15, m: 1.2, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 50 : 0 }); const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + (lv >= 5 ? 20 : 10)); }
+      if (t === 20) for (let i = 0; i < 8; i++) { const a = -0.3 + i / 8 * TAU, x = c.x + Math.cos(a) * r * kk * c.f, y = c.y - 0.5 * kk + Math.sin(a) * r * kk * 0.4, sd = Math.random() * 1e3, d = i * 2, len = kk * (lv >= 7 ? 1.5 : 1) * (Math.random() < 0.35 ? rnd(0.9, 1.3) : rnd(0.4, 0.75)), w = U * rnd(2.5, 8), br = 1 + Math.floor(rnd(0, 3)), dx = Math.cos(a) * c.f, dy = Math.sin(a) * 0.4;
+          add(d + 14, 'o', (ctx, u) => { const v = u - d; if (v < 0) return; const gl = len * Math.min(1, 0.4 + v / 5); tb(ctx, x, y, x + dx * gl, y + dy * gl, sd + Math.floor(v / 3) * 3, 1 - Math.pow(v / 14, 2), w, len * 0.15, br, 2); }); }
+      if (lv >= 10 && t === 30) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, x = c.x + Math.cos(a) * 2.5 * kk, y = c.y + Math.sin(a) * 2.5 * kk * 0.45, th = strike(x, y, kk, { d0: i * 6, sc: rnd(0.9, 1.3), warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } } };
+
+  const ART = ['b_izanami', 'b_raiju', 'b_susanoo']; let loading = 0;
+  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || (G.WPN.curId() !== 'yari' && G.WPN.curId() !== 'katana') || !G.ANIM) return;     for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
+      if (loading || ART.every(k => G.ANIM.get(k))) return; loading = 1; (async () => { for (const k of ART) if (!G.ANIM.get(k)) { try { await G.ANIM.load(k); } catch (e) { } } loading = 0; })(); } catch (e) { } }, 2000);
+  return { thrust, swing, held, rise, guard, pierce, strike, spark, tb, RUN, ready: () => ART.every(k => G.ANIM && G.ANIM.get(k)) };
+})();
+
+}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[995,"04_ui.js"],[1226,"05_dialog.js"],[1419,"06_story_ch1.js"],[1831,"07_rpg.js"],[1993,"13_weapons.js"],[2097,"15_skill.js"],[2323,"08_menu.js"],[2386,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9110,"48_occlude.js"],[9217,"49_party.js"],[9450,"50_party_kit.js"],[9744,"51_party_grow.js"],[9876,"52_hub.js"],[10178,"53_quest.js"],[10495,"54_story_a.js"],[10881,"54_story_b.js"],[11312,"54_story_c.js"],[11692,"55_wpn_v2.js"],[12351,"56_camera.js"],[12428,"57_mem.js"],[12472,"58_forge.js"],[12798,"59_stage.js"],[12906,"60_pkit2.js"],[12989,"61_qwave.js"],[13089,"62_doma.js"],[13142,"63_text.js"],[13297,"64_fix.js"],[13343,"65_maps.js"],[13444,"66_lines.js"],[13554,"67_cast.js"],[13716,"68_xue.js"],[13816,"69_items.js"],[13890,"70_ending.js"],[13953,"71_dungeon.js"],[14001,"72_testui.js"],[14396,"73_diff.js"],[14487,"74_endui.js"],[14597,"75_partyup.js"],[14677,"76_vfx.js"],[14877,"77_moves.js"],[15041,"78_mv_ranged.js"],[15081,"81_hiden.js"],[15125,"83_skills.js"],[15198,"84_fxkit.js"],[15301,"85_normal.js"],[15378,"86_fx2.js"],[15451,"87_story2.js"],[15713,"88_rune.js"],[16117,"89_obj.js"],[16245,"90_fix.js"],[16282,"91_pfx.js"],[16404,"92_lab.js"],[17005,"93_kassen.js"],[18534,"94_gojo.js"],[18713,"95_board.js"],[18861,"96_choice.js"],[18915,"97_partner5.js"],[19043,"98_explore.js"],[19178,"99_partner6.js"],[19361,"100_meibutsu.js"],[19520,"101_shop2.js"],[19611,"102_fstory.js"],[19766,"103_title.js"],[19833,"104_side.js"],[19903,"105_forge2.js"],[19995,"106_play.js"],[20064,"107_ux2.js"],[20161,"108_route.js"],[20265,"109_katana.js"],[20573,"110_katana_hiden.js"],[20742,"111_katana_fx.js"],[21031,"112_nodachi.js"],[21381,"113_naginata.js"],[21675,"115_yumi.js"],[22091,"116_yari_fx.js"],[22597,"117_teppo.js"],[23088,"118_progress.js"],[23146,"119_banter2.js"],[23206,"120_pfx2.js"],[23648,"122_bal.js"],[23809,"124_statui.js"],[23876,"125_scenefix.js"],[23945,"126_peak.js"],[24068,"127_forge3.js"],[24139,"128_bunshin.js"],[24179,"129_magatama.js"],[24665,"130_icons.js"],[24714,"131_foes.js"],[24920,"132_shieldfx.js"],[24975,"133_bal10.js"],[25024,"134_econ.js"],[25163,"136_fort.js"],[25276,"137_props.js"],[25368,"138_feather.js"],[25467,"139_foeai.js"],[25893,"140_events.js"],[25962,"141_wboss.js"],[26033,"142_yvent.js"],[26203,"143_yaff.js"],[26285,"144_rebirth.js"],[26412,"145_leon.js"],[26748,"146_bgm.js"],[26828,"147_hubview.js"],[26879,"148_link.js"],[26949,"149_main1.js"],[27287,"151_side1.js"],[27870,"154_doma.js"],[27953,"155_heroxue.js"],[28078,"157_hubwar.js"],[28914,"160_hwside.js"],[29046,"161_hud2.js"],[29175,"162_fx3.js"],[29239,"163_heart.js"],[29727,"167_pskill.js"],[29845,"168_wfx.js"],[30009,"169_yarifx.js"]];

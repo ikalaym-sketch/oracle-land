@@ -6385,7 +6385,7 @@ try{(function(){
         if (Math.hypot(u.x - B[0], u.y - B[1]) < 190 && !opp.some(z => Math.hypot(z.x - u.x, (z.y - u.y) * 1.4) < 260)) for (const z of us) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.006); } },
      
     postOf: (c, i, n) => { const m = c && c.cm9 && c.cm9[i]; return m && m.n === n && m.post ? m.post : null; },
-    think(c, i, m) { const own = K.sideL(c, i).filter(o => !o.tkRet), opp = K.sideL(c, 1 - i), S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
+    think(c, i, m) { const own = K.sideL(c, i).filter(o => o.tks && !o.tkRet), opp = K.sideL(c, 1 - i).filter(o => o.tks),     S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
       const A = CM.ctr(S), E = CM.ctr(opp), dir = Math.sign(E[0] - A[0]) || (i ? -1 : 1), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y], ylo = SC.y0 + 46, yhi = SC.y1 - 40, el = G.t - (c.tk.ft0 || G.t);
       let tac = m.tac; const old = G.t - m.t0 > 720, mo = c.tk.mo ? (i ? c.tk.mo.b - c.tk.mo.a : c.tk.mo.a - c.tk.mo.b) : 0;
       const pl = !i && c.tk.plan; if (pl && !(pl === 'hold' && (el > 100 * 60 || r >= 1.3 || (c.mo9 && c.mo9.all[0])))) { if (!tac || old || tac !== pl) tac = pl; }    

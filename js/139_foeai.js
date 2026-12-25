@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 139_foeai.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
- * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍；擊退浮空物理拆成 G.KBPHYS
  * 變更    : r3.111.0 新增。敵人等級與招式（企劃：每類至少 2 招，預警沿用頭目素材）。
  *           1. 等級：困難以上 敵人 Lv＝地圖等級＋主角等級＋難度加成（困難 +5／修羅 +15／無間 +30），頭目同。輕鬆／普通維持地圖等級。
  *              呼叫端已帶高等級（≥ 主角＋加成，例如召喚、分裂）就不再加，避免一代一代往上疊。
@@ -48,8 +48,8 @@
   /* 出怪組合：每章好幾組，每張圖每次進去抽一組（離開後重抽，不連續同一組）；一組只有 3 種，載入也比較快。
    *  前面的字：a／b／c＝第 1 章第一張／第二張／後面幾張（由小到大）；h＝人類（祕境不出）；d＝守護之龍結束後才會出現 */
   const SETS = {
-    1: ['a karakasa chochin baketanuki', 'a kogumo gaki amanojaku', 'a hitotsume akachochin amanojaku', 'a kodama baketanuki kogumo', 'a kyokotsu setotaisho karakasa',
-      'b bamboo hihi yamauba', 'b baketanuki kogumo tsurube_otoshi', 'b yamawaro amanojaku hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kyokotsu chochin',
+    1: ['a karakasa chochin tesso', 'a kogumo gaki onichochin', 'a hitotsume onichochin gaki', 'a kodama kogumo kitsunebi', 'a kinkasa akachochin tesso',   /* r3.848.0：a（第一張圖）只出小型；b 重甲、巨體拿掉，一組裡最多一種中型；加入 5 種小型：鐵鼠、狐火、青狐火、鬼提燈、金唐傘 */
+      'b bamboo yamauba kogumo', 'b baketanuki tesso tsurube_otoshi', 'b yamawaro kitsunebi_ao hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kinkasa onichochin', 'b kitsunebi kitsunebi_ao tesso',
       'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara kyokotsu setotaisho', 'd fuka_kikori kyocho fuka_kaji'],
     2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f akachochin', 'kyokotsu setotaisho karakasa', 'd fuka_ryoshi fuka_ashigaru kyocho'],
     3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku kyokotsu kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],

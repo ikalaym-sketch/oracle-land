@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 舊版    : r3.753.0  (2026-12-14)　鬼宴揭穿毒酒時，酒吞補一句三百年前的毒酒
- * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -67,7 +67,7 @@
       { t: 'talk', map: 'W_R05_05', at: 'center', u: 'n_p_otoku', name: '阿久婆婆', text: '把棉被送回長屋', lines: [say('阿久婆婆', '這麼多……'), say('阿久婆婆', '城裡的人，還記得我們啊。')] }] });
   Q.add({ id: 'c5_s_impostor', ch: 5, title: '城裡的假商人', desc: '有人在城裡收購炭灰做墨。', reward: { gold: 200, exp: 180 },
     giver: { map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', need: () => D('c5_m1'), lines: [say('sagitsune', '收炭灰的那個商人，我盯了他三天。'), say('sagitsune', '他每天傍晚都在城東的茶食攤附近晃。你去看看。')] },
-    steps: [{ t: 'kill', map: 'hub_city', at: 'east_arrival', dx: -200, n: 3, foes: ['kunoichi', 'kageshinobi'], elite: '假商人（黑符陰陽師）', text: '揭穿假商人' },
+    steps: [{ t: 'kill', map: 'hub_city', at: 'east_arrival', dx: -200, n: 3, foes: ['kunoichi', 'kageshinobi'], elite: '假商人', text: '揭穿假商人', acts: [['n_t_human_clerk', '收炭灰的商人', 0, 0]] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', text: '回報砂狐', lines: [say('sagitsune', '果然是道摩的人。'), say('sagitsune', '……蒼真，我跟你說實話。我不只是商人，我是狐族派在城裡的耳目。'), say('sagitsune', '以後有什麼想打聽的，就來找我。')] }] });
   Q.add({ id: 'c5_s_thunder', ch: 5, title: '雷獸的火', desc: '共灶需要新的火引，雷獸或許能幫忙。', reward: { exp: 160, mat: { jade: 1 } },
     giver: { map: 'W_R05_01', at: 'west_arrival', dx: 160, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', need: () => F().boss_W_R04_07, lines: [say('fuyuno', '火種就算拿回來，也燒得很弱。'), say('fuyuno', '聽說雷原的雷獸，能點燃任何東西……')] },
@@ -138,6 +138,13 @@
     steps: [{ t: 'kill', map: 'W_R06_05', at: 'center', n: 6, foes: ['sohei', 'nurikabe', 'komaishi'], elite: '須佐之男的影武者', text: '通過斬蛇劍的試煉' },
       { t: 'talk', map: 'W_R06_07', at: 'west_arrival', dx: 160, name: '須佐之男', pid: 'susanoo', text: '回報須佐之男', lines: [say('susanoo', '……還不錯。'), say('susanoo', '天上的雲裡，有我留下的神殿。哪天你準備好了，就上來找我。'), say('susanoo', '還有——出雲有一個陰陽師，你遲早要見他。他叫晴明。')] }] });
 
+  /* r3.848.0：假景綱站在燈下 */
+  DECO({ map: 'hub_city', when: () => { const s = (G.SAVE.data.qs || {}).c7_m1; return !!(s && !s.done && s.s === 2); }, props: [['a/p/objs/obj_lantern_pole_on.webp', 860, 268, { wk: 0.5 }]] });
+  /* 八岐的圖是身體和八顆頭分開的，這裡拼起來：後排四顆、身體、前排四顆 */
+  const OROCHI = (x, y) => { const H9 = (k, dx, z, f, dy) => ['b_orochi', x + dx, y + dy, 1.5, { a: 0.55, noSh: 1, face: f, z, act: 'orochi_head_' + k + '_right3q', ph: (dx + 200) * 9 }]; return [H9('gold', -40, 70, -1, -3), H9('poison', 40, 78, 1, -3), H9('fire', -100, 56, -1, -2), H9('water', 104, 58, 1, -2), ['b_orochi', x, y, 1.9, { a: 0.6, noSh: 1, face: -1, act: 'orochi_idle_right3q' }], H9('water', -66, 26, -1, 2), H9('fire', 70, 28, 1, 2), H9('poison', -132, 14, -1, 3), H9('gold', 136, 16, 1, 3)]; };
+  /* r3.848.0：試煉場上八岐的幻影（打完就散掉） */
+  DECO({ map: 'W_R06_05', when: () => { const s = (G.SAVE.data.qs || {}).c6_b_sword; return !!(s && !s.done && s.s === 0); }, pets: OROCHI(840, 600), tick: L => { const s = (G.SAVE.data.qs || {}).c6_b_sword; if (s && !s.done && s.s === 0) return; for (const n of L) { n.a = Math.max(0, n.a - 0.01); if (!n.a) n.x = -9999; } } });
+
   /* ======================= 第七章　千扇紙閣 ======================= */
   Q.add({ id: 'c7_m1', ch: 7, main: true, title: '沒有影子的人', desc: '找出城裡被紙人取代的人。', reward: { exp: 320, gold: 220 }, need: () => F().ch7,
     steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米埠倉道與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
@@ -161,13 +168,13 @@
         const hit = (w, i) => { if (!w.p) return S.say(w.bad, () => { const L = W.filter(k => k.p && !k.off && !k.mv), t = L[Math.floor(Math.random() * L.length)], p = ALT.find(a => W.every(k => Math.hypot(k.x0 - a[0], k.y - a[1]) > 80)); w.off0 = 1; S.rm('w' + i); if (!t || !p) return; t.mv = 1; S.smoke(t.x0, t.y, 1.2); t.x0 = p[0]; t.y = t.o.y = p[1]; t.o.x = p[0]; S.smoke(p[0], p[1], 1.2); mark(t, W.indexOf(t)); S.say(Lx(nar('（街的另一頭，有人影一閃，換了位置。）'), ifp('hayate', '喂，跑了一個！')));  });
           S.rm('w' + i); S.say(蒼('你不是他。'), () => { paperOff(S, w.o.x, w.y); w.off = 1; S.later(26, () => { S.drop(w.o); S.say(w.end, () => { if (++got < 3) return G.UI.toast('找到紙人　' + got + '／3'); W.forEach((_, k) => S.rm('w' + k)); S.say([...雪('那個婦人，還有老婆婆……她們等的人，都去了紙倉。'), ...蒼('先找假的景綱。紙倉，我記住了。')], () => S.end()); }); }); }); };
         S.say(Q.sl(q, 1), () => W.forEach(mark)); }, { quiet: false }) },
-      { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱' },
+      { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱', acts: [['n_kagetsuna', '綾小路景綱', 0, 0, 'kagetsuna']] },
       { t: 'cut', map: 'hub_city', lines: [say('kagetsuna', '（真正的景綱被人從奉行所的地窖裡救了出來。）……咳、咳……'), say('kagetsuna', '我被關了七天。那個紙人……說要把整座城，變成紙做的。'), say('kagetsuna', '蒼真，去千扇紙閣。把源頭燒了——或是封了。')] }] });
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在雨廊布街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
       { t: 'look', map: 'W_R07_03', at: 'east_arrival', dx: -160, label: '黑紙堆', text: '調查黑紙', lines: [say('soma', '（黑紙上印著海浪的紋章。）'), ...雪('這是礁島水軍的旗紋……'), ...蒼('紙是從海上來的。')] },
       { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
-      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['kunoichi', 'umibozu'], elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
+      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
   Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
     /* r3.847.0：先潛進紙倉把真人帶出來，再決定燒或封 */

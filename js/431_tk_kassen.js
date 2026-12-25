@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
- * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -455,7 +455,7 @@
         if (Math.hypot(u.x - B[0], u.y - B[1]) < 190 && !opp.some(z => Math.hypot(z.x - u.x, (z.y - u.y) * 1.4) < 260)) for (const z of us) z.hp = Math.min(z.hpMax, z.hp + z.hpMax * 0.006); } },
     /* 這位是不是正在後方指揮的總大將：回傳站位 [x, y, 還手範圍] */
     postOf: (c, i, n) => { const m = c && c.cm9 && c.cm9[i]; return m && m.n === n && m.post ? m.post : null; },
-    think(c, i, m) { const own = K.sideL(c, i).filter(o => !o.tkRet), opp = K.sideL(c, 1 - i), S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
+    think(c, i, m) { const own = K.sideL(c, i).filter(o => o.tks && !o.tkRet), opp = K.sideL(c, 1 - i).filter(o => o.tks),   /* r3.848.0：剛進場、還沒算好數值的先不管（原本會出錯，那一刻大將不下令） */ S = own.filter(o => !o.tks.gen); if (!S.length || !opp.length) return; const me = K.men(c), r = (me[i] || 0) / Math.max(1, me[1 - i]); for (const o of S) CM.grp(m, o); m.r = r; if (c.sgm) return G.TK.SG.think(c, i, m, S, opp, r);
       const A = CM.ctr(S), E = CM.ctr(opp), dir = Math.sign(E[0] - A[0]) || (i ? -1 : 1), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y], ylo = SC.y0 + 46, yhi = SC.y1 - 40, el = G.t - (c.tk.ft0 || G.t);
       let tac = m.tac; const old = G.t - m.t0 > 720, mo = c.tk.mo ? (i ? c.tk.mo.b - c.tk.mo.a : c.tk.mo.a - c.tk.mo.b) : 0;
       const pl = !i && c.tk.plan; if (pl && !(pl === 'hold' && (el > 100 * 60 || r >= 1.3 || (c.mo9 && c.mo9.all[0])))) { if (!tac || old || tac !== pl) tac = pl; }   /* 戰前選的戰法；固守待援：約 100 秒後或兵多了就出擊 */

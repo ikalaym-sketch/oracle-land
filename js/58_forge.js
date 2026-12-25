@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -168,40 +168,24 @@
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { merge(); return r; });
   const en0 = G.SC.enter; G.SC.enter = function (id, at) { if (id === B) { id = A; at = undefined; } return en0.call(this, id, at); };
 })();
-/* ---------- r3.19.2：修練身法／輔助效果實裝 ----------
- * 誘敵分身（decoy）：閃避時原地留下分身 1.5 秒＋0.3 秒×等級，附近敵人改打分身，被打一下消失；Lv5 消失時爆炸 80% 範圍傷害。
- * 身輕（dodgeCd 由 16_growth 套用）：Lv5 閃避後 0.5 秒移速 +30%。踏跳：後跳距離 +10%×等級；Lv5 後跳落地 1 秒內下一擊 +30%。
+/* ---------- r3.19.2：修練身法／輔助效果實裝（r3.848.0：誘餌、踏跳加傷拿掉，身法天賦移到 342） ----------
+ * 身輕 Lv5：用身法後 0.5 秒移速 +30%。
  * 自動服藥：生命低於（10＋2×等級）% 自動用藥；Lv5 無敵 1 秒。同伴強化：同伴傷害 +6%×等級；Lv5 同伴受傷 −20%。
  * 復甦：生命低於 25% 時每秒回復 1%×等級；Lv5 倒下站起時 3 秒無敵並震退周圍敵人。 */
 (function () {
   const GR = G.GROW, H = G.H, PY = G.PARTY, A = () => GR.A || {}, Fl = () => GR.F || {}, lv = id => ((G.RPG.d().train || {})[id] || 0);
-  let decoy = null; G.DECOY = () => decoy;
-  const boom = d => { if (!Fl().decoyBoom) return; const s = G.SC.depth(d.y); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - d.x, (e.y - d.y) * 1.4) < G.HERO_H * s * 2.2) G.damageOni(e, 0.8, true);
-    G.spawnFx && G.spawnFx('feedback_guard_a', 0, d.x, d.y - G.HERO_H * s * 0.5, 1, s * 2); G.SC.shake = Math.max(G.SC.shake, 5); };
-  const kill = () => { if (!decoy) return; boom(decoy); decoy = null; };
-  const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); const n = lv('decoy');
-    if (n) { kill(); const u = G.WPN.unit(); decoy = { x: H.x, y: H.y, st: 'decoy', life: 90 + 12 * n, t: 0, face: H.face, u: u && u.key, fr: G.heroFrame(), lv: (G.LEON && G.LEON.ghost && G.LEON.ghost({ y: H.y, face: H.face })) || null }; }   /* r3.202.0：里歐外型時，誘敵分身也用里歐的圖 */
-    if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30);
-    if (H.lastBody === 'backstep' && Fl().leapHit) GR.st.leapT = G.t + 60 + 20 + 3 * Math.max(0, Math.min(lv('leap'), 9) - 5); };
-  /* 敵人選目標：分身在附近時改打分身 */
-  if (PY) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => decoy && Math.hypot(e.x - decoy.x, e.y - decoy.y) < 300 * (1 + 0.05 * Math.max(0, Math.min(lv('decoy'), 9) - 5)) ? decoy : tg0(e);
-    const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') { const on = P === decoy; if (on) kill(); return on; }   /* r3.832.0：同一招的第二下打到已經消失的分身，原本會出錯、中斷頭目那一格的動作 */
+  G.DECOY = () => null;   /* r3.848.0：誘敵分身改成「受身」（342），不再留誘餌；其他模組照舊往這裡掛 */
+  const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30); };
+  if (PY) { const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') return false;   /* r3.832.0：同一招的第二下打到已經消失的分身，原本會出錯、中斷頭目那一格的動作 */
        if (P && Fl().allyGuard) atk *= 0.8; return hu0(P, atk, ...r); }; }
-  /* 傷害：同伴強化、踏跳 Lv5 */
-  const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e); if (GR.st.leapT > G.t) { m += 0.3; GR.st.leapT = 0; } return m; };
   const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (opt && opt.party && A().allyDmg) G.DZ.add(A().allyDmg / 100); return do0(e, mult, big, fc, opt); };
   /* 每格：分身計時、自動服藥、低血回復、倒下站起 */
   let regenT = 0, lastHp = H.hp;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
-    if (decoy && ++decoy.t >= decoy.life) decoy = null;   /* r3.722.0：自然消失只淡出，被打破才爆 */
     const P = A().autoPot; if (P && H.hp > 0 && H.hp < H.hpMax * (0.1 + 0.02 * P) && G.SHOP && !(G.SHOP.qcd > 0)) { const c = G.SHOP.cons(); if ((c.herb || 0) + (c.herb2 || 0) > 0) { G.SHOP.quick(); if (Fl().potInv) H.inv = Math.max(H.inv, 60); } }
     const R = A().regenLow; if (R && H.hp > 0 && H.hp < H.hpMax * 0.25 && ++regenT >= 60) { regenT = 0; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * R); }
     if (Fl().reviveGuard && lastHp < H.hpMax * 0.05 && H.hp >= H.hpMax * 0.99 && G.SAVE.data.flags.downs) { H.inv = Math.max(H.inv, 180); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12; }
     lastHp = H.hp; };
-  /* 分身繪製（半透明主角影） */
-  const fx0 = G.drawFx; G.drawFx = function (Z) { fx0(Z); if (decoy && decoy.lv) { G.ANIM.draw(decoy.lv.u, decoy.lv.fr, decoy.x, decoy.y, decoy.lv.k, decoy.lv.flip, 0.45 + 0.15 * Math.sin(decoy.t * 0.3)); return; } if (!decoy || !decoy.u) return; const u = G.ANIM.get(decoy.u); if (!u || !decoy.fr) return; const s = G.SC.depth(decoy.y);
-    G.ANIM.draw(u, decoy.fr, decoy.x, decoy.y, G.HERO_H * s / (u.refH || 130) * G.WPN.actK('idle'), decoy.face < 0, 0.45 + 0.15 * Math.sin(decoy.t * 0.3)); };
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { decoy = null; en0(id); };
 })();
 /* ---------- r3.19.3：地圖可走範圍修正 ----------
  * W_R03_01：往右上的岔路與下方主路斷開 → 補上連接段。

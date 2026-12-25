@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 55_wpn_v2.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
- * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
  * 變更    : r3.12.0 新增。主角武器重做（依「武器招式重設計規格」，一次一種武器；本版：打刀）。
  *           ・身法全武器共用 3 種：閃身／瞬步／後跳（滑行、空蟬移除；舊存檔自動替換）。
  *           ・打刀招式 12→4：踏步引刃（突進）、回身分月（環身清場）、挑刃散勢（控制）、交鋒返脈（防守反擊）；舊存檔的招式鍵依類型換成新招。
@@ -30,16 +30,18 @@
   const W = G.WPN, H = G.H, SC = G.SC, HH = () => G.HERO_H, TK = 1000 / 60, s0 = () => SC.depth(H.y);
 
   /* ---------- 1. 身法共用 3 種、打刀招式 4 招 ---------- */
-  const BODY = ['dodge', 'shunpo', 'backstep'];
+  /* r3.848.0：身法 8 系（招與按法在 342_body2）；cd＝第一招的冷卻格數。舊的閃身→翻滾、後跳／分身→衝刺 */
+  const BODY8 = [['guard', '格擋', 48], ['dash', '衝刺', 20], ['roll', '翻滾', 20], ['jump', '跳躍', 30], ['shunpo', '瞬步', 150], ['shukuchi', '縮地', 240], ['shikku', '疾驅', 180], ['kiri', '霧隱', 360]], BODY = ['roll', 'shunpo', 'dash'], BMAP = { dodge: 'roll', backstep: 'dash', bunshin: 'dash', slide: 'dash', utsu: 'dash' };
   const KEEP_MV = { teppo: [['retreat_shot', '後躍擊', 'attack', 1, 30], ['close_scatter', '突肩散擊', 'attack', 3, 36], ['denial_fire', '躍空轟地', 'attack', 6, 48], ['shoulder_guard', '三列掃射', 'guard', 9, 30]],
     yumi: [['moving_shot', '側閃雙矢', 'attack', 1, 30], ['piercing_shot', '突進貫矢', 'attack', 3, 36], ['denial_shot', '迴身弓掃', 'attack', 6, 36], ['covered_step', '後翻射', 'attack', 9, 30]], katana: [['step_cut', '踏步引刃', 'attack', 1, 30], ['turning_sweep', '旋步分月', 'attack', 3, 48], ['rising_disrupt', '昇月斬', 'attack', 6, 30], ['blade_receive', '踢月翻斬', 'attack', 9, 30]] };
   const MAPMV = { teppo: { aim_shift: 'shoulder_guard', focused_shot: 'retreat_shot', point_shot: 'retreat_shot', pressure_shot: 'denial_fire', ramrod_load: 'close_scatter', rifle_retreat: 'retreat_shot', steady_rifle: 'shoulder_guard', stock_deflect: 'shoulder_guard' },
     yumi: { fan_release: 'denial_shot', follow_shot: 'piercing_shot', full_aim: 'piercing_shot', lower_retreat: 'covered_step', mark_aim: 'piercing_shot', quick_shot: 'moving_shot', spread_shot: 'denial_shot', steady_focus: 'covered_step' }, katana: { arc_step: 'turning_sweep', diagonal_lane: 'step_cut', downward_finish: 'rising_disrupt', leaving_cut: 'step_cut', low_probe: 'rising_disrupt', open_guard: 'blade_receive', return_weave: 'turning_sweep', sheathed_retreat: 'step_cut' } };
   for (const w of W.LIST) {
-    w.body = w.body.filter(b => BODY.includes(b.id)); w.BD = {}; for (const b of w.body) w.BD[b.id] = b;
+    { const sp = w.body.find(b => b.id === 'shunpo'); w.body = BODY8.map(([id, n, cd]) => ({ id, n, cd: id === 'shunpo' && sp ? sp.cd : cd })); w.BD = {}; for (const b of w.body) w.BD[b.id] = b; }
     const km = KEEP_MV[w.id]; if (km) { w.mv = km.map(([id, n, k, u, cd]) => ({ id, n, k, u, cd })); w.MV = {}; for (const m of w.mv) w.MV[m.id] = m; } }
   const slots0 = W.slots;
   W.slots = function (wid) { const id = wid || W.curId(), s = slots0.call(W, id), w = W.BY[id];
+    if (s._b8 !== 1) { s._b8 = 1; s.M = (s.M || []).map(m => BMAP[m] || m).filter((m, i, A) => w.BD[m] && A.indexOf(m) === i); for (const b of BODY) if (s.M.length < 2 && !s.M.includes(b)) s.M.push(b); G.SAVE.markDirty(); }   /* r3.848.0：身法改 8 系 */
     if (s._v2 !== 2) { s._v2 = 2; const mp = MAPMV[id] || {}, fix = m => m && (w.MV[m] ? m : mp[m] || null);
       s.M = (s.M || []).filter(m => w.BD[m]); for (const b of BODY) if (s.M.length < 2 && !s.M.includes(b) && w.BD[b]) s.M.push(b);
       if (KEEP_MV[id]) { if (s.C) s.C = s.C.map(fix); if (s.K) s.K = s.K.map(c => c.map(fix)); }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 122_bal.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.625  (2026-12-10)　八岐大蛇無間打不死修正（本體回血計時）；頭目狀態改血條下方文字標籤；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 舊版    : r3.555.0  (2026-12-08)　JS整理⑩：平衡檔 8→5（123併入122、135併入133、296併入284）
- * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修練場對話改寫
  * 變更    : r3.93.0 新增。平衡第 1 步＋進階修煉補完。
  *           ・倒下規則（03_actors 呼叫 G.heroDown）：
  *             修練「復甦」Lv1 以上＝每場戰鬥原地站起 1 次（生命 20%＋10%×等級；Lv5 另有 3 秒無敵＋震退）。
@@ -113,20 +113,7 @@
     const s0 = B.start; B.start = function () { const enc = s0.apply(this, arguments); if (enc && enc.units) enc.units.forEach(ccWrap); return enc; }; B.start._cc = 1; })();
   G.BAL.ccWrap = ccWrap;
 
-  /* ---------- 閃避反擊 ---------- */
-  const dodging = () => H.inv > 0 && H.act && /dodge|dash/.test(H.act.kind);
-  function counter(e) { const L = lv('counter'); if (!L || !e || e.st === 'dead' || st.ctrCd > 0) return; st.ctrCd = 30;
-    G.damageOni(e, 1 + 0.25 * L, true); if (L >= 5 && e.st !== 'dead') e.stun = Math.max(e.stun || 0, e.bb || e.boss ? 30 : 60);
-    G.NUMS && G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 18, v: '反擊', gold: true, t: 0 }); G.hitstop = Math.max(G.hitstop || 0, 4); }
-  const os0 = G.oniStep; G.oniStep = function (e) { const was = e.st === 'atk' && !e.atkHit; os0(e);
-    if (!was || e.bb || !e.atkHit || !dodging()) return;
-    const rr = e.ratio / 1.38, reach = Math.max(54, 104 * Math.min(rr, 1.05)) + (G.bodyX ? G.bodyX(e) : 0), rx = (H.x - e.x) * e.face;
-    if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) counter(e); };
-  if (G.hurtHero) { const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (dodging()) { let b = null, bd = 1e9;
-      for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0) continue; const dd = Math.abs(e.x - (srcX !== undefined ? srcX : H.x)) + Math.abs(e.y - H.y); if (dd < bd) { bd = dd; b = e; } }
-      if (b && Math.hypot(b.x - H.x, b.y - H.y) < G.HERO_H * 4) counter(b); }
-    return hh0.apply(this, arguments); }; }
-
+  /* r3.848.0：閃避反擊改成「後之先」（342），不再自動反擊 */
   (function wait() { if (!G.SAVE || !G.SAVE.data || !G.RPG || !G.RPG.d) return setTimeout(wait, 50); try { migrate(); } catch (x) { console.warn('bal migrate', x); } })();
 })();
 
