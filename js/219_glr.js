@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
- * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -227,7 +227,6 @@
   GLR.rim = function (set, c, w, fn) { if (!GLR.pass || !set) return fn(); const o = RIM.on, os = RIM.set, oc = RIM.c, ow = RIM.w; RIM.on = true; RIM.set = set; RIM.c = c; RIM.w = w; try { return fn(); } finally { RIM.on = o; RIM.set = os; RIM.c = oc; RIM.w = ow; } };
   GLR.extra = function (fn) { if (!(GLR.frame && GLR.drew && GLR.ok)) return fn(); GLR.pass = 1; try { return fn(); } finally { GLR.pass = 0; flush(); } };
   /* r3.641.0：設定頁：角色圖尺寸（自動＝8GB 以下或讀不到記憶體就用半尺寸；重開生效）＋顯示卡記憶體狀況 */
-  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => { const v = (G.SAVE.data.halfres | 0), L = ['自動', '半尺寸', '原尺寸']; return ['敵人／NPC 圖', L[v] + (v ? '' : (G.HALF && G.HALF() ? '（半）' : '（原）')) + '・重開生效', () => { G.SAVE.data.halfres = (v + 1) % 3; G.SAVE.markDirty(); }]; });
-  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => ['顯示卡圖片', (navigator.deviceMemory ? navigator.deviceMemory + 'GB' : '讀不到') + '／上限 ' + Math.round(BUD / 1e6) + 'MB／用 ' + Math.round(GLR.mem / 1e6) + 'MB', () => {}]);
-  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => ['WebGL 繪圖', want() ? (GLR.ok ? '開' : '開（不支援）') : '關', () => { G.SAVE.data.glr = want() ? 0 : 1; G.SAVE.markDirty(); }]);
+  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => { const v = (G.SAVE.data.halfres | 0), L = ['自動', '半尺寸', '原尺寸']; return ['角色圖片', L[v], () => { G.SAVE.data.halfres = (v + 1) % 3; G.SAVE.markDirty(); G.UI.toast('重開後生效'); }]; });
+  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => ['圖形加速', want() ? (GLR.ok ? '開' : '不支援') : '關', () => { G.SAVE.data.glr = want() ? 0 : 1; G.SAVE.markDirty(); }]);
 })();

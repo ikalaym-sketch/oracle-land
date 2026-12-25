@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 140_events.js
- * Version : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.463.0  (2026-12-01)　地圖友軍（281）：吊橋／路障守軍參戰（不會死、低血量退回回血）；世界事件士兵改用槍足輕＋武者動作圖、生命依地圖等級×2；道摩抓妖怪的小妖台詞不顯示半身像
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.265.0  (2026-11-30)　世界事件「五條月夜」補分類「挑戰」；沒有分類的事件不再顯示【undefined】
- * 舊版    : r3.256.0  (2026-11-29)　r3.256.0：道摩抓捕妖怪第 2 波由封務眾帶隊
  * 變更    : r3.113.0 新增。世界事件改版＋2 種新世界事件。
  *           1. 世界事件分類型：防衛（妖怪入侵）／剿滅（山賊據點、浪人團、道摩軍）／討伐（討伐委託）／救援（士兵討伐精英）／奪還（道摩抓捕妖怪）。
  *              輪替時避開上一次的類型（同類型不連續），再從該類型隨機挑；每輪 10 分鐘（原 20 分）。
@@ -55,8 +55,8 @@
     const L = Object.keys(WEV), lastT = had && had.k && WEV[had.k] ? WEV[had.k].T : s.wevT; let w = null;
     /* 用原本的挑選（地圖與條件）最多試 6 次，挑到不同類型為止 */
     const bn = G.UI.banner; G.UI.banner = () => {}; try { for (let i = 0; i < 6; i++) { s.wev = null; w = w0.call(EV); if (!w.k || !lastT || WEV[w.k].T !== lastT) break; } } finally { G.UI.banner = bn; }
-    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map) + '　點右上提醒可直接前往'); } return w; };
-  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t + '　（點擊前往）' : t; };
+    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map)); } return w; };
+  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t : t; };
   /* ---------- 點提醒直接前往 ---------- */
   EV.goWorld = function () { const w = EV.world(); if (!w || !w.k) return G.UI.toast('目前沒有世界事件'); if (w.done) return G.UI.toast('這一輪的世界事件已完成');
     const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開'); if (EV.cur && !EV.cur.done && !EV.cur.quiet) return G.UI.toast('目前的事件還沒結束');

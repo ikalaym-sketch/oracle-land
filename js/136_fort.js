@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 136_fort.js
- * Version : r3.108.0  (2026-11-26)
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.108.0  (2026-11-26)
  * 變更    : r3.108.0 新增。事件陣地重做、封印石、雜物特殊效果。
  *           一、事件陣地（取代 22_event 的 EV.fort；山賊據點／浪人團／道摩軍；妖怪入侵不再擺）：
  *             ・以出怪中心為圓心「布陣」：前排路障（拒馬／逆茂木／竹束）呈弧形面向主角來的方向，後排敵旗，中央篝火；種類與數量隨機但有上限（篝火最多 1、敵旗最多 2）。
@@ -22,7 +23,7 @@
   const F = () => G.SAVE.data.flags, gi = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1), seen = (box, k, msg) => { const f = F(), b = f[box] || (f[box] = {}); if (b[k]) return; b[k] = 1; G.SAVE.markDirty(); G.UI.toast(msg); };
   /* ======================= 一、事件陣地 ======================= */
   const T = { fence: ['war_fence', '拒馬', 'bar', 4, 0.95], abatis: ['war_abatis', '逆茂木', 'bar', 4, 1], bamboo: ['war_bamboo', '竹束', 'bar', 4, 1], banner: ['war_banner_enemy', '敵旗', 'ban', 3, 0.75], brazier: ['war_brazier', '篝火', 'fire', 2, 0.9] };
-  const INFO = { bar: '路障：擋住去路，打破才能通過（靠近按攻擊鍵）', ban: '敵旗：附近的敵人受到的傷害 −25%，先打破它', fire: '篝火：附近的敵人每秒回復生命，先打破它' };
+  const INFO = { bar: '路障：打破才能通過', ban: '敵旗：附近的敵人受到的傷害 −25%', fire: '篝火：附近的敵人每秒回復生命' };
   let FT = [];
   function put(t, x, y, o) { const D = T[t]; let q = [x, y]; if (SC.snap) q = SC.snap(x, y, 'open', 120) || q; const n = Object.assign({ wp: 1, ft: 1, t, s: D[0], name: D[1], role: D[2], hp: D[3], hpM: D[3], k: D[4], x: q[0], y: q[1], face: 1, t0: G.t }, o || {});
     G.NPC.push(n); if (G.EV.wprops) G.EV.wprops.push(n); FT.push(n); return n; }

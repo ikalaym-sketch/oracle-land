@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 101_shop2.js
- * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
  * 舊版    : r3.809.0  (2026-12-18)　茶屋20種茶食改用各自圖示 ic_tea_*
  * 舊版    : r3.798.0  (2026-12-18)　茶點新增 8 種（雙效果：櫻餅、玄米茶、御手洗糰子、焙茶、大福、梅昆布茶、金平糖、宇治金時）
  * 舊版    : r3.797.0  (2026-12-18)　靈紋石說明改成找孫六
  * 舊版    : r3.794.0  (2026-12-17)　珍品屋：精品2＋稀品套裝1，傳說貨架Lv3起機率出現、神話／名物機率下修
- * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 變更    : r3.61.0 新增。茶屋與珍品屋重做。
  *           ・茶屋 12 品：食物 8 種（攻擊／會心率／會心傷害／吸血／經驗／金錢＋寶物／移速／防禦）＋飲品 4 種（冷卻／減傷／攻速／回血）。
  *             食物、飲品各可同時吃一種（同類換新會取代）；效果 10 分鐘，換地圖不消失。
@@ -79,9 +79,9 @@
     if (!pay(cost, how === 'yg' ? '妖玉' : '錢')) return; d.shop[id] = { at: Date.now(), items: genCurio(), n: (s.n || 0) + 1, _up: 1 }; G.SAVE.markDirty(); G.UI.toast('珍品屋換了一批新貨'); }
   S.xrows = (ty, id, pay) => { if (ty !== 'curio') return []; const d = rd(), s = S.stock(id), left = Math.max(0, SIX - (Date.now() - s.at)), hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000), L = lv('curio'), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
     const rows = [
-      { n: '立即換貨（錢）', d: '重新進一批貨（每次刷新價格會變高）。下次自動換貨：' + hh + ' 小時 ' + mm + ' 分', ic: 'ui_icon_material_bag', p: 9000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
-      { n: '立即換貨（妖玉 5）', d: '用妖玉重新進貨（價格固定）', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
-      { n: '靈紋石', d: '找孫六（合戰商店）重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
+      { n: '換貨（錢）', d: '每換一次更貴', ic: 'ui_icon_material_bag', p: 9000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
+      { n: '換貨（妖玉）', d: '價格固定', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
+      { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
     if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
     return rows; };
   G.SHOP2 = { TEA, genCurio, eat, txt, mins, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };

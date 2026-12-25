@@ -1,13 +1,12 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.827.0  (2026-12-22)　雅典娜：對話只留挑選對手、兌換、離開
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.827.0  (2026-12-22)　雅典娜：對話只留挑選對手、兌換、離開
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
- * 舊版    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩菁英）；掉率 20%、保底 8、菁英必掉
- * 舊版    : r3.401.0  (2026-12-01)　兌換貨幣（獵魔徽章／神諭石）、限時道具9種、裝備›道具分頁、左上效果倒數；希臘野外不再顯示安全區
- * 舊版    : r3.398.0  (2026-12-04)　新增：希臘線「奧林匹斯的召喚」劇情（第 16 組，SCRIPT_v3 第 1～6 場）
- * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 20% 掉神石（菁英必掉），連續 8 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
+ * 舊版    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩精英）；掉率 20%、保底 8、精英必掉
+ * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 20% 掉神石（精英必掉），連續 8 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
  *               第一次拿到有隊伍台詞；巨石調查顯示 n／12，第 6 顆起有「……再近一點。」。
  *           第 2 場　神石 12／12 時調查巨石 → 巨石裂開、光陣（ol_gate）。之後巨石處是金色光陣，點了前往 O04。
  *           第 3 場　第一次進 O04（ol_gate、未 ol_temple）：宙斯、雅典娜登場，重點時刻 J → ol_temple。說話的人自動換說話動作。
@@ -47,7 +46,7 @@
   Q.add({ id: 'ol_m2', ch: 16, main: true, after: 'ol_m1', title: '奧林匹斯', desc: '巨石裂開，裡面是發著金光的圓形陣。', reward: { exp: 900, gold: 600 },
     steps: [{ t: 'fn', map: 'O04', text: '走進光陣，前往奧林匹斯神殿', run() {} }] });
   Q.add({ id: 'ol_m3', ch: 16, main: true, after: 'ol_m2', title: '三地討伐', desc: '平息失控的怪物：迷宮之門、石像之庭、呂基亞火山谷。', reward: { exp: 1500, gold: 900 },
-    steps: [{ t: 'fn', map: 'O04', get text() { return '平息三地　' + fieldN() + '／3（找雅典娜出發）'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'O04', get text() { return '平息三地　' + fieldN() + '／3'; }, run() {} }] });
   Q.add({ id: 'ol_m4', ch: 16, main: true, after: 'ol_m3', title: '回報', desc: '三處都平息了。回神殿告訴雅典娜。', reward: { exp: 900, gold: 600 },
     steps: [{ t: 'fn', map: 'O04', text: '回神殿向雅典娜回報', run() {} }] });
   Q.add({ id: 'ol_m5', ch: 16, main: true, after: 'ol_m4', title: '眾神的競技場', desc: '從前，英雄們在那裡向眾神證明自己。', reward: { exp: 2000, gold: 1200 },
@@ -63,7 +62,7 @@
   const DROPMAP = { E01: 1, O01: 1, O02: 1, O03: 1 };
   (function hk() { const ST = G.STORY; if (!ST || !ST.onKill) return setTimeout(hk, 80); const k0 = ST.onKill.bind(ST); ST.onKill = function (e) { k0(e); try { drop(e); } catch (x) {} }; })();
   function drop(e) { const f = F(); if (!e || !/^ol_/.test(e.type || '') || !DROPMAP[SC.id] || !f.ol_stone_seen || f.ol_gate || stones() >= 12) return;
-    f.ol_pity = (f.ol_pity || 0) + 1; if (!(e.elite || Math.random() < 0.2 || f.ol_pity >= 8)) return;   /* r3.435.0：3%／保底 40 → 20%／保底 8，菁英必掉 */
+    f.ol_pity = (f.ol_pity || 0) + 1; if (!(e.elite || Math.random() < 0.2 || f.ol_pity >= 8)) return;   /* r3.435.0：3%／保底 40 → 20%／保底 8，精英必掉 */
     f.ol_pity = 0; f.ol_stone = stones() + 1; G.SAVE.markDirty(); SPK.push({ x: e.x, y: e.y - 20, t: 0 });
     G.UI.toast('撿到發著微光的白色小石頭——神石 ' + f.ol_stone + '／12');
     if (!f.ol_stone1) { f.ol_stone1 = true; G.STORY.later(40, () => G.DLG.start([any('這塊石頭……跟沙灘上那顆大石頭的聲音一樣。')])); } }
@@ -77,7 +76,7 @@
 
   /* ---------- 第 1～2 場　巨石 ---------- */
   function boulder() { const f = F(), n = stones();
-    if (f.ol_gate) { G.DLG.start([nar('（金色的光陣靜靜轉著。）'), { choice: [{ label: '走進光裡（奧林匹斯神殿）', then: [{ do: () => go('O04', [270, 760]) }] }, { label: '留下', then: [] }] }]); return; }
+    if (f.ol_gate) { G.DLG.start([nar('（金色的光陣靜靜轉著。）'), { choice: [{ label: '走進光裡', then: [{ do: () => go('O04', [270, 760]) }] }, { label: '留下', then: [] }] }]); return; }
     if (n >= 12) { G.DLG.start([nar('（把十二顆神石放在巨石周圍。石頭一顆一顆亮起來。）'), nar('（巨石從中間裂開。裡面是一個發著金光的圓形陣。）'), say('聲音', '……終於來了。'),
         say('聲音', '被選中的劍士。走進光裡吧。奧林匹斯，在等你。'), any('……又被叫去神的地方了。我們是不是太好用了？'), flag('ol_gate')], () => { SC.shake = 8; next('ol_m1'); G.UI.banner('巨石裂開了', '光陣通往奧林匹斯'); }); return; }
     const L = [nar('（巨石上刻著看不懂的文字。石頭裡傳來很微弱的聲音。）'), nar('（神石　' + n + '／12）')];

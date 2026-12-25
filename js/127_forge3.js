@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 127_forge3.js
- * Version : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.607.0  (2026-12-09)　裝備詞條保底：等級基本值 ±20%（Lv1 保底、Lv100 不變），舊裝備自動換算
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.101.0  (2026-11-26)
@@ -44,7 +45,7 @@
   const F3 = G.FORGE3 = { sel: null, ai: 0,
     tCost(it, i) { const L = ((it.aq || [])[i] || 0) + 1; return { g: Math.round(150 * L * (1 + it.lv / 10)), st: L }; },
     temper(it, i) { it.aq = it.aq || []; const L = it.aq[i] || 0; if (L >= 5) return G.UI.toast('已淬鍊到最高 5 級'); const c = F3.tCost(it, i), d = rd(), f = fm();
-      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '，分解裝備或在鍛冶舖購買）');
+      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
       d.gold -= c.g; f.stone -= c.st; const ok = Math.random() < QRATE[L + 1];
       if (ok) { it.aq[i] = L + 1; G.UI.toast('淬鍊成功　' + R.AFF[it.aff[i][0]][0] + ' Lv' + (L + 1)); }
       else if (L >= 3) { it.aq[i] = L - 1; G.UI.toast('淬鍊失敗，掉到 Lv' + (L - 1)); } else G.UI.toast('淬鍊失敗'); R.recalc(); dirty(); },

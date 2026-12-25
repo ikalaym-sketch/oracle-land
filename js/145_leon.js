@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 145_leon.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.762.0  (2026-12-15)　戰鬥介面改版：左上面板、夥伴頭像、按鍵排列、經驗條、危急、奧義就緒；頭目卡＋招式提示列
  * 舊版    : r3.761.0  (2026-12-15)　里歐 TP 條跟著新的左上面板位置
  * 舊版    : r3.631  (2026-12-10)　里歐：只在測試解鎖後出現（不寫通關解鎖）；修正里歐外觀時晶術／秘奧義／招式鍵點不到
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  *           晶術：特效與判定 ×1.6、動畫 ×1.25 倍速、放完第一段 0.35 秒後在目標附近再放一次（傷害加倍）；
  *           黑火殘留（淨破滅燒闇／魔人滅殺闇／真神煉獄剎／魔神煉獄殺）：收招後黑火留 3 秒，每 0.5 秒燒總傷害 8%；開里歐外觀時 武器 › 技能／按鍵 改顯示里歐面板
  * 舊版    : r3.124.0  (2026-11-26)　r3.124.0：招式表照原版更正（名稱／類型／說明／段數）；冷卻改 TP（上限 100，特技 6・晶術 10・奧義 14，秘奧義用「氣」100）；
@@ -169,7 +169,7 @@
   function end() { if (CUR) { CUR = null; H.st = 'idle'; H.hop = 0; H.t = 0; } }
   /* 連招鍵：最後一下打中後～收招結束前再按同鍵＝直接切下一招（省掉收招）；太早按先緩衝；收招後 45 格內再按也接下一招 */
   function press(i) { const d = SAV(), ch = d.keys[i], cs = H.chainSt; const seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, code = ch[seg];
-    if (!code) { G.UI.toast('此鍵尚未設定里歐招式', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('按鍵'); }); return false; }
+    if (!code) { G.UI.toast('這個鍵還沒有設定招式', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('按鍵'); }); return false; }
     if (!fire(code, i, seg)) return false; H.chainSt = { k: i, i: seg, win: Math.round(CUR.lock / TK) + 45 }; return true; }
   function fire(code, k, seg) { const d = SAV(); if (!META[code] || !open(code)) return false;
     if (!(d.sk[code] > 0)) { G.UI.toast(META[code][1] + '：尚未學會'); return false; }
@@ -250,7 +250,7 @@
       press(i); }
     for (const [k, gt] of [['skA', () => d.sp[0]], ['skB', () => d.sp[1]], ['ult', () => d.ult]]) { if (!IN[k]) continue; IN[k] = false; if (CUR) continue; const a = H.act;
       if (a && !(a.kind === 'atk' && H.t >= a.T * 0.45)) { if (a.kind !== 'hurt') BUF = k; continue; }
-      const c = gt(); if (!c) { G.UI.toast((k === 'ult' ? '奧義鍵尚未設定秘奧義' : '技鍵尚未設定晶術') + '（選單 › 角色 › 職業 › 里歐）'); continue; } fire(c, -1, 0); }
+      const c = gt(); if (!c) { G.UI.toast(k === 'ult' ? '還沒有設定秘奧義' : '還沒有設定晶術'); continue; } fire(c, -1, 0); }
     /* r3.127.2：身法（按下身法鍵或身法動作中）用目前武器跑，專屬身法與分身照常；其餘借打刀 */
     if (IN.m1 || IN.m2 || (H.act && (H.act.kind === 'dodge' || H.act.kind === 'dash'))) return hs0.apply(this, arguments);
     return asKat(() => hs0.apply(this, arguments)); };

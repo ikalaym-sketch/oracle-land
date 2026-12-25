@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 179_eqgrow.js
- * Version : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.268.0  (2026-11-30)　名物／長生裝備成長改看有效等級（本級＋巔峰）
  * 舊版    : r3.260.0  (2026-11-29)　新增。裝備需求等級＝取得時主角等級；名物與「長生勾玉」裝備隨主角等級成長
@@ -28,7 +29,7 @@
     void k; it.t = tplFor(it, lv);   /* r3.506.0：詞條固定在取得時（不隨等級成長），只長基礎值與款式 */ it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
   function pass() { const r = d(); if (!r || !r.bag) return; const L = R.effLv ? R.effLv() : (r.lv || 1),   /* r3.268.0：名物成長看有效等級 */ eq = R.SLOT.map(s => r.eq && r.eq[s]).filter(Boolean); let ch = 0, eqc = 0;
     for (const it of eq.concat(r.bag)) { const tgt = it.uq ? L + off() : (it.kzg || it.shin) ? L : hasSeicho(it) ? L : 0;   /* r3.312.0：軍功裝備、真・三神器跟著主角成長 */ if (tgt && grow(it, tgt)) { ch++; if (eq.includes(it)) eqc++; } }
-    if (ch) { if (eqc) R.recalc(); G.SAVE.markDirty(); if (pass.lv && L > pass.lv) G.UI.toast('名物／長生裝備隨等級成長了（' + ch + ' 件）'); } pass.lv = L; }
+    if (ch) { if (eqc) R.recalc(); G.SAVE.markDirty(); if (pass.lv && L > pass.lv) G.UI.toast('名物、長生裝備成長了　' + ch + ' 件'); } pass.lv = L; }
   setInterval(() => { try { if (G.mode === 'play' && G.SAVE && G.SAVE.data) { migrate(); pass(); } } catch (x) { console.warn('eqgrow', x); } }, 1500);
   /* ---------- 長生勾玉：隱藏王掉落 ---------- */
   (function hk(n) { n = n || 0; const B = G.BOSS, M = G.MAGA; if (!B || !B.onEnd || !M || !M.rollGem || !M.give) { if (n < 200) setTimeout(() => hk(n + 1), 150); return; }

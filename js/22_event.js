@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -113,7 +113,7 @@
       c.step = () => { if (c.done) return; c.T--; if (c.q.some(n => Math.hypot(n.x - G.H.x, (n.y - G.H.y) * 1.5) < 70)) { c.q.forEach(n => AM.remove(n)); fail(c, '隊伍被驚動，消失在霧裡'); return; }
         if (c.T <= 0 || (c.q.length && c.q.every(n => n.gone))) { c.q.forEach(n => AM.remove(n)); rd().mats.jade = (rd().mats.jade || 0) + 3; reward(c, 2, 2, 1); finish(c, '狐狸娶親', '狐族送來回禮：勾玉原石 ×3'); } }; } },
     { k: 'fog', n: '迷霧', w: 6, start(c) { EV.fog = 1; const f = foesOf(SC.def); load(f).then(() => { if (EV.cur !== c) return; for (let i = 0; i < 2; i++) { const p = spot(220, 420), e = elite(G.spawnOni(p[0], p[1], 60 + i * 40, c.lv + 2, rnd(f)), 3); e.ev = 1; } c.spawned = 1; });
-      c.drop = 2; c.keepSpawn = 1; c.obj = () => '迷霧：菁英出沒，掉寶 ×2'; G.UI.banner('迷霧瀰漫', '看不清的地方，藏著更強的妖怪'); } },
+      c.drop = 2; c.keepSpawn = 1; c.obj = () => '迷霧：精英出沒，掉寶 ×2'; G.UI.banner('迷霧瀰漫', '看不清的地方，藏著更強的妖怪'); } },
     { k: 'herd', n: '動物群', w: 5, quiet: 1, start(c) { const pool = (G.NPCD.FIELD[SC.def.ch || 1] || []).filter(u => !/sparrow|crow|butterfly|dragonfly/.test(u)); if (!pool.length) return c.skip = 1;
       const u = rnd(pool), p = spot(180, 340); for (let i = 0; i < 4; i++) AM.add(u, p[0] + (Math.random() - 0.5) * 90, p[1] + (Math.random() - 0.5) * 30, { R: 70 });
       const ch = prop('chest_village_normal_closed', p[0], p[1] + 6, { glow: 1, label: '動物守著的東西' }); ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = 'chest_village_normal_open'; reward(c, 1.6, 1); finish(c, '動物群的寶物'); };
@@ -245,7 +245,7 @@
   const kill0 = G.RPG.onKill;
   G.RPG.onKill = function (e) { kill0(e); const c = EV.cur;
     if (c && !c.done && c.onKill) c.onKill(e);
-    if (e.wb) { const b = S().wbe; if (b) b.done = 1; G.SAVE.markDirty(); const cc = { lv: e.lv }; reward(cc, 6, 3, 5); G.UI.banner('世界頭目　' + e.wb + '　討伐', '妖玉 +5・下次宣告請留意'); }
+    if (e.wb) { const b = S().wbe; if (b) b.done = 1; G.SAVE.markDirty(); const cc = { lv: e.lv }; reward(cc, 6, 3, 5); G.UI.banner('世界頭目　' + e.wb + '　討伐', '妖玉 +5'); }
     const k = (c && c.drop ? c.drop - 1 : 0) + (EV.mul ? EV.mul.drop : 0); if (k > 0 && Math.random() < 0.06 * k * (1 + (G.RPG.S.mf || 0) / 100)) G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'item', it: itemQ(e.lv, EV.mul ? EV.mul.q : 0) }); };
   /* 難度倍率：生成時套用 */
   const sp0 = G.spawnOni; G.spawnOni = function (x, y, delay, lv, type) { const e = sp0(x, y, delay, lv, type), m = EV.mul; if (m && m.off === undefined) {   // r3.107.0：副本、合戰難度只疊等級（m.off），不再乘血／攻
@@ -261,8 +261,8 @@
   /* 迷霧＋頭目血條 */
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0(); if (EV.fog) { const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.25, G.LW / 2, G.LH / 2, G.LW * 0.6); g.addColorStop(0, 'rgba(210,214,222,0.08)'); g.addColorStop(1, 'rgba(200,204,214,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); } };
   const onScr = e => { const p = SC.toScreen ? SC.toScreen(e.x, e.y) : null; return !p || (p.x > -20 && p.x < G.LW + 20 && p.y > -20 && p.y < G.LH + 20); };
-  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* r3.825：天下爭霸合戰不畫本傳菁英／頭目血條 */ const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;   // r3.146.0：菁英只在畫面內才顯示；頭目戰時讓頭目血條
-    const SU = G.SUMI, big = b.boss || b.wb, name = b.wb || (b.nmE || (b.kzBoss && typeof b.elite === 'string' ? b.elite : b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '菁英')) + '　Lv ' + b.lv, AF = b._af && G.FOES && G.FOES.AFX ? b._af.slice().reverse() : [];
+  const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* r3.825：天下爭霸合戰不畫本傳精英／頭目血條 */ const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;   // r3.146.0：精英只在畫面內才顯示；頭目戰時讓頭目血條
+    const SU = G.SUMI, big = b.boss || b.wb, name = b.wb || (b.nmE || (b.kzBoss && typeof b.elite === 'string' ? b.elite : b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '精英')) + '　Lv ' + b.lv, AF = b._af && G.FOES && G.FOES.AFX ? b._af.slice().reverse() : [];
     /* 右邊：頭目寫百分比，精英放詞綴圖示（護盾附數字） */
     const sh = k => (k === 'shield' && b._sh > 0 ? String(Math.round(b._sh)) : ''); ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const ws = AF.map(k => 17 + (sh(k) ? ctx.measureText(sh(k)).width + 3 : 0)), rw = ws.reduce((a, c) => a + c, 0), ico = b.fel && !b.boss && G.ICO ? 18 : 0;
     const R = SU.task({ eb: 1, n: name, v: G.hpR(b), w: big ? 280 : 210, ico, r: big && !AF.length ? Math.round(G.hpR(b) * 100) + '%' : '', rw: rw || 0 });

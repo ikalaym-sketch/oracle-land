@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 163_heart.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 內容    : 1. 八位夥伴的心事改由「夥伴本人開口」起頭：條件到了，回到神社／城鎮時夥伴會主動說話（每件心事只主動問一次）。
  *              選「晚點再說」之後，夥伴頭上留著「…」，可到 選單›夥伴›心事 再聽。
  *           2. 原本的委託人（澄岳／冬乃／天狗長者／汀江）改成心事的第一站。
@@ -29,7 +29,7 @@
       open: ['蒼真……澪都有位汀江婆婆，說她記得我娘。', '我想去問。可是……一個人，不太敢聽。'], later: '嗯……等你有空的時候。' },
     { pid: 'ibaraki', who: '茨木', qid: 'c11_s_ibaraki', sub: '霧裡的野菊', eff: '茨木傷害 +10%',
       open: ['蒼真。黃泉的霧裡……我好像看到一個人。', '一個不該在那裡的人。陪我去確認。'], later: '……隨你。我不急。' },
-    { pid: 'yorimitsu', who: '源賴光', qid: 'pt_yorimitsu', sub: '童子切的重量', eff: '依你的選擇：酒吞的葫蘆／對鬼族與頭目傷害 +25%',
+    { pid: 'yorimitsu', who: '源賴光', qid: 'pt_yorimitsu', sub: '童子切的重量', get eff() { const f = G.SAVE.data.flags; return f.gourd ? '酒吞的葫蘆' : f.doujigiri ? '對鬼族與頭目傷害 +25%' : ''; },
       open: ['蒼真殿。有一筆舊帳，我想親自去算。', '是我這把童子切欠下的。可否陪我走一趟？'], later: '無妨。帳放了這麼多年，不差這幾天。' },
     { pid: 'takemikazuchi', who: '建御雷', qid: 'pt_takemi', sub: '雷神的誓', eff: '小雷獸跟隨，建御雷傷害 +30%',
       open: ['蒼真。雷原上有一隻小雷獸，一見到我就發抖。', '……神，也會怕被害怕。說來可笑。陪我去一趟。'], later: '好。牠大概也還沒準備好。' },
@@ -56,7 +56,7 @@
   HT.talk = function (pid) { const h = HT.by[pid]; if (!h || HT.state(pid) !== 1 || G.DLG.active()) return false; F()['ha_' + h.qid] = true; let yes = 0;
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
       { choice: [{ label: '聽' + h.who + '說', then: [{ do: () => { yes = 1; } }, say('蒼真', '好。我陪你去。')] }, { label: '晚點再說', then: [say(h.who, h.later)] }] }],
-      () => { if (yes) accept(h); else if (!F().heartTip) { F().heartTip = true; G.UI.toast('想聽的時候，到 選單›夥伴›心事 可以再聽他說'); } G.SAVE.markDirty(); }); return true; };
+      () => { if (yes) accept(h); else if (!F().heartTip) F().heartTip = true; G.SAVE.markDirty(); }); return true; };
   const busy = () => { try { if (G.QSTAGE && G.QSTAGE.Z) return true; if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
       if (Q.L.some(q => { const s = Q.cur && Q.cur(q.id); return s && (q.main || s.t === 'cut' || s.t === 'fn' || s.t === 'hold') && (s.map === SC.id || (Array.isArray(s.at) && s.map === SC.id)); })) return true;
       if (Q.hold) return true; } catch (x) {} return false; };

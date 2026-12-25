@@ -1,13 +1,13 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 42_boss_susanoo.js
- * Version : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、素戔嗚尊（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.673.0  (2026-12-11)　副本頭目補魄力：源義經（八艘飛落地地裂、末跳閃白大地裂；居合暗場＋閃白；躍斬大地裂；連斬末段地裂；念珠祈禱金色光柱＋漩渦）、須佐之男（落雷改天雷、龍捲沿線捲起、突刺閃光、八雲斬暗場＋大地裂、神威橫斬整排地裂、收勢放風橫掃推開）、安倍晴明（泰山府君祭暗場＋四角光柱爆開＋地裂、扇加風刃、星陣開陣法陣＋地裂）
  * 舊版    : r3.617  (2026-12-10)　頭目特效第三批：德古拉、洛基、命運三女神、素戔嗚、道摩補上每招特效
  * 舊版    : r3.587.0  (2026-12-09)　副本頭目新大招：八艘飛、八雲斬＋天叢雲・神威、泰山府君祭、雙神合擊；義經／素戔嗚／晴明加普攻、近身、爆發
  * 舊版    : r3.583.0  (2026-12-09)　副本、隱藏王、外傳頭目原招特效逐一對照判定範圍調整大小
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
- * 變更    : r3.9.0 新增。天空浮島副本頭目「素戔嗚尊」（D_SKY_04 天空神殿），P3 原圖（面向右），兩階段（同一把神劍，二階神力覺醒）。
+ * 變更    : r3.9.0 新增。天空浮島副本頭目「須佐之男」（D_SKY_04 天空神殿），P3 原圖（面向右），兩階段（同一把神劍，二階神力覺醒）。
  *           ‧ 一階：橫斬／上挑／突刺（直線）／劈落（前方圈＋地裂）／閃避後撤。
  *           ‧ 二階（50% 以下，覺醒）：一階四招全部加快＋
  *             劍氣波（蓄力 0.9 秒→扇形劍氣往前推進）／龍捲（落點線 0.8 秒→龍捲沿直線移動 2.3 秒）／
@@ -44,7 +44,7 @@
         return m.t > m.at + S(0.7); } },
     evade: { go(e, m) { play(e, 'evade'); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.2, e.y, 'walk', 120) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; fxs(e, 'step_dust', e.x, e.y, HH() * 1.4); if (B.impactFx) B.impactFx(e.x, e.y, 0.8); if (B.inkFx) B.inkFx('WI6', e.x, e.y - HH() * 0.5, HH() * 1.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { f: s, life: 360 }); },   /* r3.617.0：疾風閃身 */
       step(e, m) { if (m.t <= S(0.35)) { const q = m.t / S(0.35); e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } return m.t > S(0.7); } },
-    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('素戔嗚尊', '神劍覺醒'); if (B.inkFx) { B.inkFx('WI2', e.x, e.y - HH() * 1.0, HH() * 2.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1400, grow: 0.2 }); B.inkFx('WI8', e.x, e.y - HH() * 0.6, HH() * 3.0, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1200, spin: 0.01, grow: 0.3 }); } },   /* r3.617.0：覺醒風暴纏身 */
+    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('須佐之男', '神劍覺醒'); if (B.inkFx) { B.inkFx('WI2', e.x, e.y - HH() * 1.0, HH() * 2.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1400, grow: 0.2 }); B.inkFx('WI8', e.x, e.y - HH() * 0.6, HH() * 3.0, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1200, spin: 0.01, grow: 0.3 }); } },   /* r3.617.0：覺醒風暴纏身 */
       step(e, m) { if (m.t === S(1.0)) { e.enc.v.f = 2; play(e, 'sword_awaken'); SC.shake = 6; if (B.roarFx) B.roarFx(e, ['#5ac8c0', '#e8fffa', '#0a2a28'], e.face); if (B.fxNew) B.fxNew('fx_sky_bolt', e.x, e.y, HH() * 2, 1); } return m.t > S(2.0); } },
     /* —— 二階 —— */
     wave: { go(e, m) { toward(e); play(e, 'wave_charge'); fxs(e, 'sword_charge', e.x, e.y - HH() * 0.8, HH() * 2); m.a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); e.enc.v.fans.push({ x: e.x, y: e.y, a: m.a, r: HH() * 6, half: 0.38, t: 0, life: S(0.9) }); },
@@ -58,7 +58,7 @@
           if (m.t === t0 + S(0.7)) { const [x, y] = m.p[i]; fxs(e, 'lightning_bolt', x, y - HH() * 0.9, HH() * 2.4); fxs(e, 'lightning_hit', x, y, HH() * 1.6); if (near(x, y, HH() * 0.9)) hit(e, 1.0); } }
         return m.t > S(0.3 + 1.0) + S(0.9); } },
     /* r3.587.0：一般大招「八雲斬」：扇開三道龍捲＋劍氣；修羅以上追加「天叢雲・神威」：全場橫斬（跳起或閃避） */
-    yakumo: { go(e, m) { toward(e); play(e, 'tornado_cast'); B.kit.burstCue(e, '素戔嗚尊　八雲斬！'); const a0 = Math.atan2(H.y - e.y, H.x - e.x);
+    yakumo: { go(e, m) { toward(e); play(e, 'tornado_cast'); B.kit.burstCue(e, '須佐之男　八雲斬！'); const a0 = Math.atan2(H.y - e.y, H.x - e.x);
         m.Ls = [-0.45, 0, 0.45].map(o => { const a = a0 + o; return [e.x + Math.cos(a) * HH(), e.y + Math.sin(a) * HH() * 0.6, e.x + Math.cos(a) * HH() * 7.5, e.y + Math.sin(a) * HH() * 7.5 * 0.6]; });
         for (const L of m.Ls) lane(...L, HH() * 1.1, S(1.0), '150,230,210'); m.kamui = e.enc.diff >= 3; },
       step(e, m) { const v = e.enc.v;
@@ -68,7 +68,7 @@
         if (m.kamui && m.t === S(2.8)) { play(e, 'wave_release'); for (let i = 0; i <= 6; i++) stp('SL2', m.kx0 + (m.kx1 - m.kx0) * i / 6, m.ky - HH() * 0.4, HH() * 2.6, ['#f0e6b8', '#fffdf0', '#2a2410'], { f: 1, life: 300 }); SC.shake = 8; if (inLane(m.kx0, m.ky, m.kx1, m.ky, HH() * 0.7)) hit(e, 1.6); }
         const end = m.kamui ? S(3.2) : S(1.7); if (m.t === end) { play(e, 'storm_recover'); B.kit.breach(e, 2.0); e.open = S(2.0); }
         return m.t > end + S(0.2); } },
-    storm: { go(e, m) { play(e, 'storm_recover'); e.open = S(2); G.UI.toast('素戔嗚尊收勢——破綻！'); }, step(e, m) { return m.t > S(1.0); } }
+    storm: { go(e, m) { play(e, 'storm_recover'); e.open = S(2); G.UI.toast('須佐之男收勢——破綻！'); }, step(e, m) { return m.t > S(1.0); } }
   };
 
   function director(enc) {
@@ -103,10 +103,10 @@
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.reg('susanoo', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_slash1', off: 1.0, r: 1.5, n: 2, part: 'SL2', w: 2.2, P: ['#6fdcc0', '#e0fff6', '#0c2a22'], m: 0.85 }), close: e => ({ an: 'p' + e.enc.v.f + '_run', at: 0.22, max: 4.0, v: 28 }),
-      burst: { name: '素戔嗚尊　三連斬！', seq: ['slash1', 'slash2', 'thrust'] } },   /* r3.587.0：普攻／近身／爆發 */
+      burst: { name: '須佐之男　三連斬！', seq: ['slash1', 'slash2', 'thrust'] } },   /* r3.587.0：普攻／近身／爆發 */
     fxK: { slash_rising: 1.3, thrust_streak: 1.7, overhead_arc: 1.5, ground_cut: 1.5 },   /* r3.583.0：原招特效逐一比對判定範圍後放大 */
-    name: '素戔嗚尊', sub: '天空神殿', unit: 'b_susanoo', hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_SKY_04'],
-    actors: [{ id: N, name: '素戔嗚尊', size: 1.25, moves: [] }], mv: MV, director, drawUnder, drawOver,
+    name: '須佐之男', sub: '天空神殿', unit: 'b_susanoo', hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_SKY_04'],
+    actors: [{ id: N, name: '須佐之男', size: 1.25, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: { wave: S(2), tornado: S(4), bolt: S(3) }, fans: [], waves: [], torn: [], big: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; v.fans = []; v.waves = []; v.torn = []; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
@@ -118,7 +118,7 @@
   wrapS('tornado', (e, m) => { const t = T5x(); if (!t || m.t !== S(0.8)) return; const L = m.L; for (let i = 0; i <= 4; i++) { const q = i / 4, x = L[0] + (L[2] - L[0]) * q, y = L[1] + (L[3] - L[1]) * q, k = kk(y); t.later(i * 3, () => t.part('WI2', x, y - k * 0.9, k * 2.2, { life: 700, col: SP2[0], mode: 'lighter', a: 0.85, ink: 0.4, rise: k * 0.4, spin: 0.08, fi: 0.1 })); } SC.shake = Math.max(SC.shake || 0, 5); });
   wrapS('thrust', (e, m) => { const X = GXo(); if (X && m.at && m.t === m.at) { X.flash(0.2); SC.shake = Math.max(SC.shake || 0, 5); } });
   wrapS('yakumo', (e, m) => { const X = GXo(); if (!X) return; if (m.t === S(0.6)) X.darken(0.4, S(1.4)); if (m.t === S(1.0)) { X.cracks(e.x, e.y, 3.2, { P: SP2 }); X.flash(0.3, '220,255,245'); } if (m.kamui && m.t === S(2.8)) { X.flash(0.45); for (let i = 0; i <= 3; i++) X.cracks(m.kx0 + (m.kx1 - m.kx0) * i / 3, m.ky, 1.6, { P: SP2 }); } });
-  /* 暴風收勢：素戔嗚尊收劍時把周圍的風一次放掉——WI4／WI6 橫掃全場＋暗場，只推開、不扣血 */
+  /* 暴風收勢：須佐之男收劍時把周圍的風一次放掉——WI4／WI6 橫掃全場＋暗場，只推開、不扣血 */
   wrapS('storm', (e, m) => { const t = T5x(), X = GXo(); if (m.t !== 2) return; if (X) X.darken(0.3, S(0.8)); if (t) for (const [dy, n] of [[-0.6, 'WI4'], [0.4, 'WI6']]) for (const s of [-1, 1]) { const k = kk(e.y); t.part(n, e.x + s * k * 2.4, e.y + dy * k - k * 0.5, k * 4.4, { life: 650, col: SP2[0], mode: 'lighter', a: 0.85, ink: 0.35, fl: s < 0, sx0: 0.5, sx1: 1.3 }); }
     if (Math.hypot(H.x - e.x, (H.y - e.y) * 1.6) < HH() * 3.5 && G.knockHero) G.knockHero(e.x, e.y, 2.4); SC.shake = Math.max(SC.shake || 0, 6); });
 })();

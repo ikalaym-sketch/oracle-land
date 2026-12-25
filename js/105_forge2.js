@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 105_forge2.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
- * 舊版    : r3.309.0  (2026-12-01)　畫質高中低、真三神器突破會心上限＋等級跟主角、商店依品質定價與打造強化漲價
  * 變更    : r3.63.0 新增。強化／賣出分解／商店補強。
  *           1. 強化改成倍率成長：攻擊、防禦、生命 ×1.0665^等級（+10≈1.9 倍、+25≈5 倍）；百分比詞條每級 +2%。
  *              里程碑：+5 詞條 +10%／+10 多一孔（原有）／+15 多一條詞條／+20 靈紋 +1 級（最高 3）／+25「極」覺醒（武器傷害 +10%、無視 30% 防禦；防具每件受傷 −3%）。
@@ -43,7 +43,7 @@
       r += 0.1 * (it.fail || 0) + 0.02 * Math.max(0, F.shopLv('smith') - 5) + (F2.useL && fm().luck > 0 ? 0.2 : 0); return Math.min(1, r); },
     enhance(it) { if ((it.en || 0) >= F.enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + F.enCap()); const c = F2.cost(it), d = rd(), f = fm();
       if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); for (const k in c.m) if ((d.mats[k] || 0) < c.m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + c.m[k] + '）');
-      if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '，分解裝備或在鍛冶舖購買）');
+      if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
       const r = F2.rate(it); d.gold -= c.g; for (const k in c.m) d.mats[k] -= c.m[k]; f.stone -= c.st; if (F2.useL && f.luck > 0) f.luck--;
       if (Math.random() < r) { it.en = (it.en || 0) + 1; it.fail = 0; milestone(it); G.UI.toast('強化成功　' + R.name(it)); }
       else { it.fail = (it.fail || 0) + 1; const n = (it.en || 0) + 1;
@@ -80,10 +80,10 @@
   /* ---------- 5. 商店 ---------- */
   const P = () => (G.AMB ? G.AMB.P() : 1);
   const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : [], f = fm();
-    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上需要（分解精品以上的裝備也會得到）', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
-      { n: '保護符', d: '+16 以上強化失敗時不掉級（勾選後使用，失敗才消耗）', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
-      { n: '幸運符', d: '強化成功率 +20%（勾選後使用，每次強化消耗 1 張）', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
-    if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '跟行商討價還價：一半機率全部 7 折，一半機率他生氣漲 1 成（每批貨一次）', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
+    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上使用', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
+      { n: '保護符', d: '+16 以上強化失敗時不掉級', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
+      { n: '幸運符', d: '強化成功率 +20%', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
+    if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '一半機率全部 7 折，一半機率漲 1 成', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
     return L; };
   S.disc = ty => { if (ty !== 'peddler' || !M.shop) return 1; const s = rd().shop && rd().shop[M.shop]; return ((s && s.disc) || 1) * ((S.npc && S.npc.disc) || 1); };   /* npc.disc：熟客價 */
 })();

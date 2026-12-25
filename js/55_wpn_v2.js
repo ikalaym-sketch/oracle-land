@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 55_wpn_v2.js
- * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.536.0  (2026-12-06)　薙刀普攻去舊特效、千本櫻花瓣分散、分身防卡走、和弓平行箭前移
- * 舊版    : r3.350.0  (2026-12-01)　減負第二批：主角六武器圖縮到 refH 130（貼圖記憶體約減半）、水墨字染色只染用到的區塊、同一張圖頁共用不重複解碼、手機自動畫質 2 級起解析度降到 1.25 倍
  * 變更    : r3.12.0 新增。主角武器重做（依「武器招式重設計規格」，一次一種武器；本版：打刀）。
  *           ・身法全武器共用 3 種：閃身／瞬步／後跳（滑行、空蟬移除；舊存檔自動替換）。
  *           ・打刀招式 12→4：踏步引刃（突進）、回身分月（環身清場）、挑刃散勢（控制）、交鋒返脈（防守反擊）；舊存檔的招式鍵依類型換成新招。
@@ -230,7 +230,7 @@
     if (b.t === 'fire') a.sched.push({ t: t0, f: () => { const x = H.x + H.face * hs * 3; muzzleFx(true); for (let k = 0; k < 14; k++) G.FX.push({ k: 'spark', x: H.x + H.face * hs * (0.5 + k * 0.18), y: H.y - hs * 0.3, vx: H.face * 2, vy: -1 - Math.random() * 2, t: 0, life: 26 });
       G.ZONES.push({ k: B.burn ? 'field' : 'slowz', x, y: H.y, r: hs * 0.9, t: 0, life: B.dur, m: B.burn || 0, a, fx: 'skill_fire_ground_a', slow: 30 }); } });   // 無灼燒時只緩速（不造成傷害）
     else { a.mv2 = { d: -hs * B.d, f0: 1, f1: 12 }; H.inv = Math.max(H.inv, B.inv); a.sched.push({ t: 2, f: () => { G.FX.push({ k: 'ghost', u: W.unit().key, fr: G.heroFrame(), x: H.x, y: H.y, face: H.face, s: s0() * W.actK(a.name), t: 0, life: 20 });
-      BF.add('nextShot', 50, 300); if (B.nextCrit) BF.add('nextCrit', 100, 300); G.UI.toast('下一箭傷害 +50%' + (B.nextCrit ? '・必暴擊' : '')); } }); }
+      BF.add('nextShot', 50, 300); if (B.nextCrit) BF.add('nextCrit', 100, 300); G.UI.toast('下一箭傷害 +50%' + (B.nextCrit ? '・必會心' : '')); } }); }
     return true; }
   /* 火線緩速、炮彈落點燃燒區 */
   const zs0 = SKB.step; SKB.step = function () { zs0.call(SKB); for (const z of G.ZONES) if (z.k === 'slowz' && z.t % 40 === 1) G.spawnFx(z.fx, 0, z.x, z.y - 14, 1, SC.depth(z.y) * 1.6);
@@ -280,7 +280,7 @@
     if (B.shootMark) a.sched.push({ t: Math.max(2, Math.round(a.T * 0.4)), f: () => SKB.proj(a, { img: 'projectile_arrow_a', d: hs * 10, m: 1, pierce: 1, last: true }) });
     if (B.impact) a.sched.push({ t: Math.max(2, Math.round(a.T * 0.4)), f: () => { const m = W.muzzle() || [H.x, H.y - hs * 0.55]; VF('slashline', { x0: m[0], y0: m[1], x1: m[0] + H.face * hs * 4, y1: m[1], w: 3, life: 12, col: '255,255,255' }); } });
     if (B.nearZ) a.sched.push({ t: 1, f: () => { const z = G.ZONES.find(z => z.a === a), e = G.E.filter(e => alive(e) && Math.abs(e.x - H.x) < hs * 6).sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x))[0]; if (z && e && !z.follow) { z.x = e.x; z.y = e.y; } } }); };
-  const ct1 = SKB.counter; SKB.counter = function (e) { const a = H.act, B = a && a.B, ok = ct1.call(SKB, e); if (ok && B && B.blockCrit) { BF.add('nextCrit', 100, 300); G.UI.toast('下一發必暴擊'); } return ok; };
+  const ct1 = SKB.counter; SKB.counter = function (e) { const a = H.act, B = a && a.B, ok = ct1.call(SKB, e); if (ok && B && B.blockCrit) { BF.add('nextCrit', 100, 300); G.UI.toast('下一發必會心'); } return ok; };
 
   /* 向量飛行物與特效（大小以身高 H 為單位） */
   Object.assign(G.FXV, {
@@ -582,7 +582,7 @@
     if (B.chainRing) wrap2(a, () => VF('chainring', { x: H.x, y: H.y, r: hs * (B.r || 1.5), life: 14 }));
     if (B.dragPull) wrap2(a, () => { for (const e of a.hs || []) if (alive(e) && !e.drag && Math.abs(e.x - H.x) > hs * 0.8) drag(e, 0.6); });
     if (B.xChain) wrap2(a, () => { const L = hs * (B.r || 2) * 1.4; VF('chain', { x0: H.x, y0: H.y - hs * 0.9, x1: H.x + H.face * L, y1: H.y, life: 16 }); VF('chain', { x0: H.x, y0: H.y, x1: H.x + H.face * L, y1: H.y - hs * 0.9, life: 16 }); });
-    if (B.nextCritAfter) a.sched.push({ t: a.T - 1, f: () => { BF.add('nextCrit', 100, 300); G.UI.toast('下一擊必暴擊'); } });
+    if (B.nextCritAfter) a.sched.push({ t: a.T - 1, f: () => { BF.add('nextCrit', 100, 300); G.UI.toast('下一擊必會心'); } });
     if (B.wisps) a.sched.push({ t: a.T - 1, f: () => { for (let k = 0; k < B.wisps; k++) { const an = k * 6.283 / B.wisps; G.PROJ.push({ x: H.x + Math.cos(an) * 24, y: H.y, h: hs * 0.6, vx: Math.cos(an) * 3, vy: Math.sin(an) * 2, left: hs * 8, d0: hs * 8, mult: B.m * 0.8 * (a.mult || 1), raw: B.m * 0.8, a, pierce: 1, hits: [], face: H.face, home: 1, pk: 'wisp', ttl: 150 }); } } }); };
   const zs3 = SKB.step; SKB.step = function () { zs3.call(SKB);
     for (const e of G.E) if (e.drag && alive(e)) { const d = e.drag; e.x += (d.tx - e.x) * 0.3; e.y += (d.ty - e.y) * 0.3; if (--d.t <= 0) e.drag = null; }

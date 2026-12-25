@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.845.0',
+  VER: 'r3.846.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -1282,7 +1282,7 @@ try{(function(){
     '小道場的館主': 'res_dojo_master', '神社的巫女': 'res_miko_jp', '商隊領隊': 'res_caravan_jp', '商隊老闆': 'res_caravan_jp', '浪人': 'res_ronin_jp', '手下': 'res_ronin_jp', '踢館者': 'res_ronin_jp', '浪人頭': 'res_ronin_boss_jp', '漁夫': 'res_fisher_jp', '釣魚的居民': 'res_fisher_jp', '前海賊': 'res_bandit_jp',
     '舊門生': 'res_disciple_jp', '吉岡門人': 'res_disciple_jp', '藥舖學徒': 'res_apprentice_jp', '東村青年': 'res_youth_jp', '路人': 'res_youth_jp', '礦工': 'res_youth_jp', '旅人': 'res_youth_jp', '西村的人': 'res_youth_jp', '商隊的夥計': 'res_youth_jp',
     '山賊': 'res_bandit_jp', '受傷的山賊': 'res_bandit_jp', '山賊頭': 'res_bandit_jp', '野盜': 'res_bandit_jp', '海賊': 'res_bandit_jp', '鐵頭甚五郎': 'res_bandit_jp', '黑帆鮫島': 'res_bandit_jp', '虎皮源八': 'res_ronin_boss_jp', '假角的熊五郎': 'res_ronin_boss_jp', '鍛冶': 'res_smith_jp', '鬼族哨兵': 'oni_guard', '守門的鬼': 'oni_guard', '鬼族': 'oni_guard',
-    '木匠多吉': 'carpenter', '梢葉': 'kozueha', '鬼女': 'kijo', '老野狐': 'old_fox', '狐嫁新娘': 'fox_bride', '神子上典膳': 'tenzen', '吸血鬼新娘': 'vp_bride', '窟之鬼王': 'cave_oni_king', '守塔老兵': 'sz_veteran', '道摩的陰陽大將': 'doma_general', '守路障的士兵': 'gd_soldier', '武士': 'gd_soldier', '福金': 'huginn', '渡鴉': 'huginn', '渡鴉（福金）': 'huginn' };
+    '木匠多吉': 'carpenter', '梢葉': 'kozueha', '鬼女': 'kijo', '老野狐': 'old_fox', '狐嫁新娘': 'fox_bride', '神子上典膳': 'tenzen', '阿直': 'naoki_jp', '咒壇的陰陽師': 'camp_onmyoji', '沙鬼將': 'camp_shagui', '牛鬼': 'camp_ushioni', '吸血鬼新娘': 'vp_bride', '窟之鬼王': 'cave_oni_king', '守塔老兵': 'sz_veteran', '道摩的陰陽大將': 'doma_general', '守路障的士兵': 'gd_soldier', '武士': 'gd_soldier', '福金': 'huginn', '渡鴉': 'huginn', '渡鴉（福金）': 'huginn' };
    
   const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist', '山賊': 'sz_bandit_second', '商隊老闆': 'sz_caravan_boss', '士兵': 'sz_gate_officer', '路人': 'sz_folk_grocer', '捕快': 'sz_gate_officer', '鍛冶': 'sz_folk_smith' };
   const bOf = n => n[0] === '#' ? n.slice(1) : (BN_SZ[n] && G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id] ? BN_SZ[n] : BN[n] || BN_R[n]);
@@ -1513,7 +1513,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
   const S = () => G.SAVE.data, F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text });
   const N = id => G.SC.def.nodes[id];
   let marks = [], shiro = null;
-  const gift = (tid, q, lv, msg) => { const R = G.RPG, it = R.make(tid, q, lv, q ? [['atk', 2]] : [], null); if (R.addItem(it)) G.UI.toast('獲得【' + R.QUAL[q].n + '】' + R.name(it) + (msg || '　（選單 › 裝備）')); };
+  const gift = (tid, q, lv, msg) => { const R = G.RPG, it = R.make(tid, q, lv, q ? [['atk', 2]] : [], null); if (R.addItem(it)) G.UI.toast('獲得【' + R.QUAL[q].n + '】' + R.name(it) + (msg || '')); };
 
    
   const T = {
@@ -1954,8 +1954,8 @@ try{(function(){
     gainExp(n) { const d = R.d(); d.exp += n; let up = false;
       while (d.exp >= need(d.lv) && d.lv < 100) { d.exp -= need(d.lv); d.lv++; d.sp += 2; up = true; }
       let pu = 0; while (d.lv >= 100 && d.exp >= needP(d.pk || 0)) { d.exp -= needP(d.pk || 0); d.pk = (d.pk || 0) + 1; d.pp = (d.pp || 0) + 1; pu = 1; }
-      if (pu && !up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('巔峰等級　' + d.pk, '巔峰點數 +1（選單 › 角色 › 天命）'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); }
-      if (up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('等級提升　Lv ' + d.lv, '技能點 +2（選單 › 技能）'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); G.BANTER && G.BANTER.trigger('lvup', true); }
+      if (pu && !up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('巔峰等級　' + d.pk, '巔峰點數 +1'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); }
+      if (up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('等級提升　Lv ' + d.lv, '技能點 +2'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); G.BANTER && G.BANTER.trigger('lvup', true); }
       G.SAVE.markDirty(); },
 
     roll(lv, region) {
@@ -2010,7 +2010,7 @@ try{(function(){
 
 'use strict';
 (function () {
-  const LIST = [{"id":"katana","n":"打刀","mult":1.0,"trait":"暴擊率+5%；完美閃避後反擊+30%","style":"均衡・快慢自如","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finish_1"],"sk":[{"id":"iai","n":"居合斬","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["iai_basic","iai_evolved","iai_master"],"d":"前方 3H 瞬斬突進","d3":"距離 +50%、穿透","d5":"斬後 1 秒原地再爆發一次（二段居合）"},{"id":"issen","n":"一閃","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["issen","issen_evolved","issen_master"],"d":"短蓄力後瞬移斬","d3":"命中後重置閃避冷卻","d5":"必定暴擊"},{"id":"sakura","n":"千本櫻","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["sakura_basic","sakura_evolved","sakura_master"],"d":"迴旋斬並灑出花瓣範圍","d3":"花瓣留地 3 秒持續傷害","d5":"花瓣自動追蹤敵人"},{"id":"tsubame","n":"燕返","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["tsubame","tsubame_evolved","tsubame_master"],"d":"上下兩段返斬","d3":"變三段","d5":"第 3 段放出燕形劍氣飛行 6H"},{"id":"special_breath","n":"一息截隙","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_breath","special_breath","special_breath"],"d":"回復 30 氣力","d3":"回復量 +50%","d5":"之後 5 秒攻速 +15%"},{"id":"special_home","n":"半月歸鞘","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_home","special_home","special_home"],"d":"收刀架勢，被打中自動反擊","d3":"架勢時間 +0.5 秒","d5":"反擊必暴擊"},{"id":"special_return","n":"返脈斷風","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"後撤一步斬","d3":"後撤距離 +50%","d5":"原地留下劍痕，1 秒後爆開"},{"id":"special_tide","n":"翻潮織刃","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_tide","special_tide","special_tide"],"d":"三連突刺推進","d3":"擊退距離 +50%","d5":"最後一擊把敵人拉回身前"},{"id":"sakuramai","n":"櫻花亂舞","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["sakuramai","sakuramai_evolved","sakuramai_master"],"d":"連續瞬移斬畫面內敵人","d3":"斬擊次數 +3","d5":"結束時落下櫻花雨（每秒 200%，3 秒）"}]},{"id":"nodachi","n":"野太刀","mult":1.45,"trait":"普攻第二擊+30%、第三擊+50%","style":"重擊・破防","hitfx":"cut","combo":["normal_1","normal_2","normal_3"],"sk":[{"id":"skill_daisharin","n":"大車輪","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_daisharin_basic","skill_daisharin_evolved","skill_daisharin_master"],"d":"360° 旋轉斬","d3":"旋轉圈數 +1","d5":"結束時放出環形衝擊波"},{"id":"skill_getsurin","n":"月輪","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_getsurin_basic","skill_getsurin_evolved","skill_getsurin_master"],"d":"放出半月形劍氣","d3":"劍氣 2 道","d5":"劍氣穿透並回旋"},{"id":"skill_haousan","n":"霸王斬","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_haousan_basic","skill_haousan_evolved","skill_haousan_master"],"d":"蓄力劈地","d3":"蓄力時霸體","d5":"地面裂痕持續 2 秒傷害"},{"id":"skill_zantetsu","n":"斬鐵","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_zantetsu_basic","skill_zantetsu_evolved","skill_zantetsu_master"],"d":"無視 50% 防禦的一刀","d3":"無視防禦 80%","d5":"對頭目傷害 +50%"},{"id":"special_backline","n":"轉背截路","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backline","special_backline","special_backline"],"d":"轉身反斬","d3":"轉身後 2 秒受傷 −20%","d5":"反斬命中暈眩 1 秒"},{"id":"special_break","n":"蓄勢破守","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_break","special_break","special_break"],"d":"重斬降低敵人防禦 20%","d3":"降防 30%","d5":"持續時間加倍"},{"id":"special_drawline","n":"拔刀貫線","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_drawline","special_drawline","special_drawline"],"d":"拉出直線劍氣陷阱","d3":"陷阱長度 +50%","d5":"陷阱觸發兩次"},{"id":"special_leave","n":"長刃離陣","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_leave","special_leave","special_leave"],"d":"後跳斬","d3":"後跳距離 +50%","d5":"落地時衝擊波"},{"id":"ultimate_tenchi","n":"天地一刀","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_tenchi_basic","ultimate_tenchi_evolved","ultimate_tenchi_master"],"d":"天上落刃＋地面劍陣","d3":"範圍 +30%","d5":"劍陣殘留 5 秒，期間自身暴擊 +20%"}]},{"id":"kanabo","n":"金棒","mult":1.7,"trait":"暈眩機率+8%；攻擊時霸體","style":"震地・霸體","hitfx":"blunt","combo":["normal_1","combo_finisher_1","combo_finisher_2"],"sk":[{"id":"skill_ganseki","n":"鬼神投","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_ganseki_basic","skill_ganseki_evolved","skill_ganseki_master"],"d":"重砸地面碎石飛濺","d3":"碎石數 +2","d5":"碎石命中暈眩"},{"id":"skill_jiretsu","n":"地裂","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_jiretsu_basic","skill_jiretsu_evolved","skill_jiretsu_master"],"d":"直線地裂","d3":"長度 +50%","d5":"地裂兩側再裂開"},{"id":"skill_meido","n":"大地鳴動","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_meido_basic","skill_meido_evolved","skill_meido_master"],"d":"吸入周圍敵人後重砸","d3":"吸入範圍 +30%","d5":"砸後留下冥火 3 秒"},{"id":"skill_onikudaki","n":"鬼碎","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_onikudaki_basic","skill_onikudaki_evolved","skill_onikudaki_master"],"d":"三連重打","d3":"第 3 擊 +50%","d5":"第 3 擊必定擊倒"},{"id":"special_bell","n":"沉鐘破甲","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_bell","special_bell","special_bell"],"d":"敲響震盪，暈眩 1 秒","d3":"暈眩 1.5 秒","d5":"被暈眩的敵人受傷 +20%"},{"id":"special_quake","n":"短震壓地","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_quake","special_quake","special_quake"],"d":"小範圍震地擊飛","d3":"範圍 +30%","d5":"連續震 2 次"},{"id":"special_rebound","n":"反震攔擊","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_rebound","special_rebound","special_rebound"],"d":"格擋並彈開攻擊","d3":"彈開時回 10 氣力","d5":"彈回 100% 傷害"},{"id":"special_retreat","n":"退守崩解","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_retreat","special_retreat","special_retreat"],"d":"後撤並揮擊","d3":"後撤無敵","d5":"後撤處留下石柱擋怪"},{"id":"ultimate_kishin","n":"鬼神降","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_kishin_basic","ultimate_kishin_evolved","ultimate_kishin_master"],"d":"化身鬼神連續重砸","d3":"時間 +2 秒","d5":"期間霸體且吸血 +10%"}]},{"id":"ono","n":"斧","mult":1.55,"trait":"流血：每秒3%攻擊，持續3秒","style":"破甲・投擲","hitfx":"cut","combo":["normal_1","normal_2","combo_finisher_1"],"sk":[{"id":"skill_daichiwari","n":"大地割","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_daichiwari_basic","skill_daichiwari_evolved","skill_daichiwari_master"],"d":"跳起劈地","d3":"範圍 +30%","d5":"落點岩漿 3 秒"},{"id":"skill_kabutowari","n":"兜割","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kabutowari_basic","skill_kabutowari_evolved","skill_kabutowari_master"],"d":"破防重劈，降防 25%","d3":"降防 35%","d5":"對破防敵人必暴擊"},{"id":"skill_onosenpu","n":"斧旋風","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_onosenpu_basic","skill_onosenpu_evolved","skill_onosenpu_master"],"d":"原地旋轉","d3":"可移動旋轉","d5":"結束時把敵人聚集"},{"id":"skill_senpuono","n":"旋斧","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_senpuono_basic","skill_senpuono_evolved","skill_senpuono_master"],"d":"投擲迴旋斧","d3":"斧數 2","d5":"斧頭回程再傷一次"},{"id":"special_drop","n":"提斧墜擊","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_drop","special_drop","special_drop"],"d":"高處下劈","d3":"下劈範圍 +30%","d5":"落地暈眩"},{"id":"special_pursuit","n":"剝勢追斬","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_pursuit","special_pursuit","special_pursuit"],"d":"衝刺追擊","d3":"衝刺距離 +50%","d5":"衝刺路徑留下流血"},{"id":"special_reverse","n":"反旋壓陣","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_reverse","special_reverse","special_reverse"],"d":"反手上挑擊飛","d3":"擊飛高度 +","d5":"空中敵人受傷 +30%"},{"id":"special_wedge","n":"破甲崩線","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_wedge","special_wedge","special_wedge"],"d":"打入楔子定身","d3":"定身 1.5 秒","d5":"楔子爆炸 150%"},{"id":"ultimate_yamakuzushi","n":"山崩","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_yamakuzushi_basic","ultimate_yamakuzushi_evolved","ultimate_yamakuzushi_master"],"d":"連續三次巨劈","d3":"每劈範圍遞增","d5":"最後一劈全畫面震地"}]},{"id":"naginata","n":"薙刀","mult":1.2,"trait":"擊退+30%；最適合群體","style":"迴旋・群戰","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finisher_2"],"sk":[{"id":"skill_arashi","n":"嵐","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_arashi_basic","skill_arashi_evolved","skill_arashi_master"],"d":"連續旋轉掃擊","d3":"持續 +1 秒","d5":"捲起小旋風持續 2 秒"},{"id":"skill_chidori","n":"千鳥","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_chidori_basic","skill_chidori_evolved","skill_chidori_master"],"d":"雷光突進","d3":"突進 2 次","d5":"留下雷電路徑"},{"id":"skill_enbu","n":"燕舞","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_enbu_basic","skill_enbu_evolved","skill_enbu_master"],"d":"多段舞斬","d3":"段數 +2","d5":"每段回 1 氣力"},{"id":"skill_senpu","n":"旋風薙","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_senpu_basic","skill_senpu_evolved","skill_senpu_master"],"d":"大範圍橫掃","d3":"範圍 +30%","d5":"擊退後拉回"},{"id":"special_current","n":"環流回刃","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_current","special_current","special_current"],"d":"側移掃擊","d3":"移動距離 +50%","d5":"側移無敵"},{"id":"special_double","n":"雙向斷陣","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_double","special_double","special_double"],"d":"兩段交叉斬","d3":"交叉 3 段","d5":"交叉點爆發"},{"id":"special_openpath","n":"引群開路","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_openpath","special_openpath","special_openpath"],"d":"前方掃開敵人","d3":"掃開距離 +50%","d5":"開路後 3 秒移速 +30%"},{"id":"special_upright","n":"立架截飛","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_upright","special_upright","special_upright"],"d":"立薙刀擋下遠程","d3":"持續 +1 秒","d5":"反射遠程攻擊"},{"id":"ultimate_daikufu","n":"大颶風","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_daikufu_basic","ultimate_daikufu_evolved","ultimate_daikufu_master"],"d":"召喚巨大颶風","d3":"颶風移動追敵","d5":"颶風吸入後炸開"}]},{"id":"yari","n":"槍","mult":1.15,"trait":"貫穿最多3個目標","style":"中距離・突刺","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_ryusei","n":"流星突","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_ryusei_basic","skill_ryusei_evolved","skill_ryusei_master"],"d":"躍起下刺","d3":"落點範圍 +30%","d5":"落點留下星痕持續傷害"},{"id":"skill_senso","n":"旋槍","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_senso_basic","skill_senso_evolved","skill_senso_master"],"d":"高速連刺","d3":"刺數 +4","d5":"最後一刺穿透"},{"id":"skill_shoryu","n":"昇龍","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_shoryu_basic","skill_shoryu_evolved","skill_shoryu_master"],"d":"上挑擊飛","d3":"可追擊空中","d5":"擊飛時放出龍形光"},{"id":"skill_sorin","n":"槍林","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sorin_basic","skill_sorin_evolved","skill_sorin_master"],"d":"前方地面竄出槍刺","d3":"槍刺 2 排","d5":"槍刺殘留 2 秒"},{"id":"special_backpierce","n":"退步穿陣","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backpierce","special_backpierce","special_backpierce"],"d":"向後突刺","d3":"傷害 +30%","d5":"背刺必暴擊"},{"id":"special_deny","n":"架勢拒進","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_deny","special_deny","special_deny"],"d":"架槍擋住衝來的敵人","d3":"持續 +1 秒","d5":"擋下時反刺 150%"},{"id":"special_lane","n":"串刺封路","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_lane","special_lane","special_lane"],"d":"直線衝刺","d3":"距離 +50%","d5":"衝刺路徑上敵人緩速"},{"id":"special_return","n":"槍尖迴返","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"收槍迴旋","d3":"範圍 +30%","d5":"迴旋回 10 氣力"},{"id":"ultimate_ryuga","n":"龍牙","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_ryuga_basic","ultimate_ryuga_evolved","ultimate_ryuga_master"],"d":"化龍衝鋒貫穿全場","d3":"往返一次","d5":"龍牙標記，3 秒後全部爆炸"}]},{"id":"kusarigama","n":"鎖鎌","mult":0.9,"trait":"終結技拉近敵人；命中緩速20%","style":"牽制・拉近","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finisher_1","combo_finisher_2"],"sk":[{"id":"skill_kamaitachi","n":"鎌鼬舞","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_kamaitachi_basic","skill_kamaitachi_evolved","skill_kamaitachi_master"],"d":"放出風刃","d3":"風刃 3 道","d5":"風刃留下旋風"},{"id":"skill_kusabiki","n":"鎖引","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kusabiki_basic","skill_kusabiki_evolved","skill_kusabiki_master"],"d":"拉近敵人","d3":"可拉 2 隻","d5":"拉近後必暴擊"},{"id":"skill_sabaku","n":"鎖縛","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_sabaku_basic","skill_sabaku_evolved","skill_sabaku_master"],"d":"閃身斬","d3":"閃身無敵","d5":"閃身後留下殘影斬"},{"id":"skill_sensa","n":"旋鎖","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sensa_basic","skill_sensa_evolved","skill_sensa_master"],"d":"鎖鏈繞身旋轉","d3":"半徑 +30%","d5":"把周圍敵人捆住 1 秒"},{"id":"special_cross","n":"繫線交叉","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_cross","special_cross","special_cross"],"d":"十字形甩鎖","d3":"長度 +50%","d5":"交叉點捆綁"},{"id":"special_escape","n":"脫身回刃","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_escape","special_escape","special_escape"],"d":"甩鎖拉自己後撤","d3":"距離 +50%","d5":"後撤時下一擊 +50%"},{"id":"special_pullcut","n":"牽位落鐮","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_pullcut","special_pullcut","special_pullcut"],"d":"拉近後橫斬","d3":"傷害 +30%","d5":"引斬後再拉一次"},{"id":"special_return","n":"返鏈截進","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"收鎖時打中路徑敵人","d3":"傷害 +30%","d5":"收回時緩速"},{"id":"ultimate_hyakki","n":"百鬼封陣","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_hyakki_basic","ultimate_hyakki_evolved","ultimate_hyakki_master"],"d":"鎖鏈化百鬼橫掃","d3":"時間 +2 秒","d5":"百鬼殘留追擊"}]},{"id":"staff","n":"錫杖","mult":0.85,"trait":"技能傷害+20%；氣力回復+15%","style":"結界・輔助","hitfx":"blunt","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_haja","n":"破邪","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_haja_basic","skill_haja_evolved","skill_haja_master"],"d":"光彈射擊","d3":"光彈 3 發","d5":"對妖怪 +50%"},{"id":"skill_kekkai","n":"錫杖結界","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kekkai_basic","skill_kekkai_evolved","skill_kekkai_master"],"d":"減傷 30% 的領域","d3":"領域 +30%","d5":"領域內敵人緩速"},{"id":"skill_shinrai","n":"神雷","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_shinrai_basic","skill_shinrai_evolved","skill_shinrai_master"],"d":"落雷 3 道","d3":"落雷 5 道","d5":"落雷連鎖彈射"},{"id":"skill_yuko","n":"癒光陣","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_yuko_basic","skill_yuko_evolved","skill_yuko_master"],"d":"環繞光球，接觸傷害","d3":"光球 +2","d5":"光球命中回血"},{"id":"special_reflect","n":"淨化反照","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_reflect","special_reflect","special_reflect"],"d":"反彈飛行物","d3":"持續 +1 秒","d5":"反彈傷害 ×2"},{"id":"special_resonance","n":"印位共鳴","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_resonance","special_resonance","special_resonance"],"d":"與同伴共鳴，雙方攻擊 +15%","d3":"+25%","d5":"共鳴期間冷卻 −20%"},{"id":"special_sealretreat","n":"撤位封口","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_sealretreat","special_sealretreat","special_sealretreat"],"d":"後撤留下封印","d3":"封印定身 1 秒","d5":"封印爆炸"},{"id":"special_support","n":"疏流護持","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_support","special_support","special_support"],"d":"全隊回復 10%","d3":"回復 15%","d5":"加持後 5 秒全隊減傷 15%"},{"id":"ultimate_nichirin","n":"日輪結界","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_nichirin_basic","ultimate_nichirin_evolved","ultimate_nichirin_master"],"d":"召喚日輪照射全場","d3":"時間 +2 秒","d5":"日輪結束時全隊回滿"}]},{"id":"yumi","n":"和弓","mult":0.95,"trait":"可移動中射擊；蓄力射穿透","style":"遠距・標記","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_bakuretsu","n":"爆裂矢","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_bakuretsu_basic","skill_bakuretsu_evolved","skill_bakuretsu_master"],"d":"命中爆炸","d3":"範圍 +30%","d5":"爆炸後分裂小爆"},{"id":"skill_sanrenya","n":"三連矢","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_sanrenya_basic","skill_sanrenya_evolved","skill_sanrenya_master"],"d":"連射三箭","d3":"五箭","d5":"最後一箭穿透"},{"id":"skill_tenkyu","n":"天弓","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_tenkyu_basic","skill_tenkyu_evolved","skill_tenkyu_master"],"d":"箭雨覆蓋區域","d3":"時間 +1 秒","d5":"箭雨範圍跟隨主角"},{"id":"skill_tsuikon","n":"追魂矢","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_tsuikon_basic","skill_tsuikon_evolved","skill_tsuikon_master"],"d":"追蹤箭","d3":"追蹤 2 支","d5":"命中標記，受傷 +20%"},{"id":"special_backshot","n":"移步回射","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backshot","special_backshot","special_backshot"],"d":"後跳射擊","d3":"後跳距離 +50%","d5":"後跳無敵"},{"id":"special_fan","n":"展弦封路","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_fan","special_fan","special_fan"],"d":"扇形五箭","d3":"七箭","d5":"扇射擊退"},{"id":"special_marked","n":"標位貫矢","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_marked","special_marked","special_marked"],"d":"標記目標 5 秒，受傷 +15%","d3":"+25%","d5":"標記目標死亡時標記轉移"},{"id":"special_tracking","n":"凝神追點","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_tracking","special_tracking","special_tracking"],"d":"下 3 箭自動追蹤","d3":"5 箭","d5":""},{"id":"ultimate_tenkyu","n":"天穹萬矢","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_tenkyu_basic","ultimate_tenkyu_evolved","ultimate_tenkyu_master"],"d":"滿天光箭齊射","d3":"箭數 +50%","d5":"光箭落地成光柱"}]},{"id":"teppo","n":"鐵砲","mult":1.8,"trait":"無視防禦30%","style":"遠距・爆發","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_horoku","n":"焙烙玉","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_horoku_basic","skill_horoku_evolved","skill_horoku_master"],"d":"投擲炸彈","d3":"炸彈 2 顆","d5":"爆炸後燃燒 3 秒"},{"id":"skill_rensha","n":"連射","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_rensha_basic","skill_rensha_evolved","skill_rensha_master"],"d":"快速三發","d3":"五發","d5":"最後一發擊倒"},{"id":"skill_sandan","n":"散彈","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_sandan_basic","skill_sandan_evolved","skill_sandan_master"],"d":"三段輪射","d3":"間隔縮短","d5":"第三段散彈"},{"id":"skill_sogeki","n":"狙擊","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sogeki_basic","skill_sogeki_evolved","skill_sogeki_master"],"d":"蓄力遠距一發","d3":"無視防禦 50%","d5":"必暴擊並穿透"},{"id":"special_guardshot","n":"肩架反射","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_guardshot","special_guardshot","special_guardshot"],"d":"以槍托擋下並反擊","d3":"擋下時回 10 氣力","d5":"反擊射擊 200%"},{"id":"special_precision","n":"穩膛貫擊","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_precision","special_precision","special_precision"],"d":"下一發暴擊率 +50%","d3":"+80%","d5":"暴擊傷害 +50%"},{"id":"special_reloadshot","n":"壓線回填","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_reloadshot","special_reloadshot","special_reloadshot"],"d":"裝填時順手開火","d3":"裝填時間 −30%","d5":"裝填完成後 3 發免裝填"},{"id":"special_scatterback","n":"退步散擊","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_scatterback","special_scatterback","special_scatterback"],"d":"散彈並後撤","d3":"散彈數 +2","d5":"後撤無敵"},{"id":"ultimate_hyakuren","n":"百連發","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_hyakuren_basic","ultimate_hyakuren_evolved","ultimate_hyakuren_master"],"d":"幻影槍隊輪番齊射 3 輪","d3":"槍手 +2，齊射 +1 輪","d5":"齊射 +1 輪，最後全員齊射貫穿","d10":"齊射 +2 輪"}]}];
+  const LIST = [{"id":"katana","n":"打刀","mult":1.0,"trait":"會心率+5%；完美閃避後反擊+30%","style":"均衡・快慢自如","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finish_1"],"sk":[{"id":"iai","n":"居合斬","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["iai_basic","iai_evolved","iai_master"],"d":"前方 3H 瞬斬突進","d3":"距離 +50%、穿透","d5":"斬後 1 秒原地再爆發一次（二段居合）"},{"id":"issen","n":"一閃","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["issen","issen_evolved","issen_master"],"d":"短蓄力後瞬移斬","d3":"命中後重置閃避冷卻","d5":"必定會心"},{"id":"sakura","n":"千本櫻","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["sakura_basic","sakura_evolved","sakura_master"],"d":"迴旋斬並灑出花瓣範圍","d3":"花瓣留地 3 秒持續傷害","d5":"花瓣自動追蹤敵人"},{"id":"tsubame","n":"燕返","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["tsubame","tsubame_evolved","tsubame_master"],"d":"上下兩段返斬","d3":"變三段","d5":"第 3 段放出燕形劍氣飛行 6H"},{"id":"special_breath","n":"一息截隙","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_breath","special_breath","special_breath"],"d":"回復 30 氣力","d3":"回復量 +50%","d5":"之後 5 秒攻速 +15%"},{"id":"special_home","n":"半月歸鞘","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_home","special_home","special_home"],"d":"收刀架勢，被打中自動反擊","d3":"架勢時間 +0.5 秒","d5":"反擊必會心"},{"id":"special_return","n":"返脈斷風","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"後撤一步斬","d3":"後撤距離 +50%","d5":"原地留下劍痕，1 秒後爆開"},{"id":"special_tide","n":"翻潮織刃","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_tide","special_tide","special_tide"],"d":"三連突刺推進","d3":"擊退距離 +50%","d5":"最後一擊把敵人拉回身前"},{"id":"sakuramai","n":"櫻花亂舞","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["sakuramai","sakuramai_evolved","sakuramai_master"],"d":"連續瞬移斬畫面內敵人","d3":"斬擊次數 +3","d5":"結束時落下櫻花雨（每秒 200%，3 秒）"}]},{"id":"nodachi","n":"野太刀","mult":1.45,"trait":"普攻第二擊+30%、第三擊+50%","style":"重擊・破防","hitfx":"cut","combo":["normal_1","normal_2","normal_3"],"sk":[{"id":"skill_daisharin","n":"大車輪","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_daisharin_basic","skill_daisharin_evolved","skill_daisharin_master"],"d":"360° 旋轉斬","d3":"旋轉圈數 +1","d5":"結束時放出環形衝擊波"},{"id":"skill_getsurin","n":"月輪","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_getsurin_basic","skill_getsurin_evolved","skill_getsurin_master"],"d":"放出半月形劍氣","d3":"劍氣 2 道","d5":"劍氣穿透並回旋"},{"id":"skill_haousan","n":"霸王斬","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_haousan_basic","skill_haousan_evolved","skill_haousan_master"],"d":"蓄力劈地","d3":"蓄力時霸體","d5":"地面裂痕持續 2 秒傷害"},{"id":"skill_zantetsu","n":"斬鐵","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_zantetsu_basic","skill_zantetsu_evolved","skill_zantetsu_master"],"d":"無視 50% 防禦的一刀","d3":"無視防禦 80%","d5":"對頭目傷害 +50%"},{"id":"special_backline","n":"轉背截路","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backline","special_backline","special_backline"],"d":"轉身反斬","d3":"轉身後 2 秒受傷 −20%","d5":"反斬命中暈眩 1 秒"},{"id":"special_break","n":"蓄勢破守","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_break","special_break","special_break"],"d":"重斬降低敵人防禦 20%","d3":"降防 30%","d5":"持續時間加倍"},{"id":"special_drawline","n":"拔刀貫線","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_drawline","special_drawline","special_drawline"],"d":"拉出直線劍氣陷阱","d3":"陷阱長度 +50%","d5":"陷阱觸發兩次"},{"id":"special_leave","n":"長刃離陣","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_leave","special_leave","special_leave"],"d":"後跳斬","d3":"後跳距離 +50%","d5":"落地時衝擊波"},{"id":"ultimate_tenchi","n":"天地一刀","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_tenchi_basic","ultimate_tenchi_evolved","ultimate_tenchi_master"],"d":"天上落刃＋地面劍陣","d3":"範圍 +30%","d5":"劍陣殘留 5 秒，期間自身會心 +20%"}]},{"id":"kanabo","n":"金棒","mult":1.7,"trait":"暈眩機率+8%；攻擊時霸體","style":"震地・霸體","hitfx":"blunt","combo":["normal_1","combo_finisher_1","combo_finisher_2"],"sk":[{"id":"skill_ganseki","n":"鬼神投","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_ganseki_basic","skill_ganseki_evolved","skill_ganseki_master"],"d":"重砸地面碎石飛濺","d3":"碎石數 +2","d5":"碎石命中暈眩"},{"id":"skill_jiretsu","n":"地裂","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_jiretsu_basic","skill_jiretsu_evolved","skill_jiretsu_master"],"d":"直線地裂","d3":"長度 +50%","d5":"地裂兩側再裂開"},{"id":"skill_meido","n":"大地鳴動","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_meido_basic","skill_meido_evolved","skill_meido_master"],"d":"吸入周圍敵人後重砸","d3":"吸入範圍 +30%","d5":"砸後留下冥火 3 秒"},{"id":"skill_onikudaki","n":"鬼碎","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_onikudaki_basic","skill_onikudaki_evolved","skill_onikudaki_master"],"d":"三連重打","d3":"第 3 擊 +50%","d5":"第 3 擊必定擊倒"},{"id":"special_bell","n":"沉鐘破甲","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_bell","special_bell","special_bell"],"d":"敲響震盪，暈眩 1 秒","d3":"暈眩 1.5 秒","d5":"被暈眩的敵人受傷 +20%"},{"id":"special_quake","n":"短震壓地","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_quake","special_quake","special_quake"],"d":"小範圍震地擊飛","d3":"範圍 +30%","d5":"連續震 2 次"},{"id":"special_rebound","n":"反震攔擊","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_rebound","special_rebound","special_rebound"],"d":"格擋並彈開攻擊","d3":"彈開時回 10 氣力","d5":"彈回 100% 傷害"},{"id":"special_retreat","n":"退守崩解","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_retreat","special_retreat","special_retreat"],"d":"後撤並揮擊","d3":"後撤無敵","d5":"後撤處留下石柱擋怪"},{"id":"ultimate_kishin","n":"鬼神降","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_kishin_basic","ultimate_kishin_evolved","ultimate_kishin_master"],"d":"化身鬼神連續重砸","d3":"時間 +2 秒","d5":"期間霸體且吸血 +10%"}]},{"id":"ono","n":"斧","mult":1.55,"trait":"流血：每秒3%攻擊，持續3秒","style":"破甲・投擲","hitfx":"cut","combo":["normal_1","normal_2","combo_finisher_1"],"sk":[{"id":"skill_daichiwari","n":"大地割","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_daichiwari_basic","skill_daichiwari_evolved","skill_daichiwari_master"],"d":"跳起劈地","d3":"範圍 +30%","d5":"落點岩漿 3 秒"},{"id":"skill_kabutowari","n":"兜割","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kabutowari_basic","skill_kabutowari_evolved","skill_kabutowari_master"],"d":"破防重劈，降防 25%","d3":"降防 35%","d5":"對破防敵人必會心"},{"id":"skill_onosenpu","n":"斧旋風","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_onosenpu_basic","skill_onosenpu_evolved","skill_onosenpu_master"],"d":"原地旋轉","d3":"可移動旋轉","d5":"結束時把敵人聚集"},{"id":"skill_senpuono","n":"旋斧","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_senpuono_basic","skill_senpuono_evolved","skill_senpuono_master"],"d":"投擲迴旋斧","d3":"斧數 2","d5":"斧頭回程再傷一次"},{"id":"special_drop","n":"提斧墜擊","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_drop","special_drop","special_drop"],"d":"高處下劈","d3":"下劈範圍 +30%","d5":"落地暈眩"},{"id":"special_pursuit","n":"剝勢追斬","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_pursuit","special_pursuit","special_pursuit"],"d":"衝刺追擊","d3":"衝刺距離 +50%","d5":"衝刺路徑留下流血"},{"id":"special_reverse","n":"反旋壓陣","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_reverse","special_reverse","special_reverse"],"d":"反手上挑擊飛","d3":"擊飛高度 +","d5":"空中敵人受傷 +30%"},{"id":"special_wedge","n":"破甲崩線","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_wedge","special_wedge","special_wedge"],"d":"打入楔子定身","d3":"定身 1.5 秒","d5":"楔子爆炸 150%"},{"id":"ultimate_yamakuzushi","n":"山崩","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_yamakuzushi_basic","ultimate_yamakuzushi_evolved","ultimate_yamakuzushi_master"],"d":"連續三次巨劈","d3":"每劈範圍遞增","d5":"最後一劈全畫面震地"}]},{"id":"naginata","n":"薙刀","mult":1.2,"trait":"擊退+30%；最適合群體","style":"迴旋・群戰","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finisher_2"],"sk":[{"id":"skill_arashi","n":"嵐","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_arashi_basic","skill_arashi_evolved","skill_arashi_master"],"d":"連續旋轉掃擊","d3":"持續 +1 秒","d5":"捲起小旋風持續 2 秒"},{"id":"skill_chidori","n":"千鳥","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_chidori_basic","skill_chidori_evolved","skill_chidori_master"],"d":"雷光突進","d3":"突進 2 次","d5":"留下雷電路徑"},{"id":"skill_enbu","n":"燕舞","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_enbu_basic","skill_enbu_evolved","skill_enbu_master"],"d":"多段舞斬","d3":"段數 +2","d5":"每段回 1 氣力"},{"id":"skill_senpu","n":"旋風薙","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_senpu_basic","skill_senpu_evolved","skill_senpu_master"],"d":"大範圍橫掃","d3":"範圍 +30%","d5":"擊退後拉回"},{"id":"special_current","n":"環流回刃","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_current","special_current","special_current"],"d":"側移掃擊","d3":"移動距離 +50%","d5":"側移無敵"},{"id":"special_double","n":"雙向斷陣","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_double","special_double","special_double"],"d":"兩段交叉斬","d3":"交叉 3 段","d5":"交叉點爆發"},{"id":"special_openpath","n":"引群開路","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_openpath","special_openpath","special_openpath"],"d":"前方掃開敵人","d3":"掃開距離 +50%","d5":"開路後 3 秒移速 +30%"},{"id":"special_upright","n":"立架截飛","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_upright","special_upright","special_upright"],"d":"立薙刀擋下遠程","d3":"持續 +1 秒","d5":"反射遠程攻擊"},{"id":"ultimate_daikufu","n":"大颶風","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_daikufu_basic","ultimate_daikufu_evolved","ultimate_daikufu_master"],"d":"召喚巨大颶風","d3":"颶風移動追敵","d5":"颶風吸入後炸開"}]},{"id":"yari","n":"槍","mult":1.15,"trait":"貫穿最多3個目標","style":"中距離・突刺","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_ryusei","n":"流星突","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_ryusei_basic","skill_ryusei_evolved","skill_ryusei_master"],"d":"躍起下刺","d3":"落點範圍 +30%","d5":"落點留下星痕持續傷害"},{"id":"skill_senso","n":"旋槍","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_senso_basic","skill_senso_evolved","skill_senso_master"],"d":"高速連刺","d3":"刺數 +4","d5":"最後一刺穿透"},{"id":"skill_shoryu","n":"昇龍","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_shoryu_basic","skill_shoryu_evolved","skill_shoryu_master"],"d":"上挑擊飛","d3":"可追擊空中","d5":"擊飛時放出龍形光"},{"id":"skill_sorin","n":"槍林","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sorin_basic","skill_sorin_evolved","skill_sorin_master"],"d":"前方地面竄出槍刺","d3":"槍刺 2 排","d5":"槍刺殘留 2 秒"},{"id":"special_backpierce","n":"退步穿陣","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backpierce","special_backpierce","special_backpierce"],"d":"向後突刺","d3":"傷害 +30%","d5":"背刺必會心"},{"id":"special_deny","n":"架勢拒進","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_deny","special_deny","special_deny"],"d":"架槍擋住衝來的敵人","d3":"持續 +1 秒","d5":"擋下時反刺 150%"},{"id":"special_lane","n":"串刺封路","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_lane","special_lane","special_lane"],"d":"直線衝刺","d3":"距離 +50%","d5":"衝刺路徑上敵人緩速"},{"id":"special_return","n":"槍尖迴返","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"收槍迴旋","d3":"範圍 +30%","d5":"迴旋回 10 氣力"},{"id":"ultimate_ryuga","n":"龍牙","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_ryuga_basic","ultimate_ryuga_evolved","ultimate_ryuga_master"],"d":"化龍衝鋒貫穿全場","d3":"往返一次","d5":"龍牙標記，3 秒後全部爆炸"}]},{"id":"kusarigama","n":"鎖鎌","mult":0.9,"trait":"終結技拉近敵人；命中緩速20%","style":"牽制・拉近","hitfx":"cut","combo":["normal_1","normal_2","normal_3","combo_finisher_1","combo_finisher_2"],"sk":[{"id":"skill_kamaitachi","n":"鎌鼬舞","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_kamaitachi_basic","skill_kamaitachi_evolved","skill_kamaitachi_master"],"d":"放出風刃","d3":"風刃 3 道","d5":"風刃留下旋風"},{"id":"skill_kusabiki","n":"鎖引","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kusabiki_basic","skill_kusabiki_evolved","skill_kusabiki_master"],"d":"拉近敵人","d3":"可拉 2 隻","d5":"拉近後必會心"},{"id":"skill_sabaku","n":"鎖縛","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_sabaku_basic","skill_sabaku_evolved","skill_sabaku_master"],"d":"閃身斬","d3":"閃身無敵","d5":"閃身後留下殘影斬"},{"id":"skill_sensa","n":"旋鎖","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sensa_basic","skill_sensa_evolved","skill_sensa_master"],"d":"鎖鏈繞身旋轉","d3":"半徑 +30%","d5":"把周圍敵人捆住 1 秒"},{"id":"special_cross","n":"繫線交叉","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_cross","special_cross","special_cross"],"d":"十字形甩鎖","d3":"長度 +50%","d5":"交叉點捆綁"},{"id":"special_escape","n":"脫身回刃","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_escape","special_escape","special_escape"],"d":"甩鎖拉自己後撤","d3":"距離 +50%","d5":"後撤時下一擊 +50%"},{"id":"special_pullcut","n":"牽位落鐮","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_pullcut","special_pullcut","special_pullcut"],"d":"拉近後橫斬","d3":"傷害 +30%","d5":"引斬後再拉一次"},{"id":"special_return","n":"返鏈截進","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_return","special_return","special_return"],"d":"收鎖時打中路徑敵人","d3":"傷害 +30%","d5":"收回時緩速"},{"id":"ultimate_hyakki","n":"百鬼封陣","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_hyakki_basic","ultimate_hyakki_evolved","ultimate_hyakki_master"],"d":"鎖鏈化百鬼橫掃","d3":"時間 +2 秒","d5":"百鬼殘留追擊"}]},{"id":"staff","n":"錫杖","mult":0.85,"trait":"技能傷害+20%；氣力回復+15%","style":"結界・輔助","hitfx":"blunt","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_haja","n":"破邪","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_haja_basic","skill_haja_evolved","skill_haja_master"],"d":"光彈射擊","d3":"光彈 3 發","d5":"對妖怪 +50%"},{"id":"skill_kekkai","n":"錫杖結界","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_kekkai_basic","skill_kekkai_evolved","skill_kekkai_master"],"d":"減傷 30% 的領域","d3":"領域 +30%","d5":"領域內敵人緩速"},{"id":"skill_shinrai","n":"神雷","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_shinrai_basic","skill_shinrai_evolved","skill_shinrai_master"],"d":"落雷 3 道","d3":"落雷 5 道","d5":"落雷連鎖彈射"},{"id":"skill_yuko","n":"癒光陣","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_yuko_basic","skill_yuko_evolved","skill_yuko_master"],"d":"環繞光球，接觸傷害","d3":"光球 +2","d5":"光球命中回血"},{"id":"special_reflect","n":"淨化反照","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_reflect","special_reflect","special_reflect"],"d":"反彈飛行物","d3":"持續 +1 秒","d5":"反彈傷害 ×2"},{"id":"special_resonance","n":"印位共鳴","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_resonance","special_resonance","special_resonance"],"d":"與同伴共鳴，雙方攻擊 +15%","d3":"+25%","d5":"共鳴期間冷卻 −20%"},{"id":"special_sealretreat","n":"撤位封口","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_sealretreat","special_sealretreat","special_sealretreat"],"d":"後撤留下封印","d3":"封印定身 1 秒","d5":"封印爆炸"},{"id":"special_support","n":"疏流護持","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_support","special_support","special_support"],"d":"全隊回復 10%","d3":"回復 15%","d5":"加持後 5 秒全隊減傷 15%"},{"id":"ultimate_nichirin","n":"日輪結界","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_nichirin_basic","ultimate_nichirin_evolved","ultimate_nichirin_master"],"d":"召喚日輪照射全場","d3":"時間 +2 秒","d5":"日輪結束時全隊回滿"}]},{"id":"yumi","n":"和弓","mult":0.95,"trait":"可移動中射擊；蓄力射穿透","style":"遠距・標記","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_bakuretsu","n":"爆裂矢","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_bakuretsu_basic","skill_bakuretsu_evolved","skill_bakuretsu_master"],"d":"命中爆炸","d3":"範圍 +30%","d5":"爆炸後分裂小爆"},{"id":"skill_sanrenya","n":"三連矢","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_sanrenya_basic","skill_sanrenya_evolved","skill_sanrenya_master"],"d":"連射三箭","d3":"五箭","d5":"最後一箭穿透"},{"id":"skill_tenkyu","n":"天弓","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_tenkyu_basic","skill_tenkyu_evolved","skill_tenkyu_master"],"d":"箭雨覆蓋區域","d3":"時間 +1 秒","d5":"箭雨範圍跟隨主角"},{"id":"skill_tsuikon","n":"追魂矢","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_tsuikon_basic","skill_tsuikon_evolved","skill_tsuikon_master"],"d":"追蹤箭","d3":"追蹤 2 支","d5":"命中標記，受傷 +20%"},{"id":"special_backshot","n":"移步回射","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_backshot","special_backshot","special_backshot"],"d":"後跳射擊","d3":"後跳距離 +50%","d5":"後跳無敵"},{"id":"special_fan","n":"展弦封路","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_fan","special_fan","special_fan"],"d":"扇形五箭","d3":"七箭","d5":"扇射擊退"},{"id":"special_marked","n":"標位貫矢","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_marked","special_marked","special_marked"],"d":"標記目標 5 秒，受傷 +15%","d3":"+25%","d5":"標記目標死亡時標記轉移"},{"id":"special_tracking","n":"凝神追點","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_tracking","special_tracking","special_tracking"],"d":"下 3 箭自動追蹤","d3":"5 箭","d5":""},{"id":"ultimate_tenkyu","n":"天穹萬矢","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_tenkyu_basic","ultimate_tenkyu_evolved","ultimate_tenkyu_master"],"d":"滿天光箭齊射","d3":"箭數 +50%","d5":"光箭落地成光柱"}]},{"id":"teppo","n":"鐵砲","mult":1.8,"trait":"無視防禦30%","style":"遠距・爆發","hitfx":"thrust","combo":["normal_1","normal_2","normal_3","combo_finisher_1"],"sk":[{"id":"skill_horoku","n":"焙烙玉","t":"技","u":1,"cd":6,"m0":1,"st":0.2,"a":["skill_horoku_basic","skill_horoku_evolved","skill_horoku_master"],"d":"投擲炸彈","d3":"炸彈 2 顆","d5":"爆炸後燃燒 3 秒"},{"id":"skill_rensha","n":"連射","t":"技","u":3,"cd":6,"m0":1,"st":0.2,"a":["skill_rensha_basic","skill_rensha_evolved","skill_rensha_master"],"d":"快速三發","d3":"五發","d5":"最後一發擊倒"},{"id":"skill_sandan","n":"散彈","t":"技","u":5,"cd":6,"m0":1,"st":0.2,"a":["skill_sandan_basic","skill_sandan_evolved","skill_sandan_master"],"d":"三段輪射","d3":"間隔縮短","d5":"第三段散彈"},{"id":"skill_sogeki","n":"狙擊","t":"技","u":7,"cd":6,"m0":1,"st":0.2,"a":["skill_sogeki_basic","skill_sogeki_evolved","skill_sogeki_master"],"d":"蓄力遠距一發","d3":"無視防禦 50%","d5":"必會心並穿透"},{"id":"special_guardshot","n":"肩架反射","t":"特技","u":4,"cd":12,"m0":1,"st":0.1,"a":["special_guardshot","special_guardshot","special_guardshot"],"d":"以槍托擋下並反擊","d3":"擋下時回 10 氣力","d5":"反擊射擊 200%"},{"id":"special_precision","n":"穩膛貫擊","t":"特技","u":6,"cd":12,"m0":1,"st":0.1,"a":["special_precision","special_precision","special_precision"],"d":"下一發會心率 +50%","d3":"+80%","d5":"會心傷害 +50%"},{"id":"special_reloadshot","n":"壓線回填","t":"特技","u":8,"cd":12,"m0":1,"st":0.1,"a":["special_reloadshot","special_reloadshot","special_reloadshot"],"d":"裝填時順手開火","d3":"裝填時間 −30%","d5":"裝填完成後 3 發免裝填"},{"id":"special_scatterback","n":"退步散擊","t":"特技","u":10,"cd":12,"m0":1,"st":0.1,"a":["special_scatterback","special_scatterback","special_scatterback"],"d":"散彈並後撤","d3":"散彈數 +2","d5":"後撤無敵"},{"id":"ultimate_hyakuren","n":"百連發","t":"奧義","u":12,"cd":60,"m0":1,"st":0.25,"a":["ultimate_hyakuren_basic","ultimate_hyakuren_evolved","ultimate_hyakuren_master"],"d":"幻影槍隊輪番齊射 3 輪","d3":"槍手 +2，齊射 +1 輪","d5":"齊射 +1 輪，最後全員齊射貫穿","d10":"齊射 +2 輪"}]}];
   const EXTRA = {"katana":{"mv":[{"id":"arc_step","n":"弧步","u":1,"k":"attack","cd":30},{"id":"blade_receive","n":"踢月翻斬","u":2,"k":"attack","cd":30},{"id":"diagonal_lane","n":"斜線截路","u":3,"k":"attack","cd":30},{"id":"downward_finish","n":"落月斬","u":4,"k":"attack","cd":48},{"id":"leaving_cut","n":"離刃","u":5,"k":"attack","cd":30},{"id":"low_probe","n":"潛身斬","u":6,"k":"attack","cd":30},{"id":"open_guard","n":"見切","u":7,"k":"guard","cd":48},{"id":"return_weave","n":"交錯返織","u":8,"k":"attack","cd":30},{"id":"rising_disrupt","n":"昇月斬","u":9,"k":"attack","cd":30},{"id":"sheathed_retreat","n":"幻步三閃","u":10,"k":"attack","cd":48},{"id":"step_cut","n":"踏步引刃","u":11,"k":"attack","cd":30},{"id":"turning_sweep","n":"旋步分月","u":12,"k":"attack","cd":48}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsu_evade","cd":360}]},"nodachi":{"mv":[{"id":"advancing_weight","n":"推進重心","u":1,"k":"attack","cd":42},{"id":"back_turn","n":"滾輪斬","u":2,"k":"attack","cd":66},{"id":"dawn_draw","n":"破曉衝斬","u":3,"k":"attack","cd":42},{"id":"dragging_line","n":"拖線","u":4,"k":"attack","cd":60},{"id":"falling_ridge","n":"落脊","u":5,"k":"attack","cd":120},{"id":"long_line","n":"長虹突貫","u":6,"k":"attack","cd":108},{"id":"low_ridge","n":"焰掃","u":7,"k":"attack","cd":54},{"id":"opening_brace","n":"鐵山返","u":8,"k":"guard","cd":60},{"id":"planted_break","n":"掀岩","u":9,"k":"attack","cd":108},{"id":"retreat_peak","n":"退峰","u":10,"k":"attack","cd":102},{"id":"side_path","n":"側路","u":11,"k":"attack","cd":42},{"id":"sinking_charge","n":"沉步怒斬","u":12,"k":"attack","cd":66}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"kanabo":{"mv":[{"id":"armor_bell","n":"破甲沉鐘","u":1,"k":"attack","cd":120},{"id":"barrier_sweep","n":"橫關重掃","u":2,"k":"attack","cd":108},{"id":"club_brace","n":"架棒待震","u":3,"k":"guard","cd":60},{"id":"descending_press","n":"墜棒壓勢","u":4,"k":"attack","cd":66},{"id":"earth_lift","n":"掀土翻腕","u":5,"k":"attack","cd":54},{"id":"low_knock","n":"低敲試根","u":6,"k":"attack","cd":30},{"id":"planted_hammer","n":"定樁回槌","u":7,"k":"attack","cd":60},{"id":"point_drop","n":"點石落棒","u":8,"k":"attack","cd":32},{"id":"retreat_mountain","n":"退步收山","u":9,"k":"attack","cd":108},{"id":"short_quake","n":"短震鎮地","u":10,"k":"attack","cd":120},{"id":"shoulder_press","n":"沉肩壓門","u":11,"k":"attack","cd":36},{"id":"turning_unload","n":"回身卸棒","u":12,"k":"guard","cd":60}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"ono":{"mv":[{"id":"axe_brace","n":"架斧候隙","u":1,"k":"guard","cd":90},{"id":"falling_ground","n":"落斧裂地","u":2,"k":"attack","cd":180},{"id":"heavy_sweep","n":"橫岳重掃","u":3,"k":"attack","cd":180},{"id":"hook_probe","n":"鉤刃問隙","u":4,"k":"attack","cd":30},{"id":"lifting_weight","n":"提斧引重","u":5,"k":"attack","cd":60},{"id":"low_pivot","n":"低旋截根","u":6,"k":"attack","cd":45},{"id":"peeling_drag","n":"剝勢拖刃","u":7,"k":"attack","cd":60},{"id":"pivot_face","n":"轉軸換面","u":8,"k":"attack","cd":45},{"id":"retreat_axe","n":"收斧退關","u":9,"k":"attack","cd":90},{"id":"shoulder_advance","n":"肩壓進步","u":10,"k":"attack","cd":75},{"id":"stepping_cleave","n":"踏劈開門","u":11,"k":"attack","cd":60},{"id":"wedge_break","n":"楔刃破甲","u":12,"k":"attack","cd":180}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"naginata":{"mv":[{"id":"around_diagonal","n":"迴翔斬","u":1,"k":"attack","cd":48},{"id":"fan_sweep","n":"穿花舞","u":2,"k":"attack","cd":90},{"id":"gliding_wing","n":"滑翼","u":3,"k":"attack","cd":30},{"id":"low_leaf","n":"掠地風","u":4,"k":"attack","cd":30},{"id":"retreat_swallow","n":"退燕","u":5,"k":"attack","cd":78},{"id":"reverse_leaf","n":"撩天翼","u":6,"k":"attack","cd":30},{"id":"reverse_whirl","n":"旋風進","u":7,"k":"attack","cd":42},{"id":"side_wave","n":"側浪","u":8,"k":"attack","cd":42},{"id":"sinking_leaf","n":"落鳶","u":9,"k":"attack","cd":90},{"id":"upright_deny","n":"燕迴蹴","u":10,"k":"attack","cd":84},{"id":"wide_leaf","n":"踏浪橫薙","u":11,"k":"attack","cd":30},{"id":"wing_brace","n":"翼返","u":12,"k":"guard","cd":42}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"yari":{"mv":[{"id":"double_thrust","n":"穿身雙刺","u":1,"k":"attack","cd":48},{"id":"fixed_line","n":"撐竿越","u":2,"k":"attack","cd":48},{"id":"focused_point","n":"回馬槍","u":3,"k":"attack","cd":84},{"id":"ground_sweep","n":"盤槍掃","u":4,"k":"attack","cd":72},{"id":"intercept_thrust","n":"截擊","u":5,"k":"attack","cd":30},{"id":"long_pierce","n":"長驅","u":6,"k":"attack","cd":84},{"id":"pulling_retreat","n":"鉤引","u":7,"k":"attack","cd":30},{"id":"rising_point","n":"挑穗追天","u":8,"k":"attack","cd":42},{"id":"shaft_break","n":"天墜石突","u":9,"k":"attack","cd":78},{"id":"shaft_gate","n":"柄返","u":10,"k":"guard","cd":42},{"id":"side_gap","n":"側突","u":11,"k":"attack","cd":30},{"id":"tip_probe","n":"追步連點","u":12,"k":"attack","cd":30}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"kusarigama":{"mv":[{"id":"chain_arc","n":"旋鎖封群","u":1,"k":"attack","cd":120},{"id":"chain_probe","n":"投鎖探路","u":2,"k":"attack","cd":30},{"id":"chain_recall","n":"迴收束鏈","u":3,"k":"buff","cd":30},{"id":"close_sickle","n":"近鐮割隙","u":4,"k":"attack","cd":30},{"id":"diagonal_cast","n":"斜擲繫線","u":5,"k":"attack","cd":30},{"id":"diagonal_loop","n":"纏路斜繞","u":6,"k":"attack","cd":45},{"id":"hand_exchange","n":"換手交鐮","u":7,"k":"motion","cd":30},{"id":"line_sickle","n":"斷線收鐮","u":8,"k":"attack","cd":90},{"id":"low_reap","n":"低鐮收割","u":9,"k":"attack","cd":90},{"id":"pull_retreat","n":"抽鏈退身","u":10,"k":"attack","cd":60},{"id":"pulling_wrist","n":"牽位回腕","u":11,"k":"attack","cd":45},{"id":"retreat_tether","n":"退引垂鎖","u":12,"k":"attack","cd":30}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"staff":{"mv":[{"id":"butt_break","n":"杖尾破勢","u":1,"k":"attack","cd":120},{"id":"guided_flow","n":"導流轉杖","u":2,"k":"attack","cd":45},{"id":"plant_seal","n":"印位立杖","u":3,"k":"buff","cd":90},{"id":"purifying_mudra","n":"淨化結印","u":4,"k":"buff","cd":180},{"id":"ring_step","n":"震環開步","u":5,"k":"attack","cd":30},{"id":"seal_shift","n":"挪印移步","u":6,"k":"buff","cd":30},{"id":"staff_mudra","n":"架符候勢","u":7,"k":"guard","cd":75},{"id":"staff_point","n":"點杖探邪","u":8,"k":"attack","cd":30},{"id":"staff_support","n":"護持收架","u":9,"k":"guard","cd":75},{"id":"support_palm","n":"回光支援","u":10,"k":"buff","cd":240},{"id":"unseal_point","n":"解印破封","u":11,"k":"attack","cd":150},{"id":"withdraw_seal","n":"撤位封口","u":12,"k":"motion","cd":90}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"yumi":{"mv":[{"id":"covered_step","n":"後翻射","u":1,"k":"motion","cd":30},{"id":"denial_shot","n":"迴身弓掃","u":2,"k":"attack","cd":90},{"id":"fan_release","n":"換步扇矢","u":3,"k":"attack","cd":120},{"id":"follow_shot","n":"繞背追矢","u":4,"k":"attack","cd":45},{"id":"full_aim","n":"躍空滿弦","u":5,"k":"buff","cd":30},{"id":"lower_retreat","n":"撲滾低矢","u":6,"k":"motion","cd":30},{"id":"mark_aim","n":"踏敵標矢","u":7,"k":"buff","cd":45},{"id":"moving_shot","n":"側閃雙矢","u":8,"k":"attack","cd":30},{"id":"piercing_shot","n":"突進貫矢","u":9,"k":"attack","cd":120},{"id":"quick_shot","n":"疾走連矢","u":10,"k":"attack","cd":30},{"id":"spread_shot","n":"滑地散矢","u":11,"k":"attack","cd":60},{"id":"steady_focus","n":"閃身返矢","u":12,"k":"buff","cd":45}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]},"teppo":{"mv":[{"id":"aim_shift","n":"橫滾射","u":1,"k":"buff","cd":30},{"id":"close_scatter","n":"突肩散擊","u":2,"k":"attack","cd":120},{"id":"denial_fire","n":"躍空轟地","u":3,"k":"attack","cd":120},{"id":"focused_shot","n":"滑鏟轟","u":4,"k":"attack","cd":150},{"id":"point_shot","n":"踏進射","u":5,"k":"attack","cd":90},{"id":"pressure_shot","n":"進逼連射","u":6,"k":"attack","cd":90},{"id":"ramrod_load","n":"旋身裝填","u":7,"k":"buff","cd":30},{"id":"retreat_shot","n":"後躍擊","u":8,"k":"attack","cd":90},{"id":"rifle_retreat","n":"折返擊","u":9,"k":"motion","cd":30},{"id":"shoulder_guard","n":"三列掃射","u":10,"k":"guard","cd":90},{"id":"steady_rifle","n":"滑步貫通","u":11,"k":"buff","cd":30},{"id":"stock_deflect","n":"槍托返擊","u":12,"k":"guard","cd":90}],"body":[{"id":"dodge","n":"閃身","a":"dodge","cd":20},{"id":"backstep","n":"後跳","a":"backstep","cd":20},{"id":"shunpo","n":"瞬步","a":"shunpo","cd":150},{"id":"slide","n":"滑行","a":"slide","cd":60},{"id":"utsu","n":"空蟬","a":"utsusemi_entry","cd":360}]}};
   const BY = {}; for (const w of LIST) { BY[w.id] = w; w.SK = {}; for (const s of w.sk) w.SK[s.id] = s; Object.assign(w, EXTRA[w.id]); w.MV = {}; for (const m of w.mv) w.MV[m.id] = m; w.BD = {}; for (const b of w.body) w.BD[b.id] = b; }
   const PROF_MAX = 100, profNeed = lv => lv < 12 ? 40 + lv * 40 : 520 + (lv - 12) * 20;
@@ -2024,7 +2024,7 @@ try{(function(){
     prof(w) { const d = G.RPG.d(); w = w || W.curId(); d.wp = d.wp || {}; return d.wp[w] || (d.wp[w] = { lv: 1, exp: 0 }); },
     gainProf(n) { const p = W.prof(); if (p.lv >= PROF_MAX) return; p.exp += n;
       while (p.lv < PROF_MAX && p.exp >= profNeed(p.lv)) { p.exp -= profNeed(p.lv); p.lv++; const w = W.cur();
-        const nu = w.sk.filter(s => s.u === p.lv).map(s => s.n); G.UI.banner(w.n + '熟練度　Lv ' + p.lv, nu.length ? '解鎖：' + nu.join('、') + '（選單 › 技能）' : ''); }
+        const nu = w.sk.filter(s => s.u === p.lv).map(s => s.n); G.UI.banner(w.n + '熟練度　Lv ' + p.lv, nu.length ? '解鎖：' + nu.join('、') : ''); }
       G.SAVE.markDirty(); },
     key: (s, w) => (w || W.curId()) + ':' + s,
     lv(sid, w) { const d = G.RPG.d(); return (d.wsk || {})[W.key(sid, w)] || 0; },
@@ -2054,7 +2054,7 @@ try{(function(){
         if (/劍氣|飛行|衝擊波|放出|彈射|風刃|劍陣|光柱|箭雨|落雷/.test(t)) o.wave = 1;
         if (/燃燒|流血|冥火|岩漿|持續|殘留|裂痕|花瓣|星痕|旋風/.test(t)) o.dot = 1;
         if (/暈眩|定身|冰凍|捆|束縛|擊倒|緩速/.test(t)) o.stun = 1;
-        if (/暴擊/.test(t)) o.crit = 1;
+        if (/會心/.test(t)) o.crit = 1;
         if (/回復|回滿|吸血|回 \d+ 氣力|回血/.test(t)) o.heal = 1;
         if (/穿透|貫穿/.test(t)) o.pierce = 1;
         if (/拉近|拉回|吸入|聚集/.test(t)) o.pull = 1;
@@ -2417,41 +2417,41 @@ try{(function(){
   const J = (id, n, fac, max, req, trait, ab) => ({ id, n, fac, max, req, trait, ab });
   const JOBS = [
     J('samurai', '武士', '中', 20, null, ['武士之心', '攻擊、防禦 +5%；武器熟練度獲得 +20%', { atkP: 5, defP: 5, profP: 20 }], [
-      [3, '基本', '鍛體', '生命 +5%（永久）', { hpP: 5 }], [5, '特殊', '構え', '站定 1 秒後，下一擊傷害 +40%', { rt: 'kamae' }],
-      [7, '基本', '刀術', '攻擊 +3%（永久）', { atkP: 3 }], [10, '特殊', '不屈', '受致命傷時保留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }],
-      [11, '基本', '堅忍', '防禦 +5%（永久）', { defP: 5 }], [15, '特殊', '武者修行', '擊殺菁英回復 50% 氣力', { rt: 'musha' }],
+      [3, '基本', '鍛體', '生命 +5%', { hpP: 5 }], [5, '特殊', '構え', '站定 1 秒後，下一擊傷害 +40%', { rt: 'kamae' }],
+      [7, '基本', '刀術', '攻擊 +3%', { atkP: 3 }], [10, '特殊', '不屈', '受致命傷時保留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }],
+      [11, '基本', '堅忍', '防禦 +5%', { defP: 5 }], [15, '特殊', '武者修行', '擊殺精英回復 50% 氣力', { rt: 'musha' }],
       [20, '極意', '一意專心', '同一把武器連續使用 30 秒後全傷害 +20%，招式冷卻 −20%', { rt: 'ichii' }]]),
     J('kensei', '劍聖', '光', 20, ['samurai', 10, 1], ['劍心', '完美閃避判定 +50%、攻速 +8%', { aspd: 8 }], [
-      [3, '基本', '疎走', '攻速 +3%（永久）', { aspd: 3 }], [5, '特殊', '見切', '閃避後 1 秒內的下一擊必定暴擊', { rt: 'mikiri' }],
-      [7, '基本', '心眼', '暴擊率 +2%（永久）', { crit: 2 }], [10, '特殊', '返刃', '防禦成功時自動反擊（150%）', { rt: 'kaeshi' }],
-      [11, '基本', '輕身', '閃避冷卻 −5%（永久）', { dodgeCd: 5 }], [15, '特殊', '流水', '連段中受擊不中斷', { rt: 'ryusui' }],
+      [3, '基本', '疎走', '攻速 +3%', { aspd: 3 }], [5, '特殊', '見切', '閃避後 1 秒內的下一擊必定會心', { rt: 'mikiri' }],
+      [7, '基本', '心眼', '會心率 +2%', { crit: 2 }], [10, '特殊', '返刃', '防禦成功時自動反擊（150%）', { rt: 'kaeshi' }],
+      [11, '基本', '輕身', '閃避冷卻 −5%', { dodgeCd: 5 }], [15, '特殊', '流水', '連段中受擊不中斷', { rt: 'ryusui' }],
       [20, '極意', '劍聖之境', '連段每段 +4%（上限 +40%）；招式冷卻 −30%', { rt: 'kensei', mvCdr: 30 }]]),
     J('tsukuyomi', '月讀', '光', 20, ['kensei', 20, 4], ['月影', '閃避距離 +30%、夜間或暗處傷害 +10%', { dodgeDist: 30 }], [
-      [3, '基本', '月華', '暴擊傷害 +10%（永久）', { critD: 10 }], [5, '特殊', '朧', '閃避留下殘影，吸引敵人 2 秒', { rt: 'oboro' }],
-      [7, '基本', '夜行', '移速 +3%（永久）', { spd: 3 }], [10, '特殊', '月影步', '閃避後 1.5 秒攻速 +20%', { rt: 'tsukihokage' }],
-      [11, '基本', '虛影', '閃避無敵 +0.05 秒（永久）', { dodgeInv: 3 }], [15, '特殊', '満ち欠け', '暴擊命中回復 2 氣力', { rt: 'michikake' }],
+      [3, '基本', '月華', '會心傷害 +10%', { critD: 10 }], [5, '特殊', '朧', '閃避留下殘影，吸引敵人 2 秒', { rt: 'oboro' }],
+      [7, '基本', '夜行', '移速 +3%', { spd: 3 }], [10, '特殊', '月影步', '閃避後 1.5 秒攻速 +20%', { rt: 'tsukihokage' }],
+      [11, '基本', '虛影', '閃避無敵 +0.05 秒', { dodgeInv: 3 }], [15, '特殊', '満ち欠け', '會心命中回復 2 氣力', { rt: 'michikake' }],
       [20, '極意', '滿月', '每第 5 次閃避：周圍敵人緩速 40%、所有冷卻 −2 秒', { rt: 'mangetsu' }]]),
     J('amaterasu', '天照', '光', 30, ['tsukuyomi', 20, 8], ['日輪', '受傷 −10%、全抗 +10%', { dr: 10, res: 10 }], [
-      [3, '基本', '日光', '生命 +6%（永久）', { hpP: 6 }], [5, '特殊', '日輪之守', '每 15 秒護盾（最大生命 15%）', { rt: 'shield' }],
-      [7, '基本', '神光', '全抗 +5%（永久）', { res: 5 }], [10, '特殊', '御光', '擊殺回復自己與同伴 2% 生命', { rt: 'mikou' }],
-      [11, '基本', '暖陽', '生命回復 0.5%／秒（永久）', { regen: 0.5 }], [15, '特殊', '神鏡', '防禦時反射 30% 傷害', { rt: 'shinkyo' }],
+      [3, '基本', '日光', '生命 +6%', { hpP: 6 }], [5, '特殊', '日輪之守', '每 15 秒護盾（最大生命 15%）', { rt: 'shield' }],
+      [7, '基本', '神光', '全抗 +5%', { res: 5 }], [10, '特殊', '御光', '擊殺回復自己與同伴 2% 生命', { rt: 'mikou' }],
+      [11, '基本', '暖陽', '生命回復 0.5%／秒', { regen: 0.5 }], [15, '特殊', '神鏡', '防禦時反射 30% 傷害', { rt: 'shinkyo' }],
       [20, '極意', '天岩戶', '致命傷時無敵 2 秒並回復 30%（冷卻 120 秒）', { rt: 'iwato' }],
       [25, '覺醒', '日輪光環', '周圍敵人受傷 +10%、我方受傷 −10%', { rt: 'sunaura' }],
       [30, '終極', '天照大御神', '自動：生命低於 30% 時發動，10 秒全隊無敵＋周圍淨化（每秒 300%），冷卻 180 秒', { rt: 'ultA' }]]),
     J('shura', '修羅', '闇', 20, ['samurai', 10, 1], ['闘魂', '攻速 +12%、受傷 +5%', { aspd: 12, dr: -5 }], [
-      [3, '基本', '猛攻', '攻擊 +3%（永久）', { atkP: 3 }], [5, '特殊', '修羅道', '每次命中攻速 +1%（疊 15 層）', { rt: 'shuradou' }],
-      [7, '基本', '疾風', '攻速 +3%（永久）', { aspd: 3 }], [10, '特殊', '鬥氣', '擊殺後 3 秒移速 +20%、攻擊 +10%', { rt: 'touki' }],
-      [11, '基本', '連斬', '連段終結技 +10%（永久）', { finP: 10 }], [15, '特殊', '追擊', '終結技後自動追加 1 擊（80%）', { rt: 'tsuigeki' }],
+      [3, '基本', '猛攻', '攻擊 +3%', { atkP: 3 }], [5, '特殊', '修羅道', '每次命中攻速 +1%（疊 15 層）', { rt: 'shuradou' }],
+      [7, '基本', '疾風', '攻速 +3%', { aspd: 3 }], [10, '特殊', '鬥氣', '擊殺後 3 秒移速 +20%、攻擊 +10%', { rt: 'touki' }],
+      [11, '基本', '連斬', '連段終結技 +10%', { finP: 10 }], [15, '特殊', '追擊', '終結技後自動追加 1 擊（80%）', { rt: 'tsuigeki' }],
       [20, '極意', '阿修羅', '普攻連段 +1 段；招式不被打斷', { rt: 'ashura' }]]),
     J('rakshasa', '羅剎', '闇', 20, ['shura', 20, 4], ['飢鬼', '吸血 +2%、生命 −10%', { ls: 2, hpP: -10 }], [
-      [3, '基本', '嗜血', '吸血 +1%（永久）', { ls: 1 }], [5, '特殊', '渴血', '每少 10% 生命，傷害 +4%', { rt: 'katsuketsu' }],
-      [7, '基本', '鬼力', '攻擊 +4%（永久）', { atkP: 4 }], [10, '特殊', '啃食', '擊殺回復 5% 生命', { rt: 'konshoku' }],
-      [11, '基本', '徹骨', '暴擊傷害 +10%（永久）', { critD: 10 }], [15, '特殊', '鬼面', '暴擊時對周圍濺射 50%', { rt: 'kimen' }],
+      [3, '基本', '嗜血', '吸血 +1%', { ls: 1 }], [5, '特殊', '渴血', '每少 10% 生命，傷害 +4%', { rt: 'katsuketsu' }],
+      [7, '基本', '鬼力', '攻擊 +4%', { atkP: 4 }], [10, '特殊', '啃食', '擊殺回復 5% 生命', { rt: 'konshoku' }],
+      [11, '基本', '徹骨', '會心傷害 +10%', { critD: 10 }], [15, '特殊', '鬼面', '會心時對周圍濺射 50%', { rt: 'kimen' }],
       [20, '極意', '羅剎天', '生命低於 30% 時吸血 ×3、不受定身暈眩', { rt: 'rasetsuten' }]]),
     J('myoo', '明王', '闇', 30, ['rakshasa', 20, 8], ['憤怒相', '攻擊 +12%、防禦 −10%', { atkP: 12, defP: -10 }], [
-      [3, '基本', '剃力', '攻擊 +5%（永久）', { atkP: 5 }], [5, '特殊', '怒氣', '每受傷疊 1 層怒氣（上限 10），每層攻擊 +2%', { rt: 'rage' }],
-      [7, '基本', '忿怒', '暴擊傷害 +15%（永久）', { critD: 15 }], [10, '特殊', '憤怒一擊', '怒氣滿時下一個武技 +60%（消耗怒氣）', { rt: 'rageHit' }],
-      [11, '基本', '金剛身', '生命 +4%（永久）', { hpP: 4 }], [15, '特殊', '不動之構', '施放武技時霸體', { rt: 'fudou' }],
+      [3, '基本', '剃力', '攻擊 +5%', { atkP: 5 }], [5, '特殊', '怒氣', '每受傷疊 1 層怒氣（上限 10），每層攻擊 +2%', { rt: 'rage' }],
+      [7, '基本', '忿怒', '會心傷害 +15%', { critD: 15 }], [10, '特殊', '憤怒一擊', '怒氣滿時下一個武技 +60%（消耗怒氣）', { rt: 'rageHit' }],
+      [11, '基本', '金剛身', '生命 +4%', { hpP: 4 }], [15, '特殊', '不動之構', '施放武技時霸體', { rt: 'fudou' }],
       [20, '極意', '明王降臨', '怒氣滿時狂暴 8 秒：攻擊 +30%、攻速 +20%、受傷 +15%（冷卻 45 秒）', { rt: 'berserk' }],
       [25, '覺醒', '迴樓羅炎', '周圍敵人每秒 100%、狂暴時敵人防禦 −20%', { rt: 'fireaura' }],
       [30, '終極', '倶利伽羅', '施放奧義時發動：火焰巨劍 8 秒，每秒 600% 範圍、吸血 +10%，冷卻 180 秒', { rt: 'ultB' }]])];
@@ -2462,32 +2462,32 @@ try{(function(){
 
   const T = (id, cat, n, d1, d5, per, lv5, req, na) => ({ id, cat, n, d1, d5, per, lv5, req: req || 0, na: na || 0 });
   const TRAIN = [
-    T('dodge', '身法', '閃避強化', '完美後反擊時限 +2 格（到 Lv4）', '完美判定 +2 格、完美後多保護 0.1 秒；Lv6～9 完美回氣每級 +1', { pfCtr: 2 }, 'dodgeInv60'),
-    T('dash', '身法', '衝刺', '瞬步按住時最大距離 +5%', '穿過的小怪停頓 0.5 秒；Lv6～9 穿越後追擊時限每級 +3 格', { dashDist: 5 }, 'dashHit'),
-    T('decoy', '身法', '誘敵分身', '閃避時留下誘餌，持續 +0.2 秒', '誘餌被打破時爆炸（80% 範圍）；Lv6～9 誘敵範圍每級 +5%', { decoy: 1 }, 'decoyBoom'),
-    T('sprint', '身法', '疾走', '戰鬥移速 +2%', '脫戰 3 秒後移速 +20%；Lv6～9「勢」蓄滿時間每級 −0.25 秒', { spd: 2 }, 'sprint'),
-    T('light', '身法', '身輕', '瞬步、分身、縮地、疾駆、霧隱冷卻 −8%（閃身、後跳不受影響）', '閃避後 0.5 秒移動速度 +30%', { dodgeCd: 8 }, 'lightRun'),
-    T('leap', '身法', '踏跳', '長後跳（往後推）距離 +5%', '落地 1 秒內第一擊 +30%（取代基礎 20%）；Lv6～9 時限每級 +3 格', { backDist: 5 }, 'leapHit'),
+    T('dodge', '身法', '閃避強化', '完美後反擊時限 +0.03 秒', '完美判定 +0.03 秒、完美後多保護 0.1 秒', { pfCtr: 2 }, 'dodgeInv60'),
+    T('dash', '身法', '衝刺', '瞬步按住時最大距離 +5%', '穿過的小怪停頓 0.5 秒', { dashDist: 5 }, 'dashHit'),
+    T('decoy', '身法', '誘敵分身', '閃避時留下誘餌，持續 +0.2 秒', '誘餌被打破時爆炸，範圍傷害 80%', { decoy: 1 }, 'decoyBoom'),
+    T('sprint', '身法', '疾走', '戰鬥移速 +2%', '脫戰 3 秒後移速 +20%', { spd: 2 }, 'sprint'),
+    T('light', '身法', '身輕', '瞬步、分身、縮地、疾驅、霧隱冷卻 −8%', '閃避後 0.5 秒移動速度 +30%', { dodgeCd: 8 }, 'lightRun'),
+    T('leap', '身法', '踏跳', '長後跳距離 +5%', '落地 1 秒內第一擊 +30%', { backDist: 5 }, 'leapHit'),
     T('body', '基礎', '體魄', '生命 +3%', '生命低於 30% 時受傷 −15%', { hpP: 3 }, 'lowDr'),
-    T('power', '基礎', '力量', '攻擊 +2%', '暴擊傷害 +20%', { atkP: 2 }, 'critD20'),
+    T('power', '基礎', '力量', '攻擊 +2%', '會心傷害 +20%', { atkP: 2 }, 'critD20'),
     T('guard', '基礎', '硬氣', '防禦 +3%', '受擊 5% 機率完全格擋', { defP: 3 }, 'block5'),
     T('calm', '基礎', '靜心', '冷卻縮減 +1.5%', '武技 10% 機率不進冷卻', { cdr: 1.5 }, 'nocd10'),
-    T('qisea', '基礎', '氣海', '氣力獲得 +5%（上限固定 100）', '氣力滿時移速 +10%', { qiP: 5 }, 'qiFullSpd'),
+    T('qisea', '基礎', '氣海', '氣力獲得 +5%', '氣力滿時移速 +10%', { qiP: 5 }, 'qiFullSpd'),
     T('breath', '基礎', '調息', '氣力回復 +5%', '擊殺回復 2 氣力', { qiP: 5 }, 'killQi'),
-    T('insight', '基礎', '洞察', '暴擊率 +1%', '暴擊時回復 1 氣力', { crit: 1 }, 'critQi'),
+    T('insight', '基礎', '洞察', '會心率 +1%', '會心時回復 1 氣力', { crit: 1 }, 'critQi'),
     T('ward', '基礎', '護體', '全抗 +3%', '異常狀態時間 −50%', { res: 3 }, null),
     T('combo', '進階', '連段延伸', '終結技 +5%', '普攻連段多 1 段', { finP: 5 }, null, 40),
-    T('counter', '進階', '閃避反擊', '完美閃避自動反擊 100%＋25%', '反擊附帶暈眩 1 秒（頭目 0.5 秒）', {}, null, 40),
+    T('counter', '進階', '閃避反擊', '完美閃避自動反擊 125%，每級 +25%', '反擊附帶暈眩 1 秒（頭目 0.5 秒）', {}, null, 40),
     T('burst', '進階', '氣力爆發', '氣力滿時武技 +6%', '施放奧義後 3 秒內，武技仍享有氣力滿的加成', { qiSk: 6 }, null, 50),
     T('breach', '進階', '破綻追擊', '對暈眩／破綻中的敵人傷害 +6%', '對暈眩／破綻中的敵人必定會心', {}, null, 50),
     T('chain', '進階', '武技連鎖', '技接不同技 +4%', '第 3 個不同武技傷害 +50%', { chain: 4 }, 'chain3', 60),
-    T('ultup', '進階', '奧義加速', '奧義集氣 +5%（奧義用氣力，無冷卻）', '擊殺頭目時氣力集滿', { ultQi: 5 }, 'bossQi', 70),
-    T('potion', '輔助', '自動服藥', '生命低於（10＋2×等級）% 自動用藥', '用藥時無敵 1 秒', { autoPot: 1 }, 'potInv'),
+    T('ultup', '進階', '奧義加速', '奧義集氣 +5%', '擊殺頭目時氣力集滿', { ultQi: 5 }, 'bossQi', 70),
+    T('potion', '輔助', '自動服藥', '生命低於 12% 自動用藥，每級 +2%', '用藥時無敵 1 秒', { autoPot: 1 }, 'potInv'),
     T('ally', '輔助', '同伴強化', '同伴傷害 +6%', '同伴受到的傷害 −20%', { allyDmg: 6 }, 'allyGuard'),
-    T('treasure', '輔助', '尋寶', '寶物發現 +5%', '菁英必掉魔法以上裝備 +1 件', { mf: 5 }, null),
+    T('treasure', '輔助', '尋寶', '寶物發現 +5%', '精英必掉良品以上裝備 +1 件', { mf: 5 }, null),
     T('study', '輔助', '精進', '經驗 +2%', '職業點獲得 +20%', { expP: 2 }, 'jxp20'),
-    T('fortune', '輔助', '招財', '金幣 +8%', '掉落物（錢、素材、裝備）全畫面自動吸取拾取', { gf: 8 }, 'magnet'),
-    T('revive', '輔助', '復甦', '低於 25% 每秒回 1%；每場戰鬥倒下可站起 1 次（生命 20%＋10%）', '站起時 3 秒無敵並震退周圍敵人', { regenLow: 1 }, 'reviveGuard')];
+    T('fortune', '輔助', '招財', '錢 +8%', '掉落物（錢、素材、裝備）全畫面自動吸取拾取', { gf: 8 }, 'magnet'),
+    T('revive', '輔助', '復甦', '倒下可站起 1 次，生命 20%，每級 +10%；生命低於 25% 每秒回 1%', '站起時 3 秒無敵並震退周圍敵人', { regenLow: 1 }, 'reviveGuard')];
   const TB = {}; TRAIN.forEach(t => TB[t.id] = t);
 
 
@@ -2639,7 +2639,7 @@ try{(function(){
       if (r.sp < 1 && !(G.CHEAT && G.CHEAT.on.free)) { G.UI.toast('技能點不足'); return; } if (!(G.CHEAT && G.CHEAT.on.free)) r.sp--; r.train[id] = lv + 1; R().recalc(); G.SAVE.markDirty(); },
     tResetCost() { return jd().reset ? d().lv * 200 : 0; },
     tReset() { const r = d(), c = GR.tResetCost(); if (r.gold < c) { G.UI.toast('錢不足（' + c + '）'); return; } let n = 0; for (const k in r.train) n += r.train[k]; if (!n) return;
-      r.gold -= c; r.sp += n; r.train = {}; jd().reset = (jd().reset || 0) + 1; R().recalc(); G.SAVE.markDirty(); G.UI.toast('修練已重置，退回 ' + n + ' 點' + (c ? '（花費 ' + c + '）' : '（首次免費）')); }
+      r.gold -= c; r.sp += n; r.train = {}; jd().reset = (jd().reset || 0) + 1; R().recalc(); G.SAVE.markDirty(); G.UI.toast('修練已重置　+' + n + ' 點'); }
   };
   const SCd = () => G.SC.depth(H.y);
 
@@ -2717,7 +2717,7 @@ try{(function(){
       seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),     seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
-    const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|NPC 圖|顯示卡|WebGL/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
+    const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|角色圖片|顯示卡|圖形加速/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
     return [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]]; };
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
@@ -2881,7 +2881,7 @@ try{(function(){
     const d = G.D.scenes[id]; trim(id, d); warm(d);
     if (id === 'W_R01_07' && F().nest) { const p = d.portals.find(q => q.id === 'east'); if (p) p.to = 'W_R02_01'; delete G.SC.lock.east; }
     if (!WD.is(id)) return;
-    if (d.portals.some(q => q.to === 'END')) d._end = d.dungeon ? '副本盡頭：從西側返回' : '旅途盡頭（後續劇情製作中）';
+    if (d.portals.some(q => q.to === 'END')) d._end = d.dungeon ? '副本盡頭：從西側返回' : '旅途盡頭';
     if (d._end) G.SC.lock.east = d._end;
     const c = d.ch, ids = WD.chapters[c] || [];
     if (ids[0] === id && !F()['ch' + c] && (c <= 1 || F()['op' + c] || (G.HUB && G.HUB.done(c - 1)))) { F()['ch' + c] = 1; G.SAVE.markDirty(); G.UI.banner(WD.CH[c] + '　' + (WD.RG[c] || ''), d.name); G.STORY.later(2, () => { if (G.SC.id === id && G.QST && G.QST.build) G.QST.build(); }); }
@@ -3464,7 +3464,7 @@ try{(function(){
     if (!AM.list.length || G.mode !== 'play') return;
     if (!G.NPC.includes(AM.list[0])) G.NPC.push(...AM.list.filter(n => !G.NPC.includes(n)));
     const H = G.H, dt = 16.7;
-    for (const n of AM.list) { n.ms += dt; if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.04); if (n.gcd > 0) n.gcd--;
+    for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.04); if (n.gcd > 0) n.gcd--;
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
       if (n.follow) { const tx = H.x - H.face * 38, ty = H.y + 6, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
         if (d > 260) { n.x = tx; n.y = ty; } else if (d > 26) { const sp = Math.min(d, n.spd * 2.6); n.x += dx / d * sp; n.y += dy / d * sp; play(n, moveAct(n)); if (Math.abs(dx) > 3) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
@@ -3607,8 +3607,8 @@ try{(function(){
   const P = () => (G.AMB ? G.AMB.P() : 1);
   const medK = () => 1 + 0.1 * ((G.FORGE && G.FORGE.shopLv ? G.FORGE.shopLv('med') : 1) - 1);
   const MED = [{ k: 'herb', n: '止血草藥', get d() { return '回復 ' + Math.round(30 * medK()) + '% 生命'; }, p: () => 18 + 6 * P(), ic: 'item_consumable_patch' },
-    { k: 'herb2', n: '回春丹', get d() { return '回復 ' + Math.round(70 * medK()) + '% 生命（生命低於 35% 時優先使用）'; }, p: () => 55 + 16 * P(), ic: 'item_consumable_clearbreath' },
-    { k: 'qi', n: '醒氣丸', d: '「氣」+40（當場服用）', p: () => 45 + 10 * P(), ic: 'item_consumable_guarddust' }];
+    { k: 'herb2', n: '回春丹', get d() { return '回復 ' + Math.round(70 * medK()) + '% 生命'; }, p: () => 55 + 16 * P(), ic: 'item_consumable_clearbreath' },
+    { k: 'qi', n: '醒氣丸', d: '立刻回復「氣」40', p: () => 45 + 10 * P(), ic: 'item_consumable_guarddust' }];
   const FOOD = [{ k: 'dango', n: '三色糰子', d: '10 分鐘內 攻擊 +8%', p: () => 26 + 7 * P(), b: ['atk', 8], ic: 'item_consumable_roadmeal' },
     { k: 'matcha', n: '熱抹茶', d: '10 分鐘內 冷卻時間 −8%', p: () => 26 + 7 * P(), b: ['cdr', 8], ic: 'item_consumable_lampoil' },
     { k: 'onigiri', n: '梅子飯糰', d: '10 分鐘內 會心率 +6%', p: () => 26 + 7 * P(), b: ['crit', 6], ic: 'item_consumable_anchorincense' }];
@@ -3645,7 +3645,7 @@ try{(function(){
 
   S.quick = function () { const c = S.cons(), H = G.H; if (H.hp >= H.hpMax) { G.UI.toast('生命是滿的'); return; }
     if (S.qcd > 0) return; const big = c.herb2 > 0 && (H.hp < H.hpMax * 0.35 || !c.herb), k = big ? 'herb2' : c.herb > 0 ? 'herb' : null;
-    if (!k) { G.UI.toast('沒有藥了（城鎮藥舖購買）'); return; }
+    if (!k) { G.UI.toast('沒有藥了'); return; }
     c[k]--; const v = Math.round(H.hpMax * (big ? 0.7 : 0.3)); H.hp = Math.min(H.hpMax, H.hp + v); S.qcd = S.QCD; G.SAVE.markDirty();
     G.NUMS && G.NUMS.push({ x: H.x, y: H.y - G.HERO_H, v: '+' + v, t: 0 }); G.AU && G.AU.sfx && G.AU.sfx('ui'); };
   S.qcd = 0; S.QCD = 300;
@@ -3680,12 +3680,12 @@ try{(function(){
     if (ty === 'tea') return FOOD.map(f => ({ n: f.n, d: f.d + '（當場吃，效果不疊加，重買會重新計時）', ic: f.ic, p: f.p(), sub: f.d,
       buy: () => { if (!pay(f.p())) return; G.BUFF.add(f.b[0], f.b[1], BUFT, 'tea:food'); (d.food = d.food || {})[f.k] = [f.b[0], f.b[1], Date.now() + BUFT * 1000 / 60]; G.UI.toast('吃了' + f.n + '：' + f.d); } }));
     if (ty === 'goods') { const R1 = R(), up = Math.round((d.bagMax - 60) / 10), GK = 2;
-      return MATK.map(k => ({ n: R1.MATS[k].n + ' ×5', d: '鍛冶舖強化／打造用素材', ic: MATIC[k], c: R1.MATS[k].c, p: (6 + 2 * P()) * 5 * GK, have: d.mats[k] || 0, multi: true, sub: '持有 ' + (d.mats[k] || 0),
+      return MATK.map(k => ({ n: R1.MATS[k].n + ' ×5', d: '強化、打造', ic: MATIC[k], c: R1.MATS[k].c, p: (6 + 2 * P()) * 5 * GK, have: d.mats[k] || 0, multi: true, sub: '持有 ' + (d.mats[k] || 0),
         buy: (n = 1) => { if (!pay((6 + 2 * P()) * 5 * GK * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R1.MATS[k].n + ' +' + 5 * n); } }))
-        .concat(d.bagMax < (G.FORGE ? G.FORGE.bagCap() : 120) ? [{ n: '背包擴充', d: '背包容量 +10 格（目前 ' + d.bagMax + '，最多 ' + (G.FORGE ? G.FORGE.bagCap() : 120) + '）', ic: 'ui_icon_material_bag', p: 300 * GK * (up + 1), sub: '目前 ' + d.bagMax + ' 格',
+        .concat(d.bagMax < (G.FORGE ? G.FORGE.bagCap() : 120) ? [{ n: '背包擴充', d: '容量 +10 格，最多 ' + (G.FORGE ? G.FORGE.bagCap() : 120), ic: 'ui_icon_material_bag', p: 300 * GK * (up + 1), sub: '目前 ' + d.bagMax + ' 格',
           buy: () => { if (!pay(300 * GK * (up + 1))) return; d.bagMax += 10; G.UI.toast('背包擴充到 ' + d.bagMax + ' 格'); } }] : []).concat(goodsX(pay)); }
     const st = S.stock(id); if (!st) return [];
-    const extra = ty === 'peddler' ? ['ember', 'jade'].map(k => ({ n: R().MATS[k].n + ' ×5（便宜）', d: '行商特價素材', ic: MATIC[k], c: R().MATS[k].c, p: (3 + P()) * 5, sub: '持有 ' + (d.mats[k] || 0), multi: true,
+    const extra = ty === 'peddler' ? ['ember', 'jade'].map(k => ({ n: R().MATS[k].n + ' ×5', d: '特價', ic: MATIC[k], c: R().MATS[k].c, p: (3 + P()) * 5, sub: '持有 ' + (d.mats[k] || 0), multi: true,
       buy: (n = 1) => { if (!pay((3 + P()) * 5 * n)) return; d.mats[k] = (d.mats[k] || 0) + 5 * n; G.UI.toast(R().MATS[k].n + ' +' + 5 * n); } })) : [];
     return st.items.map((it, i) => it ? { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p: price(it, ty),
       buy: () => { if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(price(it, ty), CUR(ty))) return; st.items[i] = null; R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } } : null).filter(Boolean).concat(extra).concat(S.xrows ? S.xrows(ty, id, pay) : []);
@@ -3693,8 +3693,8 @@ try{(function(){
 
   const GX = [[2, 'g_incense', 600], [3, 'jx_book_s', 900], [4, 'g_buun', 900], [5, 'g_whet', 900], [6, 'g_omamori', 1500], [7, 'jx_charm', 2500], [8, 'jx_book_m', 3000], [9, 'stone', 18000], [10, 'jx_book_l', 9000]];
   function goodsX(pay) { const I = G.ITEMS, L = G.FORGE ? G.FORGE.shopLv('goods') : 1, mul = 0.6 + 0.1 * P(), inv = I ? I.inv() : {}, ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
-    return GX.map(([lv, id, base]) => { const it = id === 'stone' ? { n: '靈紋石', d: '找孫六（合戰商店）重洗一條靈紋', ic: 'item_material_radiance' } : I && I.IT[id]; if (!it) return null; const open = L >= lv, p = id === 'stone' ? base : Math.round(base * mul / 10) * 10, have = id === 'stone' ? ks.stone || 0 : inv[id] || 0;
-      return { n: it.n, d: open ? it.d : '雜貨舖 Lv' + lv + ' 開放', ic: it.ic, p, sub: open ? '持有 ' + have : '雜貨舖 Lv' + lv + ' 開放', multi: open && id !== 'stone',
+    return GX.map(([lv, id, base]) => { const it = id === 'stone' ? { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance' } : I && I.IT[id]; if (!it) return null; const open = L >= lv, p = id === 'stone' ? base : Math.round(base * mul / 10) * 10, have = id === 'stone' ? ks.stone || 0 : inv[id] || 0;
+      return { n: it.n, d: open ? it.d : '雜貨舖 Lv' + lv + ' 開放', ic: it.ic, p, sub: open ? '持有 ' + have : '雜貨舖 Lv' + lv + ' 開放', multi: open && id !== 'stone', lock: !open,
         buy: (n = 1) => { if (!open) return G.UI.toast('雜貨舖升到 Lv' + lv + ' 才有'); if (id === 'stone') { if (!pay(p)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); return G.UI.toast('靈紋石 +1'); }
           n = Math.min(n, 99 - have); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; I.add(id, n); G.UI.toast('買了' + it.n + ' ×' + n); } }; }).filter(Boolean); }
 })();
@@ -3816,7 +3816,7 @@ try{(function(){
       c.step = () => { if (c.done) return; c.T--; if (c.q.some(n => Math.hypot(n.x - G.H.x, (n.y - G.H.y) * 1.5) < 70)) { c.q.forEach(n => AM.remove(n)); fail(c, '隊伍被驚動，消失在霧裡'); return; }
         if (c.T <= 0 || (c.q.length && c.q.every(n => n.gone))) { c.q.forEach(n => AM.remove(n)); rd().mats.jade = (rd().mats.jade || 0) + 3; reward(c, 2, 2, 1); finish(c, '狐狸娶親', '狐族送來回禮：勾玉原石 ×3'); } }; } },
     { k: 'fog', n: '迷霧', w: 6, start(c) { EV.fog = 1; const f = foesOf(SC.def); load(f).then(() => { if (EV.cur !== c) return; for (let i = 0; i < 2; i++) { const p = spot(220, 420), e = elite(G.spawnOni(p[0], p[1], 60 + i * 40, c.lv + 2, rnd(f)), 3); e.ev = 1; } c.spawned = 1; });
-      c.drop = 2; c.keepSpawn = 1; c.obj = () => '迷霧：菁英出沒，掉寶 ×2'; G.UI.banner('迷霧瀰漫', '看不清的地方，藏著更強的妖怪'); } },
+      c.drop = 2; c.keepSpawn = 1; c.obj = () => '迷霧：精英出沒，掉寶 ×2'; G.UI.banner('迷霧瀰漫', '看不清的地方，藏著更強的妖怪'); } },
     { k: 'herd', n: '動物群', w: 5, quiet: 1, start(c) { const pool = (G.NPCD.FIELD[SC.def.ch || 1] || []).filter(u => !/sparrow|crow|butterfly|dragonfly/.test(u)); if (!pool.length) return c.skip = 1;
       const u = rnd(pool), p = spot(180, 340); for (let i = 0; i < 4; i++) AM.add(u, p[0] + (Math.random() - 0.5) * 90, p[1] + (Math.random() - 0.5) * 30, { R: 70 });
       const ch = prop('chest_village_normal_closed', p[0], p[1] + 6, { glow: 1, label: '動物守著的東西' }); ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = 'chest_village_normal_open'; reward(c, 1.6, 1); finish(c, '動物群的寶物'); };
@@ -3948,7 +3948,7 @@ try{(function(){
   const kill0 = G.RPG.onKill;
   G.RPG.onKill = function (e) { kill0(e); const c = EV.cur;
     if (c && !c.done && c.onKill) c.onKill(e);
-    if (e.wb) { const b = S().wbe; if (b) b.done = 1; G.SAVE.markDirty(); const cc = { lv: e.lv }; reward(cc, 6, 3, 5); G.UI.banner('世界頭目　' + e.wb + '　討伐', '妖玉 +5・下次宣告請留意'); }
+    if (e.wb) { const b = S().wbe; if (b) b.done = 1; G.SAVE.markDirty(); const cc = { lv: e.lv }; reward(cc, 6, 3, 5); G.UI.banner('世界頭目　' + e.wb + '　討伐', '妖玉 +5'); }
     const k = (c && c.drop ? c.drop - 1 : 0) + (EV.mul ? EV.mul.drop : 0); if (k > 0 && Math.random() < 0.06 * k * (1 + (G.RPG.S.mf || 0) / 100)) G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'item', it: itemQ(e.lv, EV.mul ? EV.mul.q : 0) }); };
    
   const sp0 = G.spawnOni; G.spawnOni = function (x, y, delay, lv, type) { const e = sp0(x, y, delay, lv, type), m = EV.mul; if (m && m.off === undefined) {    
@@ -3965,7 +3965,7 @@ try{(function(){
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0(); if (EV.fog) { const g = ctx.createRadialGradient(G.LW / 2, G.LH / 2, G.LH * 0.25, G.LW / 2, G.LH / 2, G.LW * 0.6); g.addColorStop(0, 'rgba(210,214,222,0.08)'); g.addColorStop(1, 'rgba(200,204,214,0.55)'); ctx.fillStyle = g; ctx.fillRect(0, 0, G.LW, G.LH); } };
   const onScr = e => { const p = SC.toScreen ? SC.toScreen(e.x, e.y) : null; return !p || (p.x > -20 && p.x < G.LW + 20 && p.y > -20 && p.y < G.LH + 20); };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;     const b = G.E.find(e => (e.boss || e.elite) && !e.bb && e.st !== 'dead' && e.delay <= 0 && (e.boss || onScr(e))); if (!b || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;    
-    const SU = G.SUMI, big = b.boss || b.wb, name = b.wb || (b.nmE || (b.kzBoss && typeof b.elite === 'string' ? b.elite : b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '菁英')) + '　Lv ' + b.lv, AF = b._af && G.FOES && G.FOES.AFX ? b._af.slice().reverse() : [];
+    const SU = G.SUMI, big = b.boss || b.wb, name = b.wb || (b.nmE || (b.kzBoss && typeof b.elite === 'string' ? b.elite : b.boss ? (SC.def.dungeon ? '副本頭目' : '章節頭目') : '精英')) + '　Lv ' + b.lv, AF = b._af && G.FOES && G.FOES.AFX ? b._af.slice().reverse() : [];
      
     const sh = k => (k === 'shield' && b._sh > 0 ? String(Math.round(b._sh)) : ''); ctx.font = `900 ${11 * G.FS()}px ${G.FONT_S}`; const ws = AF.map(k => 17 + (sh(k) ? ctx.measureText(sh(k)).width + 3 : 0)), rw = ws.reduce((a, c) => a + c, 0), ico = b.fel && !b.boss && G.ICO ? 18 : 0;
     const R = SU.task({ eb: 1, n: name, v: G.hpR(b), w: big ? 280 : 210, ico, r: big && !AF.length ? Math.round(G.hpR(b) * 100) + '%' : '', rw: rw || 0 });
@@ -4029,9 +4029,9 @@ try{(function(){
   const ctx = G.ctx, C = G.C, M = G.MENU, S = () => G.SAVE.data, fs = () => G.FS();
 
   const DIFF = [{ n: '普通', off: 0, hp: 1, atk: 1, drop: 0, q: 0, c: '#cdbf9c', t: '敵人和你差不多強。', dt: '一般' }, { n: '困難', off: 12, hp: 1, atk: 1, drop: 0.5, q: 1, c: '#e3b56a', t: '敵人比你強一截，要用心打。', dt: '比較好' },
-    { n: '地獄', off: 28, hp: 1, atk: 1, drop: 1, q: 2, c: '#e08a55', t: '需要好裝備和技巧。', dt: '很好，一定有好東西' }, { n: '無間', off: 45, hp: 1, atk: 1, drop: 2, q: 3, c: '#d0605a', t: '極限挑戰，稍有閃失就會倒下。', dt: '最好，一定有精品' }];
-  const DUNG = [['EZO', '雪原', '雪女、白鬼與熊。暖爐小屋裡住著熊童子。'], ['FUJI', '樹海火山', '天狗與山姥的地盤，山頂鳥居有青天狗。'], ['IZUMO', '出雲神域', '陰陽師與式神守著大注連繩殿，鬼女在最深處。'], ['SKY', '天空', '浮島上的雷神眾，天空神殿的伏雷是最強的對手。']];
-  const MODE = [['home', '防衛', '守住據點 8 波，第 8 波敵將親自出陣。'], ['wipe', '殲滅戰', '擊退 5 波敵軍，最後一波由大將率領。'], ['timed', '限時討伐', '150 秒內打倒敵方大將。']];
+    { n: '修羅', off: 28, hp: 1, atk: 1, drop: 1, q: 2, c: '#e08a55', t: '需要好裝備和技巧。', dt: '很好，一定有好東西' }, { n: '無間', off: 45, hp: 1, atk: 1, drop: 2, q: 3, c: '#d0605a', t: '極限挑戰，稍有閃失就會倒下。', dt: '最好，一定有精品' }];
+  const DUNG = [['EZO', '雪原', '雪女、白鬼與熊。爐火女神和熊靈住在暖爐小屋。'], ['FUJI', '樹海火山', '天狗與山姥的地盤，源義經守在山頂鳥居。'], ['IZUMO', '出雲神域', '陰陽師與式神守著大注連繩殿，安倍晴明在最深處。'], ['SKY', '天空', '浮島上的雷神眾，須佐之男在天空神殿。']];
+  const MODE = [['home', '防衛', '第 8 波敵將出陣。'], ['wipe', '殲滅戰', '最後一波大將出陣。'], ['timed', '限時討伐', '打倒敵方大將。']];
   const WMAP = [['WAR_MOMIJI', '紅葉河原', 0, '白天・守本陣'], ['WAR_MOON', '月夜城', 0, '夜晚・守城門']];
   const ARMY = ['ashigun', 'ashiyumi', 'bushi', 'yaribushi', 'onihei', 'sohei', 'akazonae'], LEAD = ['murataisho', 'taisho', 'kengo', 'kagemusha'];
   const W = G.WARP = { tab: 0, sel: 0, diff: 0, ch: 1, wm: 0, npc: null, DIFF,
@@ -4164,7 +4164,7 @@ try{(function(){
    
   const PRAY = '你對著祈願石靜靜祈禱。此刻的時空，被輕輕留了下來。身體也慢慢恢復了力氣。';
   const pray = () => { G.H.hp = G.H.hpMax; const S = G.SAVE.data; S.scene = SC.id; S.x = G.H.x; S.y = G.H.y; S.hp = G.H.hp; G.SAVE.markDirty();
-    if (!G.SAVE.flush()) G.UI.toast('這一刻沒能留下來（瀏覽器不允許儲存）'); };
+    if (!G.SAVE.flush()) G.UI.toast('這一刻沒能留下來'); };
   const homeHere = () => !!(G.HUB && G.HUB.stoneHere && G.HUB.stoneHere(SC.id));
   function saveStone(u, k, x, y) { if (G.D.scenes[SC.id] && G.D.scenes[SC.id].noSave) return; if (SC.id === 'hub_city') return;         add({ nav: 1, u, k, x, y, save: 1, get label() { return homeHere() ? '祈願・歸城' : '祈願'; },
     run: () => { if (!homeHere()) { pray(); G.DLG.start([{ who: '', text: PRAY }]); return; }
@@ -5415,15 +5415,15 @@ try{(function(){
   const ctx = G.ctx, C = G.C, M = G.MENU, fs = () => G.FS();
    
   const LIST = [
-    ['komakin', '金狛犬・鏡守', '小頭目', '擊敗第三章頭目（白九尾）', '守護八咫鏡的金色狛犬。兩面神鏡會折射光束，打碎神鏡就能讓牠露出破綻。', 't_komakin', 'boss_W_R03_07', 30],
-    ['kinhannya', '金般若・玉守', '小頭目', '擊敗第四章頭目（雷獸王）', '守護八尺瓊勾玉的般若。百鬼咒時要在 5 秒內打碎三顆勾玉。', 't_kinhannya', 'boss_W_R04_07', 36],
-    ['akaorochi', '赤大蛇・劍守', '小頭目', '擊敗第六章頭目（八岐大蛇）', '守護草薙劍的赤色大蛇。三階插下的草薙劍打斷後，牠的力量會減弱。', 't_akaorochi', 'boss_W_R06_07', 52],
-    ['yorimitsu', '源賴光', '隱藏王', '擊敗富士山副本頭目（源義經）', '斬鬼的名將。架勢中出手會被反擊。擊敗後可招募。', 'h_yorimitsu', 'boss_D_FUJI_04', 66],
-    ['owl', '梟神', '隱藏王', '擊敗北海蝦夷副本頭目（熊靈・爐火女神）', '雪原之夜的守望者。低空掠獵、羽矢壓線，單一階段。', 'h_owl', 'boss_D_EZO_04', 56],
-    ['takemikazuchi', '建御雷', '隱藏王', '擊敗天空浮島副本頭目（素戔嗚尊）', '雷與劍之神。神影隨招顯現。擊敗後可招募。', 'h_takemikazuchi', 'boss_D_SKY_04', 86],
-    ['enno', '役小角', '隱藏王', '擊敗出雲大社副本頭目（安倍晴明）', '驅使役靈的少女修驗者。光路依序掠過，看清預告。擊敗後可招募。', 'h_enno', 'boss_D_IZUMO_04', 76],
-    ['katashiro', '形代御前', '隱藏王', '主線通關（擊敗大禍津日神）', '以紙人為身的御前。展袖時只能斬外露的結破解護身。', 'h_katashiro', 'boss_W_R12_06', 105],
-    ['chigaeshi', '道反之大神・荒魂', '隱藏王', '主線通關（擊敗大禍津日神）', '鎮守千引石的荒魂。落掌後外露的臂是弱點。', 'h_chigaeshi', 'boss_W_R12_06', 108]
+    ['komakin', '金狛犬・鏡守', '小頭目', '擊敗白九尾', '守護八咫鏡的金色狛犬。兩面神鏡會折射光束，打碎神鏡就能讓牠露出破綻。', 't_komakin', 'boss_W_R03_07', 30],
+    ['kinhannya', '金般若・玉守', '小頭目', '擊敗雷獸王', '守護八尺瓊勾玉的般若。百鬼咒時要在 5 秒內打碎三顆勾玉。', 't_kinhannya', 'boss_W_R04_07', 36],
+    ['akaorochi', '赤大蛇・劍守', '小頭目', '擊敗八岐大蛇', '守護草薙劍的赤色大蛇。三階插下的草薙劍打斷後，牠的力量會減弱。', 't_akaorochi', 'boss_W_R06_07', 52],
+    ['yorimitsu', '源賴光', '隱藏王', '擊敗源義經', '斬鬼的名將。架勢中出手會被反擊。', 'h_yorimitsu', 'boss_D_FUJI_04', 66],
+    ['owl', '梟神', '隱藏王', '擊敗熊靈・爐火女神', '雪原之夜的守望者。低空掠獵、羽矢壓線，單一階段。', 'h_owl', 'boss_D_EZO_04', 56],
+    ['takemikazuchi', '建御雷', '隱藏王', '擊敗須佐之男', '雷與劍之神。神影隨招顯現。', 'h_takemikazuchi', 'boss_D_SKY_04', 86],
+    ['enno', '役小角', '隱藏王', '擊敗安倍晴明', '驅使役靈的少女修驗者。光路依序掠過，看清預告。', 'h_enno', 'boss_D_IZUMO_04', 76],
+    ['katashiro', '形代御前', '隱藏王', '擊敗大禍津日神', '以紙人為身的御前。展袖時只能斬外露的結破解護身。', 'h_katashiro', 'boss_W_R12_06', 105],
+    ['chigaeshi', '道反之大神・荒魂', '隱藏王', '擊敗大禍津日神', '鎮守千引石的荒魂。落掌後外露的臂是弱點。', 'h_chigaeshi', 'boss_W_R12_06', 108]
   ];
   const F = () => G.SAVE.data.flags, OPEN = {};
    
@@ -5944,7 +5944,7 @@ try{(function(){
     
 
     raijin: { go(e, m) { play(e, 'roar'); const v = e.enc.v, ok = v.rods.filter(r => !r.br); if (ok.length) { const r = ok[Math.floor(Math.random() * ok.length)]; r.br = 1; r.ch = 0; r.rep = 0; }
-        for (const r of v.rods) if (!r.br) r.ch = 1; m.w = 0; m.n = e.broken ? 2 : 3; m.t0 = 0; v.ultWarn = S(1.2); G.UI.banner('雷神降臨', '修好斷掉的避雷針（靠近連砍 3 下）'); },
+        for (const r of v.rods) if (!r.br) r.ch = 1; m.w = 0; m.n = e.broken ? 2 : 3; m.t0 = 0; v.ultWarn = S(1.2); G.UI.banner('雷神降臨', '砍 3 下，修好斷掉的避雷針'); },
       step(e, m) { const v = e.enc.v, k = m.t - m.t0;
         if (k >= S(1.2) && k < S(1.2) + 28 && (k - S(1.2)) % 2 === 0) { const i = (k - S(1.2)) / 2, p = i < 2 ? [H.x + rnd(-10, 10), H.y] : [rnd(80, SC.def.w - 80), rnd(SC.y0, SC.y1)]; v.bolts.push({ e, x: p[0], y: p[1], t: -1, life: 30, ult: 1 }); }
         if (k === S(1.2) + 28) v.ultWarn = 0;
@@ -8163,7 +8163,7 @@ try{(function(){
         return m.t > m.at + S(0.7); } },
     evade: { go(e, m) { play(e, 'evade'); const s = sgn(e.x - H.x) || 1; m.p = SC.snap(e.x + s * HH() * 2.2, e.y, 'walk', 120) || [e.x, e.y]; m.x0 = e.x; m.y0 = e.y; fxs(e, 'step_dust', e.x, e.y, HH() * 1.4); if (B.impactFx) B.impactFx(e.x, e.y, 0.8); if (B.inkFx) B.inkFx('WI6', e.x, e.y - HH() * 0.5, HH() * 1.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { f: s, life: 360 }); },
       step(e, m) { if (m.t <= S(0.35)) { const q = m.t / S(0.35); e.x = m.x0 + (m.p[0] - m.x0) * q; e.y = m.y0 + (m.p[1] - m.y0) * q; } return m.t > S(0.7); } },
-    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('素戔嗚尊', '神劍覺醒'); if (B.inkFx) { B.inkFx('WI2', e.x, e.y - HH() * 1.0, HH() * 2.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1400, grow: 0.2 }); B.inkFx('WI8', e.x, e.y - HH() * 0.6, HH() * 3.0, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1200, spin: 0.01, grow: 0.3 }); } },
+    awaken: { go(e, m) { play0(e, 'p1_phase_transition'); e.inv = S(2.2); fxs(e, 'phase_wake', e.x, e.y - HH() * 0.6, HH() * 3); G.UI.banner('須佐之男', '神劍覺醒'); if (B.inkFx) { B.inkFx('WI2', e.x, e.y - HH() * 1.0, HH() * 2.6, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1400, grow: 0.2 }); B.inkFx('WI8', e.x, e.y - HH() * 0.6, HH() * 3.0, ['#5ac8c0', '#e8fffa', '#0a2a28'], { life: 1200, spin: 0.01, grow: 0.3 }); } },
       step(e, m) { if (m.t === S(1.0)) { e.enc.v.f = 2; play(e, 'sword_awaken'); SC.shake = 6; if (B.roarFx) B.roarFx(e, ['#5ac8c0', '#e8fffa', '#0a2a28'], e.face); if (B.fxNew) B.fxNew('fx_sky_bolt', e.x, e.y, HH() * 2, 1); } return m.t > S(2.0); } },
 
     wave: { go(e, m) { toward(e); play(e, 'wave_charge'); fxs(e, 'sword_charge', e.x, e.y - HH() * 0.8, HH() * 2); m.a = Math.atan2((H.y - e.y) * 1.6, H.x - e.x); e.enc.v.fans.push({ x: e.x, y: e.y, a: m.a, r: HH() * 6, half: 0.38, t: 0, life: S(0.9) }); },
@@ -8177,7 +8177,7 @@ try{(function(){
           if (m.t === t0 + S(0.7)) { const [x, y] = m.p[i]; fxs(e, 'lightning_bolt', x, y - HH() * 0.9, HH() * 2.4); fxs(e, 'lightning_hit', x, y, HH() * 1.6); if (near(x, y, HH() * 0.9)) hit(e, 1.0); } }
         return m.t > S(0.3 + 1.0) + S(0.9); } },
 
-    yakumo: { go(e, m) { toward(e); play(e, 'tornado_cast'); B.kit.burstCue(e, '素戔嗚尊　八雲斬！'); const a0 = Math.atan2(H.y - e.y, H.x - e.x);
+    yakumo: { go(e, m) { toward(e); play(e, 'tornado_cast'); B.kit.burstCue(e, '須佐之男　八雲斬！'); const a0 = Math.atan2(H.y - e.y, H.x - e.x);
         m.Ls = [-0.45, 0, 0.45].map(o => { const a = a0 + o; return [e.x + Math.cos(a) * HH(), e.y + Math.sin(a) * HH() * 0.6, e.x + Math.cos(a) * HH() * 7.5, e.y + Math.sin(a) * HH() * 7.5 * 0.6]; });
         for (const L of m.Ls) lane(...L, HH() * 1.1, S(1.0), '150,230,210'); m.kamui = e.enc.diff >= 3; },
       step(e, m) { const v = e.enc.v;
@@ -8187,7 +8187,7 @@ try{(function(){
         if (m.kamui && m.t === S(2.8)) { play(e, 'wave_release'); for (let i = 0; i <= 6; i++) stp('SL2', m.kx0 + (m.kx1 - m.kx0) * i / 6, m.ky - HH() * 0.4, HH() * 2.6, ['#f0e6b8', '#fffdf0', '#2a2410'], { f: 1, life: 300 }); SC.shake = 8; if (inLane(m.kx0, m.ky, m.kx1, m.ky, HH() * 0.7)) hit(e, 1.6); }
         const end = m.kamui ? S(3.2) : S(1.7); if (m.t === end) { play(e, 'storm_recover'); B.kit.breach(e, 2.0); e.open = S(2.0); }
         return m.t > end + S(0.2); } },
-    storm: { go(e, m) { play(e, 'storm_recover'); e.open = S(2); G.UI.toast('素戔嗚尊收勢——破綻！'); }, step(e, m) { return m.t > S(1.0); } }
+    storm: { go(e, m) { play(e, 'storm_recover'); e.open = S(2); G.UI.toast('須佐之男收勢——破綻！'); }, step(e, m) { return m.t > S(1.0); } }
   };
 
   function director(enc) {
@@ -8222,10 +8222,10 @@ try{(function(){
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.reg('susanoo', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_slash1', off: 1.0, r: 1.5, n: 2, part: 'SL2', w: 2.2, P: ['#6fdcc0', '#e0fff6', '#0c2a22'], m: 0.85 }), close: e => ({ an: 'p' + e.enc.v.f + '_run', at: 0.22, max: 4.0, v: 28 }),
-      burst: { name: '素戔嗚尊　三連斬！', seq: ['slash1', 'slash2', 'thrust'] } },
+      burst: { name: '須佐之男　三連斬！', seq: ['slash1', 'slash2', 'thrust'] } },
     fxK: { slash_rising: 1.3, thrust_streak: 1.7, overhead_arc: 1.5, ground_cut: 1.5 },
-    name: '素戔嗚尊', sub: '天空神殿', unit: 'b_susanoo', hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_SKY_04'],
-    actors: [{ id: N, name: '素戔嗚尊', size: 1.25, moves: [] }], mv: MV, director, drawUnder, drawOver,
+    name: '須佐之男', sub: '天空神殿', unit: 'b_susanoo', hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_SKY_04'],
+    actors: [{ id: N, name: '須佐之男', size: 1.25, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: { wave: S(2), tornado: S(4), bolt: S(3) }, fans: [], waves: [], torn: [], big: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; v.fans = []; v.waves = []; v.torn = []; },
     onDamage(e) { if (e.open > 0) { e.st = e.mv ? 'atk' : 'walk'; return true; } return false; } });
@@ -9019,6 +9019,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const R = G.RPG, BT = G.BANTER, B = G.BOSS; if (!R || !BT) return;
@@ -9775,23 +9776,23 @@ try{(function(){
       B3: N('石爪鎮步', 'command', '取代指令：地裂讓 3 隻小怪失衡 0.6 秒（頭目改加破勢）', '滿級：範圍 +30%'), B4: N('裂隙合擊', 'smallCombo', '取代小連攜：窄地裂最多 3 目標', '滿級：附失衡'),
       B5: N('礎石餘壓', 'p', '控場後小怪緩速；攻擊 +4%／級', '', { atk: 4 }), B6: N('石門崩陣', 'grandCombo', '取代大連攜：推退 3 隻小怪並失衡', '滿級：最多 5 隻') } },
     hayate: { A: '穿雲・狙擊', B: '回嵐・控場', n: {
-      A1: N('凝目風讀', 'p', '暴擊 +2／級', '', { crit: 2 }), A2: N('追隙一矢', 'autonomous', '取代自主：追射輕風箭', '滿級：連射 2 箭'),
-      A3: N('穿雲定矢', 'command', '取代指令：蓄弓重箭，耗滿風讀強化', '滿級：穿透 +1'), A4: N('破雲追射', 'smallCombo', '取代小連攜：同目標兩箭', '滿級：第二箭必暴擊'),
+      A1: N('凝目風讀', 'p', '會心 +2／級', '', { crit: 2 }), A2: N('追隙一矢', 'autonomous', '取代自主：追射輕風箭', '滿級：連射 2 箭'),
+      A3: N('穿雲定矢', 'command', '取代指令：蓄弓重箭，耗滿風讀強化', '滿級：穿透 +1'), A4: N('破雲追射', 'smallCombo', '取代小連攜：同目標兩箭', '滿級：第二箭必會心'),
       A5: N('風眼穿甲', 'p', '攻擊 +5%／級', '', { atk: 5 }), A6: N('一線天穿', 'grandCombo', '取代大連攜：三箭 20／20／60', '滿級：多一支重箭'),
       B1: N('聽風側移', 'p', '生命 +6%／級', '', { hp: 6 }), B2: N('截羽緩行', 'autonomous', '取代自主：低傷箭緩速 20%', '滿級：緩速 30%'),
       B3: N('回風牽線', 'command', '取代指令：牽引 2 隻小怪', '滿級：牽引 3 隻'), B4: N('弦返護路', 'smallCombo', '取代小連攜：分叉兩箭推離', '滿級：推離加倍'),
-      B5: N('風讀示隙', 'p', '暴擊傷害 +6／級', '', { critD: 6 }), B6: N('四羽封徑', 'grandCombo', '取代大連攜：四箭建 4 秒緩速風路', '滿級：風路 6 秒') } },
+      B5: N('風讀示隙', 'p', '會心傷害 +6／級', '', { critD: 6 }), B6: N('四羽封徑', 'grandCombo', '取代大連攜：四箭建 4 秒緩速風路', '滿級：風路 6 秒') } },
     kuzuha: { A: '祓護・輔助', B: '縛印・控場', n: {
       A1: N('澄心紙衣', 'p', '防禦 +6%／級', '', { def: 6 }), A2: N('清祓一葉', 'autonomous', '取代自主：淨化主角 1 層異常', '滿級：冷卻 −30%'),
       A3: N('兩儀護印', 'command', '取代指令：護印讓主角下一擊減傷 20%', '滿級：減傷 30%'), A4: N('祓印照刃', 'smallCombo', '取代小連攜：收尾＋淨化', '滿級：附護印'),
       A5: N('護印延綿', 'p', '生命 +6%／級', '', { hp: 6 }), A6: N('神樂守界', 'grandCombo', '取代大連攜：淨化＋25% 減傷護印', '滿級：護印 6 秒'),
       B1: N('紙刃照隙', 'p', '攻擊 +4%／級', '', { atk: 4 }), B2: N('縛足紙環', 'autonomous', '取代自主：束縛 1 隻小怪 0.8 秒', '滿級：束縛 2 隻'),
       B3: N('封步印位', 'command', '取代指令：印位內 3 隻小怪首次踏入束縛', '滿級：印位 6 秒'), B4: N('封術合刃', 'smallCombo', '取代小連攜：打斷普通施法', '滿級：附束縛'),
-      B5: N('印位回響', 'p', '暴擊 +2／級', '', { crit: 2 }), B6: N('六方封界', 'grandCombo', '取代大連攜：六符封界定身 3 隻小怪', '滿級：範圍 +30%') } },
+      B5: N('印位回響', 'p', '會心 +2／級', '', { crit: 2 }), B6: N('六方封界', 'grandCombo', '取代大連攜：六符封界定身 3 隻小怪', '滿級：範圍 +30%') } },
     ibaraki: { A: '炎鬼・破城', B: '鎮陣・護撤', n: {
       A1: N('鬼勢鍛骨', 'p', '攻擊 +4%／級', '', { atk: 4 }), A2: N('炎腕進擊', 'autonomous', '取代自主：肩擊留炎印灼燒 3 次', '滿級：灼燒 5 次'),
       A3: N('灼腕破城', 'command', '取代指令：耗 3 鬼勢的灼腕重拳（無視 20% 防禦）', '滿級：無視 35% 防禦'), A4: N('烙印合拳', 'smallCombo', '取代小連攜：主擊＋短灼燒', '滿級：灼燒加倍'),
-      A5: N('淬鋒回勢', 'p', '暴擊傷害 +6／級', '', { critD: 6 }), A6: N('羅生炎崩', 'grandCombo', '取代大連攜：上勾、短肘、重落三擊', '滿級：重落範圍 +30%'),
+      A5: N('淬鋒回勢', 'p', '會心傷害 +6／級', '', { critD: 6 }), A6: N('羅生炎崩', 'grandCombo', '取代大連攜：上勾、短肘、重落三擊', '滿級：重落範圍 +30%'),
       B1: N('護撤筋骨', 'p', '防禦 +6%／級', '', { def: 6 }), B2: N('截身重踏', 'autonomous', '取代自主：重踏讓 2 隻小怪失衡', '滿級：失衡加倍'),
       B3: N('鬼腕截陣', 'command', '取代指令：架守 0.8 秒後反擊', '滿級：架守減傷 70%'), B4: N('攔肩護撤', 'smallCombo', '取代小連攜：推離 1 隻小怪', '滿級：推離 2 隻'),
       B5: N('不動鬼胄', 'p', '生命 +6%／級', '', { hp: 6 }), B6: N('羅門護撤', 'grandCombo', '取代大連攜：橫掃推離＋自身減傷', '滿級：減傷 35%') } },
@@ -9801,20 +9802,20 @@ try{(function(){
       A5: N('殘響續歌', 'p', '防禦 +6%／級', '', { def: 6 }), A6: N('海月返潮', 'grandCombo', '取代大連攜：回主角 8%', '滿級：餘音再回 4%'),
       B1: N('凝音薄霜', 'p', '攻擊 +4%／級', '', { atk: 4 }), B2: N('霜音短波', 'autonomous', '取代自主治療：冰音緩速 25%', '滿級：緩速 35%'),
       B3: N('潮環凍步', 'command', '取代指令：潮環緩速，已緩速者短凍', '滿級：最多 3 隻'), B4: N('逆潮合拍', 'smallCombo', '取代小連攜：窄波推離 2 隻', '滿級：推離加倍'),
-      B5: N('餘音留霜', 'p', '暴擊 +2／級', '', { crit: 2 }), B6: N('冰潮鳴奏', 'grandCombo', '取代大連攜：冰潮緩速 3 隻並短凍', '滿級：範圍 +30%') } },
+      B5: N('餘音留霜', 'p', '會心 +2／級', '', { crit: 2 }), B6: N('冰潮鳴奏', 'grandCombo', '取代大連攜：冰潮緩速 3 隻並短凍', '滿級：範圍 +30%') } },
     yorimitsu: { A: '童子切・攻', B: '鎮惡・守', n: {
-      A1: N('見切之眼', 'p', '暴擊 +2／級', '', { crit: 2 }), A2: N('影步追斬', 'autonomous', '取代自主：短進挑斬單體', '滿級：附失衡'), A3: N('童子切・拔斷', 'command', '取代指令：蓄刀斷守（無視 20% 防禦）', '滿級：消耗見切再 +40%'),
-      A4: N('雙刃斷惡', 'smallCombo', '取代小連攜：兩斬 40／60', '滿級：第二斬必暴擊'), A5: N('名刀研磨', 'p', '攻擊 +5%／級', '', { atk: 5 }), A6: N('童子切・百鬼斷', 'grandCombo', '取代大連攜：三斬 20／30／50', '滿級：末斬範圍 +30%'),
+      A1: N('見切之眼', 'p', '會心 +2／級', '', { crit: 2 }), A2: N('影步追斬', 'autonomous', '取代自主：短進挑斬單體', '滿級：附失衡'), A3: N('童子切・拔斷', 'command', '取代指令：蓄刀斷守（無視 20% 防禦）', '滿級：消耗見切再 +40%'),
+      A4: N('雙刃斷惡', 'smallCombo', '取代小連攜：兩斬 40／60', '滿級：第二斬必會心'), A5: N('名刀研磨', 'p', '攻擊 +5%／級', '', { atk: 5 }), A6: N('童子切・百鬼斷', 'grandCombo', '取代大連攜：三斬 20／30／50', '滿級：末斬範圍 +30%'),
       B1: N('四天王之誓', 'p', '防禦 +6%／級', '', { def: 6 }), B2: N('鞘打截進', 'autonomous', '取代自主：鞘打打斷追擊', '滿級：打斷 2 隻'), B3: N('守勢返太刀', 'command', '取代指令：架守後返斬', '滿級：架守減傷 70%'),
       B4: N('斷追護撤', 'smallCombo', '取代小連攜：推退 1 隻小怪', '滿級：推退 2 隻'), B5: N('不退之心', 'p', '生命 +6%／級', '', { hp: 6 }), B6: N('童子切・鎮惡門', 'grandCombo', '取代大連攜：先斬後留 2 秒反擊', '滿級：反擊 2 次') } },
     takemikazuchi: { A: '布都・雷劍', B: '雷鼓・控場', n: {
       A1: N('雷荷蓄身', 'p', '攻擊 +4%／級', '', { atk: 4 }), A2: N('霹靂追刃', 'autonomous', '取代自主：單體追斬', '滿級：附麻痺'), A3: N('布都雷貫', 'command', '取代指令：劍線＋雷擊各半', '滿級：消耗雷荷再 +40%'),
-      A4: N('斷空雙雷', 'smallCombo', '取代小連攜：兩雷 40／60', '滿級：多一雷'), A5: N('神劍淬雷', 'p', '暴擊傷害 +6／級', '', { critD: 6 }), A6: N('雷神・一劍天斷', 'grandCombo', '取代大連攜：神劍終斬', '滿級：範圍 +30%'),
+      A4: N('斷空雙雷', 'smallCombo', '取代小連攜：兩雷 40／60', '滿級：多一雷'), A5: N('神劍淬雷', 'p', '會心傷害 +6／級', '', { critD: 6 }), A6: N('雷神・一劍天斷', 'grandCombo', '取代大連攜：神劍終斬', '滿級：範圍 +30%'),
       B1: N('震足', 'p', '生命 +6%／級', '', { hp: 6 }), B2: N('震足回雷', 'autonomous', '取代自主：低扇讓 2 隻小怪失衡', '滿級：失衡加倍'), B3: N('雷鼓定界', 'command', '取代指令：3 次雷鼓脈衝短控', '滿級：4 次脈衝'),
       B4: N('震雷合圍', 'smallCombo', '取代小連攜：窄弧拆群 3 目標', '滿級：附失衡'), B5: N('鼓聲綿延', 'p', '防禦 +6%／級', '', { def: 6 }), B6: N('神降・鳴雷天網', 'grandCombo', '取代大連攜：2.4 秒雷域 3 脈衝', '滿級：4 脈衝') } },
     enno: { A: '役靈・攻', B: '山行・護', n: {
       A1: N('役靈同心', 'p', '攻擊 +4%／級', '', { atk: 4 }), A2: N('朱行逐影', 'autonomous', '取代自主：役靈單點追擊', '滿級：追擊 2 次'), A3: N('役靈穿霞', 'command', '取代指令：光擊 70%＋法響 30%', '滿級：法響加倍'),
-      A4: N('雙響合杖', 'smallCombo', '取代小連攜：杖點＋役靈兩擊', '滿級：多一擊'), A5: N('修驗之道', 'p', '暴擊 +2／級', '', { crit: 2 }), A6: N('神通・兩界渡', 'grandCombo', '取代大連攜：役靈兩次接力', '滿級：三次接力'),
+      A4: N('雙響合杖', 'smallCombo', '取代小連攜：杖點＋役靈兩擊', '滿級：多一擊'), A5: N('修驗之道', 'p', '會心 +2／級', '', { crit: 2 }), A6: N('神通・兩界渡', 'grandCombo', '取代大連攜：役靈兩次接力', '滿級：三次接力'),
       B1: N('山伏之身', 'p', '生命 +6%／級', '', { hp: 6 }), B2: N('風鈴退步', 'autonomous', '取代自主：側退後截停 1 個追擊', '滿級：截停 2 隻'), B3: N('行法・回風路', 'command', '取代指令：主角前方 3 秒風路（踏入移速 +10%）', '滿級：移速 +20%'),
       B4: N('留步合杖', 'smallCombo', '取代小連攜：主角 2 秒內抗 1 次小硬直', '滿級：3 秒'), B5: N('錫杖結界', 'p', '防禦 +6%／級', '', { def: 6 }), B6: N('神通・山行護陣', 'grandCombo', '取代大連攜：主角 3 秒抗小硬直', '滿級：5 秒') } }
   };
@@ -10124,7 +10125,7 @@ try{(function(){
     const here = chOf(id), stone = HUB.stoneHere(id) && G.NAV && G.NAV.list.find(o => o.save);
     const toCity = () => stone ? { text: '到祈願石回兩岸城', x: stone.x, y: stone.y, label: '祈願石' } : null;
     if (id === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_city'); const [x, y] = p ? portalXY(p) : [0, 0];
-      return (gCache = p ? { text: HUB.pending(c) && OP[c].at === 'hub_shrine' ? '在神社休息一下（劇情即將開始）' : '穿過鳥居，前往兩岸城', x, y, label: '兩岸城' } : null); }
+      return (gCache = p ? { text: HUB.pending(c) && OP[c].at === 'hub_shrine' ? '在神社休息一下' : '穿過鳥居，前往兩岸城', x, y, label: '兩岸城' } : null); }
     if (id === 'hub_city') { const f = HUB.marks.find(m => m.id === 'ferry');
       if (HUB.pending(c) && OP[c].at === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_shrine'); if (p) { const [x, y] = portalXY(p); return (gCache = { text: '回神社看看小雪', x, y, label: '神社' }); } }
       return (gCache = f ? { text: '到渡口找時雨，前往' + HUB.chName(c), x: f.x, y: f.y, label: '渡口' } : null); }
@@ -10160,7 +10161,7 @@ try{(function(){
    
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }    
-    if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; dm0(); const ctx = G.ctx, Z = SC.zoom();    
+    if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();    
     const seenL = []; for (const m of HUB.marks) { if (m.hide) continue; if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);     const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }    
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;         ctx.save(); ctx.translate(m.x, ly); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' }); ctx.restore(); } };
@@ -10248,7 +10249,7 @@ try{(function(){
    
   const PN = { hayate: '颯', kuzuha: '葛葉', ibaraki: '茨木童子', shion: '汐音' };
   Q.join = function (id) { const f = F(); if (f['join_' + id]) return; f['join_' + id] = 1; const d = G.RPG.d(); d.comp = d.comp || {}; d.comp[id] = d.comp[id] || { lv: Math.max(1, d.lv - 2), exp: 0 };
-    if (G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); G.SAVE.markDirty(); G.UI.banner((PN[id] || id) + '　加入了隊伍', '選單 › 夥伴：可調整上場夥伴與技能樹'); };
+    if (G.PARTY && G.PARTY.onJoin) G.PARTY.onJoin(id); G.SAVE.markDirty(); G.UI.banner((PN[id] || id) + '　加入了隊伍', ''); };
   function refresh() { if (SC.id) { build(); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !/^trip:/.test(m.id)); tripMarks(); } gk = ''; }
 
    
@@ -10553,7 +10554,7 @@ try{(function(){
     steps: [{ t: 'choice', map: 'W_R01_03', at: 'offering_terrace', dx: -80, name: '小鼬', key: 'c1_weasel', text: '要怎麼對待小鼬？', lines: [say('soma', '（小鼬盯著你手上的飯糰。）')],
       opts: [{ label: '把飯糰分給牠', v: 'feed', lines: [say('soma', '（小鼬小心地叼走飯糰，一瘸一拐地鑽進竹林。）'), ...丸('牠往風口的方向去了。……那裡是鼬的巢。')] },
         { label: '不理牠，趕路要緊', v: 'leave', lines: [...丸('……也是。找人要緊。')] }] }],
-    done() { if (C('c1_weasel') === 'feed') G.UI.toast('（這個選擇會影響之後的頭目戰）'); } });
+    done() {} });
   Q.add({ id: 'c1_s_herbbox', ch: 1, title: '蓬庵的藥箱', desc: '城裡的醫師蓬庵，藥箱被風吹散了。', reward: { gold: 80, exp: 50, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', lines: [
       say('hoan', '哎呀呀……一陣怪風，把我的藥材吹得滿街都是。'), say('hoan', '退熱草、止血藤、還有一包安神香。年輕人，幫老夫找回來好嗎？')] },
@@ -11609,7 +11610,7 @@ try{(function(){
     if (b.t === 'fire') a.sched.push({ t: t0, f: () => { const x = H.x + H.face * hs * 3; muzzleFx(true); for (let k = 0; k < 14; k++) G.FX.push({ k: 'spark', x: H.x + H.face * hs * (0.5 + k * 0.18), y: H.y - hs * 0.3, vx: H.face * 2, vy: -1 - Math.random() * 2, t: 0, life: 26 });
       G.ZONES.push({ k: B.burn ? 'field' : 'slowz', x, y: H.y, r: hs * 0.9, t: 0, life: B.dur, m: B.burn || 0, a, fx: 'skill_fire_ground_a', slow: 30 }); } });
     else { a.mv2 = { d: -hs * B.d, f0: 1, f1: 12 }; H.inv = Math.max(H.inv, B.inv); a.sched.push({ t: 2, f: () => { G.FX.push({ k: 'ghost', u: W.unit().key, fr: G.heroFrame(), x: H.x, y: H.y, face: H.face, s: s0() * W.actK(a.name), t: 0, life: 20 });
-      BF.add('nextShot', 50, 300); if (B.nextCrit) BF.add('nextCrit', 100, 300); G.UI.toast('下一箭傷害 +50%' + (B.nextCrit ? '・必暴擊' : '')); } }); }
+      BF.add('nextShot', 50, 300); if (B.nextCrit) BF.add('nextCrit', 100, 300); G.UI.toast('下一箭傷害 +50%' + (B.nextCrit ? '・必會心' : '')); } }); }
     return true; }
 
   const zs0 = SKB.step; SKB.step = function () { zs0.call(SKB); for (const z of G.ZONES) if (z.k === 'slowz' && z.t % 40 === 1) G.spawnFx(z.fx, 0, z.x, z.y - 14, 1, SC.depth(z.y) * 1.6);
@@ -11659,7 +11660,7 @@ try{(function(){
     if (B.shootMark) a.sched.push({ t: Math.max(2, Math.round(a.T * 0.4)), f: () => SKB.proj(a, { img: 'projectile_arrow_a', d: hs * 10, m: 1, pierce: 1, last: true }) });
     if (B.impact) a.sched.push({ t: Math.max(2, Math.round(a.T * 0.4)), f: () => { const m = W.muzzle() || [H.x, H.y - hs * 0.55]; VF('slashline', { x0: m[0], y0: m[1], x1: m[0] + H.face * hs * 4, y1: m[1], w: 3, life: 12, col: '255,255,255' }); } });
     if (B.nearZ) a.sched.push({ t: 1, f: () => { const z = G.ZONES.find(z => z.a === a), e = G.E.filter(e => alive(e) && Math.abs(e.x - H.x) < hs * 6).sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x))[0]; if (z && e && !z.follow) { z.x = e.x; z.y = e.y; } } }); };
-  const ct1 = SKB.counter; SKB.counter = function (e) { const a = H.act, B = a && a.B, ok = ct1.call(SKB, e); if (ok && B && B.blockCrit) { BF.add('nextCrit', 100, 300); G.UI.toast('下一發必暴擊'); } return ok; };
+  const ct1 = SKB.counter; SKB.counter = function (e) { const a = H.act, B = a && a.B, ok = ct1.call(SKB, e); if (ok && B && B.blockCrit) { BF.add('nextCrit', 100, 300); G.UI.toast('下一發必會心'); } return ok; };
 
 
   Object.assign(G.FXV, {
@@ -11961,7 +11962,7 @@ try{(function(){
     if (B.chainRing) wrap2(a, () => VF('chainring', { x: H.x, y: H.y, r: hs * (B.r || 1.5), life: 14 }));
     if (B.dragPull) wrap2(a, () => { for (const e of a.hs || []) if (alive(e) && !e.drag && Math.abs(e.x - H.x) > hs * 0.8) drag(e, 0.6); });
     if (B.xChain) wrap2(a, () => { const L = hs * (B.r || 2) * 1.4; VF('chain', { x0: H.x, y0: H.y - hs * 0.9, x1: H.x + H.face * L, y1: H.y, life: 16 }); VF('chain', { x0: H.x, y0: H.y, x1: H.x + H.face * L, y1: H.y - hs * 0.9, life: 16 }); });
-    if (B.nextCritAfter) a.sched.push({ t: a.T - 1, f: () => { BF.add('nextCrit', 100, 300); G.UI.toast('下一擊必暴擊'); } });
+    if (B.nextCritAfter) a.sched.push({ t: a.T - 1, f: () => { BF.add('nextCrit', 100, 300); G.UI.toast('下一擊必會心'); } });
     if (B.wisps) a.sched.push({ t: a.T - 1, f: () => { for (let k = 0; k < B.wisps; k++) { const an = k * 6.283 / B.wisps; G.PROJ.push({ x: H.x + Math.cos(an) * 24, y: H.y, h: hs * 0.6, vx: Math.cos(an) * 3, vy: Math.sin(an) * 2, left: hs * 8, d0: hs * 8, mult: B.m * 0.8 * (a.mult || 1), raw: B.m * 0.8, a, pierce: 1, hits: [], face: H.face, home: 1, pk: 'wisp', ttl: 150 }); } } }); };
   const zs3 = SKB.step; SKB.step = function () { zs3.call(SKB);
     for (const e of G.E) if (e.drag && alive(e)) { const d = e.drag; e.x += (d.tx - e.x) * 0.3; e.y += (d.ty - e.y) * 0.3; if (--d.t <= 0) e.drag = null; }
@@ -12484,7 +12485,7 @@ try{(function(){
 
   { const R = G.RPG, g0 = R.gainExp.bind(R); let told = 0;
     R.expCap = () => { try { const c = Math.min(12, G.HUB.cur()), ids = (G.WORLD.chapters[c] || []); let m = 0; for (const id of ids) m = Math.max(m, (G.D.scenes[id] || {}).lv || 0); return m ? m + 2 : 999; } catch (x) { return 999; } };
-    R.gainExp = function (n) { const d = R.d(); if (d.lv < 100 && d.lv >= R.expCap() && !(G.SAVE.data.flags || {}).gameClear) { n = Math.max(1, Math.round(n * 0.25)); if (!told && G.t > 600) { told = 1; G.UI.toast('等級已經高過這一章的妖怪，經驗變少了。推進主線就會恢復'); } } return g0(n); }; }
+    R.gainExp = function (n) { const d = R.d(); if (d.lv < 100 && d.lv >= R.expCap() && !(G.SAVE.data.flags || {}).gameClear) { n = Math.max(1, Math.round(n * 0.25)); if (!told && G.t > 600) { told = 1; G.UI.toast('等級高過這一章的妖怪，經驗變少了'); } } return g0(n); }; }
   const ui0 = G.UI.draw; G.UI.draw = function () { ui0(); if (TR.on && G.SC.id === 'D_TRAIN') { const [n, , x, c] = TD[TR.d]; if (!G.DLG.active()) G.SUMI.note((TR.alt ? '不明妖氣・' : '訓練場・') + n, c, 13); } };
 })();
 
@@ -12972,7 +12973,7 @@ try{(function(){
       if (id === 'hub_mountain') return xeN ? { text: lab + '：和封印石前的小雪說話', x: xeN.x, y: xeN.y, label: '小雪' } : { text: lab + '：在封印石前，等小雪過來' };
       if (id === 'hub_shrine') { const a = pt('hub_mountain'); return a ? { text: lab + '：到後山找小雪', x: a[0], y: a[1], label: '後山' } : { text: lab + '：到後山找小雪' }; }
       if (id === 'hub_city') { const a = pt('hub_shrine'); return a ? { text: lab + '：回神社後山找小雪', x: a[0], y: a[1], label: '神社' } : { text: lab + '：回神社後山找小雪' }; }
-      const st = G.NAV && G.NAV.list && G.NAV.list.find(o => o.save); return st ? { text: lab + '：回神社後山找小雪（先在祈願石回城）', x: st.x, y: st.y, label: '祈願石' } : { text: lab + '：回神社後山找小雪' }; } };
+      const st = G.NAV && G.NAV.list && G.NAV.list.find(o => o.save); return st ? { text: lab + '：回神社後山找小雪', x: st.x, y: st.y, label: '祈願石' } : { text: lab + '：回神社後山找小雪' }; } };
   const sp0 = G.STORY.step.bind(G.STORY); let xeT = 0;
   G.STORY.step = function () { sp0(); if (G.SC.id === 'hub_mountain' && ++xeT % 30 === 0 && !G.DLG.list) xePlace(); };
 
@@ -13348,7 +13349,7 @@ try{(function(){
     '劍士的亡魂': 'n_toma', '時雨': 'n_t_human_clerk',
     '冬馬': 'n_toma', '孫六': 'n_t_human_guard', '甚藏': 'n_jinzo', '真穗': 'n_maho',
 
-    '農夫': 'n_t_human_carrier', '樵夫': 'n_t_human_carrier', '茶屋老闆娘': 'n_stall_vendor', '巡邏的捕快': 'n_t_human_guard', '瞭望台的哨兵': 'n_t_human_guard', '小孩': 'n_renta', '旅籠老闆': 'n_sakubei', '渡船頭': 'n_gd_ferryman', '小道場的館主': 'n_chogaku', '獵戶': 'n_jinpei',
+    '農夫': 'n_t_human_carrier', '樵夫': 'n_t_human_carrier', '茶屋老闆娘': 'n_stall_vendor', '巡邏的捕快': 'n_t_human_guard', '瞭望台的哨兵': 'n_t_human_guard', '小孩': 'n_renta', '旅籠老闆': 'n_sakubei', '渡船頭': 'n_gd_ferryman', '小道場的館主': 'n_chogaku', '神社的巫女': 'n_res_miko_jp', '阿直': 'n_naoki_jp', '獵戶': 'n_jinpei',
     '商隊領隊': 'n_handcart_porter', '商人': 'n_handcart_porter', '漁夫': 'n_gd_ferryman', '漁夫的妻子': 'n_t_human_townswoman', '藥舖學徒': 'n_t_human_clerk', '老婆婆': 'n_t_human_elder', '路人': 'n_t_human_carrier' };
   const UX = { '小河童': { k: 'an', key: () => 'n_t_kappa_mentor', hk: 0.6 }, '受傷的人魚': { k: 'an', key: () => 'e_kijo', hk: 0.9, en: 'kijo' } };
   const UE = { '鬼女': 'kijo', '被綁住的小妖': 'amanojaku', '玄符': 'kuroonmyo', '黑符陰陽師': 'kurofu', '黑符': 'kurofu', '道摩的副將': 'doma_general', '道摩兵': 'doma_soldier', '玄朔': 'gensaku', '鐵藏': 'tetsuzo', '朱鷺': 'toki', '道摩的使者': 'doma_ritualist', '無名武士': 'kengo', '傘妖': 'karakasa', '浪人': 'kengo', '浪人頭': 'nobushi', '手下': 'bushi', '舊門生': 'kengo' };
@@ -14172,11 +14173,11 @@ try{(function(){
 
   let vi = -1, viT = 0;
   G.SET_EXTRA = (G.SET_EXTRA || []).concat([() => { if (vi >= 0 && G.t - viT > 240) vi = -1; const v = vi >= 0 ? vi : gi(), lk = !open(v);
-    const rm = runMin(); return ['難度', DF[v].n + (lk ? '（未開放）' : rm < v ? '（本輪最低：' + DF[rm].n + '）' : ''), () => { if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) { G.UI.toast('頭目戰中不能切換難度'); return; }
+    const rm = runMin(); return ['難度', DF[v].n + (lk ? '　未開放' : ''), () => { if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) { G.UI.toast('頭目戰中不能切換難度'); return; }
       const i = ((vi >= 0 ? vi : gi()) + 1) % 5, d = DF[i]; vi = i; viT = G.t;
       if (!open(i)) { G.UI.toast(d.n + '：' + NEED[i]); return; }
       vi = -1; const rm = runMin(); G.SAVE.data.gdiff = i; if (i < rm) F().runMin = i; G.SAVE.markDirty();
-      G.UI.toast('難度：' + d.n + '　' + d.t + (i < rm ? '（本輪通關會以「' + d.n + '」計算）' : '')); }, 'ico_diff_' + ['easy', 'normal', 'hard', 'shura', 'mugen'][v]]; }]);
+      G.UI.toast('難度：' + d.n + '　' + d.t + (i < rm ? '　本輪以「' + d.n + '」計算' : '')); }, 'ico_diff_' + ['easy', 'normal', 'hard', 'shura', 'mugen'][v]]; }]);
 
   (function hq() { const S = G.SHOP; if (!S || !S.quick) return setTimeout(hq, 50); const q0 = S.quick; S.quick = function () { const h0 = G.H.hp, r = q0.apply(this, arguments), k = cur().healK || 1;
       if (k < 1 && G.H.hp > h0) G.H.hp = Math.round(h0 + (G.H.hp - h0) * k); return r; }; })();
@@ -14186,6 +14187,7 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("73_diff.js："+(e&&e.message));console.error("73_diff.js",e)}
 try{(function(){
+
 
 
 
@@ -14290,7 +14292,7 @@ try{(function(){
     yy += Math.ceil(list.length / cols) * (yh + 8) + 8; M._fateH = yy - y0 + 10; ctx.restore(); }
   G.FATE = { draw: fate, state, X: { src, cur, weather, VIL } };    
    
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); if (id === 'W_R12_04' && !F().endHint) { F().endHint = 1; G.SAVE.markDirty(); const s = state(); G.STORY.later(140, () => G.UI.banner('目前走向：' + WN[s.end], '可以在「選單 › 角色 › 結局走向」查看')); } };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); if (id === 'W_R12_04' && !F().endHint) { F().endHint = 1; G.SAVE.markDirty(); const s = state(); G.STORY.later(140, () => G.UI.banner('目前走向：' + WN[s.end], '')); } };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("74_endui.js："+(e&&e.message));console.error("74_endui.js",e)}
@@ -15450,7 +15452,7 @@ try{(function(){
   const BUF = () => G.BUFF;
 
   const RN = {
-    kaze: { n: '風刃', c: '#9fe8d0', d: '普攻有機率多 1 段（25／35／45%）：原本第 3 段的重擊延到第 4 段', cd: 0 },
+    kaze: { n: '風刃', c: '#9fe8d0', d: '普攻 25／35／45% 機率多打 1 段', cd: 0 },
     rai: { n: '雷擊', c: '#cfe0ff', d: '重擊打中感電的敵人：追加 100% 並麻痺 0.5 秒', cd: 0.5 },
     shin: { n: '震地', c: '#e0c08a', d: '重擊／收尾時震地 140%，把敵人震起', cd: 4 },
     zan: { n: '重斬', c: '#fff0c0', d: '收尾、重擊傷害 +20%，並把敵人擊退', cd: 0 },
@@ -16885,7 +16887,7 @@ try{(function(){
     const all = M.human.concat(M.yokai, [M.boss, 'ninja', 'shikigami'], UK.map(k => UNIT[k].u));
     h.load(all).then(() => { c.ready = 1; });
     if (c.sto) { c.endless = false; c.T = 1e9; K.tab = 'u'; K.fold = 0; K.selSq = null; K.ordAll = null; c.n = M.n; }    
-    else G.UI.banner('合戰　防衛・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
+    else G.UI.banner('合戰　防衛・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒');
     c.obj = () => objText(c); c.step = () => step(c);
     return c;
   };
@@ -17618,7 +17620,7 @@ try{(function(){
   function glow(x, y, w, h, rd) { const cx = x + w / 2, cy = y + h / 2; K.glowAt = TZ ? [TZ.x + (cx - TZ.x) * TZ.z, TZ.y + (cy - TZ.y) * TZ.z] : [cx, cy]; const a = 0.55 + 0.45 * Math.sin(G.t * 0.14), g = 3 + 2 * a; ctx.save(); ctx.strokeStyle = `rgba(255,214,110,${0.35 + 0.65 * a})`; ctx.shadowColor = '#FFC84A'; ctx.shadowBlur = 14; ctx.lineWidth = 3; ctx.beginPath(); if (rd) G.rr(x - g, y - g, w + g * 2, h + g * 2, rd); else ctx.arc(x + w / 2, y + h / 2, w / 2 + g, 0, 6.283); ctx.stroke(); ctx.stroke(); ctx.restore(); }
   function phaseBar(c, cx, top) { const y = top + 36, L = [];
     if (c.sto) { if (c.can && c.ph !== 'wave' && c.ready) { button(cx - 48, y, 96, 30, c.ph === 'prep' ? '開戰' : '下一波', () => { c.can = 0; c.T = 0; }, 1); glow(cx - 48, y, 96, 30, 8); } return; }
-    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般防衛：守住 8 波'); }, c.endless]); }
+    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛' : '一般防衛：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
     if (c.endless && c.wave >= 8 && c.ph === 'rest') L.push(['收兵領賞', () => finishK(c, true, '收兵・撐到第 ' + c.wave + ' 波')]);
@@ -17708,16 +17710,16 @@ try{(function(){
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
-    G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備（升級・家紋・合戰商店）', run: K.open }] }); }
+    G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
   (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return setTimeout(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
-    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備（升級・家紋・合戰商店）', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; }
+    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; }
       const HB = G.HUB; if (HB && HB.marks && !HB.marks.some(m => m.id === 'kz_sign')) { const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];
         HB.marks.push({ id: 'kz_sign', keep: 'hub_city', x: bp[0], y: bp[1], label: '告示', kind: 'look', main: false, run: () => G.DLG.start([{ who: '', text: '（告示）「合戰軍備、合戰商店，自即日起由巡檢孫六受理。——軍奉行 景勝」' }]) }); } }; })();
   function bugyoNpc() { return;     if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
     setTimeout(() => { if (SC.id !== 'hub_city' || G.AMB.list.some(n => n.kzb)) return;
       const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];    
       G.AMB.add('n_t_human_guard', bp[0], bp[1], { name: '軍奉行・景勝', hold: 1, kzb: 1, onTalk: n => G.DLG.start([{ who: '軍奉行・景勝', text: '合戰的兵、防禦物、家紋，都歸我管。軍功拿來，就幫你練兵。' },
-        { choice: [{ label: '軍備（升級・家紋）', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
+        { choice: [{ label: '軍備', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
   function itemsOf(tab, s) {
     if (tab === 0) return UK.map(k => { const U = UNIT[k], L = lvU(k), ok = unlocked(k); return { k, n: U.n, L, max: 10, ok, ico: U.ico, lock: '第 ' + U.p + ' 章後或兵種書',
       role: ugOf(k).r + '・一隊 ' + (4 + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)) + ' 人', grow: '每升一級：' + ugTxt(k).replace(/(\d+)%/g, (m, n) => (n * 2) + '%'), g: 2000 * L, m: 50 * L,
@@ -18320,7 +18322,7 @@ try{(function(){
       get pre() { let L = []; try { L = (typeof this.lines === 'function' ? this.lines() : this.lines) || []; } catch (x) {} return L.concat(this.P0); } };
     if (qy.steps[1]) delete qy.steps[1].u; }
 
-  const TIER = [['普通', 0, 1], ['困難', 6, 1.6], ['地獄', 14, 2.6]];
+  const TIER = [['普通', 0, 1], ['困難', 6, 1.6], ['修羅', 14, 2.6]];
   function beaten() { const out = [], seen = {}; for (const m in B.MAP) { const id = B.MAP[m], D = B.DEF[id]; if (!D || seen[id] || id === 'gojo_benkei') continue; const ch = HUB.chOf && HUB.chOf(m); if (F()['boss_' + m] || (ch && F()['clear' + ch])) { seen[id] = 1; out.push([id, D.name, D.dungeon || /^D_/.test(m) ? '副本' : '章節']); } }
     if (F().gojoDone && !seen.yoshitsune) out.push(['yoshitsune', '牛若丸（單挑）', '五條', 1]);
     if (seen.kyubi && B.DEF.kyubi_h) out.push(['kyubi_h', '白九尾・人形', '五條']);
@@ -18572,6 +18574,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const Q = G.QST, B = G.BOSS, SC = G.SC, H = G.H, F = () => G.SAVE.data.flags; if (!Q || !B) return;
@@ -18590,7 +18593,7 @@ try{(function(){
   const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
     if (enc && id === 'kama') {
       if (C('c1_weasel') === 'feed') { assist(enc, { frac: 0.15 }, '小鼬'); G.STORY.later(90, () => G.UI.banner('小鼬認出了你', '牠帶著風，站到了你這一邊')); }
-      if (F().alone) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9); G.UI.toast('你一個人悄悄上山，鎌鼬們還沒聚齊（頭目血量 −10%）'); }
+      if (F().alone) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9); G.UI.toast('你一個人悄悄上山，鎌鼬們還沒聚齊　頭目血量 −10%'); }
       if (F().gather) enc._heal = 2; }
     if (enc && id === 'tsuchigumo' && C('c9_spider') === 'spare') { assist(enc, { frac: 0.15 }, '八絃'); G.STORY.later(90, () => G.UI.banner('八絃趕來了', '「這一次，換我的絲保護你們。」')); }
     return enc; };
@@ -18602,7 +18605,7 @@ try{(function(){
     if (enc._heal > 0 && tk % 20 === 0 && H.hp < H.hpMax * 0.4 && H.hp > 0) { enc._heal--; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.3); G.UI.banner('阿松送來了藥湯', '村民們在竹林岔口等著你回來（剩 ' + enc._heal + ' 次）'); } };
 
   if (G.BUFF && G.BUFF.add) { const ad0 = G.BUFF.add.bind(G.BUFF); G.BUFF.add = function (k, v, t, src) { if (C('c7_date') === 'food' && G.MENU && G.MENU.shop && G.SHOP && G.SHOP.type && G.SHOP.type(G.MENU.shop) === 'tea') t = Math.round(t * 1.3); return ad0(k, v, t, src); }; }
-  if (G.HUB && G.HUB.travel) { const tv0 = G.HUB.travel; G.HUB.travel = function () { const r = tv0.apply(this, arguments); if (C('c7_date') === 'river' && SC.id === 'hub_city') G.STORY.later(90, () => { H.hp = H.hpMax; G.UI.toast('時雨的渡船很穩，你在船上歇了一會兒（生命回滿）'); }); return r; }; }
+  if (G.HUB && G.HUB.travel) { const tv0 = G.HUB.travel; G.HUB.travel = function () { const r = tv0.apply(this, arguments); if (C('c7_date') === 'river' && SC.id === 'hub_city') G.STORY.later(90, () => { H.hp = H.hpMax; G.UI.toast('時雨的渡船很穩，你在船上歇了一會兒　生命回滿'); }); return r; }; }
 
   const SP = /gumo|kumo|jorogumo/;
   const k0 = G.RPG.onKill.bind(G.RPG); G.RPG.onKill = function (e) { k0(e); if (e && SP.test(e.type || '') && C('c9_spider') === 'purge' && Math.random() < 0.5) { const ks = Object.keys(G.RPG.MATS), m = ks[Math.floor(Math.random() * ks.length)];
@@ -18740,9 +18743,6 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("97_partner5.js："+(e&&e.message));console.error("97_partner5.js",e)}
 try{(function(){
-
-
-
 
 
 
@@ -19033,8 +19033,8 @@ try{(function(){
     if (heals.length) out.push((all ? '全隊' : '最傷者') + '回復 ' + heals.map(v => f1(v) + '%').join('＋'));
     if (guard) out.push((gp ? '投射' : '') + '護擋 ' + guard + ' 次（頭目改減傷 60%）' + (ctr ? '・擋下後反撞 120%' : '')); if (dr) out.push('減傷 ' + Math.round(dr * 100) + '%' + (dur ? ' ' + f1(dur) + ' 秒' : '')); else if (dur) out.push('持續 ' + f1(dur) + ' 秒');
     if (stun) out.push('失衡 ' + f1(stun / 60) + ' 秒'); if (root) out.push('束縛 ' + f1(root / 60) + ' 秒'); if (slowT) out.push('緩速 ' + f1(slowT) + ' 秒');
-    if (burn) out.push('灼燒 ' + burn + ' 次'); if (kb) out.push(kbUp ? '推退加倍' : '推退'); if (rUp) out.push('範圍 +' + Math.round(rUp * 100) + '%'); if (pierce) out.push('穿透 ' + pierce); if (ign) out.push('無視防禦 ' + ign + '%'); if (fc) out.push('必暴擊');
-    if (armor) out.push('主角抗硬直 ' + f1(armor) + ' 秒'); if (spd) out.push('移速 +' + spd + '%'); if (cleanse) out.push('淨化'); if (taunt) out.push('嘲諷 ' + taunt + ' 隻');
+    if (burn) out.push('灼燒 ' + burn + ' 次'); if (kb) out.push(kbUp ? '推退加倍' : '推退'); if (rUp) out.push('範圍 +' + Math.round(rUp * 100) + '%'); if (pierce) out.push('穿透 ' + pierce); if (ign) out.push('無視防禦 ' + ign + '%'); if (fc) out.push('必定會心');
+    if (armor) out.push('你抗硬直 ' + f1(armor) + ' 秒'); if (spd) out.push('移速 +' + spd + '%'); if (cleanse) out.push('淨化'); if (taunt) out.push('嘲諷 ' + taunt + ' 隻');
     if (mx > 1) out.push('最多 ' + mx + ' 隻'); if (extra) out.push('追加 ' + extra + ' 段');
     const ch = PY.TREE[id] && PY.TREE[id].n[sid] ? PY.TREE[id].n[sid].ch : sid;    
     if (sk.cd || ch === 'autonomous' || ch === 'command' || ch === 'smallCombo') { let cd = (sk.cd || { autonomous: 12, command: 21, smallCombo: 8 }[ch]) * (ch === 'smallCombo' ? 0.75 : ch === 'grandCombo' ? 1 : 0.5);
@@ -19043,7 +19043,7 @@ try{(function(){
   const mt0 = PY.moveText; PY.moveText = (id, ch) => { const k = PY.variant ? PY.variant(id, ch) : ch, sk = K[id] && (K[id][k] || K[id][ch]); if (!sk) return mt0 ? mt0(id, ch) : '';
     const P = PY.list.find(q => q.id === id) || { id }, L = PY.skLv ? PY.skLv(P, ch) : 1; return sk.name + '（' + (CHN[ch] || '') + ' Lv' + L + '）：' + PY.descOf(id, K[id][k] ? k : ch, L); };
   PY.nodeText = (id, k) => { const nd = PY.TREE[id].n[k], L = PY.nodeLv(id, k); if (nd.ch === 'p') return [nd.d + (L ? '　目前 Lv' + L : ''), ''];
-    return ['Lv' + Math.max(1, L) + '：' + PY.descOf(id, k, Math.max(1, L)), '滿級（' + (nd.d5 || '').replace(/^滿級：/, '') + '）：' + PY.descOf(id, k, 5)]; };
+    return [PY.descOf(id, k, Math.max(1, L)), PY.descOf(id, k, 5)]; };
    
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); tk++;
     if (tk % 30 === 1) { try { scanEq(); } catch (x) { console.warn('eq', x); } for (const id in PY.DEF) PY.DEF[id].spd = SPD0[id] * (1 + Math.min(30, eq(id).spd) / 100); }
@@ -19118,7 +19118,7 @@ try{(function(){
   const nm0 = R.name.bind(R); R.name = function (it) { return it && it.uq && UQ[it.uq] ? '【名物】' + UQ[it.uq][0] : nm0(it); };
   const k = it => (1 + Math.min(100, it.lv || 1) / 200) * (1 + ((it.rk || 1) - 1) * 0.5);
   (function hookLines() { if (!G.RUNE || !G.RUNE.lines) return setTimeout(hookLines, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];
-      if (it && it.uq && UQ[it.uq]) L.unshift(['◆ 名物特效（強度 ×' + k(it).toFixed(2) + '）：' + UQ[it.uq][5], '#ff8a5a']); return L; }; })();
+      if (it && it.uq && UQ[it.uq]) L.unshift(['◆ ' + UQ[it.uq][5], '#ff8a5a']); return L; }; })();
 
   let ON = {}; const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments); ON = {}; const d = R.d(); for (const s in d.eq) { const it = d.eq[s]; if (it && it.uq) ON[it.uq] = it; }
     if (ON.muramasa) { R.addAtkP(12 * k(ON.muramasa)); R.S.ls = Math.min(15, (R.S.ls || 0) + 6); }
@@ -19301,9 +19301,9 @@ try{(function(){
     if (!pay(cost, how === 'yg' ? '妖玉' : '錢')) return; d.shop[id] = { at: Date.now(), items: genCurio(), n: (s.n || 0) + 1, _up: 1 }; G.SAVE.markDirty(); G.UI.toast('珍品屋換了一批新貨'); }
   S.xrows = (ty, id, pay) => { if (ty !== 'curio') return []; const d = rd(), s = S.stock(id), left = Math.max(0, SIX - (Date.now() - s.at)), hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000), L = lv('curio'), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
     const rows = [
-      { n: '立即換貨（錢）', d: '重新進一批貨（每次刷新價格會變高）。下次自動換貨：' + hh + ' 小時 ' + mm + ' 分', ic: 'ui_icon_material_bag', p: 9000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
-      { n: '立即換貨（妖玉 5）', d: '用妖玉重新進貨（價格固定）', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
-      { n: '靈紋石', d: '找孫六（合戰商店）重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
+      { n: '換貨（錢）', d: '每換一次更貴', ic: 'ui_icon_material_bag', p: 9000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
+      { n: '換貨（妖玉）', d: '價格固定', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
+      { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
     if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
     return rows; };
   G.SHOP2 = { TEA, genCurio, eat, txt, mins, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };
@@ -19346,7 +19346,7 @@ try{(function(){
   if (G.BOSS) { const oe0 = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { const id = SC.id; for (let c = 1; c <= 12; c++) { if ((HUB.bossOf ? HUB.bossOf(c) : '') !== id) continue;
       if (G.JW) { G.JW.settle(c, true); continue; }
       G.STORY.later(240, () => { const s = shardOf(c); if (!s || F()['shard_' + c]) return; F()['shard_' + c] = 1; G.SAVE.markDirty(); const z = count();
-        G.UI.banner('寶珠碎片（第 ' + c + ' 章）', s === 'safe' ? '守住了。小雪把它收進了護符裡' : s === 'given' ? '獻給了海神，道摩拿不走' : '被道摩的式神奪走了……（被奪 ' + z.stolen + '／' + TH + '）');
+        G.UI.banner('寶珠碎片（第 ' + c + ' 章）', s === 'safe' ? '守住了。小雪把它收進了護符裡' : s === 'given' ? '獻給了海神，道摩拿不走' : '被道摩的式神奪走了……　' + z.stolen + '／' + TH);
         if (z.majin && !F().majinSeen) { F().majinSeen = 1; G.STORY.later(300, () => G.UI.banner('道摩的魔化開始了', '被奪走的碎片太多了……他正在變成別的東西')); } }); } } catch (e) { console.warn('shard', e); } }; }
 
   let lastEv = null; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const ev = G.EV && G.EV.cur;
@@ -19494,7 +19494,7 @@ try{(function(){
     ['k1000', '千人斬', '打倒敵人 1000 隻', () => tt().k >= 1000, { atkP: 4, critD: 5 }, '攻擊 +4%、會心傷害 +5%'],
     ['k5000', '修羅', '打倒敵人 5000 隻', () => tt().k >= 5000, { atkP: 6, critD: 10 }, '攻擊 +6%、會心傷害 +10%'],
     ['explore', '踏遍山河', '到過 12 個探索區', () => Object.keys(tt().ex).length >= 12, { gf: 10, mf: 10 }, '金錢、寶物發現 +10%'],
-    ['kassen', '防衛大將', '防衛合戰勝利（任一難度）', () => Object.keys(KS().clr || {}).length > 0, { defP: 3 }, '防禦 +3%'],
+    ['kassen', '防衛大將', '防衛合戰勝利', () => Object.keys(KS().clr || {}).length > 0, { defP: 3 }, '防禦 +3%'],
     ['endless', '無限之壁', '無限防衛撐到第 20 波', () => Object.values(KS().best || {}).some(v => v >= 20), { defP: 5, hpP: 5 }, '防禦、生命 +5%'],
     ['meibutsu', '名物收藏家', '同時擁有 5 種名物', () => own() >= 5, { mf: 15 }, '寶物發現 +15%'],
     ['trial', '試煉踏破', '後山 9 場試煉全部達成', () => trials() >= 9, { atkP: 3, defP: 3, hpP: 3 }, '攻擊、防禦、生命 +3%'],
@@ -19647,7 +19647,7 @@ try{(function(){
       r += 0.1 * (it.fail || 0) + 0.02 * Math.max(0, F.shopLv('smith') - 5) + (F2.useL && fm().luck > 0 ? 0.2 : 0); return Math.min(1, r); },
     enhance(it) { if ((it.en || 0) >= F.enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + F.enCap()); const c = F2.cost(it), d = rd(), f = fm();
       if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); for (const k in c.m) if ((d.mats[k] || 0) < c.m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + c.m[k] + '）');
-      if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '，分解裝備或在鍛冶舖購買）');
+      if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
       const r = F2.rate(it); d.gold -= c.g; for (const k in c.m) d.mats[k] -= c.m[k]; f.stone -= c.st; if (F2.useL && f.luck > 0) f.luck--;
       if (Math.random() < r) { it.en = (it.en || 0) + 1; it.fail = 0; milestone(it); G.UI.toast('強化成功　' + R.name(it)); }
       else { it.fail = (it.fail || 0) + 1; const n = (it.en || 0) + 1;
@@ -19684,10 +19684,10 @@ try{(function(){
 
   const P = () => (G.AMB ? G.AMB.P() : 1);
   const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : [], f = fm();
-    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上需要（分解精品以上的裝備也會得到）', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
-      { n: '保護符', d: '+16 以上強化失敗時不掉級（勾選後使用，失敗才消耗）', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
-      { n: '幸運符', d: '強化成功率 +20%（勾選後使用，每次強化消耗 1 張）', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
-    if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '跟行商討價還價：一半機率全部 7 折，一半機率他生氣漲 1 成（每批貨一次）', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
+    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上使用', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
+      { n: '保護符', d: '+16 以上強化失敗時不掉級', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
+      { n: '幸運符', d: '強化成功率 +20%', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
+    if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '一半機率全部 7 折，一半機率漲 1 成', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
     return L; };
   S.disc = ty => { if (ty !== 'peddler' || !M.shop) return 1; const s = rd().shop && rd().shop[M.shop]; return ((s && s.disc) || 1) * ((S.npc && S.npc.disc) || 1); };
 })();
@@ -19733,9 +19733,9 @@ try{(function(){
     if (G.mode !== 'play') return;
     if (SK.on) { const S = G.STORY;
       if (!D.active() && S && S.cut) { for (let i = 0; i < 5 && S.cut && !D.active(); i++) st0(); SK.idle = 0; }
-      else if (!D.active() && !G.SC.trans) { if (++SK.idle > 90) { SK.on = false; G.UI.toast('已跳過劇情（選單「記錄」可回看對話）'); } } else SK.idle = 0; }
+      else if (!D.active() && !G.SC.trans) { if (++SK.idle > 90) { SK.on = false; G.UI.toast('已跳過劇情'); } } else SK.idle = 0; }
     if (D.active() || G.MENU.open || G.SC.trans || (G.STORY && G.STORY.cut)) return;
-    if (!F().ctlHint && F().prologue && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {     F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左半螢幕拖曳移動　斬＝攻擊　閃＝閃避　技能鍵在右下'); }
+    if (!F().ctlHint && F().prologue && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {     F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左邊拖曳移動　斬＝攻擊　閃＝閃避'); }
     separate(); if (SK.hurt > 0) SK.hurt--;
     if (G.t % 10 === 0) fadeNpc(); }
   function separate() { const E = G.E, A = []; for (const e of E) if (e.st !== 'dead' && e.delay <= 0 && !e.hidden) A.push(e); const n = A.length; if (n < 2 || n > 60) return;
@@ -20177,7 +20177,7 @@ try {
         if (t >= 1 && t < s) { const u = t / (s - 1), [x0, y0] = m.p0, [x1, y1] = m.p1, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + m.side * Math.sin(u * Math.PI) * 0.55 * c.hh; if (ok(x, y)) { H.x = x; H.y = y; } if (t % 2) c.ghost(10); }
         if (t === s) { if (m.e) { H.face = -c.a.face0; c.a.face0 = H.face; } sl(c, { a0: -1.8, a1: 1.0, sq: 0.55, r: 1.2, m: m.e ? 2.5 : 1.9, crit: !!m.e, kt: 'M06', kfh: [[2, 'F02', 1]] }); fx(c, 0.6, 1.0, 0.2, 1); if (m.e) tag(m.e, '背擊', '#ffd76a'); } } },
     return_weave: { n: '交錯返織', cat: '連', cd: 30, T: 31, d: '斬著穿過敵人，回身再斬著穿回來，第二斬破防 15%；招式 Lv3 破防提高到 30%、Lv5 追加第三斬並擊退', run() { } },
-    downward_finish: { n: '落月斬', cat: '收', cd: 48, T: 38, d: '躍過敵人頭頂，轉身劈落，打中暈眩；空中的敵人必定暴擊並被砸回地面；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛', run() { } },
+    downward_finish: { n: '落月斬', cat: '收', cd: 48, T: 38, d: '躍過敵人頭頂，轉身劈落，打中暈眩；空中的敵人必定會心並被砸回地面；招式 Lv3 落地震波打四周、Lv5 震波把敵人震飛', run() { } },
     leaving_cut: { n: '離刃', cat: '收', cd: 48, T: 38, d: '斬完立刻後退，0.4 秒後原地月牙爆裂', run(c, t) { const s = ST(c), m = c.a.mvx;
         if (t === s) { sl(c, fin(c, { a0: -2.5, a1: 1.2, r: 1.35, w: 0.36, m: 1.2, sw: 5, arc: 2.8, kt: 'M06', kfh: [[7, 'F04', 1], [13, 'F05', 1]] })); m.p = [c.x + c.f * 0.85 * c.hh, c.y]; crescent(m.p[0], c.y, 0.55, c.f, 0.6, 0, 26, 0); }
         if (t > s && t <= s + 9) c.move(-0.12, 0); if (t === s + 2) c.ghost(12);
@@ -20251,7 +20251,7 @@ try {
             if (i === 2) { const px = c.x + c.f * 1.0 * c.hh; for (const e of G.E) if (e.st !== 'dead' && !e.boss && Math.hypot(e.x - c.x, (e.y - c.y) * 1.6) < 2.4 * c.hh) { e.x += (px - e.x) * 0.45; e.y += (c.y - e.y) * 0.45; } KF().puff(px, c.y, 1); dust(px, c.y, 0.4, 10, 1.2); stop(4); } } }); } }
   };
   function regU() { MV2.U.katana = Object.assign(MV2.U.katana || {}, U);
-    const w = G.WPN.BY.katana; for (const s of w.sk) { const N = { iai: '原地瞬間拔刀，前方巨型月牙斬（暴擊率 +30%）', issen: '蓄力後穿過敵人，0.3 秒後路徑上的敵人一起爆開', tsubame: '上挑把敵人挑起，再返刀下斬', special_breath: '快斬打斷：敵人出手中命中→必暴＋氣 30，否則氣 15', special_home: '收刀架勢：被打→迴旋拔刀反擊；沒被打→收架居合', special_return: '後撤斬，並放出往前飛的月牙', special_tide: '三段推進斬，最後把周圍敵人聚攏' }[s.id]; if (N) s.d = N; } }
+    const w = G.WPN.BY.katana; for (const s of w.sk) { const N = { iai: '原地瞬間拔刀，前方巨型月牙斬（會心率 +30%）', issen: '蓄力後穿過敵人，0.3 秒後路徑上的敵人一起爆開', tsubame: '上挑把敵人挑起，再返刀下斬', special_breath: '快斬打斷：敵人出手中命中→必暴＋氣 30，否則氣 15', special_home: '收刀架勢：被打→迴旋拔刀反擊；沒被打→收架居合', special_return: '後撤斬，並放出往前飛的月牙', special_tide: '三段推進斬，最後把周圍敵人聚攏' }[s.id]; if (N) s.d = N; } }
 
 
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments); const MD = MV2.D.katana, MU = MV2.U.katana; if (MD) for (const k in D) if (MD[k] !== D[k]) MD[k] = D[k]; if (MU) for (const k in U) if (MU[k] !== U[k]) MU[k] = U[k]; };
@@ -22287,7 +22287,7 @@ try {
     skill_senso: ['槍花繚亂', '槍擺三下，接六連刺，收尾電光炸開', '連刺變十下', '最後一刺長距離穿透', '連刺途中前方落下小雷', '收尾改成一道巨雷', 5],
     skill_shoryu: ['挑月', '由下往上把敵人挑起，再引一道落雷劈在敵人身上', '追加下斜一刺', '再追加前刺擊退', '落雷變大，兩側各多一道', '最後再劈下一道巨雷', 5],
     skill_sorin: ['一文字', '沿直線一路貫穿，走過的路上依序炸開', '距離 +50%', '被貫穿的敵人變慢', '路上的炸開也造成傷害', '炸開變成一整排地裂', 5],
-    special_backpierce: ['回身刺', '迴旋一斬後轉向身後，刺出帶電的長刺把敵人擊飛', '傷害 +30%，沿路電光炸開', '刺得更遠，必定暴擊', '迴旋時四周放電，敵人短暫麻痺', '沿路再劈下三道雷', 9],
+    special_backpierce: ['回身刺', '迴旋一斬後轉向身後，刺出帶電的長刺把敵人擊飛', '傷害 +30%，沿路電光炸開', '刺得更遠，必定會心', '迴旋時四周放電，敵人短暫麻痺', '沿路再劈下三道雷', 9],
     special_deny: ['不動構', '在前方引下一道落雷，雷柱把四周敵人吸過去，兩秒後落下三道雷', '吸得更遠；四道雷', '吸得更遠；六道雷', '吸得更遠；八道雷', '吸得最遠；十一道雷加中央巨雷', 9],
     special_lane: ['一文字', '沿直線一路貫穿，走過的路上電光依序炸開', '距離 +50%', '被貫穿的敵人變慢', '路上的炸開也造成傷害', '炸開改成一整排落雷', 9],
     special_return: ['車返', '槍迴旋一圈，再往八方放電；回 10 氣力', '迴旋範圍 +25%', '回氣提高到 20', '放電更長，敵人短暫麻痺', '外圍再落下四道雷', 9], ultimate_ryuga: ['天沼矛', '身後展開槍陣依序射穿全場，最後巨矛橫貫', '槍陣 +2 把', '巨矛傷害 +25%'] };
@@ -22773,7 +22773,7 @@ try {
 
   const SKN = { skill_horoku: ['焙烙火矢', '朝前方扇形拋出焙烙，落地爆炸並留下燃燒 2 秒', '3 → 5 顆，扇形加寬', '燃燒範圍加大、延長到 3 秒'], skill_rensha: ['早合連射', '快速連發貫穿彈，每發打穿一列', '5 → 7 發', '最後一發擊退'],
     skill_sandan: ['霰彈', '前方 120° 扇形 12 顆鉛彈', '兩波', '第三波燃燒'], skill_sogeki: ['大筒', '身後召喚大砲朝敵群連轟', '3 → 4 發', '最後一發巨爆'],
-    special_guardshot: ['托擊', '以槍托擋下，近距霰彈反擊', '擋下時回 10 氣力', '反擊附帶爆炸'], special_precision: ['火蓋切', '立即打出炸裂彈，下一發暴擊率上升', '+50% → +80%', '暴擊傷害 +50%'],
+    special_guardshot: ['托擊', '以槍托擋下，近距霰彈反擊', '擋下時回 10 氣力', '反擊附帶爆炸'], special_precision: ['火蓋切', '立即打出炸裂彈，下一發會心率上升', '+50% → +80%', '會心傷害 +50%'],
     special_reloadshot: ['早合', '裝填時打出炸裂彈，之後 3 發免裝填', '裝填時間 −30%', '炸裂範圍加大'], special_scatterback: ['退き口', '後跳扇形散擊，前方留下燃燒火藥線', '散彈 +2', '後撤無敵'] };
   let named = 0;
   function rename() { const L = W.LIST && W.LIST.find(w => w.id === 'teppo'); if (!L) return; for (const s of L.sk) { const v = SKN[s.id]; if (v) { s.n = v[0]; s.d = v[1]; s.d3 = v[2]; s.d5 = v[3]; } } named = 1; }
@@ -23775,7 +23775,7 @@ try{(function(){
   const ppResetCost = () => d().ppWeek === week() ? 300 * (d().pk || 0) : 0;
   function ppReset() { const r = d(), n = spentPP(); if (!n) { G.UI.toast('目前沒有使用中的巔峰點數'); return; } const c = ppResetCost(); if (r.gold < c) { G.UI.toast('錢不足（需要 ' + c + '）'); return; }
     r.gold -= c; if (!c) r.ppWeek = week(); r.fate = {}; for (const k in r.train || {}) if (r.train[k] > 5) r.train[k] = 5;
-    r.pp = pp() + n; R.recalc(); dirty(); G.UI.toast('巔峰點數已重置，退回 ' + n + ' 點' + (c ? '（花費 ' + c + '）' : '（本週免費）')); }
+    r.pp = pp() + n; R.recalc(); dirty(); G.UI.toast('巔峰點數已重置　+' + n + ' 點'); }
   (function sh() { const F = G.FORGE; if (!F || !F.shrineCh) return setTimeout(sh, 50); const s0 = F.shrineCh.bind(F);
     F.shrineCh = function () { return s0.apply(this, arguments) || []; }; void ppReset; void ppResetCost; })();
 
@@ -23794,6 +23794,7 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("126_peak.js："+(e&&e.message));console.error("126_peak.js",e)}
 try{(function(){
+
 
 
 
@@ -23840,7 +23841,7 @@ try{(function(){
   const F3 = G.FORGE3 = { sel: null, ai: 0,
     tCost(it, i) { const L = ((it.aq || [])[i] || 0) + 1; return { g: Math.round(150 * L * (1 + it.lv / 10)), st: L }; },
     temper(it, i) { it.aq = it.aq || []; const L = it.aq[i] || 0; if (L >= 5) return G.UI.toast('已淬鍊到最高 5 級'); const c = F3.tCost(it, i), d = rd(), f = fm();
-      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '，分解裝備或在鍛冶舖購買）');
+      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
       d.gold -= c.g; f.stone -= c.st; const ok = Math.random() < QRATE[L + 1];
       if (ok) { it.aq[i] = L + 1; G.UI.toast('淬鍊成功　' + R.AFF[it.aff[i][0]][0] + ' Lv' + (L + 1)); }
       else if (L >= 3) { it.aq[i] = L - 1; G.UI.toast('淬鍊失敗，掉到 Lv' + (L - 1)); } else G.UI.toast('淬鍊失敗'); R.recalc(); dirty(); },
@@ -24005,7 +24006,7 @@ try{(function(){
   const INS = [['kappa', '河童大將', '水流', 'hpP', 1, 0.5], ['kyubi', '白九尾', '妖狐', 'crit', 0.5, 0.25], ['raiju', '雷獸王', '迅雷', 'aspd', 0.6, 0.3], ['oni', '鬼王', '剛力', 'atkP', 0.6, 0.3],
     ['orochi', '八岐大蛇', '毒牙', 'gboss', 1, 0.4], ['osakabe', '長壁姬', '幻城', 'cdr', 0.5, 0.25], ['shuten', '酒吞童子', '醉宴', 'ls', 0.1, 0.05], ['tsuchigumo', '土蜘蛛', '縛絲', 'gelite', 1, 0.4],
     ['watatsumi', '綿津見大神', '潮守', 'defP', 1, 0.5], ['izanami', '伊邪那美', '黃泉', 'gdr', 0.4, 0.15], ['omagatsuhi', '大禍津日神', '禍津', 'critD', 2, 1], ['ibaraki', '茨木童子', '斷臂', 'gdmg', 0.8, 0.3],
-    ['doma', '道摩', '咒縛', 'res', 1, 0.5], ['yoshitsune', '源義經', '八艘', 'spd', 0.6, 0.3], ['susanoo', '素戔嗚尊', '天叢雲', 'gsdr', 0.6, 0.25], ['seimei', '安倍晴明', '式神', 'allyDmg', 1, 0.5],
+    ['doma', '道摩', '咒縛', 'res', 1, 0.5], ['yoshitsune', '源義經', '八艘', 'spd', 0.6, 0.3], ['susanoo', '須佐之男', '天叢雲', 'gsdr', 0.6, 0.25], ['seimei', '安倍晴明', '式神', 'allyDmg', 1, 0.5],
     ['ezo', '熊靈', '爐火', 'mf', 3, 1.5], ['gojo_benkei', '武藏坊弁慶', '立往生', 'gf', 3, 1.5]];
   const INSB = {}; INS.forEach(q => INSB[q[0]] = q);
   const INSRATE = [0.03, 0.05, 0.08, 0.12, 0.18], AWLRATE = [0.02, 0.03, 0.05, 0.08, 0.12];
@@ -24268,7 +24269,7 @@ try{(function(){
     const g = rollGem(Math.max(rd().lv, enc.lv || 1), { boss: 1 }), q = INS.find(x => id.indexOf(x[0]) === 0);
     if ((q || hid) && Math.random() < INSRATE[i] * (hid ? 1.5 : 1)) g.m = q ? q[0] : pick(INS)[0];
     drop(g);
-    if (hid) { m.pity = (m.pity || 0) + 1; if (m.pity >= 15 || Math.random() < AWLRATE[i]) { m.pity = 0; m.it.awl = (m.it.awl || 0) + 1; G.UI.banner('穿玉錐', '裝備可多開 1 孔（選單 › 裝備 › 勾玉）'); } dirty(); } }
+    if (hid) { m.pity = (m.pity || 0) + 1; if (m.pity >= 15 || Math.random() < AWLRATE[i]) { m.pity = 0; m.it.awl = (m.it.awl || 0) + 1; G.UI.banner('穿玉錐', '裝備可多開 1 孔'); } dirty(); } }
 
    
   const ITEMS = { whet: ['玉砥石', '淬鍊用'], marrow: ['玉髓', '升品用'], fuse: ['合玉符', '4 階以上合成用'], wash: ['洗玉水', '重洗詞綴'], guard: ['護玉符', '淬鍊失敗不掉級'], incense: ['純化香', '重抽品相（只升不降）'], seal: ['轉銘印', '轉移玉銘'], awl: ['穿玉錐', '裝備多開 1 孔'] };
@@ -24732,6 +24733,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const R = G.RPG; if (!R) return;
@@ -24746,7 +24748,7 @@ try{(function(){
     const g = R.value(it), d = R.d(); d.gold += g; let st = 0; if (it.q >= 2) { const f = d.fm || (d.fm = { stone: 0, guard: 0, luck: 0 }); f.stone = (f.stone || 0) + 1; st = 1; } G.SAVE.markDirty();
     if (!acc) { acc = { n: 0, g: 0, st: 0 }; setTimeout(() => { const a = acc; acc = null; if (a && a.n) G.UI.toast('自動分解 ' + a.n + ' 件　錢 +' + a.g + (a.st ? '　精煉石 +' + a.st : '')); }, 3000); }
     acc.n++; acc.g += g; acc.st += st; return true; };
-  G.SET_EXTRA = (G.SET_EXTRA || []).concat([() => ['自動分解', AS[lvA()], () => { G.SAVE.data.autoSalv = (lvA() + 1) % 4; G.SAVE.markDirty(); G.UI.toast(lvA() ? '撿到' + AS[lvA()] + '的裝備會直接換成錢（套裝不會）' : '自動分解：關'); }]]);
+  G.SET_EXTRA = (G.SET_EXTRA || []).concat([() => ['自動分解', AS[lvA()], () => { G.SAVE.data.autoSalv = (lvA() + 1) % 4; G.SAVE.markDirty(); G.UI.toast(lvA() ? '自動分解：' + AS[lvA()] : '自動分解：關'); }]]);
   G.BAL10 = { expK };
 })();
 
@@ -24869,26 +24871,26 @@ try{(function(){
   const RD = () => R.d(), MG = () => (G.MAGA && G.MAGA.data ? G.MAGA.data() : null), YF = () => G.YAFF;
   { const MI = { iron: 'item_material_tamahagane', bone: 'item_material_ceramic', cloth: 'item_material_fiber', jade: 'item_key_jade_light', ember: 'item_material_ember' };
     for (const k of Object.keys(R.MATS)) reg({ id: k, n: R.MATS[k].n, c: R.MATS[k].c, cat: '打造素材', ic: MI[k], get: () => RD().mats[k] || 0, add: n => { RD().mats[k] = (RD().mats[k] || 0) + n; },
-      use: '強化、打造、升級鍛冶鋪', src: k === 'ember' ? '野外寶箱' : '各章野外的妖怪（打倒時約一半機率掉素材）、寶箱' });
+      use: '強化、打造、升級鍛冶舖', src: k === 'ember' ? '野外寶箱' : '野外的妖怪、寶箱' });
     reg({ id: 'yg', n: '妖玉', c: '#9fe0ef', cat: '通用材料', ic: 'item_key_jade_water', get: () => RD().yg || 0, add: n => { RD().yg = (RD().yg || 0) + n; }, use: '妖玉交換所、重鑄詞條、商店立即換貨', src: '世界事件、世界頭目、合戰' });
-    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶鋪購買' });
+    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶舖購買' });
     const DI = { reisa: ['強化 +21 以上、高階勾玉', '普通以上難度的頭目'], yosho: ['強化 +21 以上、高階勾玉', '困難以上難度的頭目'], shura: ['強化 +21 以上、高階勾玉', '修羅以上難度的頭目'], mugen: ['強化 +21 以上、高階勾玉', '無間難度的頭目'] };
     for (const k of Object.keys(DM)) reg({ id: k, n: DM[k][0], c: DM[k][2], cat: '難度素材', ic: DM[k][1], get: () => dm()[k] || 0, add: n => { dm()[k] = (dm()[k] || 0) + n; }, use: DI[k][0], src: DI[k][1] });
     const GI = { whet: ['玉砥石', 'item_gem_whetstone'], marrow: ['玉髓', 'item_gem_marrow'], fuse: ['合玉符', 'item_gem_fuse_charm'], wash: ['洗玉水', 'item_gem_wash'], guard: ['護玉符', 'item_gem_guard_charm'], incense: ['純化香', 'item_gem_purify_incense'], seal: ['轉銘印', 'item_gem_transfer_seal'] };
     reg({ id: 'dust', n: '玉屑', c: '#bfe8cf', cat: '勾玉材料', ic: 'ic2x:item_gem_dust', fb: 'item_gem_marrow', get: () => { const m = MG(); return m ? m.dust || 0 : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.dust = (m.dust || 0) + n; } }, use: '勾玉淬鍊、升品、合成、刻印', src: '分解勾玉、砂狐鑑定' });
     GI.awl = ['穿玉錐', 'item_awl_gem'];
-    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉（玉匣）', src: '用玉屑、素材在玉匣製作' });
+    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉', src: '砂狐製作' });
     reg({ id: 'vpk', n: '獵魔徽章', c: '#e0b0b0', cat: '外傳兌換', ic: 'icon_cur_hunter_badge', get: () => RD().vpk || 0, add: n => { RD().vpk = (RD().vpk || 0) + n; }, use: '吸血鬼外傳：亞瑟兌換', src: '吸血鬼外傳的任務與頭目' });
     reg({ id: 'olk', n: '神諭石', c: '#cfe0ff', cat: '外傳兌換', ic: 'icon_cur_oracle_stone', get: () => RD().olk || 0, add: n => { RD().olk = (RD().olk || 0) + n; }, use: '希臘外傳：雅典娜兌換', src: '希臘外傳的任務與頭目' });
     reg({ id: 'eiyu', n: '英靈之證', c: '#f0d08a', cat: '外傳兌換', ic: 'ic2x:icon_cur_eiyu', fb: 'item_accessory_yata', get: () => RD().eiyu || 0, add: n => { const d = RD(); d.eiyu = (d.eiyu || 0) + n; d.eiyuTot = (d.eiyuTot || 0) + n; }, use: '北歐外傳：芙蕾雅的商店', src: '北歐外傳的任務與頭目' });
     const DRM = k => { const d = RD(); return d.drm || (d.drm = { scale: 0, cry: 0, wick: 0 }); };
     reg({ id: 'dr_scale', n: '磐鱗片', c: '#d8c8a0', cat: '篇章素材', ic: 'ic2x:ic_iwa_scale', fb: 'item_material_mythic_core', get: () => DRM().scale || 0, add: n => { DRM().scale += n; }, use: '淵音：強化光劍陣、再鍛磐守の龍鎧', src: '龍身上的腐化妖怪' });
-    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形（守護之龍之後各地都會掉）、結界守備' });
-    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行（各地借路的那一晚）、結界守備' });
+    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形、結界守備' });
+    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行、結界守備' });
     const GF = { '鎌鼬長兄': 'onigiri', '河童大將': 'cucumber', '九尾': 'aburaage', '雷獸': 'thunder_candy', '須佐之男': 'izumo_sake', '長壁姬': 'washi', '酒吞童子': 'daiginjo', '綿津見': 'coral' };
     for (const who in GF) reg({ id: 'gift_' + GF[who], who, nf: () => { const Y = YF(); return ((Y && Y.GIFT && Y.GIFT[who]) || '禮物'); }, n: null, c: '#f0c8a0', cat: '妖怪村禮物', ic: 'ic2x:gift_' + GF[who], fb: 'ui_icon_material_bag',
-      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who + '（妖怪村，天狗長者）', src: who + '的章節地圖打怪掉落；天狗長者用素材換' });
-    reg({ id: 'k_feather', n: '鎌鼬之羽', c: '#d8e8ee', cat: '重要道具', ic: 'ic2x:item_key_kama_feather', fb: 'item_material_gale', key: 1, get: () => (G.SAVE.data.flags.kamaFeather ? 1 : 0), add: () => { G.SAVE.data.flags.kamaFeather = 1; }, use: '鎌鼬的羽毛：空中多一段跳躍', src: '第 1 章「鎌鼬的巡山」' }); }
+      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who, src: who + '出現的章節、天狗長者' });
+    reg({ id: 'k_feather', n: '鎌鼬之羽', c: '#d8e8ee', cat: '重要道具', ic: 'ic2x:item_key_kama_feather', fb: 'item_material_gale', key: 1, get: () => (G.SAVE.data.flags.kamaFeather ? 1 : 0), add: () => { G.SAVE.data.flags.kamaFeather = 1; }, use: '空中多一段跳躍', src: '第 1 章「鎌鼬的巡山」' }); }
   const nameOf = q => q.n || (q.nf ? q.nf() : q.id);
    
   const IX = {}; const ixImg = n => { let o = IX[n]; if (!o) { o = IX[n] = { im: new Image(), bad: 0 }; o.im.onerror = () => { o.bad = 1; }; o.im.src = 'a/ic2/' + n + '.webp?v=' + G.VER; } return o.bad ? false : (o.im.complete && o.im.naturalWidth ? o.im : null); };
@@ -24920,13 +24922,14 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const SC = G.SC, H = G.H, HH = () => G.HERO_H, S = y => SC.depth(y), ctx = G.ctx, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const F = () => G.SAVE.data.flags, gi = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1), seen = (box, k, msg) => { const f = F(), b = f[box] || (f[box] = {}); if (b[k]) return; b[k] = 1; G.SAVE.markDirty(); G.UI.toast(msg); };
 
   const T = { fence: ['war_fence', '拒馬', 'bar', 4, 0.95], abatis: ['war_abatis', '逆茂木', 'bar', 4, 1], bamboo: ['war_bamboo', '竹束', 'bar', 4, 1], banner: ['war_banner_enemy', '敵旗', 'ban', 3, 0.75], brazier: ['war_brazier', '篝火', 'fire', 2, 0.9] };
-  const INFO = { bar: '路障：擋住去路，打破才能通過（靠近按攻擊鍵）', ban: '敵旗：附近的敵人受到的傷害 −25%，先打破它', fire: '篝火：附近的敵人每秒回復生命，先打破它' };
+  const INFO = { bar: '路障：打破才能通過', ban: '敵旗：附近的敵人受到的傷害 −25%', fire: '篝火：附近的敵人每秒回復生命' };
   let FT = [];
   function put(t, x, y, o) { const D = T[t]; let q = [x, y]; if (SC.snap) q = SC.snap(x, y, 'open', 120) || q; const n = Object.assign({ wp: 1, ft: 1, t, s: D[0], name: D[1], role: D[2], hp: D[3], hpM: D[3], k: D[4], x: q[0], y: q[1], face: 1, t0: G.t }, o || {});
     G.NPC.push(n); if (G.EV.wprops) G.EV.wprops.push(n); FT.push(n); return n; }
@@ -25189,7 +25192,7 @@ try{(function(){
       A.draw(u, f, a.x, a.y, sc, a.face > 0, a.a); } }
    
   function grant() { if (has() || !G.QST || !G.QST.isDone || !G.QST.isDone('c1_b_patrol')) return; F().kamaFeather = 1; G.SAVE.markDirty && G.SAVE.markDirty();
-    G.UI.banner('獲得　鎌鼬之羽', '按藥鍵左邊的羽毛，召喚鎌鼬三兄弟助戰（冷卻 ' + (fed() ? 30 : 60) + ' 秒）'); }
+    G.UI.banner('獲得　鎌鼬之羽', '召喚鎌鼬三兄弟助戰'); }
    
   function hud(b) { if (!b || !has() || G.mode !== 'play') return;
     ctx.save(); ctx.fillStyle = 'rgba(18,12,14,.55)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill();
@@ -25688,8 +25691,8 @@ try{(function(){
     const L = Object.keys(WEV), lastT = had && had.k && WEV[had.k] ? WEV[had.k].T : s.wevT; let w = null;
 
     const bn = G.UI.banner; G.UI.banner = () => {}; try { for (let i = 0; i < 6; i++) { s.wev = null; w = w0.call(EV); if (!w.k || !lastT || WEV[w.k].T !== lastT) break; } } finally { G.UI.banner = bn; }
-    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map) + '　點右上提醒可直接前往'); } return w; };
-  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t + '　（點擊前往）' : t; };
+    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map)); } return w; };
+  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t : t; };
 
   EV.goWorld = function () { const w = EV.world(); if (!w || !w.k) return G.UI.toast('目前沒有世界事件'); if (w.done) return G.UI.toast('這一輪的世界事件已完成');
     const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開'); if (EV.cur && !EV.cur.done && !EV.cur.quiet) return G.UI.toast('目前的事件還沒結束');
@@ -25742,7 +25745,7 @@ try{(function(){
   function announce(force) { if (!open()) return null; const s = S(), t = Date.now(); let b = s.wb2; if (b && t < b.next && !force) return now();
     const L = pool(); if (!L.length) { s.wb2 = { next: t + 5 * 60000, until: 0, done: 1 }; return null; } const last = b && b.id; let q = rnd(L); if (L.length > 1 && q.id === last) q = rnd(L.filter(x => x.id !== last));
     b = s.wb2 = { id: q.id, map: rnd(q.maps), n: nameOf(q), ph: q.ph, until: t + LIFE, next: t + GAP, done: 0 }; G.SAVE.markDirty();
-    if (G.mode === 'play') G.UI.banner('世界頭目現身：' + b.n, '出現在「' + nm(b.map) + '」・15 分鐘內有效（點右上提醒前往）');
+    if (G.mode === 'play') G.UI.banner('世界頭目現身：' + b.n, '出現在「' + nm(b.map) + '」・15 分鐘');
     if (SC.id === b.map) arm(b.map); return b; }
 
   let armT = 0;
@@ -26000,7 +26003,7 @@ try{(function(){
       const bw = (rw - 8 * z) / 2; IP.btn(rx, by, bw, bh, '兌換禮物', () => trade(r), 'sub'); IP.btn(rx + bw + 8 * z, by, bw, bh, '送禮', () => { if (!n) return G.UI.toast('身上沒有他喜歡的東西'); M.close(); G.STORY.later(1, () => give(r, () => G.STORY.later(1, page))); }, n ? 'main' : 'off'); } }); }
   function give(r, cb) { const g = gifts(); if (!(g[r[0]] > 0)) return cb && cb(); g[r[0]]--; addAff(r[0], 3); G.DLG.start([say('soma', '這是給你的，' + GIFT[r[0]] + '。'), say(r[0], THX[r[0]])], cb); }
   function trade(r) { const d = rd(), cost = (d.lv || 1) * 20, k = Object.keys(MN).find(q => (d.mats[q] || 0) >= 5);
-    if (!k) return G.UI.toast('需要同一種素材 ×5（鐵砂／妖骨／靈布／勾玉原石／鬼火炭）'); if ((d.gold || 0) < cost) return G.UI.toast('錢不夠（需要 ' + cost + '）');
+    if (!k) return G.UI.toast('需要同一種素材 ×5'); if ((d.gold || 0) < cost) return G.UI.toast('錢不夠（需要 ' + cost + '）');
     d.mats[k] -= 5; d.gold -= cost; const g = gifts(); g[r[0]] = (g[r[0]] || 0) + 1; G.SAVE.markDirty(); G.UI.toast('用 ' + MN[k] + ' ×5＋錢 ' + cost + ' 換到 ' + GIFT[r[0]]); }
 
   function chiefMark() { if (SC.id !== VIL || !G.HUB || !res().length) return;
@@ -26102,12 +26105,13 @@ try{(function(){
   function page() { const IP = G.INKP; if (!SEL) { SEL = new Set(); DIF = S().gdiff === undefined ? 1 : S().gdiff; } if (!IP) return pick();
     IP.open({ icon: 'memory', title: '轉生', host: 'izanami', pine: false, stat: () => ['現在', '第 ' + (rbN() + 1) + ' 輪'], draw(a) { const C = IP.C, z = a.z, q = quota(), dn = DN(), cur = S().gdiff === undefined ? 1 : S().gdiff, gap = 26 * z, lw = (a.w - gap) * .47, rx = a.x + lw + gap, rw = a.w - lw - gap, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2);
       let y = IP.head('一定會留下', a.x, hy, lw); const n = KEEP.length + CAT.length, hh = 27 * z * Math.max(1, G.FS0()), rh = Math.min(IP.rh(), (a.bot - y - hh - 16 * z) / n);
-      for (const t of KEEP) { IP.dia(a.x + 13 * z, y + rh / 2, 2.8 * z); IP.fit(lw < 210 * z ? t.replace('夥伴的技能點（下一輪變成額外點數）', '夥伴技能點（變成額外點數）') : t, a.x + 22 * z, y + rh / 2 + 1, lw - 24 * z, 12.5, C.ink, 'left', 700, 8); y += rh; }
+      const KT = KEEP.map(t => lw < 210 * z ? t.replace('夥伴的技能點（下一輪變成額外點數）', '夥伴技能點（變成額外點數）') : t), ks = IP.same(KT, lw - 24 * z, 12.5, 700, 9), cz = IP.same(CAT.map(q => q[1]), lw - 41 * z, 13, 900, 9);
+      for (const t of KT) { IP.dia(a.x + 13 * z, y + rh / 2, 2.8 * z); IP.fit(t, a.x + 22 * z, y + rh / 2 + 1, lw - 24 * z, ks, C.ink, 'left', 700, 8); y += rh; }
       y = IP.head(lw < 210 * z ? '再帶走' : '再選幾樣帶走', a.x, y + 20 * z, lw, '已選 ' + SEL.size + '／' + q);
       CAT.forEach(([k, nm]) => { const on = SEL.has(k), cs = Math.min(15 * z, rh - 5); if (on) IP.brush('red', a.x + 2 * z, y + 1, lw - 6 * z, rh - 2, 20 * z, ''); const c = G.ctx; c.strokeStyle = on ? C.cream : C.sub; c.lineWidth = 1.2; c.strokeRect(a.x + 12 * z, y + (rh - cs) / 2, cs, cs); if (on) IP.txt('✓', a.x + 12 * z + cs / 2, y + rh / 2 + 1, 12, C.cream, 'center', 900);
-        IP.fit(nm, a.x + 20 * z + cs, y + rh / 2 + 1, lw - cs - 26 * z, 13, on ? C.cream : C.ink, 'left', on ? 900 : 700); G.MENU.hits.push({ x: a.x, y, w: lw, h: rh, f: () => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); } }); y += rh; });
+        IP.fit(nm, a.x + 20 * z + cs, y + rh / 2 + 1, lw - cs - 26 * z, cz, on ? C.cream : C.ink, 'left', on ? 900 : 700); G.MENU.hits.push({ x: a.x, y, w: lw, h: rh, f: () => { if (SEL.has(k)) SEL.delete(k); else if (SEL.size < q) SEL.add(k); else G.UI.toast('最多選 ' + q + ' 項'); } }); y += rh; });
       y = IP.head('下一輪的難度', rx, a.y + 14 * z, rw); const items = dn.slice(0, 5).map((t, i) => ({ t, off: i < cur || (i !== cur && !(G.GDIFF && G.GDIFF.open && G.GDIFF.open(i))) }));
-      y = IP.diff(rx, y, rw, 32 * z, items, DIF, i => { DIF = i; }) + 2 * z; IP.fit('只能選和這一輪一樣或更難的', rx + 14 * z, y + 9 * z, rw - 14 * z, 12, C.sub); y = IP.head('下一輪會變成', rx, y + 40 * z, rw);
+      y = IP.diff(rx, y, rw, 32 * z, items, DIF, i => { DIF = i; }) + 2 * z; y = IP.head('下一輪會變成', rx, y + 30 * z, rw);
       const lose = ['一般裝備'].concat(CAT.filter(([k]) => !SEL.has(k)).map(c => c[1])), rh2 = IP.rh() + 2 * z; const ix = rx + 14 * z, iw = rw - 24 * z; y = IP.row('從哪裡開始', '序章', ix, y, iw, rh2); y = IP.row('敵人等級', '+' + RBB[Math.min(4, rbN() + 1)], ix, y, iw, rh2, C.red);
       const bh = IP.BH(), by = a.bot - bh - 4 * z, bw = Math.min(rw, 170 * z); IP.txt('會失去', ix, y + rh2 / 2 + 1, 13, C.sub); const lx = ix + IP.wid('會失去', 13, 700) + 14 * z; let ls = 12.5; const wrapN = s => { G.ctx.font = '700 ' + s * G.FS() + 'px ' + G.FONT_S; return G.wrap(lose.join('、'), ix + iw - lx).length; }; while (ls > 8.5 && wrapN(ls) * ls * 1.36 * G.FS() > by - y - 5 * z) ls -= .5; IP.para(lose.join('、'), lx, y + 3 * z, ix + iw - lx, ls, C.ink, ls * 1.36);
       IP.btn(rx + (rw - bw) / 2, by, bw, bh, '轉生', () => { G.MENU.close(); G.STORY.later(1, confirm2); }, 'main'); } }); }
@@ -26320,7 +26324,7 @@ try{(function(){
   function end() { if (CUR) { CUR = null; H.st = 'idle'; H.hop = 0; H.t = 0; } }
 
   function press(i) { const d = SAV(), ch = d.keys[i], cs = H.chainSt; const seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, code = ch[seg];
-    if (!code) { G.UI.toast('此鍵尚未設定里歐招式', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('按鍵'); }); return false; }
+    if (!code) { G.UI.toast('這個鍵還沒有設定招式', () => { G.MENU.show(); G.MENU.goto && G.MENU.goto('按鍵'); }); return false; }
     if (!fire(code, i, seg)) return false; H.chainSt = { k: i, i: seg, win: Math.round(CUR.lock / TK) + 45 }; return true; }
   function fire(code, k, seg) { const d = SAV(); if (!META[code] || !open(code)) return false;
     if (!(d.sk[code] > 0)) { G.UI.toast(META[code][1] + '：尚未學會'); return false; }
@@ -26401,7 +26405,7 @@ try{(function(){
       press(i); }
     for (const [k, gt] of [['skA', () => d.sp[0]], ['skB', () => d.sp[1]], ['ult', () => d.ult]]) { if (!IN[k]) continue; IN[k] = false; if (CUR) continue; const a = H.act;
       if (a && !(a.kind === 'atk' && H.t >= a.T * 0.45)) { if (a.kind !== 'hurt') BUF = k; continue; }
-      const c = gt(); if (!c) { G.UI.toast((k === 'ult' ? '奧義鍵尚未設定秘奧義' : '技鍵尚未設定晶術') + '（選單 › 角色 › 職業 › 里歐）'); continue; } fire(c, -1, 0); }
+      const c = gt(); if (!c) { G.UI.toast(k === 'ult' ? '還沒有設定秘奧義' : '還沒有設定晶術'); continue; } fire(c, -1, 0); }
 
     if (IN.m1 || IN.m2 || (H.act && (H.act.kind === 'dodge' || H.act.kind === 'dash'))) return hs0.apply(this, arguments);
     return asKat(() => hs0.apply(this, arguments)); };
@@ -26629,6 +26633,7 @@ try{(function(){
 
 
 
+
 (function () {
   const Q = G.QST, SC = G.SC, H = G.H, ctx = G.ctx; if (!Q) return;
   const F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text });
@@ -26651,7 +26656,7 @@ try{(function(){
 
   const B = G.BOSS; if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
     if (enc && SC.id === 'W_R05_07' && Q.choice('c3_bride') === 'follow' && !F()['boss_W_R05_07']) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9);
-      G.STORY.later(90, () => G.UI.banner('爐火還沒燒旺', '你們搶在黑符補給之前趕到（鬼王血量 −10%）')); }
+      G.STORY.later(90, () => G.UI.banner('爐火還沒燒旺', '你們搶在黑符補給之前趕到　鬼王血量 −10%')); }
     return enc; }; }
 
   const V = [], HH = () => G.HERO_H || 90; let tk = 0, cd = 120, live = false;
@@ -26818,7 +26823,7 @@ try{(function(){
         say('sohachi', '……我撐了一輩子的船，第一次有人為了我這種小人物拚命。'), say('xue', '宗八先生的船，是我們唯一的路呀。'), say('sohachi', '哈……說得也是。上船吧。這一趟，不收錢。')] }, done); }
   function esStart(done) { const d = SC.def, n0 = d.nodes || {}, a = n0.west_arrival || [124, 545], b = n0.east_arrival || [d.w - 124, 545];
     const s0 = SC.snap(a[0] + 80, a[1], 'open', 120) || a;
-    G.AMB.add('n_sohachi', s0[0], s0[1], { name: '宗八', pid: 'sohachi', hold: true }).then(n => { if (!n) return; n.keep = 1; n.x = s0[0]; n.y = s0[1]; const bb = SC.snap(b[0] - 60, b[1], 'open', 160) || b; ES = { n, a: s0, b: bb, hp: 100, wave: 0, done, t: 0, P: path(s0, bb), pi: 0 }; G.UI.banner('護送宗八', '帶他走到巷子東口（倒下就重來）'); }); }
+    G.AMB.add('n_sohachi', s0[0], s0[1], { name: '宗八', pid: 'sohachi', hold: true }).then(n => { if (!n) return; n.keep = 1; n.x = s0[0]; n.y = s0[1]; const bb = SC.snap(b[0] - 60, b[1], 'open', 160) || b; ES = { n, a: s0, b: bb, hp: 100, wave: 0, done, t: 0, P: path(s0, bb), pi: 0 }; G.UI.banner('護送宗八', '帶他走到巷子東口'); }); }
 
   function path(a, b) { const k = SC.def.mask; if (!k) return [b]; const W = k.w, Hh = k.h, s = k.s, c = p => [Math.min(W - 1, Math.max(0, p[0] / s | 0)), Math.min(Hh - 1, Math.max(0, p[1] / s | 0))];
     const [sx, sy] = c(a), [tx, ty] = c(b), prev = new Int32Array(W * Hh).fill(-1), q = [sy * W + sx]; prev[q[0]] = q[0];
@@ -27107,7 +27112,7 @@ try{(function(){
         say('kuzuha', '……點、點著了？'), say('fuyuno', '點著了。這下，這口灶也有妳一份了。以後經過炭里，記得回來吃飯。'),
         say('kuzuha', '（葛葉低下頭，耳朵垂了下來，好一會兒才小聲說。）……蒼真。'), say('kuzuha', '我以前覺得，要變成「完整」的狐，或是「完整」的人，才有地方可以待。'),
         say('kuzuha', '可是好像不用。只要有人願意分我一根炭就好了。'), say('soma', '神社的灶，也一直有妳的位置。'), say('kuzuha', '……笨蛋。這種話，要早點說啦。')] }],
-    done() { F().kz_heart = 1; G.UI.banner('葛葉的心事', '葛葉傷害 +10%（第 8 章赴宴會多一句話）'); } });
+    done() { F().kz_heart = 1; G.UI.banner('葛葉的心事', '葛葉傷害 +10%'); } });
 
 
   Q.add({ id: 'c6_s_shiro', ch: 6, title: '守門的理由', desc: '白丸站在八岐試煉場的門前，一動也不動。', reward: { exp: 360, gold: 240 },
@@ -27306,7 +27311,7 @@ try {
         say('kiku', '妳恨點火的人，沒關係。可是不要連我也一起恨進去——我也是人類啊。'), say('ibaraki', '……阿菊。'),
         say('kiku', '妳身邊的這些人，有幾個也是人類吧？他們看妳的眼神，跟我以前一樣。'), nar('（少女把野菊放在茨木手上，身影慢慢淡進霧裡。）'),
         say('ibaraki', '（茨木握著花，很久都沒有動。）……蒼真。'), say('ibaraki', '我還是不喜歡人類。……可是你們幾個，我不討厭。'), say('ibaraki', '最後一戰，我站在你旁邊。')] }],
-    done() { F().ibaraki_heart = 1; G.UI.banner('茨木的心事', '茨木傷害 +10%（終章開戰多一句話）'); } });
+    done() { F().ibaraki_heart = 1; G.UI.banner('茨木的心事', '茨木傷害 +10%'); } });
 
 
   const peace = () => C('c8_feast') === 'peace';
@@ -27464,7 +27469,7 @@ try {
         nar('（紙上是很工整的字：「今日替河童的孩子治了病。他笑了。術是用來讓大家活下去的。——道滿」）'), say('xue', '道滿……是道摩以前的名字？'), say('xue', '這隻式神……一直帶著他的日記。')],
         opts: [{ label: '放它走', v: 'spare', lines: [nar('（紙鶴繞著你飛了一圈，往夜空飛去。方向是立約殿。）'), say('shiro', '……它要去找它的主人。'), say('xue', '希望道摩先生……還記得自己寫過這句話。')] },
           { label: '打散它', v: 'destroy', lines: [nar('（紙鶴化成灰，日記也跟著燒掉了。）'), say('soma', '……留著，只會被道摩拿去用。'), say('xue', '……嗯。')] }] }],
-    done() { if (C('dg_shiki') === 'spare') { if (G.JW) { if (!G.JW.recover('qingming')) G.UI.banner('道摩的舊式神', '紙鶴飛向立約殿'); } else { F().domaLost = (F().domaLost || 0) - 1; G.UI.banner('道摩的舊式神', '紙鶴飛向立約殿（道摩被奪的碎片 −1）'); } } }     });
+    done() { if (C('dg_shiki') === 'spare') { if (G.JW) { if (!G.JW.recover('qingming')) G.UI.banner('道摩的舊式神', '紙鶴飛向立約殿'); } else { F().domaLost = (F().domaLost || 0) - 1; G.UI.banner('道摩的舊式神', '紙鶴飛向立約殿'); } } }     });
 
 
   Q.add({ id: 'pt_yorimitsu', ch: 8, title: '童子切的重量', desc: '源賴光說，有一筆舊帳想親自去算。', reward: { exp: 600, gold: 400 },
@@ -27576,7 +27581,6 @@ try{(function(){
 
 
 
-
 (function () {
   const Q = G.QST, B = G.BOSS, SC = G.SC, ctx = G.ctx; if (!Q || !B) return;
   const F = () => G.SAVE.data.flags, D = id => Q.isDone(id), say = (who, text) => ({ who, text }), nar = t => say('', t), act = fn => ({ do: fn });
@@ -27627,7 +27631,7 @@ try{(function(){
           say('soma', '你替鬼族擔保過，跪在灰裡替他們收屍。你在陰陽寮跪著求他們另想辦法。'), say('soma', '雪走進寶珠的那天晚上，她叫你不要恨任何人。'),
           say('doma', '……你怎麼會知道。'), say('xue', '（小雪往前走了一步。）是你自己留下來的。那些紙，一直都在等人讀。'), say('doma', '（道摩握著符紙的手，慢慢垂了下來。）'),
           act(() => { F().domaTold = 1; G.SAVE.markDirty(); for (const u of enc.units) { const k = enc.majin ? 0.8 : 0.5; u.hp = Math.round(u.hp * k); }
-            G.UI.banner('道摩動搖了', enc.majin ? '魔化的力量鬆動了（血量 −20%）' : '他握刀的手在發抖（血量 −50%）'); })] },
+            G.UI.banner('道摩動搖了', enc.majin ? '魔化的力量鬆動了　血量 −20%' : '他握刀的手在發抖　血量 −50%'); })] },
         { label: '拔刀', then: [say('doma', '……也好。')] }] }]); }); }
     return enc; }; }
   const oe0 = B.onEnd; B.onEnd = function (enc) { if (oe0) oe0.apply(this, arguments); if (enc && enc.id === 'doma' && SC.id === 'W_R12_04') F().domaMajinEnd = !!enc.majin;
@@ -27643,10 +27647,6 @@ try{(function(){
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("154_doma.js："+(e&&e.message));console.error("154_doma.js",e)}
 try{(function(){
-
-
-
-
 
 
 
@@ -27719,7 +27719,7 @@ try{(function(){
     steps: [{ t: 'cut', map: 'hub_shrine', lines: [nar('（你咬了一口。外面焦得像炭，裡面的米卻是生的。）'), say('xue', '……怎麼樣？'),
       say('soma', '……鹽放得剛剛好。'), say('xue', '你騙人！你的臉在抽筋！'), say('shiro', '……米要先泡水。火要小。還有，不要一直掀鍋蓋看。'), say('xue', '白丸你會做飯？'),
       say('shiro', '三百年了，看也看會了。'), nar('（那天晚上，小雪在白丸的指導下又做了一次。這一次，飯糰是白的，形狀歪歪的，可是很好吃。）'), say('xue', '以後出門前，我都幫你們做！'), love(1)] }],
-    done() { F().xueMeal = 1; G.UI.banner('神社料理', '回到神社時，小雪會塞給你飯糰（攻擊 +10%、減傷 +8%，10 分鐘）'); } });
+    done() { F().xueMeal = 1; G.UI.banner('神社料理', '攻擊 +10%、減傷 +8%　10 分鐘'); } });
   Q.add({ id: 'xs_2', ch: 6, title: '屋頂的星星', desc: '半夜，神社的屋頂上有人。', reward: { exp: 300 },
     need: () => D('xs_1') && XL() >= 2 && !!F().boss_W_R06_07,
     steps: [{ t: 'look', map: 'hub_shrine', at: 'hall_stand', dx: 80, label: '屋頂上的小雪', text: '半夜去神社屋頂看看', lines: [nar('（小雪抱著膝蓋坐在拜殿的屋頂上。你爬上去，坐在她旁邊。）'),
@@ -27754,7 +27754,7 @@ try{(function(){
 
 
   let mealT = -1e9; const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.apply(this, arguments);
-    if (id === 'hub_shrine' && F().xueMeal && Date.now() - mealT > 1200000 && G.BUFF) { mealT = Date.now(); G.BUFF.add('atk', 10, 36000); G.BUFF.add('dr', 8, 36000); G.STORY.later(80, () => G.UI.toast('小雪：「帶著路上吃！」（攻擊 +10%、減傷 +8%，10 分鐘）')); } };
+    if (id === 'hub_shrine' && F().xueMeal && Date.now() - mealT > 1200000 && G.BUFF) { mealT = Date.now(); G.BUFF.add('atk', 10, 36000); G.BUFF.add('dr', 8, 36000); G.STORY.later(80, () => G.UI.toast('小雪：「帶著路上吃！」　攻擊 +10%、減傷 +8%')); } };
 
   let hits = 0, first = true; const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const r = dm0.apply(this, arguments);
     if (F().yukimori && e && !(opt && (opt.party || opt.rune)) && !G._bleedTick && G.WPN && G.WPN.curId && G.WPN.curId() === 'katana' && ++hits >= 8) { hits = 0;
@@ -28779,8 +28779,8 @@ try{(function(){
   const isOn = e => { const b = G.BOARD && G.BOARD.tracked && G.BOARD.tracked(); return b ? e.bd === 'bd:' + b.id : !!(e.q && Q.pinned && e.q === Q.pinned()); };
   function lists() { const L = { ev: [], main: [], task: [] }, EV = G.EV;
     if (EV && EV.world) { const w = EV.world(); if (w && w.k && !w.done && EV.worldText) for (const part of EV.worldText().split('　｜　')) { const m = /^(.*?)\s*(剩 \d+ 分)/.exec(part);
-        L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '點一下前往', go: () => EV.goWorld && EV.goWorld() }); }
-      else if (G.WB2 && G.WB2.now) { const b = G.WB2.now(); if (b) L.ev.push({ c: 'ev', title: '世界頭目：' + b.n, sub: '剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分・點一下前往', go: () => G.WB2.goBoss() }); } }    
+        L.ev.push({ c: 'ev', title: m ? m[1] : part, sub: (m ? m[2] + '・' : '') + '前往', go: () => EV.goWorld && EV.goWorld() }); }
+      else if (G.WB2 && G.WB2.now) { const b = G.WB2.now(); if (b) L.ev.push({ c: 'ev', title: '世界頭目：' + b.n, sub: '剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分・前往', go: () => G.WB2.goBoss() }); } }    
     if (Q) for (const q of Q.L) { if (!Q.active(q.id) || (q.hideIf && q.hideIf())) continue;     if (q.main) L.main.push(qEntry(q, 'main')); else L.task.push(qEntry(q, q.boss ? 'boss' : 'side')); }
     if (G.BOARD) for (const o of G.BOARD.act()) L.task.push({ c: 'board', bd: 'bd:' + o.id, lv: o.lv, title: o.title, sub: o.k + '／' + o.n + '　' + nm(o.map) });
      
@@ -28963,7 +28963,7 @@ try{(function(){
       open: ['蒼真……澪都有位汀江婆婆，說她記得我娘。', '我想去問。可是……一個人，不太敢聽。'], later: '嗯……等你有空的時候。' },
     { pid: 'ibaraki', who: '茨木', qid: 'c11_s_ibaraki', sub: '霧裡的野菊', eff: '茨木傷害 +10%',
       open: ['蒼真。黃泉的霧裡……我好像看到一個人。', '一個不該在那裡的人。陪我去確認。'], later: '……隨你。我不急。' },
-    { pid: 'yorimitsu', who: '源賴光', qid: 'pt_yorimitsu', sub: '童子切的重量', eff: '依你的選擇：酒吞的葫蘆／對鬼族與頭目傷害 +25%',
+    { pid: 'yorimitsu', who: '源賴光', qid: 'pt_yorimitsu', sub: '童子切的重量', get eff() { const f = G.SAVE.data.flags; return f.gourd ? '酒吞的葫蘆' : f.doujigiri ? '對鬼族與頭目傷害 +25%' : ''; },
       open: ['蒼真殿。有一筆舊帳，我想親自去算。', '是我這把童子切欠下的。可否陪我走一趟？'], later: '無妨。帳放了這麼多年，不差這幾天。' },
     { pid: 'takemikazuchi', who: '建御雷', qid: 'pt_takemi', sub: '雷神的誓', eff: '小雷獸跟隨，建御雷傷害 +30%',
       open: ['蒼真。雷原上有一隻小雷獸，一見到我就發抖。', '……神，也會怕被害怕。說來可笑。陪我去一趟。'], later: '好。牠大概也還沒準備好。' },
@@ -28990,7 +28990,7 @@ try{(function(){
   HT.talk = function (pid) { const h = HT.by[pid]; if (!h || HT.state(pid) !== 1 || G.DLG.active()) return false; F()['ha_' + h.qid] = true; let yes = 0;
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
       { choice: [{ label: '聽' + h.who + '說', then: [{ do: () => { yes = 1; } }, say('蒼真', '好。我陪你去。')] }, { label: '晚點再說', then: [say(h.who, h.later)] }] }],
-      () => { if (yes) accept(h); else if (!F().heartTip) { F().heartTip = true; G.UI.toast('想聽的時候，到 選單›夥伴›心事 可以再聽他說'); } G.SAVE.markDirty(); }); return true; };
+      () => { if (yes) accept(h); else if (!F().heartTip) F().heartTip = true; G.SAVE.markDirty(); }); return true; };
   const busy = () => { try { if (G.QSTAGE && G.QSTAGE.Z) return true; if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
       if (Q.L.some(q => { const s = Q.cur && Q.cur(q.id); return s && (q.main || s.t === 'cut' || s.t === 'fn' || s.t === 'hold') && (s.map === SC.id || (Array.isArray(s.at) && s.map === SC.id)); })) return true;
       if (Q.hold) return true; } catch (x) {} return false; };
@@ -29449,12 +29449,12 @@ try{(function(){
   const fx = (u, c, o) => { const A = AX(); if (A) A.play(u, c, Object.assign({ fb: () => { } }, o)); };
   const nfx = (n, o, old) => { if (G.ART2 && G.ART2.fx(n, o)) return true; if (old) old(); return false; };
   PY.SPEC = {
-    shiro: [['鎮守', '自己受傷 −30%，主角在他身邊受傷 −10%'], ['反震', '替主角擋下攻擊時，把力道震回去']],
-    hayate: [['遠射', '離目標越遠越痛（最多 +30%）'], ['看破', '每 12 秒標記目標，主角下一擊必定會心']],
-    kuzuha: [['弱印', '被她打中的敵人 5 秒內受到所有傷害 +15%'], ['狐火結界', '每 15 秒讓主角身邊的敵人緩速 4 秒']],
+    shiro: [['鎮守', '自己受傷 −30%，你在他身邊受傷 −10%'], ['反震', '替你擋下攻擊時，把力道震回去']],
+    hayate: [['遠射', '離目標越遠越痛（最多 +30%）'], ['看破', '每 12 秒標記目標，你下一擊必定會心']],
+    kuzuha: [['弱印', '被她打中的敵人 5 秒內受到所有傷害 +15%'], ['狐火結界', '每 15 秒讓你身邊的敵人緩速 4 秒']],
     ibaraki: [['破守', '打中後敵人防禦 −30%（6 秒）'], ['逆境', '自己血越少打越痛（最多 +40%）']],
-    shion: [['急救', '主角血量低於四成時立刻補 15%（20 秒一次）'], ['潮音護', '每 18 秒讓主角接下來 2 次受傷減半']],
-    yorimitsu: [['會心', '會心率 +15%'], ['護主', '主角被打時，立刻對出手的敵人補一刀']],
+    shion: [['急救', '你血量低於四成時立刻補 15%（20 秒一次）'], ['潮音護', '每 18 秒讓你接下來 2 次受傷減半']],
+    yorimitsu: [['會心', '會心率 +15%'], ['護主', '你被打時，立刻對出手的敵人補一刀']],
     takemikazuchi: [['破守', '打中後敵人防禦 −30%（6 秒）'], ['連雷', '每第 3 次普攻落雷，連到附近最多 3 隻']],
     enno: [['牽步', '打中的敵人緩速 3 秒'], ['式鬼', '每 8 秒前鬼、後鬼各追打一隻']] };
   PY.specOn = has;
@@ -29699,4 +29699,186 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[997,"04_ui.js"],[1227,"05_dialog.js"],[1420,"06_story_ch1.js"],[1832,"07_rpg.js"],[1994,"13_weapons.js"],[2098,"15_skill.js"],[2324,"08_menu.js"],[2387,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9109,"48_occlude.js"],[9216,"49_party.js"],[9448,"50_party_kit.js"],[9742,"51_party_grow.js"],[9874,"52_hub.js"],[10176,"53_quest.js"],[10471,"54_story_a.js"],[10794,"54_story_b.js"],[11132,"54_story_c.js"],[11380,"55_wpn_v2.js"],[12037,"56_camera.js"],[12114,"57_mem.js"],[12158,"58_forge.js"],[12500,"59_stage.js"],[12608,"60_pkit2.js"],[12691,"61_qwave.js"],[12791,"62_doma.js"],[12844,"63_text.js"],[12999,"64_fix.js"],[13045,"65_maps.js"],[13146,"66_lines.js"],[13256,"67_cast.js"],[13418,"68_xue.js"],[13518,"69_items.js"],[13592,"70_ending.js"],[13655,"71_dungeon.js"],[13703,"72_testui.js"],[14098,"73_diff.js"],[14189,"74_endui.js"],[14298,"75_partyup.js"],[14378,"76_vfx.js"],[14578,"77_moves.js"],[14742,"78_mv_ranged.js"],[14782,"81_hiden.js"],[14826,"83_skills.js"],[14899,"84_fxkit.js"],[15002,"85_normal.js"],[15079,"86_fx2.js"],[15152,"87_story2.js"],[15414,"88_rune.js"],[15818,"89_obj.js"],[15946,"90_fix.js"],[15983,"91_pfx.js"],[16105,"92_lab.js"],[16706,"93_kassen.js"],[18235,"94_gojo.js"],[18414,"95_board.js"],[18562,"96_choice.js"],[18615,"97_partner5.js"],[18743,"98_explore.js"],[18881,"99_partner6.js"],[19064,"100_meibutsu.js"],[19223,"101_shop2.js"],[19314,"102_fstory.js"],[19468,"103_title.js"],[19535,"104_side.js"],[19605,"105_forge2.js"],[19697,"106_play.js"],[19766,"107_ux2.js"],[19863,"108_route.js"],[19967,"109_katana.js"],[20289,"110_katana_hiden.js"],[20458,"111_katana_fx.js"],[20747,"112_nodachi.js"],[21097,"113_naginata.js"],[21391,"115_yumi.js"],[21807,"116_yari_fx.js"],[22313,"117_teppo.js"],[22804,"118_progress.js"],[22862,"119_banter2.js"],[22922,"120_pfx2.js"],[23364,"122_bal.js"],[23538,"124_statui.js"],[23605,"125_scenefix.js"],[23674,"126_peak.js"],[23797,"127_forge3.js"],[23867,"128_bunshin.js"],[23922,"129_magatama.js"],[24408,"130_icons.js"],[24457,"131_foes.js"],[24663,"132_shieldfx.js"],[24718,"133_bal10.js"],[24766,"134_econ.js"],[24905,"136_fort.js"],[25017,"137_props.js"],[25109,"138_feather.js"],[25208,"139_foeai.js"],[25634,"140_events.js"],[25703,"141_wboss.js"],[25774,"142_yvent.js"],[25944,"143_yaff.js"],[26026,"144_rebirth.js"],[26152,"145_leon.js"],[26488,"146_bgm.js"],[26568,"147_hubview.js"],[26619,"148_link.js"],[26688,"149_main1.js"],[27009,"151_side1.js"],[27562,"154_doma.js"],[27646,"155_heroxue.js"],[27775,"157_hubwar.js"],[28612,"160_hwside.js"],[28742,"161_hud2.js"],[28871,"162_fx3.js"],[28935,"163_heart.js"],[29421,"167_pskill.js"],[29539,"168_wfx.js"]];
+try{(function(){
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+'use strict';
+G.YFX = (function () {
+  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), K = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); };
+  const C = '198,182,236', HI = '246,238,255', AC = '150,112,236', TINT = '205,170,255';
+  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4), hs = (s, i) => { const t = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return t - Math.floor(t); };
+  const AF = () => G.AFX, alive = e => e && e.st !== 'dead', shake = v => { G.SC.shake = Math.max(G.SC.shake || 0, v); };
+
+
+  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const F = AF(), L = Math.hypot(x1 - x0, y1 - y0);
+    if (L > 10 && a > 0.02 && F && F.ok('x2_wn', 'yr_bolt')) { const head = hs(seed, 3) < 0.6, nm = head ? 'yr_bolt' : 'yr_bolt2', fi = Math.floor(hs(seed, 5) * 2.99);
+      if (F.fr('x2_wn', nm, fi, x0, y0, { size: L * (head ? 1.08 : 1.15), by: 'w', anc: head ? [0.04, 0.5] : [0.02, 0.5], ang: Math.atan2(y1 - y0, x1 - x0), sy: (hs(seed, 7) < 0.5 ? -1 : 1) * Math.max(0.6, Math.min(1.6, w * 9 / Math.max(1, L * 0.35))), a: Math.min(1, a), add: 1 })) return; }
+    return tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep); }
+  function tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
+    for (let i = 0; i <= n; i++) { const q = Math.min(1, i / n + (i > 0 && i < n ? (hs(seed, i + 50) - 0.5) * 0.55 / n : 0)), o = i === 0 ? 0 : (hs(seed, i) - 0.5) * 2 * amp * (i === n ? 0.4 : 1); P.push([x0 + dx * q + nx * o, y0 + dy * q + ny * o, q]); }
+    const wd = q => w * (1 - 0.88 * Math.pow(q, 0.75));
+    for (const [m, col] of [[2.9, 'rgba(126,86,236,' + a * 0.2 + ')'], [1.5, 'rgba(' + AC + ',' + a * 0.9 + ')'], [0.55, 'rgba(' + HI + ',' + a + ')']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); i ? ctx.lineTo(p[0] + nx * h, p[1] + ny * h) : ctx.moveTo(p[0] + nx * h, p[1] + ny * h); } for (let i = n; i >= 0; i--) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); ctx.lineTo(p[0] - nx * h, p[1] - ny * h); } ctx.closePath(); ctx.fill(); }
+    if (dep > 0) for (let b = 0; b < br; b++) { const j = 1 + Math.floor(hs(seed, 70 + b) * (n - 1)), p = P[j], q = p[2], sg = hs(seed, 75 + b) < 0.5 ? 1 : -1, ang = Math.atan2(uy, ux) + sg * (0.35 + hs(seed, 80 + b) * 0.85), bl = L * (0.14 + 0.5 * hs(seed, 90 + b)) * (1 - q * 0.55), bw = wd(q) * (0.3 + 0.45 * hs(seed, 95 + b));
+        tb(ctx, p[0], p[1], p[0] + Math.cos(ang) * bl, p[1] + Math.sin(ang) * bl, seed + b * 17.3 + 1, a * 0.9, bw, bl * 0.18, hs(seed, 99 + b) < 0.45 ? 1 : 0, dep - 1); } }
+
+  function spark(x, y, k, sc, d0, o) { sc = sc || 1; d0 = d0 || 0; o = o || {}; const U = k / 90, n = o.n || 5 + Math.floor(Math.random() * 4), B = [], D = [];
+    for (let i = 0; i < n; i++) B.push({ dir: i / n * TAU + rnd(-0.4, 0.4), len: k * sc * (Math.random() < 0.3 ? rnd(0.95, 1.4) : rnd(0.3, 0.8)), w: U * rnd(1.6, 6.5) * Math.sqrt(sc), life: rnd(7, 14), t0: rnd(0, 4), br: Math.floor(rnd(0, 3.4)), sd: Math.random() * 1e3 });
+    for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(1.2, 3.4); D.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 0.6, s: rnd(1.2, 2.6) * U, c: Math.random() < 0.5 ? HI : AC }); }
+    if (!o.noArt) AF().play('b_raiju', 'raijuo_electric_burst', { x, y, size: k * 1.7 * sc, tpf: 3, delay: d0, tint: TINT });
+    add(d0 + 20, 'o', (ctx, u) => { const v = u - d0; if (v < 0) return; if (v < 1 && sc >= 0.8) shake(3 * sc);
+      if (v < 10) { const q = v / 10, g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.8 * sc); g.addColorStop(0, 'rgba(252,246,255,' + 0.7 * (1 - q) + ')'); g.addColorStop(0.5, 'rgba(170,130,245,' + 0.3 * (1 - q) + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.8 * sc, 0, TAU); ctx.fill(); }
+      for (const b of B) { const w = v - b.t0; if (w < 0 || w > b.life) continue; const gl = b.len * (0.45 + 0.55 * Math.min(1, w / 3)); tb(ctx, x, y, x + Math.cos(b.dir) * gl, y + Math.sin(b.dir) * gl * 0.8, b.sd + Math.floor(w / 3) * 5.7, 1 - Math.pow(w / b.life, 2), b.w, gl * 0.14, b.br, 2); }
+      if (v < 16) for (const d of D) { ctx.fillStyle = 'rgba(' + d.c + ',' + (1 - v / 16) + ')'; ctx.fillRect(x + d.vx * v * 1.3, y + d.vy * v + 0.05 * v * v, d.s * 2, d.s); } }); }
+
+  function strike(x, y, k, o) { o = o || {}; const sc = o.sc || 1, d0 = o.d0 || 0, warn = o.warn === undefined ? 10 : o.warn, U = k / 90, hgt = k * rnd(3.3, 5.4) * sc, wide = rnd(0.8, 1.35), flip = Math.random() < 0.5, sd = Math.random() * 1e3, tH = d0 + warn, G0 = [];
+    for (let i = 0, n = 3 + Math.floor(Math.random() * 4); i < n; i++) G0.push({ dir: rnd(0, TAU), len: k * sc * rnd(0.35, 1.25), w: U * rnd(1.4, 5) * sc, br: Math.floor(rnd(0, 3)), sd: Math.random() * 1e3, life: rnd(10, 20) });
+    if (warn > 0) AF().play('b_susanoo', 'fx_lightning_warning', { x, y, size: k * 1.5 * sc, by: 'w', tpf: Math.max(2, Math.round(warn / 4)), delay: d0, tint: TINT, layer: 'g' });
+    const art = AF().ok('b_izanami', 'izanami_thunder'); if (!art) add(tH + 16, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; tb(ctx, x + (flip ? -0.5 : 0.5) * k, y - hgt, x, y, sd + (v < 5 ? 0 : 9.1), v < 3 ? 1 : v < 5 ? 0.5 : Math.max(0, 1 - (v - 5) / 11), U * 13 * sc * wide, k * 0.34, 4, 2); });
+    if (art) add(tH + 4, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; ctx.save(); ctx.translate(x, y + k * 0.08); ctx.scale(wide, 1); AF().fr('b_izanami', 'izanami_thunder', Math.min(3, Math.floor(v / 4)), 0, 0, { size: hgt, by: 'h', anc: 'b', flip }); ctx.restore(); });
+    AF().play('b_izanami', 'izanami_thunder', { x, y: y + k * 0.08, size: hgt, by: 'h', anc: 'b', tpf: 4, delay: tH, flip, fr: [1, 3] });
+    if (sc >= 1.5) AF().play('b_raiju', 'raijuo_bolt', { x: x + rnd(-0.3, 0.3) * k, y: y + k * 0.05, size: hgt * 1.1, by: 'h', anc: 'b', tpf: 3, delay: tH + 2, flip: !flip, tint: TINT });
+    AF().play('b_susanoo', 'fx_lightning_hit', { x, y: y + k * 0.12, size: k * 1.9 * sc, by: 'w', anc: 'b', tpf: 4, delay: tH + 3, tint: TINT });
+    add(tH + 26, 'o', (ctx, u) => { const v = u - tH - 3; if (v < 0) return; if (v < 1) shake(4 * sc); ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.4);
+      for (const b of G0) { if (v > b.life) continue; const gl = b.len * (0.4 + 0.6 * Math.min(1, v / 4)); tb(ctx, 0, 0, Math.cos(b.dir) * gl, Math.sin(b.dir) * gl, b.sd + Math.floor(v / 3) * 4.3, 1 - Math.pow(v / b.life, 2), b.w * 2, gl * 0.16, b.br, 2); } ctx.restore(); });
+    return tH + 4; }
+  const cloud = (x, y, k, life, d0) => AF().play('b_raiju', 'raijuo_storm_cloud', { x, y: y - 4.4 * k, size: k * 4.2, by: 'w', tpf: 6, loop: Math.max(1, Math.round(life / 36)), fin: 12, fade: 16, delay: d0 || 0, tint: '185,165,235' });
+
+  function gather(x, y, k, life, sc) { sc = sc || 1; const U = k / 90, B = []; for (let i = 0; i < Math.round(life * 0.7); i++) B.push({ t0: rnd(0, life - 5), dir: rnd(0, TAU), r: k * sc * rnd(0.5, 1.2), w: U * rnd(1.2, 4), sd: Math.random() * 1e3, br: Math.floor(rnd(0, 2.3)) });
+    add(life + 4, 'o', (ctx, u) => { const q = Math.min(1, u / life), g = ctx.createRadialGradient(x, y, 0, x, y, k * (0.25 + 0.3 * q) * sc); g.addColorStop(0, 'rgba(240,230,255,' + 0.55 * q * (u > life ? 1 - (u - life) / 4 : 1) + ')'); g.addColorStop(1, 'rgba(130,90,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.55 * sc, 0, TAU); ctx.fill();
+      for (const b of B) { const v = u - b.t0; if (v < 0 || v > 6) continue; tb(ctx, x, y, x + Math.cos(b.dir) * b.r, y + Math.sin(b.dir) * b.r * 0.75, b.sd + Math.floor(v / 3) * 3.1, 1 - v / 6, b.w, b.r * 0.16, b.br, 1); } }); }
+  const scorch = (x0, y, x1, k, life, seed) => add(life, 'g', (ctx, u) => { const a = Math.min(1, (life - u) / 12) * 0.55; ctx.save(); ctx.translate(0, y); ctx.scale(1, 0.4); tb(ctx, x0, 0, x1, 0, seed, a, k / 90 * 7, k * 0.14, 3, 2); ctx.restore(); });
+  const glint = (ctx, x, y, s) => { ctx.fillStyle = 'rgb(' + HI + ')'; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.quadraticCurveTo(x, y, x, y - s * 0.5); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s * 0.5); ctx.quadraticCurveTo(x, y, x - s, y); ctx.fill(); };
+
+  function thrust(o) { const f = o.face || o.f || 1, y = o.y, k = K(y), U = k / 90, big = o.big || 1, reach = (o.len || 1.8) * k * 0.95, hx = o.x + f * 0.1 * k, hy = y - (o.cy || 0.55) * k, ang = o.ang || 0, heavy = big >= 1.1 || !!o.shock, ca = Math.cos(ang), sa = Math.sin(ang), SB = Math.random() * 1e3, life = heavy ? 24 : 14;
+    const BL = []; for (let i = 0, n = heavy ? 6 : 2 + Math.floor(Math.random() * 3); i < n; i++) BL.push({ t0: 1 + rnd(0, 3), len: k * big * (Math.random() < 0.3 ? rnd(0.5, 0.8) : rnd(0.18, 0.42)), w: U * rnd(1.2, 4.5), sd: Math.random() * 1e3, life: rnd(5, 10), dir: rnd(0, TAU), br: Math.floor(rnd(0, 2.5)) });
+    if (heavy) { spark(hx + f * reach * ca, hy + reach * sa, k, 0.8 * big, 2); scorch(hx + f * reach * 0.3, y, hx + f * reach * 1.05, k, 50, SB); }
+    add(life, 'o', (ctx, u) => { const ex = ease(u / 2), tx = hx + f * reach * ex * ca, ty = hy + reach * ex * sa, a = u < 5 ? 1 : Math.max(0, 1 - (u - 5) / (heavy ? 12 : 7)), w = 0.05 * k * big;
+      if (a > 0) { const L = 1.3 * k * big, bx = tx - f * L * ca, by = ty - L * sa, g = ctx.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, 'rgba(' + AC + ',0)'); g.addColorStop(0.6, 'rgba(' + C + ',' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(' + HI + ',' + 0.95 * a + ')'); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx - f * 0.2 * k * ca + sa * w, ty - 0.2 * k * sa - ca * w * f); ctx.lineTo(tx, ty); ctx.lineTo(tx - f * 0.2 * k * ca - sa * w, ty - 0.2 * k * sa + ca * w * f); ctx.closePath(); ctx.fill();
+        if (u >= 1 && u < 7) glint(ctx, tx, ty, k * 0.26 * big * (1 - Math.abs(u - 3.5) / 4)); }
+      if (heavy && u >= 1 && u < 10) tb(ctx, hx + f * reach * 0.05 * ca, hy + reach * 0.05 * sa, hx + f * reach * ca, hy + reach * sa, SB + Math.floor(u / 3) * 3.1, 1 - (u - 1) / 9, U * 7 * big, k * 0.11, 3, 2);
+      for (const b of BL) { const v = u - b.t0; if (v < 0 || v > b.life) continue; tb(ctx, tx, ty, tx + Math.cos(b.dir) * b.len, ty + Math.sin(b.dir) * b.len * 0.8, b.sd + Math.floor(v / 3) * 7.3, 1 - v / b.life, b.w, b.len * 0.18, b.br, 1); } }); }
+
+  function swing(o) { const f = o.f || 1, y = o.y, k = K(y), U = k / 90, dur = Math.max(3, o.dur || 4), R = (o.R || 1.7) * k, sq = o.sq || 1, a0 = o.a0, a1 = o.a1, span = a1 - a0, tl = Math.min(Math.abs(span), 2.3) * Math.sign(span), big = o.big || 1, sd = Math.random() * 1e3, n = Math.abs(span) > 4 ? 11 : 6, BL = [];
+    for (let i = 0; i < n; i++) BL.push({ q: (i + rnd(0.1, 0.9)) / n, len: Math.random() < 0.3 ? rnd(0.5, 0.85) : rnd(0.16, 0.4), w: U * rnd(1.3, 5) * big, br: Math.floor(rnd(0, 2.6)), sd: Math.random() * 1e3, lean: rnd(0.1, 0.5) });
+    add(dur + 18, 'o', (ctx, u) => { const cx = o.x + f * 0.1 * k, cy = y - (o.cy || 0.55) * k, P = (a, r) => [cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * sq];
+      const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 11) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt), N = 20; if (fade <= 0 || Math.abs(h - t) < 0.03) return;
+      for (let i = 0; i < N; i++) { const q0 = i / N, q1 = (i + 1) / N, b0 = t + (h - t) * q0, b1 = t + (h - t) * q1, o0 = P(b0, R), o1 = P(b1, R), i0 = P(b0, R * 0.84), i1 = P(b1, R * 0.84), gi = P((b0 + b1) / 2, R * 0.84), go = P((b0 + b1) / 2, R), al = 0.85 * fade * (0.06 + 0.94 * Math.pow(q1, 1.5));
+        const g = ctx.createLinearGradient(gi[0], gi[1], go[0], go[1]); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + al + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o0[0], o0[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(i0[0], i0[1]); ctx.closePath(); ctx.fill(); }
+      for (const b of BL) { const ba = a0 + span * b.q; if ((span > 0 ? ba > h : ba < h)) continue; const p = P(ba, R * 0.95), p2 = P(ba + b.lean * Math.sign(span), R * (0.95 + b.len)); tb(ctx, p[0], p[1], p2[0], p2[1], b.sd + Math.floor(u / 3) * 5, fade * 0.95, b.w, k * b.len * 0.2, b.br, 1); }
+      const hp = P(h, R); if (u <= dur + 2) glint(ctx, hp[0], hp[1], k * 0.16 * big); }); }
+
+  function held(a0, life, o) { const k = K(G.H.y), U = k / 90, path = [], sd = Math.random() * 1e3, y0 = G.H.y; let end = 0;
+    add(life + 50, 'o', (ctx, u) => { const on = G.H.act === a0 && u <= life; if (on) path.push([G.H.x, G.H.y - 0.55 * k]); else if (!end) end = u; if (path.length < 2) return; const a = on ? 1 : Math.max(0, 1 - (u - end) / 14);
+      if (a > 0) { const p0 = path[Math.max(0, path.length - 16)], p1 = path[path.length - 1]; tb(ctx, p1[0] + G.H.face * 1.2 * k * (on ? 1 : 0), p1[1], p0[0], p0[1], sd + Math.floor(u / 3) * 3.3, a, U * 8, k * 0.12, 4, 2); if (on) glint(ctx, p1[0] + G.H.face * 1.25 * k, p1[1], k * 0.22); } });
+    add(life + 60, 'g', (ctx, u) => { if (path.length < 2) return; const a = Math.min(1, (life + 60 - u) / 14) * 0.5; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.4); tb(ctx, path[path.length - 1][0], 0, path[0][0], 0, sd + 7, a, U * 8, k * 0.16, 4, 2); ctx.restore(); }); }
+  function rise(x, y, d, s) { strike(x, y, K(y), { d0: d, sc: 0.6 * (s || 1), warn: 4 }); }
+
+  function guard(a0, life, o) { const k = K(G.H.y), U = k / 90, sd = Math.random() * 1e3;
+    add(life, 'o', (ctx, u) => { if (G.H.act !== a0) return; const f = G.H.face, x = G.H.x + f * 1.5 * k, y = G.H.y, fl = Math.floor(u / 4);
+      ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 1); tb(ctx, 0, -0.5 * k, 0, 0.42 * k, sd + fl * 2.1, 0.6, U * 5, k * 0.08, 2, 1); ctx.restore();
+      for (let i = 0; i < 4; i++) { const yy = y + (i - 1.5) * 0.24 * k, xx = x + (i - 1.5) * 0.07 * k * f; if (hs(sd + fl, i) < 0.8) tb(ctx, xx, yy, xx + (hs(sd + fl, i + 4) - 0.5) * 0.3 * k, yy - (0.45 + 1.0 * hs(sd + fl, i + 8)) * k, sd + fl * 3.7 + i * 11, 0.9, U * (1.5 + 5 * hs(sd + fl, i + 12)), k * 0.08, Math.floor(hs(sd + fl, i + 16) * 3), 2); } }); }
+  const pierce = (x, y, f, ang, big) => spark(x, y, K(y), 0.45 * (big || 1), 0, { noArt: 1, n: 4 });
+  const say = (t, kk) => G.NUMS.push({ x: G.H.x, y: G.H.y - 1.25 * kk, v: t, t: 0, pop: G.t, txt: 1 });
+
+  const LV = c => c.a.mvx.lv || 1;
+  const RUN = {
+
+    skill_ryusei(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5), cnt = lv >= 5 ? 6 : lv >= 3 ? 4 : 3, t1 = 30, ts = t1 + n * 7 + 10, tot = cnt + (lv >= 7 ? 3 : 0);
+      if (t === 1) { c.a.T = ts + tot * 5 + 34 + (lv >= 10 ? 30 : 0); m.sk = []; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 12, 1); }
+      if (t === 13) held(c.a, 9, {});
+      if (t >= 13 && t <= 20) { const hx0 = G.H.x; c.move((lv >= 3 ? 3.0 : 2.4) / 8, 0); const mv = G.H.x - hx0; for (const e of m.sk) if (alive(e) && !e.boss && !e.bb && G.SC.walkable(e.x + mv, e.y)) e.x += mv;     c.inv(4); if (t % 2) c.ghost(8); c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk }).forEach(e => { m.sk.push(e); spark(e.x, e.y - 0.5 * kk, kk, 0.9, 0); }); }
+      if (t > 20 && t < t1 && t % 4 === 0) for (const e of m.sk) if (alive(e)) spark(e.x + rnd(-0.2, 0.2) * kk, e.y - rnd(0.2, 0.8) * kk, kk, 0.35, 0, { noArt: 1, n: 3 });
+      for (let i = 0; i < n; i++) if (t === t1 + i * 7) { const last = i === n - 1; c.thrust({ len: 2.0, w: 0.22, cy: 0.55 + Math.cos(i * 1.9) * 0.1, ang: Math.sin(i * 1.9) * 0.14, ext: 2, life: 8, hf: 1, m: 0.5, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 1.0, shock: last ? 1 : 0 }); }
+      if (t === ts) { const x0 = G.H.x, y0 = G.H.y; if (lv >= 10) cloud(x0, y0, kk, tot * 5 + 50);
+        for (let i = 0; i < tot; i++) { const out = i >= cnt, a = (out ? (i - cnt) / 3 : i / cnt) * TAU + (out ? 0.9 : 0.3), R = (out ? 2.9 : 1.7) * kk, x = x0 + Math.cos(a) * R, y = y0 + Math.sin(a) * R * 0.45, th = strike(x, y, kk, { d0: i * 5, sc: out ? 1.2 : rnd(0.85, 1.15) }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.35, lv: 'heavy', kind: 'pierce', launch: 30 })); }
+        if (lv >= 10) { const x = x0 + c.f * 1.3 * kk, th = strike(x, y0, kk, { d0: tot * 5 + 8, sc: 1.9, warn: 14 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x, y: y0, r: 1.8, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } } },
+
+    skill_senso(c, t) { const lv = LV(c), kk = K(c.y), n = 6 + (lv >= 3 ? 4 : 0), t1 = 28, te = t1 + n * 4 + 8;
+      if (t === 1) { c.a.T = te + 22; gather(c.x + c.f * 0.4 * kk, c.y - 0.55 * kk, kk, 5, 0.7); }
+      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1]) => { if (t === tt) swing({ x: c.x, y: c.y, f: c.f, a0, a1, dur: 5, R: 1.7, cy: 0.55 }); if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
+      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
+          if (lv >= 7 && i % 3 === 1) { const x = c.x + c.f * rnd(1.3, 2.2) * kk, y = c.y + rnd(-0.3, 0.3) * kk, th = strike(x, y, kk, { sc: 0.7, warn: 4 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.2, lv: 'light', kind: 'pierce' })); } }
+      if (t === te) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) { const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
+
+    skill_shoryu(c, t) { const lv = LV(c), kk = K(c.y), x = c.x + c.f * 1.5 * kk;
+      if (t === 1) { c.a.T = 50 + (lv >= 3 ? 14 : 0) + (lv >= 5 ? 12 : 0) + (lv >= 10 ? 24 : 0); gather(c.x + c.f * 0.6 * kk, c.y - 0.2 * kk, kk, 11, 0.9); }
+      if (t === 12) swing({ x: c.x, y: c.y, f: c.f, a0: 0.95, a1: -1.35, R: 1.85, cy: 0.45, dur: 6, big: 1.4 });
+      if (t === 15) { c.hit({ shape: 'sector', r: 2.1, arc: 1.6, m: 1.2, launch: 60, stun: 60, lv: 'heavy', kind: 'cut' }); spark(x, c.y - 0.6 * kk, kk, 0.8, 0); }
+      if (t === 20) { const th = strike(x, c.y, kk, { sc: lv >= 7 ? 1.5 : 1.2, warn: 8 }); c.later(th, () => { c.hit({ shape: 'circle', x, y: c.y, r: 1.3, m: 0.8, lv: 'heavy', kind: 'pierce', launch: 40 }); spark(x, c.y - 1.5 * kk, kk, 1.3, 0); });
+        if (lv >= 7) for (const s of [-1, 1]) { const y = c.y + s * 0.55 * kk, xx = x + 0.5 * kk * c.f, t2 = strike(xx, y, kk, { d0: 6 + (s > 0 ? 4 : 0), sc: 0.85, warn: 8 }); c.later(t2, () => c.hit({ shape: 'circle', x: xx, y, r: 0.9, m: 0.3, lv: 'mid', kind: 'pierce' })); } }
+      if (lv >= 3 && t === 46) c.thrust({ len: 2.0, ang: -0.5, m: 0.9, lv: 'heavy', big: 1.1, hf: 1, life: 10 });
+      if (lv >= 5 && t === 58) c.thrust({ len: 2.2, ang: 0.1, m: 1.0, lv: 'heavy', kb: 1.5, big: 1.25, shock: 1, hf: 1, life: 12 });
+      if (lv >= 10 && t === 66) { const xx = c.x + c.f * 2.4 * kk; cloud(xx, c.y, kk, 40); const th = strike(xx, c.y, kk, { sc: 1.9, warn: 12 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x: xx, y: c.y, r: 1.7, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 60 }); }); } },
+
+    skill_sorin(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 40; gather(c.x + c.f * 0.7 * kk, c.y - 0.1 * kk, kk, 9, 0.8); } if (t === 10) c.thrust({ len: 1.2, ang: 0.75, m: 0.3, lv: 'mid', big: 1.2, shock: 1, hf: 1, life: 10 }); if (t !== 12) return;
+      const x0 = c.x + c.f * 0.6 * kk, y0 = c.y, f = c.f, R = 3.4 * kk, half = lv >= 3 ? 0.8 : 0.6, N = lv >= 10 ? 11 : lv >= 5 ? 8 : lv >= 3 ? 6 : 5, gap = 8, life = 16 + N * gap + (lv >= 7 ? 60 : 24), sd = Math.random() * 1e3, V = [];
+      for (let i = 0, nv = lv >= 3 ? 7 : 5; i < nv; i++) V.push({ an: -half * 0.92 + half * 1.84 * i / (nv - 1) + rnd(-0.06, 0.06), len: rnd(0.55, 1.0), w: U * rnd(4, 12), br: 1 + Math.floor(rnd(0, 3.5)), sd: Math.random() * 1e3, ph: Math.floor(rnd(0, 3)) });
+      add(life, 'g', (ctx, u) => { const gr = ease(u / 14), a = Math.min(1, (life - u) / 16), fl = Math.floor(u / 4); ctx.save(); ctx.translate(x0, y0); ctx.scale(1, 0.4);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * gr); g.addColorStop(0, 'rgba(160,120,240,' + 0.3 * a + ')'); g.addColorStop(0.8, 'rgba(120,84,230,' + 0.14 * a + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 0; i <= 12; i++) { const an = -half + 2 * half * i / 12; ctx.lineTo(Math.cos(an) * R * gr * f, Math.sin(an) * R * gr); } ctx.closePath(); ctx.fill();
+        for (const v of V) tb(ctx, 0, 0, Math.cos(v.an) * R * v.len * gr * f, Math.sin(v.an) * R * v.len * gr, v.sd + ((fl + v.ph) % 3 === 0 ? fl : 0) * 1.7, a * ((fl + v.ph) % 3 === 0 ? 1 : 0.6), v.w, kk * 0.3, v.br, 2); ctx.restore(); });
+      if (lv >= 7) G.E.forEach(e => { if (alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R) { e.db = e.db || {}; e.db.slow = 40; e.slowT = life; } });
+      for (let n = 0; n < N; n++) c.later(16 + n * gap, () => { const L = G.E.filter(e => alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R * 1.05); const e = L.length && Math.random() < 0.75 ? L[Math.floor(Math.random() * L.length)] : null, an = rnd(-half, half) * 0.8, r = rnd(0.9, 3.1) * kk, x = e ? e.x + rnd(-0.2, 0.2) * kk : x0 + f * Math.cos(an) * r, y = e ? e.y : y0 + Math.sin(an) * r * 0.45;
+        const th = strike(x, y, kk, { sc: rnd(0.75, 1.25), warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.75, m: 0.24, lv: n % 3 === 2 ? 'heavy' : 'mid', kind: 'pierce', launch: 20 })); });
+      if (lv >= 10) c.later(16 + N * gap + 6, () => { const x = x0 + f * 1.9 * kk; cloud(x, y0, kk, 40); const th = strike(x, y0, kk, { sc: 2.0, warn: 14 }); c.later(th, () => { shake(10); c.hit({ shape: 'circle', x, y: y0, r: 2.0, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 70 }); }); }); },
+
+    special_backpierce(c, t) { const lv = LV(c), kk = K(c.y), len = lv >= 5 ? 3.4 : 2.8; if (t === 1) c.a.T = 62 + (lv >= 10 ? 26 : 0);
+      if (t === 3) { swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + TAU * 1.02, R: 1.55, sq: 0.4, cy: 0.5, dur: 9, big: 1.1 }); c.ghost(10); }
+      if (t === 8) { c.hit({ shape: 'circle', r: 1.7, m: 0.6, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 40 : 0 }); if (lv >= 7) for (let i = 0; i < 4; i++) spark(c.x + Math.cos(i * 1.57 + 0.5) * 1.5 * kk, c.y - 0.5 * kk + Math.sin(i * 1.57 + 0.5) * 0.6 * kk, kk, 0.6, i * 2); }
+      if (t === 20) { G.H.face = -G.H.face; c.a.face0 = G.H.face; say('返', kk); gather(c.x + G.H.face * 0.4 * kk, c.y - 0.55 * kk, kk, 12, 1); }
+      if (t === 34) { const f = G.H.face, x0 = G.H.x, y0 = G.H.y; c.thrust({ len, w: 0.3, cy: 0.55, ext: 2, life: 16, hf: 1, hold: 4, m: 1.9 * (lv >= 3 ? 1.3 : 1), lv: 'heavy', kb: 2.6, launch: 70, crit: lv >= 5, big: 1.5, shock: 1 }); shake(6);
+        if (lv >= 3) for (let i = 0; i < 4; i++) spark(x0 + f * (0.9 + i * len / 4.6) * kk, y0 - 0.55 * kk, kk, rnd(0.45, 0.8), 2 + i * 3);
+        if (lv >= 10) for (let i = 0; i < 3; i++) { const x = x0 + f * (1.2 + i * 1.1) * kk, th = strike(x, y0, kk, { d0: 14 + i * 7, sc: 1.0 + i * 0.25, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 1.0, m: 0.5, lv: 'heavy', kind: 'pierce', launch: 40 })); } } },
+
+    special_deny(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 46; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 9, 0.8); } if (t !== 10) return;
+      const f = c.f, px = c.x + f * 2.2 * kk, py = c.y, R = (lv >= 10 ? 6.5 : lv >= 7 ? 5.4 : lv >= 5 ? 4.6 : lv >= 3 ? 3.8 : 3.0) * kk, N = lv >= 10 ? 11 : lv >= 7 ? 8 : lv >= 5 ? 6 : lv >= 3 ? 4 : 3, HOLD = 120, sd = Math.random() * 1e3;
+      const th = strike(px, py, kk, { sc: 1.25, warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x: px, y: py, r: 1.0, m: 0.5, lv: 'mid', kind: 'pierce', stun: 30 }));
+      add(th + HOLD + 8, 'g', (ctx, u) => { const v = u - th; if (v < 0) return; const a = v > HOLD ? Math.max(0, 1 - (v - HOLD) / 8) : Math.min(1, v / 8); AF().fr('b_susanoo', 'fx_lightning_warning', 1 + Math.floor(v / 6) % 2, px, py, { size: kk * (1.9 + 0.15 * Math.sin(v * 0.3)), by: 'w', tint: TINT, a });
+        ctx.save(); ctx.translate(px, py); ctx.scale(1, 0.4); for (let j = 0; j < 3; j++) { const q = ((v + j * 13) % 40) / 40; ctx.strokeStyle = 'rgba(170,130,245,' + 0.4 * a * q + ')'; ctx.lineWidth = 1.5 + 2 * q; ctx.beginPath(); ctx.arc(0, 0, R * (1 - q * 0.85), 0, TAU); ctx.stroke(); }
+        const fl = Math.floor(v / 4); for (let j = 0; j < 5; j++) { const s2 = sd + fl * 7.1 + j * 3.3, an = hs(s2, 1) * TAU, r0 = R * (0.35 + 0.6 * hs(s2, 2)); tb(ctx, Math.cos(an) * r0, Math.sin(an) * r0, Math.cos(an) * r0 * 0.12, Math.sin(an) * r0 * 0.12, s2, a * 0.85, U * (2 + 7 * hs(s2, 3)), r0 * 0.14, Math.floor(hs(s2, 4) * 3), 2); } ctx.restore(); });
+      add(th + HOLD + 8, 'o', (ctx, u) => { const v = u - th - 10; if (v < 0) return; const a = (v > HOLD - 10 ? Math.max(0, 1 - (v - HOLD + 10) / 8) : 1) * (0.55 + 0.3 * hs(sd, Math.floor(v / 3))), fl = Math.floor(v / 5);
+        if (!AF().fr('b_izanami', 'izanami_thunder', 1 + fl % 2, px, py + kk * 0.08, { size: kk * (3.0 + 0.5 * hs(sd, fl)), by: 'h', anc: 'b', flip: fl % 2 === 1, a })) tb(ctx, px + (hs(sd, fl) - 0.5) * kk, py - 3.2 * kk, px, py, sd + fl * 2.3, a, U * 8, kk * 0.25, 3, 2); });
+      let hx = G.H.x, hy = G.H.y;
+      for (let i = 0; i < HOLD; i++) c.later(th + i, () => { if (Math.abs(G.IN.mx || 0) < 0.2 && Math.abs(G.IN.my || 0) < 0.2 && (G.H.st === 'idle' || G.H.act === c.a)) { G.H.x = hx; G.H.y = hy; } else { hx = G.H.x; hy = G.H.y; } for (const e of G.E) { if (!alive(e) || e.boss || e.bb) continue; const d = Math.hypot(e.x - px, (e.y - py) * 2); if (d < R && d > 0.3 * kk) { const nx = e.x + (px - e.x) * 0.05, ny = e.y + (py - e.y) * 0.05; if (G.SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } }
+        if (i % 24 === 12) { c.hit({ shape: 'circle', x: px, y: py, r: 1.3, m: 0.12, lv: 'light', kind: 'pierce' }); spark(px + rnd(-0.5, 0.5) * kk, py - rnd(0.2, 0.9) * kk, kk, 0.4, 0, { noArt: 1, n: 3 }); } });
+      c.later(th + HOLD, () => { if (lv >= 10) cloud(px, py, kk, N * 5 + 50); shake(6);
+        for (let i = 0; i < N; i++) { const an = rnd(0, TAU), r = (i ? rnd(0.3, 1.6) : 0) * kk, x = px + Math.cos(an) * r, y = py + Math.sin(an) * r * 0.45, t2 = strike(x, y, kk, { d0: i * 5, sc: rnd(0.85, 1.35), warn: 5 }); c.later(t2, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); }
+        if (lv >= 10) { const t3 = strike(px, py, kk, { d0: N * 5 + 8, sc: 2.0, warn: 12 }); c.later(t3, () => { shake(10); c.hit({ shape: 'circle', x: px, y: py, r: 2.0, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } }); },
+
+    special_lane(c, t) { const lv = LV(c), kk = K(c.y), D = 4 * (lv >= 3 ? 1.5 : 1), m = c.a.mvx;
+      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 20 : 0); m.sk = []; m.x0 = c.x; const x0 = c.x, y = c.y - 0.55 * kk, f = c.f; gather(x0 + f * 0.3 * kk, y, kk, 12, 0.8); add(14, 'o', (ctx, u) => { const g = Math.min(1, u / 9); ctx.strokeStyle = 'rgba(' + HI + ',' + (u > 10 ? 1 - (u - 10) / 4 : 0.9) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + f * (D + 1.2) * kk * g, y); ctx.stroke(); }); }
+      if (t === 14) held(c.a, 13, {});
+      if (t >= 14 && t <= 25) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0, stun: 30 }).forEach(e => m.sk.push(e)); }
+      if (t === 40) { const x1 = G.H.x, y0 = G.H.y, n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) { const x = m.x0 + (x1 - m.x0) * (i + 0.6) / n, d = i * 4; if (lv >= 10) { const th = strike(x, y0, kk, { d0: d, sc: rnd(0.8, 1.3), warn: 5 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } else { spark(x, y0 - 0.5 * kk, kk, rnd(0.6, 1.0), d); if (lv >= 7) c.later(d, () => c.hit({ shape: 'circle', x, y: y0, r: 0.8, m: 0.3, lv: 'mid', kind: 'pierce' })); } } } },
+
+    special_return(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90, r = 1.45 * (lv >= 3 ? 1.25 : 1);
+      if (t === 1) { c.a.T = 46 + (lv >= 10 ? 26 : 0); gather(c.x, c.y - 0.5 * kk, kk, 8, 0.8); }
+      if (t === 9) swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + Math.PI * 2.05, R: r, sq: 0.4, cy: 0.5, dur: 10, big: 1.2 });
+      if (t === 15) { c.hit({ shape: 'circle', r: r + 0.15, m: 1.2, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 50 : 0 }); const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + (lv >= 5 ? 20 : 10)); }
+      if (t === 20) for (let i = 0; i < 8; i++) { const a = -0.3 + i / 8 * TAU, x = c.x + Math.cos(a) * r * kk * c.f, y = c.y - 0.5 * kk + Math.sin(a) * r * kk * 0.4, sd = Math.random() * 1e3, d = i * 2, len = kk * (lv >= 7 ? 1.5 : 1) * (Math.random() < 0.35 ? rnd(0.9, 1.3) : rnd(0.4, 0.75)), w = U * rnd(2.5, 8), br = 1 + Math.floor(rnd(0, 3)), dx = Math.cos(a) * c.f, dy = Math.sin(a) * 0.4;
+          add(d + 14, 'o', (ctx, u) => { const v = u - d; if (v < 0) return; const gl = len * Math.min(1, 0.4 + v / 5); tb(ctx, x, y, x + dx * gl, y + dy * gl, sd + Math.floor(v / 3) * 3, 1 - Math.pow(v / 14, 2), w, len * 0.15, br, 2); }); }
+      if (lv >= 10 && t === 30) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, x = c.x + Math.cos(a) * 2.5 * kk, y = c.y + Math.sin(a) * 2.5 * kk * 0.45, th = strike(x, y, kk, { d0: i * 6, sc: rnd(0.9, 1.3), warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } } };
+
+  const ART = ['b_izanami', 'b_raiju', 'b_susanoo']; let loading = 0;
+  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || (G.WPN.curId() !== 'yari' && G.WPN.curId() !== 'katana') || !G.ANIM) return;     for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
+      if (loading || ART.every(k => G.ANIM.get(k))) return; loading = 1; (async () => { for (const k of ART) if (!G.ANIM.get(k)) { try { await G.ANIM.load(k); } catch (e) { } } loading = 0; })(); } catch (e) { } }, 2000);
+  return { thrust, swing, held, rise, guard, pierce, strike, spark, tb, RUN, ready: () => ART.every(k => G.ANIM && G.ANIM.get(k)) };
+})();
+
+}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[997,"04_ui.js"],[1227,"05_dialog.js"],[1420,"06_story_ch1.js"],[1832,"07_rpg.js"],[1994,"13_weapons.js"],[2098,"15_skill.js"],[2324,"08_menu.js"],[2387,"16_growth.js"],[2730,"14_cheat.js"],[2757,"17_menu2.js"],[2805,"18_world.js"],[2907,"19_ui8.js"],[2957,"10_banter.js"],[3090,"11_npclife.js"],[3153,"20_npcdata.js"],[3355,"20_npc.js"],[3582,"21_shop.js"],[3704,"22_event.js"],[4011,"23_warp.js"],[4086,"24_nav.js"],[4311,"25_walk.js"],[4376,"26_boss.js"],[5213,"27_boss_kappa.js"],[5398,"28_trial.js"],[5506,"29_boss_kyubi.js"],[5846,"30_boss_raiju.js"],[6037,"31_boss_oni.js"],[6220,"32_boss_orochi.js"],[6461,"33_boss_osakabe.js"],[6658,"34_boss_shuten.js"],[6813,"35_boss_tsuchigumo.js"],[7012,"36_boss_watatsumi.js"],[7166,"37_boss_izanami.js"],[7314,"38_boss_omagatsuhi.js"],[7543,"39_boss_ibaraki.js"],[7776,"40_boss_doma.js"],[7948,"41_boss_yoshitsune.js"],[8120,"42_boss_susanoo.js"],[8247,"43_boss_seimei.js"],[8392,"44_boss_ezo.js"],[8542,"45_boss_mini.js"],[8791,"46_boss_hidden.js"],[9005,"47_partner.js"],[9110,"48_occlude.js"],[9217,"49_party.js"],[9449,"50_party_kit.js"],[9743,"51_party_grow.js"],[9875,"52_hub.js"],[10177,"53_quest.js"],[10472,"54_story_a.js"],[10795,"54_story_b.js"],[11133,"54_story_c.js"],[11381,"55_wpn_v2.js"],[12038,"56_camera.js"],[12115,"57_mem.js"],[12159,"58_forge.js"],[12501,"59_stage.js"],[12609,"60_pkit2.js"],[12692,"61_qwave.js"],[12792,"62_doma.js"],[12845,"63_text.js"],[13000,"64_fix.js"],[13046,"65_maps.js"],[13147,"66_lines.js"],[13257,"67_cast.js"],[13419,"68_xue.js"],[13519,"69_items.js"],[13593,"70_ending.js"],[13656,"71_dungeon.js"],[13704,"72_testui.js"],[14099,"73_diff.js"],[14190,"74_endui.js"],[14300,"75_partyup.js"],[14380,"76_vfx.js"],[14580,"77_moves.js"],[14744,"78_mv_ranged.js"],[14784,"81_hiden.js"],[14828,"83_skills.js"],[14901,"84_fxkit.js"],[15004,"85_normal.js"],[15081,"86_fx2.js"],[15154,"87_story2.js"],[15416,"88_rune.js"],[15820,"89_obj.js"],[15948,"90_fix.js"],[15985,"91_pfx.js"],[16107,"92_lab.js"],[16708,"93_kassen.js"],[18237,"94_gojo.js"],[18416,"95_board.js"],[18564,"96_choice.js"],[18618,"97_partner5.js"],[18746,"98_explore.js"],[18881,"99_partner6.js"],[19064,"100_meibutsu.js"],[19223,"101_shop2.js"],[19314,"102_fstory.js"],[19468,"103_title.js"],[19535,"104_side.js"],[19605,"105_forge2.js"],[19697,"106_play.js"],[19766,"107_ux2.js"],[19863,"108_route.js"],[19967,"109_katana.js"],[20289,"110_katana_hiden.js"],[20458,"111_katana_fx.js"],[20747,"112_nodachi.js"],[21097,"113_naginata.js"],[21391,"115_yumi.js"],[21807,"116_yari_fx.js"],[22313,"117_teppo.js"],[22804,"118_progress.js"],[22862,"119_banter2.js"],[22922,"120_pfx2.js"],[23364,"122_bal.js"],[23538,"124_statui.js"],[23605,"125_scenefix.js"],[23674,"126_peak.js"],[23797,"127_forge3.js"],[23868,"128_bunshin.js"],[23923,"129_magatama.js"],[24409,"130_icons.js"],[24458,"131_foes.js"],[24664,"132_shieldfx.js"],[24719,"133_bal10.js"],[24768,"134_econ.js"],[24907,"136_fort.js"],[25020,"137_props.js"],[25112,"138_feather.js"],[25211,"139_foeai.js"],[25637,"140_events.js"],[25706,"141_wboss.js"],[25777,"142_yvent.js"],[25947,"143_yaff.js"],[26029,"144_rebirth.js"],[26156,"145_leon.js"],[26492,"146_bgm.js"],[26572,"147_hubview.js"],[26623,"148_link.js"],[26693,"149_main1.js"],[27014,"151_side1.js"],[27567,"154_doma.js"],[27650,"155_heroxue.js"],[27775,"157_hubwar.js"],[28612,"160_hwside.js"],[28742,"161_hud2.js"],[28871,"162_fx3.js"],[28935,"163_heart.js"],[29421,"167_pskill.js"],[29539,"168_wfx.js"],[29703,"169_yarifx.js"]];

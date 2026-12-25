@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/339_kengo_enemy.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.750.0  (2026-12-14)　敵方劍豪第二批：傳七郎鈍器改砸地碎石（不用刀光）、梅軒鎖鏈加粗拖水光＋命中水花＋轉鏈、兔角天狗跳起落風壓與殘影、善鬼抓到時雷閃與摔地
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 說明    : 一、敵方劍豪（沿用 336 框架）
  *               ・吉岡清十郎（京八流）：快速袈裟連斬、京八流三連斬往前壓、突刺；側移、衝刺貼近。
  *               ・吉岡傳七郎（鐵環木刀）：體型大、走得慢；鐵環砸地（地裂、打斷）、大橫掃（身後也打得到）、蠻衝。
@@ -131,7 +131,7 @@
       const di = (c.diff || 0) + 1, S0 = KD.spec(id, di, 'mini'), k = K(H.y), x = H.x + (H.face || 1) * k * 3.5, q = (SC.snap && SC.snap(x, H.y, 'open', 260)) || [x, H.y];
       if (KD.outer) KD.outer(); const e = G.spawnOni(q[0], q[1], 0, S0.lv, type); if (!e) return; const hpK = P.r2 ? 1.5 : 1;
       Object.assign(e, { kid: id, name: KD.NAME[id], hp: Math.round(S0.hp * hpK), hpMax: Math.round(S0.hp * hpK), stg: S0.hp / 90 * 1.5, atk: S0.atk, lv: S0.lv, def: G.LVS.def(S0.lv), sp: S0.sp, noDrop: 1, noExp: 1, kz: 1, kzh: false, cd: 50, kgWar: { w, retreat: !P.r2 && w < 8 && id !== P.want } });
-      if (e.r0) e.ratio = e.r0 = KD.RAT[id]; P.e = e; try { G.BESTIARY && G.BESTIARY.pSee('ek_' + id); } catch (x) {} G.UI.banner('敵方劍豪　' + KD.NAME[id], e.kgWar.retreat ? '打到三成就會撤退' : '出陣！'); bubble2(e, LINE[id].open); }); }
+      if (e.r0) e.ratio = e.r0 = KD.RAT[id]; P.e = e; try { G.BESTIARY && G.BESTIARY.pSee('ek_' + id); } catch (x) {} G.UI.banner('敵方劍豪　' + KD.NAME[id], e.kgWar.retreat ? '打到三成就會撤退' : '出陣！'); bubble2(e, id === 'zenki' && G.QST && G.QST.isDone && G.QST.isDone('kga_ittosai') ? '這是工作。別放水。' : LINE[id].open); }); }
   function bubble2(e, t) { G.STORY.later(20, () => { if (G.KENGO.on) return; KZ.bub = { e, t, life: 150 }; }); }
   (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); const K0 = G.KASSEN, c = K0 && K0.on && K0.c; if (KZ.bub && --KZ.bub.life <= 0) KZ.bub = null;
     if (!c || c.done) { if (KZ.on) { KZ.on = null; } return r; } if (G.mode !== 'play') return r;

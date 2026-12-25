@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/204_yokai.js
- * 版本    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.772.0  (2026-12-16)　神州補件第二輪敵人 Y163～Y168（欽原、魑魅、雨師妾、冰蠶、魍魎、水虎；SZV2_02）
- * 舊版    : r3.769.0  (2026-12-16)　神州補件敵人 Y157～Y162（青銅機關衛士＋菁英＋壺公寄身、泰坦眷屬拳鬥／投石／重盾＋菁英、深淵爬行者、深淵觸鬚）
  * 說明    : 妖怪編號系統（跟人物編號同一套用法）。
  *           1. 造型編號 Y001～Y100（＝重製企劃的序號）；換色／換武器版加 -2、-3…，例：Y001＝鬼（黃）、Y001-2＝綠鬼、Y013-s＝式神召喚的小紙人。
  *              X01＝沒有列在企劃裡的舊怪（赤鬼）；Y101＝輪入道（企劃外追加，第 2 批交）。
@@ -163,29 +163,29 @@
 135|化蛇|spirit|L|獸|森 水|sz_huashe:化蛇
 136|蝮虫|giant|L|長|森|sz_fuhui:蝮虫
 137|屏蓬|giant|L|獸|森 山|sz_pingpeng:屏蓬
-138|開明獸|giant|L|獸|天 山|sz_kaiming:開明獸,sz_kaiming_elite:開明獸・菁英
-139|陸吾|armor|L|獸|天 山|sz_luwu:陸吾,sz_luwu_elite:陸吾・菁英
+138|開明獸|giant|L|獸|天 山|sz_kaiming:開明獸,sz_kaiming_elite:開明獸・精英
+139|陸吾|armor|L|獸|天 山|sz_luwu:陸吾,sz_luwu_elite:陸吾・精英
 140|英招|assault|L|飛|天 山|sz_yingzhao:英招
 141|土螻|assault|L|獸|天 山|sz_toulou:土螻
 142|沙鬼刀兵|grunt|M|人|野|sz_shagui_blade:沙鬼刀兵
 143|沙鬼弓兵|ranged|M|人|野|sz_shagui_bow:沙鬼弓兵
 144|沙鬼騎兵|assault|L|長|野|sz_shagui_rider:沙鬼騎兵
-145|大蚖|giant|L|長|野|sz_dayuan:大蚖,sz_dayuan_elite:大蚖・菁英
-146|蜃|spirit|L|長|野 水|sz_shen:蜃,sz_shen_elite:蜃・菁英
+145|大蚖|giant|L|長|野|sz_dayuan:大蚖,sz_dayuan_elite:大蚖・精英
+146|蜃|spirit|L|長|野 水|sz_shen:蜃,sz_shen_elite:蜃・精英
 147|九黎戰士|grunt|M|人|野 山|sz_jiuli:九黎戰士
-148|銅頭鐵額|armor|L|人|野 山|sz_tongtou:銅頭鐵額,sz_tongtou_elite:銅頭鐵額・菁英
+148|銅頭鐵額|armor|L|人|野 山|sz_tongtou:銅頭鐵額,sz_tongtou_elite:銅頭鐵額・精英
 149|飛廉|spirit|L|飛|野 山|sz_feilian:飛廉
 150|鮫人|ranged|M|人|水 海|sz_jiaoren:鮫人
 151|蛟|assault|L|長|水 海|sz_jiao:蛟
 152|旋龜|armor|L|獸|水|sz_xuangui:旋龜
-153|九鳳|spirit|L|飛|冥 天|sz_jiufeng:九鳳,sz_jiufeng_elite:九鳳・菁英
+153|九鳳|spirit|L|飛|冥 天|sz_jiufeng:九鳳,sz_jiufeng_elite:九鳳・精英
 154|天吳|giant|L|獸|冥 水|sz_tianwu:天吳
 155|燭陰（幼）|spirit|L|長|冥|sz_zhuyin:燭陰（幼）
 156|帝江之影|spirit|L|飛|冥|sz_dijiang:帝江之影
-157|青銅機關衛士|armor|L|人|城 山|sz_jiguan_guard:青銅機關衛士,sz_jiguan_guard_elite:青銅機關衛士・菁英,sz_jiguan_kogong:壺公寄身
-158|泰坦眷屬・拳鬥|assault|L|人|冥|sz_titan_fist:泰坦眷屬・拳鬥,sz_titan_fist_elite:泰坦眷屬・拳鬥・菁英
-159|泰坦眷屬・投石|ranged|L|人|冥|sz_titan_sling:泰坦眷屬・投石,sz_titan_sling_elite:泰坦眷屬・投石・菁英
-160|泰坦眷屬・重盾|armor|L|人|冥|sz_titan_shield:泰坦眷屬・重盾,sz_titan_shield_elite:泰坦眷屬・重盾・菁英
+157|青銅機關衛士|armor|L|人|城 山|sz_jiguan_guard:青銅機關衛士,sz_jiguan_guard_elite:青銅機關衛士・精英,sz_jiguan_kogong:壺公寄身
+158|泰坦眷屬・拳鬥|assault|L|人|冥|sz_titan_fist:泰坦眷屬・拳鬥,sz_titan_fist_elite:泰坦眷屬・拳鬥・精英
+159|泰坦眷屬・投石|ranged|L|人|冥|sz_titan_sling:泰坦眷屬・投石,sz_titan_sling_elite:泰坦眷屬・投石・精英
+160|泰坦眷屬・重盾|armor|L|人|冥|sz_titan_shield:泰坦眷屬・重盾,sz_titan_shield_elite:泰坦眷屬・重盾・精英
 161|深淵爬行者|assault|L|蟲|冥|sz_abyss_crawler:深淵爬行者
 162|深淵觸鬚|giant|L|長|冥|sz_abyss_tendril:深淵觸鬚
 163|欽原|assault|L|飛|森 山|sz_qinyuan:欽原
@@ -195,7 +195,7 @@
 167|魍魎|swarm|M|人|水 墓|sz_wangliang:魍魎
 168|水虎|assault|L|獸|水|sz_shuihu:水虎
 169|巴蛇|giant|L|長|森 山|sz_bashe:巴蛇
-170|山𤢖|assault|L|人|森 山|sz_shansao:山𤢖`;   /* r3.804.0：巴蛇、山𤢖正式圖 */   /* r3.772.0：神州補件第二輪（SZV2_02：欽原、魑魅、雨師妾、冰蠶、魍魎、水虎） */   /* r3.769.0：神州補件（Y157～Y162）：機關城衛士、泰坦眷屬三種、深淵爬行者／觸鬚；菁英與壺公寄身由戰鬥指定出場 */   /* r3.763.0：終章・神州大陸 山海經妖怪 SZ-1 通用 12 種（Y114～Y125）、SZ-2 天京山脈 4＋長白山 4（Y126～Y133）、SZ-3 神農架 4＋崑崙 4（Y134～Y141）、SZ-4 西北荒漠 5＋涿鹿 3（Y142～Y149）、SZ-5 醉仙湖 3＋妖界 4（Y150～Y156）；菁英外觀＝換色版（-2） */
+170|山𤢖|assault|L|人|森 山|sz_shansao:山𤢖`;   /* r3.804.0：巴蛇、山𤢖正式圖 */   /* r3.772.0：神州補件第二輪（SZV2_02：欽原、魑魅、雨師妾、冰蠶、魍魎、水虎） */   /* r3.769.0：神州補件（Y157～Y162）：機關城衛士、泰坦眷屬三種、深淵爬行者／觸鬚；精英與壺公寄身由戰鬥指定出場 */   /* r3.763.0：終章・神州大陸 山海經妖怪 SZ-1 通用 12 種（Y114～Y125）、SZ-2 天京山脈 4＋長白山 4（Y126～Y133）、SZ-3 神農架 4＋崑崙 4（Y134～Y141）、SZ-4 西北荒漠 5＋涿鹿 3（Y142～Y149）、SZ-5 醉仙湖 3＋妖界 4（Y150～Y156）；精英外觀＝換色版（-2） */
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
   const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2; for (let i = 102; i <= 113; i++) ART[i] = 6; for (let i = 114; i <= 170; i++) ART[i] = 7;   /* 值＝第幾批換的新圖；r3.745.0：第 6 批＝龍篇 Y102～Y113 */
   const BODY = { 1: 392, 2: 392, 3: 205, 4: 205, 5: 392, 6: 205, 7: 392, 8: 392, 9: 392, 10: 392, 11: 356, 12: 318, 13: 392, 14: 205, 15: 330, 16: 393, 17: 294, 18: 392, 19: 555, 20: 392,
@@ -212,7 +212,7 @@
   for (const ln of T.trim().split('\n')) { const [no, n, role, sz, form, hab, ids] = ln.split('|'), num = /^\d+$/.test(no) ? +no : 0, code = num ? 'Y' + String(num).padStart(3, '0') : no;
     const d = YK.D[code] = { code, no: num, n, role, sz, form, hab: hab.split(' '), org: num ? org(num) : '日本', bt: bat(num), art: ART[num] || 0, body: BODY[num] || 0, ids: [] };
     ids.split(',').forEach((s, i) => { const [id, vn] = s.split(':'), c = i ? code + '-' + (i + 1) : code; d.ids.push(id); YK.I[id] = { id, code: c, n: vn || n, d, v: i }; }); }
-  /* r3.763.0：神州菁英外觀（交接另畫，已含 1.3 倍與暗色氣場）：身高照交接、不進抽怪池（由戰鬥指定出場） */
+  /* r3.763.0：神州精英外觀（交接另畫，已含 1.3 倍與暗色氣場）：身高照交接、不進抽怪池（由戰鬥指定出場） */
   for (const [id, h] of [['sz_kaiming_elite', 3.38], ['sz_luwu_elite', 3.38], ['sz_dayuan_elite', 3.64], ['sz_shen_elite', 3.12], ['sz_tongtou_elite', 2.6], ['sz_jiufeng_elite', 3.38], ['sz_jiguan_guard_elite', 2.08], ['sz_jiguan_kogong', 1.6], ['sz_titan_fist_elite', 2.6], ['sz_titan_sling_elite', 2.6], ['sz_titan_shield_elite', 2.6]]) if (YK.I[id]) { YK.I[id].h = h; YK.I[id].ea = 1; }
   YK.I.shikigami_doll = { id: 'shikigami_doll', code: 'Y013-s', n: '小紙人', d: YK.D.Y013, v: 's', summon: 1, h: 0.55, role: 'swarm' };
   YK.I.tesso_doll = { id: 'tesso_doll', code: 'Y070-s', n: '小鼠', d: YK.D.Y070, v: 's', summon: 1, h: 0.45, role: 'swarm' };   /* r3.324.0：鐵鼠召喚 */

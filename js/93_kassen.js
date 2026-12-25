@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　戰場介面水墨版：左下軍令面板、上方戰況與本陣條（不壓左上角）、建築小卡、按鈕；結算改整頁
  * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
- * 舊版    : r3.810.0  (2026-12-18)　合戰商店修行頁：按鈕左側加道具圖示（同其他分頁排版），放不下分頁
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -180,7 +180,7 @@
     const all = M.human.concat(M.yokai, [M.boss, 'ninja', 'shikigami'], UK.map(k => UNIT[k].u));
     h.load(all).then(() => { c.ready = 1; });
     if (c.sto) { c.endless = false; c.T = 1e9; K.tab = 'u'; K.fold = 0; K.selSq = null; K.ordAll = null; c.n = M.n; }   /* 劇情合戰：準備時間不倒數，等冬馬一步一步講完（第十三節） */
-    else G.UI.banner('合戰　防衛・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒（左下「建」選防禦物，點地圖放置）');
+    else G.UI.banner('合戰　防衛・' + M.n, (G.WARP.DIFF ? G.WARP.DIFF[i].n : '') + '・布陣 60 秒');
     c.obj = () => objText(c); c.step = () => step(c);
     return c;
   };
@@ -285,7 +285,7 @@
   function spawnFoe(c, t, x, y, o) { o = o || {}; if (o.fk && !G.enemyUnit(o.fk) && (o.fw = (o.fw || 0) + 1) < 20) { G.ASSET.enemies([o.fk]); c.spawnQ.push(o); return null; }   /* 封務眾的圖還沒載好：排回隊尾 */
     const e = G.spawnOni(x, y, 10, c.lv + (o.lvUp || 0), t); if (!e) return null; if (G.FOES && !o.boss) G.FOES.initFoe(e); e.kz = 1; e.ev = 1; if (o.r && o.r.path) { const j = R(-35, 35); e.wpath = o.r.path.map(p => [p[0] + R(-20, 20), p[1] + j]); e.wi = 0; } e.kzh = !/oni$|shikigami/.test(t); e.cd = 40 + Math.random() * 60;
     if (o.elite) { c.h.elite(e, 4); e.elite = '精英'; if (o.fk && G.FUMU) { e.elite = G.FUMU.name(o.fk); G.FUMU.tag(e, o.fk, 0, 1); } }
-    if (c.sto) { e._gd = 1; K.fair(e, 9); }   /* _gd＝不隨機變菁英 */
+    if (c.sto) { e._gd = 1; K.fair(e, 9); }   /* _gd＝不隨機變精英 */
     if (c.M.foeK && !c.sto) { e.hp = e.hpMax = Math.round(e.hpMax * c.M.foeK); }
     if (o.hpK) { e.hp = e.hpMax = Math.round(e.hpMax * o.hpK); e.atk = Math.round(e.atk * (1 + (o.hpK - 1) * 0.5)); }
     if (o.boss) { c.h.elite(e, 14); e.boss = true; e.elite = c.M.bossN; e.ratio = e.ratio / 1.15 * 1.4; e.kzBoss = 1; e.sumT = 300; if (G.BAL && G.BAL.applyBoss) G.BAL.applyBoss(e, 'mini', { keepAtk: 1 }); if (c.sto) e.hp = e.hpMax = Math.min(e.hpMax, Math.round(((G.RPG.S && G.RPG.S.atk) || 1e9) * 90)); c.bossE = e; }   /* r3.665.0 頭目契約 */
@@ -796,7 +796,7 @@
     if (K.menu && K.menu.k === 'bugyo') return;   /* 188 會呼叫 K.late() 開水墨軍備頁 */
     if (!c || SC.id !== c.id || (c.sto && c.done)) return;
     K.resD = c.res && c.done && c.res.t > 0 && c.res.t < 350 ? c : null; if (c.res && c.done && c.res.t > 0) return;   /* 先看 1 秒勝負橫幅，再由 K.late 畫整頁結算；7 秒後或按「回城」離開 */
-    const fs = G.FS(), nb = c.ph === 'prep' ? 3 : c.ph === 'rest' ? (c.endless && c.wave >= 8 ? 3 : 2) : 0, MD = G.SUMI.mid(Math.max(236, nb * 78 + 6), G.SUMI.eb() ? 56 : 12), cx = MD.cx, top = K.topY = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));   /* 開戰後讓一行給菁英血條 */
+    const fs = G.FS(), nb = c.ph === 'prep' ? 3 : c.ph === 'rest' ? (c.endless && c.wave >= 8 ? 3 : 2) : 0, MD = G.SUMI.mid(Math.max(236, nb * 78 + 6), G.SUMI.eb() ? 56 : 12), cx = MD.cx, top = K.topY = MD.top, bw = Math.max(80, Math.min(190, MD.w - 132));   /* 開戰後讓一行給精英血條 */
     /* 據點血量＋兵糧 */
     const r = c.bhp / c.bhpMax, hot = (c.bhT !== undefined && c.t - c.bhT < 300) || r < 0.3;   /* r3.447.0：本陣沒被打就不顯示浮窗（兵糧在左下面板） */
     const line = y => { const t = objText(c); ctx.font = `900 ${15 * fs}px ${G.FONT_S}`; const w = Math.min(MD.w - 20, ctx.measureText(t).width + 20); panel(cx - w / 2, y, w, 24); G.INKP.fit1(t, cx, y + 13, w - 8, 15, '#FFF0D0', 'center'); };
@@ -913,7 +913,7 @@
   function glow(x, y, w, h, rd) { const cx = x + w / 2, cy = y + h / 2; K.glowAt = TZ ? [TZ.x + (cx - TZ.x) * TZ.z, TZ.y + (cy - TZ.y) * TZ.z] : [cx, cy]; const a = 0.55 + 0.45 * Math.sin(G.t * 0.14), g = 3 + 2 * a; ctx.save(); ctx.strokeStyle = `rgba(255,214,110,${0.35 + 0.65 * a})`; ctx.shadowColor = '#FFC84A'; ctx.shadowBlur = 14; ctx.lineWidth = 3; ctx.beginPath(); if (rd) G.rr(x - g, y - g, w + g * 2, h + g * 2, rd); else ctx.arc(x + w / 2, y + h / 2, w / 2 + g, 0, 6.283); ctx.stroke(); ctx.stroke(); ctx.restore(); }
   function phaseBar(c, cx, top) { const y = top + 36, L = [];
     if (c.sto) { if (c.can && c.ph !== 'wave' && c.ready) { button(cx - 48, y, 96, 30, c.ph === 'prep' ? '開戰' : '下一波', () => { c.can = 0; c.T = 0; }, 1); glow(cx - 48, y, 96, 30, 8); } return; }
-    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛：撐越久獎勵越多（第 9 波起敵人逐波變強）' : '一般防衛：守住 8 波'); }, c.endless]); }
+    if (c.ph === 'prep') { L.push(['開戰', () => early(c), 1]); L.push([c.endless ? '模式：無限' : '模式：8 波', () => { c.endless = !c.endless; G.UI.toast(c.endless ? '無限防衛' : '一般防衛：守住 8 波'); }, c.endless]); }
     if (c.ph === 'rest') L.push(['下一波', () => early(c), 1]);
     if (c.ph === 'prep' || c.ph === 'rest') L.push(['軍備', () => { K.menu = { k: 'bugyo', tab: 0 }; }]);
     if (c.endless && c.wave >= 8 && c.ph === 'rest') L.push(['收兵領賞', () => finishK(c, true, '收兵・撐到第 ' + c.wave + ' 波')]);
@@ -1003,16 +1003,16 @@
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
-    G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備（升級・家紋・合戰商店）', run: K.open }] }); }
+    G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
   (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return setTimeout(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
-    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備（升級・家紋・合戰商店）', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; }
+    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; }
       const HB = G.HUB; if (HB && HB.marks && !HB.marks.some(m => m.id === 'kz_sign')) { const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];
         HB.marks.push({ id: 'kz_sign', keep: 'hub_city', x: bp[0], y: bp[1], label: '告示', kind: 'look', main: false, run: () => G.DLG.start([{ who: '', text: '（告示）「合戰軍備、合戰商店，自即日起由巡檢孫六受理。——軍奉行 景勝」' }]) }); } }; })();
   function bugyoNpc() { return;   /* r3.797.0：改由孫六受理 */ if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
     setTimeout(() => { if (SC.id !== 'hub_city' || G.AMB.list.some(n => n.kzb)) return;
       const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];   // r3.55.0：移到北邊城門前廣場（原本擠在時雨旁）
       G.AMB.add('n_t_human_guard', bp[0], bp[1], { name: '軍奉行・景勝', hold: 1, kzb: 1, onTalk: n => G.DLG.start([{ who: '軍奉行・景勝', text: '合戰的兵、防禦物、家紋，都歸我管。軍功拿來，就幫你練兵。' },
-        { choice: [{ label: '軍備（升級・家紋）', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
+        { choice: [{ label: '軍備', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
   function itemsOf(tab, s) {
     if (tab === 0) return UK.map(k => { const U = UNIT[k], L = lvU(k), ok = unlocked(k); return { k, n: U.n, L, max: 10, ok, ico: U.ico, lock: '第 ' + U.p + ' 章後或兵種書',
       role: ugOf(k).r + '・一隊 ' + (4 + (L >= 5 ? 1 : 0) + (L >= 10 ? 1 : 0)) + ' 人', grow: '每升一級：' + ugTxt(k).replace(/(\d+)%/g, (m, n) => (n * 2) + '%'), g: 2000 * L, m: 50 * L,

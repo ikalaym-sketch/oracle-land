@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
- * 舊版    : r3.798.0  (2026-12-18)　守護對象可以一起打（npc.fight：近身輪砍、每 5 下範圍大招）
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -82,7 +82,7 @@
       R.gfx = persist('g', drawRitG); R.ofx = persist('o', drawRitO);
       if (o.npc && G.AMB) { pre(['b_tsuchigumo']); G.AMB.add(o.npc.u, p[0], p[1], { name: o.npc.name, pid: o.npc.pid, hold: true, noMerge: 1 }).then(n => { if (!n) return; if (!R || R.o !== o) { G.AMB.remove(n); return; }
         Object.assign(n, { hold: true, st: 'idle', pace: 0, keep: 1, _evc: 1, _qsKeep: 1, noAct: 1, face: o.npc.face || -1 }); R.caster = n; R.npcN = n; }); }
-      G.UI.banner(o.title || '收回寶珠之力', o.sub || '別讓敵人靠近小雪');
+      G.UI.banner(o.title || '收回寶珠之力', o.sub === undefined ? '別讓敵人靠近小雪' : o.sub);
       if (o.lines && o.lines.start) say(R, o.lines.start, 260); });
   }
   /* r3.798.0：o.npc.fight＝守護對象自己也會打（背靠背）：近身的敵人輪流砍，每第 5 下放一次範圍大招（現有特效）。
@@ -367,17 +367,27 @@
   /* 現場戲進行中：這件任務原本的「談」記號先收起來，免得演到一半又被按一次、整段重來 */
   const ownOff = () => { const q = Z && Z.o.q; if (!q) return; const f = m => m._z || !(m.q && m.q.id === q.id); G.QST.marks = G.QST.marks.filter(f); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(f); };
   if (G.QST && G.QST.more) G.QST.more.push(() => { if (!(Z && Z.map === SC.id)) return []; ownOff(); return Z.marks; });
+  /* r3.846.0：戲裡的人都設了 keep（怕被「同一人只留一位」收走），67 的 AMB.remove 看到 keep 就不收 → S.gone 收不掉、演完一直留到離開地圖。
+   * 這裡 gone 真的收；演完的人留在原地（走到一半的把路走完），離開畫面才收；同一個人又上場、下一步又要找他，就接過去 */
+  let LG = []; const rmv = n => { if (!n) return; n.keep = 0; n.qnew = 1; G.AMB.remove(n); };
+  function linger(z) { for (const n of z.ppl) { if (!(n.x > -900) || SC.id !== z.map) { rmv(n); continue; } const m = z.mv.find(k => k.n === n); n._fz = -1; if (n.lock) { n.lock = null; n.act = 'idle'; } n.onTalk = null; n.borrowed = 0; n.follow = false; n.hold = true; if (!m) { n.st = 'idle'; n.spd = n._sp || 0.6; } LG.push({ n, m, map: z.map }); } }
+  function lingerStep() { for (const g of LG.slice()) { const n = g.n, off = () => { LG = LG.filter(x => x !== g); }; if (!G.NPC.includes(n) || SC.id !== g.map) { rmv(n); off(); continue; } if (n.onTalk || n.borrowed) { n.keep = 0; n.qnew = 1; off(); continue; }
+      const V = SC.view(); if (Math.abs(n.x - SC.cam.x) > V.vw / 2 + 70 || Math.abs(n.y - SC.cam.y) > V.vh / 2 + 130) { rmv(n); off(); continue; }
+      const m = g.m; if (!m || G.DLG.active()) continue; const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); if (d <= sp + 0.5) { g.m = null; n.st = 'idle'; n.spd = n._sp || 0.6; if (m.cb) { rmv(n); off(); } } else { n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.x += dx / d * sp; n.y += dy / d * sp; } } }
+  const lingerOut = nm => { for (const g of LG.slice()) if (g.n.name === nm) { rmv(g.n); LG = LG.filter(x => x !== g); } };
   function scene(o, run) { if (Z) sceneEnd(); const z = Z = { o, map: SC.id, marks: [], ppl: [], props: [], fns: [], mv: [], t: 0, q0: o.quiet !== false }, live = () => Z === z && SC.id === z.map && !SC.trans;
     const L9 = v => G.QST.Lx(v)(), sync = () => { const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z || z.marks.includes(m)); for (const m of z.marks) if (!Q.marks.includes(m)) Q.marks.push(m); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m.q && !m._z).concat(Q.marks); };
     const S = { z, get on() { return live(); }, get t() { return z.t; },
       prop(src, x, y, p) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       drop(n) { z.props = z.props.filter(x => x !== n); G.NPC = G.NPC.filter(x => x !== n); },
       who(u, name, x, y, p) { const h = { n: null, q: [], name }, p0 = snap(x, y, 160); pre([u]);
-        G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z) return G.AMB.remove(n); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
+        G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z) return rmv(n); lingerOut(name); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
       /* 有專屬圖的角色（酒吞、茨木…）站在指定位置；用法同 who（walk、face、bub 可用） */
       star(name, x, y, p) { const n = G.STAGEPUT ? G.STAGEPUT(name, x, y, Object.assign({ hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {})) : null, h = { n, q: [], name }; if (n) z.props.push(n); return h; },
       act: zAct, bub(h, t, life) { zAct(h, n => bub(n, t, life)); }, face(h, d) { zAct(h, n => { n.face = d; }); }, follow(h, on) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); n.follow = !!on; n.spd = Math.max(0.9, n._sp || 0.6); if (!on) n.st = 'idle'; }); },
-      gone(h) { zAct(h, n => { z.ppl = z.ppl.filter(x => x !== n); G.AMB.remove(n); }); h.n = null; h.q = []; },
+      /* 全黑的時候收場用：把戲裡的人全部收掉 */
+      clear() { for (const n of z.ppl) rmv(n); z.ppl = []; z.mv = []; },
+      gone(h) { zAct(h, n => { z.ppl = z.ppl.filter(x => x !== n); z.mv = z.mv.filter(m => m.n !== n); rmv(n); }); h.n = null; h.q = []; },
       walk(h, x, y, cb, spd) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); z.mv.push({ n, x, y, cb, spd: spd || 1.1 }); }); },
       do(h, act) { zAct(h, n => { if (n.un && n.un.act && n.un.act[act]) { n.act = act; n.ms = 0; n.st = 'act'; } }); },   /* 做一個動作（揮刀、吃飯糰…） */
       stop(h) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); n.st = 'idle'; }); },
@@ -409,8 +419,8 @@
       end() { if (Z !== z) return; const d = o.done; sceneEnd(); d && d(); } };
     if (z.q0) quiet(true); ownOff(); run(S); return S; }
   function lineDraw(n) { const im = G.IMG[n.im]; if (!im) return; const A = n.at(n.a), B = n.at(n.b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 2) return; const h = n.th * HH(n.y) * (1 + 0.12 * Math.sin(G.t * 0.5)), sw = Math.min(im.width, im.height * L / h); const c = G.ctx; c.save(); c.translate(A[0], A[1]); c.rotate(Math.atan2(dy, dx)); for (let x = 0; x < L; x += sw * h / im.height) { const w = Math.min(L - x, sw * h / im.height); c.drawImage(im, 0, 0, w * im.height / h, im.height, x, -h / 2, w + 0.5, h); } c.restore(); }
-  function sceneEnd() { const z = Z; if (!z) return; Z = null; for (const f of z.ends || []) try { f(); } catch (x) { console.warn('scene end', x); } for (const n of z.ppl) G.AMB.remove(n); G.NPC = G.NPC.filter(n => !z.props.includes(n)); G.CAMLOOK = null; const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m._z); if (z.q0 && SC.id === z.map) quiet(false); }
-  function sceneStep() { const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
+  function sceneEnd() { const z = Z; if (!z) return; Z = null; for (const f of z.ends || []) try { f(); } catch (x) { console.warn('scene end', x); } linger(z); G.NPC = G.NPC.filter(n => !z.props.includes(n)); G.CAMLOOK = null; const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m._z); if (z.q0 && SC.id === z.map) quiet(false); }
+  function sceneStep() { lingerStep(); const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
     if (z.t % 30 === 0) { for (const n of z.ppl) { if (G.AMB && !G.AMB.list.includes(n)) G.AMB.list.push(n); if (!G.NPC.includes(n)) G.NPC.push(n); } for (const n of z.props) if (!G.NPC.includes(n)) G.NPC.push(n); if (z.q0) SC.auto = false; }
     if (G.DLG.active()) return; z.t++;
     for (const m of z.mv.slice()) { const n = m.n, dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx);
@@ -423,10 +433,12 @@
   function decoOn(id) { dOn = []; for (const d of DECO) { if (d.map !== id) continue; let ok = false; try { ok = !!d.when(); } catch (x) { ok = false; } if (!ok) continue;
       const it = { d, L: (d.props || []).map(([src, x, y, p]) => { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); return n; }) };
       for (const [src, A, B, p] of d.lines || []) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ x: A[0], y: Math.max(A[1], B[1]), qsdraw: lineDraw, a: A, b: B, at: v => v, im: k, th: 0.09, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
-      dOn.push(it);
-      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})); } } }
+      it.P = []; dOn.push(it);
+      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) it.P.push(n); }).catch(() => {}); } } }
   function decoRe(id) { if (SC.id !== id) return; for (const it of dOn) for (const n of it.L) G.NPC = G.NPC.filter(x => x !== n); decoOn(id); }   /* 任務當場做完：不用換圖就看得到 */
-  function decoStep() { if (!dOn.length) return; for (const it of dOn) { if (G.t % 60 === 0) for (const n of it.L) if (!G.NPC.includes(n)) G.NPC.push(n); if (it.d.tick) it.d.tick(it.L); } }
+  function decoStep() { if (!dOn.length) return; for (const it of dOn) { if (G.t % 60 === 0) for (const n of it.L) if (!G.NPC.includes(n)) G.NPC.push(n); if (it.d.tick) it.d.tick(it.L);
+      /* r3.846.0：頭目一開打，路上的人全部退場；打完把留下來的人放回來 */
+      if (G.t % 60 === 30 && it.P && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) && !Z) for (const n of it.P) if (!G.NPC.includes(n) && !G.NPC.some(q => q && q.name === n.name && q.x > -900)) { n.alpha = 0; G.NPC.push(n); if (!G.AMB.list.includes(n)) G.AMB.list.push(n); } } }
 
   /* ---------- 每格、畫面條 ---------- */
   (function hk() { if (!G.STORY || !G.STORY.step || !G.UI || !G.UI.draw) return setTimeout(hk, 60); const st0 = G.STORY.step.bind(G.STORY);

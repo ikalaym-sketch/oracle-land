@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/352_sz_gear.js
- * 版本    : r3.780.0  (2026-12-16)　菁英戰術（快速移動／閃避／反擊、重甲鐵壁、大型壓制）、神州世界事件 6 種＋世界頭目、山海經妖怪對話戰 9 隻＋互動 6 種
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.780.0  (2026-12-16)　精英戰術（快速移動／閃避／反擊、重甲鐵壁、大型壓制）、神州世界事件 6 種＋世界頭目、山海經妖怪對話戰 9 隻＋互動 6 種
  * 舊版    : r3.779.0  (2026-12-16)　修正：0 格的計時永遠不會觸發（混鐵棍第一下連震沒打出來），計時至少 1 格
  * 舊版    : r3.777.0  (2026-12-16)　勾玉圖示改用既有的神器圖示 ic_sz_relic_01～10、牛魔王／撒旦武器圖示（不另出圖）
  * 舊版    : r3.776.0  (2026-12-16)　重寫：終章獎勵改成「器魂勾玉」12 顆（十神器＋混鐵棍、墮天大劍），掛在原本的勾玉系統（秘法類，每件裝備限 1 顆）
@@ -88,7 +89,7 @@
   function find(k) { const m = MG.data(); let best = null; const see = g => { if (g && typeof g === 'object' && g.k === k && (!best || g.t > best.t)) best = g; };
     (m.inv || []).forEach(see); for (const it of MG.heroItems().concat(R.d().bag || [])) (it.sock || []).forEach(see); return best; }
   function buy(k) { if (!D[k] || !unlocked(k) || find(k)) return false; const m = MG.data(); if ((m.inv || []).length >= 300) { G.UI.toast('玉匣滿了，先整理一下'); return false; }
-    const g = { u: m.uid++, lv: 0, a: [], k, t: 1, q: 5, f: 100, el: null, lk: 1 }; MG.give(g, true); R.recalc(); G.SAVE.markDirty(); fx('holy_burst', H.x, H.y - 60, 50); G.UI.banner('取得　' + D[k][0], '已放進玉匣（勾玉 › 玉匣）'); return true; }
+    const g = { u: m.uid++, lv: 0, a: [], k, t: 1, q: 5, f: 100, el: null, lk: 1 }; MG.give(g, true); R.recalc(); G.SAVE.markDirty(); fx('holy_burst', H.x, H.y - 60, 50); G.UI.banner('取得　' + D[k][0], '已放進玉匣'); return true; }
   function up(k) { const g = find(k); if (!g || g.t >= tMax()) return false; g.t++; R.recalc(); G.SAVE.markDirty(); fx('holy_burst', H.x, H.y - 60, 50);
     G.UI.banner(D[k][0] + '　' + g.t + ' 階', g.t === 3 ? '3 階：' + D[k][5] : g.t === 5 ? '專屬功能解鎖：' + D[k][6] : g.t === 9 ? '9 階：' + D[k][7] : '主數值 +12%'); return true; }
 

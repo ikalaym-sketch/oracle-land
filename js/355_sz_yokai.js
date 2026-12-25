@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/355_sz_yokai.js
- * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.780.0  (2026-12-16)　新增：神州的山海經妖怪——對話戰 9 隻（11.6）、妖怪互動 6 種（11.12）
  * 說明    : 只在神州地圖。妖怪都用現有動作圖；頭上的話用路人的泡泡框（借一個跟著妖怪走的框）。
  *           一、對話戰：下列妖怪第一次被打到剩一半血時停手開口（每種只一次）；「滿足牠」＝牠離開並留下謝禮、記結緣；「打倒牠」＝照常打。
@@ -44,7 +45,7 @@
   /* ---------- 一、對話戰 ---------- */
   const TALK = {
     sz_paoxiao: e => [say('狍鴞', '（停下來，用力聞）……你們身上，有吃的。'), say('狍鴞', '我好餓。什麼都吃。石頭也吃，樹也吃。……可是還是好餓。'),
-      { choice: [hasI('sz_ration') ? { label: '給牠一份乾糧', then: [{ do: () => { takeI('sz_ration'); F().sz_disc = Date.now() + 20 * 60000; leave(e, 'regrowth'); bond(e.type, '神州的店 20 分鐘內打八折（附近村民送的謝禮）'); } }, say('狍鴞', '（三口吃完，打了一個嗝，就地睡著）……呼……')] }
+      { choice: [hasI('sz_ration') ? { label: '給牠一份乾糧', then: [{ do: () => { takeI('sz_ration'); F().sz_disc = Date.now() + 20 * 60000; leave(e, 'regrowth'); bond(e.type, '神州的店 20 分鐘內打八折'); } }, say('狍鴞', '（三口吃完，打了一個嗝，就地睡著）……呼……')] }
         : { label: '（身上沒有乾糧）', then: [say('狍鴞', '……沒有？那我就吃你們。'), { do: () => fight(e) }] }, { label: '打倒牠', then: [{ do: () => fight(e) }] }] }],
     sz_kaiming: e => [say('開明獸', '（九個頭一起轉過來）站住。崑崙的門，不是誰都能過。'), say('開明獸', '猜一個謎。猜對，我讓一條小路給你們。'), say('開明獸', '「有頭無頸，有眼無眉；無腳能走，有翅難飛。」是什麼？'),
       { choice: [{ label: '魚', then: [{ do: () => { F().szy_kaiming = 1; leave(e, 'holy_glint'); bond(e.type, '崑崙山道多了一條捷徑'); } }, say('開明獸', '（九個頭一起點頭）……對。小路在山道的雲後面。去吧。')] },
@@ -121,7 +122,7 @@
   let FOL = null;
   function feedTalk(e) { const k = base(e.type), [it, L] = FEED[k], n = Y().feed[k] || 0;
     G.DLG.start([nar('（' + nameOf(k) + '不打了，眼巴巴地看著你們的行李。）'), { choice: [hasI(it) ? { label: '餵牠一份乾糧', then: [{ do: () => { takeI(it); const m = Y().feed[k] = n + 1; G.SAVE.markDirty(); bub(e, L[Math.min(2, m - 1)], 120); st('feed');
-        if (m >= 3) { e._szNeu = 1; e._fol = 1; FOL = e; e.stun = 0; G.UI.toast(nameOf(k) + '跟上來了（換地圖就會離開）'); } else later(90, () => leave(e, 'leaf_smoke')); } }] }
+        if (m >= 3) { e._szNeu = 1; e._fol = 1; FOL = e; e.stun = 0; G.UI.toast(nameOf(k) + '跟上來了'); } else later(90, () => leave(e, 'leaf_smoke')); } }] }
       : { label: '（身上沒有乾糧）', then: [{ do: () => { bub(e, '……', 80); later(60, () => leave(e, 'leaf_smoke')); } }] }, { label: '不理牠', then: [{ do: () => { e._szNeu = 0; e.stun = 0; } }] }] }]); }
   /* 4 夥伴反應 */
   const PAIR = { sz_feilian: ['hayate', '別踩我的風！', '……牠的風，比我的老很多。'], sz_huashe: ['shion', '喝！', '這條河在哭。牠一叫，水就會漲。'], sz_kui: ['takemikazuchi', '（雷聲）', '好聲音。比我的雷還響。'], sz_xiaoyang: ['ibaraki', '嘻嘻嘻——', '笑得真難聽。……不過，我不討厭。'] };

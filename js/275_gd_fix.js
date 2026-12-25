@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/275_gd_fix.js
- * 版本    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.447.0  (2026-12-05)　村民過吊橋；莉莉安／阿斯蒙德劇情動作
  * 舊版    : r3.446.0  (2026-12-05)　新增：北歐篇＋諸神黃昏企劃對照修正（排查見 2026-12-05_1530_GD_RG_AUDIT_v1）
  * 說明    : 一、莉莉安同行：山頂（赫拉斯瓦爾格戰前後）、密林最後、平原士兵、港口、海岸、大船，原本步驟沒掛同行 → 補上（第 6～12 場她都在場說話）。
@@ -11,7 +12,7 @@
  *           五、最終決戰開場（rg_m5）：對話中畫出奧丁（舉槍）與芙蕾雅（原本只有字）。
  *           八、謁見奧丁（gd_m12）：芙蕾雅、詩蔻蒂站在奧丁兩側（270 tale），阿斯蒙德（英靈）單膝跪在王座前。
  *           七、靈脈入侵・渡鴉（gd_ley5）：靈脈旁畫一隻渡鴉（福金）停在地上，調查完飛走（原本只有字）。
- *           六、炎之巨人姆斯貝爾（菁英）：冥界之門、裂空之丘進圖時各 1 隻（GAIDEN_MOBS 第三節）；有劇情或頭目戰時不出。
+ *           六、炎之巨人姆斯貝爾（精英）：冥界之門、裂空之丘進圖時各 1 隻（GAIDEN_MOBS 第三節）；有劇情或頭目戰時不出。
  *           九、吊橋：守橋時村民站在士兵後面，守住後往右走上橋、走遠淡出（第 4 場「士兵與村民過橋」）。
  *           十、劇情動作：密林靈氣湧出＝莉莉安 aura；被擊倒＝faint；山頂、海岸望海＝gaze；大船拿出碎片＝阿斯蒙德 hold_fragment。
  * 依賴    : 225_gaiden（gd_m1～m3）、234_ragnarok（rg_m2／m5／m6、G.RAGNAROK）、264_gdroam（busy）、20_npc（AMB）、48_occlude、26_boss
@@ -55,7 +56,7 @@
     G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); if (!MSP[id] || !F().gd_end) return r;
       try { Promise.resolve(G.ASSET.enemies(['gd_muspell'])).then(() => G.STORY.later(150, () => { if (SC.id !== id) return; const busy = G.GDROAM && G.GDROAM.busy && G.GDROAM.busy(id); if (busy || G.E.some(e => e.boss && e.st !== 'dead')) return;
         const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 300, G.H.y], p = (SC.snap && SC.snap(c[0] + 220, c[1], 'walk', 200)) || c; const e = G.spawnOni(p[0], p[1], 40, (SC.def.lv || 60) + 2, 'gd_muspell');
-        if (e) { e.elite = '炎之巨人姆斯貝爾'; e.hp = e.hpMax = e.hpMax * 3; G.UI.banner('炎之巨人姆斯貝爾', '熔岩大劍的菁英'); } })); } catch (e) {} return r; }; })();
+        if (e) { e.elite = '炎之巨人姆斯貝爾'; e.hp = e.hpMax = e.hpMax * 3; G.UI.banner('炎之巨人姆斯貝爾', '熔岩大劍的精英'); } })); } catch (e) {} return r; }; })();
   function drawRaven(x, y) { const u = ld('n_gd_huginn'); if (!u) return; const c = u.act.perch_idle || u.act.land; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * SC.depth(y) / (u.refH || 130) * 1.1, G.H.x < x, 1); }
   /* 第 27 場：阿斯蒙德（英靈）單膝跪在奧丁前 */
   function drawKneel(x, y) { const u = ld('n_gd_asmund_ein'); if (!u) return; const c = u.act.kneel || u.act.idle; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * SC.depth(y) / (u.refH || 130) * 1.1, false, 1); }

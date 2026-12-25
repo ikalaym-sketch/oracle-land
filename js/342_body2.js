@@ -1,14 +1,14 @@
 /* ==========================================================================
  * 檔案    : js/342_body2.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.751.0  (2026-12-14)　身法：閃身反擊備用短居合、完美閃身白閃、貼近光痕、火花改用素材；霧隱的霧改用素材（九尾分身煙＋酒吞霧），有裝霧隱才預載
  * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
  * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
  * 舊版    : r3.722.0  (2026-12-13)　身法修練重配：閃避強化改反擊時限／完美回氣、閃身後跳冷卻固定 20 格、衝刺追擊時限、誘餌自然消失不爆＋範圍、疾走勢蓄滿縮短、踏跳只加長後跳＋取代基礎 20%、修練頁顯示目前與下一級、送一次免費重置
- * 舊版    : r3.721.0  (2026-12-13)　身法第二批：閃身完美後 0.6 秒按普攻＝貼身反擊 ×1.8、瞬步點按停在敵後並回望／按住全距離、後跳背對敵人跳開＋往後推長跳＋落地前預按出手、分身本體直退上下由搖桿決定＋兩影分左右＋自然消失不爆
  * 說明    : 身法仍是兩顆鍵，從清單裡選兩種。
  *           ・縮地：瞬間移到最近的遠程（或術士）敵人面前；沒有遠程就找最近的敵人。起點留殘影。冷卻 4 秒。
- *           ・疾駆：按住身法鍵向前疾跑（最長 1 秒，搖桿可微調上下），正面飛來的箭和彈被刀風打散。冷卻 3 秒。
+ *           ・疾驅：按住身法鍵向前疾跑（最長 1 秒，搖桿可微調上下），正面飛來的箭和彈被刀風打散。冷卻 3 秒。
  *           ・霧隱：放煙後小退半步，周圍敵人 1 秒內失去目標、不出手。冷卻 6 秒。
  *           距離：閃身、後跳、分身（kind＝dodge）的位移倍率 ×1.35；瞬步不變。
  * 依賴    : 03_actors（startAct 身法：wp.BD／H.lastBody／GROW.distMul）、16_growth、131_foes（G.EPROJ、G.FOES_ONSCR）、76_vfx、128_bunshin（載入順序在後）
@@ -19,7 +19,7 @@
   if (!W || !GR) return;
   const DEFS = [
     { id: 'shukuchi', n: '縮地', a: 'shunpo', cd: 240, u: 3, d: '瞬間移到最近的遠程敵人面前（沒有遠程就找最近的敵人）' },
-    { id: 'shikku', n: '疾駆', a: 'shunpo', cd: 180, u: 3, d: '按住向前疾跑（最長 1 秒），正面的箭和彈被刀風打散' },
+    { id: 'shikku', n: '疾驅', a: 'shunpo', cd: 180, u: 3, d: '按住向前疾跑（最長 1 秒），正面的箭和彈被刀風打散' },
     { id: 'kiri', n: '霧隱', a: 'backstep', cd: 360, u: 4, d: '放煙小退半步，周圍敵人 1 秒內失去目標、不出手' }];
   for (const w of W.LIST) if (w.BD) for (const d of DEFS) if (!w.BD[d.id]) { const b = Object.assign({}, d); w.body.push(b); w.BD[d.id] = b; }
   /* 距離 ×1.35（閃身、後跳、分身） */
@@ -39,7 +39,7 @@
     H.inv = Math.max(H.inv || 0, 18); a.T = Math.min(a.T, H.t + 8); if (best) a._lock = [H.x, H.y];
     const x1 = H.x, y1 = H.y, U = G.KENGO && G.KENGO.U; if (U && U.setE) U.setE(null); if (U && U.beam && !far) U.beam(x0, y0 - 0.5 * k, x1, y1 - 0.5 * k, 3, '230,240,255', 12); }   /* r3.751.0：貼近光痕改突刺光痕素材 */
 
-  /* ---------- 疾駆 ---------- */
+  /* ---------- 疾驅 ---------- */
   const heldBody = () => { const IN = G.IN, sl = W.slots ? W.slots() : null; if (!sl || !IN || !IN.down) return false; const i = (sl.M || []).indexOf('shikku'); if (i < 0) return false; return IN.down('m' + (i + 1)) || (IN.keys && IN.keys.has(i ? 'l' : 'k')); };
   function shikkuStep(a) { const k = K(H.y), f = a.face0 || H.face || 1, IN = G.IN; a.dm = 0; a._sk = (a._sk || 0) + 1;
     const hold = a._sk <= 8 || (heldBody() && a._sk <= 60); if (hold) a.T = H.t + 4; else if (!a._skEnd) { a._skEnd = 1; a.T = H.t + 6; }
@@ -111,12 +111,12 @@
   /* r3.722.0：修練頁「目前／下一級」實際數值 */
   const fx = v => (Math.round(v * 100) / 100).toString();
   GR.tNow = function (id, lv) { const sec = f => fx(f / 60) + ' 秒', mid = Math.max(0, Math.min(lv, 9) - 5);
-    if (id === 'dodge') return '反擊時限 ' + sec(36 + 2 * Math.min(lv, 4)) + '、完美判定 ' + (8 + (lv >= 5 ? 2 : 0)) + ' 格、完美回氣 ' + (10 + mid);
+    if (id === 'dodge') return '反擊時限 ' + sec(36 + 2 * Math.min(lv, 4)) + '、完美判定 ' + sec(8 + (lv >= 5 ? 2 : 0)) + '、完美回氣 ' + (10 + mid);
     if (id === 'dash') return '瞬步最大距離 ' + Math.round(100 + 5 * lv) + '%' + (lv >= 5 ? '、追擊時限 ' + sec(24 + 3 * mid) : '');
     if (id === 'decoy') return lv ? '誘餌 ' + sec(90 + 12 * lv) + (lv >= 6 ? '、誘敵範圍 +' + 5 * mid + '%' : '') : '';
     if (id === 'sprint') return '戰鬥移速 +' + 2 * lv + '%' + (lv >= 6 ? '、勢蓄滿 ' + fx((300 - 15 * mid) / 60) + ' 秒' : '');
     if (id === 'light' && GR.tLv && lv !== GR.tLv('light')) return '冷卻再 −8%';
-    if (id === 'light') { const b = W.cur && W.cur(), m = GR.dodgeMul ? GR.dodgeMul() : 1, one = id2 => { const q = b && b.BD && b.BD[id2]; return q ? q.n + ' ' + sec(Math.max(6, Math.round(q.cd * m))) : ''; }; return [one('shunpo'), one('bunshin')].filter(Boolean).join('、') + '（目前裝備）'; }
+    if (id === 'light') { const b = W.cur && W.cur(), m = GR.dodgeMul ? GR.dodgeMul() : 1, one = id2 => { const q = b && b.BD && b.BD[id2]; return q ? q.n + ' ' + sec(Math.max(6, Math.round(q.cd * m))) : ''; }; return [one('shunpo'), one('bunshin')].filter(Boolean).join('、'); }
     if (id === 'leap') return '長後跳距離 +' + 5 * lv + '%' + (lv >= 5 ? '、落地加成時限 ' + sec(80 + 3 * mid) : '');
     return ''; };
   /* 一次免費重配（身法修練改版） */

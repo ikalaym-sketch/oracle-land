@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/347_sz_boss.js
- * 版本    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.803.0  (2026-12-18)　全頭目：霸體（招式不打出硬直）、破綻依難度 4～2 秒並照時間結束（修破韌後永遠破綻）、貼身 3 秒或連打就震開（冷卻 8 秒）、出招間隔依難度縮短、剩兩成五血拚命；終章頭目一半機率連段
  * 舊版    : r3.802.0  (2026-12-18)　終章頭目強化：芬里爾、蘇爾特、洛基、許珀里翁、伊阿珀托斯、克洛諾斯每招專屬特效＋新招（吞噬、插劍熔岩、焚世半場、分身、五神器、日落、回溯、收割）、連段、護衛；赫爾亡者之手＋生死審判；安全圈顏色修正
  * 舊版    : r3.772.0  (2026-12-16)　終章・神州大陸：第四段～尾聲、墨家、萬人大陣、通關後（器冢、鎮妖塔、牛魔王、撒旦）、地圖事件；Chara02/03 人物與赫連漠、壺公頭目；SZV2 敵人 6 種、地圖狀態、湖心亭、八卦台
  * 舊版    : r3.771.0  (2026-12-16)　Chara02／03 人物接入：赫連漠、壺公正式頭目（赫連漠沉沙＝沉＋出、召沙鬼；壺公收／放／壺中天地）
  * 舊版    : r3.770.0  (2026-12-16)　切磋戰（掉到三成血就收手、雙方都不倒）；洛千機切磋（第五段，不信他才有）
- * 舊版    : r3.769.1  (2026-12-16)　牛魔王半血變大白牛、撒旦半血白羽轉黑羽（同一場換圖換招、血量補滿）；北歐三頭目深淵版（芬里爾召爬行者、蘇爾特斷劍重燃、洛基命運之線）
  * 說明    : 鑿齒（畫面身高 2.6 個主角；交接設定 3.5 在手機橫向畫面會超出上緣）：盾撞（前方近身、擊退）、長矛三連刺（前方直線三段）、齒鑿衝鋒（低頭直線貫穿）、長矛橫掃一圈（周身兩段）、盾砸地（周身震波、震飛）。
  *           血量 50%：咆哮進入狂暴——攻擊 +25%、出招間隔縮短，加入「舉盾架勢」：架盾期間受傷 −90%，架盾時被打到 → 架勢結束時盾擊反擊（周身、擊退震飛）；
  *           沒被打 → 只收盾（玩家等他放下就好）。提示列（B.HINTS）：衝鋒、砸地、架勢顯示「該做什麼＋倒數」。
@@ -335,7 +335,7 @@
     mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.0, w: 0.8, m: 1.2, kb: 1.0, fx: 'impact', pal: 'poison' },
       attack2: { an: 'attack2', k: 'self', ev: [5], r: 2.8, m: 1.0, kb: 1.4, fx: ['tail_dust', 'impact'] },
       skill1: { an: 'skill1', k: 'grab', ev: [6, 8, 10], cx: 1.8, m: 0.8, fx: 'impact', pal: 'poison', n: '吞噬', a: '別站在牠嘴前' },
-      skill2: { an: 'skill2', k: 'ring', ev: [4, 6, 10], r: 5.0, safe: 1.6, m: 1.2, fx: ['stomp', 'poison_pool'], pal: 'poison', sh: 8, n: '盤身圍場', a: '貼到牠身邊（綠圈內）' },
+      skill2: { an: 'skill2', k: 'ring', ev: [4, 6, 10], r: 5.0, safe: 1.6, m: 1.2, fx: ['stomp', 'poison_pool'], pal: 'poison', sh: 8, n: '盤身圍場', a: '貼到牠身邊，站進綠圈' },
       skill3: { an: 'skill3', k: 'lane', ev: [6], L: 5.5, w: 1.1, m: 1.3, up: 1.0, fx: ['stomp', 'stone_crack'], sh: 8, n: '甩尾掀地', a: '往側邊閃開' },
       enrage: { an: 'enrage', k: 'burrow', ev: [2, 6, 8], r: 1.4, m: 1.7, up: 1.4, fx: 'stomp', sh: 10, n: '鑽地突現', a: '看腳下紅圈，立刻跑開' } } });
   mkBoss('taotie', { pre: 'tt', name: '饕餮', size: 2.6, pal: 'dark', rageTip: '吸入接連咬——被拉近時往反方向跑', sub: '四凶', near: 2.4,
@@ -453,13 +453,13 @@
     mv: { attack1: { an: 'attack1', k: 'front', ev: [6], cx: 1.6, r: 1.8, m: 1.3, kb: 0.8, fx: ['slash', 'holy_glint'], pal: 'holy' },
       attack2: { an: 'attack2', k: 'front', ev: [7], cx: 1.6, r: 2.2, m: 1.1, kb: 1.6, fx: ['wing_gust', 'holy_burst'], pal: 'holy', sh: 6 },
       skill1: { an: 'skill1', k: 'aim', ev: [4, 7, 10], r: 1.0, m: 0.8, fx: ['holy_strike', 'holy_glint'], pal: 'holy', n: '羽刃', a: '一直移動，別停下' } } });
-  mkBoss('satan_fallen', { pre: 'sf', name: '撒旦', size: 3.6, pal: 'dark', sub: '黑羽', near: 2.8, bust: 'bust_satan_fallen', hpK: 30, rageTip: '審判——貼到他身邊（綠圈內）才躲得掉',
+  mkBoss('satan_fallen', { pre: 'sf', name: '撒旦', size: 3.6, pal: 'dark', sub: '黑羽', near: 2.8, bust: 'bust_satan_fallen', hpK: 30, rageTip: '審判——貼到他身邊，站進綠圈才躲得掉',
     close: ['attack1', 'attack2', 'skill2'], far: ['skill2', 'skill3', 'skill3'], rageL: ['skill4', 'enrage'],
     mv: { attack1: { an: 'attack1', k: 'front', ev: [6], cx: 1.6, r: 1.8, m: 1.4, kb: 0.8, fx: ['slash', 'dark_wave'], pal: 'dark' },
       attack2: { an: 'attack2', k: 'front', ev: [7], cx: 1.6, r: 2.2, m: 1.2, kb: 1.6, fx: ['wing_gust', 'dark_wave'], pal: 'dark', sh: 6 },
       skill2: { an: 'skill2', k: 'aim', ev: [5, 7], r: 1.4, m: 1.0, fx: ['dark_wave', 'gd_shadow_bind'], pal: 'dark', n: '深淵之門', a: '一直移動，別停下' },
       skill3: { an: 'skill3', k: 'aim', ev: [11], r: 2.6, m: 1.8, kb: 1.4, fx: ['blast', 'dark_wave'], pal: 'dark', sh: 10, n: '黑日', a: '離開腳下的大圈' },
-      skill4: { an: 'skill4', k: 'ring', ev: [3, 9], r: 6.0, safe: 1.8, m: 1.6, fx: ['holy_burst', 'dark_wave'], pal: 'dark', sh: 12, n: '審判', a: '貼到他身邊（綠圈內）' },
+      skill4: { an: 'skill4', k: 'ring', ev: [3, 9], r: 6.0, safe: 1.8, m: 1.6, fx: ['holy_burst', 'dark_wave'], pal: 'dark', sh: 12, n: '審判', a: '貼到他身邊，站進綠圈' },
       enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.4, m: 1.0, kb: 1.8, fx: ['roar', 'dark_wave'], pal: 'dark', sh: 9, n: '墮天怒吼', a: '離開紅圈' } } });
   /* 器冢十大神器化身：半血覺醒（phase_shift），之後追加覺醒絕招 skill4；神器顯現圖已畫進出招格 */
   const AV = (id, name, sub, size, pal, rageTip, mv, o2) => mkBoss('av_' + id, Object.assign({ pre: 'av', name, sub, size, pal, near: 2.4, bust: 'bust_av_' + id, hpK: 24, rageAn: 'phase_shift', rageAt: 7, rageWord: '　覺醒', rageTip,
@@ -481,7 +481,7 @@
     skill1: { an: 'skill1', k: 'lane', ev: [4], L: 5.5, w: 1.1, m: 1.1, kb: 1.4, fx: ['silence_cry', 'spin_gust'], pal: 'wind', n: '音波', a: '往上下閃開' },
     skill2: { an: 'skill2', k: 'aim', ev: [6], r: 1.5, m: 1.0, fx: ['hair_snare', 'gd_rune'], pal: 'wind', n: '弦網', a: '離開腳下的圈' },
     skill3: { an: 'skill3', k: 'self', ev: [5], r: 3.2, m: 1.2, kb: 1.6, fx: ['gd_rune', 'whirlwind'], pal: 'wind', sh: 6, n: '八卦和弦', a: '離開紅圈' },
-    skill4: { an: 'skill4', k: 'ring', ev: [3, 6], r: 5.5, safe: 1.6, m: 1.5, fx: ['wail', 'spin_gust'], pal: 'wind', sh: 8, n: '心曲', a: '貼到樂君身邊（綠圈內）' } });
+    skill4: { an: 'skill4', k: 'ring', ev: [3, 6], r: 5.5, safe: 1.6, m: 1.5, fx: ['wail', 'spin_gust'], pal: 'wind', sh: 8, n: '心曲', a: '貼到樂君身邊，站進綠圈' } });
   AV('nuwa', '補天神女', '女媧石', 2.6, 'holy', '補天——五色石會整片落下', {
     skill1: { an: 'skill1', k: 'aim', ev: [6], r: 1.3, m: 1.2, up: 0.8, fx: ['drop_dust', 'holy_burst'], pal: 'holy', sh: 6, n: '天石', a: '離開腳下的圈' },
     skill2: { an: 'skill2', k: 'lane', ev: [8], L: 6.0, w: 0.8, m: 1.4, kb: 1.0, fx: ['holy_trail', 'holy_strike'], pal: 'holy', n: '五色光', a: '往上下閃開' },
@@ -506,7 +506,7 @@
     skill1: { an: 'skill1', k: 'self', ev: [4], r: 3.2, m: 1.1, kb: 2.0, fx: ['stomp_wave', 'silence_cry'], pal: 'steel', sh: 7, n: '鐘波', a: '離開紅圈' },
     skill2: { an: 'skill2', k: 'self', ev: [6], r: 1.6, m: 0.8, kb: 2.4, fx: ['protective_ward', 'shield_contact'], pal: 'steel', n: '鐘罩', a: '退開' },
     skill3: { an: 'skill3', k: 'dash', ev: [3, 5, 9], L: 6, w: 1.0, m: 1.4, kb: 1.8, fx: ['shield_rush', 'stomp'], pal: 'steel', sh: 7, n: '撞鐘', a: '往側邊閃開' },
-    skill4: { an: 'skill4', k: 'ring', ev: [3, 8], r: 6.0, safe: 1.6, m: 1.7, fx: ['stomp_wave', 'blast'], pal: 'steel', sh: 12, n: '吞天', a: '貼到她身邊（綠圈內）' } });
+    skill4: { an: 'skill4', k: 'ring', ev: [3, 8], r: 6.0, safe: 1.6, m: 1.7, fx: ['stomp_wave', 'blast'], pal: 'steel', sh: 12, n: '吞天', a: '貼到她身邊，站進綠圈' } });
   AV('pangu', '開天戰神', '盤古斧', 2.8, 'earth', '裂地——整條地面會從他腳下劈開', {
     skill1: { an: 'skill1', k: 'lane', ev: [6], L: 5.5, w: 1.1, m: 1.6, kb: 1.4, fx: ['fk_chop', 'stone_crack'], pal: 'earth', sh: 9, n: '開天', a: '往上下閃開' },
     skill2: { an: 'skill2', k: 'self', ev: [6], r: 3.0, m: 0.9, fx: ['leaf_smoke', 'dark_wave'], pal: 'dark', n: '混沌霧', a: '離開紅圈' },

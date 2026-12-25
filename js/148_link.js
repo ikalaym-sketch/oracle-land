@@ -1,6 +1,7 @@
 /* =====================================================================
  * 148_link.js
- * 版本    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.130.0  (2026-11-27)
  * 說明    : 跨章聯動（劇情補完第 0 批）。
@@ -33,7 +34,7 @@
   /* 第 3 章將計就計 → 鬼王 −10% 血（直接減血；不走 bossMod，避免被當成盟友助陣） */
   const B = G.BOSS; if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
     if (enc && SC.id === 'W_R05_07' && Q.choice('c3_bride') === 'follow' && !F()['boss_W_R05_07']) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9);
-      G.STORY.later(90, () => G.UI.banner('爐火還沒燒旺', '你們搶在黑符補給之前趕到（鬼王血量 −10%）')); }
+      G.STORY.later(90, () => G.UI.banner('爐火還沒燒旺', '你們搶在黑符補給之前趕到　鬼王血量 −10%')); }
     return enc; }; }
   /* 噴火口 */
   const V = [], HH = () => G.HERO_H || 90; let tk = 0, cd = 120, live = false;

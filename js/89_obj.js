@@ -1,16 +1,16 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
- * 舊版    : r3.635.0  (2026-12-10)　狀態特效 v2：新零件組裝冰凍／燃燒（層數＝火焰大小）／冰霜（身體變色）／感電／暈眩墨圈／流血／破甲＋頭上圖示列
  * 變更    : r3.40.0 新增。
- *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪菁英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
+ *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪精英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
  *              開機把底材依亮度上色一次（每色一張快取），之後逐格只 drawImage。原型模組改寫成遊戲內版本（不用 ES module）。
- *           2. 菁英：所有模式的菁英敵人（e.elite：任務菁英、副本／事件精英、無間全精英）畫氣紋＋頭上冠標；章節頭目、小頭目不畫。
- *              顏色依菁英種類：任務／事件金赭、無間藤紫、其他朱紅。
+ *           2. 精英：所有模式的精英敵人（e.elite：任務精英、副本／事件精英、無間全精英）畫氣紋＋頭上冠標；章節頭目、小頭目不畫。
+ *              顏色依精英種類：任務／事件金赭、無間藤紫、其他朱紅。
  *           3. 爆氣（88_rune）：主角背後畫氣紋（怒氣爆發朱紅、鬥氣金赭）。
  *           4. 調查物件：任務「調查／收集」點依標籤擺上第二代物件圖（x2_obj，30 種），收集後跟著標記一起消失。
  * 依賴    : 12_anim、86_fx2（VX.draw2／x2）、03_actors（drawOni／drawHero／drawNpc）、53_quest（Q.marks）、52_hub（HUB.marks）。
@@ -39,10 +39,10 @@
     c.save(); for (let i = 0; i < 2; i++) { const ph = (t * 0.58 + i * 0.49 + x * 0.003) % 1, side = i % 2 ? 1 : -1, px = x + w * side * (0.28 + Math.sin(ph * Math.PI) * 0.06), py = y - h * (0.08 + ph * 0.45) - wh;
       c.globalAlpha = Math.max(0, Math.min(1, a * 0.27 * Math.sin(ph * Math.PI))); c.drawImage(img, px - ww / 2, py, ww, wh); } c.restore(); };
   AU.draw = (c, x, y, w, h, pal, a, front) => { AU.back1(c, x, y, w, h, pal, a); if (front) AU.front1(c, x, y, w, h, pal, a); };
-  /* ======================= 2. 菁英 ======================= */
+  /* ======================= 2. 精英 ======================= */
   const palOf = e => e._pal || (e._pal = /無間|精英/.test(e.elite) && G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 4 ? 'violet' : e.qid || e.ev ? 'gold' : 'crimson');
   const size = e => { const h = HH() * (e.ratio || 1) * S(e.y) * 1.05; return [h * 0.8, h]; };
-  const dO = G.drawOni; G.drawOni = function (e) { const el = e && e.elite && !e.bb && !e.boss && !e.noAura && e.st !== 'dead';   /* r3.745.0：noAura＝不畫菁英氣焰（行列一反木綿：布身被火焰團蓋住） */ if (!el || !AU.ok) return dO.apply(this, arguments);
+  const dO = G.drawOni; G.drawOni = function (e) { const el = e && e.elite && !e.bb && !e.boss && !e.noAura && e.st !== 'dead';   /* r3.745.0：noAura＝不畫精英氣焰（行列一反木綿：布身被火焰團蓋住） */ if (!el || !AU.ok) return dO.apply(this, arguments);
     const [w, h] = size(e), a = Math.min(1, (e.alpha === undefined ? 1 : e.alpha)) * Math.min(1, (e.t || 30) / 18), pal = palOf(e), y = e.y - (e.lift || 0);
     const f0 = ctx.filter; ctx.filter = 'none'; AU.back1(ctx, e.x, y, w, h, pal, a); ctx.filter = f0; const r = dO.apply(this, arguments); ctx.filter = 'none'; AU.front1(ctx, e.x, y, w, h, pal, a); ctx.filter = f0;   /* r3.635.0：氣焰不吃外層濾鏡（冰霜變色） */
     return r; };   // r3.104.1：頭上冠標拿掉（精英改看下方血條與詞綴）

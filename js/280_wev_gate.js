@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/280_wev_gate.js
- * 版本    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.462.0  (2026-12-05)　新增：世界事件出現時機
  * 說明    : ・第一章（主線還在第 1 章）不出世界事件；測試頁（test.html）照常出，方便測試。
  *           ・世界事件／世界頭目的「出現提示」橫幅：對話中、換場中、合戰中、頭目戰中、場上有敵人時不跳，
@@ -17,7 +18,7 @@
     const calm = () => G.mode === 'play' && !(G.DLG && G.DLG.active()) && !(G.SC && G.SC.trans) && !war() && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)
       && !(G.E || []).some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0);
     const Q = []; const b0 = G.UI.banner;
-    G.UI.banner = function (t, s) { const ann = typeof t === 'string' && (/^世界頭目現身/.test(t) || (/^世界事件/.test(t) && /點右上/.test(s || '')));
+    G.UI.banner = function (t, s) { const ann = typeof t === 'string' && (/^世界頭目現身/.test(t) || /^世界事件【/.test(t));
       if (ann && !calm()) { Q.length = 0; Q.push({ a: [...arguments], t: Date.now() }); return; } return b0.apply(this, arguments); };
     setInterval(() => { if (!Q.length || !calm()) return; const q = Q.shift(); if (Date.now() - q.t < 180000) b0.apply(G.UI, q.a); }, 1000); })();
 })();

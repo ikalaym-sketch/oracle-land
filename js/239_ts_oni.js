@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/239_ts_oni.js
- * 版本    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.637.0  (2026-12-10)　主角增益／減益圖示：名字右邊一排換新圖（S4～S6），剩 2 秒閃爍；新增主角減益（詛咒、束縛、被咬住、魅惑、緩速、定身）；點血條浮窗加圖示、減益排最前
  * 舊版    : r3.616  (2026-12-10)　頭目特效第二批：窟之鬼王、米諾陶洛斯、雅典娜、波呂斐摩斯、斯芬克斯補上每招特效；暈眩星星、翼風、光槍、盾光錐共用
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
- * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 說明    : 一段（完整）：鐵棒橫掃、踏地裂石（落點石裂）、長頸咬擊（前方直線）。
  *           二段（50%）：鬼首離體（播完才分成兩個單位）。剩下的血一人一半（例：原 1000 剩 500 → 頭 250／250、身 250／250）。
  *              鬼首：在空中追咬、俯衝咬住主角頭部（被咬住要連按掙脫，咬著會持續扣血）、吐鬼火。飛在空中只吃三成傷害。
@@ -73,7 +73,7 @@
         if (m.t === m.T && B.biteFx) { B.biteFx(m.tx, m.ty - HH() * 0.5, HH() * 1.2, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']); B.impactFx(m.tx, m.ty, 0.8, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：俯衝咬 */
         if (m.t === m.T && inCircle(H.x, H.y, HH() * 0.7) && G.H.hp > 0 && !(G.H.inv > 0) && Math.hypot(G.H.x - H.x, G.H.y - H.y) < 2) { B.api.end(e); begin(e, 'hold'); return false; }
         return m.t >= m.L; } },
-    hold: { go(e, m) { play(e, 'hold_bite', true); m.n = 0; m.need = 10; m.L = S(3.5); e.enc.v.hold = m; G.UI.banner('被咬住了！', '連按攻擊（或任何鍵）掙脫'); },
+    hold: { go(e, m) { play(e, 'hold_bite', true); m.n = 0; m.need = 10; m.L = S(3.5); e.enc.v.hold = m; G.UI.banner('被咬住了！', '連按攻擊掙脫'); },
       step(e, m) { e.x = G.H.x + G.H.face * 4; e.y = G.H.y + 3; G.H._stn = Math.max(G.H._stn || 0, 3); G.HDEB && G.HDEB.set('bite', 3); if (m.t % 40 === 20) { hit(e, 0.35); if (B.biteFx) B.biteFx(G.H.x, G.H.y - HH() * 0.6, HH() * 0.9, e.face, ['#c0503a', '#ffd0b0', '#2a0c06']); }   /* r3.616.0：咬住每口 */
         if (m.n >= m.need || m.t >= m.L) { G.UI.toast(m.n >= m.need ? '掙脫了！' : '鬼首鬆口了'); G.H._stn = 0; G.H.inv = Math.max(G.H.inv || 0, 40); e.x = G.H.x - G.H.face * HH() * 1.4; e.y = G.H.y; return true; } return false; },
       stop(e) { e.enc.v.hold = null; } },
@@ -171,7 +171,7 @@
     MB.UQ.ts_kabuto = ['百合若之兜', 'head', null, ['hp', 'def', 'atk', 'crit', 'hp'], [['zan', 3], ['goho', 3]], '對頭目傷害 +15%；被抓住、咬住、定身的時間減半'];
     const dm = G.damageOni; G.damageOni = function (e, m) { if (MB.ON().ts_kabuto && e && (e.bb || e.boss) && !(arguments[4] && (arguments[4].party || arguments[4].rune))) arguments[1] = m * 1.15; return dm.apply(this, arguments); };
     (function hs() { if (!G.heroStep) return setTimeout(hs, 60); const h0 = G.heroStep; G.heroStep = function () { if (MB.ON().ts_kabuto && G.H._stn > 0 && (G.t & 1)) G.H._stn--; return h0.apply(this, arguments); }; })(); })();
-  const giveKabuto = () => { const MB = G.MEIBUTSU, R0 = G.RPG; if (!MB || F().ts_kabuto_got) return; const it = MB.make('ts_kabuto', R0.effLv ? R0.effLv() : R0.d().lv); if (!it) return; R0.addItem(it); F().ts_kabuto_got = 1; G.SAVE.markDirty(); G.UI.banner('取得　百合若之兜', '頭部：對頭目傷害提升、被定住的時間減半（隨等級成長）'); };
+  const giveKabuto = () => { const MB = G.MEIBUTSU, R0 = G.RPG; if (!MB || F().ts_kabuto_got) return; const it = MB.make('ts_kabuto', R0.effLv ? R0.effLv() : R0.d().lv); if (!it) return; R0.addItem(it); F().ts_kabuto_got = 1; G.SAVE.markDirty(); G.UI.banner('取得　百合若之兜', '頭部：對頭目傷害提升、被定住的時間減半'); };
 
   /* ---------- 結局後：對馬、壹岐常駐妖怪 ---------- */
   const FOES = { T01: ['ts_yuan_spear', 'ts_yuan_bow', 'ts_yuan_bomb', 'skel'], T02: ['qiongqi', 'taowu', 'ts_yuan_spear', 'ts_yuan_bow'], T03: ['hundun', 'xingtian', 'ts_yuan_spear', 'ts_yuan_bomb'],
@@ -202,6 +202,6 @@
         雪('我想在神社替他們立一塊小碑。不寫名字……寫「守島的人」。'), () => gdTrue() ? [s2('雪', '守過的人，都不該被忘記。'), s2('道滿', '……我來刻。')] : [s2('白丸', '我幫忙挖洞。')],
         moment({ shiro: '亡魂不是在等敵人。是在等有人說「可以了」。', kuzuha: '蚩尤最後在笑耶。被打敗了還笑……好奇怪，可是我有點懂。', ibaraki: '那個鬼頭，到最後都還在找斬他的人。……我以前也是。找到以後，才發現沒什麼好找的。',
           hayate: '對馬的風，最後變成從海上吹來的了。很舒服。', shion: '海鳥回來了。……那就好。', yorimitsu: '百合若的兜，我會好好保管。武士的債，總要有人替他收尾。', enno: '前鬼說他也想要一頂頭盔。我說，你先把角收起來再說。', takemikazuchi: '大陸的戰神，被一輛車打敗兩次。……我會記住這個教訓。' }),
-        雪('……我們回家了。'), 雪('下次出海，不打仗了，就只去看海鳥。'), act(() => { F().ts_end = 1; G.SAVE.markDirty(); G.STORY.later(30, () => G.UI.banner('外傳　對馬・壹岐篇　完', '兩座島開放自由探索（中國妖怪、不死系常駐）')); })) }] });
+        雪('……我們回家了。'), 雪('下次出海，不打仗了，就只去看海鳥。'), act(() => { F().ts_end = 1; G.SAVE.markDirty(); G.STORY.later(30, () => G.UI.banner('外傳　對馬・壹岐篇　完', '兩座島開放自由探索')); })) }] });
   G.TSONI = { shootBow, giveKabuto, FOES };
 })();

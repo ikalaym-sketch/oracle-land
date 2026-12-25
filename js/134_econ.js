@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 134_econ.js
- * Version : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目菁英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
+ * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.748.0  (2026-12-14)　素材總表：八類（打造／通用／難度／勾玉／外傳兌換／篇章／妖怪村禮物／重要道具）統一登記，素材頁與測試頁共用；缺圖先用替代圖；掉落名牌同一處往上疊開
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.277.3  (2026-12-01)　素材格只放名字
- * 舊版    : r3.147.0  (2026-11-27)　r3.147.0：素材頁改版（三類卡片、數量 0 變暗、點卡片看用途與取得方式）
  * 變更    : r3.106.0 新增。平衡第 10 步（經濟）＋掉落物改圖。
  *           ・收入：打怪錢不依等級差遞減（使用者決議）；頭目擊敗另掉「30 隻同級怪」的錢（分 6 堆）；巔峰每 1 級，打怪與頭目的錢 +0.5%。
  *           ・難度素材（rpg.dm）：
@@ -104,26 +104,26 @@
   const RD = () => R.d(), MG = () => (G.MAGA && G.MAGA.data ? G.MAGA.data() : null), YF = () => G.YAFF;
   { const MI = { iron: 'item_material_tamahagane', bone: 'item_material_ceramic', cloth: 'item_material_fiber', jade: 'item_key_jade_light', ember: 'item_material_ember' };
     for (const k of Object.keys(R.MATS)) reg({ id: k, n: R.MATS[k].n, c: R.MATS[k].c, cat: '打造素材', ic: MI[k], get: () => RD().mats[k] || 0, add: n => { RD().mats[k] = (RD().mats[k] || 0) + n; },
-      use: '強化、打造、升級鍛冶鋪', src: k === 'ember' ? '野外寶箱' : '各章野外的妖怪（打倒時約一半機率掉素材）、寶箱' });
+      use: '強化、打造、升級鍛冶舖', src: k === 'ember' ? '野外寶箱' : '野外的妖怪、寶箱' });
     reg({ id: 'yg', n: '妖玉', c: '#9fe0ef', cat: '通用材料', ic: 'item_key_jade_water', get: () => RD().yg || 0, add: n => { RD().yg = (RD().yg || 0) + n; }, use: '妖玉交換所、重鑄詞條、商店立即換貨', src: '世界事件、世界頭目、合戰' });
-    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶鋪購買' });
+    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶舖購買' });
     const DI = { reisa: ['強化 +21 以上、高階勾玉', '普通以上難度的頭目'], yosho: ['強化 +21 以上、高階勾玉', '困難以上難度的頭目'], shura: ['強化 +21 以上、高階勾玉', '修羅以上難度的頭目'], mugen: ['強化 +21 以上、高階勾玉', '無間難度的頭目'] };
     for (const k of Object.keys(DM)) reg({ id: k, n: DM[k][0], c: DM[k][2], cat: '難度素材', ic: DM[k][1], get: () => dm()[k] || 0, add: n => { dm()[k] = (dm()[k] || 0) + n; }, use: DI[k][0], src: DI[k][1] });
     const GI = { whet: ['玉砥石', 'item_gem_whetstone'], marrow: ['玉髓', 'item_gem_marrow'], fuse: ['合玉符', 'item_gem_fuse_charm'], wash: ['洗玉水', 'item_gem_wash'], guard: ['護玉符', 'item_gem_guard_charm'], incense: ['純化香', 'item_gem_purify_incense'], seal: ['轉銘印', 'item_gem_transfer_seal'] };
     reg({ id: 'dust', n: '玉屑', c: '#bfe8cf', cat: '勾玉材料', ic: 'ic2x:item_gem_dust', fb: 'item_gem_marrow', get: () => { const m = MG(); return m ? m.dust || 0 : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.dust = (m.dust || 0) + n; } }, use: '勾玉淬鍊、升品、合成、刻印', src: '分解勾玉、砂狐鑑定' });
     GI.awl = ['穿玉錐', 'item_awl_gem'];
-    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉（玉匣）', src: '用玉屑、素材在玉匣製作' });
+    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉', src: '砂狐製作' });
     reg({ id: 'vpk', n: '獵魔徽章', c: '#e0b0b0', cat: '外傳兌換', ic: 'icon_cur_hunter_badge', get: () => RD().vpk || 0, add: n => { RD().vpk = (RD().vpk || 0) + n; }, use: '吸血鬼外傳：亞瑟兌換', src: '吸血鬼外傳的任務與頭目' });
     reg({ id: 'olk', n: '神諭石', c: '#cfe0ff', cat: '外傳兌換', ic: 'icon_cur_oracle_stone', get: () => RD().olk || 0, add: n => { RD().olk = (RD().olk || 0) + n; }, use: '希臘外傳：雅典娜兌換', src: '希臘外傳的任務與頭目' });
     reg({ id: 'eiyu', n: '英靈之證', c: '#f0d08a', cat: '外傳兌換', ic: 'ic2x:icon_cur_eiyu', fb: 'item_accessory_yata', get: () => RD().eiyu || 0, add: n => { const d = RD(); d.eiyu = (d.eiyu || 0) + n; d.eiyuTot = (d.eiyuTot || 0) + n; }, use: '北歐外傳：芙蕾雅的商店', src: '北歐外傳的任務與頭目' });
     const DRM = k => { const d = RD(); return d.drm || (d.drm = { scale: 0, cry: 0, wick: 0 }); };
     reg({ id: 'dr_scale', n: '磐鱗片', c: '#d8c8a0', cat: '篇章素材', ic: 'ic2x:ic_iwa_scale', fb: 'item_material_mythic_core', get: () => DRM().scale || 0, add: n => { DRM().scale += n; }, use: '淵音：強化光劍陣、再鍛磐守の龍鎧', src: '龍身上的腐化妖怪' });
-    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形（守護之龍之後各地都會掉）、結界守備' });
-    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行（各地借路的那一晚）、結界守備' });
+    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形、結界守備' });
+    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行、結界守備' });
     const GF = { '鎌鼬長兄': 'onigiri', '河童大將': 'cucumber', '九尾': 'aburaage', '雷獸': 'thunder_candy', '須佐之男': 'izumo_sake', '長壁姬': 'washi', '酒吞童子': 'daiginjo', '綿津見': 'coral' };
     for (const who in GF) reg({ id: 'gift_' + GF[who], who, nf: () => { const Y = YF(); return ((Y && Y.GIFT && Y.GIFT[who]) || '禮物'); }, n: null, c: '#f0c8a0', cat: '妖怪村禮物', ic: 'ic2x:gift_' + GF[who], fb: 'ui_icon_material_bag',
-      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who + '（妖怪村，天狗長者）', src: who + '的章節地圖打怪掉落；天狗長者用素材換' });
-    reg({ id: 'k_feather', n: '鎌鼬之羽', c: '#d8e8ee', cat: '重要道具', ic: 'ic2x:item_key_kama_feather', fb: 'item_material_gale', key: 1, get: () => (G.SAVE.data.flags.kamaFeather ? 1 : 0), add: () => { G.SAVE.data.flags.kamaFeather = 1; }, use: '鎌鼬的羽毛：空中多一段跳躍', src: '第 1 章「鎌鼬的巡山」' }); }
+      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who, src: who + '出現的章節、天狗長者' });
+    reg({ id: 'k_feather', n: '鎌鼬之羽', c: '#d8e8ee', cat: '重要道具', ic: 'ic2x:item_key_kama_feather', fb: 'item_material_gale', key: 1, get: () => (G.SAVE.data.flags.kamaFeather ? 1 : 0), add: () => { G.SAVE.data.flags.kamaFeather = 1; }, use: '空中多一段跳躍', src: '第 1 章「鎌鼬的巡山」' }); }
   const nameOf = q => q.n || (q.nf ? q.nf() : q.id);
   /* 圖示：x3 圖集（G.ICO）→ ui 圖集／ic2（G.drawIcon）→ a/ic2/ 新圖（ic2x:）→ 替代圖 */
   const IX = {}; const ixImg = n => { let o = IX[n]; if (!o) { o = IX[n] = { im: new Image(), bad: 0 }; o.im.onerror = () => { o.bad = 1; }; o.im.src = 'a/ic2/' + n + '.webp?v=' + G.VER; } return o.bad ? false : (o.im.complete && o.im.naturalWidth ? o.im : null); };

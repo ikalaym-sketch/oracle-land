@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/346_dragon_gear.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.797.0  (2026-12-18)　滑瓢＆白霙協戰：頭目戰必來、35%、冷卻 90 秒；百鬼借路／雪華／斷影
@@ -140,7 +141,7 @@
       this.list = [D.ally('n_hk_nurarihyon', '滑瓢', 1.073, { x: H.x - H.face * k * 1.2, y: H.y - 20, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill3'], fx: 'cross_cut', atkK: 2.4 }),
         D.ally('n_hk_shirami', '白霙', 0.968, { x: H.x - H.face * k * 1.2, y: H.y + 24, seq: ['atk1', 'atk2', 'atk3', 'skill1', 'skill2'], fx: 'ice_spires', atkK: 2.0 })].filter(Boolean);
       if (!this.list.length) return; this.until = G.t + 1800; this.cd = G.t + 5400; this.sk = G.t + 90; this.nx = 0; this.cut = 0; efx('dark_wave', H.x - H.face * k * 1.2, H.y, { g: 1 }, 50); G.UI.banner('百鬼夜行借路', '滑瓢與白霙來助陣');
-      const f = F(); if (!f.dr_duoTip) { f.dr_duoTip = 1; G.SAVE.markDirty(); G.STORY.later(150, () => G.UI.toast('滑瓢「百鬼借路」：把妖怪拖到一起，還會打斷頭目的大招一次。白霙「雪華」：凍住周圍的敵人，給全隊一層冰盾。')); } },
+      const f = F(); if (!f.dr_duoTip) { f.dr_duoTip = 1; G.SAVE.markDirty(); G.STORY.later(150, () => G.UI.toast('滑瓢「百鬼借路」：聚怪、打斷大招　白霙「雪華」：凍住敵人、全隊冰盾')); } },
     /* r3.797.0：兩人的招式（每 6 秒輪流）——滑瓢「百鬼借路」：整群拖到他面前＋重擊，頭目放大招時打斷一次；白霙「雪華」：冰柱環＋凍住 3 秒（頭目 1 秒）＋全隊冰盾 */
     nu(n) { const k = K(n.y), fx = n.x + (n.face || H.face) * k * 1.4, fy = n.y, L = G.E.filter(e => alive(e) && Math.hypot(e.x - fx, (e.y - fy) * 1.4) < k * 6);
       G.UI.banner('滑瓢　百鬼借路', '「行列要過了。……讓個路吧。」'); efx('dark_wave', n.x, n.y, { g: 1 }, 60); efx('inward_vortex', fx, fy, {}, 55);
@@ -187,7 +188,7 @@
       C.push({ label: '再鍛一件龍鎧（磐鱗片 20、腐化結晶 10）', then: [act(() => { if (m.scale < 20 || m.cry < 10) return G.UI.toast('素材不夠'); m.scale -= 20; m.cry -= 10; G.SAVE.markDirty(); give('dr_armor', '淵音把鱗片敲進了鎧甲'); })] });
       C.push({ label: '先不用', then: [] });
       G.DLG.start([say('hk_fuchine', '那孩子的鱗片……你帶來了嗎？'), say('', '（' + mats() + '）'), { choice: C }]); },
-    sh() { G.DLG.start([{ choice: [{ label: '結界守備（每天一次）', then: [act(() => G.STORY.later(4, daily))] }, { label: '先不用', then: [] }] }]); },
+    sh() { G.DLG.start([{ choice: [{ label: '結界守備', then: [act(() => G.STORY.later(4, daily))] }, { label: '先不用', then: [] }] }]); },
     nu() { const f = F(), m = drm(), C = [];
       if (!f.hk_yoi) C.push({ label: '收下「宵鳴」', then: [act(() => { f.hk_yoi = 1; G.SAVE.markDirty(); give('dr_yoinari', '滑瓢的佩飾'); })] });
       for (const id in EXQ) C.push({ label: '百鬼燈芯 ' + EXQ[id] + ' 換「' + GEAR[id][0] + '」', then: [act(() => { if (m.wick < EXQ[id]) return G.UI.toast('百鬼燈芯不夠（' + m.wick + '／' + EXQ[id] + '）'); m.wick -= EXQ[id]; G.SAVE.markDirty(); give(id, '百鬼燈芯換來的'); })] });

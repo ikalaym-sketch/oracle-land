@@ -1,22 +1,22 @@
 /* ==========================================================================
  * 檔案    : js/295_newmaps.js
- * 版本    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.711.0  (2026-12-12)　谷底道摩說出雪的名字、雪見社紙鶴翻面「到」、卜傳道場接回風口
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.505.0  (2026-12-06)　河岸町：只搬指定的城裡委託人（11 人，改成常駐、依章節閒聊）＋新居民 5 人與雞、狗；開場說話的人與店家留在城裡
- * 舊版    : r3.501.0  (2026-12-06)　開場（城裡還沒談完）河岸町先不開
  * 說明    : 【河岸町】舊版兩岸城圖。兩岸城城南直接走過去（左上道路進出）；兩岸城淪陷到奪回之間封路（城南照舊是路線告示）。
  *             支線完成後的城裡居民（after2）、各章兩岸城支線委託人搬到這裡；商店、主線人物留在兩岸城。
- *           【雪見社跡】舊版神社圖，在妖怪村東邊，修煉場在它的東邊。
- *             第 9 章「谷底的道摩」完成前：往東的路被濃霧蓋住（妖怪村東邊、修煉場西邊都不開）；
- *               村長（天狗長者）＝「東邊的深谷」說明＋「我要過去看看」→ 送到山道：巨杉霧嶺 → 赤壁雲棧 → 修煉場；去過之後＝「送我去修煉場」。
- *             第 9 章之後回妖怪村：村長說濃霧散了 → 妖怪村東 ↔ 雪見社跡 ↔ 修煉場 直接走。
+ *           【雪見社跡】舊版神社圖，在妖怪村東邊，修練場在它的東邊。
+ *             第 9 章「谷底的道摩」完成前：往東的路被濃霧蓋住（妖怪村東邊、修練場西邊都不開）；
+ *               村長（天狗長者）＝「東邊的深谷」說明＋「我要過去看看」→ 送到山道：巨杉霧嶺 → 赤壁雲棧 → 修練場；去過之後＝「送我去修練場」。
+ *             第 9 章之後回妖怪村：村長說濃霧散了 → 妖怪村東 ↔ 雪見社跡 ↔ 修練場 直接走。
  *             支線「三百年的庵」（拜殿、偏殿、廊橋、石門）；結局後依道摩的下場有不同的東西；
  *             雪的歸來＋道滿與封務眾的復興委託都完成 → 「移居雪見社」：雪、道滿、封務眾住進來。
- *           【修煉場】進場不再自動問難度，改找天狗長老：開始訓練／回妖怪村。
+ *           【修練場】進場不再自動問難度，改找天狗長老：開始訓練／回妖怪村。
  * 資料    : a/walk_extra.json（兩張圖的可走遮罩＋遮擋物；由舊圖層算出：建築只擋落地那一截，屋頂後方可走、走到後面時建築半透明）
- * 旗標    : ykTrain（去過修煉場）、yk_fog（濃霧散了）、yk_seen（三百年的庵）、yk_moved（移居）、yk_crane、yk_note
+ * 旗標    : ykTrain（去過修練場）、yk_fog（濃霧散了）、yk_seen（三百年的庵）、yk_moved（移居）、yk_crane、yk_note
  * 依賴    : 25_walk、48_occlude、58_forge（G.TRAIN）、143_yaff（chiefX）、65_maps（城南）、53_quest、194_ng2（n_yuki／n_doman）、200_hwrhide（封務眾站位）
  * ========================================================================== */
 'use strict';
@@ -88,7 +88,7 @@
   function cityPortal() { const d = G.D.scenes.hub_city; if (!d || !G.D.scenes[KA]) return; const P = d.portals = d.portals || [], has = P.find(p => p.id === 'south_kawa');
     if (kawaOpen() && !has) P.push({ id: 'south_kawa', to: KA, rect: [748, 900, 880, 941], arrival: [812, 858] }); else if (!kawaOpen() && has) d.portals = P.filter(p => p !== has); }
 
-  /* ============================ 妖怪村東邊：濃霧、山道、修煉場 ============================ */
+  /* ============================ 妖怪村東邊：濃霧、山道、修練場 ============================ */
   let route = false;
   function setPortals(id, d0) { const S = G.D.scenes, d = d0 || S[id]; if (!d) return; const P = () => d.portals = d.portals || [];
     const put = o => { if (!P().some(p => p.id === o.id)) d.portals.push(o); }, del = fn => { d.portals = P().filter(p => !fn(p)); };
@@ -106,23 +106,23 @@
     if (id === 'D_TRAIN') { if (route) { route = false; G.STORY.later(50, () => G.DLG.start([say('天狗長老', '喔？天狗長者讓你來的？……能從山道走下來，腳力不錯。'), say('天狗長老', '這裡是修行場。想練的時候，找我。回村子也找我。')])); }
       F().ykTrain = 1; G.SAVE.markDirty(); G.STORY.later(30, trainNpc); }
     if (id === 'T_yokai' && DN('c9_m3') && !fog()) G.STORY.later(110, () => { if (SC.id !== 'T_yokai' || G.DLG.active()) return; G.DLG.start([長('蒼真！你回來得正好。'), 長('東邊的濃霧……昨天夜裡，一下子全散了。'),
-      長('霧後面那座老神社，看得清清楚楚。……像是有人終於放手了一樣。'), 長('往東走，就能直接到修行場。路上那座神社，你自己去看看吧。'), act(() => { F().yk_fog = 1; G.SAVE.markDirty(); setPortals('T_yokai'); setPortals('D_TRAIN'); G.UI.banner('濃霧散了', '妖怪村往東：雪見社跡 → 修煉場'); })]); });
+      長('霧後面那座老神社，看得清清楚楚。……像是有人終於放手了一樣。'), 長('往東走，就能直接到修行場。路上那座神社，你自己去看看吧。'), act(() => { F().yk_fog = 1; G.SAVE.markDirty(); setPortals('T_yokai'); setPortals('D_TRAIN'); G.UI.banner('濃霧散了', '妖怪村往東：雪見社跡 → 修練場'); })]); });
     if (id === YK) G.STORY.later(45, yukimiCast);
     if (id === KA) G.STORY.later(35, kawaCast); }
   /* 有些地圖進場後會換成另一份場景資料（探索圖）→ 每 0.3 秒確認目前這張的出口 */
   setInterval(() => { try { const id = SC.id; if (SC.trans || !SC.def || !['T_yokai', 'D_TRAIN', 'Q_mountain_cedar', 'Q_mountain_redcliff', 'hub_city'].includes(id)) return; if (SC.def !== G.D.scenes[id]) setPortals(id, SC.def); else setPortals(id); } catch (e) {} }, 300);
   /* 走到被霧擋住的邊緣：提示 */
   let tipT = 0; setInterval(() => { try { if (fog() || SC.trans || G.mode !== 'play' || Date.now() - tipT < 6000) return; const H = G.H;
-      if ((SC.id === 'T_yokai' && H.x > 1600 && H.y > 660) || (SC.id === 'D_TRAIN' && H.x < 50)) { tipT = Date.now(); G.UI.toast('濃霧太重，看不見路……（問妖怪村的天狗長者）'); } } catch (e) {} }, 300);
+      if ((SC.id === 'T_yokai' && H.x > 1600 && H.y > 660) || (SC.id === 'D_TRAIN' && H.x < 50)) { tipT = Date.now(); G.UI.toast('濃霧太重，看不見路。去找天狗長者'); } } catch (e) {} }, 300);
   /* 村長選單 */
   (function cx() { const Y = G.YAFF; if (!Y) return setTimeout(cx, 200);
     Y.chiefX = orig => { const o = [{ label: '送禮與好感', then: [act(() => G.STORY.later(2, orig))] }];
-      if (!fog()) { o.push({ label: '東邊的深谷', then: [act(() => G.STORY.later(2, deep))] }); if (F().ykTrain) o.push({ label: '送我去修煉場', then: [act(() => { SC.trans = { t: 0, to: 'D_TRAIN', at: null }; })] }); }
+      if (!fog()) { o.push({ label: '東邊的深谷', then: [act(() => G.STORY.later(2, deep))] }); if (F().ykTrain) o.push({ label: '送我去修練場', then: [act(() => { SC.trans = { t: 0, to: 'D_TRAIN', at: null }; })] }); }
       else o.push({ label: '東邊的深谷', then: [長('霧散了。往東直接走，經過那座老神社，就是修行場。')] });
       o.push({ label: '離開', then: [] }); G.DLG.start([長('有什麼事？'), { choice: o }]); }; })();
   function deep() { G.DLG.start([長('村子東方過去的深谷裡，有一處充滿妖力的修行場所。'), 長('途中會經過一座老舊的神社。……很老了，老到村裡沒人知道是誰蓋的。'), 長('可是這陣子，往深谷的路被濃霧蓋住了。人類走進去，會迷路，回不來。'),
       長('要去的話，只能繞山道——從巨杉霧嶺翻過赤壁雲棧，下到谷底。'), { choice: [{ label: '我要過去看看', then: [長('好。我送你到山道口。路上小心，山裡的妖怪可不會因為你是客人就讓路。'), act(() => { route = true; setPortals('Q_mountain_cedar'); setPortals('Q_mountain_redcliff'); SC.trans = { t: 0, to: 'Q_mountain_cedar', at: [150, 530] }; })] }, { label: '之後再說', then: [長('想去的時候再來找我。')] }] }]); }
-  /* 修煉場的天狗長老 */
+  /* 修練場的天狗長老 */
   let tn = null;
   function trainNpc() { if (SC.id !== 'D_TRAIN' || !G.AMB || !G.AMB.add) return; if (tn && G.NPC.includes(tn)) return; const b = SC.def.start || [120, 480], p = (SC.snap && SC.snap(b[0] + 220, b[1] - 10, 'open', 200)) || [b[0] + 220, b[1]];
     G.AMB.add('n_t_tengu_elder', p[0], p[1], { name: '天狗長老', hold: true, pace: 0, px: p[0], py: p[1], fer: 1, onTalk: tengu, ferTalk: tengu }).then(n => { if (n && SC.id === 'D_TRAIN') tn = n; else if (n) G.AMB.remove(n); }).catch(() => {}); }

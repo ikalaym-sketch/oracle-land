@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/238_ts_chiyou.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.624  (2026-12-10)　赫拉斯瓦爾格、希格倫、赫爾與加姆、蚩尤、八岐各頭吐息：補招式特效
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.590.0  (2026-12-09)　希臘八頭目、德古拉、蚩尤、鬼：普攻／近身／爆發；斯芬克斯新大招「沙漏崩落」、宙斯新大招「天譴」
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 說明    : 一段（霧戰）：全場大霧，只看得見主角身邊一圈。蚩尤在霧裡移形換位，從四面丟兵器（戟直線、斧高拋、刀輪低空彎飛），
  *              或突襲（霧裡先亮一對紅眼，接著現身雙戟連斬）。霧中另有 3 個「兄弟」影子，打了只會散成霧、過一下又聚回來，只有真身會受傷。
  *              指南車：石座上的人偶手臂永遠指著真身；主角頭上也有小手臂指路。走到指南車旁，霧變淡 5 秒。
@@ -193,7 +193,7 @@
     MB.UQ.ts_abumi = ['守濱之鐙', 'charm', null, ['def', 'hp', 'def', 'cdr', 'hp'], [['goho', 3], ['kon', 3]], '不會被擊退；生命低於 50% 時受到的傷害 −15%'];
     const kh = G.knockHero; if (kh) G.knockHero = function () { if (MB.ON().ts_abumi) return; return kh.apply(this, arguments); };
     const hh = G.hurtHero; G.hurtHero = function (a) { if (MB.ON().ts_abumi && G.H.hp < G.H.hpMax * 0.5) arguments[0] = a * 0.85; return hh.apply(this, arguments); }; })();
-  const giveAbumi = () => { const MB = G.MEIBUTSU, R0 = G.RPG; if (!MB || F().ts_abumi_got) return; const it = MB.make('ts_abumi', R0.effLv ? R0.effLv() : R0.d().lv); if (!it) return; R0.addItem(it); F().ts_abumi_got = 1; G.SAVE.markDirty(); G.UI.banner('取得　守濱之鐙', '飾品：不會被擊退、低血時減傷（隨等級成長）'); };
+  const giveAbumi = () => { const MB = G.MEIBUTSU, R0 = G.RPG; if (!MB || F().ts_abumi_got) return; const it = MB.make('ts_abumi', R0.effLv ? R0.effLv() : R0.d().lv); if (!it) return; R0.addItem(it); F().ts_abumi_got = 1; G.SAVE.markDirty(); G.UI.banner('取得　守濱之鐙', '飾品：不會被擊退、低血時減傷'); };
 
   /* ---------- 亡魂化光（第 7 場） ---------- */
   const FADE = []; (function hkF() { const O = G.OCC; if (!O || !O.add || !G.TS) return setTimeout(hkF, 80); const oa = O.add.bind(O);

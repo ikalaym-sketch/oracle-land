@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/202_ids.js
- * 版本    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.701.0  (2026-12-12)　道場第二批：玄武館地圖、人物（含代用圖）、第1章弟子事件、入門／升段試合／切磋、測試頁全技能開關；人物編號表加入道場與劍豪
  * 舊版    : r3.441.0  (2026-12-01)　峽谷吊橋改用美術橋面疊圖（完好／斷）＋拒馬營火倒車落石；斷橋後左上小道往山頂、橋面與對岸不可走；對話同一人換表情只佔一格
- * 舊版    : r3.307.5  (2026-12-01)　人物編號補齊：別名併入、無半身像人物補編號、同一人比對改用編號
  * 說明    : 編號系統。
  *           1. 人物編號（＝半身像編號）：G.ID.CH[id] = { id, n 顯示名, bust 半身像, names 別名 }，由 05 的名字表建立。
  *              台詞寫法：{ who: 'xue', text }、{ who: 'ibaraki|茨木童子', text }（編號｜這句要顯示的名字）、或 { c: 'doman', text }。
@@ -45,6 +45,8 @@
     farmer_man: '農夫', tea_lady: '茶屋老闆娘', constable: '巡邏的捕快', dog_kid: '小孩', hatago_owner: '旅籠老闆', ferry_head: '渡船頭', small_dojo_master: '小道場的館主', shrine_miko: '神社的巫女', caravan_lead: '商隊領隊', lookout: '瞭望台的哨兵',
     /* 第 2 批：地圖事件 */
     kappa_small: '餓肚子的小河童', peddler_lost: '迷路的貨郎', tooth_kid: '缺門牙的孩子', teahouse_owner: '茶屋老闆', cloth_street_man: '布街的人', oni_sentry: '鬼族哨兵', doma_deserter: '逃出來的小兵', monk_captain: '僧兵隊長', monk_soldier: '僧兵', woodcutter: '樵夫', smith_man: '鍛冶',
+    /* 第 4 批：劍豪後續故事、地圖偶遇 */
+    naoki: '阿直', grave_man: '男人', young_ronin: '年輕浪人', constable_head: '捕快頭', behind_door: '門裡的人', granary_man: '裡面的男人', kid_mother: '孩子的娘', porter_a: '挑夫甲', porter_b: '挑夫乙', farmer_a: '農夫甲', farmer_b: '農夫乙',
     sumi_man: '炭里的人', porter_man: '挑夫', caravan_boss: '商隊老闆', herb_picker: '採藥人', traveler_man: '旅人', cart_uncle: '推車的老伯', bound_merchant: '被綁的商人', stone_soldier: '石頭士兵', knight_waiting: '騎士', village_woman: '村裡的人', kagemusha_man: '影武者',
     fox_bride: '狐嫁新娘', omagatsuhi: '大禍津日', vp_dracula: '德古拉', vp_bride: '吸血鬼新娘', vp_wolf_alpha: '狼人首領', ol_medusa: '美杜莎', ol_minotaur: '米諾陶洛斯', ol_sphinx: '斯芬克斯', chiyou: '蚩尤' };
   for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } }

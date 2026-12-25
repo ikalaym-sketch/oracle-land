@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/351_sz_story2.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
  * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
- * 舊版    : r3.802.0  (2026-12-18)　終章頭目強化：芬里爾、蘇爾特、洛基、許珀里翁、伊阿珀托斯、克洛諾斯每招專屬特效＋新招（吞噬、插劍熔岩、焚世半場、分身、五神器、日落、回溯、收割）、連段、護衛；赫爾亡者之手＋生死審判；安全圈顏色修正
  * 說明    : 一、接 350 的站位劇情（G.SZK：fn 站位、bossStep 頭目、luoFight 洛千機協戰、LOCKS 進圖鎖出口）。台詞照各段台詞稿（docs 2026-12-16_06xx～09xx）。
  *           二、代用圖 SI（圖到了一次換，只改這張表）：沒有圖的人物先借相近的圖；anim＝頭目圖集當站位人物（hk＝身高倍率，已換算成約一個人高）。
  *              缺圖清單同步記在 docs/2026-12-16_1255_SZ_ART_PENDING。
@@ -175,7 +175,7 @@
   /* ======================= 第六段　崑崙（台詞稿 2026-12-16_0620_SZ_CH6_KUNLUN_SCRIPT_v1） ======================= */
   const 開 = t => say('開明獸', t), 媧 = t => say('sz_nuwa', t), 羲 = t => say('sz_fuxi', t), 影 = t => say('sz_shadow', t), 聲 = t => say('sz_voice|聲音', t);
   const ckill = (cond, step) => Object.assign({}, step, { t: 'fn', run: (q, done) => { if (!cond()) { done(); return; } spawnKill(step, done); } });
-  /* 條件討伐（開明獸答錯才打）：生一隻菁英，打倒就往下 */
+  /* 條件討伐（開明獸答錯才打）：生一隻精英，打倒就往下 */
   function spawnKill(step, done) { Promise.resolve(G.ASSET.enemies([step.eliteT])).then(() => { if (SC.id !== step.map) return; const p = (SC.snap && SC.snap(step.at[0], step.at[1], 'open', 200)) || step.at;
       const e = G.spawnOni(p[0], p[1], 20, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) + 2), step.eliteT); if (!e) { done(); return; } e.name = step.elite; e.ratio = (e.ratio || 1) * (step.eliteR || 1); e.r0 = e.ratio; e.hp = e.hpMax = Math.round(e.hpMax * 6); e.qelite = 1; e.qid = '_ck';
       if (G.UI.banner) G.UI.banner(step.elite, step.eliteSub || ''); const w = () => { if (SC.id !== step.map) return; if (e.st === 'dead' || e.hp <= 0) { G.STORY.later(40, done); return; } G.STORY.later(15, w); }; G.STORY.later(30, w); }); }
@@ -297,7 +297,7 @@
       const n = (m = t.match(/×\s*(\d+)/)) ? +m[1] : 1;
       if (/^醉仙酒/.test(t)) add('sz_wine', n); else if (/軍糧|乾糧/.test(t)) add('sz_ration', n); else if (/^鮫人珍珠/.test(t)) add('sz_pearl', n); else if (/^機關零件/.test(t)) add('sz_mechpart', n);
       else if (/^(海鹽餅|糖葫蘆|藥膳湯|烤羊肉|醉蝦|楓葉糕|酥油茶|名產)/.test(t)) add('sz_specialty', n);
-      else if (/^昭寧的謝禮/.test(t)) { G.RPG.d().gold += 1500; setTimeout(() => G.UI.toast('（謝禮是 1500 錢）'), 600); }
+      else if (/^昭寧的謝禮/.test(t)) { G.RPG.d().gold += 1500; setTimeout(() => G.UI.toast('錢 +1500'), 600); }
       else if (/^銅錢/.test(t)) { G.RPG.d().gold += 300; }
       else if (/^回復藥/.test(t) && G.SHOP && G.SHOP.cons) { const c = G.SHOP.cons(); c.herb = Math.min(20, (c.herb || 0) + n); }
       sync(); G.SAVE.markDirty(); }
@@ -420,7 +420,7 @@
         done: () => flag('sz_heart_6') })] });
 
   /* ======================= 第七段　西北荒漠（台詞稿 2026-12-16_0640_SZ_CH7_DESERT_SCRIPT_v1） ======================= */
-  /* 代用：蒙驍＝官兵圖、副將＝戍卒、伙夫＝店小二（將軍組圖未交）；赫連漠＝沙鬼刀兵放大的菁英（同一支軍隊的甲；頭目圖未交） */
+  /* 代用：蒙驍＝官兵圖、副將＝戍卒、伙夫＝店小二（將軍組圖未交）；赫連漠＝沙鬼刀兵放大的精英（同一支軍隊的甲；頭目圖未交） */
   const U_MENG = 'n_sz_meng_xiao', U_VICE = 'n_sz_vice_general', U_COOK = 'n_sz_cook', U_LI = 'n_sz_li_changge', U_TG = 'n_sz_tu_gang';
   const 蒙 = t => say('蒙驍', t), 副 = t => say('副將', t), 伙 = t => say('伙夫', t), 隊 = t => say('官兵隊長', t), 朱 = t => say('朱厭', t), 蜃 = t => say('蜃', t), 李 = t => say('li_changge', t), 赫 = t => say('赫連漠', t), 相 = t => say('相柳', t);
   const 屠2 = t => say('sz_tu_gang', t), 二2 = t => say('sz_bandit_second', t);
@@ -433,11 +433,11 @@
   function allyDrop(k) { const M = G.MALLY; for (const kk of k ? [k] : Object.keys(ALLY)) { const a = ALLY[kk]; delete ALLY[kk]; if (M && a) { const i = M.list.indexOf(a); if (i >= 0) M.list.splice(i, 1); } } }
   K.LOCKS.push(() => allyDrop());
   const allyFight = (m, k, u, name) => ({ fn: () => { const n = m.C[k]; if (n) { allyJoin(k, u, name, n.x, n.y); AMB().remove(n); delete m.C[k]; } }, wait: 5 });
-  /* 依序生菁英（沙鬼菁英 10 隻）：每打倒一隻才出下一隻；each(i) 可插台詞 */
+  /* 依序生精英（沙鬼精英 10 隻）：每打倒一隻才出下一隻；each(i) 可插台詞 */
   const eliteRun = (map, text, types, n, each) => ({ t: 'fn', map, text, run: (q, done) => { let i = 0; const one = () => { if (SC.id !== map) return; if (i >= n) { G.STORY.later(30, done); return; }
       const T = types[i % types.length]; Promise.resolve(G.ASSET.enemies([T])).then(() => { const c = SC.def.nodes.center, p = (SC.snap && SC.snap(c[0] + 220 * (i % 2 ? -1 : 1), c[1] - 20, 'open', 220)) || c;
-        const e = G.spawnOni(p[0], p[1], 20, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) + 1), T); if (!e) { i++; one(); return; } e.name = '沙鬼菁英'; e.ratio = (e.ratio || 1) * 1.3; e.r0 = e.ratio; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.qid = '_ck';
-        G.UI.toast('沙鬼菁英　' + (i + 1) + '／' + n); const w = () => { if (SC.id !== map) return; if (e.st === 'dead' || e.hp <= 0) { i++; const r = each && each(i); if (r) G.DLG.start(r, () => G.STORY.later(20, one)); else G.STORY.later(30, one); return; } G.STORY.later(15, w); }; G.STORY.later(30, w); }); };
+        const e = G.spawnOni(p[0], p[1], 20, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) + 1), T); if (!e) { i++; one(); return; } e.name = '沙鬼精英'; e.ratio = (e.ratio || 1) * 1.3; e.r0 = e.ratio; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.qid = '_ck';
+        G.UI.toast('沙鬼精英　' + (i + 1) + '／' + n); const w = () => { if (SC.id !== map) return; if (e.st === 'dead' || e.hp <= 0) { i++; const r = each && each(i); if (r) G.DLG.start(r, () => G.STORY.later(20, one)); else G.STORY.later(30, one); return; } G.STORY.later(15, w); }; G.STORY.later(30, w); }); };
     one(); } });
   /* 赫連漠：打到一半停下來演一段，再打完 */
   /* r3.771.0：赫連漠頭目圖到了（Chara03）→ 正式頭目戰（347 sz_helian_mo）；打到一半停下來演一段（李長歌的劍），再打完 */
@@ -521,7 +521,7 @@
       fn('SZ24', '西北荒漠：一層一層的假綠洲', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [280, 640], face: 1 }],
         beats: (C, m) => [{ say: L(李('喊「守住」的那個人，在一片真的綠洲裡。可是那片綠洲，被一層一層的假綠洲蓋住了。'), 李('要讓他看到我們，就得把他的兵一排一排打散。……打到他自己出來點名。')) }, allyFight(m, 'li', U_LI, '李長歌')] }),
       { t: 'kill', map: 'SZ24', at: [900, 640], text: '西北荒漠：打散沙鬼', n: 100, foes: ['sz_shagui_blade', 'sz_shagui_bow', 'sz_shagui_rider', 'sz_dayuan'] },
-      eliteRun('SZ24', '西北荒漠：打倒沙鬼菁英', ['sz_shagui_blade', 'sz_shagui_rider', 'sz_shagui_bow'], 10, i => i === 5 ? [李('（喝了一口酒）快了。我聽到他在數人頭了。')] : null),
+      eliteRun('SZ24', '西北荒漠：打倒沙鬼精英', ['sz_shagui_blade', 'sz_shagui_rider', 'sz_shagui_bow'], 10, i => i === 5 ? [李('（喝了一口酒）快了。我聽到他在數人頭了。')] : null),
       fn('SZ24', '西北荒漠：蜃樓剝落', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [760, 650], face: 1 }],
         beats: () => [{ fn: () => { allyDrop('li'); F().sz_portal = 1; G.SAVE.markDirty(); }, say: L(nar('（風停了。地平線上的海市蜃樓一層一層剝落，露出一片真的綠洲。綠洲前面的沙地上，亮起一個舊舊的、刻著雲紋的石圈。）'),
             () => F().sz7_shen === 1 ? [nar('（一道淡白色的光從天上落在石圈上。）'), 蜃('……醒的那一個，在這裡。')] : null, 李('……出來了。')) }],
@@ -694,7 +694,7 @@
       const tick = () => { if (SC.id !== 'SZ15' || fin) return; const f = F(), got = f.sz9_herbs = f.sz9_herbs || {}; t++;
         if (!G.DLG.active()) for (const h in HPOS) { if (got[h]) continue; const p = HPOS[h]; if (t % 6 === 0) fx({ x: p[0], y: p[1] - 10, face: 1 }, 'regrowth', 36);
           if (!nest && h === '斷腸草' && near2(p, 300)) { nest = 1; Promise.resolve(G.ASSET.enemies(['sz_qinyuan', 'sz_huashe'])).then(() => { if (SC.id !== 'SZ15') return; for (const [T, dx] of [['sz_qinyuan', -120], ['sz_qinyuan', 120], ['sz_huashe', 0]]) { const e = G.spawnOni(p[0] + dx, p[1] - 30, 20, lvUp(1), T); if (e) e.qid = '_ck'; } G.UI.toast('斷腸草旁邊的巢裡衝出妖怪！'); }); }
-          if (near2(p, 70)) { got[h] = 1; G.SAVE.markDirty(); G.UI.toast('取得　' + h + '（手記：第' + (HERBS.indexOf(h) + 1) + '日）　' + Object.keys(got).length + '／7');
+          if (near2(p, 70)) { got[h] = 1; G.SAVE.markDirty(); G.UI.toast('取得　' + h + '　' + Object.keys(got).length + '／7');
             if (h === '斷腸草') G.DLG.start(L(P('kuzuha', '斷腸草……有毒的。手記上為什麼也有它？'), X('（看著手記）「第四日，誤食斷腸草，幾死。」……神農氏也吃過有毒的。所以它也是順序的一部分。'), 李('嘗過毒，才知道什麼是藥。……這話我愛聽。'))());
             break; } }
         if (Object.keys(HPOS).every(h => got[h])) { fin = 1; G.STORY.later(30, done); return; } G.STORY.later(5, tick); };
@@ -945,11 +945,11 @@
         done: () => flag('sz11_bell') }),
       fn('SZ10', '陣法廳：回頭看陣', { near: null, cast: [{ k: 'li', u: U_LI, name: '李長歌', at: [700, 660], face: 1 }],
         beats: () => [{ say: L(nar('（一行人從陣法廳的陣中央走出來。）'), PX('kuzuha', '（回頭看著陣）……那個壺，我想起來在哪裡看過那張臉了。'), PX('kuzuha', '……就是天上那張。')) }],
-        done: () => G.UI.toast('任務更新：醉仙湖（第十二段）') })] });
+        done: () => G.UI.toast('任務更新：醉仙湖') })] });
 
   /* ======================= 第十二段　醉仙湖（台詞稿 2026-12-16_0730_SZ_CH12_LAKE_SCRIPT_v1） ======================= */
   /* 柳三娘＝湖岸客棧本來就在的老闆娘（進客棧時名牌改成柳三娘，劇情直接借她站）；湖心亭＝湖岸的棋桌（涼亭 SZQ21 待出圖）
-   * 水虎沒有圖 → 旋龜、鮫人代替；蛟＝蛟放大的菁英頭目 */
+   * 水虎沒有圖 → 旋龜、鮫人代替；蛟＝蛟放大的精英頭目 */
   const U_INN = 'n_sz_folk_innkeeper', U_SAGE = 'n_sz_lake_sage', 三 = t => say('柳三娘', t), 仙2 = t => say('湖心亭的仙人', t), 漁 = t => say('sz_folk_fisher', t), 鮫 = t => say('鮫人', t), 族 = t => say('鮫人族長', t), 少2 = t => say('鮫人少女', t);
   (function ids2() { const ID = G.ID; if (!ID || !ID.CH) return setTimeout(ids2, 60); const BN = G.DLG && G.DLG.BN;
     for (const [id, n, b] of [['sz_lake_sage', '湖心亭的仙人', 'lake_sage'], ['sz_jiao_chief', '鮫人族長', 'jiao_chief'], ['sz_jiao_girl', '鮫人少女', 'jiao_girl'], ['sz_liu3', '柳三娘', 'sz_folk_innkeeper']]) {
@@ -958,7 +958,7 @@
   K.LOCKS.push(id => { if (id !== 'SZ28') return; let k = 0; const r = () => { const n = G.NPC.find(o => o.u === U_INN && !o.sz); if (n) n.name = '柳三娘'; else if (k++ < 40) setTimeout(r, 150); }; r(); });
   const grabInn = (m, at) => ({ fn: () => { const n = G.NPC.find(o => o.u === U_INN && !o.sz); if (n) { n.name = '柳三娘'; m.C.ls = n; if (at) npcGo(n, at[0], at[1]); faceTo(n, G.H); return; }
       HW().add(U_INN, (at || [1000, 600])[0], (at || [1000, 600])[1], '柳三娘', {}).then(o => { if (!o) return; o.sz = 1; m.C.ls = o; m.ns.push(o); }); }, wait: 20 });
-  /* 菁英頭目（沒有頭目圖的兇獸：用同種妖怪放大）＋李長歌協戰 */
+  /* 精英頭目（沒有頭目圖的兇獸：用同種妖怪放大）＋李長歌協戰 */
   const eliteBoss = (map, T, name, sub, at, hpK, rK, ally) => ({ t: 'fn', map, text: map === 'SZ45' ? '湖心珊瑚台：打倒' + name : '打倒' + name, run: (q, done) => { Promise.resolve(G.ASSET.enemies([T])).then(() => { if (SC.id !== map) return;
       const p = (SC.snap && SC.snap(at[0], at[1], 'open', 200)) || at; const e = G.spawnOni(p[0], p[1], 20, lvUp(3), T); if (!e) { done(); return; }
       e.name = name; e.ratio = (e.ratio || 1) * (rK || 1.6); e.r0 = e.ratio; e.hp = e.hpMax = Math.round(e.hpMax * (hpK || 12)); e.atk = Math.round(e.atk * 1.3); e.qid = '_ck'; G.UI.banner(name, sub);
@@ -1129,7 +1129,7 @@
       fn('SZ41', '機關城・外工坊：會動的城', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [600, 640], face: 1 }, { k: 'li', u: U_LI, name: '李長歌', at: [460, 660], face: 1 }],
         beats: (C, m) => [{ say: L(nar('（山壁裡挖出來的巨大工坊。牆上一格一格站著沒有動的衛士。大大小小的木齒輪嵌在岩石裡，有的還在慢慢轉。）'), 鈴('（張大嘴）……哇。哇哇哇。這就是祖師爺們的工坊……'), P('enno', '每一個齒輪都在動。……這座城，是活的。')) },
           { fn: () => { const n = m.C.ql; if (n) { allyJoin('ql', U_QL, '禽小鈴', n.x, n.y, QL_O); AMB().remove(n); delete m.C.ql; } }, wait: 5 }, allyFight(m, 'li', U_LI, '李長歌')] }),
-      riddle('SZ41', '外工坊：轉陣盤（看牆上的字）', [nar('（一面青銅圓盤嵌在地上，刻著八個方位。前面的閘門關著。）'), 鈴('陣盤！要轉到對的方位，閘門才會開。……祖師爺都把答案刻在牆上——你們看，那邊！'), nar('（牆上刻著「乾南坤北」。）')],
+      riddle('SZ41', '外工坊：照牆上的字轉陣盤', [nar('（一面青銅圓盤嵌在地上，刻著八個方位。前面的閘門關著。）'), 鈴('陣盤！要轉到對的方位，閘門才會開。……祖師爺都把答案刻在牆上——你們看，那邊！'), nar('（牆上刻著「乾南坤北」。）')],
         '（要把「乾」轉到哪一個方位？）', ['乾對東', '乾對南', '乾對西', '乾對北'], '乾對南', [nar('（陣盤喀一聲卡住。牆格裡兩具衛士醒了過來！）')], 2,
         [nar('（陣盤喀啦喀啦轉到底。遠處的閘門，慢慢往上升。）')], () => { const f = F(); f.mo_dial = 1; f.sz_mgate = 1; G.SAVE.markDirty(); }),
       fn('SZ41', '外工坊：缺兩個齒輪的升降台', { near: null, cast: [],
@@ -1137,7 +1137,7 @@
       { t: 'kill', map: 'SZ41', at: [900, 640], text: '外工坊：打倒胸口卡著齒輪的衛士', n: 1, foes: ['sz_jiguan_guard'], elite: '卡著齒輪的衛士', eliteT: 'sz_jiguan_guard_elite', eliteR: 1.15, eliteSub: '胸口卡著一個青銅齒輪' },
       fn('SZ41', '外工坊：齒輪接上', { near: null, cast: [],
         beats: () => [{ fn: () => { F().mo_gear = 1; G.SAVE.markDirty(); }, say: L(say('禽小鈴', '（裝上齒輪，用小錘敲兩下）……好了！'), nar('（升降台嘎吱嘎吱地降下來。）')) }] }),
-      riddle('SZ41', '外工坊：讓衛士停下（踩對踏板）', [nar('（一條長廊，兩邊各站一排衛士。地上有一排踏板。）'), say('禽小鈴', '踩錯踏板，兩邊都會醒……踩對的話，它們會讓路。'), say('禽小鈴', '（蹲下來看踏板）……踏板上的花紋，是印。方的。'), X('只踩有方印的。')],
+      riddle('SZ41', '外工坊：踩踏板讓衛士停下', [nar('（一條長廊，兩邊各站一排衛士。地上有一排踏板。）'), say('禽小鈴', '踩錯踏板，兩邊都會醒……踩對的話，它們會讓路。'), say('禽小鈴', '（蹲下來看踏板）……踏板上的花紋，是印。方的。'), X('只踩有方印的。')],
         '（要踩哪一種踏板？）', ['刻著圓輪的', '刻著方印的', '刻著劍的'], '刻著方印的', [nar('（踏板一沉——兩邊的衛士一起轉過頭來！）')], 2, [nar('（兩邊的衛士一具一具往後退，讓出一條路。）')]),
       fn('SZ41', '外工坊：一輩子都不動的機關', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [1200, 640], face: -1 }, { k: 'li', u: U_LI, name: '李長歌', at: [1080, 650], face: 1 }],
         beats: () => [{ fn: () => { allyDrop('ql'); allyDrop('li'); }, say: L(nar('（走廊盡頭。小鈴坐在地上，抱著膝蓋，看著兩邊的衛士。）'), 鈴('……我從小就在谷裡修東西。爺爺說，機關最好一輩子都不要動。不動，就不會傷人。'),
@@ -1214,7 +1214,7 @@
             蚩2('讓我看看，沒有車子、沒有旱鬼，你還打不打得贏我！'), 蚩2('八十一個兄弟！今天只剩我一個！可是今天，我一個就夠了！')) },
           { fn: () => bGone(m, 'cy'), wait: 2 }],
         done: () => flag('sz14_duel') }),
-      bossLines('SZ35', 'sz_chiyou_axe', '蚩尤祭祀地：打倒蚩尤（盤古斧）', [1000, 620], [
+      bossLines('SZ35', 'sz_chiyou_axe', '蚩尤祭祀地：打倒蚩尤', [1000, 620], [
         [0.7, [蚩2('（斧插進地中央，雙手往兩邊推）——天在上！地在下！'), X('往上跳！快！')]],
         [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('蚩尤', 'b_sz_chiyou_axe', 2.2, 320), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; for (let i = 0; i < 6; i++) S.later(i * 6, () => S.burst(x + (i - 2.5) * 120, y - 30 + (i % 2) * 40, 'grudge_fire', 60)); S.later(30, () => S.burst(x, y - 120, 'bone_crush', 50)); } }, nar('（楓林全部燒成暗紅色。蚩尤的青銅面具整片裂開，露出底下的臉——一張很老、很累，卻在笑的臉。）'), 蚩2('哈哈哈哈！好！好！就是這樣！再來！'), 蚩2('上一次，我輸給一輛車！這一次——')]],
         [0.15, [蚩2('（消失在楓葉裡）……你看得到我嗎？')]]]),
@@ -1246,7 +1246,7 @@
   const kgClip = (m, c) => { const o = m.C.kg; if (o && o.u && o.u.act[c]) o.clip = o.u.act[c]; };
   Q.add({ id: 'sz15', ch: 17, main: true, after: 'sz14', title: '崑崙會合', desc: '五件神器差一件——壺公正自己走去崑崙。', reward: { exp: 4200, gold: 2600 },
     steps: [
-      { t: 'fn', map: 'SZ18', text: '崑崙山道：等壺公', run: (q, done) => { if (F().mo_kogong) { G.STORY.later(10, done); return; } G.UI.toast('壺公還沒有腿——先去墨家機關谷（天京山脈深處，有水車聲的地方）'); } },
+      { t: 'fn', map: 'SZ18', text: '崑崙山道：等壺公', run: (q, done) => { if (F().mo_kogong) { G.STORY.later(10, done); return; } G.UI.toast('壺公還沒有腿——先去天京山脈深處的墨家機關谷'); } },
       fn('SZ18', '崑崙山道：爬不上去的壺', { near: 'kg', r: 300, label: '卡在石階上的衛士', cast: [KG([1050, 560], -1), { k: 'li', u: U_LI, name: '李長歌', at: [760, 650], face: 1 }],
         beats: (C, m) => [{ fn: () => kgClip(m, 'wobble'), say: L(nar('（崑崙山道。很長很長的白石階。石階的第三十二階上，一具青銅衛士抬著一隻腳，卡在那裡，一動也不動。）'), 壺('（從衛士頭頂探出白鬍子）……哎喲。'),
             壺('這階梯……誰蓋的……這麼高……'), X('壺公！'), 壺('（慢慢轉頭——整個身體跟著一起轉）喔？是你們！來得正好！'), 壺('（壓低聲音）……幫我推一下。後面。')) },
@@ -1280,7 +1280,7 @@
             壺('（坐在一邊，敲著機關膝蓋）……說簡單點。'), 壺('他那五件，開門。我們這五件，關門。'), X('……那個黑影，帶著黎鳶去了哪裡？'), 羲('高原。一個月前，高原上的封印被打開了。'), 羲('無盡深淵的門，就在那片高原的底下。'),
             媧('（站起來）我們跟你們去。'), 媧('上古那一戰，有很多事情，我們沒有說完。……到了高原，我會全部說給你們聽。'), 媧('（看著五件神器，聲音低下來）包括，用這五件的人，要付出什麼。'),
             壺('（低聲，只有蒼真聽得到）……我跟你說過的。拿走的人，總有一天要還。'), nar('（李長歌靠在柱子上，看著橫放在八卦上的軒轅劍，很久沒有說話。）')) }],
-        done: () => { flag('sz15_vow'); G.UI.toast('任務更新：高原（女媧、伏羲同行）'); } }),
+        done: () => { flag('sz15_vow'); G.UI.toast('任務更新：高原'); } }),
       fn('SZ19', '崑崙深處・夜：劍在拿走什麼', { near: null, cast: [standIn('fx', 'fuxi', '伏羲', [1000, 560], -1), { k: 'li', u: U_LI, name: '李長歌', at: [880, 580], face: 1 }],
         beats: C => [{ fn: () => pose(C.li, 'drink'), say: L(nar('（殿外的雲海。月亮很亮。李長歌坐在欄杆上，手裡拿著空的葫蘆。蒼真在遠處，聽得到他們說話。）'), 羲('（走到他身邊）……軒轅的劍，在你手上多久了？'), 李('不記得了。（笑）很多事都不記得了。'),
             羲('你知道它在拿走你什麼嗎？'), 李('……記憶吧。'), 李('揮一次，就少一點。一開始是昨天吃了什麼。後來是客棧老闆娘的名字。今天……（停了一下）今天我想不起來，我為什麼開始喝酒。'),
@@ -1659,7 +1659,7 @@
           { say: L(nar('（整個深谷燒了起來。蘇爾特從火裡站起來——比前兩次都大。他的劍，上下兩截的火，合成了同一種顏色。）'), 蘇('……第三次。'), 蘇('九個國度……神州……奧林匹斯……全部燒乾淨。'), 蘇('舊的燒乾淨了……新的世界，才長得出來。'),
             蘇('這是我被生下來的意義。……最後的那一把火。'), 芙('（握著蒼真腰上那半截斷劍，斷劍燙得發紅）……蘇爾特。'), 芙('你的劍，上一次斷在樹頂。你說「火不會滅，只是睡」。'), 芙('可是世界還沒有走到最後。……這裡的人，還想活下去。'), 芙('那就繼續睡吧。'),
             { do: () => { const S = G.SZFX; if (!S) return; const b = S.need('蘇爾特', 'b_sz_ab_surtr', 2.6, 340); S.burst(H.x, H.y - 60, 'fire_burst', 50); if (b) { S.burst(b.x, b.y - 80, 'heat_wave', 60); S.later(10, () => S.burst((H.x + b.x) / 2, H.y - 80, 'fire_wave', 50)); } } }, nar('（蒼真拔出「蘇爾特的斷劍」，劍上的舊火跟蘇爾特手上的火互相拉扯。）'), 蘇('……這半截……')) }, { fn: () => bGone(m, 'sr'), wait: 2 }] }),
-      bossStep('SZ39', 'sz_ab_surtr', '地淵戰場・打倒蘇爾特（完全體）', [1000, 620]),
+      bossStep('SZ39', 'sz_ab_surtr', '地淵戰場・打倒蘇爾特', [1000, 620]),
       fn('SZ39', '地淵戰場・洛基', { near: null, cast: [{ k: 'fy', who: '芙蕾雅', at: [620, 620] }, { k: 'od', who: '奧丁', at: [740, 600] }].concat(NORNS(860).slice(0, 3)),
         beats: (C, m) => [{ say: L(nar('（蘇爾特的劍，從中間再斷一次。兩截劍落進深谷。）'), 蘇('（沉進火裡）……又……睡了……'), 芙('（接過蒼真手上的斷劍，把它丟進深谷，跟另外兩截一起）……睡吧。'), nar('（火熄了。深谷安靜下來。）')) },
           { fn: () => bStand(m, 'lk', 'b_sz_ab_loki', 'al_idle', '洛基', 1220, 600, -1, 1.0), wait: 5 }, { until: () => m.C.lk && m.C.lk.u, late: () => 0, wait: 300 },
@@ -1668,7 +1668,7 @@
             nar('（洛基看著奧丁，很久。笑容，第一次，完全消失了。）'), 基('……老哥。'), 基('你一直都是這樣。綁住別人的時候，說是為了命運。'), 基('叫別人回來的時候，也說是為了命運。')) },
           { fn: () => { const n = m.C.lk; for (let i = 0; i < 5; i++) fx({ x: n.x + Math.cos(i * 1.256) * 80, y: n.y - 60 + Math.sin(i * 1.256) * 30, face: 1 }, 'holy_burst', 40); G.SC.shake = 10; }, say: L(基('（五件神器在他身邊爆出光）——我不要你的命運了！！')) },
           { fn: () => bGone(m, 'lk'), wait: 2 }] }),
-      bossLines('SZ39', 'sz_ab_loki', '地淵戰場・打倒洛基（終局）', [1000, 620], [[0.5, [() => trustLuo() ? [nar('（洛基被打中的瞬間，他的影子裡，一半變成紅頭髮的槍客身影，短暫分離。）'), say('洛千機的影子', '（看著蒼真，嘴型）……快一點。'),
+      bossLines('SZ39', 'sz_ab_loki', '地淵戰場・打倒洛基', [1000, 620], [[0.5, [() => trustLuo() ? [nar('（洛基被打中的瞬間，他的影子裡，一半變成紅頭髮的槍客身影，短暫分離。）'), say('洛千機的影子', '（看著蒼真，嘴型）……快一點。'),
           nar('（影子又合回去。）'), 基('（按著胸口，臉色很難看）……那一半……還在吵……')] : [基('（按著胸口）……還沒完。')]]]]),
       fn('SZ39', '地淵戰場：我只要撐到這一刻', { near: null, cast: [standIn('nw', 'nuwa', '女媧', [780, 640], 1), standIn('fx', 'fuxi', '伏羲', [700, 660], 1)],
         beats: (C, m) => [{ fn: () => bStand(m, 'lk', 'b_sz_ab_loki', 'al_down', '洛基', 1000, 560, -1, 1.0), wait: 5 }, { until: () => m.C.lk && m.C.lk.u, late: () => 0, wait: 300 },
@@ -1782,7 +1782,7 @@
             兀('線還在動。不在門裡面——在門外面。很深的地底，往東北走。'), 羲('（閉上眼睛，聽了一會兒）……深淵有三個名字，底下是同一個地方。北方的樹根、西方的冥界、我們的高原……'), 羲('還有那些通著地底的火山。'), 媧('（猛地抬頭）……長白山。'),
             媧('天池底下的火，也通到這裡。他要是從地底爬，最近的出口——'), X('……凌寒仙子壓著的那個火口！'), 奧('（握緊長槍）我去追。'), 媧('（搖頭）來不及了。從這裡到長白山，就算是你的渡鴉也要飛一天一夜。'),
             媧('（看著東北的天空，聲音很輕）……而且，那條路上，已經有人守著了。'), 媧('守了幾千年。一步都沒有離開過。'), 羲('（看著女媧）……妳要去？'), 媧('嗯。（看著蒼真）跟我來。'), 媧('……我要去接我的石頭。順便，把那個愛笑的傢伙帶回來。')) }],
-        done: () => { flag('sz19_done'); flag('sz_loki_lost'); G.UI.toast('任務更新：長白山天池（尾聲）'); } })] });
+        done: () => { flag('sz19_done'); flag('sz_loki_lost'); G.UI.toast('任務更新：長白山天池'); } })] });
 
   /* ======================= 尾聲（台詞稿 2026-12-16_0910_SZ_EPILOGUE_SCRIPT_v1 v1.1） ======================= */
   const 伊莎 = t => say('伊莎貝拉', t), 獵3 = t => say('九黎獵手', t), 太2 = t => say('takichi', t), 孫 = t => say('magoroku', t), 文 = t => say('fumiya', t), 梅 = t => say('umeno', t), 雪2 = t => say('yuki', t), 道 = t => say('doman', t);
@@ -1947,7 +1947,7 @@
           const p = boss ? 0.25 : elite ? 0.03 : 0.005; if (c[k] >= 150 || Math.random() < p) { marks()[k] = 1; G.SAVE.markDirty(); G.UI.banner('取得　' + MK[k][0], '器紋 ' + markN() + '／10'); fx({ x: e.x, y: e.y - 30, face: 1 }, 'holy_glint', 50);
             if (markN() === 1) G.STORY.later(40, () => afterTalk([X('蒼真，這個……上面的花紋，跟崆峒印一模一樣。')(), 蒼('……凌寒說過，有人把紋路全部找齊，她就開門。'), X('那我們就去找吧！十個地方，十枚。')()])); } }
         if (SC.id === 'SZ24' && F().nm_rumor && !F().nm_horn && (elite || (F().nm_hc = (F().nm_hc || 0) + 1) >= 40 || Math.random() < (elite ? 0.05 : 0.01))) { F().nm_horn = 1; G.SAVE.markDirty(); toastItem('牛角碎片');
-          G.STORY.later(30, () => afterTalk([X('（撿起一塊黑色的角）……好重。這頭牛，到底有多大？')()])); }   /* 牛角碎片：荒漠菁英 5%（一般怪也會掉、第 40 隻保底） */
+          G.STORY.later(30, () => afterTalk([X('（撿起一塊黑色的角）……好重。這頭牛，到底有多大？')()])); }   /* 牛角碎片：荒漠精英 5%（一般怪也會掉、第 40 隻保底） */
       } catch (x) {} return r; }; })();
   /* 凌寒仙子（通關後常駐天池岩漿洞）：器紋、避火珠 */
   FREE.push({ id: 'szlh', map: 'SZ13', when: () => done2(), near: 'lh', r: 260, label: '凌寒仙子', repeat: 1, walkIn: 1, cast: [LH2([900, 600])],
@@ -2174,7 +2174,7 @@
         蒙2('鐵匠說，古書上寫，那座山的主人有一面令牌，叫「平天令」。拿著令牌，火牆才會讓路。'), 鐵('做令牌要三樣東西：牛角、芭蕉扇的葉子、還有一顆不怕火的珠子。'), 鐵('你們要是找得到，我就打給你們。')) }], done: () => flag('nm_rumor') });
   FREE.push({ id: 'sznm1', map: 'SZ22', when: () => F().nm_rumor && !F().nm_token, near: 'sm', r: 200, label: '鐵匠', repeat: 1, walkIn: 1, cast: [{ k: 'sm', u: 'n_sz_folk_smith', name: '鐵匠', at: [1000, 640], face: 1 }],
     beats: () => [{ say: L(() => F().nm_horn && F().nm_leaf && F().nm_pearl ? [鐵('（把三樣東西丟進爐子，打了一整夜）……好了。'), 鐵('（遞出一面黑鐵令牌，上面刻著兩個字：平天）拿著。我打了一輩子鐵，第一次打這種東西。'), { do: () => { F().nm_token = 1; G.SAVE.markDirty(); toastItem('平天令'); if (G.SZM_EXITS) G.SZM_EXITS(); } }]
-        : [鐵('牛角、芭蕉扇的葉子、不怕火的珠子。'), 鐵('還差：' + [!F().nm_horn && '牛角（荒漠的大傢伙身上）', !F().nm_leaf && '芭蕉扇的葉子（聽說醉仙湖底有一棵老芭蕉）', !F().nm_pearl && '不怕火的珠子（天池底下那位仙女，也許有）'].filter(Boolean).join('、') + '。')]) }] });
+        : [鐵('牛角、芭蕉扇的葉子、不怕火的珠子。'), 鐵('還差：' + [!F().nm_horn && '荒漠那個大傢伙的牛角', !F().nm_leaf && '醉仙湖底老芭蕉的葉子', !F().nm_pearl && '天池底下那位仙女的不怕火的珠子'].filter(Boolean).join('、') + '。')]) }] });
   FREE.push({ id: 'sznm2', map: 'SZ45', when: () => F().nm_rumor && !F().nm_leaf, near: 'jg', r: 220, label: '鮫人少女', walkIn: 1, cast: [{ k: 'jg', u: 'n_sz_jiao_girl', name: '鮫人少女', at: [1100, 620], face: -1 }],
     beats: () => [{ say: L(少2('芭蕉扇的葉子？我們村子的湖底，長著一棵很老的芭蕉。'), 少2('聽奶奶說，那是很久以前，鐵扇公主路過時種下的。'), 少2('（摘下一片葉子）上次你們沒有搶我們的珍珠。這個，送你們。')) }], done: () => { flag('nm_leaf'); toastItem('芭蕉扇葉'); } });
   FREE.push({ id: 'sznm3', map: 'SZ51', when: () => !FB.on && F().nm_token && !F().nm_clear, near: null, cast: [],
@@ -2340,7 +2340,7 @@
   const birdClip = c => { const o = BIRD.o; if (o && o.u && o.u.act[c]) { o.clip = o.u.act[c]; o.ms = 0; } };
   function birdFly() { const o = BIRD.o; if (!o) return; const [x, y] = birdSpot(); o.fx0 = o.x; o.fy0 = o.y; o.tx = x; o.ty = y; o.ft = 0; o.face = x < o.x ? -1 : 1; birdClip('fly'); BIRD.st = 'fly'; }
   function birdGame(owner) { const H2 = G.H; BIRD.on = 1; BIRD.n = 0; BIRD.t = 0; BIRD.owner = owner; const o = BIRD.o = { name: '木頭小鳥', x: (owner || H2).x, y: (owner || H2).y, face: 1, noName: 1, szWood: 1 };
-    G.NPC.push(o); Promise.resolve(G.ANIM.load('n_sz_fujin')).then(u => { if (u && u.act) { o.u = u; birdFly(); } }); G.UI.toast('走過去碰到木頭小鳥（抓三次）'); }
+    G.NPC.push(o); Promise.resolve(G.ANIM.load('n_sz_fujin')).then(u => { if (u && u.act) { o.u = u; birdFly(); } }); G.UI.toast('抓住木頭小鳥三次'); }
   function birdEnd(auto) { const o = BIRD.o; if (o) G.NPC = G.NPC.filter(q => q !== o); BIRD.o = null; if (BIRD.on && auto) G.UI.toast('木頭小鳥自己飛回小鈴手上了'); BIRD.on = 0; }
   setInterval(() => { try { if (!BIRD.on) return; const o = BIRD.o; if (!o || !o.u) return; if (G.DLG && G.DLG.active()) return; BIRD.t++;
       if (BIRD.st === 'fly') { o.ft++; const q = Math.min(1, o.ft / 24), arc = Math.sin(q * Math.PI) * 90; o.x = o.fx0 + (o.tx - o.fx0) * q; o.y = o.fy0 + (o.ty - o.fy0) * q; o.lift = arc;

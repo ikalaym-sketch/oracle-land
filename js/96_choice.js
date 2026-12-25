@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 96_choice.js
- * Version : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
+ * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
  * 舊版    : r3.57.0  (2026-11-24)
  * 變更    : r3.57.0 新增。章節抉擇的實際影響補強。
  *           ・「好的選擇＝頭目血變少」改成「助陣」：頭目血量不再打折，改由盟友在戰鬥中分 5 次出手（每 12 秒），
@@ -29,7 +30,7 @@
   const bs0 = B.start; B.start = function (id, o) { const enc = bs0.apply(this, arguments);
     if (enc && id === 'kama') {
       if (C('c1_weasel') === 'feed') { assist(enc, { frac: 0.15 }, '小鼬'); G.STORY.later(90, () => G.UI.banner('小鼬認出了你', '牠帶著風，站到了你這一邊')); }
-      if (F().alone) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9); G.UI.toast('你一個人悄悄上山，鎌鼬們還沒聚齊（頭目血量 −10%）'); }
+      if (F().alone) { for (const u of enc.units) u.hp = u.hpMax = Math.round(u.hpMax * 0.9); G.UI.toast('你一個人悄悄上山，鎌鼬們還沒聚齊　頭目血量 −10%'); }
       if (F().gather) enc._heal = 2; }
     if (enc && id === 'tsuchigumo' && C('c9_spider') === 'spare') { assist(enc, { frac: 0.15 }, '八絃'); G.STORY.later(90, () => G.UI.banner('八絃趕來了', '「這一次，換我的絲保護你們。」')); }
     return enc; };
@@ -41,7 +42,7 @@
     if (enc._heal > 0 && tk % 20 === 0 && H.hp < H.hpMax * 0.4 && H.hp > 0) { enc._heal--; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.3); G.UI.banner('阿松送來了藥湯', '村民們在竹林岔口等著你回來（剩 ' + enc._heal + ' 次）'); } };
   /* ---------- 3. 第 7 章：逛城 ---------- */
   if (G.BUFF && G.BUFF.add) { const ad0 = G.BUFF.add.bind(G.BUFF); G.BUFF.add = function (k, v, t, src) { if (C('c7_date') === 'food' && G.MENU && G.MENU.shop && G.SHOP && G.SHOP.type && G.SHOP.type(G.MENU.shop) === 'tea') t = Math.round(t * 1.3); return ad0(k, v, t, src); }; }
-  if (G.HUB && G.HUB.travel) { const tv0 = G.HUB.travel; G.HUB.travel = function () { const r = tv0.apply(this, arguments); if (C('c7_date') === 'river' && SC.id === 'hub_city') G.STORY.later(90, () => { H.hp = H.hpMax; G.UI.toast('時雨的渡船很穩，你在船上歇了一會兒（生命回滿）'); }); return r; }; }
+  if (G.HUB && G.HUB.travel) { const tv0 = G.HUB.travel; G.HUB.travel = function () { const r = tv0.apply(this, arguments); if (C('c7_date') === 'river' && SC.id === 'hub_city') G.STORY.later(90, () => { H.hp = H.hpMax; G.UI.toast('時雨的渡船很穩，你在船上歇了一會兒　生命回滿'); }); return r; }; }
   /* ---------- 4. 第 9 章：清除幼蛛 → 蜘蛛類素材 +50% ---------- */
   const SP = /gumo|kumo|jorogumo/;
   const k0 = G.RPG.onKill.bind(G.RPG); G.RPG.onKill = function (e) { k0(e); if (e && SP.test(e.type || '') && C('c9_spider') === 'purge' && Math.random() < 0.5) { const ks = Object.keys(G.RPG.MATS), m = ks[Math.floor(Math.random() * ks.length)];

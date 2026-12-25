@@ -1,13 +1,14 @@
 /* ==========================================================================
  * 檔案    : js/354_sz_wev.js
- * 版本    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
+ * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.781.0  (2026-12-16)　山賊殘部（先借本傳山賊）、放走屠剛的護送少一次埋伏、世界頭目鑿齒／封豨、器紋 5%、兇獸懸賞、昭寧的龍紋玉（飾品）
  * 舊版    : r3.780.0  (2026-12-16)　朱厭結緣後，拒馬關攻關少一波（355）
  * 舊版    : r3.778.0  (2026-12-16)　新增：神州世界事件與世界頭目（FINALE_SHENZHOU_PLAN v3 11.13）
  * 說明    : 一、開放：「一個月」結束（szm_done）後；只在神州地圖出現（本傳、外傳的世界事件照舊只在原本的地圖）。
  *              每 10 分鐘輪替一次、同類型不連續；只挑去過的地圖。右上提醒、點了傳送都照原本的世界事件。
  *           二、六種：
- *              防衛・兇獸侵村（天京外圍城鎮、神農架入口村、九黎寨）：3 波＋菁英。
+ *              防衛・兇獸侵村（天京外圍城鎮、神農架入口村、九黎寨）：3 波＋精英。
  *              防衛・沙鬼攻關（拒馬關）：8 波沙鬼兵；第 3、6 波多一隻沙鬼百夫長；第 8 波旱魃收尾；蒙驍＋官兵 4 名出城迎戰；
  *                   關門耐久（沒人擋的沙鬼會往關門推，貼到門上就扣耐久），歸零＝失敗。
  *              剿滅・沙鬼兵營（關下山谷、西北荒漠）：3 波＋百夫長。
@@ -153,7 +154,7 @@
       IP.art(IP.boss(q[0], q[1].replace('的幻影', '')), a.x + lw + 2 * z, a.y + 34 * z, rx - a.x - lw - 10 * z, a.h - 32 * z);
       const top = IP.head('懸賞名單', a.x, hy, lw); IP.list('inkwb', a.x, top, lw, a.bot - top - 14 * z, WB.map(w => ({ n: w[1], tag: now && now.id === w[0] ? '出沒中' : b.cnt[w[0]] ? '×' + b.cnt[w[0]] : '', tagc: now && now.id === w[0] ? C.red : C.sub })), BS.s, i => { BS.s = i; });
       let y = IP.name(q[1], rx, a.y + 48 * z, rw, here ? '出沒中' : null); const rh = IP.rh() + 2 * z;
-      for (const [l, v, c] of [['現在', here ? nm(now.map) : '沒有消息', here ? C.red : C.dim]].concat(here ? [['還會待', Math.max(0, Math.ceil((now.until - Date.now()) / 60000)) + ' 分']] : [], [['討伐', (b.cnt[q[0]] || 0) + ' 次'], ['懸賞', '錢與妖玉（照頭目等級）'], ['待領', b.claim.length + ' 份', b.claim.length ? C.up : C.dim]])) y = IP.row(l, v, rx, y, rw, rh, c);
+      for (const [l, v, c] of [['現在', here ? nm(now.map) : '沒有消息', here ? C.red : C.dim]].concat(here ? [['還會待', Math.max(0, Math.ceil((now.until - Date.now()) / 60000)) + ' 分']] : [], [['討伐', (b.cnt[q[0]] || 0) + ' 次'], ['懸賞', '錢與妖玉'], ['待領', b.claim.length + ' 份', b.claim.length ? C.up : C.dim]])) y = IP.row(l, v, rx, y, rw, rh, c);
       const bh = IP.BH(), by = a.bot - bh - 4 * z, n = (here ? 1 : 0) + (b.claim.length ? 1 : 0), bw = Math.min((rw - 8 * z * (n - 1)) / Math.max(1, n), 170 * z), x0 = rx + (rw - bw * n - 8 * z * (n - 1)) / 2;
       if (here) IP.btn(x0, by, bw, bh, '前往', () => { M.close(); if (G.HUB && G.HUB.travel) G.HUB.travel(0, '你們趕往「' + nm(now.map) + '」……', [], now.map); else SC.trans = { t: 0, to: now.map }; }, b.claim.length ? 'sub' : 'main');
       if (b.claim.length) IP.btn(x0 + (here ? bw + 8 * z : 0), by, bw, bh, '領賞　' + b.claim.length, () => { const L2 = b.claim.splice(0); let g = 0, y2 = 0; for (const c of L2) { g += Math.round(300 + (c.lv || 100) * 40); y2 += 3; }
