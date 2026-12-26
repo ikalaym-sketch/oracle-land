@@ -1,17 +1,17 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 141_wboss.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.797.0  (2026-12-18)　世界頭目給修行之書
  * 舊版    : r3.767.0  (2026-12-16)　世界頭目／頭目幻影避開：有任務在進行的圖不挑；已經挑到但任務、世界事件、劍豪在進行時，等做完再出
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
- * 舊版    : r3.268.0  (2026-11-30)　世界頭目獎勵等級改看有效等級
  * 變更    : r3.114.0 新增。世界頭目重做（舊版 22_event 是放大的一般妖怪、開放旗標從未打開，整套停用）。
  *           ・改用頭目引擎的真頭目（有專屬招式／預警）：
  *             1. 副本小頭目：富士（弁慶組、龜井組）、天空（白虎朱雀、青龍玄武）、出雲（前鬼後鬼）——到訪過該副本才會出現。
  *             2. 章節頭目幻影：已擊敗的章節頭目，名稱加「幻影・」，出現在該章野外地圖。
  *             3. 終局：主線通關後加入形代御前（第 7 章地圖）、道反之大神・荒魂（第 11／12 章地圖）。
- *           ・開放：第 2 章通關（舊存檔自動開放）。每 30 分鐘宣告一次，15 分鐘內有效；地點只挑到訪過的野外地圖。
+ *           ・r3.850.0：每 30 分鐘自動宣告關掉（使用者要求）；目前只有妖怪村委託「追蹤」（142）會叫出頭目。announce 留給測試頁。
  *           ・點右上提醒：只有世界頭目＝直接傳送；同時有世界事件＝先選要去哪一個。到了 2.5 秒後開打。
  *           ・強度：等級＝地圖等級 +3（困難以上再套 139 的公式）、血量 ×1.5。獎勵：錢、裝備、妖玉 +5、難度素材（134 頭目掉落照常）。
  *           ・頭目戰進行中不換圖（沿用 EV.bossLock）。
@@ -36,7 +36,8 @@
     return L; }
   const open = () => P() >= 3;
   const nameOf = q => (q.ph ? '幻影・' : '') + (B.DEF[q.id] ? B.DEF[q.id].name : q.id);
-  function now() { const b = S().wb2; return b && !b.done && b.until > Date.now() ? b : null; }
+  /* r3.850.0：不再每 30 分鐘自動宣告。只剩妖怪村的委託「追蹤」（142，b.ally）會用到這裡；存檔裡沒打完的自動頭目直接失效 */
+  function now() { const b = S().wb2; return b && b.ally && !b.done && b.until > Date.now() ? b : null; }
   function announce(force) { if (!open()) return null; const s = S(), t = Date.now(); let b = s.wb2; if (b && t < b.next && !force) return now();
     const L = pool(); if (!L.length) { s.wb2 = { next: t + 5 * 60000, until: 0, done: 1 }; return null; } const last = b && b.id; let q = rnd(L); if (L.length > 1 && q.id === last) q = rnd(L.filter(x => x.id !== last));
     b = s.wb2 = { id: q.id, map: rnd(q.maps), n: nameOf(q), ph: q.ph, until: t + LIFE, next: t + GAP, done: 0 }; G.SAVE.markDirty();
@@ -56,8 +57,7 @@
   function win(b) { const s = S(); if (s.wb2 === b) b.done = 1; G.SAVE.markDirty(); const lv = Math.max(SC.def.lv || 1, G.RPG.effLv ? G.RPG.effLv() : (G.RPG.d().lv || 1));
     try { EV.H.reward({ lv }, 4, 3, 5); } catch (e) {} G.UI.banner('擊敗世界頭目', b.n + '　妖玉 +5'); try { G.JXP && G.JXP.wbWin && G.JXP.wbWin(); } catch (e) {} }   /* r3.797.0：修行之書 */
   /* ---------- 進圖、計時 ---------- */
-  (function hk() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hk, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { armT = 0; const r = en0(id); arm(id); return r; };
-    const st0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { st0(); if (++tk % 600 === 0 && G.mode === 'play' && F().prologue) announce(); }; })();
+  (function hk() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hk, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { armT = 0; const r = en0(id); arm(id); return r; }; })();
   /* ---------- 提醒文字、點擊前往 ---------- */
   const wt0 = EV.worldText; EV.worldText = function () { const t = wt0.call(EV), b = now(); return b ? t + '　｜　世界頭目：' + b.n + '・' + nm(b.map) + '　剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分' : t; };
   function goBoss() { const b = now(); if (!b) return G.UI.toast('目前沒有世界頭目'); const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開');

@@ -17,188 +17,6 @@ try{(function(){
 
 
 
-'use strict';
-G.YFX = (function () {
-  const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), K = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); };
-  const C = '198,182,236', HI = '246,238,255', AC = '150,112,236', TINT = '205,170,255';
-  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 2.4), hs = (s, i) => { const t = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return t - Math.floor(t); };
-  const AF = () => G.AFX, alive = e => e && e.st !== 'dead', shake = v => { G.SC.shake = Math.max(G.SC.shake || 0, v); };
-
-
-  function tb(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const F = AF(), L = Math.hypot(x1 - x0, y1 - y0);
-    if (L > 10 && a > 0.02 && F && F.ok('x2_wn', 'yr_bolt')) { const head = hs(seed, 3) < 0.6, nm = head ? 'yr_bolt' : 'yr_bolt2', fi = Math.floor(hs(seed, 5) * 2.99);
-      if (F.fr('x2_wn', nm, fi, x0, y0, { size: L * (head ? 1.08 : 1.15), by: 'w', anc: head ? [0.04, 0.5] : [0.02, 0.5], ang: Math.atan2(y1 - y0, x1 - x0), sy: (hs(seed, 7) < 0.5 ? -1 : 1) * Math.max(0.6, Math.min(1.6, w * 9 / Math.max(1, L * 0.35))), a: Math.min(1, a), add: 1 })) return; }
-    return tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep); }
-  function tb0(ctx, x0, y0, x1, y1, seed, a, w, amp, br, dep) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, n = Math.max(3, Math.round(L / (10 + hs(seed, 1) * 10))), P = []; if (amp === undefined) amp = L * 0.12;
-    for (let i = 0; i <= n; i++) { const q = Math.min(1, i / n + (i > 0 && i < n ? (hs(seed, i + 50) - 0.5) * 0.55 / n : 0)), o = i === 0 ? 0 : (hs(seed, i) - 0.5) * 2 * amp * (i === n ? 0.4 : 1); P.push([x0 + dx * q + nx * o, y0 + dy * q + ny * o, q]); }
-    const wd = q => w * (1 - 0.88 * Math.pow(q, 0.75));
-    for (const [m, col] of [[2.9, 'rgba(126,86,236,' + a * 0.2 + ')'], [1.5, 'rgba(' + AC + ',' + a * 0.9 + ')'], [0.55, 'rgba(' + HI + ',' + a + ')']]) { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i <= n; i++) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); i ? ctx.lineTo(p[0] + nx * h, p[1] + ny * h) : ctx.moveTo(p[0] + nx * h, p[1] + ny * h); } for (let i = n; i >= 0; i--) { const p = P[i], h = Math.max(0.3, wd(p[2]) * m * 0.5); ctx.lineTo(p[0] - nx * h, p[1] - ny * h); } ctx.closePath(); ctx.fill(); }
-    if (dep > 0) for (let b = 0; b < br; b++) { const j = 1 + Math.floor(hs(seed, 70 + b) * (n - 1)), p = P[j], q = p[2], sg = hs(seed, 75 + b) < 0.5 ? 1 : -1, ang = Math.atan2(uy, ux) + sg * (0.35 + hs(seed, 80 + b) * 0.85), bl = L * (0.14 + 0.5 * hs(seed, 90 + b)) * (1 - q * 0.55), bw = wd(q) * (0.3 + 0.45 * hs(seed, 95 + b));
-        tb(ctx, p[0], p[1], p[0] + Math.cos(ang) * bl, p[1] + Math.sin(ang) * bl, seed + b * 17.3 + 1, a * 0.9, bw, bl * 0.18, hs(seed, 99 + b) < 0.45 ? 1 : 0, dep - 1); } }
-
-  function spark(x, y, k, sc, d0, o) { sc = sc || 1; d0 = d0 || 0; o = o || {}; const U = k / 90, n = o.n || 5 + Math.floor(Math.random() * 4), B = [], D = [];
-    for (let i = 0; i < n; i++) B.push({ dir: i / n * TAU + rnd(-0.4, 0.4), len: k * sc * (Math.random() < 0.3 ? rnd(0.95, 1.4) : rnd(0.3, 0.8)), w: U * rnd(1.6, 6.5) * Math.sqrt(sc), life: rnd(7, 14), t0: rnd(0, 4), br: Math.floor(rnd(0, 3.4)), sd: Math.random() * 1e3 });
-    for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), sp = rnd(1.2, 3.4); D.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 0.6, s: rnd(1.2, 2.6) * U, c: Math.random() < 0.5 ? HI : AC }); }
-    if (!o.noArt) AF().play('b_raiju', 'raijuo_electric_burst', { x, y, size: k * 1.7 * sc, tpf: 3, delay: d0, tint: TINT });
-    add(d0 + 20, 'o', (ctx, u) => { const v = u - d0; if (v < 0) return; if (v < 1 && sc >= 0.8) shake(3 * sc);
-      if (v < 10) { const q = v / 10, g = ctx.createRadialGradient(x, y, 0, x, y, k * 0.8 * sc); g.addColorStop(0, 'rgba(252,246,255,' + 0.7 * (1 - q) + ')'); g.addColorStop(0.5, 'rgba(170,130,245,' + 0.3 * (1 - q) + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.8 * sc, 0, TAU); ctx.fill(); }
-      for (const b of B) { const w = v - b.t0; if (w < 0 || w > b.life) continue; const gl = b.len * (0.45 + 0.55 * Math.min(1, w / 3)); tb(ctx, x, y, x + Math.cos(b.dir) * gl, y + Math.sin(b.dir) * gl * 0.8, b.sd + Math.floor(w / 3) * 5.7, 1 - Math.pow(w / b.life, 2), b.w, gl * 0.14, b.br, 2); }
-      if (v < 16) for (const d of D) { ctx.fillStyle = 'rgba(' + d.c + ',' + (1 - v / 16) + ')'; ctx.fillRect(x + d.vx * v * 1.3, y + d.vy * v + 0.05 * v * v, d.s * 2, d.s); } }); }
-
-  function strike(x, y, k, o) { o = o || {}; const sc = o.sc || 1, d0 = o.d0 || 0, warn = o.warn === undefined ? 10 : o.warn, U = k / 90, hgt = k * rnd(3.3, 5.4) * sc, wide = rnd(0.8, 1.35), flip = Math.random() < 0.5, sd = Math.random() * 1e3, tH = d0 + warn, G0 = [];
-    for (let i = 0, n = 3 + Math.floor(Math.random() * 4); i < n; i++) G0.push({ dir: rnd(0, TAU), len: k * sc * rnd(0.35, 1.25), w: U * rnd(1.4, 5) * sc, br: Math.floor(rnd(0, 3)), sd: Math.random() * 1e3, life: rnd(10, 20) });
-    if (warn > 0) AF().play('b_susanoo', 'fx_lightning_warning', { x, y, size: k * 1.5 * sc, by: 'w', tpf: Math.max(2, Math.round(warn / 4)), delay: d0, tint: TINT, layer: 'g' });
-    const art = AF().ok('b_izanami', 'izanami_thunder'); if (!art) add(tH + 16, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; tb(ctx, x + (flip ? -0.5 : 0.5) * k, y - hgt, x, y, sd + (v < 5 ? 0 : 9.1), v < 3 ? 1 : v < 5 ? 0.5 : Math.max(0, 1 - (v - 5) / 11), U * 13 * sc * wide, k * 0.34, 4, 2); });
-    if (art) add(tH + 4, 'o', (ctx, u) => { const v = u - tH; if (v < 0) return; ctx.save(); ctx.translate(x, y + k * 0.08); ctx.scale(wide, 1); AF().fr('b_izanami', 'izanami_thunder', Math.min(3, Math.floor(v / 4)), 0, 0, { size: hgt, by: 'h', anc: 'b', flip }); ctx.restore(); });
-    AF().play('b_izanami', 'izanami_thunder', { x, y: y + k * 0.08, size: hgt, by: 'h', anc: 'b', tpf: 4, delay: tH, flip, fr: [1, 3] });
-    if (sc >= 1.5) AF().play('b_raiju', 'raijuo_bolt', { x: x + rnd(-0.3, 0.3) * k, y: y + k * 0.05, size: hgt * 1.1, by: 'h', anc: 'b', tpf: 3, delay: tH + 2, flip: !flip, tint: TINT });
-    AF().play('b_susanoo', 'fx_lightning_hit', { x, y: y + k * 0.12, size: k * 1.9 * sc, by: 'w', anc: 'b', tpf: 4, delay: tH + 3, tint: TINT });
-    add(tH + 26, 'o', (ctx, u) => { const v = u - tH - 3; if (v < 0) return; if (v < 1) shake(4 * sc); ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.4);
-      for (const b of G0) { if (v > b.life) continue; const gl = b.len * (0.4 + 0.6 * Math.min(1, v / 4)); tb(ctx, 0, 0, Math.cos(b.dir) * gl, Math.sin(b.dir) * gl, b.sd + Math.floor(v / 3) * 4.3, 1 - Math.pow(v / b.life, 2), b.w * 2, gl * 0.16, b.br, 2); } ctx.restore(); });
-    return tH + 4; }
-  const cloud = (x, y, k, life, d0) => AF().play('b_raiju', 'raijuo_storm_cloud', { x, y: y - 4.4 * k, size: k * 4.2, by: 'w', tpf: 6, loop: Math.max(1, Math.round(life / 36)), fin: 12, fade: 16, delay: d0 || 0, tint: '185,165,235' });
-
-  function gather(x, y, k, life, sc) { sc = sc || 1; const U = k / 90, B = []; for (let i = 0; i < Math.round(life * 0.7); i++) B.push({ t0: rnd(0, life - 5), dir: rnd(0, TAU), r: k * sc * rnd(0.5, 1.2), w: U * rnd(1.2, 4), sd: Math.random() * 1e3, br: Math.floor(rnd(0, 2.3)) });
-    add(life + 4, 'o', (ctx, u) => { const q = Math.min(1, u / life), g = ctx.createRadialGradient(x, y, 0, x, y, k * (0.25 + 0.3 * q) * sc); g.addColorStop(0, 'rgba(240,230,255,' + 0.55 * q * (u > life ? 1 - (u - life) / 4 : 1) + ')'); g.addColorStop(1, 'rgba(130,90,235,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, k * 0.55 * sc, 0, TAU); ctx.fill();
-      for (const b of B) { const v = u - b.t0; if (v < 0 || v > 6) continue; tb(ctx, x, y, x + Math.cos(b.dir) * b.r, y + Math.sin(b.dir) * b.r * 0.75, b.sd + Math.floor(v / 3) * 3.1, 1 - v / 6, b.w, b.r * 0.16, b.br, 1); } }); }
-  const scorch = (x0, y, x1, k, life, seed) => add(life, 'g', (ctx, u) => { const a = Math.min(1, (life - u) / 12) * 0.55; ctx.save(); ctx.translate(0, y); ctx.scale(1, 0.4); tb(ctx, x0, 0, x1, 0, seed, a, k / 90 * 7, k * 0.14, 3, 2); ctx.restore(); });
-  const glint = (ctx, x, y, s) => { ctx.fillStyle = 'rgb(' + HI + ')'; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.quadraticCurveTo(x, y, x, y - s * 0.5); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s * 0.5); ctx.quadraticCurveTo(x, y, x - s, y); ctx.fill(); };
-
-  function thrust(o) { const f = o.face || o.f || 1, y = o.y, k = K(y), U = k / 90, big = o.big || 1, reach = (o.len || 1.8) * k * 0.95, hx = o.x + f * 0.1 * k, hy = y - (o.cy || 0.55) * k, ang = o.ang || 0, heavy = big >= 1.1 || !!o.shock, ca = Math.cos(ang), sa = Math.sin(ang), SB = Math.random() * 1e3, life = heavy ? 24 : 14;
-    const BL = []; for (let i = 0, n = heavy ? 6 : 2 + Math.floor(Math.random() * 3); i < n; i++) BL.push({ t0: 1 + rnd(0, 3), len: k * big * (Math.random() < 0.3 ? rnd(0.5, 0.8) : rnd(0.18, 0.42)), w: U * rnd(1.2, 4.5), sd: Math.random() * 1e3, life: rnd(5, 10), dir: rnd(0, TAU), br: Math.floor(rnd(0, 2.5)) });
-    if (heavy) { spark(hx + f * reach * ca, hy + reach * sa, k, 0.8 * big, 2); scorch(hx + f * reach * 0.3, y, hx + f * reach * 1.05, k, 50, SB); }
-    add(life, 'o', (ctx, u) => { const ex = ease(u / 2), tx = hx + f * reach * ex * ca, ty = hy + reach * ex * sa, a = u < 5 ? 1 : Math.max(0, 1 - (u - 5) / (heavy ? 12 : 7)), w = 0.05 * k * big;
-      if (a > 0) { const L = 1.3 * k * big, bx = tx - f * L * ca, by = ty - L * sa, g = ctx.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, 'rgba(' + AC + ',0)'); g.addColorStop(0.6, 'rgba(' + C + ',' + 0.7 * a + ')'); g.addColorStop(1, 'rgba(' + HI + ',' + 0.95 * a + ')'); ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx - f * 0.2 * k * ca + sa * w, ty - 0.2 * k * sa - ca * w * f); ctx.lineTo(tx, ty); ctx.lineTo(tx - f * 0.2 * k * ca - sa * w, ty - 0.2 * k * sa + ca * w * f); ctx.closePath(); ctx.fill();
-        if (u >= 1 && u < 7) glint(ctx, tx, ty, k * 0.26 * big * (1 - Math.abs(u - 3.5) / 4)); }
-      if (heavy && u >= 1 && u < 10) tb(ctx, hx + f * reach * 0.05 * ca, hy + reach * 0.05 * sa, hx + f * reach * ca, hy + reach * sa, SB + Math.floor(u / 3) * 3.1, 1 - (u - 1) / 9, U * 7 * big, k * 0.11, 3, 2);
-      for (const b of BL) { const v = u - b.t0; if (v < 0 || v > b.life) continue; tb(ctx, tx, ty, tx + Math.cos(b.dir) * b.len, ty + Math.sin(b.dir) * b.len * 0.8, b.sd + Math.floor(v / 3) * 7.3, 1 - v / b.life, b.w, b.len * 0.18, b.br, 1); } }); }
-
-  function swing(o) { const f = o.f || 1, y = o.y, k = K(y), U = k / 90, dur = Math.max(3, o.dur || 4), R = (o.R || 1.7) * k, sq = o.sq || 1, a0 = o.a0, a1 = o.a1, span = a1 - a0, tl = Math.min(Math.abs(span), 2.3) * Math.sign(span), big = o.big || 1, sd = Math.random() * 1e3, n = Math.abs(span) > 4 ? 11 : 6, BL = [];
-    for (let i = 0; i < n; i++) BL.push({ q: (i + rnd(0.1, 0.9)) / n, len: Math.random() < 0.3 ? rnd(0.5, 0.85) : rnd(0.16, 0.4), w: U * rnd(1.3, 5) * big, br: Math.floor(rnd(0, 2.6)), sd: Math.random() * 1e3, lean: rnd(0.1, 0.5) });
-    add(dur + 18, 'o', (ctx, u) => { const cx = o.x + f * 0.1 * k, cy = y - (o.cy || 0.55) * k, P = (a, r) => [cx + Math.cos(a) * r * f, cy + Math.sin(a) * r * sq];
-      const hq = ease(u / dur), h = a0 + span * hq, fade = u > dur ? Math.max(0, 1 - (u - dur) / 11) : 1, tt = u > dur ? h - tl * fade : h - tl * Math.min(1, hq * 1.5), t = span > 0 ? Math.max(a0, tt) : Math.min(a0, tt), N = 20; if (fade <= 0 || Math.abs(h - t) < 0.03) return;
-      for (let i = 0; i < N; i++) { const q0 = i / N, q1 = (i + 1) / N, b0 = t + (h - t) * q0, b1 = t + (h - t) * q1, o0 = P(b0, R), o1 = P(b1, R), i0 = P(b0, R * 0.84), i1 = P(b1, R * 0.84), gi = P((b0 + b1) / 2, R * 0.84), go = P((b0 + b1) / 2, R), al = 0.85 * fade * (0.06 + 0.94 * Math.pow(q1, 1.5));
-        const g = ctx.createLinearGradient(gi[0], gi[1], go[0], go[1]); g.addColorStop(0, 'rgba(' + C + ',0)'); g.addColorStop(1, 'rgba(' + C + ',' + al + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o0[0], o0[1]); ctx.lineTo(o1[0], o1[1]); ctx.lineTo(i1[0], i1[1]); ctx.lineTo(i0[0], i0[1]); ctx.closePath(); ctx.fill(); }
-      for (const b of BL) { const ba = a0 + span * b.q; if ((span > 0 ? ba > h : ba < h)) continue; const p = P(ba, R * 0.95), p2 = P(ba + b.lean * Math.sign(span), R * (0.95 + b.len)); tb(ctx, p[0], p[1], p2[0], p2[1], b.sd + Math.floor(u / 3) * 5, fade * 0.95, b.w, k * b.len * 0.2, b.br, 1); }
-      const hp = P(h, R); if (u <= dur + 2) glint(ctx, hp[0], hp[1], k * 0.16 * big); }); }
-
-  function held(a0, life, o) { const k = K(G.H.y), U = k / 90, path = [], sd = Math.random() * 1e3, y0 = G.H.y; let end = 0;
-    add(life + 50, 'o', (ctx, u) => { const on = G.H.act === a0 && u <= life; if (on) path.push([G.H.x, G.H.y - 0.55 * k]); else if (!end) end = u; if (path.length < 2) return; const a = on ? 1 : Math.max(0, 1 - (u - end) / 14);
-      if (a > 0) { const p0 = path[Math.max(0, path.length - 16)], p1 = path[path.length - 1]; tb(ctx, p1[0] + G.H.face * 1.2 * k * (on ? 1 : 0), p1[1], p0[0], p0[1], sd + Math.floor(u / 3) * 3.3, a, U * 8, k * 0.12, 4, 2); if (on) glint(ctx, p1[0] + G.H.face * 1.25 * k, p1[1], k * 0.22); } });
-    add(life + 60, 'g', (ctx, u) => { if (path.length < 2) return; const a = Math.min(1, (life + 60 - u) / 14) * 0.5; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.4); tb(ctx, path[path.length - 1][0], 0, path[0][0], 0, sd + 7, a, U * 8, k * 0.16, 4, 2); ctx.restore(); }); }
-  function rise(x, y, d, s) { strike(x, y, K(y), { d0: d, sc: 0.6 * (s || 1), warn: 4 }); }
-
-  function guard(a0, life, o) { const k = K(G.H.y), U = k / 90, sd = Math.random() * 1e3;
-    add(life, 'o', (ctx, u) => { if (G.H.act !== a0) return; const f = G.H.face, x = G.H.x + f * 1.5 * k, y = G.H.y, fl = Math.floor(u / 4);
-      ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 1); tb(ctx, 0, -0.5 * k, 0, 0.42 * k, sd + fl * 2.1, 0.6, U * 5, k * 0.08, 2, 1); ctx.restore();
-      for (let i = 0; i < 4; i++) { const yy = y + (i - 1.5) * 0.24 * k, xx = x + (i - 1.5) * 0.07 * k * f; if (hs(sd + fl, i) < 0.8) tb(ctx, xx, yy, xx + (hs(sd + fl, i + 4) - 0.5) * 0.3 * k, yy - (0.45 + 1.0 * hs(sd + fl, i + 8)) * k, sd + fl * 3.7 + i * 11, 0.9, U * (1.5 + 5 * hs(sd + fl, i + 12)), k * 0.08, Math.floor(hs(sd + fl, i + 16) * 3), 2); } }); }
-  const pierce = (x, y, f, ang, big) => spark(x, y, K(y), 0.45 * (big || 1), 0, { noArt: 1, n: 4 });
-  const say = (t, kk) => G.NUMS.push({ x: G.H.x, y: G.H.y - 1.25 * kk, v: t, t: 0, pop: G.t, txt: 1 });
-
-  const LV = c => c.a.mvx.lv || 1;
-  const RUN = {
-
-    skill_ryusei(c, t) { const lv = LV(c), kk = K(c.y), m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5), cnt = lv >= 5 ? 6 : lv >= 3 ? 4 : 3, t1 = 30, ts = t1 + n * 7 + 10, tot = cnt + (lv >= 7 ? 3 : 0);
-      if (t === 1) { c.a.T = ts + tot * 5 + 34 + (lv >= 10 ? 30 : 0); m.sk = []; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 12, 1); }
-      if (t === 13) held(c.a, 9, {});
-      if (t >= 13 && t <= 20) { const hx0 = G.H.x; c.move((lv >= 3 ? 3.0 : 2.4) / 8, 0); const mv = G.H.x - hx0; for (const e of m.sk) if (alive(e) && !e.boss && !e.bb && G.SC.walkable(e.x + mv, e.y)) e.x += mv;     c.inv(4); if (t % 2) c.ghost(8); c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk }).forEach(e => { m.sk.push(e); spark(e.x, e.y - 0.5 * kk, kk, 0.9, 0); }); }
-      if (t > 20 && t < t1 && t % 4 === 0) for (const e of m.sk) if (alive(e)) spark(e.x + rnd(-0.2, 0.2) * kk, e.y - rnd(0.2, 0.8) * kk, kk, 0.35, 0, { noArt: 1, n: 3 });
-      for (let i = 0; i < n; i++) if (t === t1 + i * 7) { const last = i === n - 1; c.thrust({ len: 2.0, w: 0.22, cy: 0.55 + Math.cos(i * 1.9) * 0.1, ang: Math.sin(i * 1.9) * 0.14, ext: 2, life: 8, hf: 1, m: 0.5, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 1.0, shock: last ? 1 : 0 }); }
-      if (t === ts) { const x0 = G.H.x, y0 = G.H.y; if (lv >= 10) cloud(x0, y0, kk, tot * 5 + 50);
-        for (let i = 0; i < tot; i++) { const out = i >= cnt, a = (out ? (i - cnt) / 3 : i / cnt) * TAU + (out ? 0.9 : 0.3), R = (out ? 2.9 : 1.7) * kk, x = x0 + Math.cos(a) * R, y = y0 + Math.sin(a) * R * 0.45, th = strike(x, y, kk, { d0: i * 5, sc: out ? 1.2 : rnd(0.85, 1.15) }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.9, m: 0.35, lv: 'heavy', kind: 'pierce', launch: 30 })); }
-        if (lv >= 10) { const x = x0 + c.f * 1.3 * kk, th = strike(x, y0, kk, { d0: tot * 5 + 8, sc: 1.9, warn: 14 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x, y: y0, r: 1.8, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } } },
-
-    skill_senso(c, t) { const lv = LV(c), kk = K(c.y), n = 6 + (lv >= 3 ? 4 : 0), t1 = 28, te = t1 + n * 4 + 8;
-      if (t === 1) { c.a.T = te + 22; gather(c.x + c.f * 0.4 * kk, c.y - 0.55 * kk, kk, 5, 0.7); }
-      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1]) => { if (t === tt) swing({ x: c.x, y: c.y, f: c.f, a0, a1, dur: 5, R: 1.7, cy: 0.55 }); if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
-      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
-          if (lv >= 7 && i % 3 === 1) { const x = c.x + c.f * rnd(1.3, 2.2) * kk, y = c.y + rnd(-0.3, 0.3) * kk, th = strike(x, y, kk, { sc: 0.7, warn: 4 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.2, lv: 'light', kind: 'pierce' })); } }
-      if (t === te) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) { const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
-
-    skill_shoryu(c, t) { const lv = LV(c), kk = K(c.y), x = c.x + c.f * 1.5 * kk;
-      if (t === 1) { c.a.T = 50 + (lv >= 3 ? 14 : 0) + (lv >= 5 ? 12 : 0) + (lv >= 10 ? 24 : 0); gather(c.x + c.f * 0.6 * kk, c.y - 0.2 * kk, kk, 11, 0.9); }
-      if (t === 12) swing({ x: c.x, y: c.y, f: c.f, a0: 0.95, a1: -1.35, R: 1.85, cy: 0.45, dur: 6, big: 1.4 });
-      if (t === 15) { c.hit({ shape: 'sector', r: 2.1, arc: 1.6, m: 1.2, launch: 60, stun: 60, lv: 'heavy', kind: 'cut' }); spark(x, c.y - 0.6 * kk, kk, 0.8, 0); }
-      if (t === 20) { const th = strike(x, c.y, kk, { sc: lv >= 7 ? 1.5 : 1.2, warn: 8 }); c.later(th, () => { c.hit({ shape: 'circle', x, y: c.y, r: 1.3, m: 0.8, lv: 'heavy', kind: 'pierce', launch: 40 }); spark(x, c.y - 1.5 * kk, kk, 1.3, 0); });
-        if (lv >= 7) for (const s of [-1, 1]) { const y = c.y + s * 0.55 * kk, xx = x + 0.5 * kk * c.f, t2 = strike(xx, y, kk, { d0: 6 + (s > 0 ? 4 : 0), sc: 0.85, warn: 8 }); c.later(t2, () => c.hit({ shape: 'circle', x: xx, y, r: 0.9, m: 0.3, lv: 'mid', kind: 'pierce' })); } }
-      if (lv >= 3 && t === 46) c.thrust({ len: 2.0, ang: -0.5, m: 0.9, lv: 'heavy', big: 1.1, hf: 1, life: 10 });
-      if (lv >= 5 && t === 58) c.thrust({ len: 2.2, ang: 0.1, m: 1.0, lv: 'heavy', kb: 1.5, big: 1.25, shock: 1, hf: 1, life: 12 });
-      if (lv >= 10 && t === 66) { const xx = c.x + c.f * 2.4 * kk; cloud(xx, c.y, kk, 40); const th = strike(xx, c.y, kk, { sc: 1.9, warn: 12 }); c.later(th, () => { shake(9); c.hit({ shape: 'circle', x: xx, y: c.y, r: 1.7, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 60 }); }); } },
-
-    skill_sorin(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 40; gather(c.x + c.f * 0.7 * kk, c.y - 0.1 * kk, kk, 9, 0.8); } if (t === 10) c.thrust({ len: 1.2, ang: 0.75, m: 0.3, lv: 'mid', big: 1.2, shock: 1, hf: 1, life: 10 }); if (t !== 12) return;
-      const x0 = c.x + c.f * 0.6 * kk, y0 = c.y, f = c.f, R = 3.4 * kk, half = lv >= 3 ? 0.8 : 0.6, N = lv >= 10 ? 11 : lv >= 5 ? 8 : lv >= 3 ? 6 : 5, gap = 8, life = 16 + N * gap + (lv >= 7 ? 60 : 24), sd = Math.random() * 1e3, V = [];
-      for (let i = 0, nv = lv >= 3 ? 7 : 5; i < nv; i++) V.push({ an: -half * 0.92 + half * 1.84 * i / (nv - 1) + rnd(-0.06, 0.06), len: rnd(0.55, 1.0), w: U * rnd(4, 12), br: 1 + Math.floor(rnd(0, 3.5)), sd: Math.random() * 1e3, ph: Math.floor(rnd(0, 3)) });
-      add(life, 'g', (ctx, u) => { const gr = ease(u / 14), a = Math.min(1, (life - u) / 16), fl = Math.floor(u / 4); ctx.save(); ctx.translate(x0, y0); ctx.scale(1, 0.4);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * gr); g.addColorStop(0, 'rgba(160,120,240,' + 0.3 * a + ')'); g.addColorStop(0.8, 'rgba(120,84,230,' + 0.14 * a + ')'); g.addColorStop(1, 'rgba(120,84,230,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 0; i <= 12; i++) { const an = -half + 2 * half * i / 12; ctx.lineTo(Math.cos(an) * R * gr * f, Math.sin(an) * R * gr); } ctx.closePath(); ctx.fill();
-        for (const v of V) tb(ctx, 0, 0, Math.cos(v.an) * R * v.len * gr * f, Math.sin(v.an) * R * v.len * gr, v.sd + ((fl + v.ph) % 3 === 0 ? fl : 0) * 1.7, a * ((fl + v.ph) % 3 === 0 ? 1 : 0.6), v.w, kk * 0.3, v.br, 2); ctx.restore(); });
-      if (lv >= 7) G.E.forEach(e => { if (alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R) { e.db = e.db || {}; e.db.slow = 40; e.slowT = life; } });
-      for (let n = 0; n < N; n++) c.later(16 + n * gap, () => { const L = G.E.filter(e => alive(e) && (e.x - x0) * f > 0 && Math.hypot(e.x - x0, (e.y - y0) * 2) < R * 1.05); const e = L.length && Math.random() < 0.75 ? L[Math.floor(Math.random() * L.length)] : null, an = rnd(-half, half) * 0.8, r = rnd(0.9, 3.1) * kk, x = e ? e.x + rnd(-0.2, 0.2) * kk : x0 + f * Math.cos(an) * r, y = e ? e.y : y0 + Math.sin(an) * r * 0.45;
-        const th = strike(x, y, kk, { sc: rnd(0.75, 1.25), warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.75, m: 0.24, lv: n % 3 === 2 ? 'heavy' : 'mid', kind: 'pierce', launch: 20 })); });
-      if (lv >= 10) c.later(16 + N * gap + 6, () => { const x = x0 + f * 1.9 * kk; cloud(x, y0, kk, 40); const th = strike(x, y0, kk, { sc: 2.0, warn: 14 }); c.later(th, () => { shake(10); c.hit({ shape: 'circle', x, y: y0, r: 2.0, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 70 }); }); }); },
-
-    special_backpierce(c, t) { const lv = LV(c), kk = K(c.y), len = lv >= 5 ? 3.4 : 2.8; if (t === 1) c.a.T = 62 + (lv >= 10 ? 26 : 0);
-      if (t === 3) { swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + TAU * 1.02, R: 1.55, sq: 0.4, cy: 0.5, dur: 9, big: 1.1 }); c.ghost(10); }
-      if (t === 8) { c.hit({ shape: 'circle', r: 1.7, m: 0.6, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 40 : 0 }); if (lv >= 7) for (let i = 0; i < 4; i++) spark(c.x + Math.cos(i * 1.57 + 0.5) * 1.5 * kk, c.y - 0.5 * kk + Math.sin(i * 1.57 + 0.5) * 0.6 * kk, kk, 0.6, i * 2); }
-      if (t === 20) { G.H.face = -G.H.face; c.a.face0 = G.H.face; say('返', kk); gather(c.x + G.H.face * 0.4 * kk, c.y - 0.55 * kk, kk, 12, 1); }
-      if (t === 34) { const f = G.H.face, x0 = G.H.x, y0 = G.H.y; c.thrust({ len, w: 0.3, cy: 0.55, ext: 2, life: 16, hf: 1, hold: 4, m: 1.9 * (lv >= 3 ? 1.3 : 1), lv: 'heavy', kb: 2.6, launch: 70, crit: lv >= 5, big: 1.5, shock: 1 }); shake(6);
-        if (lv >= 3) for (let i = 0; i < 4; i++) spark(x0 + f * (0.9 + i * len / 4.6) * kk, y0 - 0.55 * kk, kk, rnd(0.45, 0.8), 2 + i * 3);
-        if (lv >= 10) for (let i = 0; i < 3; i++) { const x = x0 + f * (1.2 + i * 1.1) * kk, th = strike(x, y0, kk, { d0: 14 + i * 7, sc: 1.0 + i * 0.25, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 1.0, m: 0.5, lv: 'heavy', kind: 'pierce', launch: 40 })); } } },
-
-    special_deny(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90; if (t === 1) { c.a.T = 46; gather(c.x + c.f * 0.3 * kk, c.y - 0.55 * kk, kk, 9, 0.8); } if (t !== 10) return;
-      const f = c.f, px = c.x + f * 2.2 * kk, py = c.y, R = (lv >= 10 ? 6.5 : lv >= 7 ? 5.4 : lv >= 5 ? 4.6 : lv >= 3 ? 3.8 : 3.0) * kk, N = lv >= 10 ? 11 : lv >= 7 ? 8 : lv >= 5 ? 6 : lv >= 3 ? 4 : 3, HOLD = 120, sd = Math.random() * 1e3;
-      const th = strike(px, py, kk, { sc: 1.25, warn: 6 }); c.later(th, () => c.hit({ shape: 'circle', x: px, y: py, r: 1.0, m: 0.5, lv: 'mid', kind: 'pierce', stun: 30 }));
-      add(th + HOLD + 8, 'g', (ctx, u) => { const v = u - th; if (v < 0) return; const a = v > HOLD ? Math.max(0, 1 - (v - HOLD) / 8) : Math.min(1, v / 8); AF().fr('b_susanoo', 'fx_lightning_warning', 1 + Math.floor(v / 6) % 2, px, py, { size: kk * (1.9 + 0.15 * Math.sin(v * 0.3)), by: 'w', tint: TINT, a });
-        ctx.save(); ctx.translate(px, py); ctx.scale(1, 0.4); for (let j = 0; j < 3; j++) { const q = ((v + j * 13) % 40) / 40; ctx.strokeStyle = 'rgba(170,130,245,' + 0.4 * a * q + ')'; ctx.lineWidth = 1.5 + 2 * q; ctx.beginPath(); ctx.arc(0, 0, R * (1 - q * 0.85), 0, TAU); ctx.stroke(); }
-        const fl = Math.floor(v / 4); for (let j = 0; j < 5; j++) { const s2 = sd + fl * 7.1 + j * 3.3, an = hs(s2, 1) * TAU, r0 = R * (0.35 + 0.6 * hs(s2, 2)); tb(ctx, Math.cos(an) * r0, Math.sin(an) * r0, Math.cos(an) * r0 * 0.12, Math.sin(an) * r0 * 0.12, s2, a * 0.85, U * (2 + 7 * hs(s2, 3)), r0 * 0.14, Math.floor(hs(s2, 4) * 3), 2); } ctx.restore(); });
-      add(th + HOLD + 8, 'o', (ctx, u) => { const v = u - th - 10; if (v < 0) return; const a = (v > HOLD - 10 ? Math.max(0, 1 - (v - HOLD + 10) / 8) : 1) * (0.55 + 0.3 * hs(sd, Math.floor(v / 3))), fl = Math.floor(v / 5);
-        if (!AF().fr('b_izanami', 'izanami_thunder', 1 + fl % 2, px, py + kk * 0.08, { size: kk * (3.0 + 0.5 * hs(sd, fl)), by: 'h', anc: 'b', flip: fl % 2 === 1, a })) tb(ctx, px + (hs(sd, fl) - 0.5) * kk, py - 3.2 * kk, px, py, sd + fl * 2.3, a, U * 8, kk * 0.25, 3, 2); });
-      let hx = G.H.x, hy = G.H.y;
-      for (let i = 0; i < HOLD; i++) c.later(th + i, () => { if (Math.abs(G.IN.mx || 0) < 0.2 && Math.abs(G.IN.my || 0) < 0.2 && (G.H.st === 'idle' || G.H.act === c.a)) { G.H.x = hx; G.H.y = hy; } else { hx = G.H.x; hy = G.H.y; } for (const e of G.E) { if (!alive(e) || e.boss || e.bb) continue; const d = Math.hypot(e.x - px, (e.y - py) * 2); if (d < R && d > 0.3 * kk) { const nx = e.x + (px - e.x) * 0.05, ny = e.y + (py - e.y) * 0.05; if (G.SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } }
-        if (i % 24 === 12) { c.hit({ shape: 'circle', x: px, y: py, r: 1.3, m: 0.12, lv: 'light', kind: 'pierce' }); spark(px + rnd(-0.5, 0.5) * kk, py - rnd(0.2, 0.9) * kk, kk, 0.4, 0, { noArt: 1, n: 3 }); } });
-      c.later(th + HOLD, () => { if (lv >= 10) cloud(px, py, kk, N * 5 + 50); shake(6);
-        for (let i = 0; i < N; i++) { const an = rnd(0, TAU), r = (i ? rnd(0.3, 1.6) : 0) * kk, x = px + Math.cos(an) * r, y = py + Math.sin(an) * r * 0.45, t2 = strike(x, y, kk, { d0: i * 5, sc: rnd(0.85, 1.35), warn: 5 }); c.later(t2, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); }
-        if (lv >= 10) { const t3 = strike(px, py, kk, { d0: N * 5 + 8, sc: 2.0, warn: 12 }); c.later(t3, () => { shake(10); c.hit({ shape: 'circle', x: px, y: py, r: 2.0, m: 1.2, lv: 'heavy', kind: 'pierce', launch: 70 }); }); } }); },
-
-    special_lane(c, t) { const lv = LV(c), kk = K(c.y), D = 4 * (lv >= 3 ? 1.5 : 1), m = c.a.mvx;
-      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 20 : 0); m.sk = []; m.x0 = c.x; const x0 = c.x, y = c.y - 0.55 * kk, f = c.f; gather(x0 + f * 0.3 * kk, y, kk, 12, 0.8); add(14, 'o', (ctx, u) => { const g = Math.min(1, u / 9); ctx.strokeStyle = 'rgba(' + HI + ',' + (u > 10 ? 1 - (u - 10) / 4 : 0.9) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + f * (D + 1.2) * kk * g, y); ctx.stroke(); }); }
-      if (t === 14) held(c.a, 13, {});
-      if (t >= 14 && t <= 25) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0, stun: 30 }).forEach(e => m.sk.push(e)); }
-      if (t === 40) { const x1 = G.H.x, y0 = G.H.y, n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) { const x = m.x0 + (x1 - m.x0) * (i + 0.6) / n, d = i * 4; if (lv >= 10) { const th = strike(x, y0, kk, { d0: d, sc: rnd(0.8, 1.3), warn: 5 }); c.later(th, () => c.hit({ shape: 'circle', x, y: y0, r: 0.9, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } else { spark(x, y0 - 0.5 * kk, kk, rnd(0.6, 1.0), d); if (lv >= 7) c.later(d, () => c.hit({ shape: 'circle', x, y: y0, r: 0.8, m: 0.3, lv: 'mid', kind: 'pierce' })); } } } },
-
-    special_return(c, t) { const lv = LV(c), kk = K(c.y), U = kk / 90, r = 1.45 * (lv >= 3 ? 1.25 : 1);
-      if (t === 1) { c.a.T = 46 + (lv >= 10 ? 26 : 0); gather(c.x, c.y - 0.5 * kk, kk, 8, 0.8); }
-      if (t === 9) swing({ x: c.x, y: c.y, f: c.f, a0: -0.3, a1: -0.3 + Math.PI * 2.05, R: r, sq: 0.4, cy: 0.5, dur: 10, big: 1.2 });
-      if (t === 15) { c.hit({ shape: 'circle', r: r + 0.15, m: 1.2, lv: 'mid', kind: 'cut', stun: lv >= 7 ? 50 : 0 }); const d = G.RPG.d(); if (d) d.qi = Math.min(100, (d.qi || 0) + (lv >= 5 ? 20 : 10)); }
-      if (t === 20) for (let i = 0; i < 8; i++) { const a = -0.3 + i / 8 * TAU, x = c.x + Math.cos(a) * r * kk * c.f, y = c.y - 0.5 * kk + Math.sin(a) * r * kk * 0.4, sd = Math.random() * 1e3, d = i * 2, len = kk * (lv >= 7 ? 1.5 : 1) * (Math.random() < 0.35 ? rnd(0.9, 1.3) : rnd(0.4, 0.75)), w = U * rnd(2.5, 8), br = 1 + Math.floor(rnd(0, 3)), dx = Math.cos(a) * c.f, dy = Math.sin(a) * 0.4;
-          add(d + 14, 'o', (ctx, u) => { const v = u - d; if (v < 0) return; const gl = len * Math.min(1, 0.4 + v / 5); tb(ctx, x, y, x + dx * gl, y + dy * gl, sd + Math.floor(v / 3) * 3, 1 - Math.pow(v / 14, 2), w, len * 0.15, br, 2); }); }
-      if (lv >= 10 && t === 30) for (let i = 0; i < 4; i++) { const a = 0.6 + i * 1.57, x = c.x + Math.cos(a) * 2.5 * kk, y = c.y + Math.sin(a) * 2.5 * kk * 0.45, th = strike(x, y, kk, { d0: i * 6, sc: rnd(0.9, 1.3), warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 1.0, m: 0.4, lv: 'heavy', kind: 'pierce', launch: 30 })); } } };
-
-  const ART = ['b_izanami', 'b_raiju', 'b_susanoo']; let loading = 0;
-  setInterval(() => { try { if (G.mode !== 'play' || !G.WPN || !G.WPN.curId || (G.WPN.curId() !== 'yari' && G.WPN.curId() !== 'katana') || !G.ANIM) return;     for (const k of ART) { const u = G.ANIM.get(k); if (u) u.lu = performance.now(); }
-      if (loading || ART.every(k => G.ANIM.get(k))) return; loading = 1; (async () => { for (const k of ART) if (!G.ANIM.get(k)) { try { await G.ANIM.load(k); } catch (e) { } } loading = 0; })(); } catch (e) { } }, 2000);
-  return { thrust, swing, held, rise, guard, pierce, strike, spark, tb, RUN, ready: () => ART.every(k => G.ANIM && G.ANIM.get(k)) };
-})();
-
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-try{(function(){
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -10710,9 +10528,6 @@ try{(function(){
   GR.reqText = job => !job.req ? '初始職業' : G.DOJO && G.DOJO.gated() ? G.DOJO.jobText(job.id) : '第 ' + job.req[2] + ' 章開放';
   GR.extSlots = () => { const L = jlv(jd().cur); return 3 + (L >= 50 ? 1 : 0) + (L >= 100 ? 1 : 0); };
   GR.extList = () => { const out = []; for (const j of NJ) if (j.id !== jd().cur) j.ab.forEach((a, i) => { if (a[1] === '被動' && learned(j, a)) out.push(j.id + ':' + i); }); return out; };
-  GR.mvLv = () => { const L = jlv(jd().cur); return L >= 80 ? 5 : L >= 60 ? 4 : L >= 40 ? 3 : L >= 20 ? 2 : 1; };
-  (function hm() { const W = G.WPN; if (!W || !GR.mvMul) return setTimeout(hm, 80); const mm0 = GR.mvMul, T = [1, 1.25, 1.5, 1.8, 2.2];
-    GR.mvMul = function () { const L = jlv(jd().cur); if (W._mvLv) return mm0.apply(this, arguments); const base0 = L >= 30 ? 2.6 : T[W.mvLv() - 1], f = mm0.apply(this, arguments) / base0; return (L >= 100 ? 2.6 : T[GR.mvLv() - 1]) * f; }; })();
   GR.gainJxp = function (n) { const j = jd(), id = j.cur, job = JB[id]; if (!job) return; if (G.LEON && G.LEON.on && G.LEON.on()) return;
     j.xp[id] = (j.xp[id] || 0) + n; j.lv[id] = j.lv[id] || 1; let up = false;
     while (j.lv[id] < job.max && j.xp[id] >= need(j.lv[id])) { j.xp[id] -= need(j.lv[id]); j.lv[id]++; up = true; }
@@ -20039,7 +19854,11 @@ try{(function(){
 (function () {
   const R = G.RPG, H = G.H; if (!R) return;
   const rd = () => R.d(), HH = () => G.HERO_H, S = y => G.SC.depth(y);
-  const D = () => { const r = rd(); const o = r.dojo || (r.dojo = { on: 0, r: -1, kg: {}, eq: [], kw: {} }); o.kg = o.kg || {}; o.eq = o.eq || []; o.kw = o.kw || {}; return o; };
+  const D = () => { const r = rd(); const o = r.dojo || (r.dojo = { on: 0, r: -1, kg: {}, eq: [], kw: {} }); o.kg = o.kg || {}; o.eq = o.eq || []; o.kw = o.kw || {}; if (!o.v4) keep(o, r); return o; };
+
+  function keep(o, r) { o.v4 = 1; o.ls = o.ls || {}; o.mk = {}; const J = (r.job && r.job.lv) || {}, L = Math.max(1, ...Object.keys(J).filter(k => k !== 'leon').map(k => J[k] || 0));
+    o.ml = L >= 80 ? 5 : L >= 60 ? 4 : L >= 40 ? 3 : L >= 20 ? 2 : 1; o.mx = L >= 100 ? 1 : 0;
+    if (o.on && o.r >= 0) { if (o.r < 4) o.k12 = 1; for (let i = 0; i <= o.r; i++) o.ls[i] = 1; } else for (const w in r.wp || {}) if (r.wp[w] && r.wp[w].lv >= 3) o.mk[w] = r.wp[w].lv; }
   const RANKN = ['入門', '初段', '二段', '三段', '四段', '五段', '免許皆傳'];
   const CAP = [3, 4, 5, 6, 8, 9, 10], SHIN = [10, 20, 30, 45, 60, 80, 100];
   const KGN = { hayashizaki: '林崎甚助', bokuden: '塚原卜傳', ittosai: '伊東一刀齋', togo: '東郷重位', sekishusai: '柳生石舟齋', kojiro: '佐佐木小次郎', musashi: '宮本武藏', nobutsuna: '上泉信綱',
@@ -20061,7 +19880,7 @@ try{(function(){
     st: D,
     rank: () => D().r,
     gated: () => !!(DJ.LIVE || D().on),
-    cap: () => DJ.gated() ? (D().r < 0 ? 0 : CAP[Math.min(6, D().r)]) : 10,
+    cap: () => CAP[Math.max(0, Math.min(6, DJ.gated() ? D().r : 0))],
 
     real: () => DJ.gated() ? D().r : -1,
     slots: () => { const r = DJ.real(); return r >= 1 ? r : 0; },
@@ -20069,14 +19888,21 @@ try{(function(){
     samu: () => { try { const c = G.GROW && G.GROW.cur && G.GROW.cur(); return !!c && (c === 'samurai' || c.id === 'samurai'); } catch (x) { return false; } } };
 
 
+  const now = () => DJ.gated() ? D().r : -1;
   DJ.skillOpen = function (s) {
     if (G.CHEAT && G.CHEAT.on.unlock) return true;
     if (G.WPN.lv(s.id) > 0) return true;
-    const r = D().r; if (r < 0) return false;
+    const r = Math.max(0, now());
     if (s.t === '奧義') return r >= 5;
     const L = (G.WPN.cur().sk || []).filter(q => q.t !== '奧義'), i = L.findIndex(q => q.id === s.id);
     return i >= 0 && r >= i; };
   DJ.lockText = function (s) { if (s.t === '奧義') return '道場五段開放'; const L = (G.WPN.cur().sk || []).filter(q => q.t !== '奧義'), i = L.findIndex(q => q.id === s.id); return '道場' + (RANKN[i] || '入門') + '開放'; };
+
+  DJ.mvOpen = function (m) { if (G.CHEAT && G.CHEAT.on.unlock) return true; if (!m) return false; const o = D(), r = now(); if (m.r === undefined || r >= m.r || o.k12) return true; return (o.mk[G.WPN.curId()] || 0) >= m.u; };
+  DJ.mvText = m => m.r === undefined || m.r < 0 ? '一開始就會' : '道場' + RANKN[m.r] + '傳授';
+
+  DJ.mvLv = () => Math.max(D().ml || 1, [1, 1, 2, 3, 4, 5, 5][Math.max(0, now())]);
+  DJ.mvTop = () => !!D().mx || now() >= 6;
 
 
   const DI = { normal: 1, hard: 2, shura: 3, mugen: 4 };
@@ -20094,10 +19920,10 @@ try{(function(){
     if (!swinging()) { if (H.act && H.act.name === 'dodge') dodgeT = tk; return false; }
     const k = HH() * S(H.y), dist = Math.abs(srcX - H.x), y0 = H.y - k * 0.55;
     if (dist > k * 1.5) {
-      if (Math.random() * 100 < SHIN[Math.min(6, r)]) { spark(H.x + H.face * k * 0.35, y0, 0); return true; } return false; }
+      if (DJ.lsn || Math.random() * 100 < SHIN[Math.min(6, r)]) { spark(H.x + H.face * k * 0.35, y0, 0); return true; } return false; }
     if (r < 4 || Math.sign(srcX - H.x) !== H.face || tk < mutoCD) return false;
     const boss = e ? (e.boss || e.bb) : !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);
-    mutoCD = tk + Math.round((r >= 6 ? 120 : 240) * (DJ.mutoK ? DJ.mutoK() : 1));
+    mutoCD = tk + Math.round((DJ.lsn ? 30 : r >= 6 ? 120 : 240) * (DJ.mutoK ? DJ.mutoK() : 1));
     if (boss) { DJ._half = tk; return false; }
     spark(H.x + H.face * k * 0.4, y0, 1);
     if (e) { e.stun = Math.max(e.stun || 0, 30); e.kb = (e.kb || 0) + H.face * 6; e.atkHit = true; }
@@ -20195,6 +20021,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const DJ = G.DOJO, H = G.H, SC = G.SC; if (!DJ) return;
@@ -20272,9 +20099,9 @@ try{(function(){
   function say1(n, k, p) { if (Math.random() < p && G.AMB.bubble) G.AMB.bubble(n, rp(TALK[k]), 120); }
   function lifeStep() { if (SC.id !== DM || G.mode !== 'play') return;
     for (const k in LIFE) { const n = live[k]; if (!n || n === 1 || !G.NPC.includes(n) || n._djHide) continue;
-      const C0 = LIFE[k], L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 });
+      const C0 = LIFE[k], L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 }), T9 = LS.on && LS.home && LS.i >= 0;
       if (!L.init) { L.init = 1; if (C0.at) { n.x = C0.at[0]; n.y = C0.at[1]; n.px = n.x; n.py = n.y; n.face = C0.face; } }
-      L.ms += 16.7; L.t--;
+      L.ms += 16.7; L.t--; if (T9) lsNpc(k, n, L); else {
       const near = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 70, busy = G.DLG && G.DLG.active();
       if ((near || busy) && L.ph !== 'seat') { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, 'idle', 1); L.t = Math.max(L.t, 40); }
       else if (C0.mode === 'suburi') {
@@ -20299,7 +20126,7 @@ try{(function(){
         else if (L.ph === 'go') { const q = L.path[L.i]; if (walkTo(n, L, q[0], q[1], 0.4)) { if (L.i === 0) L.i++; else { L.ph = 'watch'; L.t = 160 + Math.random() * 120; say1(n, k, 0.4); } } }
         else if (L.ph === 'watch') { setA(n, 'idle', 1); n.face = n.x > 700 ? -1 : 1; if (L.t <= 0) { L.i++; L.ph = L.i < L.path.length ? 'go' : 'back'; } }
         else if (L.ph === 'back') { const q = L.bi ? C0.seat : C0.step; if (walkTo(n, L, q[0], q[1], 0.4)) { if (!L.bi) L.bi = 1; else { L.bi = 0; L.ph = 'sit'; L.a = ''; } } }
-        else if (L.ph === 'sit') { setA(n, 'stand'); L.rev = 1; if (L.ms >= durA(n, 'stand')) { L.rev = 0; L.ph = 'seat'; L.t = 2400 + Math.random() * 2400; } } }
+        else if (L.ph === 'sit') { setA(n, 'stand'); L.rev = 1; if (L.ms >= durA(n, 'stand')) { L.rev = 0; L.ph = 'seat'; L.t = 2400 + Math.random() * 2400; } } } }
 
       const rec = n.un && n.un.act && n.un.act[L.a]; if (rec) { const T = durA(n, L.a); let m = L.loop || rec.loop ? L.ms % T : Math.min(L.ms, T - 1); if (L.rev) m = T - 1 - m; n.act = L.a; n.ms = m; }
       n.st = 'idle'; n.lockAct = null; } }
@@ -20313,14 +20140,15 @@ try{(function(){
     if (r === 5) { const k = Object.keys(st().kw || {}).filter(id => /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/.test(id)).length, ch = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return [k >= 8 && ch >= 12, '八位劍豪都要過手，眼前這場大亂也得先平定。']; }
     return [lv >= REQ[r + 1], '再多練一陣子。']; }
   DJ.uncast = k => { const n = live[k]; if (n && n !== 1 && G.AMB) G.AMB.remove(n); delete live[k]; };
-  function talk(k) { const o = st(), r = o.r; { const af = r >= 0 && DJ.after && DJ.after(k); if (af) return G.DLG.start(af, () => G.STORY.later(1, () => talk(k))); }
+  function talk(k) { if (LS.on || DU.on) return; const o = st(), r = o.r; { const af = r >= 0 && DJ.after && DJ.after(k); if (af) return G.DLG.start(af, () => G.STORY.later(1, () => talk(k))); }
     if (r < 0) { if (k === 'onizuka') return G.DLG.start([say('鬼塚', '喔！你來了！要入門的話，我帶你去見師範！'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: [say('鬼塚', '想通了再來找我！')] }] }]);
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
     const L = DJ.qOpts ? DJ.qOpts(k) : [];
     if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
     if (k === 'gensai' && G.CMB2 && G.CMB2.lesson) L.push({ label: '稽古・普攻的三條路', then: [say('玄齋', '普攻不是只有一條路。連點、壓住、停半拍——三種按法，三種刀。'), say('玄齋', '不用對手。對著空氣出刀就好。'),
       act(() => G.STORY.later(1, () => G.CMB2.lesson(() => { G.SAVE.data.flags.dj_brLesson = 1; G.SAVE.markDirty(); G.DLG.start([say('玄齋', '……三條路都走過了。'), say('玄齋', '壓住的，重；停一下的，快。看場面選。')]); })))] });
-    if (k === 'gensai') { L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => DJ.rpage ? DJ.rpage() : G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });         }
+    if (k === 'gensai') { const T = DJ.RANKN.slice(0, r + 1).map((t, i) => i).filter(i => LESSON[i]), nx = T.find(i => !o.ls[i]); if (nx !== undefined) L.unshift({ label: '接著學・' + DJ.RANKN[nx], then: [act(() => G.STORY.later(1, () => lesson(nx)))] }); else if (T.length) L.push({ label: '再教我一次', then: [say('玄齋', '……想從哪裡開始？'), { choice: T.slice().reverse().map(i => ({ label: DJ.RANKN[i], then: [act(() => G.STORY.later(1, () => lesson(i)))] })) }] });
+      L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => DJ.rpage ? DJ.rpage() : G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });         }
     if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
     L.push({ label: '離開', then: [] });
     G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '師兄！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '師兄！'), { choice: L }]); }
@@ -20333,41 +20161,184 @@ try{(function(){
       say('蒼真', '家裡傳下來的。'), say('玄齋', '……嗯。新八，你跟他打一場。'), say('新八', '欸？我？'), say('玄齋', '用木刀。蒼真，你也用木刀。打到誰先站不穩為止。'), say('千鶴', '（小聲）師範是想看你怎麼對付比你弱的人。'),
       act(() => duel([{ k: 'shinpachi', lv: -3, h: 0.5, a: 0.6 }], won => won ? G.DLG.start([say('新八', '哇啊……我連碰都碰不到……'), say('玄齋', '你剛才有好幾次可以直接打倒他，你都收手了。為什麼？'), say('蒼真', '他是小孩。'),
         say('玄齋', '……那就好。刀很快的人很多，知道什麼時候不用砍的人很少。'), say('玄齋', '今天起，你是玄武館的人。先從最基本的學起。'),
-        act(() => { const o = st(); o.on = 1; o.r = Math.max(o.r, 0); o.met = 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　入門', '學會心眼・技 1 開放'); }),
-        say('堅田', '我是師範代堅田。之後的稽古由我負責。偷懶的話，我會讓你知道。'), say('新八', '師兄，你剛才好強！之後教我好不好？')]) : G.DLG.start([say('玄齋', '……再來一次。')]), '入門測試')) ]); }
+        act(() => { const o = st(); o.on = 1; o.r = Math.max(o.r, 0); o.met = 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　入門', ''); }),
+        say('堅田', '我是師範代堅田。之後的稽古由我負責。偷懶的話，我會讓你知道。'), say('新八', '師兄，你剛才好強！之後教我好不好？')], () => G.STORY.later(50, () => lesson(0))) : G.DLG.start([say('玄齋', '……再來一次。')]), '入門測試')) ]); }
 
 
   const RK = [
     { f: [{ k: 'chizuru', h: 0.8, a: 0.8 }], pre: [say('堅田', '你最近出去辦了不少事。師範說可以讓你試初段了。'), say('千鶴', '對手是我。不要以為我是女的就會讓你。')],
-      post: [say('千鶴', '……哼。比之前像樣多了。'), say('玄齋', '初段。從今天起，你可以在稽古場教新八了。'), say('新八', '真的嗎！')] },
+      post: [say('千鶴', '……哼。比之前像樣多了。'), say('玄齋', '初段。從今天起，你可以陪新八練習了。'), say('新八', '真的嗎！')] },
     { f: [{ k: 'onizuka', h: 1.0, a: 1.0 }], pre: [say('鬼塚', '終於輪到我了！我等這天很久了！'), say('堅田', '鬼塚，不准用全力把地板打穿。上次修了三天。')], post: [say('鬼塚', '哈哈哈！好痛！可是好爽快！'), say('玄齋', '二段。')] },
     { f: [{ k: 'katada', h: 1.2, a: 1.1 }], pre: [say('堅田', '我不會手下留情。你要是輸了，下個月的掃除全歸你。'), say('新八', '師兄加油！地板很大喔！')], post: [say('堅田', '……可以。三段，名副其實。')] },
     { f: [{ k: 'katada', h: 0.9, a: 1.0 }, { k: 'onizuka', h: 0.9, a: 1.0 }], pre: [say('玄齋', '四段，兩個一起上。'), say('鬼塚', '欸？師範，這樣不公平吧——對他不公平！'), say('玄齋', '真正的戰場，沒有人會排隊等你。'), say('堅田', '鬼塚，左邊。'), say('鬼塚', '好！')],
-      post: [say('玄齋', '四段。今天教你一件事——'), say('玄齋', '對方的刀砍過來的時候，你的刀也正在動，那就別躲。迎上去。')], note: '學會無刀取' },
+      post: [say('鬼塚', '兩個打一個，還輸了……'), say('堅田', '這種事不用說出來。'), say('玄齋', '四段。')] },
     { f: [{ k: 'gensai', lv: 6, t: 'ch', h: 0.7, a: 1.0 }], pre: [say('玄齋', '今天我來。'), say('千鶴', '（小聲）師範已經五年沒有親自下場了……'), say('玄齋', '我只用七成。你要是連七成都接不住，就回去再練。')],
-      post: [say('玄齋', '……五段。'), say('玄齋', '你的奧義，我看過了。太急。從今天起，好好學。')], note: '奧義開放' },
+      post: [say('玄齋', '……五段。'), say('鬼塚', '師範流汗了！我第一次看到師範流汗！')] },
     { f: [{ k: 'gensai', lv: 12, t: 'ch', h: 1.0, a: 1.2 }], pre: [say('玄齋', '今天，我用全力。'), say('千鶴', '師範……'), say('玄齋', '蒼真。你第一次來的時候，我問你那把刀是誰的。你說是家裡傳下來的。'),
       say('玄齋', '我年輕的時候，跟著師父去過一次環谷神社。那裡的老神主給我們看過一把刀的刀路圖。'), say('玄齋', '說是三百年前，守在神社的一個劍士留下來的。'), say('玄齋', '你揮刀的方式，跟那張圖一模一樣。'),
       say('玄齋', '我不知道那個劍士是誰。可是我知道，他的刀，是守人的刀。'), say('玄齋', '來。讓我看看，你守得住什麼。')],
       post: [say('玄齋', '……我輸了。'), say('玄齋', '蒼真。免許皆傳。'), say('玄齋', '從今天起，你可以教別人了。'), say('新八', '師兄！第一個徒弟是我！'), say('鬼塚', '喂！我先來的！'), say('千鶴', '……恭喜。'),
-        say('堅田', '掃除的事，我會幫你跟新八說，以後他負責。'), say('新八', '欸——！')], note: '免許皆傳・可轉職劍聖' }];
-  function rankUp() { const o = st(), r = o.r, R = RK[r]; if (!R) return;
+        say('堅田', '掃除的事，我會幫你跟新八說，以後他負責。'), say('新八', '欸——！')], note: '可以轉職劍聖' }];
+  const guest = () => { if (!(G.QSTAGE && G.QSTAGE.Z)) return false; G.DLG.start([say('堅田', '先等一下。有客人。')]); return true; };
+  function rankUp() { const o = st(), r = o.r, R = RK[r]; if (!R || guest()) return;
     G.DLG.start(R.pre.concat([act(() => duel(R.f.map(q => ({ k: q.k, lv: (q.lv || 0) + r })), won => {
       if (!won) return G.DLG.start([say('堅田', '起來。輸一次，不會死。準備好了再來申請。')]);
-      G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ('技能等級上限 ' + DJ.CAP[o.r])); })]), () => G.STORY.later(90, () => teach(r + 1))); }, DJ.RANKN[r + 1] + '試合'))])); }
+      G.DLG.start(R.post.concat([act(() => { o.r = r + 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　' + DJ.RANKN[o.r], R.note || ''); })]), () => G.STORY.later(110, () => lesson(r + 1))); }, DJ.RANKN[r + 1] + '試合'))])); }
 
-  const TEACH = [null,
-    [say('堅田', '初段了。那今天起，教你收刀。'), say('堅田', '你的招式打完，刀總是停在外面。對面要是還站著，你就空了一拍。'), say('堅田', '最後一下砍完，刀尖回到對方的喉嚨。……對，再一次。'), say('堅田', '一百次。做完再走。')],
-    [say('鬼塚', '師兄！二段了！我教你我最拿手的！'), say('鬼塚', '踩下去！不是用腳尖，是整個腳掌！地板會響，刀才會重！'), say('堅田', '……鬼塚，地板。'), say('鬼塚', '我、我很小力了啦！'), say('鬼塚', '師兄你也來！一、二——踩！')],
-    [say('堅田', '三段。招式已經會了，現在要讓它變成你的。'), say('堅田', '同一招，對著木樁打三百次。第一百次會累，第兩百次會煩，第三百次——'), say('堅田', '手會自己動。那才叫型。'), say('新八', '（小聲）師兄，我幫你數！')],
-    [say('千鶴', '師範教了你怎麼迎上去。我教你另一半。'), say('千鶴', '什麼時候不要迎。'), say('千鶴', '對方的刀比你長，就往裡走半步；比你短，就退半步。間合不是量出來的，是感覺出來的。'), say('千鶴', '……來，拿長木刀的是我。你試試。')],
-    [say('玄齋', '奧義不是一招。是你整個人。'), say('玄齋', '你出奧義之前，會先吸一口氣。對手也看得到。'), say('玄齋', '把那口氣藏起來。吸的時候，刀已經在路上了。'), say('玄齋', '……再來。這次，我看不到你吸氣。')],
-    [say('玄齋', '最後一課。'), say('玄齋', '新八，過來。蒼真，你來教他今天那一招。'), say('新八', '欸！師兄要教我了嗎！'), say('玄齋', '教人的時候，你會發現自己哪裡還不懂。'), say('玄齋', '那些不懂的地方，就是你接下來要走的路。')]];
-  function teach(r) { const L = TEACH[r]; if (!L) return; G.DLG.start(L.concat([act(() => { const W = G.WPN, d = G.RPG.d(); if (!W || !W.LIST) return; const cap = DJ.CAP[r] || 10; d.wsk = d.wsk || {}; let n = 0;
-      for (const sk of ((W.cur() && W.cur().sk) || [])) { const lv = W.lv(sk.id); if (lv >= 1 && lv < cap) { d.wsk[W.key(sk.id)] = lv + 1; n++; } }
-      G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); if (G.VX && G.VX.ring) G.VX.ring({ x: H.x, y: H.y, r1: 2.2, life: 28, col: '255,220,150' });
-      G.UI.banner('稽古　' + DJ.RANKN[r], n ? '這把武器已學會的招式各升 1 級（' + n + ' 招）' : '先學會招式，下次稽古就能升級'); })])); }
-  DJ.teach = teach;
+
+
+
+
+  const LS = DJ.LS = { on: 0, c: {}, fd: null }, W0 = () => G.WPN, MVN = id => (W0().cur().MV[id] || {}).n || '', mvR = r => W0().cur().mv.filter(m => m.r === r).map(m => m.id);
+  const skR = r => { const L = W0().cur().sk; return r === 5 ? L.find(s => s.t === '奧義') : r <= 3 ? L.filter(s => s.t !== '奧義')[r] : null; }, q2 = L => L.map(i => '「' + MVN(i) + '」').join('，'), sam = (who, t) => DJ.samu() ? [say(who, t)] : [];
+  const bare = () => !((G.LEON && G.LEON.on && G.LEON.on()) || (G.BEAST && G.BEAST.on && G.BEAST.on()));
+  const LESSON = [
+
+    () => [['say', [say('玄齋', '剛才那一場，你一直盯著新八的刀。'), say('蒼真', '不看刀，怎麼擋？'), say('玄齋', '只盯著刀，旁邊飛來的東西就看不到了。新八，籃子拿來。'), say('新八', '來了！早上剛買的桃子！'), say('鬼塚', '喂！那是我的點心！'),
+        say('玄齋', '新八會把桃子打過去。你一邊揮刀，一邊把它打下來。'), say('玄齋', '不要等飛到眼前才動。手先動，它自己會撞上來。')]],
+      ['eye', 3],
+      ['say', [say('新八', '三顆都打到了！師兄好厲害！'), say('玄齋', '這叫心眼。箭也好，石頭也好，只要你正在出手，身體就會自己把它打掉。'), say('玄齋', '現在的你，十次大概只中一次。練久了，就每次都會。'), say('鬼塚', '……我的桃子，全變成兩半了。'), say('千鶴', '撿起來洗一洗，還是能吃。'),
+        say('千鶴', '換我。你第一下很好，可是打完就停了。'), say('蒼真', '要接著打？'), say('千鶴', '不只手要接，腳也要跟著走。看好。')]],
+      ['demo', 'chizuru', ['atk2', 'atk3']],
+      ['say', [say('千鶴', q2(mvR(0)) + '。這兩招，都是接在第一下後面的。'), say('千鶴', '換你。對著我來，不用客氣。')]],
+      ['mv', 'chizuru', mvR(0)],
+      ['say', [say('千鶴', '……還行。腳再快一點。'), say('千鶴', '第一下打中了，就馬上接。別給對方站穩的時間。'), say('堅田', '還有一招，「' + skR(0).n + '」。這招用完要喘口氣，才能再用。看準了再出。')]],
+      ['sk', 'katada'],
+      ['say', [say('堅田', '可以。明天天亮以前，來掃地。'), say('新八', '師兄，掃地要比太陽早喔！')]]],
+
+    () => [['say', [say('堅田', '先讓我看看，千鶴教你的有沒有忘記。「' + MVN(mvR(0)[0]) + '」，做一次。')]],
+      ['mv', 'katada', mvR(0).slice(0, 1)],
+      ['say', [say('堅田', '腳有跟上。好。'), ...sam('堅田', '第一步也踏得比以前遠了。就是這樣，別縮回去。'), say('堅田', '可是你打完最後一下，就站在那裡發呆。'), say('堅田', '對方還沒倒，挨打的就是你。'), say('蒼真', '最後一下，要打到他站不起來。'), say('堅田', '對。所以收尾要比前面都重。看我做一次。')]],
+      ['demo', 'katada', ['atk3', 'skill']],
+      ['say', [say('堅田', q2(mvR(1)) + '。各一百次。'), say('蒼真', '……現在？'), say('堅田', '今天先各做一次。剩下的明天補。')]],
+      ['mv', 'katada', mvR(1)],
+      ['say', [say('堅田', '打完不要看自己的刀，看對方倒了沒有。'), say('堅田', '起手，接上，收尾。三下連著出，才算一套。'), say('千鶴', '……我就是輸在他最後那一下。'), say('堅田', '還有這招，「' + skR(1).n + '」。')]],
+      ['sk', 'katada'],
+      ['say', [say('堅田', '記住了就去練。新八，你也來。'), say('新八', '我、我只是在看而已啊……')]]],
+
+    () => [['say', [say('鬼塚', '師兄！二段了！今天換我教！'), say('堅田', '先把收尾做一次給他看。')]],
+      ['mv', 'onizuka', mvR(1).slice(0, 1)],
+      ['say', [say('鬼塚', '哇，好重！那我就不客氣了！'), ...sam('堅田', '收尾之後，你沒有馬上鬆掉。很好，那一刻最容易挨打。'), say('鬼塚', '師兄，你知道力氣為什麼會跑掉嗎？因為腳沒踩！要用整個腳掌踩下去！'), say('堅田', '……鬼塚，地板。'), say('鬼塚', '我很小力了啦！看好，我踩兩次！')]],
+      ['demo', 'onizuka', ['atk2', 'skill']],
+      ['say', [say('鬼塚', q2(mvR(2)) + '！一邊走一邊打，停下來就輸了！'), say('鬼塚', '來！往我這裡打！')]],
+      ['mv', 'onizuka', mvR(2)],
+      ['say', [say('鬼塚', '對對對！就是這樣！再踩大力一點也沒關係！'), say('堅田', '有關係。'), say('鬼塚', '還有這招，「' + skR(2).n + '」！我學了半年，師兄你一定比我快！')]],
+      ['sk', 'onizuka'],
+      ['say', [say('鬼塚', '……一次就會了？我那半年算什麼啊！'), say('新八', '鬼塚師兄是因為一直踩破地板，停下來修，才練那麼久的。'), say('鬼塚', '新八！')]]],
+
+    () => [['say', [say('堅田', '三段。先來一次「' + MVN(mvR(2)[0]) + '」。')]],
+      ['mv', 'katada', mvR(2).slice(0, 1)],
+      ['say', [...sam('堅田', '一路接下來，你的氣勢整個起來了。記住那個感覺。'), say('堅田', '前面教的，你都會了。可是會，跟用得出來，是兩回事。'), say('堅田', '我年輕的時候，同一招對著木樁打三百次。第一百次會累，第兩百次會煩。'), say('新八', '第三百次呢？'), say('堅田', '手會自己動。遇到危險，先動的是手，不是腦袋。'),
+        say('堅田', '接下來這兩招，學會的人不多。大家都是練到第兩百次就跑了。'), say('鬼塚', '……你看我幹嘛。')]],
+      ['demo', 'katada', ['skill', 'atk3']],
+      ['say', [say('堅田', q2(mvR(3)) + '。來。')]],
+      ['mv', 'katada', mvR(3)],
+      ['say', [say('新八', '師兄，我幫你數！還有兩百九十九次！'), say('堅田', '最後一招，「' + skR(3).n + '」。')]],
+      ['sk', 'katada'],
+      ['say', [say('堅田', '我能教你的招式，到這裡就全部了。'), say('蒼真', '謝謝。'), say('堅田', '……剩下的，去問師範。掃除還是你的。')]]],
+
+    () => [['say', [say('玄齋', '兩個人一起上，你都沒有退。那就可以教你了。'), say('玄齋', '對方砍過來的時候，你會怎麼做？'), say('蒼真', '擋，或者躲。'), say('玄齋', '還有一個辦法。迎上去。'), say('玄齋', '他要砍到你，得先把手伸出來。你比他早一點到，他那一刀就沒了。'), say('堅田', '我來當對手。我會真的打，別閉眼睛。'), say('玄齋', '看他的肩膀。肩膀一動，就出手。')]],
+      ['muto', 'katada', 2],
+      ['say', [say('堅田', '……手都麻了。'), say('玄齋', '這就是無刀取。'), say('玄齋', '不要每一刀都想這樣接。接完一次，自己的手也會麻，要緩一下。'), say('千鶴', '師範教了你怎麼迎上去。我教你另一半，什麼時候該等。'), ...sam('千鶴', '你閃得很準。我一出手，你就不在那裡了。閃開之後那一下，最容易打中。'),
+        say('千鶴', '「' + MVN(mvR(4)[0]) + '」。架好，等我出手。')]],
+      ['mv', 'chizuru', mvR(4)],
+      ['say', [say('千鶴', '……被你彈開了。我居然沒發現，你是在等我。'), say('千鶴', '對方比你急的時候，就用這個。'), say('新八', '一個教往前，一個教別動……師兄，你不會搞混嗎？'), say('蒼真', '會。所以要練。')]]],
+
+    () => [['say', [say('玄齋', '我先出一刀。你接給我看。')]],
+      ['muto', 'gensai', 1],
+      ['say', [say('玄齋', '嗯。沒有忘。'), ...sam('玄齋', '你快輸的時候，出手反而更重。很少有人做得到。'), say('玄齋', '那就剩最後一樣東西了。奧義。'), say('玄齋', '把全身的力氣，用在一次出手上。'), say('蒼真', '很難嗎？'), say('玄齋', '出手不難。難的是出手之前，每個人都會先吸一口氣。對手看得出來。'),
+        say('玄齋', '所以要把那口氣藏起來。吸的時候，手已經出去了。'), say('千鶴', '師範，您站在那裡太近了！'), say('玄齋', '沒事。來。')]],
+      ['sk', 'gensai'],
+      ['back', 'gensai'],
+      ['say', [say('鬼塚', '師範往後退了……我第一次看到！'), say('玄齋', '……我沒看到你吸氣。'), say('玄齋', '「' + skR(5).n + '」。這一招，以後就是你的了。'), say('玄齋', '氣沒有攢滿的時候，別勉強。勉強出來的，傷不了人。')]]],
+
+    () => [['say', [say('玄齋', '我沒有東西可以教你了。'), say('玄齋', '所以最後一課，換你教。新八，過來。'), say('新八', '欸！師兄要教我了嗎！'), say('蒼真', '……我不會教人。'), say('玄齋', '做給他看就好。'), say('鬼塚', '我來當靶子！'), say('蒼真', '新八，看好。我做一下，你跟著做一下。')]],
+      ['copy', 'onizuka', 0],
+      ['say', [say('新八', '最後那一下，腳會打結……'), say('蒼真', '腳。用整個腳掌踩下去。'), say('鬼塚', '那是我教的！'), say('蒼真', '再一次。')]],
+      ['copy', 'onizuka', 1],
+      ['say', [say('新八', '我會了！師範，您看到了嗎！'), say('玄齋', '看到了。'), say('玄齋', '蒼真。你剛才教他的，是鬼塚教你的。鬼塚的，是我教的。'), say('玄齋', '我的，是我師父教的。就這樣一個傳一個，傳到你手上。'), say('玄齋', '以後要傳給誰，你自己決定。'), say('蒼真', '……謝謝師範。'), say('新八', '師兄，明天也要教我喔！')]]]];
+  DJ.LESSON = LESSON;
+  const HL = { chizuru: ['腳跟上。', '再來。', '別停。'], onizuka: ['來啊！', '往我這裡打！', '踩下去！'], katada: ['別發呆。', '再一次。', '手不要停。'], gensai: ['……來。', '不急。'], shinpachi: ['下一顆！', '看這顆！', '嘿！'] };
+  const NPCx = k => { const n = live[k]; return n && n !== 1 && G.NPC.includes(n) ? n : null; }, LK = () => HH() * S(H.y), cueLS = k => { try { G.CMB2 && G.CMB2.cue && G.CMB2.cue(k); } catch (x) {} };
+  const pushN = (k, dx) => { const n = NPCx(k), c = LS.c[k]; if (n && c && SC.walkable(n.x + dx, n.y)) { n.x += dx; c.X = n.x; } };
+  const talkB = (k, t) => { const n = NPCx(k); if (n && G.AMB.bubble) { G.AMB.bubs = (G.AMB.bubs || []).filter(b => b.n !== n); G.AMB.bubble(n, t, 100); } };
+  const actN = (k, a, cb, loop) => { const c = LS.c[k] || (LS.c[k] = {}); c.a = a; c.cb = cb || null; c.loop = loop; c.st = 1; }, goN = (k, x, y, f, sp) => { const c = LS.c[k] || (LS.c[k] = {}); c.to = [x, y]; c.f = f; c.sp = sp || 1.7; };
+
+  function lsNpc(k, n, L) { const c = LS.c[k] || (LS.c[k] = {}); if (c.X !== undefined) { n.x = c.X; n.y = c.Y; }     if (c.to) { const ok = walkTo(n, L, c.to[0], c.to[1], c.sp); c.X = n.x; c.Y = n.y; if (!ok) return; c.to = null; if (c.f) n.face = c.f; } else if (c.X === undefined) { c.X = n.x; c.Y = n.y; }
+    if (c.st) { c.st = 0; L.a = ''; } if (c.a) { setA(n, c.a, c.loop); if (!c.loop && L.ms >= durA(n, L.a)) { const f = c.cb; c.a = null; c.cb = null; if (f) f(); } } else { setA(n, 'idle', 1); if (!c.f && Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); } }
+
+  function doll(k) { const n = NPCx(k); if (LS.e && LS.ek === k) return; undoll(); if (!n) return; const e = G.spawnOni(n.x, n.y, 0, Math.max(1, G.RPG.d().lv || 1), CAST[k].foe); if (!e) return; Object.assign(e, { hwObj: 'dj', _djL: k, noDrop: 1, noExp: 1, name: CAST[k].n, alpha: 0, delay: 0 }); LS.e = e; LS.ek = k; }
+  function undoll() { if (LS.e) { const i = G.E.indexOf(LS.e); if (i >= 0) G.E.splice(i, 1); } LS.e = null; LS.ek = null; }
+
+  function keys(o) { const W = W0(); W.lsn = null; const sl = W.slots(), K3 = [0, 1, 2].map(i => { const v = (o.K && o.K[i]) || []; return [v[0] || null, v[1] || null, v[2] || null]; }); W.lsn = { A: o.A || null, B: null, C: K3.map(v => v[0]), K: K3, M: sl.M }; H.chainSt = null; H.chainBuf = null; }
+  function lesson(r, cb) { if (LS.on || SC.id !== DM || guest()) return; LS.on = 1; LS.r = r; LS.cb = cb; LS.i = -1; LS.c = {}; LS.goal = null; LS.qi = G.RPG.d().qi; LS.wid = W0().curId(); LS.t = 0; DJ.lsn = 1; H.chainSt = null;
+    G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (x) {}
+    const place = () => { H.x = 700; H.y = 660; H.face = 1; const k = LK(), T = [[1.9, 0], [0.72, -88], [-0.45, -98], [-1.55, -62], [-2.5, -4]], M = { 0: ['shinpachi', 'gensai', 'chizuru', 'onizuka', 'katada'], 1: ['katada', 'gensai', 'chizuru', 'onizuka', 'shinpachi'], 2: ['onizuka', 'gensai', 'chizuru', 'katada', 'shinpachi'], 3: ['katada', 'gensai', 'chizuru', 'onizuka', 'shinpachi'], 4: ['katada', 'gensai', 'chizuru', 'onizuka', 'shinpachi'], 5: ['gensai', 'katada', 'chizuru', 'onizuka', 'shinpachi'], 6: ['onizuka', 'gensai', 'chizuru', 'katada', 'shinpachi'] }[r];
+        LS.home = {}; M.forEach((c, i) => { let [dx, dy] = T[i];     if (r === 0 && c === 'shinpachi') dx = 3.6; if (r === 6 && c === 'shinpachi') { dx = -0.15; dy = 62; } LS.home[c] = [H.x + dx * k, H.y + dy]; const n = NPCx(c), L = LF[c] || (LF[c] = { a: '', ms: 0, t: 60, ph: 0, i: 0, init: 1 }); if (!n) return; n.x = LS.home[c][0]; n.y = LS.home[c][1]; n.px = n.x; n.py = n.y; n.face = r === 6 && c === 'shinpachi' ? 1 : Math.sign(H.x - n.x) || -1; L.init = 1; L.a = ''; LS.c[c] = r === 6 && c === 'shinpachi' ? { f: 1 } : {}; }); if (r) { LS.home[M[0]] = [H.x + 3.0 * k, H.y - 18]; LS.nr = M[0]; } else LS.nr = null; };
+    if (!G.IMG.dj_peach) G.ASSET.img('dj_peach', 'a/ic2/ic_sz_peach.webp').catch(() => {}); const miss = Object.keys(CAST).filter(c => !NPCx(c));
+    Promise.all(miss.map(c => live[c] === 1 ? 0 : (live[c] = 1, G.AMB.add(CAST[c].npc, CAST[c].at[0], CAST[c].at[1], { name: CAST[c].n, hold: 1, pace: 0, onTalk: () => talk(c) }).then(n => { if (!n || SC.id !== DM) { delete live[c]; return; } n.djc = c; live[c] = n; LS.tmp = (LS.tmp || []).concat(c); }).catch(() => { delete live[c]; }))).concat((G.QST.load(Object.keys(CAST).map(c => CAST[c].foe)) || Promise.resolve()).catch(() => {}))).then(() => fade(() => { if (LS.on) place(); }, next)); }
+  function fade(mid, end) { LS.fd = { t: 0, mid, end }; }
+  function next() { if (!LS.on) return; LS.goal = null; W0().lsn = null; LS.i++; const T = LS.T = LS.T && LS.Tw === W0().curId() ? LS.T : LESSON[LS.r](); LS.Tw = W0().curId(); const s = T[LS.i]; if (!s) return finishL();
+    const [k, a, b] = s; if (k === 'say') return G.DLG.start(a, () => G.STORY.later(12, next));
+    if (k === 'demo') { const L = b.slice(), one = () => { const c = L.shift(); if (!c) return G.STORY.later(14, next); actN(a, c, () => { G.STORY.later(10, one); }); const n = NPCx(a); if (n) G.STORY.later(18, () => { try { G.SC.shake = Math.max(G.SC.shake || 0, c === 'skill' ? 5 : 2); G.AU && G.AU.sfx(c === 'skill' ? 'heavy' : 'swing'); G.FX.push({ k: 'dust', x: n.x + n.face * LK() * 0.4, y: n.y, t: 0, life: 18 }); } catch (x) {} }); }; const n = NPCx(a), h = LS.home[a]; if (!n) return next(); if (h && (n.x < H.x + LK() || Math.abs(n.y - H.y) > 20 || Math.abs(n.x - H.x) > LK() * 2.5)) { LS.nr && LS.nr !== a && NPCx(LS.nr) && goN(LS.nr, LS.home[LS.nr][0], LS.home[LS.nr][1], 0); LS.nr = a; goN(a, H.x + LK() * 1.8, H.y, -1); return G.STORY.later(6, function w() { LS.on && (LS.c[a].to ? G.STORY.later(6, w) : one()); }); } return one(); }
+    if (k === 'back') { const n = NPCx(a); if (!n) return next(); pushN(a, (Math.sign(n.x - H.x) || 1) * LK() * 0.55); try { G.FX.push({ k: 'dust', x: n.x, y: n.y, t: 0, life: 22 }); } catch (x) {} actN(a, 'guard'); return G.STORY.later(46, next); }
+    if (!bare()) { if (k === 'sk') learn1(); return next(); }
+    LS.goal = k === 'mv' ? { k, who: a, ids: b, done: {}, n: b.length, got: 0, t: 0 } : k === 'eye' ? { k, who: 'shinpachi', n: a, got: 0, t: 0 } : k === 'muto' ? { k, who: a, n: b, got: 0, t: 0, ph: 0 } : k === 'sk' ? { k, who: a, n: 1, got: 0, t: 0 } : { k, who: a, n: 3, got: 0, t: 0, rd: b };
+    setup(); }
+  function setup() { const g = LS.goal; if (!g) return; LS.wid = W0().curId(); H.chainSt = null;
+    if (g.k === 'mv') { keys({ K: g.ids.map(i => [i]) }); near(g.who); } else if (g.k === 'sk') { const s = learn1(); g.sk = s; keys({ A: s && s.t !== '奧義' ? s.id : null }); near(g.who); } else if (g.k === 'muto') { keys({}); near(g.who); }
+    else if (g.k === 'copy') { const L = [W0().cur().mv.find(m => m.r === -1).id, mvR(0)[0], mvR(1)[0]]; g.ids = L; g.got = 0; keys({ K: [L] }); near(g.who); } else keys({}); }
+  function near(k) { const h = LS.home; for (const c in h) { const n = NPCx(c); if (n && c !== k && LS.nr === c) goN(c, h[c][0], h[c][1], 0); } LS.nr = k; goN(k, H.x + (H.x > 1250 ? -1 : 1) * LK() * 1.5, H.y, 0, 2.8); }
+
+  function learn1() { const s = skR(LS.r), W = W0(), o = st(); if (!s) return null; const l = W.lsn; W.lsn = null; if (!W.lv(s.id)) { const d = G.RPG.d(); d.wsk = d.wsk || {}; d.wsk[W.key(s.id)] = 1; o.fr = W.key(s.id); if (s.t !== '奧義') { const sl = W.slots(); if (!sl.A) sl.A = s.id; else if (!sl.B && sl.A !== s.id) sl.B = s.id; } G.SAVE.markDirty(); } W.lsn = l; return s; }
+  function ok1(g) { g.got++; g.hit = 40; cueLS(g.got >= g.n ? 'kin' : 'ding'); if (g.got >= g.n) { g.end = 1; G.STORY.later(46, next); } }
+  function lsStep() { if (LS.fd) { const f = LS.fd; f.t++; if (f.t === 16 && f.mid) f.mid(); if (f.t >= 34) { LS.fd = null; if (f.end) f.end(); } return; }
+    if (!LS.on) return; if (SC.id !== DM) return abortL(); const g = LS.goal, k = LK(), d = G.RPG.d(); if (LS.e) { const n = NPCx(LS.ek); if (n) { LS.e.x = n.x; LS.e.y = n.y; } LS.e.hp = LS.e.hpMax; LS.e.alpha = 0; if (LS.e.st === 'dead') LS.e.st = 'walk'; }
+    if (!g || g.end) return; g.t++; if (g.hit > 0) g.hit--; d.qi = 100; for (const c in H.cd) if (H.cd[c] > 20 && !/^m:/.test(c)) H.cd[c] = 20; if (LS.wid !== W0().curId()) { LS.T = null; LS.i--; return next(); }
+    const n = NPCx(g.who); if (g.t % 420 === 300) talkB(g.who, rp(HL[g.who])); if (n && g.k !== 'eye') { doll(g.who); const c = LS.c[g.who]; if (!c.to && !c.a && Math.hypot(n.x - H.x, (n.y - H.y) * 1.5) > k * (g.k === 'muto' ? 1.25 : 2.6)) goN(g.who, H.x + (Math.sign(n.x - H.x) || 1) * k * (g.k === 'muto' ? 1.05 : 1.5), H.y, 0, 2.2); }
+    const a = H.act, D = G.MV2.D[LS.wid] || {};
+    if (g.k === 'copy') { const m = NPCx('shinpachi'), c = LS.c.shinpachi; if (m && c && !c.to && !c.a && Math.abs(m.x - H.x + k * 0.15) > k * 0.8) goN('shinpachi', H.x - k * 0.15, Math.min(820, H.y + 62), 1, 2.8); }
+    if (g.k === 'copy' && H.chainSt && g.got) H.chainSt.win = Math.max(H.chainSt.win, 40);
+    if (g.k === 'mv' || g.k === 'copy') { const id = a && a.mvx && !a.mvx.hd && Object.keys(D).find(i => D[i] === a.mvx.def);
+      const fin = q => { if (g.k === 'copy') copyStep(g, q); else if (g.ids.includes(q) && !g.done[q]) { g.done[q] = 1; ok1(g); } };
+      if (a && a !== g.a && id) { if (g.a && g.id) { const q = g.id; g.id = null; fin(q); if (g.end) return; }     g.a = a; g.id = id; if (D[id].cat === '架' && n) { actN(g.who, 'atk2'); G.STORY.later(8, () => { if (LS.on && LS.goal === g) try { G.hurtHero(1, n.x); } catch (x) {} }); } }
+      if (g.a && (H.act !== g.a || H.t >= g.a.T - 3)) { const q = g.id; g.a = H.act === g.a ? g.a : null; if (q) { g.id = null; fin(q); } } }
+    else if (g.k === 'sk') { if (a && a !== g.a && a.sk && g.sk && a.sk.id === g.sk.id) { g.a = a; G.STORY.later(Math.min(90, Math.max(30, (a.T || 40) - 6)), () => { if (LS.goal === g && !g.end) ok1(g); }); } }
+    else if (g.k === 'eye') { if (n && g.t % 120 === 50 && g.got < g.n) { actN('shinpachi', 'atk1'); G.STORY.later(16, () => { if (LS.on && LS.goal === g) peach(n, g); }); if (g.t > 120 && Math.random() < 0.5) talkB('shinpachi', rp(HL.shinpachi)); } }
+    else if (g.k === 'muto' && n) mutoStep(g, n, k); }
+
+  function peach(n, g) { const im = G.IMG.dj_peach, k = LK(), f = Math.sign(H.x - n.x) || -1; let x = n.x + f * k * 0.5, y = n.y, z = k * 0.62, vz = -k * 0.012, rot = 0, end = 0, vx = f * k * 0.062; G.AU && G.AU.sfx('hit');
+    const draw = (c, half) => { const s = k * 0.36, i = im || G.IMG.dj_peach; if (!i) return; c.rotate(rot); if (!half) return c.drawImage(i, -s / 2, -s / 2, s, s); const iw = i.width, ih = i.height, l = half < 0; c.drawImage(i, l ? 0 : iw / 2, 0, iw / 2, ih, l ? -s / 2 : 0, -s / 2, s / 2, s); };
+    G.VX.custom((q, c) => { c.save(); c.translate(x, y - z); draw(c); c.restore(); }, 300, 'o', { step: q => { if (SC.id !== DM) { q.t = q.life; return; } x += vx; rot += f * 0.16; y += (H.y - y) * 0.06; if (end) { vz += k * 0.004; z -= vz; if (z <= k * 0.06) { z = k * 0.06; vx = 0; if (end < 100) end = 100; if (++end > 140) q.t = q.life; } return; }
+        z += (k * 0.55 - z) * 0.05; const rel = (x - H.x) * -f;     if (rel < k * 0.55 && rel > -k * 0.1 && Math.abs(y - H.y) < k * 0.4) { const face0 = H.face; if (Math.sign(n.x - H.x) !== 0 && DJ.parry(H.x - f * k * 3, null, 0)) { q.t = q.life; H.face = face0; split(x, y, z, k, f, im); if (LS.goal === g && !g.end) ok1(g); return; } }
+        if (rel <= -k * 0.02) { end = 1; vx = f * -k * 0.02; vz = -k * 0.05; talkB('shinpachi', rp(['啊，對不起！', '痛不痛？'])); G.STORY.later(50, () => { if (LS.goal === g) talkB('gensai', rp(['太慢。手先動。', '它還在路上，就該出手了。'])); }); try { G.VX.spark && G.VX.spark({ x: H.x, y: H.y, z: k * 0.55, n: 4, spd: 1.4, g: 0.1, life: 10, col: '255,210,150' }); } catch (e) {} } } }); }
+  function split(x0, y0, z0, k, f, im) { if (!im) return; const s = k * 0.36; [-1, 1].forEach(h => { let x = x0, z = z0, vx = -f * k * 0.012 + h * k * 0.02, vz = -k * (0.05 + Math.random() * 0.02), rot = 0, lie = 0; G.VX.custom((q, c) => { c.save(); c.globalAlpha = q.t > 100 ? Math.max(0, 1 - (q.t - 100) / 30) : 1; c.translate(x, y0 - z); c.rotate(rot); c.drawImage(im, h < 0 ? 0 : im.width / 2, 0, im.width / 2, im.height, h < 0 ? -s / 2 : 0, -s / 2, s / 2, s); c.restore(); }, 130, 'o', { step: () => { if (lie) return; x += vx; vz += k * 0.005; z -= vz; rot += h * 0.14; if (z <= k * 0.05) { z = k * 0.05; lie = 1; } } }); }); }
+
+  function mutoStep(g, n, k) { const c = LS.c[g.who], dx = Math.abs(n.x - H.x), close = dx < k * 1.45 && Math.abs(n.y - H.y) < k * 0.6;
+    if (g.ph === 0) { if (close && !c.to && !c.a) { g.w = (g.w || 0) + 1; if (g.w > 50) { g.w = 0; g.sw = 0; g.ph = 1; g.pt = 0; n.face = Math.sign(H.x - n.x) || -1; actN(g.who, 'guard', null, 1); talkB(g.who, rp(g.who === 'gensai' ? ['……看好。'] : ['看肩膀！', '來了！', '別閉眼睛！'])); } } return; }
+    if (H.act && g.ph < 3 && (g.ph === 1 || g.pt < g.hitAt - 8)) g.sw = 1;
+    if (g.ph === 1) { if (++g.pt > 34) { g.ph = 2; g.pt = 0; actN(g.who, 'atk1'); g.hitAt = Math.round(durA(n, 'atk1') / 16.7 * 0.5); } return; }
+    if (g.ph === 2) { g.pt++; const w = g.pt - g.hitAt; if (w >= -6 && w <= 6 && dx < k * 1.5) { if (Math.sign(n.x - H.x) !== H.face && H.act) H.face = Math.sign(n.x - H.x) || H.face; if (DJ.parry(n.x, null, 1)) { g.ph = 3; g.pt = 0; pushN(g.who, (Math.sign(n.x - H.x) || 1) * k * 0.35); actN(g.who, 'hurt'); ok1(g); return; } }
+      if (w > 6) { g.ph = 3; g.pt = 0; if (dx < k * 1.5) { const hp = H.hp; try { G.hurtHero(1, n.x); } catch (x) {} H.hp = Math.max(H.hp, hp); } talkB(g.who === 'gensai' ? 'gensai' : g.t % 2 ? 'gensai' : g.who, rp(g.who === 'gensai' ? ['再來。'] : g.sw ? ['太早了。', '再來。'] : ['太慢了。', '再來。'])); } return; }
+    if (g.ph === 3 && ++g.pt > 46 && !g.end) g.ph = 0; }
+
+  function copyStep(g, q) { if (q !== g.ids[g.got]) { if (q === g.ids[0]) g.got = 0; else { g.got = 0; H.chainSt = null; return; } } const j = g.got, last = j === 2; G.STORY.later(6, () => { if (!LS.on) return; actN('shinpachi', ['atk1', 'atk2', 'atk3'][j], () => { if (last && !g.rd) { actN('shinpachi', 'kneel'); talkB('shinpachi', '哇啊！'); } else if (last) talkB('shinpachi', '成功了！'); }); try { G.AU && G.AU.sfx('swing'); } catch (x) {} });
+    if (last) { g.got = 3; g.hit = 40; g.end = 1; cueLS('kin'); G.STORY.later(110, next); } else { g.got++; g.hit = 40; cueLS('ding'); } }
+  function clearL() { W0().lsn = null; undoll(); LS.on = 0; LS.goal = null; LS.T = null; LS.c = {}; DJ.lsn = 0; G.DUEL.on = null; H.chainSt = null; H.chainBuf = null; if (LS.qi !== undefined) G.RPG.d().qi = LS.qi; for (const c of LS.tmp || []) if (DJ.away && DJ.away(c)) DJ.uncast(c); LS.tmp = null; try { G.PARTY.sync(); } catch (x) {} }
+  function abortL() { clearL(); LS.fd = null; }
+  function finishL() { const r = LS.r, cb = LS.cb, o = st(), W = W0(), d = G.RPG.d(), first = !o.ls[r]; clearL(); const nm = mvR(r).map(MVN), s = skR(r); if (s) nm.push(s.n); if (r === 0) nm.unshift('心眼'); if (r === 4) nm.unshift('無刀取'); let up = 0;
+    if (first) { d.wsk = d.wsk || {}; if (r > 0) for (const q of W.cur().sk) { const lv = W.lv(q.id), key = W.key(q.id); if (lv >= 1 && lv < DJ.cap() && o.fr !== key) { d.wsk[key] = lv + 1; up++; } }
+
+      for (const w of W.LIST) { if (!w.mv.some(m => m.r !== undefined)) continue; const sl = W.slots(w.id), M = rr => w.mv.filter(m => m.r === rr).map(m => m.id); if (!sl.K) sl.K = [0, 1, 2].map(j => [sl.C[j] || null, null, null]); const put = (i, j, id) => { if (id && !sl.K[i][j] && sl.K[i][j - 1]) sl.K[i][j] = id; }, L = M(r); if (r === 0) { put(0, 1, L[0]); put(1, 1, L[1]); } if (r === 1) { put(0, 2, L[0]); put(1, 2, L[1]); } if (r === 2) put(2, 1, L[0]); if (r === 3) put(2, 2, L[0]); } }
+    o.ls[r] = 2; o.fr = null; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); if (G.VX && G.VX.ring) G.VX.ring({ x: H.x, y: H.y, r1: 2.2, life: 28, col: '255,220,150' });
+    G.UI.banner('玄武館傳授　' + DJ.RANKN[r], nm.length ? nm.join('・') : '教人的人，也是學生'); if (up) G.STORY.later(150, () => G.UI.toast('已學會的技能各升 1 級')); if (cb) G.STORY.later(60, cb); }
+  DJ.teach = lesson;
+
+  function lsDraw() { if (LS.fd) { const t = LS.fd.t, c = G.ctx; c.save(); c.globalAlpha = t < 14 ? t / 14 : t < 20 ? 1 : Math.max(0, 1 - (t - 20) / 14); c.fillStyle = '#0b0807'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
+    const g = LS.goal; if (!g || !LS.on || G.mode !== 'play' || (G.MENU && G.MENU.open)) return; const B = G.UI.B, ring = []; let t = '';
+    if (g.k === 'mv') { const j = g.ids.findIndex(i => !g.done[i]), q = j < 0 ? g.ids[g.ids.length - 1] : g.ids[j]; t = MVN(q); if (j >= 0) ring.push('c' + (j + 1)); } else if (g.k === 'copy') { t = MVN(g.ids[Math.min(2, g.got)]); if (!g.end) ring.push('c1'); } else if (g.k === 'sk') { t = g.sk ? g.sk.n : ''; if (!g.end) ring.push(g.sk && g.sk.t === '奧義' ? 'ult' : 'skA'); } else if (g.k === 'eye') { t = '一邊揮，一邊把桃子打下來'; ring.push('atk'); } else { t = '對方出手時，迎上去'; if (g.ph === 2) ring.push('atk'); }
+    G.SUMI.note('稽古 ' + Math.min(g.n, g.got + (g.end ? 0 : 1)) + '／' + g.n + '　' + t, g.hit ? '#9BE39B' : '#FFD678', 14);
+    const c = G.ctx; for (const q of ring) { const b = B[q]; if (!b) continue; c.save(); c.globalAlpha = 0.6 + 0.4 * Math.sin(G.t * 0.15); c.strokeStyle = '#ffd98a'; c.lineWidth = 3; c.shadowColor = '#ffcf6a'; c.shadowBlur = 10; c.beginPath(); c.arc(b.x, b.y, b.r + 5, 0, 6.283); c.stroke(); c.restore(); } }
 
 
   function spar(k) { G.DLG.start([say(id(k), OPEN[k]), act(() => duel([{ k, lv: 0, h: 1.0, a: 0.9 }], won => { G.DLG.start([say(id(k), END[k])]); if (won && DJ.onSpar) DJ.onSpar(k); if (won) { const d = G.RPG.d(); d.gold = (d.gold || 0) + 30 + (d.lv || 1) * 4; try { G.JXP && G.JXP.pct && G.JXP.pct(k === 'gensai' ? 0.10 : k === 'katada' ? 0.05 : 0.02, '切磋　' + id(k)); } catch (x) {}     G.SAVE.markDirty(); } }))]); }
@@ -20390,16 +20361,17 @@ try{(function(){
     for (const k in live) { const n = live[k]; if (n && n._djHide) { n.alpha = 1; n._djHide = 0; } }
     G.DUEL.on = null; try { G.PARTY.sync(); } catch (x) {} H.hp = Math.max(H.hp, Math.round(H.hpMax * 0.3)); H.inv = 60; G.STORY.later(20, () => D0.done && D0.done(won)); }
 
-  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 80); const d0 = G.damageOni; G.damageOni = function (e) { if (!e || !e._dj) return d0.apply(this, arguments);
+  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 80); const d0 = G.damageOni; G.damageOni = function (e) { if (e && e._djL) { const r = d0.apply(this, arguments), c = LS.c[e._djL]; e.hp = e.hpMax; if (e.st === 'dead') e.st = 'walk'; if (c && !c.a && !c.to) actN(e._djL, 'guard'); return r; }
+    if (!e || !e._dj) return d0.apply(this, arguments);
     const pad = e.hpMax; e.hp += pad; const r = d0.apply(this, arguments); e.hp -= pad; if (e.st === 'dead') e.st = 'idle';
     if (e.hp <= e.hpMax * 0.3) { e.hp = Math.ceil(e.hpMax * 0.3); e._djDown = 1; e.stun = 999; } return r; }; })();
   (function hkT() { if (!G.GROW || !G.GROW.taken) return setTimeout(hkT, 80); const t0 = G.GROW.taken; G.GROW.taken = function (d) { let v = t0.apply(this, arguments); if (DU.on && H.hp - v < H.hpMax * 0.3) { v = Math.max(0, H.hp - Math.ceil(H.hpMax * 0.3)); DU.on.lost = 1; } return v; }; })();
-  (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); const D0 = DU.on; if (!D0 || G.mode !== 'play') return r;
+  (function hkS() { if (!G.step) return setTimeout(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); if ((LS.on || LS.fd) && G.mode === 'play' && !G.DLG.active() && !G.MENU.open) try { lsStep(); } catch (x) { console.warn('lesson', x); abortL(); } const D0 = DU.on; if (!D0 || G.mode !== 'play') return r;
     D0.t++; if (D0.lost) { finish(false); return r; } if (D0.foes.length && D0.foes.every(e => e._djDown || !G.E.includes(e))) { finish(true); return r; }
     if (D0.t % 300 === 120) { const e = D0.foes.find(q => !q._djDown && G.E.includes(q)); const L = e && HINT[e._djk]; if (L) bub(e, L[(D0.hi++) % L.length]); } return r; }; })();
 
   const BUB = []; function bub(e, t) { BUB.push({ e, t, life: 180 }); }
-  (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments);
+  (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (LS.on || LS.fd) try { lsDraw(); } catch (x) {}
     try { for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.toScreen(b.e.x, b.e.y - HH() * S(b.e.y) * 1.15); G.SUMI.bub(Math.min(p.x, G.LW * 0.62), G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() });     } } catch (x) {} return r; }; })();
 
 
@@ -20428,7 +20400,7 @@ try{(function(){
     W.lv = function (sid, w) { const v = l0(sid, w); return st().tall ? Math.max(1, v) : v; }; })();
   (function hkT2() { const I = G.ID; if (!I || !I.page || !I.page._dj) return setTimeout(hkT2, 500); if (I.page._dj2) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'dojo') return r;
     try { const o = st(); u.grid([['全武器技能／奧義學到：' + (o.tall ? '開' : '關'), () => { o.tall = o.tall ? 0 : 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }],
-      ['傳送：玄武館', () => G.HUB.travel(0, '', [], DM)], ['道場：重置第 1 章事件', () => { o.met = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
+      ['傳送：玄武館', () => G.HUB.travel(0, '', [], DM)], ['改制前保留：' + (o.kp ? '關（像新玩家）' : '開'), () => { if (o.kp) { Object.assign(o, o.kp); delete o.kp; } else { o.kp = { k12: o.k12, mk: o.mk, ml: o.ml, mx: o.mx, ls: o.ls }; o.k12 = 0; o.mk = {}; o.ml = 1; o.mx = 0; o.ls = {}; } G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); }], ['看傳授：' + DJ.RANKN[Math.max(0, o.r)], () => { G.MENU.close(); const r = Math.max(0, o.r); if (SC.id === DM) lesson(r); else { G.HUB.travel(0, '', [], DM); G.STORY.later(200, () => lesson(r)); } }], ['道場：重置第 1 章事件', () => { o.met = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dj2 = 1; I.page._dj = 1; })();
 })();
 
@@ -20641,7 +20613,7 @@ try{(function(){
 
 
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments);
-    if (SC.id !== DM || G.mode !== 'play' || G.DLG.active() || !st().on) return r;
+    if (SC.id !== DM || G.mode !== 'play' || G.DLG.active() || !st().on || (DJ.LS && DJ.LS.on)) return r;
     try { const ctx = G.ctx; for (const n of G.NPC) { if (!n.djc || !DJ.qMark(n.djc)) continue; const p = SC.toScreen(n.x, n.y - HH() * SC.depth(n.y) * (RAT[n.djc] || 1) * 1.0), fs = 18 * G.FS(), b = Math.sin(G.t * 0.12) * 3;
       ctx.save(); ctx.font = '900 ' + fs + 'px ' + G.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,24,8,.85)'; ctx.strokeText('！', p.x, p.y + b); ctx.fillStyle = '#f3c84a'; ctx.fillText('！', p.x, p.y + b); ctx.restore(); } } catch (x) {}
     return r; }; })();
@@ -21190,9 +21162,9 @@ try{(function(){
   G.QST && G.QST.extra && G.QST.extra.push(() => Object.keys(STORY).filter(id => { const s = ks(id); return s.ru && !s.won; }).map(id => { const S0 = STORY[id], s = ks(id), m = S0.maps[Math.min(s.sc || 0, S0.maps.length - 1)];
     return { kind: '劍豪傳聞', title: NAME[id], text: '去「' + ((G.D.scenes[m] || {}).name || '') + '」找他', map: m }; }));
   function rumor() { if (SC.id !== 'T_dojo') return; for (const id in STORY) { const s = ks(id); if (s.ru || !ready(id)) continue; s.ru = 1; G.SAVE.markDirty(); const S0 = STORY[id];
-      return G.STORY.later(60, () => { if (!G.DLG.active()) dlg([say(S0.by, S0.rumor)].concat(id === 'bokuden' && (st().strg || {}).bokuden ? [say('新八', '……該不會就是那天來看棋的老爺爺吧？')] : [], road(id) ? [蒼('……這個人，我好像見過。')] : []), () => G.UI.banner(NAME[id], '在「' + ((G.D.scenes[S0.maps[0]] || {}).name || '') + '」')); else { s.ru = 0; } }); } }
+      return G.STORY.later(60, () => { if (!G.DLG.active() && !(G.DOJO && G.DOJO.LS && G.DOJO.LS.on)) dlg([say(S0.by, S0.rumor)].concat(id === 'bokuden' && (st().strg || {}).bokuden ? [say('新八', '……該不會就是那天來看棋的老爺爺吧？')] : [], road(id) ? [蒼('……這個人，我好像見過。')] : []), () => G.UI.banner(NAME[id], '在「' + ((G.D.scenes[S0.maps[0]] || {}).name || '') + '」')); else { s.ru = 0; } }); } }
 
-  function busy() { const E = G.EV, w = G.SAVE.data.wb2, c = E && E.cur; return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.QST && G.QST.mapBusy ? G.QST.mapBusy(SC.id) : G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id))
+  function busy() { const E = G.EV, w = G.SAVE.data.wb2, c = E && E.cur; return (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || KD.on || G.DLG.active() || (G.DOJO && ((G.DOJO.LS && G.DOJO.LS.on) || (G.DOJO.DUEL && G.DOJO.DUEL.on))) || (G.QST && G.QST.mapBusy ? G.QST.mapBusy(SC.id) : G.QST.L.some(q => q.main && G.QST.active(q.id) && G.QST.cur(q.id) && G.QST.cur(q.id).map === SC.id))
       || !!(c && !c.done) || !!(w && !w.done && w.until > Date.now() && w.map === SC.id); }
   function encounter() { for (const id in STORY) { const S0 = STORY[id], s = ks(id); if (!s.ru || s.won) continue; const i = s.sc; if (i >= S0.scene.length + 1) continue;
       const map = i < S0.scene.length ? S0.maps[i] : S0.maps[S0.maps.length - 1]; if (SC.id !== map) continue; if (busy()) { G.STORY.later(150, () => { if (SC.id === map) encounter(); }); return; }
@@ -21749,7 +21721,7 @@ try{(function(){
   const DJ = G.DOJO, KD = G.KENGO, SC = G.SC, H = G.H, Q = G.QST; if (!DJ || !KD) return;
   const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('蒼真', t), act = fn => ({ do: fn });
   const st = () => DJ.st(), DM = 'T_dojo', HH = () => G.HERO_H, K = y => HH() * SC.depth(y), F = () => G.SAVE.data.flags, pick = a => a[Math.floor(Math.random() * a.length)];
-  const busy = () => G.DLG.active() || KD.on || KK.on || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);
+  const busy = () => G.DLG.active() || KD.on || KK.on || (DJ.LS && DJ.LS.on) || (DJ.DUEL && DJ.DUEL.on) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);
   const MAIN8 = ['hayashizaki', 'bokuden', 'ittosai', 'togo', 'sekishusai', 'kojiro', 'musashi', 'nobutsuna'];
   const won = id => !!(KD.ks && KD.ks(id).won);
   const KK = { on: null };
@@ -21761,7 +21733,7 @@ try{(function(){
   function kickStart() { const o = st(), k = kick(); if (o.r < 3 || k.n >= k.max || Date.now() - k.last < 180000 || busy()) return false; if (Math.random() > 0.6) return false;
     k.n++; k.last = Date.now(); G.SAVE.markDirty(); const zen = won('ittosai') && Math.random() < 0.3, w = zen ? null : pick(WHO);
     const L = [nar('（門口傳來大聲的叫喊。）'), zen ? say('小野善鬼', Q.isDone('kga_ittosai') ? '小野善鬼！今天沒有流派，就我一個人！' : '一刀流在這裡！有誰敢來？') : say(w.n, w.open), say('鬼塚', '我先上！'), nar('（鬼塚衝了出去。幾招之後，被打倒在地上。）'), say('鬼塚', '……可惡，好強……師兄，拜託你了。')];
-    G.STORY.later(60, () => G.DLG.start(L, () => { H.x = 700; H.y = 680; H.face = 1;
+    G.STORY.later(60, () => busy() ? (k.n--, k.last = 0) : G.DLG.start(L, () => { H.x = 700; H.y = 680; H.face = 1;
       if (zen) KD.start('zenki', { di: 2, open: Q.isDone('kga_ittosai') ? '這是我自己的刀。來，試試看！' : '瓶割刀在我手上！我才是一刀流！', onWin: () => { KD.won && KD.won('zenki'); DJ.win('zenki', 2); winLines('小野善鬼'); }, onLose: loseLines });
       else duel(w); }));
     return true; }
@@ -30672,4 +30644,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("364_foe_poise.js："+(e&&e.message));console.error("364_foe_poise.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"169_yarifx.js"],[185,"170_wskill.js"],[527,"171_art2.js"],[587,"172_stfx.js"],[630,"173_jewels.js"],[796,"174_jwtalk.js"],[951,"175_ch12.js"],[1156,"176_skin2.js"],[1249,"177_fumu.js"],[1382,"178_fumu2.js"],[1596,"179_eqgrow.js"],[1639,"180_train10.js"],[1766,"181_ch3fox.js"],[1850,"182_hill.js"],[1933,"184_carrier.js"],[1985,"185_evfix.js"],[2107,"186_tune.js"],[2162,"187_norm2.js"],[2336,"188_uiv2.js"],[2461,"189_mapart.js"],[2632,"190_defend.js"],[2787,"191_rumor.js"],[2833,"192_kobun.js"],[2891,"193_storyfirst.js"],[2915,"194_ng2.js"],[3306,"195_book.js"],[3416,"196_jobskin.js"],[3484,"197_slow.js"],[3520,"198_hubrestore.js"],[3634,"199_hwrside.js"],[3849,"200_hwrhide.js"],[4115,"201_majin.js"],[4197,"202_ids.js"],[4329,"203_kzgear.js"],[4382,"204_yokai.js"],[4651,"205_yskill.js"],[5236,"206_hitreact.js"],[5285,"207_heroimpact.js"],[5342,"208_dmgnum.js"],[5402,"209_inkfx.js"],[5563,"210_yskill3.js"],[6032,"213_title.js"],[6359,"214_juice.js"],[6434,"215_ambient.js"],[6596,"217_mapfx.js"],[6801,"218_perfmon.js"],[6848,"219_glr.js"],[7083,"220_glfx.js"],[7145,"221_warnfx.js"],[7300,"222_gd_hraes.js"],[7448,"223_gd_sigrun.js"],[7565,"224_gd_oslin.js"],[7701,"225_gaiden.js"],[7985,"226_gd_fenrir.js"],[8143,"227_gd_jorm.js"],[8305,"228_gd_hel.js"],[8469,"229_gd_loki.js"],[8621,"230_gd_norns.js"],[8794,"231_gaiden2.js"],[8962,"232_gd_after.js"],[9166,"233_gd_scene.js"],[9211,"234_ragnarok.js"],[9389,"235_rg_war.js"],[9654,"236_ts_mobs.js"],[9759,"237_ts_story.js"],[9933,"238_ts_chiyou.js"],[10166,"239_ts_oni.js"],[10376,"240_gd_true.js"],[10416,"241_gd_art.js"],[10551,"242_rg_art.js"],[10639,"243_job2.js"],[10847,"244_rhythm.js"],[10887,"245_vp_base.js"],[10976,"246_vp_dracula.js"],[11210,"247_vp_story.js"],[11446,"248_vp_mobs.js"],[11565,"249_ol_base.js"],[11619,"250_ol_mobs.js"],[11749,"251_ol_bosses.js"],[12029,"252_ol_field.js"],[12092,"253_ol_arena.js"],[12427,"254_ol_story.js"],[12553,"255_xue_trip.js"],[12613,"256_items.js"],[12718,"257_eqskill.js"],[12853,"258_rewards.js"],[12953,"259_beast.js"],[13065,"260_flow.js"],[13109,"261_soma_wpn.js"],[13162,"262_skin3.js"],[13217,"263_portalfix.js"],[13244,"264_gdroam.js"],[13331,"265_gdlv.js"],[13356,"266_hwrcast.js"],[13379,"267_gdnpc.js"],[13448,"268_g12npc.js"],[13495,"269_gdobj.js"],[13541,"270_gdscene.js"],[13676,"271_gd_sigrun_npc.js"],[13814,"272_war_lite.js"],[13841,"273_toast_daily.js"],[13860,"274_rg_mix.js"],[13888,"275_gd_fix.js"],[13987,"276_hitfx_cap.js"],[14015,"277_rg_loot.js"],[14034,"278_rg_assist.js"],[14050,"279_ally_power.js"],[14090,"280_wev_gate.js"],[14117,"281_mapally.js"],[14211,"282_gd_guard.js"],[14252,"283_ch1_intro.js"],[14371,"284_balance.js"],[14552,"285_slots.js"],[14605,"286_support_hit.js"],[14637,"287_ring_clone.js"],[14719,"288_gd_pair.js"],[14802,"289_xshop.js"],[14847,"290_vp_g06.js"],[14889,"291_port_story.js"],[15185,"292_main_more.js"],[15873,"293_doma_more.js"],[15943,"294_yokai_more.js"],[16134,"295_newmaps.js"],[16311,"297_bufpop.js"],[16376,"298_ndheavy.js"],[16439,"300_anlock.js"],[16463,"301_gdfoes.js"],[16489,"302_runefx.js"],[16517,"303_eqsk2.js"],[16593,"304_slashfx.js"],[17686,"305_kat_rework.js"],[17741,"306_nod_rework.js"],[18001,"307_yari_rework.js"],[18209,"308_kat_lv.js"],[18344,"309_nag_rework.js"],[18621,"310_yumi_rework.js"],[18826,"320_teppo.js"],[19090,"313_hitfeel.js"],[19156,"216_sfx.js"],[19251,"324_stfx2.js"],[19430,"325_bestiary.js"],[19614,"330_combo2.js"],[19895,"331_movecombo.js"],[20012,"332_dojo.js"],[20178,"333_dojo_map.js"],[20437,"334_dojo_quest.js"],[20660,"335_dojo_board.js"],[20787,"336_kengo.js"],[21238,"338_kengo2.js"],[21570,"339_kengo_enemy.js"],[21729,"340_dojo_events.js"],[22084,"337_kengo_gear.js"],[22313,"341_fx_read.js"],[22422,"342_body2.js"],[22712,"343_hyakki.js"],[23220,"344_dragon_story.js"],[23480,"345_dragon_boss.js"],[23736,"346_dragon_gear.js"],[23946,"347_sz_boss.js"],[24537,"348_sz_maps.js"],[24798,"349_sz_folk.js"],[24987,"350_sz_story.js"],[25571,"351_sz_story2.js"],[27945,"352_sz_gear.js"],[28161,"353_elite_ai.js"],[28287,"354_sz_wev.js"],[28460,"355_sz_yokai.js"],[28994,"356_qstage.js"],[29545,"357_sz_chat.js"],[29784,"358_jxp.js"],[29837,"359_sz_ally.js"],[29898,"360_sz_follow.js"],[29993,"361_sz_lore.js"],[30214,"362_sz_scnfx.js"],[30372,"363_sz_defense.js"],[30542,"364_foe_poise.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"170_wskill.js"],[345,"171_art2.js"],[405,"172_stfx.js"],[448,"173_jewels.js"],[614,"174_jwtalk.js"],[769,"175_ch12.js"],[974,"176_skin2.js"],[1067,"177_fumu.js"],[1200,"178_fumu2.js"],[1414,"179_eqgrow.js"],[1457,"180_train10.js"],[1584,"181_ch3fox.js"],[1668,"182_hill.js"],[1751,"184_carrier.js"],[1803,"185_evfix.js"],[1925,"186_tune.js"],[1980,"187_norm2.js"],[2154,"188_uiv2.js"],[2279,"189_mapart.js"],[2450,"190_defend.js"],[2605,"191_rumor.js"],[2651,"192_kobun.js"],[2709,"193_storyfirst.js"],[2733,"194_ng2.js"],[3124,"195_book.js"],[3234,"196_jobskin.js"],[3302,"197_slow.js"],[3338,"198_hubrestore.js"],[3452,"199_hwrside.js"],[3667,"200_hwrhide.js"],[3933,"201_majin.js"],[4015,"202_ids.js"],[4147,"203_kzgear.js"],[4200,"204_yokai.js"],[4469,"205_yskill.js"],[5054,"206_hitreact.js"],[5103,"207_heroimpact.js"],[5160,"208_dmgnum.js"],[5220,"209_inkfx.js"],[5381,"210_yskill3.js"],[5850,"213_title.js"],[6177,"214_juice.js"],[6252,"215_ambient.js"],[6414,"217_mapfx.js"],[6619,"218_perfmon.js"],[6666,"219_glr.js"],[6901,"220_glfx.js"],[6963,"221_warnfx.js"],[7118,"222_gd_hraes.js"],[7266,"223_gd_sigrun.js"],[7383,"224_gd_oslin.js"],[7519,"225_gaiden.js"],[7803,"226_gd_fenrir.js"],[7961,"227_gd_jorm.js"],[8123,"228_gd_hel.js"],[8287,"229_gd_loki.js"],[8439,"230_gd_norns.js"],[8612,"231_gaiden2.js"],[8780,"232_gd_after.js"],[8984,"233_gd_scene.js"],[9029,"234_ragnarok.js"],[9207,"235_rg_war.js"],[9472,"236_ts_mobs.js"],[9577,"237_ts_story.js"],[9751,"238_ts_chiyou.js"],[9984,"239_ts_oni.js"],[10194,"240_gd_true.js"],[10234,"241_gd_art.js"],[10369,"242_rg_art.js"],[10457,"243_job2.js"],[10662,"244_rhythm.js"],[10702,"245_vp_base.js"],[10791,"246_vp_dracula.js"],[11025,"247_vp_story.js"],[11261,"248_vp_mobs.js"],[11380,"249_ol_base.js"],[11434,"250_ol_mobs.js"],[11564,"251_ol_bosses.js"],[11844,"252_ol_field.js"],[11907,"253_ol_arena.js"],[12242,"254_ol_story.js"],[12368,"255_xue_trip.js"],[12428,"256_items.js"],[12533,"257_eqskill.js"],[12668,"258_rewards.js"],[12768,"259_beast.js"],[12880,"260_flow.js"],[12924,"261_soma_wpn.js"],[12977,"262_skin3.js"],[13032,"263_portalfix.js"],[13059,"264_gdroam.js"],[13146,"265_gdlv.js"],[13171,"266_hwrcast.js"],[13194,"267_gdnpc.js"],[13263,"268_g12npc.js"],[13310,"269_gdobj.js"],[13356,"270_gdscene.js"],[13491,"271_gd_sigrun_npc.js"],[13629,"272_war_lite.js"],[13656,"273_toast_daily.js"],[13675,"274_rg_mix.js"],[13703,"275_gd_fix.js"],[13802,"276_hitfx_cap.js"],[13830,"277_rg_loot.js"],[13849,"278_rg_assist.js"],[13865,"279_ally_power.js"],[13905,"280_wev_gate.js"],[13932,"281_mapally.js"],[14026,"282_gd_guard.js"],[14067,"283_ch1_intro.js"],[14186,"284_balance.js"],[14367,"285_slots.js"],[14420,"286_support_hit.js"],[14452,"287_ring_clone.js"],[14534,"288_gd_pair.js"],[14617,"289_xshop.js"],[14662,"290_vp_g06.js"],[14704,"291_port_story.js"],[15000,"292_main_more.js"],[15688,"293_doma_more.js"],[15758,"294_yokai_more.js"],[15949,"295_newmaps.js"],[16126,"297_bufpop.js"],[16191,"298_ndheavy.js"],[16254,"300_anlock.js"],[16278,"301_gdfoes.js"],[16304,"302_runefx.js"],[16332,"303_eqsk2.js"],[16408,"304_slashfx.js"],[17501,"305_kat_rework.js"],[17556,"306_nod_rework.js"],[17816,"307_yari_rework.js"],[18024,"308_kat_lv.js"],[18159,"309_nag_rework.js"],[18436,"310_yumi_rework.js"],[18641,"320_teppo.js"],[18905,"313_hitfeel.js"],[18971,"216_sfx.js"],[19066,"324_stfx2.js"],[19245,"325_bestiary.js"],[19429,"330_combo2.js"],[19710,"331_movecombo.js"],[19827,"332_dojo.js"],[20004,"333_dojo_map.js"],[20409,"334_dojo_quest.js"],[20632,"335_dojo_board.js"],[20759,"336_kengo.js"],[21210,"338_kengo2.js"],[21542,"339_kengo_enemy.js"],[21701,"340_dojo_events.js"],[22056,"337_kengo_gear.js"],[22285,"341_fx_read.js"],[22394,"342_body2.js"],[22684,"343_hyakki.js"],[23192,"344_dragon_story.js"],[23452,"345_dragon_boss.js"],[23708,"346_dragon_gear.js"],[23918,"347_sz_boss.js"],[24509,"348_sz_maps.js"],[24770,"349_sz_folk.js"],[24959,"350_sz_story.js"],[25543,"351_sz_story2.js"],[27917,"352_sz_gear.js"],[28133,"353_elite_ai.js"],[28259,"354_sz_wev.js"],[28432,"355_sz_yokai.js"],[28966,"356_qstage.js"],[29517,"357_sz_chat.js"],[29756,"358_jxp.js"],[29809,"359_sz_ally.js"],[29870,"360_sz_follow.js"],[29965,"361_sz_lore.js"],[30186,"362_sz_scnfx.js"],[30344,"363_sz_defense.js"],[30514,"364_foe_poise.js"]];

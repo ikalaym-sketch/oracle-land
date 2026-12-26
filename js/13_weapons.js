@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 13_weapons.js
- * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * Version : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
+ * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.798.0  (2026-12-18)　熟練度上限 12 → 100（12 級後每級需求 +20）
- * 舊版    : r3.700.0  (2026-12-12)　道場制度第一批（系統，預設關閉、測試頁可開）：技能依段位開放（技1～4：入門～三段、奧義：五段）與等級上限（3／4／5／6／8／9／10）、12 招式一開始全可用、熟練度改為該武器傷害（12 級 +20%）；道場心法 心眼（揮擊中打落遠距離攻擊）、無刀取（揮擊中抵消正面近戰，頭目減半）；修練 › 心得 頁與 8 個劍豪心得；武士段位被動；轉職條件改看段位與劍豪勝場（已練過的職業保留）
  * 變更    : r3.0.4 加入招式（組合技 3 鍵，每武器 12 招，熟練度解鎖）與身法（2 鍵：閃身／後跳／瞬步／滑行／空蟬）；
  *           進化／極意效果由說明解析成實際效果（範圍、多段、劍氣、持續傷害、暈眩、必會心、回復、穿透、拉近）；屬性特效對照。
  * 變更    : r3.0.0 新增。10 種武器資料（普攻連段、技×4、特技×4、奧義×1）與熟練度。
@@ -31,21 +31,20 @@
     prof(w) { const d = G.RPG.d(); w = w || W.curId(); d.wp = d.wp || {}; return d.wp[w] || (d.wp[w] = { lv: 1, exp: 0 }); },
     gainProf(n) { const p = W.prof(); if (p.lv >= PROF_MAX) return; p.exp += n;
       while (p.lv < PROF_MAX && p.exp >= profNeed(p.lv)) { p.exp -= profNeed(p.lv); p.lv++; const w = W.cur();
-        const nu = w.sk.filter(s => s.u === p.lv).map(s => s.n); G.UI.banner(w.n + '熟練度　Lv ' + p.lv, nu.length ? '解鎖：' + nu.join('、') : ''); }
+        if (p.lv % 10 === 0) G.UI.banner(w.n + '熟練度　Lv ' + p.lv, w.n + '傷害 +' + Math.round(Math.min(12, p.lv) * 20 / 12 + Math.max(0, p.lv - 12) * .15) + '%'); }   /* r3.850.0：熟練度只加傷害，每 10 級提示一次（原本每級跳、還寫「解鎖」） */
       G.SAVE.markDirty(); },
     key: (s, w) => (w || W.curId()) + ':' + s,
     lv(sid, w) { const d = G.RPG.d(); return (d.wsk || {})[W.key(sid, w)] || 0; },
-    unlocked(s) { if (G.DOJO && G.DOJO.gated()) return G.DOJO.skillOpen(s);   /* r3.700.0：技能改由道場段位開放（熟練度只加傷害） */
-      const p = W.prof(); return p.lv >= s.u && (s.t !== '奧義' || G.RPG.d().lv >= 40 || G.CHEAT && G.CHEAT.on.unlock); },
+    unlocked(s) { return !G.DOJO || G.DOJO.skillOpen(s); },   /* 技能由道場段位開放（還沒入門＝技 1） */
     canLearn(s) { const d = G.RPG.d(); return W.unlocked(s) && W.lv(s.id) < 5 && (d.sp > 0 || G.CHEAT && G.CHEAT.on.free); },
     learn(s) { if (!W.canLearn(s)) return false; const d = G.RPG.d(); d.wsk = d.wsk || {}; if (!(G.CHEAT && G.CHEAT.on.free)) d.sp--;
       d.wsk[W.key(s.id)] = W.lv(s.id) + 1;
       if (s.t !== '奧義' && W.lv(s.id) === 1) { const sl = W.slots(); if (!sl.A) sl.A = s.id; else if (!sl.B && sl.A !== s.id) sl.B = s.id; }
       G.SAVE.markDirty(); return true; },
-    slots(w) { const d = G.RPG.d(); w = w || W.curId(); d.wslot = d.wslot || {}; const s = d.wslot[w] || (d.wslot[w] = { A: null, B: null });
+    slots(w) { const d = G.RPG.d(); w = w || W.curId(); if (W.lsn && w === W.curId()) return W.lsn;   /* 道場傳授中：按鍵暫時換成正在教的招（333），不動存檔 */ d.wslot = d.wslot || {}; const s = d.wslot[w] || (d.wslot[w] = { A: null, B: null });
       if (!s.C) s.C = BY[w].mv.slice(0, 3).map(m => m.id); if (!s.M) s.M = ['roll', 'shunpo']; return s; },
-    /* 招式（組合技 3 鍵）：熟練度每升 1 級學會 1 招；等級跟職業等級（職業系統未上線前固定 Lv1） */
-    mvOk(m) { return (G.DOJO && G.DOJO.gated()) || W.prof().lv >= m.u || G.CHEAT && G.CHEAT.on.unlock; },   /* r3.700.0：道場制度下 12 招式一開始全可用 */
+    /* 招式（組合技 3 鍵）：由道場師父依段位傳授，等級也看段位（332 mvOpen／mvLv） */
+    mvOk(m) { return !G.DOJO || !!W.lsn || G.DOJO.mvOpen(m); },
     mvLv() { return 1; },
     setC(i, id) { W.setChain(i, 0, id); },
     /* 招式鍵：每鍵最多 3 段，連按依序出招（可自由搭配、可重複）。舊存檔 sl.C[i] → K[i][0] */
