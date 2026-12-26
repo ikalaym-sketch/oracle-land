@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
- * 舊版    : r3.787.0  (2026-12-17)　劇情夜晚自動夜色；下一步提示不再在劇情換圖時亂跳；任務人物一定有身體（含仙鶴、傘妖、無名武士）；野外任務人物不再因附近有怪而消失；路人索引缺漏自動補；合戰判斷改用 G.KZA()（含天下爭霸 431）
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -146,7 +146,8 @@
     for (let i = MF.rings.length - 1; i >= 0; i--) if (++MF.rings[i].t > MF.rings[i].L) MF.rings.splice(i, 1);
     if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }
   /* ---------- 畫 ---------- */
-  function draw() { const c = MF.cur; if (!c || SC.id !== MF.sid) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
+  function draw() { const c = MF.cur, ok = c && SC.id === MF.sid; if (MF.nt && MF.nt === SC.id && (!ok || lvl() <= 0)) { const w = W(), h = Hh(), c9 = G.ctx; c9.save(); c9.globalAlpha = MF.nk || 1; c9.drawImage(toneTex('story', w, h), 0, 0, w, h); c9.restore(); return; }   /* 劇情夜晚：沒有登記天候的圖（終章）、天候關掉也要暗下來 */
+    if (!ok) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
     if (c.tone === 'yakou' && (lvl() <= 0 || AQ.lv >= 3)) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) return; }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
     if (lvl() <= 0) return;
     /* 地面：塵、水圈（世界座標換畫面） */
@@ -158,7 +159,7 @@
       ctx.globalAlpha = 1; }
     /* 色調＋暗角 */
     const tn = MF.nt === SC.id ? 'story' : c.tone;   /* r3.786.0：劇情夜晚優先（低畫質也畫，只有一層） */
-    if ((AQ.lv < 3 || tn === 'story') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
+    if ((AQ.lv < 3 || tn === 'story') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' && MF.nk || 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
     /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0) {
     if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
@@ -197,6 +198,6 @@
         const fight = G.E.some(e => !base.has(e) && !e.ally && e.st !== 'dead' && e.hp > 0) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.QWAVE && G.QWAVE.on);
         if (G.DLG.list || G.STORY.cut || SC.trans || fight) { idle = 0; return; } if (++idle > 90) { MF.nt = null; base = null; } }; })();
     /* r3.847.0：任務現場的天色：night 夜裡、rain 下雨（null＝恢復這張圖原本的） */
-    MF.sky = o => { const n = o && o.night ? SC.id : null, r = o && o.rain ? SC.id : null; if (MF.hold !== n) { MF.hold = n; MF.nt = n; base = n ? new Set(G.E) : null; } if ((MF.rainAt || null) !== r) { MF.rainAt = r; AX.heavy = r && !n ? 1 : 0; AX.sid = null; } };
-    MF.night = on => { MF.nt = on ? SC.id : null; base = new Set(G.E); idle = 0; }; }
+    MF.sky = o => { MF.nk = o && o.k || 0; const n = o && o.night ? SC.id : null, r = o && o.rain ? SC.id : null; if (MF.hold !== n) { MF.hold = n; MF.nt = n; base = n ? new Set(G.E) : null; } if ((MF.rainAt || null) !== r) { MF.rainAt = r; AX.heavy = r && !n ? 1 : 0; AX.sid = null; } };
+    MF.night = on => { MF.nk = 0; MF.nt = on ? SC.id : null; base = new Set(G.E); idle = 0; }; }
 })();

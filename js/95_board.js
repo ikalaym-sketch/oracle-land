@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 95_board.js
- * Version : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
+ * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
- * 舊版    : r3.732.0  (2026-12-13)　道場用兩岸城同款看板圖
  * 變更    : r3.55.0 新增。委託公告板（藥路聚落 W_R01_01、兩岸城 hub_city）：隨機委託，補第一章起的練功與收入。
  *           ・板上同時 3 張；30 分鐘或章節進度改變時換新；最多同時接 3 張。
  *           ・種類：討伐（某圖打倒 N 隻妖怪）、採集（某圖發光採集點 N 處）、精英（某圖出現的精英 1 隻）、送信（交給某位居民）。
@@ -41,15 +41,8 @@
     return o; }
   function refresh(force) { const b = BD(), P = HUB.cur(); if (!force && b.offer.length && Date.now() - b.gen < LIFE && b.P === P) return; b.gen = Date.now(); b.P = P; b.offer = [];
     for (let i = 0; i < 8 && b.offer.length < 3; i++) { const o = make(); if (o && !b.offer.some(x => x.map === o.map && x.t === o.t)) b.offer.push(o); } named(b); try { if (G.FUMU && !b.act.some(x => x.fk)) { const L = pool(); const m = L.length ? rnd(L) : null, fo = m && G.FUMU.bountyOffer(m, lvOf(m)); if (fo) b.offer.unshift(fo); } } catch (x) { console.warn(x); } G.SAVE.markDirty(); }   /* r3.257.0：懸賞封務眾 */
-  /* r3.133.0：指名委託——原本各章的「探索區討伐」支線（104_side s2_a）改貼在公告板上，完成前一直都在（最多 2 張） */
-  const s2aDesc = d => '在「' + ((d && d.name) || '').replace(/^(探索|祕境)・/, '') + '」打倒妖怪 8 隻';
-  function named(b) { const S = G.SIDE2 && G.SIDE2.SIDE, F = G.SAVE.data.flags, P = Math.min(12, HUB.cur()); if (!S) return; let n = 0;
-    for (const x of b.act.concat(b.offer)) { const r = x.s2a && S.find(q => q[0] === x.s2a); if (!r) continue; const t = '指名：' + G.SIDE2.title(x.s2a); if (x.title === t) continue;   /* r3.842.0：已經貼出、已經接下的也換成新的名稱和地點 */
-      x.title = t; x.map = G.SIDE2.exOf(x.s2a); const d = G.D.scenes[x.map]; x.desc = s2aDesc(d); x.ask = r[4]; x.reply = r[5]; x.lv = Math.max(1, (d && d.lv) || 1); }
-    const seen = G.SAVE.data.seen || {}, reached = c => c <= 1 || (G.WORLD.chapters[c] || []).some(id => seen[id]); const own = c => { const q = Q && Q.by && Q.by['c' + c + '_s2_a']; return !!(q && q.self); }; b.offer = b.offer.filter(x => !x.s2a || (reached(x.s2a) && !own(x.s2a)));   /* r3.843.0：已經改成專屬任務的不貼公告板 */   // r3.167.0：走進過該章地圖才貼（原本打完上一章頭目就提早出現）
-    for (const [c, ua, na, ta, la, ra] of S) { if (c > P || n >= 2 || !reached(c) || own(c)) continue; const ex = G.SIDE2.exOf(c), d = G.D.scenes[ex], key = 's2a' + c, tt = '指名：' + G.SIDE2.title(c), ds = s2aDesc(d);
-      if (!d || F['s2a_' + c] || (Q.state && Q.state('c' + c + '_s2_a')) || b.act.some(x => x.s2a === c)) continue; n++; if (b.offer.some(x => x.s2a === c)) continue;
-      b.offer.unshift({ id: key, t: 'kill', map: ex, lv: Math.max(1, d.lv || 1), k: 0, n: 8, s2a: c, who: na, reply: ra, ask: la, title: tt, desc: ds }); } }
+  /* 各章的第一件支線都改成在村裡接的專屬任務（104_side）：以前貼出來、接下來還沒做完的「指名」收掉，改去找本人接 */
+  function named(b) { const old = b.act.filter(x => x.s2a); if (old.length) { for (const o of old) try { unB(o); } catch (x) {} b.act = b.act.filter(x => !x.s2a); G.SAVE.markDirty(); } b.offer = b.offer.filter(x => !x.s2a); }
   /* ---------- 結算 ---------- */
   function est(o) { const lv = Math.max(o.lv, Math.min(G.RPG.d().lv, o.lv + 6)), k = o.t === 'elite' ? 16 : o.t === 'gather' ? 12 : o.t === 'deliver' ? 8 : 10 + o.n * 0.4;
     return { exp: Math.round((10 + lv * 6) * k), gold: Math.round((20 + lv * 8) * (k / 3)), gear: o.t === 'elite' ? '必得精品裝備' : o.t === 'gather' ? '可能有裝備' : '' }; }
@@ -59,7 +52,7 @@
     if (o.t === 'elite' || (o.t === 'gather' && Math.random() < 0.5) || Math.random() < 0.2) { let it = null; for (let i = 0; i < 120; i++) { it = R.roll(lv, (G.D.scenes[o.map] || {}).region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (o.t === 'elite' && it.q < 3) it.q = 3; if (R.addItem(it)) tx += '　' + R.QUAL[it.q].n + '・' + R.name(it); }
     G.SAVE.markDirty(); return tx; }
   function done(o) { unB(o); const b = BD(); b.act = b.act.filter(x => x.id !== o.id); HUB.marks = HUB.marks.filter(m => !m.bq || m.bq !== o.id); G.UI.banner('委託完成　' + o.title, reward(o)); if (o.fk && G.FUMU) { G.FUMU.bountyDone(o.fk); G.STORY.later(30, () => { if (!G.DLG.active()) G.DLG.start([G.FUMU.loseLine(o.fk), { who: '', text: '（奉行所的人送來了懸賞金。）' }]); }); }
-    if (o.s2a) { G.SAVE.data.flags['s2a_' + o.s2a] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start([say(o.who, o.reply), say('', '（' + o.who + '託人送來了謝禮。）')]); }); } }
+ }
   function prog(o) { o.k++; G.SAVE.markDirty(); if (o.k >= o.n) done(o); else G.UI.toast(o.title + '　' + o.k + '／' + o.n); }
   /* 擊殺計數 */
   const k0 = R.onKill.bind(R); R.onKill = function (e) { k0(e); if (!e || e.qid || e.train) return; for (const o of BD().act.slice()) {

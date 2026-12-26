@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
- * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -205,7 +205,7 @@
     if (n.shade) { const a = n.shade * (0.62 + 0.1 * Math.sin((G.t + n.hx) * 0.07)); A.drawTint(n.un, fr, n.x, n.y, sc, n.face < 0, a, '#170c22'); return; }   /* r3.793.0：劇情黑影＝真人剪影（不畫影子、名牌） */
     const sw = Math.max(5, (n.an ? 0.36 : 0.24) * n.un.refH * sc * (n.fly ? 0.3 : 1)); if (G.shE) G.shE(ctx, n.x, n.y, sw, sw * 0.32, null, 0.28); else { ctx.fillStyle = 'rgba(30,20,10,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, sw, sw * 0.32, 0, 0, 6.283); ctx.fill(); }
     if (!n.un.act[n.act] && !n.an) { const b = 1 + Math.sin((G.t + n.hx) * 0.06) * 0.028, sw = Math.sin((G.t + n.hx) * 0.031) * 0.025; ctx.save(); ctx.translate(n.x, n.y - lift); ctx.rotate(sw * 0.4); ctx.scale(1 + (b - 1) * 0.4, b);   /* r3.151.0：呼吸加大＋輕微左右晃（原本 1.2% 看起來像定格） */ A.draw(n.un, fr, 0, 0, sc, n.face < 0, n.alpha); ctx.restore(); }   // r3.41.0：沒有待機圖的 NPC 輕微呼吸
-    else A.draw(n.un, fr, n.x, n.y - lift, sc, n.face < 0, n.alpha);
+    else { const c9 = n.un.act[n.act], W = n.un.act['whip_' + n.act], wi = W && c9 ? c9.f.indexOf(fr) : -1, wf = wi >= 0 && W.f[wi], d9 = f => A.draw(n.un, f, n.x, n.y - lift, sc, n.face < 0, n.alpha); if (wf && !W.front[wi]) d9(wf); d9(fr); if (wf && W.front[wi]) d9(wf); }   /* 亞瑟的鞭子是另一層圖 */
     const qOn = n.shop && G.QST && G.QST.marks && G.QST.marks.some(m => m.q && m.x > -999 && Math.abs(m.x - n.x) < 24 && Math.abs(m.y - n.y) < 24);   /* r3.153.1：店家身上有任務標記時，只留任務名牌（不疊兩個） */
     if ((n.shop && !qOn) || (G.UI.near && G.UI.near.amb === n && !qOn)) { const top = n.y - lift - n.un.refH * sc - 6, Z = SC.view().Z;   // 名牌（固定螢幕大小）
       ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); const ic = n.shop && G.drawIcon ? Math.round(16 * G.FS()) : 0, T = G.SUMI.tag(0, -11 * G.FS(), n.shop && G.SHOP ? D.SHOPN[G.SHOP.type(n.shop)] : n.name, { z: 11, ico: ic ? ic + 4 : 0, col: n.shop ? '#FFD678' : '#F2E6CC' });

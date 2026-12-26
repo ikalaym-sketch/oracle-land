@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/245_vp_base.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.433.0  (2026-12-05)　委託人記號在場時，居民版不出現（伊莎貝拉重複）
  * 舊版    : r3.392.0  (2026-12-04)　居民依劇情進度出現（船長、水手、獵人）；劇情步驟與獵人戰線時不自動出怪
- * 舊版    : r3.391.0  (2026-12-04)　新增：外傳二「戰慄的血腥魔物」素材接入（第 22～24 批）——地圖 E01～E06、聖露西亞港居民與獵人、吸血鬼篇魔物
  * 說明    : 一、地圖：E01 無名之島、E02 聖露西亞港、E03 霍爾頓村、E04 黑松林、E05 瓦拉克古堡前庭、E06 王座廳（world.json；陸路出口互通）。
  *               圖層（a/vp/layers.json）：E05 四座石像鬼（依 y 排序，G.VP.hide('E05','gargoyle_1') 可藏起）；
  *               E06 兩盞吊燈（地影畫在地板、燈體畫在角色上方）。
@@ -46,10 +46,10 @@
     ['n_ep_hunter_f', '塞拉', [500, 462], -1, null, ['修女的藥草很好。……可惜治不了被咬的人。'], ['難得可以坐下來。……腳好痠。', '賣花的女孩，每次都多送我一朵。我也不知道為什麼。', '古堡那邊，每天晚上都要去一次。……那裡最多。']]];
   const RES = []; let resFor = null, talkN = 0;
   /* r3.392.0：居民依進度出現——船長與兩位水手 vp_wreck 後才在港口；獵人 vp_hunter 後（村莊、森林那段）與 vp_end 後；劇情步驟正用到的人物（任務 NPC）先藏起 */
-  const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && s.u === u; })); };
-  const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && q.id.startsWith('vp_'); })); };
+  const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && (s.u === u || (s.hid && s.hid.includes(u))); })); };   /* hid＝這一步的戲自己會放這幾個人，常駐的先收 */
+  const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && /^v[phs]_/.test(q.id); })); };
   const qMark = key => { const QS = Q(), nm = (R0.find(r => r[0] === key) || [])[1]; return !!(QS && (QS.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === key) || (nm && m.label === nm)))); };   /* r3.433.0：任務記號已經放了這個人（委託人）→ 居民版先藏，不會兩個伊莎貝拉 */
-  function resOk(key) { const f = F(); if (qBusyU('E02', key) || qMark(key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  function resOk(key) { const f = F(); if (qBusyU('E02', key) || qMark(key)) return false; if ((G.NPC || []).some(n => n && n.amb && n.u === key && n.x > -900 && n._evc)) return false;   /* 任務演完還留在原地的同一個人，離開畫面以後常駐的才回來 */ if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key) && ((G.VHQ && G.VHQ.away()) || (G.SZFOL && G.SZFOL.on && G.SZFOL.on(/_f$/.test(key) ? 'vs' : 'vm')))) return false; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
     for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 80)) || p0;
       const r = { u: null, key: u, nm, x: p[0], y: p[1], face: face || 1, sp, pre, post, shop, ph: Math.random() * 4000, t0: G.t };

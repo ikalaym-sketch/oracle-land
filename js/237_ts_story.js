@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/237_ts_story.js
- * 版本    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.383.0  (2026-12-04)　新增：外傳「對馬・壹岐篇」第一批——第 1～5 場（出航、小茂田濱登陸與守濱、淺茅灣指南車）、第 8～10 場（往壹岐、瀨戶浦鬼凧、樋詰城景隆之弓）
  * 說明    : 外傳「來自遠方的神話」完（gd_end）後開放，任務章節＝第 14 組「外傳　對馬・壹岐」。
  *           ts_m1　古老的島（第 1～3 場：港口船長出航 → T01 登陸 → 守濱亡魂現身 → 與亡魂一起守濱 3 波）
  *           ts_m2　指南車（第 4～5 場：T02 海中鳥居下的人偶、文也的信、找車輪與底座、組裝）
@@ -114,6 +114,7 @@
         助('霧從那座山城的方向湧下來。山上有一座很老的石城，比我還老。'), 助('霧裡有一個不屬於這座島的東西。牠在數我們的死人。'), any('數死人？'), 助('一個、兩個……像在點兵。'), 助('往北，沿著海灣走。小心霧。'), flag('ts_beach')) }] });
 
   /* ============================ 第 4～5 場　淺茅灣海道・指南車 ============================ */
+  const SCN9 = (q, done, run, o) => (G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done()), ifp = (i, t) => (Q.ifp ? Q.ifp(i, t) : null), HK = y => G.HERO_H * G.SC.depth(y);
   Q.add({ id: 'ts_m2', ch: 14, main: true, after: 'ts_m1', title: '指南車', desc: '沿著海灣往北。海中立著一排鳥居。', reward: { exp: 700, gold: 500 },
     steps: [
       { t: 'cut', map: 'T02', lines: L(nar('（曲折的海灣，松林小徑。海中立著一排鳥居。）'), any('海裡有鳥居。'), 蒼('退潮的時候，應該走得過去。'), nar('（灌木裡竄出兩頭異獸。）')) },
@@ -125,7 +126,15 @@
         { at: [330, 600], label: '倒下的路標', lines: L(nar('（倒下的路標木柱下，壓著一個青銅車輪。）'), any('輪子上刻著看不懂的字。'), flag('ts_wheel'), act(() => G.UI.toast('取得　指南車的車輪'))) },
         { at: [1380, 560], label: '小祠', lines: L(nar('（怨靈封印的小祠旁，埋著一塊青銅底座。）'), any('這個祠……是封住什麼的嗎？'), flag('ts_base'), act(() => G.UI.toast('取得　指南車的底座'))) }] },
       { t: 'cut', map: 'T02', lines: [nar('（組裝。）'), 蒼('……好了。'), nar('（人偶的手臂慢慢轉動，最後停下，指向山上的石城。）'), 蒼('不是南方。'), say('白丸', '牠指的，是霧的中心。'), flag('ts_chariot'),
-        act(() => G.UI.banner('指南車修好了', '人偶的手臂指著金田城'))] }] });
+        act(() => G.UI.banner('指南車修好了', '人偶的手臂指著金田城'))] },
+      /* 走進濃霧：看人偶的手指哪邊就走哪邊 */
+      { t: 'fn', map: 'T02', text: '推著指南車，走進濃霧', run: (q, done) => SCN9(q, done, S => { const H = G.H, FG = [0, 1, 2, 3, 4, 5, 6, 7].map(i => S.img('a/ts/fog_' + i + '.webp')), AR = {}, C0 = S.img('a/ts/chariot_idle.webp'); for (const d of ['E', 'W', 'N']) AR[d] = S.img('a/ts/arm_' + d + '.webp'); let dir = 'E', a = 0; const CH = [836, 640];
+          const oc = document.createElement('canvas'); S.draw('o', c => { const V = G.SC.view(), k = 0.5, w = Math.ceil(V.vw * k), h = Math.ceil(V.vh * k); a = Math.min(1, a + 0.01); if (oc.width !== w || oc.height !== h) { oc.width = w; oc.height = h; } const g = oc.getContext('2d'), x0 = G.SC.cam.x - V.vw / 2, y0 = G.SC.cam.y - V.vh / 2; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(206,212,220,.72)'; g.fillRect(0, 0, w, h); const im = FG[Math.floor(G.t / 15) % 8](); if (im) { const ts = 512 * k * 1.6, ox = -((G.t * 0.25 + x0 * k * 0.5) % ts), oy = -((y0 * k * 0.5) % ts); g.globalAlpha = 0.85; for (let x = ox - ts; x < w; x += ts) for (let y = oy - ts; y < h; y += ts) g.drawImage(im, x, y, ts, ts); g.globalAlpha = 1; }
+            g.globalCompositeOperation = 'destination-out'; const hx = (H.x - x0) * k, hy = (H.y - HK(H.y) * 0.5 - y0) * k, r = HK(H.y) * 2.6 * k, q9 = g.createRadialGradient(hx, hy, r * 0.35, hx, hy, r); q9.addColorStop(0, 'rgba(0,0,0,1)'); q9.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q9; g.fillRect(0, 0, w, h); c.globalAlpha = a; c.drawImage(oc, x0 - 2, y0 - 2, V.vw + 4, V.vh + 4); });
+          const cart = { x: CH[0], y: CH[1], name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, qsdraw: n => { const c = G.ctx, im = C0(), s9 = HK(n.y) * 1.2 / 438; if (im) c.drawImage(im, n.x - 256 * s9, n.y - 480 * s9, 512 * s9, 512 * s9); const ar = AR[dir](); if (ar) { const z = s9 * 0.66; c.drawImage(ar, n.x - 27 * s9 - 128 * z, n.y - 371 * s9 - 128 * z, 256 * z, 256 * z); } } }; S.z.props.push(cart); G.NPC.push(cart);
+          /* 車跟著主角走：停在路口中間，等他看 */
+          const P = ok => [[300, 640, '左邊的路', ok === 'W'], [880, 496, '什麼都沒有的地方', ok === 'N'], [1380, 640, '右邊的路', ok === 'E']], W = ['E', 'W', 'N'].map((d, i) => ({ P: P(d), set: () => { dir = d; }, L: i === 0 ? [nar('（霧濃到看不見自己的腳。）'), say('白丸', '（打了個噴嚏）霧裡全是鐵的味道。鼻子沒用了。'), 蒼('看它的手。')] : i === 2 ? [nar('（人偶的手，指著什麼都沒有的地方。）'), 蒼('……走。')] : null }));
+          H.x = CH[0] - 70; H.y = CH[1] + 12; S.forks(W, { start: [CH[0] - 70, CH[1] + 12], wrong: n => Q.Lx(n === 1 ? ifp('shion', '這棵松樹，剛才看過了。') : ifp('shion', '它在跟我們打招呼了。'), () => (G.PARTY && G.PARTY.slots && G.PARTY.slots().includes('shion')) ? null : nar('（又看到了同一棵松樹。）'))() }, () => { S.say([nar('（霧薄了。石牆就在眼前。剛才左右兩條路，底下全是斷崖。）')], () => S.end()); }); }) }] });
 
   /* ============================ 第 8～10 場　壹岐 ============================ */
   Q.add({ id: 'ts_m4', ch: 14, main: true, after: 'ts_m3', title: '壹岐的怪火', desc: '船長說，壹岐那邊夜裡也冒起了怪火。', reward: { exp: 750, gold: 520 },

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/232_gd_after.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.827.0  (2026-12-22)　奧丁：挑選對手改成挑戰頁
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
- * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 說明    : 一、英靈之證：外傳頭目第一次打贏 +30；奧丁試煉（再戰）第一次 +20、之後 +5（每天最多 50）。
  *           二、奧丁（G11 王座）：「命運的試煉」＝三女神戰；「挑選對手」＝外傳頭目 B1～B7 再戰（到各自的地圖開打）。八場都在試煉中贏過＝奧丁試煉全勝。
  *           三、芙蕾雅商店（G11 攤位）：用英靈之證換北歐神話裝備。全部是名物（it.uq＝gd_*）：固定詞條、靈紋、專屬特效，
@@ -186,7 +186,7 @@
   const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1], ['n_gd_geri', 'idle', 1340, 492, 1], ['n_gd_freki', 'idle', 1600, 492, -1]];   /* r3.446.0：王座兩側雙狼基利、庫力奇（GAIDEN_NPC P07） */
   (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return setTimeout(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
-      for (const [k, an, x, y, f] of DRAW) { if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
+      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
         L.push({ y: y + 1, oc: { fn: () => { const fr = A.frameAt(c, G.t * 16.7, null, true) || c.f[0]; A.draw(u, fr, x, y, HH() * S(y) / (u.refH || 130) * 1.1, f < 0, 1); } } }); } }; })();
   const SPOTS = { G11: [['gdodin', 1430, 520, '奧丁', () => F().gd_odin, odinTalk], ['gdshop', 470, 545, '芙蕾雅的商店', () => F().gd_odin, shop]],
     G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start([say('阿斯蒙德', '我們在人間的事情做完，就會回這裡。'), say('詩蔻蒂', '（眼上的薄紗輕輕晃動）你的未來……我現在不看了。看了，會想改。'), say('詩蔻蒂', '人類的「不知道」，原來這麼好。')])]],

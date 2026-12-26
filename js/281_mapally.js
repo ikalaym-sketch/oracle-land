@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
- * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -80,7 +80,8 @@
     if (!c) return; const fr = A.frameAt(c, s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK * (s.st === 'atk' ? (s._asp || 1) : 1)); const ref = un.refH || un.vm || un.refE || 140;
     const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : s.off ? 0.55 : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
     if (s.fitH) { if (!s._ih) { const ic = I || c; let h = 0; for (const q of ic.f) h = Math.max(h, q[3] * (q[8] || 1)); s._ih = h || 100; } sc = HH() * sd * s.fitH / s._ih; }   /* r3.483.0：fitH＝照待機實際人形高度定身高 */
-    A.draw(un, fr, s.x, s.y - (s.air ? s.air.z : 0), sc, s.face * s.nat < 0, al);
+    const W = c.wp === undefined ? (c.wp = X['whip_' + Object.keys(X).find(k => X[k] === c)] || null) : c.wp, wi = W ? c.f.indexOf(fr) : -1, wf = wi >= 0 && W.f[wi], yy = s.y - (s.air ? s.air.z : 0), fl = s.face * s.nat < 0;   /* 亞瑟的鞭子是另一層圖：依每格的前後畫在身體前面或後面 */
+    if (wf && !W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al); A.draw(un, fr, s.x, yy, sc, fl, al); if (wf && W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al);
     if (s.tag && s.st !== 'dead') { const w = 34 * sd, y = s.y - HH() * (s.tagH || 1.25) * sd, ctx = G.ctx;   /* r3.801.0：tag＝頭上名字＋血條（守結界的盟友） */
       ctx.save(); ctx.globalAlpha = s.off ? 0.6 : 1; G.txt(s.name, s.x, y - 7, 8, s.off ? '#b8b0a0' : '#f4e6c0', 'center', G.FONT, 700); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x - w / 2, y, w, 4); ctx.fillStyle = s.off ? '#7a7466' : s.hp < s.hpMax * 0.3 ? '#e0705a' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 4); ctx.restore(); }
     else if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); ctx.fillStyle = s.ret ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 3); } }

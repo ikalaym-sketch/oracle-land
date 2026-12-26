@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/360_sz_follow.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.811.0  (2026-12-18)　通關後同行：夥伴›同行分頁（請他同行／先回去、頭像）、說話距離放寬、同名站樁人物同行時藏起來
@@ -29,28 +30,39 @@
     luo: { name: '洛千機', u: 'n_sz_luo_qianji', story: () => done('sz1') && !F().sz_luo_gone, home: 'G12', homeN: '世界樹丘陵',
       chat: ['落葉掃到第三千片了。奧丁說，跟你出來走走也算數。……他說的。真的。', '（轉著槍）這次我走在你後面。你回頭的時候，我會在。', '別這樣看我。……我知道，我欠你們的，掃不完。', '天京的酒，我還欠你一頓。這次是真的。'] } };
   const post = () => done('szep');
-  const want = k => { const f = F(), w = WHO[k]; if (post()) return !!f['sz_fol_' + k]; return /^SZ/.test(SC.id || '') && w.story(); };
+  /* 吸血鬼獵人：主線「海那邊的獵人」結束後就能同行（不用等終章）；任何地圖都跟 */
+  WHO.vm = { vh: 1, name: '亞瑟', u: 'n_ep_hunter_m', home: 'E02', homeN: '聖露西亞港', chat: ['艾琳說，河童又送她黃瓜。……她排成一排，每天數。', '我以前走路，只看地上有沒有血。現在會看到別的。花什麼的。', '你的刀，磨過了嗎。……現在磨。明天不一定有空。', '塞拉說，我最近話變多了。……有嗎。'], two: ['塞拉走在後面。所以我不用回頭。', '她拿起十字架的時候，記得閉眼睛。……我試過不閉。'], bye: '嗯。我去看看艾琳。……有事就來找我。' };
+  WHO.vs = { vh: 1, she: 1, name: '塞拉', u: 'n_ep_hunter_f', home: 'E02', homeN: '聖露西亞港', chat: ['你們這裡的糰子有三種顏色。我每一種都要吃到。', '腳好痠。……可是我不想先說要休息。你來說，好不好？', '受傷要講喔。亞瑟每次都不講，血滴到地上我才知道。', '今天的月亮好大。……以前看到這種月亮，我都睡不著。'], two: ['他昨天笑了一下。我數過了，今年第三次。', '你看，他又把最後一個留給我，還說他不餓。……騙人。'], bye: '好！那我去買花。諾拉今天應該還在。' };
+  const fk = k => (WHO[k].vh ? 'vh_fol_' : 'sz_fol_') + k, free = k => !!WHO[k].vh || post(), on = k => !!(WHO[k] && F()[fk(k)] && (WHO[k].vh ? F().vh_rec : post())), MAX = 2;
+  const story = k => !WHO[k].vh && !post() && /^SZ/.test(SC.id || '') && WHO[k].story();
+  const want = k => { if (!free(k)) return story(k); if (!on(k)) return false; const ks = Object.keys(WHO); return ks.filter(q => q !== k && (story(q) || (on(q) && ks.indexOf(q) < ks.indexOf(k)))).length < MAX; };   /* 同行最多兩位；神州劇情裡一定要在的人先算 */
   const OWN = {};
   const busy = () => G.mode !== 'play' || (G.KASSEN && G.KASSEN.on) || (G.DUEL && G.DUEL.on) || (G.HW && G.HW.sc) || (G.STORY && G.STORY.cut);
   const statics = nm => (G.NPC || []).concat(G.AMB && G.AMB.list ? G.AMB.list : []).filter(n => n && n.name === nm);
-  const clash = (k, s) => { const nm = WHO[k].name; if (post()) return G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead');   /* r3.811.0：通關後同名的站樁人物改成藏起來（見 hideDup），不再讓隨行的消失 */
+  /* 任務的現場戲裡有同一個人（Z.here、Z.ppl）：隨行的那位先退下，演完再回來 */
+  const staged = nm => { const Z = G.QSTAGE && G.QSTAGE.Z; return !!(Z && Z.map === SC.id && ((Z.here || []).includes(nm) || (Z.ppl || []).some(n => n.name === nm))) || G.NPC.some(n => n && n.mev && n.name === nm); };
+  const clash = (k, s) => { const nm = WHO[k].name; if (staged(nm)) return true; if (free(k)) return G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead');   /* r3.811.0：通關後同名的站樁人物改成藏起來（見 hideDup），不再讓隨行的消失 */
     return statics(nm).some(n => n.x > -999 && n.alpha !== 0) || G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead'); };
-  function hideDup() { if (!post()) return; for (const k in WHO) { const on = !!OWN[k], nm = WHO[k].name;   /* 同行中：地圖上同名的站樁人物先藏起來；不同行了再放回來 */
-      for (const n of statics(nm)) { if (on && !n._folHx) { n._folHx = 1; n._folX = n.x; n.x = -9999; } else if (!on && n._folHx) { n._folHx = 0; n.x = n._folX; } } } }
+  function hideDup() { for (const k in WHO) { if (!free(k)) continue; const own = !!OWN[k], nm = WHO[k].name;   /* 同行中：地圖上同名的站樁人物先藏起來；不同行了再放回來 */
+      for (const n of statics(nm)) { if (own && !n._folHx) { n._folHx = 1; n._folX = n.x; n.x = -9999; } else if (!own && n._folHx) { n._folHx = 0; n.x = n._folX; } } } }
   function drop(k) { const s = OWN[k]; OWN[k] = null; if (s) { const i = G.MALLY.list.indexOf(s); if (i >= 0) G.MALLY.list.splice(i, 1); } }
-  function spawn(k) { const w = WHO[k], M = G.MALLY, kk = K(H.y), lv = Math.max(SC.def.lv || 1, G.RPG.d().lv || 1), i = k === 'li' ? 1 : -1;
-    const s = M.spawn({ map: SC.id, x: H.x - H.face * kk * 1.1, y: H.y + i * 18, u: w.u, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: w.name, hk: 0.96, cl: Object.assign({}, CL),
-      hfx: o => { o.cl.attack = Q[(Q.indexOf(o.cl.attack) + 1) % Q.length]; } }); if (s) { s._fol = k; s.face = H.face; } OWN[k] = s; }
+  const slot = k => Object.keys(WHO).filter(q => q === k || OWN[q]).indexOf(k);   /* 站位：第一位貼身後，第二位再後面一點 */
+  function spawn(k) { const w = WHO[k], M = G.MALLY, kk = K(H.y), lv = Math.max(SC.def.lv || 1, G.RPG.d().lv || 1), i = slot(k) ? -1 : 1, V = w.vh && G.VHUN && G.VHUN[w.name];
+    const s = M.spawn(Object.assign({ map: SC.id, x: H.x - H.face * kk * (i > 0 ? 1.1 : 1.6), y: H.y + i * 18, u: w.u, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: w.name, hk: 0.96, cl: Object.assign({}, CL),
+      hfx: o => { o.cl.attack = Q[(Q.indexOf(o.cl.attack) + 1) % Q.length]; } }, V ? { cl: Object.assign({}, V.cl), hfx: V.hfx, rg: !!V.rg, hk: 1 } : {})); if (s) { s._fol = k; s.face = H.face; } OWN[k] = s; }
   function tick() { if (!G.MALLY || !SC.def) return; for (const k in WHO) { const s = OWN[k];
       if (!want(k) || busy() || clash(k, s)) { if (s) drop(k); continue; }
-      if (s && (s.map !== SC.id || !G.MALLY.list.includes(s))) drop(k); if (!OWN[k]) spawn(k); } hideDup(); }
+      if (s && (s.map !== SC.id || !G.MALLY.list.includes(s))) drop(k); if (!OWN[k]) spawn(k); } hideDup(); heal(); }
+  /* 塞拉：你血少的時候補一次，45 秒才能再補 */
+  let healT = 0; function heal() { const s = OWN.vs; if (!s || !(H.hp > 0) || H.hp > H.hpMax * 0.45 || G.t < healT) return; healT = G.t + 2700; const k = K(H.y); s.face = H.x < s.x ? -1 : 1; try { G.YSK.ELFX.go(H, 'shrine_heal', H.x, H.y, {}, 50); } catch (x) {} H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.25); G.UI.toast('塞拉替你治療了傷口'); if (G.AMB && G.AMB.bubs) G.AMB.bubs.push({ n: { get x() { return s.x; }, get y() { return s.y; }, r: 1.12, un: { refH: 1 } }, text: '別動。……好了。', t: 0, life: 150 }); }
   /* 每格：沒有敵人時跟在主角後面（太遠就直接到身邊） */
   function follow() { const kk = K(H.y), fight = G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < kk * 6);
-    for (const k in OWN) { const s = OWN[k]; if (!s) continue; const i = k === 'li' ? 1 : -1; s.hx = H.x - H.face * kk * (k === 'li' ? 1.0 : 1.6); s.hy = H.y + i * 18;
+    for (const k in OWN) { const s = OWN[k]; if (!s) continue; const i = slot(k) ? -1 : 1; s.hx = H.x - H.face * kk * (i > 0 ? 1.0 : 1.6); s.hy = H.y + i * 18;
       if (Math.hypot(s.x - H.x, s.y - H.y) > kk * 11) { s.x = s.hx; s.y = s.hy; }
-      if (!fight && post() && !G.UI.near && !(G.DLG && G.DLG.active()) && Math.hypot(s.x - H.x, (s.y - H.y) * 1.4) < kk * 2.0) G.UI.near = { label: WHO[k].name, kind: 'talk', run: () => talk(k) }; } }
-  function talk(k) { const w = WHO[k], f = F(), n = (f['sz_fol_n_' + k] = ((f['sz_fol_n_' + k] || 0) + 1)), sp = k === 'li' ? 李 : 洛;
-    G.DLG.start([sp(w.chat[n % w.chat.length]), { choice: [{ label: '繼續一起走', then: [] }, { label: '先回' + w.homeN + '等', then: [sp(k === 'li' ? '好。我回客棧。……三娘會多擺一個碗吧。' : '行。我回去掃葉子。……想我了就來。'), act(() => { f['sz_fol_' + k] = 0; drop(k); G.SAVE.markDirty(); })] }] }]); }
+      if (!fight && free(k) && !G.UI.near && !(G.DLG && G.DLG.active()) && Math.hypot(s.x - H.x, (s.y - H.y) * 1.4) < kk * 2.0) G.UI.near = { label: WHO[k].name, kind: 'talk', run: () => talk(k) }; } }
+  function talk(k) { const w = WHO[k], f = F(), nk = (w.vh ? 'vh_fol_n_' : 'sz_fol_n_') + k, n = (f[nk] = (f[nk] || 0) + 1), sp = w.vh ? t => say(w.name, t) : k === 'li' ? 李 : 洛, both = w.vh && OWN.vm && OWN.vs, C = both ? w.chat.concat(w.two) : w.chat;
+    const bye = w.vh ? w.bye : k === 'li' ? '好。我回客棧。……三娘會多擺一個碗吧。' : '行。我回去掃葉子。……想我了就來。';
+    G.DLG.start([sp(C[n % C.length]), { choice: [{ label: '繼續一起走', then: [] }].concat(k === 'vm' ? [{ label: '獵魔兌換', then: [act(() => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP())] }] : [], [{ label: '先回' + w.homeN + '等', then: [sp(bye), act(() => { f[fk(k)] = 0; drop(k); hideDup(); G.SAVE.markDirty(); })] }]) }]); }
 
   /* ---------- 招募：李長歌（柳三娘的舊物委託） ---------- */
   const ITEMS = { a: ['SZ01', '劍穗', '（碼頭邊的繩堆裡，纏著一條褪色的青色劍穗。）'], b: ['SZ05', '詩稿', '（茶館後面的竹簍裡，有一疊被酒漬染黃的紙。字很亂，最後一行寫著「長歌」。）'], c: ['SZ22', '酒葫蘆', '（城牆下的石縫裡，卡著一個舊酒葫蘆。底下刻了兩個字：「兩碗」。）'] };
@@ -81,12 +93,14 @@
     G.STORY.step = function () { s0(); try { if (++tk % 20 === 0) { tick(); marks(); tabSync(); } follow(); } catch (e) { if (tk % 600 === 0) console.warn('szfol', e); } };
     const en0 = G.STORY.onEnter && G.STORY.onEnter.bind(G.STORY); if (en0) G.STORY.onEnter = function () { for (const k in OWN) drop(k); return en0.apply(this, arguments); }; })();
   /* ---------- r3.811.0：選單「夥伴 › 同行」——通關後招募的人，在這裡請他同行或先回去 ---------- */
-  const REC = { li: () => !!F().sz_rec_li, luo: () => !!F().sz_rec_luo }, CAN = { li: () => true, luo: () => F().sz_trust === 1 };
-  const HINT = { li: '湖岸客棧的柳三娘，好像有事想拜託人。', luo: '世界樹丘陵，有個掃落葉的紅髮青年。' };
-  const DESC = { li: '醉仙湖畔的劍客。喝完就睡，醒了又喝；劍法倒是一點也沒忘。', luo: '在世界樹下掃落葉贖罪的槍客。說這次要走在你後面。' };
-  function setFol(k, on) { const f = F(); f['sz_fol_' + k] = on ? 1 : 0; if (!on) drop(k); G.SAVE.markDirty(); hideDup();
-    G.UI.toast(on ? WHO[k].name + ' 一起走了' : WHO[k].name + ' 回' + WHO[k].homeN + '了'); }
-  function tabSync() { const M = G.MENU; if (!M || !M.GROUPS) return; const g = M.GROUPS.find(q => q[0] === '夥伴'); if (!g) return; const i = g[1].findIndex(q => q[1] === '同行');   /* 通關後才出現分頁（不提前爆雷） */
-    if (post() && i < 0) g[1].push(['同行', '同行']); else if (!post() && i >= 0) g[1].splice(i, 1); }
-  G.SZFOL = { OWN, WHO, drop, tick, post, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */
+  const REC = { li: () => !!F().sz_rec_li, luo: () => !!F().sz_rec_luo, vm: () => !!F().vh_rec, vs: () => !!F().vh_rec }, CAN = { li: () => post(), luo: () => post() && F().sz_trust === 1, vm: () => !!F().vp_end, vs: () => !!F().vp_end };
+  const HINT = { li: '湖岸客棧的柳三娘，好像有事想拜託人。', luo: '世界樹丘陵，有個掃落葉的紅髮青年。', vm: '海那邊的獵人，好像一直在找一個人。', vs: '海那邊的獵人，好像一直在找一個人。' };
+  const DESC = { li: '醉仙湖畔的劍客。喝完就睡，醒了又喝；劍法倒是一點也沒忘。', luo: '在世界樹下掃落葉贖罪的槍客。說這次要走在你後面。', vm: '用鞭子的吸血鬼獵人。話很少，會把最後一個留給別人。鞭子上綁著妹妹的緞帶。', vs: '用光的吸血鬼獵人，亞瑟的搭檔。看到傷口會先治，看到糰子會先停。' };
+  /* 請他同行（v＝1）／先回去；同行最多兩位。q＝不跳提示。回傳有沒有成功 */
+  function setFol(k, v, q) { const f = F(); if (v && !on(k) && Object.keys(WHO).filter(on).length >= MAX) { G.UI.toast('最多兩位一起走。先請一位回去吧'); return false; } f[fk(k)] = v ? 1 : 0; if (!v) drop(k); G.SAVE.markDirty(); hideDup();
+    if (!q) G.UI.toast(v ? WHO[k].name + ' 一起走了' : WHO[k].name + ' 回' + WHO[k].homeN + '了'); return true; }
+  const openTab = () => post() || !!F().vh_rec;
+  function tabSync() { const M = G.MENU; if (!M || !M.GROUPS) return; const g = M.GROUPS.find(q => q[0] === '夥伴'); if (!g) return; const i = g[1].findIndex(q => q[1] === '同行');   /* 有人可以同行才出現分頁（不提前爆雷） */
+    if (openTab() && i < 0) g[1].push(['同行', '同行']); else if (!openTab() && i >= 0) g[1].splice(i, 1); }
+  G.SZFOL = { OWN, WHO, drop, tick, post, on, open: openTab, MAX, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */
 })();

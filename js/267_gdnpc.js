@@ -1,14 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/267_gdnpc.js
- * 版本    : r3.489.0  (2026-12-01)　北歐港口船長、與力改成常駐（不再消失）
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.489.0  (2026-12-01)　北歐港口船長、與力改成常駐（不再消失）
  * 舊版    : r3.485.0  (2026-12-01)　伊莎貝拉與水手常駐港口、礁石任務改海岸、合戰時女神不出現、芙蕾雅名牌
  * 舊版    : r3.443.0  (2026-12-05)　奧丁的「諸神黃昏的回憶」收進奧丁對話
  * 舊版    : r3.442.0  (2026-12-05)　渡船改由渡船夫對話（河岸荒村棧橋、兩岸城渡口）
  * 舊版    : r3.441.0  (2026-12-05)　拿掉程式畫的吊橋（改用美術的橋面疊圖，見 269）
- * 舊版    : r3.438.0  (2026-12-05)　港口字牌收進船長／與力／伊莎貝拉的對話；同一人兩個任務記號合在一起
- * 舊版    : r3.435.0  (2026-12-05)　同一人同時有任務版與居民版時，居民版先收起
- * 舊版    : r3.434.0  (2026-12-05)　任務委託人與其他人太近時自動錯開；小雪進圖疊到人時挪開
- * 舊版    : r3.433.0  (2026-12-05)　新增：外傳 NPC 整理
  * 說明    : ・聖露西亞港（E02）：「獵魔兌換」原本是塞拉旁邊另一個點 → 收進亞瑟本人（外傳二結束後，跟亞瑟說話可選「聊聊／獵魔兌換」）。
  * 依賴    : 245_vp_base（居民記號 vpres_n_ep_hunter_m）、256_items（vpk_shop、ITEMS.shopVP）、04_hub（HUB.marks）
  * ========================================================================== */
@@ -17,9 +14,13 @@
   const SC = G.SC, F = () => G.SAVE.data.flags;
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'E02' || SC.trans) return;
       if (HB.marks.some(m => m.id === 'vpk_shop')) HB.marks.forEach(m => { if (m.id === 'vpk_shop') { m.x = -9999; } });   /* 留著（移到畫面外），256 才不會一直補回 */
-      const a = HB.marks.find(m => m.id === 'vpres_n_ep_hunter_m'); if (!a || a._shop || !F().vp_end) return; const r0 = a.run; a._shop = 1;
-      a.run = () => G.DLG.start([{ who: '亞瑟', text: '……東方的劍士。有事？' }, { choice: [{ label: '聊聊', then: [{ do: () => r0() }] },
-        { label: '獵魔兌換', then: [{ do: () => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP() }] }, { label: '離開', then: [] }] }]); } catch (e) {} }, 500);
+      const EX = { label: '獵魔兌換', then: [{ do: () => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP() }] }, OUT = { label: '離開', then: [] }, S9 = G.SZFOL, go9 = (k, t) => F().vh_rec && S9 && S9.setFol ? [{ label: '一起走', then: [{ do: () => { if (S9.setFol(k, 1)) G.STORY.later(6, () => G.DLG.start([t])); } }] }] : [];
+      const a = HB.marks.find(m => m.id === 'vpres_n_ep_hunter_m'), b = HB.marks.find(m => m.id === 'vpres_n_ep_hunter_f'), c = HB.marks.find(m => m.id === 'vpres_n_ep_nun');
+      if (a && !a._shop && F().vp_end) { const r0 = a.run; a._shop = 1; a.run = () => G.DLG.start([{ who: '亞瑟', text: F().vh_rec ? '……蒼真。有事？' : '……東方的劍士。有事？' }, { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vm', { who: '亞瑟', text: '走。' }), [EX, OUT]) }]); }
+      if (b && !b._shop && F().vh_rec) { const r0 = b.run; b._shop = 1; b.run = () => G.DLG.start([{ who: '塞拉', text: '蒼真！要出門嗎？' }, { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vs', { who: '塞拉', text: '好！等我把這塊麵包吃完。……好了！' }), [OUT]) }]); }
+      /* 兩位獵人去日本的期間（或亞瑟正跟著你）：修女先替他保管帳本 */
+      if (c && F().vp_end) { const w = !a; if (!c._r0) c._r0 = c.run; c.run = w ? () => G.DLG.start([{ who: '修女', text: '亞瑟出門前，把徽章的帳本留在我這裡。' }, { choice: [{ label: '聊聊', then: [{ do: () => c._r0() }] }, EX, OUT] }]) : c._r0; }
+    } catch (e) {} }, 500);
   /* r3.434.0：人擠在一起時錯開（任務委託人和店家、居民、其他記號距離太近 → 委託人往旁邊挪；小雪剛進圖時疊到人 → 小雪往旁邊挪） */
   const vis = o => o && o.x > -999 && o.x < 1e5, lab = o => (o.label || o.name || '').replace(/^[◇談・]+/, '');
   const near = (a, b) => Math.abs(a.x - b.x) < 70 && Math.abs(a.y - b.y) < 28;

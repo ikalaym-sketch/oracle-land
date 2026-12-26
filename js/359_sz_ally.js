@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/359_sz_ally.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2；大招命中回報位置
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.801.0  (2026-12-18)　終章地淵戰場守結界重做：盟友上場（血量／被打／退場兩段）、結界線、敵人分區分批、盟友大招與巨石；軍議與戰場台詞重整（拿掉三十波、門會全開）
- * 舊版    : r3.797.0  (2026-12-18)　新增：終章劇情友軍強化＋專屬大招
  * 內容    : ・終章的劇情友軍（地圖友軍 MALLY：李長歌、洛千機、禽小鈴、蒙驍……）攻擊 ×1.6。
  *           ・每人一招專屬大招：附近 5 個身高內有敵人時，每 7～9 秒放一次（播技能動作＋現有特效，不另外畫線）。
  *             李長歌「青蓮劍氣」：往前三道劍氣，直線上的敵人各中一次。
@@ -47,6 +47,12 @@
         G.STORY.later(10, () => { efx('stomp_wave', s.x, s.y, { g: 1 }, 40); shake(8); for (const e of near(s, k * 2.2)) { hit(s, e, 2.8); if (!(e.boss || e.bb)) e.kb = (e.x > s.x ? 1 : -1) * k * 0.35; } }); } },
     '蒙驍': { cd: 480, n: '破陣槍', line: '「拒馬關的槍，只往前！」', run(s) { const k = K(s.y); pose(s, 'skill1'); efx('whirlwind', s.x, s.y, { g: 1 }, 44); efx('stomp_wave', s.x, s.y, { g: 1 }, 40);
         G.STORY.later(8, () => { shake(8); for (const e of near(s, k * 2.4)) { hit(s, e, 3); if (!(e.boss || e.bb)) e.kb = (e.x > s.x ? 1 : -1) * k * 0.4; } }); } } };
+  /* 吸血鬼獵人：亞瑟輪流「長鞭橫掃／聖水」，塞拉「光之十字」 */
+  const V = (k, n, x, y, w, o) => { try { G.AFX.play(k, n, Object.assign({ x, y, size: w, by: 'w', tpf: 3 }, o || {})); } catch (x9) {} };
+  SIG['亞瑟'] = { cd: 420, n: '長鞭橫掃', line: '「退開。」', run(s, L) { const k = K(s.y), g = SIG['亞瑟'], t = L[0]; s.face = t.x > s.x ? 1 : -1; s._hw = !s._hw;
+      if (s._hw) { g.n = '長鞭橫掃'; g.line = '「退開。」'; pose(s, 'skill'); for (let i = 0; i < 3; i++) G.STORY.later(12 + i * 9, () => { const f = i % 2 ? -s.face : s.face; V('n_ep_hunter_m', 'fx_whip_spark', s.x + f * k * 1.3, s.y - k * 0.5, k * 1.5, { flip: f < 0 }); shake(5); for (const e of near(s, k * 2.4)) hit(s, e, 1.3); }); return; }
+      g.n = '聖水'; g.line = '「站住別動。」'; pose(s, 'throw_water'); const x = t.x, y = t.y; G.STORY.later(26, () => { V('n_ep_hunter_m', 'fx_holy_water', x, y - k * 0.2, k * 1.6); for (let i = 0; i < 4; i++) G.STORY.later(6 + i * 26, () => { V('n_ep_hunter_m', 'fx_holy_water_burn', x, y, k * 2, { anc: 'b', tpf: 4 }); for (const e of G.E) if (alive(e) && Math.hypot(e.x - x, (e.y - y) * 1.5) < k * 1.4) hit(s, e, 0.9, false); }); }); } };
+  SIG['塞拉'] = { cd: 480, n: '光之十字', line: '「退開！要亮囉！」', run(s, L) { const k = K(s.y), t = L[0], x = t.x, y = t.y; s.face = x > s.x ? 1 : -1; pose(s, 'skill'); G.STORY.later(16, () => { V('n_ep_hunter_f', 'fx_holy_cross', x, y - k * 0.5, k * 2.6, { tpf: 4 }); shake(7); for (const e of G.E) if (alive(e) && Math.hypot(e.x - x, (e.y - y) * 1.5) < k * 1.8) { hit(s, e, 2.8); V('n_ep_hunter_f', 'fx_holy_hit', e.x, e.y - k * 0.5, k); } }); } };
   const BT = {};
   (function hkS() { const M = G.MALLY; if (!M || !M.spawn || !G.STORY || !G.STORY.step) return setTimeout(hkS, 100);
     const sp0 = M.spawn; M.spawn = function (o) { if (o && SIG[o.name] && /^SZ/.test(o.map || SC.id || '')) o = Object.assign({}, o, { atkK: (o.atkK || 1) * 1.6 }); const s = sp0.call(this, o); if (s && SIG[s.name]) s._sig = G.t + 120 + Math.random() * 120; return s; };

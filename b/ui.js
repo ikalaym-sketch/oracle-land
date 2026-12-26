@@ -860,11 +860,11 @@ try{(function(){
     draw(a) { const z = a.z, id = ids()[si()], def = PY.DEF[id]; if (PY.joined(id)) return T0[M.sel.ptab || 0](a, id, def); const { rw, rx } = right(a), q = G.RPG.COMP.find(t => t.id === id), y = IP.name('？？？', rx, a.y + 48 * z, rw, '未加入', 24) + 6 * z; IP.txt('？', (a.x + rx) / 2, a.y + a.h * .52, 90, 'rgba(110,74,48,.3)', 'center', 900); if (q && q.hidden) IP.sec('加入方式', q.hidden, rx, y, rw); else IP.sec('加入方式', '主線途中', rx, y, rw); } };
 
 
-  const BF = { li: 'li_changge', luo: 'luo_qianji' }; let fs1 = 0;
-  N['同行'] = { draw(a) { const z = a.z, S = G.SZFOL, { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z; if (!S || !S.post()) { IP.txt('終章結束以後開放', a.x + a.w / 2, a.y + a.h * .44, 18, C.ink, 'center', 900); return; }
-      const ks = Object.keys(S.WHO).filter(k => S.CAN[k]()), s = Math.min(fs1, ks.length - 1), k = ks[s], met = S.REC[k](), on = met && !!F()['sz_fol_' + k], top = IP.head('同行的人', a.x, hy, lw); IP.list('inkfol', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: S.REC[q]() ? S.WHO[q].name : '？？？', dim: !S.REC[q](), tag: S.REC[q]() && F()['sz_fol_' + q] ? '同行' : '', tagc: C.red })), s, i => { fs1 = i; });
+  const BF = { li: 'li_changge', luo: 'luo_qianji', vm: 'ep_hunter_m', vs: 'ep_hunter_f' }; let fs1 = 0;
+  N['同行'] = { draw(a) { const z = a.z, S = G.SZFOL, { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z; if (!S || !S.open()) { IP.txt('還沒有可以同行的人', a.x + a.w / 2, a.y + a.h * .44, 18, C.ink, 'center', 900); return; }
+      const ks = Object.keys(S.WHO).filter(k => S.CAN[k]()), s = Math.min(fs1, ks.length - 1), k = ks[s], met = S.REC[k](), on = met && S.on(k), top = IP.head('同行的人', a.x, hy, lw); IP.list('inkfol', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: S.REC[q]() ? S.WHO[q].name : '？？？', dim: !S.REC[q](), tag: S.on(q) ? '同行' : '', tagc: C.red })), s, i => { fs1 = i; });
       if (met) IP.art({ b: [BF[k]] }, a.x + lw - 10 * z, G.SAFE.t + 30 * z, rx - a.x - lw + 6 * z, a.bot - G.SAFE.t - 26 * z); let y = IP.name(met ? S.WHO[k].name : '？？？', rx, a.y + 48 * z, rw, !met ? '尚未相遇' : on ? '同行中' : '等候中', 22) + 6 * z; if (!met) { IP.para(S.HINT[k], rx, y, rw, 13.5, C.sub); return; }
-      y = IP.para(S.DESC[k], rx, y, rw, 13.5, C.ink) + 7 * z; if (!on) IP.row('人在', S.WHO[k].homeN, rx, y, rw, IP.rh() + 2 * z); IP.btns(rx, by, rw, [[on ? '請他先回去' : '請他同行', () => S.setFol(k, !on), on ? 'sub' : 'main']]); } };
+      y = IP.para(S.DESC[k], rx, y, rw, 13.5, C.ink) + 7 * z; if (!on) IP.row('人在', S.WHO[k].homeN, rx, y, rw, IP.rh() + 2 * z); IP.btns(rx, by, rw, [['請' + (S.WHO[k].she ? '她' : '他') + (on ? '先回去' : '同行'), () => S.setFol(k, !on), on ? 'sub' : 'main']]); } };
 })();
 
 

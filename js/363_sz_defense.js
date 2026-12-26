@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/363_sz_defense.js
- * 版本    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
  * 舊版    : r3.809.0  (2026-12-18)　終章所有地圖：敵人打最近的（主角／隊伍／地圖盟友），結界只在地淵戰場
  * 舊版    : r3.808.0  (2026-12-18)　地淵戰場：敵人打最近的（主角或盟友），拿掉被主角打過就鎖主角；盟友受傷×1.3
  * 舊版    : r3.806.0  (2026-12-18)　終章盟友：會打頭目（頭目×0.15）、頭目範圍招式打得到盟友、頭目每4秒35%改打附近盟友；守結界盟友血×0.35、攻擊跟巔峰、受傷×2.2
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
- * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 內容    : ・結界：x=300 的一道直線（北邊谷緣到南邊亂石坡），用現有護盾特效沿線排開；敵人打到結界扣耐久，打到的地方有裂光。
  *           ・盟友（地圖友軍 MALLY）分三路＋結界前＋後方：
  *               北側谷緣：阿斯蒙德＋英靈戰士；正面大門前：須佐之男、雅典娜；南側亂石坡：李長歌（＋饒過的屠剛）＋天京兵；
@@ -55,6 +55,10 @@
       bark: ['這一劍……我好像練過很多次。', '酒……要是有酒就好了。', '南邊……誰來頂一下。', '劍還在手上。走。'] },
     { name: '屠剛', u: 'n_sz_tu_gang', lane: 'S', at: [600, LANE.S + 36], hk: 1.02, hpK: 6, atkK: 2.4, cl: { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' }, tag: 1, need: () => F().sz_tugang === 'spare',
       bark: ['還債的！往前！', '這點傷，黑虎寨的時候天天有。', '……老子先退，別讓他們過去！', '債還沒還完！'] },
+    { name: '亞瑟', u: 'n_ep_hunter_m', lane: 'N', at: [600, LANE.N + 24], hpK: 6, atkK: 2.4, cl: { idle: 'idle', walk: 'run', attack: 'attack', hurt: 'hurt' }, hfx: (s, e, k) => G.VHUN['亞瑟'].hfx(s, e, k), tag: 1, need: () => !!F().vh_rec,
+      bark: ['左邊，我來。', '……大衣又破了。', '塞拉，換妳。我綁個繃帶。', '回來了。她說要活著回去。'] },
+    { name: '塞拉', u: 'n_ep_hunter_f', lane: 'C', at: [420, LANE.C - 30], hk: 0.96, hpK: 4, atkK: 2, rg: 1, leash: 6, cl: { idle: 'idle', walk: 'run', attack: 'attack', hurt: 'hurt' }, hfx: (s, e, k) => G.VHUN['塞拉'].hfx(s, e, k), tag: 1, need: () => !!F().vh_rec,
+      bark: ['你們先走，我掩護！', '好痛……沒事！', '我先退一下！……有沒有人有糰子？', '吃飽了！再來！'] },
     { name: '天京兵', u: 'n_sz_frontier_soldier', lane: 'S', at: [590, LANE.S - 40], hpK: 1.8, atkK: 1.1, cl: { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' }, soldier: 1 },
     { name: '天京兵', u: 'n_sz_frontier_soldier', lane: 'S', at: [560, LANE.S + 50], hpK: 1.8, atkK: 1.1, cl: { idle: 'idle', walk: 'run', attack: 'atk2', hurt: 'hurt' }, soldier: 1 },
     { name: '禽小鈴', u: 'n_sz_qin_xiaoling', lane: 'C', at: [380, LANE.C + 20], hk: 0.86, hpK: 4, atkK: 2, rg: 1, leash: 6, cl: { idle: 'idle', walk: 'walk', attack: 'atk1', hurt: 'idle' }, tag: 1,
@@ -71,7 +75,7 @@
     { name: '詩蔻蒂', u: 'b_gd_norns', lane: 'S', at: [480, LANE.S - 10], fitH: 1.1, hpK: 5, atkK: 2, cl: { idle: 'sku_idle', walk: 'sku_walk', attack: 'sku_thrust', hurt: 'sku_hurt' }, hfx: (s, e, k) => T5(s, e, k, ['#9ac0e8', '#f4faff', '#121a28']), tag: 1, norn: 1,
       bark: ['未來……我自己去看。', '……線被扯斷了一根。', '我先退……阿斯蒙德，別亂來。', '我回來了。……還活著吧？'] } ];
   const BENCH = { N: [190, LANE.N], C: [200, LANE.C], S: [190, LANE.S] };
-  const PRE = ['b_susanoo', 'b_ol_athena', 'b_gd_norns', 'n_gd_asmund', 'n_sz_li_changge', 'n_sz_tu_gang', 'n_sz_frontier_soldier', 'n_sz_qin_xiaoling', 'n_sz_zhaoning'];
+  const PRE = ['n_ep_hunter_m', 'n_ep_hunter_f', 'b_susanoo', 'b_ol_athena', 'b_gd_norns', 'n_gd_asmund', 'n_sz_li_changge', 'n_sz_tu_gang', 'n_sz_frontier_soldier', 'n_sz_qin_xiaoling', 'n_sz_zhaoning'];
 
   /* 頭上冒字（跟地圖 NPC 的泡泡同一套畫法；代理物件跟著盟友移動） */
   function bark(s, i) { const c = s._c; if (!c || !c.bark || !c.bark[i] || !G.AMB || !G.AMB.bubs) return; const B = G.AMB.bubs; for (let j = B.length - 1; j >= 0; j--) if (B[j].n && B[j].n._ally === s) B.splice(j, 1);

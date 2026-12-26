@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）；龍尾～龍頭進圖位置改到可走區中間（行旅直達 x300、相鄰圖進出 x150／1520，y 取走道中線）
  * 舊版    : r3.782.0  (2026-12-17)　行旅繪圖新增「外傳　守護之龍」（篇章完成後開，龍尾～龍頭）
  * 舊版    : r3.749.0  (2026-12-14)　劇情與常駐人物身高讀 G.HKH
- * 舊版    : r3.747.0  (2026-12-14)　第三批：龍內部通道（心跳）、心室（晶體心臟、淨化）；劇情七（決戰＋復活＋須佐之男）、劇情八（人形→龍形、淵音介入）；輸了重來會清掉舊頭目
  * 說明    : 一、地圖（交接 H02～H05，1672×941，可走範圍照交接 walkable_outline_px）
  *               HK_H02 龍尾 ↔ HK_H03 龍身前 ↔ HK_H04 龍身後 ↔ HK_H05 龍頭；海邊平原東邊沙灘（劇情二之後開）→ 龍尾。龍頭中央裂縫（往龍內部）第三批開。
  *               野外地圖：腐化人形＋龍篇妖怪；等級 100 起（主角更高就跟主角）。
@@ -218,16 +218,25 @@
         G.DLG.start(k === 0 ? [say('hk_fuchine', '磐守！看著我！')] : [say('hk_fuchine', '你答應過要撐到最後的！'), say('susanoo', '就是現在！')], () => { tag(fu, 'float_idle'); go(); G.UI.banner('', '龍頭停住了——紫色的瞳孔閃過一點金色'); }); },
       onEnd: r => r === 'floor' ? s8d() : lose(() => { DRB().clear(); suJoin(H.x - 100, H.y); s8c(); }) }).then(D => { if (!D) return; D.pause = 1;
       HW().run([{ wait: 80 }, { say: [say('hk_iwamori', '吼——！')] }], () => { D.pause = 0; }); }); }
+  /* 念到一半，兩個孩子跑來拍手唱歌；守在旁邊，不讓剩下的黑影靠近，最後一句由玩家說 */
+  function lullaby(D, fu, go) { const 滑 = t => say('hk_nurarihyon', t), 千 = t => say('hk_chiyomaru', t), 鈴 = t => say('hk_suzu', t), 淵 = t => say('hk_fuchine', t), 磐 = t => say('hk_iwamori', t), END = { a: [淵('睡吧。這次，有人會幫你看著。')], b: [磐('……明天……好。'), 淵('（笑了）牠說的明天，是一千年。')], c: [nar('（鈴把小燈籠放在心臟底下。）'), 磐('……亮亮的……')] };
+    if (!G.QSTAGE) return go(END.a);
+    G.QSTAGE.scene({ map: M7, quiet: false, done() { } }, S => { S.here('千代丸', '鈴', '滑瓢', '淵音', '八咫烏', '磐守', '腐化巨龍'); const cr = S.pet('n_hk_yatagarasu', 836, 640, 1.15, { z: 260, noSh: 1 }); let t = 0, rdy = 0; Promise.all(['n_hk_chiyomaru', 'n_hk_suzu'].map(k => G.ANIM.load(k))).then(() => { rdy = 1; }, () => { rdy = 1; }); S.cam(836, 700); const f = S.every(() => { t++; cr.z = Math.max(0, 260 - t * 3.2); if (t < 90 || !rdy) return; S.off(f); cr.noSh = 0; S.smoke(836, 640, 2);
+        const c = S.who('n_hk_chiyomaru', '千代丸', 790, 650, { pid: 'hk_chiyomaru', face: 1 }), z = S.who('n_hk_suzu', '鈴', 872, 652, { pid: 'hk_suzu', face: -1 });
+        S.later(30, () => S.say([nar('（頭頂傳來翅膀的聲音。八咫烏落下來，背上跳下兩個小孩。）'), 滑('……誰准你們來的。'), 千('八咫烏准的！'), 鈴('牠睡不著，對不對？我們睡不著的時候，都這樣。'), nar('（兩個孩子面對面，拍起手來。）'), say('hk_chiyomaru|千代丸、鈴', '一拍，山睡了。二拍，海睡了。三拍，牠也睡了。'), 淵('（跟著拍了一下）……我記得這首。是我教牠的。')], () => { S.cam(); let q = 0; const cl = S.every(() => { if (++q % 60 === 1) { S.do(c, 'clap'); S.do(z, 'clap'); G.AU && G.AU.sfx && G.AU.sfx('ui'); } });
+          S.guard({ who: c, dur: 30, guard: 1, hitDmg: 6, keepHero: 1, foes: ['chionryo', 'onryo'], maxN: 4, every: 300, dist: 380, elite: false, sigil: false, aura: false, shards: false, inflow: false, marks: [33, 66], fin: 'calm', sfx: ['fx_foeorb', 'dark', '120,80,170', 1.0], title: '守住唱歌的孩子', sub: '別讓剩下的黑影靠近', barLabel: '千代丸和鈴', failTitle: '歌停了', doneTitle: '黑影散了', lines: { hit: '哇！', near: '黑影靠近孩子了！', 33: { who: 'hk', text: '一拍，山睡了。' }, 66: { who: 'hk', text: '二拍，海睡了。' } } }, () => { S.off(cl); S.cam(836, 700); let v = 'a';
+            S.say([say('hk_chiyomaru|千代丸、鈴', '三拍，牠也睡了。'), { choice: [{ label: '睡吧。', then: [{ do: () => { v = 'a'; } }] }, { label: '明天見。', then: [{ do: () => { v = 'b'; } }] }, { label: '幫你留一盞燈。', then: [{ do: () => { v = 'c'; } }] }] }], () => { S.cam(); S.end(); G.STORY.later(4, () => go(END[v])); }); }); })); }); }); }
   function s8d() { const D = G.DRB.on; dropAlly(); if (D) G.DRB.dragonCalm(D); DS.pure = 0; const fu = DS.fu;
     HW().run([{ wait: 60, say: [nar('（龍頭慢慢垂下。紫霧從岩縫裡退出去，像潮水退潮。）')] },
-      { fn: () => { tag(fu, 'pray'); }, say: [say('hk_fuchine', '……須佐之男大人。'), say('susanoo', '嗯。'), nar('（兩人一左一右站到心臟前。淵音雙手合十，須佐之男以劍尖抵地。）'), say('hk_fuchine', '高天原的……（念誦的聲音很低，像在哄孩子睡覺）')] },
+      { fn: () => { tag(fu, 'pray'); }, say: [say('hk_fuchine', '……須佐之男大人。'), say('susanoo', '嗯。'), nar('（兩人一左一右站到心臟前。淵音雙手合十，須佐之男以劍尖抵地。）'), say('hk_fuchine', '高天原的……（念誦的聲音很低，像在哄孩子睡覺）'), say('hk_fuchine', '……不行。牠聽不進去。牠太累了，反而睡不著。')] }],
+      () => lullaby(D, fu, say9 => HW().run([
       { fn: () => { DS.pure = 1; G.CAMFOCUS = { x: 836, y: 240, until: G.t + 480 }; try { G.YSK.ELFX.go(H, 'inward_vortex', 836, 300, { g: 1 }, 120); } catch (x) {} if (D) D.head.vis = 0; }, wait: 60,
-        say: [nar('（心臟裡的紫霧一圈一圈散開。裡面的金光變亮，又慢慢暗下來，變成很穩的節奏。）'), say('hk_iwamori', '……淵音……我可以……再睡一下嗎……'), say('hk_fuchine', '睡吧。這次，有人會幫你看著。')] },
+        say: [nar('（心臟裡的紫霧一圈一圈散開。裡面的金光變亮，又慢慢暗下來，變成很穩的節奏。）'), say('hk_iwamori', '……淵音……我可以……再睡一下嗎……'), ...say9] },
       { fn: () => { G.DRB.clear(); G.E = G.E.filter(e => !e.hkb); tag(fu, 'float_idle'); }, say: () => clean([nar('（大廳安靜下來。只剩很慢、很深的心跳聲。）'), say('susanoo', '……島不會沉了。至少，這一千年。'), say('hk_nurarihyon', '（坐到地上）……累死了。'),
-          雪('（看著心臟）牠在做夢嗎？', '（看著心臟）……牠在做夢嗎？'), say('hk_fuchine', '在做一個好夢。……夢裡，有你們。')]) },
+          雪('（看著心臟）牠在做夢嗎？', '（看著心臟）……牠在做夢嗎？'), say('hk_fuchine', '在做一個好夢。……夢裡，有你們。'), say('hk_nurarihyon', '你們兩個，回去禁足三天。……唱得不錯。')]) },
       { fn: () => { if (DS.reward) DS.reward('dragon'); }, wait: 10 }],
       () => { dropSu(); F().dr_m6 = 1; G.SAVE.markDirty(); lockExits(null); solo(false); G.UI.banner('心室', '巨龍睡回去了　八咫烏在海邊等你們');
-        G.STORY.later(90, () => { if (SC.id !== M7) return; G.DLG.start([say('hk_nurarihyon', '回去吧。……讓八咫烏送我們到海邊。')], () => G.HUB.travel(0, '八咫烏穿過裂縫，把你們載回海邊……', [], CO)); }); }); }
+        G.STORY.later(90, () => { if (SC.id !== M7) return; G.DLG.start([say('hk_nurarihyon', '回去吧。……讓八咫烏送我們到海邊。')], () => G.HUB.travel(0, '八咫烏穿過裂縫，把你們載回海邊……', [], CO)); }); }))); }
   /* 劇情之後的常駐：白霙守在龍身後、滑瓢在龍頭裂縫旁 */
   const LIVE = {}; let gen = 0;
   function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 0, hk: (G.HKH && G.HKH[u]) || 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = (G.HKH && G.HKH[u]) || 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };

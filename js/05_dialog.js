@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
- * 舊版    : r3.800.0  (2026-12-18)　劇情演出逐場修位置／鏡頭：主角集合用站位終點、倒地跪下停住、演出旁白收半身像、特效拉回畫面內
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -179,7 +179,7 @@
       if (fl) { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); }
       if (z) { const zz = z[0], t = z[1] / 512, w2 = sz * zz; ctx.drawImage(im, bx - (w2 - sz) / 2, by + t * sz * (1 - zz) + (z[2] || 0) * sz, w2, w2); } else ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
   /* r3.696.0：外傳半身像檢查（規格：3/4 側面朝右、頭頂留 8%）——以下 33 張畫成朝左，左側直接畫會背對對方，改成反向；頭部明顯偏小的 7 張以頭頂為基準放大；牛頭人整張浮空下移 */
-  const BFL = new Set(['ep_erik', 'ep_fisher', 'ep_guard', 'ep_isabella', 'ep_isabella_sad', 'ep_marco', 'ep_nun', 'ep_tavern', 'ep_vandermeer', 'gd_fenrir', 'gd_hraes', 'gd_loki', 'gd_odin', 'gd_oslin', 'gd_oslin_fallen', 'gd_sigrun', 'gd_sigrun_mark',
+  const BFL = new Set(['ep_erik', 'ep_erin', 'ep_erin_cry', 'ep_fisher', 'ep_guard', 'ep_isabella', 'ep_isabella_sad', 'ep_marco', 'ep_nun', 'ep_tavern', 'ep_vandermeer', 'gd_fenrir', 'gd_hraes', 'gd_loki', 'gd_odin', 'gd_oslin', 'gd_oslin_fallen', 'gd_sigrun', 'gd_sigrun_mark',
     'ol_athena_battle', 'ol_chimera', 'ol_medusa', 'ol_medusa_gaze', 'ol_minotaur', 'ol_nemean_lion', 'ol_polyphemus', 'ol_sphinx', 'ol_sphinx_fight', 'ol_zeus', 'ol_zeus_laugh', 'sk_hoplite', 'sk_hunter', 'sk_norse', 'vp_dracula', 'vp_dracula_true']);
   const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
   /* 對話記錄：水墨整頁，最新的在最下面，往上捲看舊的；「返回」、Esc、空白鍵關掉 */

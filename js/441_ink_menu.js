@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 441_ink_menu.js
- * Version : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
+ * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 內容    : 選單水墨頁：主選單、任務、角色、裝備、技能、夥伴、圖鑑、勾玉、系統
  *   【439】任務
  *     ・左分頁＋件數；中間清單（★＝追蹤中，主線／支線／委託用字色分）；任務物件圖（a/sumi）；右邊說明、目標與進度、地點、獎勵、追蹤鍵
@@ -443,12 +443,12 @@
     strip() { const L = ids(), HT = G.HEART, id = L[si()], j = PY.joined(id), s = PY.slots(); return { cur: si(), set: i => { M.sel.pt = i; M.sel.pnode = null; }, more: j && M.sel.ptab === 1 ? { t: '切磋・重置', f: () => IP.popup([PY.data(id).prac ? '切磋　素材 ×10' : '首次切磋　技能點 +1', '重置技能樹'], -1, i => (i ? PY.reset(id) : spar(id))) } : null, items: L.map(k => { const on = PY.joined(k); return { ring: s.includes(k) ? '#F0C05A' : null, off: !on, dot: on && ((HT && HT.mark(k)) || PY.free(k) > 0), draw: (x, y, r) => (on ? face(k, x, y, r) : IP.txt('？', x, y + 1, 15, '#A58C70', 'center', 900)) }; }) }; },
     draw(a) { const z = a.z, id = ids()[si()], def = PY.DEF[id]; if (PY.joined(id)) return T0[M.sel.ptab || 0](a, id, def); const { rw, rx } = right(a), q = G.RPG.COMP.find(t => t.id === id), y = IP.name('？？？', rx, a.y + 48 * z, rw, '未加入', 24) + 6 * z; IP.txt('？', (a.x + rx) / 2, a.y + a.h * .52, 90, 'rgba(110,74,48,.3)', 'center', 900); if (q && q.hidden) IP.sec('加入方式', q.hidden, rx, y, rw); else IP.sec('加入方式', '主線途中', rx, y, rw); } };
 
-  /* ---------- 同行（終章後） ---------- */
-  const BF = { li: 'li_changge', luo: 'luo_qianji' }; let fs1 = 0;
-  N['同行'] = { draw(a) { const z = a.z, S = G.SZFOL, { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z; if (!S || !S.post()) { IP.txt('終章結束以後開放', a.x + a.w / 2, a.y + a.h * .44, 18, C.ink, 'center', 900); return; }
-      const ks = Object.keys(S.WHO).filter(k => S.CAN[k]()), s = Math.min(fs1, ks.length - 1), k = ks[s], met = S.REC[k](), on = met && !!F()['sz_fol_' + k], top = IP.head('同行的人', a.x, hy, lw); IP.list('inkfol', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: S.REC[q]() ? S.WHO[q].name : '？？？', dim: !S.REC[q](), tag: S.REC[q]() && F()['sz_fol_' + q] ? '同行' : '', tagc: C.red })), s, i => { fs1 = i; });
+  /* ---------- 同行（終章後；吸血鬼獵人的主線結束後也會出現） ---------- */
+  const BF = { li: 'li_changge', luo: 'luo_qianji', vm: 'ep_hunter_m', vs: 'ep_hunter_f' }; let fs1 = 0;
+  N['同行'] = { draw(a) { const z = a.z, S = G.SZFOL, { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z; if (!S || !S.open()) { IP.txt('還沒有可以同行的人', a.x + a.w / 2, a.y + a.h * .44, 18, C.ink, 'center', 900); return; }
+      const ks = Object.keys(S.WHO).filter(k => S.CAN[k]()), s = Math.min(fs1, ks.length - 1), k = ks[s], met = S.REC[k](), on = met && S.on(k), top = IP.head('同行的人', a.x, hy, lw); IP.list('inkfol', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: S.REC[q]() ? S.WHO[q].name : '？？？', dim: !S.REC[q](), tag: S.on(q) ? '同行' : '', tagc: C.red })), s, i => { fs1 = i; });
       if (met) IP.art({ b: [BF[k]] }, a.x + lw - 10 * z, G.SAFE.t + 30 * z, rx - a.x - lw + 6 * z, a.bot - G.SAFE.t - 26 * z); let y = IP.name(met ? S.WHO[k].name : '？？？', rx, a.y + 48 * z, rw, !met ? '尚未相遇' : on ? '同行中' : '等候中', 22) + 6 * z; if (!met) { IP.para(S.HINT[k], rx, y, rw, 13.5, C.sub); return; }
-      y = IP.para(S.DESC[k], rx, y, rw, 13.5, C.ink) + 7 * z; if (!on) IP.row('人在', S.WHO[k].homeN, rx, y, rw, IP.rh() + 2 * z); IP.btns(rx, by, rw, [[on ? '請他先回去' : '請他同行', () => S.setFol(k, !on), on ? 'sub' : 'main']]); } };
+      y = IP.para(S.DESC[k], rx, y, rw, 13.5, C.ink) + 7 * z; if (!on) IP.row('人在', S.WHO[k].homeN, rx, y, rw, IP.rh() + 2 * z); IP.btns(rx, by, rw, [['請' + (S.WHO[k].she ? '她' : '他') + (on ? '先回去' : '同行'), () => S.setFol(k, !on), on ? 'sub' : 'main']]); } };
 })();
 
 /* ==================== 【445】圖鑑 ==================== */

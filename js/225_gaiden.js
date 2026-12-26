@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/225_gaiden.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.798.0  (2026-12-18)　殺出重圍：阿斯蒙德會出手（英靈之劍）
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
  * 舊版    : r3.768.0  (2026-12-16)　外傳開頭改成到兩岸城城門口找孫六（人站在帳篷前，走過去說話才開始）；台詞改成孫六本人說；主線未完時文也站在孫六旁邊、本人留話
- * 舊版    : r3.753.0  (2026-12-14)　外傳前兆：莉莉安（第五～七章一般地圖自言自語）、阿斯蒙德三趟探索圖找最後一片碎片；井邊、大船依前兆分支
  * 說明    : 第七章結束後（r3.386.0 起；原本要主線通關），回神社開始。任務章節顯示為「外傳」。
  *           入口：兩岸城（城門口找孫六，r3.768.0 起；原本在神社）→ 兩岸城渡口（渡船夫）→ G01 河岸荒村；G06 港口（船長）→ G08 大船；妖怪村訓練場（天狗長者）→ G09 白鈴花原。
  *           回程：G01 棧橋渡船夫、G06 港口船長、G09 起點傳送光，都能回兩岸城／神社。
@@ -56,6 +56,9 @@
   const LIL = { u: 'n_gd_lilian', name: '莉莉安' };
   /* r3.796.0：任務演出（356）共用 */
   const QS = (o, done) => { if (!G.QSTAGE) return done(); G.QSTAGE.ritual(o, done); };
+  /* 現場戲（356 scene） */
+  const SCN = (q, done, run, o) => (G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done()), OBJ = n => 'a/p/objs/obj_' + n + '.webp', EL = (nm, x, y, o, l) => { try { G.YSK.ELFX.go(G.H, nm, x, y, o || {}, l || 40); } catch (e) {} };
+
   const GLOW = { sigil: 'fx_sigil_shrine', sigK: 0.7, sigA: 0.7, tint: '255,225,140', aura: true, shards: false, inflow: false, marks: [] };   /* 莉莉安控制不住的金色靈氣 */
   const FO = { village: ['gd_draugr', 'gd_lost_soul'], bridge: ['gd_draugr', 'gd_ulfhednar'], forest: ['gd_dark_elf', 'gd_volva', 'gd_ulfhednar'], plain: ['gd_draugr', 'gd_ulfhednar', 'gd_einherjar_axe'],
     coast: ['gd_sea_wyrmling', 'gd_draugr'], ship: ['gd_einherjar_sword', 'gd_draugr', 'gd_ulfhednar'], ley: ['gd_draugr', 'gd_ulfhednar', 'gd_dark_elf', 'gd_einherjar_sword'] };
@@ -115,14 +118,23 @@
     steps: [
       { t: 'cut', map: 'G04', escort: LIL, lines: L(nar('（莉莉安身邊忽然浮起金色光點。）'), 莉('……對不起。我、我控制不住。'), T({ shiro: '怪物聞過來了。四面八方。' })) },
       /* r3.796.0：怪物是被莉莉安身上的金色靈氣引來的——牠們衝著她去，她站在光裡，三波各帶一隻精英（356 ritual 守護＋一波清完） */
-      { t: 'fn', map: 'G04', escort: LIL, at: [420, 640], text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', p: [420, 640], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物　1／3', sub: '霧林獵手跟著光過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      { t: 'fn', map: 'G04', escort: LIL, at: [420, 640], text: '待在莉莉安旁邊，擋下怪物', run: (q, done) => SCN(q, done, S => { let far = 0, said = 0, big = 0; const H = G.H;
+          S.every(() => { const r = G.QSTAGE.R; if (!r || r.fin) return; const k = G.HERO_H * SC.depth(r.p[1]), d = Math.hypot(H.x - r.p[0], (H.y - r.p[1]) * 1.4), away = d > k * 3; far = away ? far + 1 : Math.max(0, far - 3); big += ((away ? 1 : 0) - big) * 0.04; r.o.sigK = 0.7 + big * 1.1; r.o.sigA = 0.6 + big * 0.4;
+            /* 離太遠：光變大，多引來一批 */
+            if (far > 100) { far = -400; EL('holy_burst', r.p[0], r.p[1], {}, 50); S.mob([{ t: FO.forest[2], n: 2 }], L => { const z = G.QSTAGE.R; if (!z) return; for (const e of L) e._lure = 1; z.list = z.list.concat(L); z.wTot = (z.wTot || 0) + L.length; }, { dist: 380 }); if (!said) { said = 1; G.DLG.start([nar('（光亮了起來。林子裡，有東西轉過頭。）')]); } } });
+          S.say([莉('你不要離我太遠。……你在旁邊，它就比較小。')], () => QS(Object.assign({ map: 'G04', p: [420, 640], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 4 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
+            title: '待在莉莉安旁邊', sub: '你在旁邊，光就比較小', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), () => S.end())); }, { quiet: false }) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('每次心裡很亂，它就會跑出來。'), 蒼('在擔心哥哥？'), 莉('……嗯。')] },
-      { t: 'fn', map: 'G04', escort: LIL, at: null, text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', at: 'center', npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物　2／3', sub: '密林咒歌者在唱歌', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      /* 灰灰嚇到躲進樹叢：陪她去找；找錯的草叢裡有東西 */
+      { t: 'fn', map: 'G04', at: null, text: '陪莉莉安找灰灰', run: (q, done) => SCN(q, done, S => { const h = S.who('n_gd_lilian', '莉莉安', 620, 640, { pid: 'gd_lilian' }), P = [[420, 540, '樹叢'], [1000, 520, '樹洞'], [1300, 700, '草叢']], ok = 1 + (Math.random() * 2 | 0); let bad = 0; const B = P.map(([x, y]) => S.prop(OBJ('bush'), x, y, { wk: 0.9 }));
+          const cat = S.pet('n_gd_lilian_cat', 660, 652, 0.36, { face: 1, act: 'walk' }); S.go(cat, P[ok][0], P[ok][1] - 4, () => S.drop(cat), 4.4);
+          S.say([nar('（灰灰被聲音嚇到，鑽進樹叢裡不見了。）'), 莉('灰灰！……灰灰，不要丟下我。')], () => { S.follow(h, true); S.every(() => { if (S.t % 90 === 0 && B[ok] && !B[ok]._x) { B[ok].jit = 3; S.later(8, () => { B[ok].jit = 0; }); } });
+            P.forEach(([x, y, nm], i) => S.pt('b' + i, x, y + 10, nm, () => { S.rm('b' + i); if (i !== ok) { bad++; B[i]._x = 1; S.drop(B[i]); return S.fight('草叢裡的東西', [{ t: FO.forest.slice(0, 2), n: 3 }], () => {}); }
+              P.forEach((_, j) => S.rm('b' + j)); S.follow(h, false); S.walk(h, x - 62, y + 10, () => { S.face(h, 1); const c = S.pet('n_gd_lilian_cat', x + 6, y + 8, 0.36, { face: -1 }); S.say([nar('（樹洞裡，兩顆圓圓的眼睛亮著。）')], () => { c.act = 'walk'; S.go(c, x - 44, y + 12, () => { S.drop(c); S.say([莉('（把貓抱緊）……牠在發抖。跟我一樣。')], () => S.end()); }, 1.6); }); }, 2); }, { obj: null, free: 1 })); }); }) },
       { t: 'cut', map: 'G04', escort: LIL, lines: [莉('你們為什麼還願意帶著我？我一直在把怪物叫過來。'), 蒼('妳一個人走，牠們只會更多。'), 莉('……（小聲）跟他好像。')] },
-      { t: 'fn', map: 'G04', escort: LIL, at: [1260, 630], text: '擊退被靈氣引來的怪物', run: (q, done) => QS(Object.assign({ map: 'G04', p: [1260, 630], npc: { u: 'n_gd_lilian', name: '莉莉安', face: 1 }, guard: 1, wave: { foes: FO.forest, n: 3, elite: 1 }, hitDmg: 4, dist: 320, fin: 'calm', cam: 1.4,
-        title: '被靈氣引來的怪物　3／3', sub: '狼皮狂戰士頭目衝過來了', barLabel: '莉莉安', failTitle: '莉莉安被怪物圍住了', doneTitle: '怪物散了', lines: { hit: '……對不起……', near: '怪物衝著金色的光過去了！' } }, GLOW), done) },
+      /* 這次她自己把光壓下來，你可以放心往前打 */
+      { t: 'fn', map: 'G04', at: [1260, 630], text: '到前面去，擋下怪物', run: (q, done) => SCN(q, done, S => { const h = S.who('n_gd_lilian', '莉莉安', 1080, 640, { pid: 'gd_lilian', face: 1 }); let gl = 1; S.every(() => { const n = h.n; if (!n || S.t % 18) return; const k = G.HERO_H * SC.depth(n.y); S.fx('x2_core', 'fx_sigil_shrine', { x: n.x, y: n.y, size: k * 1.7 * gl, by: 'w', sy: 0.42, tpf: 5, loop: 1, layer: 'g', add: 1, a: 0.6 * gl, tint: '255,225,140' }); });
+          S.say([莉('蒼真，你去前面。我自己可以。')], () => S.fight('狼皮狂戰士', [{ t: FO.forest, n: 4 }, { t: FO.forest, n: 4, elite: '狼皮狂戰士頭目', eliteT: 'gd_ulfhednar' }], () => { S.follow(h, true); let t = 0; const f = S.every(() => { t++; gl = Math.max(0.15, 0.6 + Math.sin(t * 0.3) * 0.3 - t / 140); if (t < 100) return; S.off(f); S.say([nar('（光閃了幾下，慢慢縮回她的手心裡。）')], () => S.end()); }); })); }) },
       { t: 'cut', map: 'G04', lines: [nar('（金色光點慢慢散去。往東是沿岸平原。）'), flag('gd_forest')] },
       { t: 'cut', map: 'G05', escort: LIL, lines: [nar('（路障前，港口的士兵正在苦撐。）'), say('gd_soldier|士兵', '增援？神社的？……謝天謝地！')] },
       /* r3.796.0：真的守路障——怪物衝的是路障本身，上方「路障」安危條與剩餘秒數（356 ritual 守護，無施法者） */
@@ -186,15 +198,32 @@
     ['W_R06_07', '鷹羽', () => 蒼('（撿起鷹羽）……是她的。她還活著，被帶著經過這裡。')],
     ['W_R09_07', '渡鴉', () => [any('那隻烏鴉，從上一個地方就一直跟著我們。')(), nar('（渡鴉振翅飛走。）')]],
     ['W_R11_07', '白鈴花瓣', () => any('這花，附近沒有長。是從別的地方帶來的。')()]];
+  /* 各地的老朋友一起打；打完給一條線索 */
+  const spare9 = () => Q.choice('c9_spider') !== 'purge', FR = [
+    { n: '鎌鼬長兄', at: [700, 660], o: { idle: 'kama1_idle_left3q', walk: 'kama1_run_left3q', atk: 'kama1_spin_left3q', dmg: 2.4, fx: e => { EL('spin_gust', e.x, e.y); } }, hi: () => [say('鎌鼬長兄', '風裡有鐵鏽味。不是這裡的鐵。')], bye: () => [say('鎌鼬長兄', '巢裡的孩子都沒事。……這個，是從牠們身上掉下來的。')] },
+    { n: '九尾', at: [700, 600], o: { idle: 'kyubih_idle_right3q', walk: 'kyubih_walk_right3q', atk: 'kyubih_cast_right3q', rg: 1, dmg: 2.6, fx: e => { EL('silver_foxfire', e.x, e.y); } }, hi: () => [say('九尾', '有人把我家門口的地，喝乾了。')], bye: () => [say('九尾', '這塊地要三年才養得回來。……這筆帳，替我記著。')] },
+    { n: '雷獸', at: [700, 640], o: { idle: 'raijuo_idle_right3q', walk: 'raijuo_run_right3q', atk: 'raijuo_claw_right3q', dmg: 2.6, fx: e => { EL('lightning_strike', e.x, e.y); } }, hi: () => [say('雷獸', '（低沉的雷聲）……吵。')], bye: () => [say('雷獸', '我追過那些霧。追到海邊，就往東去了。')] },
+    { n: '須佐之男', at: [700, 620], o: { idle: 'susanoo_p1_idle', walk: 'susanoo_p1_walk', atk: 'susanoo_p1_slash1', dmg: 3, fx: e => { EL('cross_cut', e.x, e.y - G.HERO_H * SC.depth(e.y) * 0.45); } }, hi: () => [say('須佐之男', '踩在我的封印上面打架。膽子不小。')], bye: () => [say('須佐之男', '剛才有一隻鷹飛過去。爪子上，抓著一個人。')] },
+    { n: '織娘・八絃', npc: 'n_chikage', at: [640, 690], hi: () => spare9() ? [say('yatsuo', '小心腳邊。小傢伙們都躲在這裡。')] : [say('yatsuo', '小心腳邊。……沒事。已經沒有什麼好踩的了。')], bye: () => [say('yatsuo', spare9() ? '牠們說，最高的那根樹枝上，有一隻鳥一直在看。' : '最高的那根樹枝上，有一隻鳥一直在看。')] },
+    { n: '伊邪那美', at: [700, 620], o: { idle: 'izanami_idle_right3q', walk: 'izanami_glide_right3q', atk: 'izanami_wisps_right3q', rg: 1, dmg: 2.6, fx: e => { EL('ghost_flame', e.x, e.y); } }, hi: () => [say('伊邪那美', '這些不是我的客人。死過兩次的東西，我不收。')], bye: () => [say('伊邪那美', '這裡從來不開花。這片花瓣，不是我的。')] }];
+  const leyFight = i => (q, done) => SCN(q, done, S => { const f = FR[i], [fx, fy] = f.at; let h = null; const H = G.H; if (H.x > fx - 60 && H.x < fx + 60) H.x = Math.max(80, fx - 130);
+      if (f.npc) { h = S.who(f.npc, f.n, fx, fy, { pid: 'yatsuo', face: 1 }); let cd = 60; const K = spare9() ? [0, 1, 2, 3, 4].map(j => S.pet('kogumo', fx - 70 + j * 34, fy + 14 + (j % 2) * 12, 0.34, { ph: j * 170 })) : [];
+        S.every(() => { if (--cd > 0) return; const e = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !(e.delay > 0) && Math.hypot(e.x - fx, e.y - fy) < 460).sort((a, b) => Math.abs(a.x - fx) - Math.abs(b.x - fx))[0]; if (!e) return; cd = 80; S.face(h, e.x < fx ? -1 : 1); const k = G.HERO_H * SC.depth(e.y); S.fx('b_tsuchigumo', 'tsuchigumo_web', { x: e.x, y: e.y - k * 0.3, size: k * 1.3, by: 'w', tpf: 4, a: 0.95 }); e.stun = Math.max(e.stun || 0, 50); G.damageOni(e, 2, true, false, { party: { face: 1 } }); K.forEach(n => { n.hop = 1; }); }); }
+      else h = S.friend(f.n, fx, fy, f.o);
+      S.later(20, () => S.say(f.hi(), () => S.fight('圍住靈脈的怪物', [{ t: FO.ley, n: 5 }], () => S.later(16, () => S.say(f.bye(), () => S.end()))))); });
   LEY.forEach(([map, clue, line], i) => Q.add({ id: 'gd_ley' + (i + 1), ch: 13, main: true, after: 'gd_m4', title: '靈脈入侵・' + clue, desc: '西方的怪物圍住了這裡的靈脈。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'cut', map, lines: [nar('（靈脈點旁，一群西方的怪物正圍成一圈。）')] },
-      { t: 'kill', map, text: '驅散圍住靈脈的怪物', n: 5, foes: FO.ley },
+      { t: 'fn', map, text: '驅散圍住靈脈的怪物', run: leyFight(i) },
       { t: 'look', map, label: '靈脈點', text: '調查靈脈點', lines: L(line, act(() => { const n = LEY.filter((_, j) => Q.isDone('gd_ley' + (j + 1))).length + 1; if (n >= 6) { F().gd_leyline_done = 1; G.SAVE.markDirty(); } G.UI.toast('靈脈線索 ' + Math.min(6, n) + '／6'); })) }] }));
 
   Q.add({ id: 'gd_m5', ch: 13, main: true, after: ['gd_ley1', 'gd_ley2', 'gd_ley3', 'gd_ley4', 'gd_ley5', 'gd_ley6'], title: '妖氣匯聚之處', desc: '線索拼不起來的時候，阿斯蒙德回來了。', reward: { exp: 500, gold: 360 },
     steps: [
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社整理線索', lines: L(say('小雪', '符文、充力、往東、鷹羽、花瓣……拼起來還是不知道在哪裡。'), nar('（阿斯蒙德走上石階。）'), 阿('……我找到了。'),
-        阿('牠們開門的地方。城的東邊，妖氣很重的地方。'), 蒼('你一個人追了這麼久？'), 阿('上次的事，謝謝你們照顧她。'), 阿('這次，讓我帶路。'),
+      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社整理線索',
+        /* 六條線索都畫在圖上，指出牠們要去哪裡 */
+        play: (q, nx) => { const xw = gdTrue() ? '雪' : '小雪'; let v = 0; const ask = first => G.DLG.start((first ? [say(xw, '六個地方，我都畫上去了。……蒼真，你看得出來嗎？')] : []).concat([{ choice: [
+              { label: '港口', then: [say(xw, '可是霧是往東飄的。港口不在那邊。')] }, { label: '神社後山', then: [say('白丸', '後山有什麼味道，我會不知道？')] },
+              { label: '妖怪村的訓練場', then: [say(xw, '東邊，妖氣又最重的地方……'), nar('（石階上，傳來腳步聲。）'), { do: () => { v = 1; } }] }] }]), () => { if (!v) return G.STORY.later(6, () => ask(0)); const l = q.steps[0].lines; G.DLG.start(typeof l === 'function' ? l() : l, nx); }); ask(1); }, lines: L(nar('（阿斯蒙德走上石階。）'), 阿('……你們也找到了。'),
+        阿('我一路追，才追到那裡。'), 蒼('你一個人追了這麼久？'), 阿('上次的事，謝謝你們照顧她。'), 阿('這次，讓我帶路。'),
         () => gdTrue() ? say('雪', '（看著他）……你在想著一個人。很久了。') : say('小雪', '（看著他）……你在想著一個人。很久了。'), 阿('（一愣）……嗯。很久了。'), flag('gd_brother_back')) },
       { t: 'choice', map: 'D_TRAIN', dx: -160, u: 'n_gd_asmund', name: '阿斯蒙德', key: 'gd_rift', text: '妖怪村訓練場：跟阿斯蒙德會合', lines: L(say('天狗長者', '喔？這次是來挑戰不明妖氣的？'), 阿('……妖氣最重的地方，就是這裡。'),
         moment({ shiro: '……這裡，是妖怪住的地方。', kuzuha: '等一下，這不是我們常來練功的地方嗎？', ibaraki: '妖怪村妖氣重？你繞了一大圈就發現這個？', hayate: '妖怪住的地方，妖氣當然多啊！', shion: '好像……也不能怪他。',

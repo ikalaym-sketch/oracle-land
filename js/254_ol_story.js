@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.827.0  (2026-12-22)　雅典娜：對話只留挑選對手、兌換、離開
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
  * 舊版    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
- * 舊版    : r3.435.0  (2026-12-05)　神石：島上照常出怪（原本被主線擋掉，只剩精英）；掉率 20%、保底 8、精英必掉
  * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 20% 掉神石（精英必掉），連續 8 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
  *               第一次拿到有隊伍台詞；巨石調查顯示 n／12，第 6 顆起有「……再近一點。」。
  *           第 2 場　神石 12／12 時調查巨石 → 巨石裂開、光陣（ol_gate）。之後巨石處是金色光陣，點了前往 O04。
@@ -42,7 +42,7 @@
 
   /* ---------- 任務 ---------- */
   Q.add({ id: 'ol_m1', ch: 16, main: true, after: 'vp_m1', need: () => !!F().ol_stone_seen, title: '石頭的聲音', desc: '無名之島沙灘中央的巨石，像在呼喚誰。', reward: { exp: 900, gold: 600 },
-    steps: [{ t: 'fn', map: 'E01', spawnOk: 1, get text() { return '收集神石　' + stones() + '／12（打倒希臘系怪物），交給沙灘中央的巨石'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'E01', spawnOk: 1, get text() { return stones() >= 6 ? '把神石放到沙灘中央的巨石旁邊' : '在無名之島找神石　' + stones() + '／6'; }, run() {} }] });
   Q.add({ id: 'ol_m2', ch: 16, main: true, after: 'ol_m1', title: '奧林匹斯', desc: '巨石裂開，裡面是發著金光的圓形陣。', reward: { exp: 900, gold: 600 },
     steps: [{ t: 'fn', map: 'O04', text: '走進光陣，前往奧林匹斯神殿', run() {} }] });
   Q.add({ id: 'ol_m3', ch: 16, main: true, after: 'ol_m2', title: '三地討伐', desc: '平息失控的怪物：迷宮之門、石像之庭、呂基亞火山谷。', reward: { exp: 1500, gold: 900 },
@@ -52,19 +52,24 @@
   Q.add({ id: 'ol_m5', ch: 16, main: true, after: 'ol_m4', title: '眾神的競技場', desc: '從前，英雄們在那裡向眾神證明自己。', reward: { exp: 2000, gold: 1200 },
     steps: [{ t: 'fn', map: 'O05', get text() { return '競技場挑戰　' + Math.min(5, F().ol_ar || 0) + '／5'; }, run() {} }] });
   /* r3.511.0：這條線的旗標寫在任務外面（巨石、神殿、雲之橋、競技場）→ 宣告每個任務完成時成立的旗標，給測試跳章補上 */
-  { const SET = { ol_m1: ['ol_stone_seen', 'ol_stone=12', 'ol_gate'], ol_m2: ['ol_temple'], ol_m3: ['ol_minotaur', 'ol_medusa', 'ol_chimera'], ol_m4: ['ol_arena'], ol_m5: ['ol_ar=5', 'ol_end'] };
+  { const SET = { ol_m1: ['ol_stone_seen', 'ol_stone=6', 'ol_gate'], ol_m2: ['ol_temple'], ol_m3: ['ol_minotaur', 'ol_medusa', 'ol_chimera'], ol_m4: ['ol_arena'], ol_m5: ['ol_ar=5', 'ol_end'] };
     for (const k in SET) if (Q.by[k]) Q.by[k].sets = SET[k]; }
   /* 旗標補推進（讀舊檔、測試選單直接給旗標時也會跟上） */
   function chk() { const f = F(); if (f.ol_gate) next('ol_m1'); if (f.ol_temple) next('ol_m2'); if (fieldN() >= 3) next('ol_m3'); if (f.ol_arena) next('ol_m4'); if (f.ol_end) next('ol_m5'); }
   setInterval(() => { try { if (!G.DLG.active()) chk(); } catch (x) {} }, 1500);
 
   /* ---------- 第 1 場　神石掉落 ---------- */
+  /* 六顆神石：三顆打倒島上的怪物會掉，三顆藏在島上（ol_hs＝藏的拿了哪幾顆）；舊存檔已經撿到的算在前三顆 */
+  const hidN = () => [1, 2, 4].filter(b => (F().ol_hs || 0) & b).length, dropN = () => (F().ol_dn === undefined ? Math.max(0, Math.min(3, stones() - hidN())) : F().ol_dn);
+  const HID = [[238, 632, '海妖的巢', '（巨大的骨頭中間，鋪著海草和羽毛。最底下，有東西在發光。）', ['ol_siren', 'ol_harpy']], [372, 414, '破船裡', '（船艙裡堆著腐爛的木桶。一顆白色的小石頭，卡在船板縫裡。）', null], [1120, 372, '倒下的石像後面', '（石像的後腦勺裂了一個洞。洞裡，一顆小石頭亮著。）', ['ol_cyclops']]];
+  function hideMark(i) { const h = HID[i]; const take = () => { const f = F(); f.ol_hs = (f.ol_hs || 0) | (1 << i); f.ol_stone = Math.min(6, stones() + 1); G.SAVE.markDirty(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'ol_hid' + i); SPK.push({ x: h[0], y: h[1] - 20, t: 0 }); G.UI.toast('找到神石　' + f.ol_stone + '／6'); };
+    if (h[4] && G.MEV && G.MEV.fight) return G.DLG.start([nar(h[3])], () => G.MEV.fight(i === 0 ? '巢的主人回來了' : '石像後面有東西', [{ t: h[4], n: i === 0 ? 4 : 2 }], take)); G.DLG.start([nar(h[3])], take); }
   const DROPMAP = { E01: 1, O01: 1, O02: 1, O03: 1 };
   (function hk() { const ST = G.STORY; if (!ST || !ST.onKill) return setTimeout(hk, 80); const k0 = ST.onKill.bind(ST); ST.onKill = function (e) { k0(e); try { drop(e); } catch (x) {} }; })();
-  function drop(e) { const f = F(); if (!e || !/^ol_/.test(e.type || '') || !DROPMAP[SC.id] || !f.ol_stone_seen || f.ol_gate || stones() >= 12) return;
+  function drop(e) { const f = F(); if (!e || !/^ol_/.test(e.type || '') || !DROPMAP[SC.id] || !f.ol_stone_seen || f.ol_gate || stones() >= 6 || dropN() >= 3) return;
     f.ol_pity = (f.ol_pity || 0) + 1; if (!(e.elite || Math.random() < 0.2 || f.ol_pity >= 8)) return;   /* r3.435.0：3%／保底 40 → 20%／保底 8，精英必掉 */
-    f.ol_pity = 0; f.ol_stone = stones() + 1; G.SAVE.markDirty(); SPK.push({ x: e.x, y: e.y - 20, t: 0 });
-    G.UI.toast('撿到發著微光的白色小石頭——神石 ' + f.ol_stone + '／12');
+    f.ol_pity = 0; f.ol_dn = dropN() + 1; f.ol_stone = stones() + 1; G.SAVE.markDirty(); SPK.push({ x: e.x, y: e.y - 20, t: 0 });
+    G.UI.toast('撿到發著微光的白色小石頭——神石 ' + f.ol_stone + '／6');
     if (!f.ol_stone1) { f.ol_stone1 = true; G.STORY.later(40, () => G.DLG.start([any('這塊石頭……跟沙灘上那顆大石頭的聲音一樣。')])); } }
   const SPK = [];
   const dl0 = G.drawLoot; G.drawLoot = function () { const r = dl0.apply(this, arguments);
@@ -75,16 +80,17 @@
     return r; };
 
   /* ---------- 第 1～2 場　巨石 ---------- */
-  function boulder() { const f = F(), n = stones();
+  const VO = ['……聽得到嗎？', '我叫了很久。', '已經沒有人，抬頭看我們了。', '牢籠的鎖，一個一個鬆了。', '我走不開。所以……請你來。'];
+  function boulder() { const f = F(), n = Math.min(6, stones()), p0 = f.ol_put || 0;
     if (f.ol_gate) { G.DLG.start([nar('（金色的光陣靜靜轉著。）'), { choice: [{ label: '走進光裡', then: [{ do: () => go('O04', [270, 760]) }] }, { label: '留下', then: [] }] }]); return; }
-    if (n >= 12) { G.DLG.start([nar('（把十二顆神石放在巨石周圍。石頭一顆一顆亮起來。）'), nar('（巨石從中間裂開。裡面是一個發著金光的圓形陣。）'), say('聲音', '……終於來了。'),
-        say('聲音', '被選中的劍士。走進光裡吧。奧林匹斯，在等你。'), any('……又被叫去神的地方了。我們是不是太好用了？'), flag('ol_gate')], () => { SC.shake = 8; next('ol_m1'); G.UI.banner('巨石裂開了', '光陣通往奧林匹斯'); }); return; }
-    const L = [nar('（巨石上刻著看不懂的文字。石頭裡傳來很微弱的聲音。）'), nar('（神石　' + n + '／12）')];
-    if (n >= 6) L.push(nar('（巨石的聲音變大了。像有人在很遠的地方說：「……再近一點。」）'));
-    else if (!n) L.push(nar('（打倒島上的希臘系怪物，偶爾會掉下發著微光的白色小石頭。）'));
+    const L = []; for (let i = p0; i < n; i++) { L.push(nar('（把一顆神石放進凹槽。巨石亮了一下。）'), { do: () => { f.ol_put = i + 1; G.SAVE.markDirty(); } }); if (VO[i]) L.push(say('聲音', VO[i])); }
+    if (n >= 6) { G.DLG.start(L.concat([nar('（六顆神石，一顆一顆亮了起來。）'), nar('（巨石從中間裂開。裡面是一個發著金光的圓形陣。）'), say('聲音', '……終於來了。'),
+        say('聲音', '被選中的劍士。走進光裡吧。奧林匹斯，在等你。'), any('……又被叫去神的地方了。我們是不是太好用了？'), flag('ol_gate')]), () => { SC.shake = 8; next('ol_m1'); G.UI.banner('巨石裂開了', '光陣通往奧林匹斯'); }); return; }
+    if (!L.length) L.push(nar('（巨石上刻著看不懂的文字。底下有六個凹槽。）'), n ? nar('（還有凹槽是空的。）') : nar('（石頭裡傳來很微弱的聲音。）'));
     G.DLG.start(L); }
   (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return setTimeout(hk, 100); setInterval(() => { try {
       if (SC.id === 'E01' && F().vp_island && F().ol_stone_seen && !HB.marks.some(m => m.id === 'ol_boulder')) { const b = SC.def.nodes.boulder || [1120, 710]; HB.marks.push({ id: 'ol_boulder', x: b[0], y: b[1] - 10, get label() { return F().ol_gate ? '金色的光陣' : '沙灘中央的巨石'; }, kind: 'look', main: !F().ol_gate, run: boulder }); }
+      if (SC.id === 'E01' && F().vp_island && F().ol_stone_seen && !F().ol_gate && stones() < 6) HID.forEach((h, i) => { const id = 'ol_hid' + i; if (!((F().ol_hs || 0) & (1 << i)) && !HB.marks.some(m => m.id === id)) HB.marks.push({ id, x: h[0], y: h[1], label: h[2], kind: 'look', objk: null, main: false, run: () => { if (!G.DLG.active()) hideMark(i); } }); });
       if (SC.id === 'O04' && F().ol_temple && !HB.marks.some(m => m.id === 'ol_athena')) HB.marks.push({ id: 'ol_athena', x: 1138, y: 422, label: '雅典娜', kind: 'talk', get main() { return !F().ol_arena; }, run: athena });
     } catch (x) {} }, 700); })();
 

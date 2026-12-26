@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/231_gaiden2.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.558.0  (2026-12-08)　外傳台詞：小雪改成一起同行的口吻
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.388.0  (2026-12-01)　補充素材接入：外傳半身像 9＋奧丁重傷／蘇爾特、名物圖示 12、裝備特效圖、指南車本體與零件、守島之碑、諸神黃昏（蘇爾特、淨化英靈兵、女武神、本陣／符文石、圖示、場地特效）
  * 說明    : 接 225 的 gd_m7（水晶殿解封）之後：
  *           gd_m8　世界樹的陰影（第 22 場黑影演出、第 23 場奧丁大廳真相 → 開放世界樹丘陵）
  *           gd_m9　世界樹丘陵（第 24 場：泉邊兀兒德、薇兒丹蒂；奧斯林墮落真身再戰）
@@ -67,8 +67,24 @@
     ['a', 'G14', 'gd_fenrir', '湖中孤島・芬里爾', [nar('（冰藍色的門後，是一座湖中孤島。中央的巨岩上，三條魔繩拴著一頭巨狼。）')], [nar('（魔繩重新束緊，巨狼被拖回巨岩旁，蜷著身體睡著了。）')]],
     ['b', 'G15', 'gd_jorm', '暴風海・耶夢加得', [nar('（海綠色的門後，是暴風中的礁岩。海面翻湧。）'), nar('「……很重。很冷。這個世界，太緊了。」')], [nar('「……再睡一下。咬著尾巴……再睡一下。」')]],
     ['c', 'G16', 'gd_hel', '冥界之門・赫爾與加姆', [nar('（冥灰色的門後，是一座巨大的門扉。骨王座上，坐著一名半邊臉青黑的女子。）')], [nar('（冥界之門關上了。）')]]];
+  const SCN = (q, done, run, o) => (G.QSTAGE ? G.QSTAGE.scene(Object.assign({ q, done }, o || {}), run) : done()), OBJ = n => 'a/p/objs/obj_' + n + '.webp', ifp = (i, t) => (Q.ifp ? Q.ifp(i, t) : null), HK = y => G.HERO_H * SC.depth(y);
+  /* 湖中孤島：打贏以後，三條魔繩要重新綁好 */
+  const KNOT = { t: 'fn', map: 'G14', text: '把三條魔繩重新綁好', run: (q, done) => SCN(q, done, S => { const W = S.pet('b_gd_fenrir', 836, 560, 1.9, { act: 'fen_down', fz: 0, face: -1, shk: 1.6 }), P = [[640, 640], [836, 700], [1030, 640]]; let n = 0; const ln = P.map(([x, y], i) => { S.prop(OBJ('gate_post_rope'), x, y, { wk: 0.4 }); let L = null; L = S.line('a/p/objs/silk_line.webp', () => [x, y - HK(y) * 0.6], () => [836 + (i - 1) * 46, 560 - HK(560) * (0.5 + (L && L.ok ? 0 : 0.1 * Math.sin(S.t * 0.2 + i)))], { th: 0.13 }); return L; });
+      const pt = i => S.pt('k' + i, P[i][0], P[i][1] + 10, '打結', () => { S.rm('k' + i); ln[i].ok = 1; S.fx('fx_seal_big', 'mend', { x: P[i][0], y: P[i][1] - 30, size: HK(P[i][1]) * 1.3, by: 'w', tpf: 3, add: 1, tint: '170,215,255' }); n++; if (n < 3) return; S.cam(836, 560); S.later(30, () => S.say(Q.Lx(ifp('shiro', '……鬆一格吧。牠脖子都磨破了。'), nar('（蒼真把最後一個結放鬆了一點。巨狼看了他很久，閉上眼睛。）')), () => { W.act = 'fen_sleep'; W.fz = undefined; S.later(60, () => { S.cam(); S.end(); }); })); }, { obj: null, free: 1 });
+      S.say([nar('（巨狼睜著眼睛，看你打結。牠沒有動。）')], () => [0, 1, 2].forEach(pt)); }) };
+  /* 暴風海：看準浪退下去的時候，跑過礁岩 */
+  const REEF = { t: 'fn', map: 'G15', text: '看準浪退的時候，跑到礁岩另一頭', run: (q, done) => SCN(q, done, S => { const H = G.H, SAFE = [[292, 331], [500, 330], [740, 330]], GAP = [[352, 440], [560, 680], [800, 900]], GO = [980, 330]; let t = 0, at = 0, over = 0; H.x = SAFE[0][0]; H.y = SAFE[0][1]; H.face = 1; for (const [x, y] of SAFE.slice(1)) { S.prop(OBJ('mossy_boulder'), x + 46, y - 34, { wk: 0.9 }); }
+      const T = 210, up = () => t % T < 112, warn = () => t % T > T - 34;
+      S.every(() => { if (over) return; t++; S.z.note = up() ? '浪打上來了' : warn() ? '浪要來了' : '浪退下去了'; if (up() && S.t % 9 === 0) GAP.forEach(([a, b]) => { const x = a + Math.random() * (b - a), y = 240 + Math.random() * 140; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: HK(y) * 1.7, by: 'w', anc: 'b', tpf: 4, a: 0.9 }); if (Math.random() < 0.4) S.fx('b_gd_jorm', 'jor_fx_splash', { x, y, size: HK(y) * 1.8, by: 'w', anc: 'b', tpf: 3 }); });
+        SAFE.forEach(([x], i) => { if (Math.abs(H.x - x) < 60) at = Math.max(at, i); }); const g = GAP.find(([a, b]) => H.x > a && H.x < b); if (up() && t % T > 10 && g) { G.UI.toast('被浪打回來了'); S.fx('b_gd_jorm', 'jor_fx_splash', { x: H.x, y: H.y, size: HK(H.y) * 2, by: 'w', anc: 'b', tpf: 3 }); SC.shake = 5; const p = SAFE[at]; H.x = p[0]; H.y = p[1]; H.act = null; }
+        if (H.x > GO[0] - 40) { over = 1; S.z.note = null; S.end(); } });
+      S.cam(640, 320); S.later(70, () => { S.cam(); S.say(Q.Lx(nar('（浪打上礁岩，又退下去。水退的時候，看得見底下有鱗片在動。）'), ifp('shion', '牠在呼吸。……浪是牠的呼吸。'))); }); }) };
+  /* 冥界之門：赫爾拜託的事 */
+  const HEIZA = { t: 'fn', map: 'G16', text: '幫忘了名字的人找回名字', run: (q, done) => SCN(q, done, S => { const H = G.H, side = H.x > 565 ? 1 : -1, HX = 565 + side * 130, MX = 565 + side * 270, he = S.star('赫爾', HX, 440, { face: side }), 赫 = t => say('赫爾', t), 士 = t => say('port_samurai|武士', t), m = S.pet('n_gd_soldier', MX, 500, 1, { a: 0.72, noSh: 1, face: -side }); S.here('赫爾', '武士'); S.every(() => { if (S.t % 34 === 0) S.fx('fx_foeorb', 'wisp', { x: m.x, y: m.y - HK(m.y) * 0.8, size: HK(m.y) * 0.3, tpf: 5, loop: 2, add: 1, tint: '190,220,255' }); const n = he.n; if (n && n.u && !n._k) { n._k = 1; n.clip = n._idle = n.u.act.hel_talk || n._idle; } });
+      S.say([赫('等一下。……那邊有一個人，忘了自己的名字。站很久了。'), nar('（一名穿著港口武士衣服的男子，呆呆地看著自己的手。）')], () => S.pt('a', MX, 512, '他的衣襟', () => { S.rm('a'); S.say([nar('（衣襟裡面縫著字：「平左。早點回來吃飯。」）'), 蒼('平左。有人在等你吃飯。'), 士('……平左。對。我是平左。'), 赫('走吧。你可以過去了。')], () => { F().gd_heiza = 1; G.SAVE.markDirty(); m.act = 'walk'; S.go(m, 565 + side * 100, 400, () => { let a = 0.72; const f = S.every(() => { a -= 0.012; m.a = Math.max(0, a); m.y -= 0.2; if (a > 0) return; S.off(f); S.end(); }); }, 1.3); }); }, { obj: null, free: 1 })); }) };
   GATES.forEach(([k, map, id, title, pre, post]) => Q.add({ id: 'gd_m10' + k, ch: 13, main: true, after: 'gd_m9', title: '三扇門・' + title, desc: '樹根底下的三扇門之一。', reward: { exp: 600, gold: 450 },
-    steps: [{ t: 'goto', map, text: '穿過世界樹丘陵的門：' + title, lines: pre }, bossStep(map, id), { t: 'cut', map, lines: [...post, beastFlag(id)] }] }));
+    mig: { v: 1, m: k === 'b' ? [0, 1, 3] : [0, 1, 2] },
+    steps: [{ t: 'goto', map, text: '穿過世界樹丘陵的門：' + title, lines: pre }, ...(k === 'b' ? [REEF] : []), bossStep(map, id), ...(k === 'a' ? [KNOT] : k === 'c' ? [HEIZA] : []), { t: 'cut', map, lines: [...post, beastFlag(id)] }] }));
 
   Q.add({ id: 'gd_m11', ch: 13, main: true, after: ['gd_m10a', 'gd_m10b', 'gd_m10c'], title: '裂空之丘', desc: '樹根退開了。樹頂上，有人在笑。', reward: { exp: 800, gold: 600 },
     steps: [
