@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.797.0  (2026-12-18)　孫六有任務時，軍備與任務一起列
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
- * 舊版    : r3.788.0  (2026-12-17)　城戰：守住避難所時住民退場；水車村鬼女戰中斷後回來會重新出現
  * 變更    : r3.30.0 新增。一人一實體＋委託選單。
  *           ・別名：名字一邊是另一邊的結尾／開頭（兩字以上），或「・」後半相同 → 視為同一人（五平＝東村・五平、景綱＝綾小路景綱、茨木＝茨木童子）。
  *           ・任務／劇情要加一個人到地圖時（G.AMB.add），同圖已有同名的人 → 直接借用他（不另生）；同時加兩次也只生一個。
@@ -136,9 +136,9 @@
   function fieldSync() { const d = SC.def; if (quietT > 0) { for (const n of G.NPC) if (n.evOff === 2) n.evOff = 1; return; }   /* 戰鬥事件中：交給上面的全員退場 */
     if (!d || d.safe || d.town || /^(hub_|T_)/.test(SC.id)) { for (const n of G.NPC) if (n.evOff === 2) { n.evOff = 0; n.hold = n.hold0; } return; }
     /* r3.787.0：任務人物（任務生出來的、任務點借用的、護送對象、任務點的替身）不躲——原本野外附近有怪就整個人消失，只剩名牌（很多任務看起來「沒有圖」就是這個） */
-    const qPer = n => !!(n.qnew || n.qp || n.keep || n.follow || Q.marks.some(m => m.n === n || m.st === n || (m.sts && m.sts.includes(n))) || marksOf(n).length);
+    const QB = !!(G.QSTAGE && G.QSTAGE.busy && G.QSTAGE.busy()), qPer = n => !!((!n._res && ((n.qnew && QB) || n.qp || n.keep || n.follow)) ||   /* qnew＝程式放上去的人：只有這張圖正在演任務時才不躲（原本永遠不躲，後來加的人就跟原本的路人不一樣）；有任務記號的照舊不躲 */   /* _res＝任務做完以後留在這裡的人（356 DECO、演完的人）：跟旅人一樣，有妖怪就躲 */ Q.marks.some(m => m.n === n || m.st === n || (m.sts && m.sts.includes(n))) || marksOf(n).length);
     const E = hostE(); for (const n of G.NPC) { if (n.evOff === 2 && qPer(n)) { n.evOff = 0; n.hold = n.hold0; continue; }
-      if (!n.name || animal(n) || ownEv(n) || n.prop || n.k || (n.evOff && n.evOff !== 2) || qPer(n)) continue;
+      if (!n.name || animal(n) || ownEv(n) || n.prop || n.k || n.seal || (n.evOff && n.evOff !== 2) || qPer(n)) continue;
       const near = E.some(e => Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < (n.evOff === 2 ? 360 : 300));
       if (near) { n._fzT = 120; if (n.evOff !== 2) { n.evOff = 2; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } }
       else if (n.evOff === 2 && (n._fzT -= 15) <= 0) { n.evOff = 0; n.hold = n.hold0; } } }

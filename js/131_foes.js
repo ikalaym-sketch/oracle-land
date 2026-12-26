@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 131_foes.js
- * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  *           普攻每秒傷害依武器實測校正（WF）；修正一般妖怪近戰不經 hurtHero，詛咒／吸血詞綴沒作用
  * 舊版    : r3.104.2  (2026-11-26)　r3.104.2：護盾改用 132 護罩（半透明柔邊罩體＋氣流＋受擊漣漪，破盾碎裂飛散），不再換氣焰顏色
  * 舊版    : r3.104.1  (2026-11-26)　r3.104.1：詞綴改畫在畫面下方精英血條上面（圖示＋名稱，護盾顯示剩餘值與血條上緣藍線）；護盾改用氣焰藍色（素材），拿掉程式橢圓；
@@ -119,20 +119,20 @@
   const TK = 1000 / 60;
   const onScr = e => { if (!SC.toScreen) return true; const p = SC.toScreen(e.x, e.y); return p.x > 10 && p.x < G.LW - 10 && p.y > 10 && p.y < G.LH - 4; };   /* r3.719.0：畫面外只走近、不開火 */
   G.FOES_ONSCR = onScr;
-  function ranged(e) { if (e.st === 'dead' || e.st === 'hurt' || e.delay > 0 || e.stun > 0 || H.hp <= 0) return false; if (e.st !== 'atk' && G.QLURE && G.PARTY && G.QLURE(e) && G.PARTY.targetOf(e) !== H) return false;   /* r3.812.0：目標是終章盟友／任務保護對象 → 交回一般行動（走過去打），不再朝主角放箭 */ const s = S(e.y), k = HH() * s, dx = H.x - e.x, dy = H.y - e.y, d = Math.hypot(dx, dy * 1.6) / k;
-    if (d > 4.5 && e.st !== 'atk') return false;   /* r3.719.0：射程 6 → 4.5 身高（手機畫面寬約 6 身高，原本畫面外就開火） */
+  function ranged(e) { if (e.st === 'dead' || e.st === 'hurt' || e.delay > 0 || e.stun > 0 || H.hp <= 0) return false; const T = e.cmp && G.PARTY ? G.PARTY.targetOf(e) : H;   /* 攻寨：射最近的人（士兵、夥伴、主角） */ if (T === H && e.st !== 'atk' && G.QLURE && G.PARTY && G.QLURE(e) && G.PARTY.targetOf(e) !== H) return false;   /* r3.812.0：目標是終章盟友／任務保護對象 → 交回一般行動（走過去打），不再朝主角放箭 */ const s = S(e.y), k = HH() * s, dx = T.x - e.x, dy = T.y - e.y, d = Math.hypot(dx, dy * 1.6) / k;
+    if (d > 4.5 * (e._rgk || 1) && e.st !== 'atk') return false;   /* r3.719.0：射程 6 → 4.5 身高（手機畫面寬約 6 身高，原本畫面外就開火） */
     e.t++; if (e.flash > 0) e.flash--; if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; } if (G.enemyDebStep) G.enemyDebStep(e);
     if (e.st === 'atk') { if (e.t * TK >= e.atkMs) { e.st = 'walk'; e.t = 0; } return true; }
     if (Math.abs(dx) > 4) e.face = Math.sign(dx); const sp = (e._csp || 1) /* r3.295.0 緩速改由 197_slow 整體放慢 */;
-    if (d < 2.4) { const nx = e.x - Math.sign(dx || 1) * 1.0 * sp; if (SC.walkable(nx, e.y)) e.x = nx; } else if (Math.abs(dy) > 10) { const ny = e.y + Math.sign(dy) * 0.5 * sp; if (SC.walkable(e.x, ny)) e.y = ny; }
-    if (G.t >= (e._fireT || 0) && d > 1.2 && onScr(e) && (!G.SLOT || G.SLOT.ok(e, H, true))) { e._fireT = G.t + 100 + Math.random() * 60;   /* r3.564：遠程間隔 150～240 → 100～160 格 */ e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = H.x, ty = H.y, sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); G.STORY.later(sq ? Math.round(sq[3] * e.atkMs / TK) : 38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty); }); }
+    if (d < 2.4 * (e._rgk || 1)) { const nx = e.x - Math.sign(dx || 1) * 1.0 * sp; if (SC.walkable(nx, e.y)) e.x = nx; } else if (Math.abs(dy) > 10) { const ny = e.y + Math.sign(dy) * 0.5 * sp; if (SC.walkable(e.x, ny)) e.y = ny; }
+    if (G.t >= (e._fireT || 0) && d > 1.2 * (e._rgk || 1) && (T !== H || onScr(e)) && (!G.SLOT || G.SLOT.ok(e, T, true))) { e._fireT = G.t + 100 + Math.random() * 60;   /* r3.564：遠程間隔 150～240 → 100～160 格 */ e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = T.x, ty = T.y, sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); G.STORY.later(sq ? Math.round(sq[3] * e.atkMs / TK) : 38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty, T); }); }
     return true; }
-  function shoot(e, tx, ty) { const VX = G.VX; if (!VX || !VX.custom) return; let s = S(e.y), k = HH() * s, gun = /gun/.test(e.type), z = 0.55 * k, ang = Math.atan2(ty - e.y, tx - e.x), sp = (gun ? 9 : 6) * Math.max(0.6, s), atk = e.atk * (gun ? 1 : 0.8);
+  function shoot(e, tx, ty, T) { const VX = G.VX; if (!VX || !VX.custom) return; let s = S(e.y), k = HH() * s, gun = /gun/.test(e.type), z = 0.55 * k, ang = Math.atan2(ty - e.y, tx - e.x), sp = (gun ? 9 : 6) * Math.max(0.6, s), atk = e.atk * (gun ? 1 : 0.8);
     let x = e.x + e.face * 0.3 * k, y = e.y, dist = 0; const sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); if (sq) { x = sq[0]; z = sq[2]; }   /* r3.298.1：從放箭點／槍口射出 */
     const P = { x, y, z, dead: 0, gun }; const EP = G.EPROJ = (G.EPROJ || []).filter(p => !p.dead); EP.push(P);   /* r3.719.0：敵方飛行道具登記（疾駆打散用）；P.dead＝1 就消失 */
     const va = Math.atan2(Math.sin(ang) * 0.6, Math.cos(ang));   /* r3.252.0：畫的角度＝實際飛行方向（上下位移有壓 0.6，原本用沒壓的角度，看起來斜得怪） */
     VX.custom((q, c) => { if (!gun && G.AFX) { const lf = Math.cos(va) < 0; const ag = lf ? Math.PI - va : va; G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(G.t / 4) % 2, x - Math.cos(va) * k * 0.42, y - z - Math.sin(va) * k * 0.42, { size: k * 0.85, by: 'w', ang: ag, flip: lf, a: 0.75 });   /* r3.200.0：箭後面拖一道手繪的光痕、箭放大，飛行中看得清楚 */ if (G.AFX.fr('fx_common', 'projectile_arrow_a', Math.floor(G.t / 4) % 4, x, y - z, { size: k * 0.5, by: 'w', ang: ag, flip: lf })) return; }   /* r3.252.0：箭長約半個身高（原本 1.2 個身高太大） */   /* r3.199.0：遠程敵人的箭＝手繪箭矢 */ c.save(); c.translate(x, y - z); c.rotate(va); if (VX.arrow2) VX.arrow2(c, k * (gun ? 0.3 : 0.5), '', false); c.restore(); }, 200, 'o',
-      { step: q => { if (P.dead) { q.t = q.life; return; } x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * 0.6; dist += sp; P.x = x; P.y = y; P.z = z; if (q.t + 1 >= q.life) P.dead = 1; if (Math.abs(H.x - x) < 0.25 * k && Math.abs(H.y - y) < 18) { const hp0 = H.hp; G.PRJ = 1; try { G.hurtHero(atk, e.x); } finally { G.PRJ = 0; } if (e._af && H.hp < hp0) heroHit(e, hp0 - H.hp, true); q.t = q.life; P.dead = 1; } else if (dist > 9 * k) { q.t = q.life; P.dead = 1; } } }); }
+      { step: q => { if (P.dead) { q.t = q.life; return; } x += Math.cos(ang) * sp; y += Math.sin(ang) * sp * 0.6; dist += sp; P.x = x; P.y = y; P.z = z; if (q.t + 1 >= q.life) P.dead = 1; if (Math.abs(H.x - x) < 0.25 * k && Math.abs(H.y - y) < 18) { const hp0 = H.hp; G.PRJ = 1; try { G.hurtHero(atk, e.x); } finally { G.PRJ = 0; } if (e._af && H.hp < hp0) heroHit(e, hp0 - H.hp, true); q.t = q.life; P.dead = 1; } else if (T && T !== H && T.hp > 0 && Math.abs(T.x - x) < 0.28 * k && Math.abs(T.y - y) < 20) { G.PARTY.hurt(T, atk, e.x, e); q.t = q.life; P.dead = 1; } else if (dist > 9 * k) { q.t = q.life; P.dead = 1; } } }); }
   /* 每格：只跑有詞綴的精英 */
   (function hk() { if (!G.heroStep) return setTimeout(hk, 50); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments);
       for (let i = AF.length - 1; i >= 0; i--) { const e = AF[i]; if (e.st === 'dead' || !(e.hp > 0) || !G.E.includes(e)) { AF.splice(i, 1); continue; } try { affStep(e); } catch (x) { AF.splice(i, 1); } } return r; }; })();

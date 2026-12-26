@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/436_tk_skillcards.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 說明    : 天下爭霸的招式：武將招式卡（發牌、升級、換裝、介面）＋普攻庫＋招式庫。對外只有 G.TK.CARDS；只在天下爭霸生效，劇情模式與蒼真都不經過這裡。
  *           資料：a/tk/cards.json＝每位武將的普攻、招式池、起手招（tools/tk_heroes.txt → tools/cards_build.py）。
  *           普攻庫：62 種三段連段（刀、槍、重兵器、拳腳、獸、遠距法術、射擊）。
@@ -198,7 +198,7 @@ G.TK = G.TK || {};
     const U = TK2.UI, X = U.kit, CARD = TK2.CARD, U2 = TK2.U2, ctx = () => G.ctx, D = () => TK2.D, S = () => TK2.S;
     const INK = '#2a1c12', SUB = '#6b5640', NAVY = '#1f2f5a', RED = '#a8321f', GOLD = '#c9a45c';
     const cul = n => { const at = (H(n) || {}).at; return (at && D().S[at] && TK2.MAP.rsty(D().S[at].r)) || 'jp'; };
-    const bust = (n, x, y, w, h, bot) => { const bu = (D().HB[n] || {}).bu; if (TK2.CL && TK2.CL.drawBust) { const s = Math.min(h, w + 8); TK2.CL.drawBust(bu, n, x + w - s, y + h - s, s, false, false); } };
+    const bust = (n, x, y, w, h, bot) => { const bu = (D().HB[n] || {}).bu; if (TK2.CL && TK2.CL.drawBust) { if (!bot) { const s = Math.min(h * 1.05, w * 0.95); return TK2.CL.drawBust(bu, n, x + (w - s) / 2, y - s * 0.04, s, false, false); } const s = Math.min(h, w + 8); TK2.CL.drawBust(bu, n, x + w - s, y + h - s, s, false, false); } };   /* 高畫面（平板）：頭在上方，下半給詳情卷軸 */
     const toast = t => G.UI.toast(t), res = r => (r && r.ok ? true : (toast((r && r.why) || '沒有成功'), false));
     /* ---------- 卡面（美術素材 a/tk/card：28 類插畫＋4 框，1024×1440 原稿縮成 512×720；定位照美術交接表的比例） ----------
      * 框：n 青銅＝一般新招／up 赤金＝強化／u 鎏金＝奧義新招／h 黑金＝隱藏奧義（預留）。吊牌、卡名、等級印由程式畫。圖沒載好時退回程式畫的底。 */
@@ -291,8 +291,8 @@ G.TK = G.TK || {};
         head: '秘傳', cols: [{ t: '狀態', w: 70 }, { t: '可學', w: 50 }], rows, sel, onSel: k => { p.sel = k; }, det: p.det, onDet: v => { p.det = v; },
         right: (x2, y, w, hh, bot) => bust(z.boss, x2, y, w, hh, bot), rtitle: '頭目　' + z.boss,
         detail: (x2, y, w, hh) => { const fw = w >= 260 ? Math.min(92, w * 0.28, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: z.n, lv: '壹', fr: 'h', ci: C.art(z.k) }); x2 += fw + 12; w -= fw + 12; }
-          const F = fit(sel); let yy = y + 4; yy += wrap(z.n, x2, yy, w, 17, INK, 1) + 2; yy += wrap([1, 2, 3].map(i => ROM[i] + ' ' + C.lvTxt('', sel, i)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
-          yy += wrap('可學：' + (F.length ? F.join('、') : '我方沒有'), x2, yy, w, 13, F.length ? INK : SUB, 2) + 2; if (!F.length) yy += wrap('外面有：' + (OT.length ? OT.slice(0, 3).map(n => n + '（' + (H(n).f ? TK.D.FB[H(n).f].n : TK.wildKnown(f, n) ? '在野・' + TK.MAP.siteName(H(n).at) : '下落不明') + '）').join('、') : '沒有人'), x2, yy, w, 13, NAVY, 2) + 2; wrap(open ? '已解鎖：可學的武將 Lv30 後，奧義手每次有機會抽到' : '打贏 ' + z.boss + ' 就解鎖', x2, yy, w, 12, open ? '#2e7d32' : SUB, 2); },
+          const F = fit(sel); let yy = y + 12; const o9 = OT.map(n => n + '（' + (H(n).f ? TK.D.FB[H(n).f].n : TK.wildKnown(f, n) ? '在野・' + TK.MAP.siteName(H(n).at) : '下落不明') + '）'); let k9 = Math.min(3, o9.length); const ot9 = () => o9.slice(0, k9).join('、') + (k9 < o9.length ? '等 ' + o9.length + ' 人' : ''); while (k9 > 1 && ('外面有：' + ot9()).length * 13.4 * G.FS() > w * 1.9) k9--;   /* 放不下就少列幾位 */ yy += wrap(z.n, x2, yy, w, 17, INK, 1) + 2; yy += wrap([1, 2, 3].map(i => ROM[i] + ' ' + C.lvTxt('', sel, i)).join('　'), x2, yy, w, 13, NAVY, 3) + 2;
+          yy += wrap('可學：' + (F.length ? F.join('、') : '我方沒有'), x2, yy, w, 13, F.length ? INK : SUB, 2) + 2; if (!F.length) yy += wrap('外面有：' + (o9.length ? ot9() : '沒有人'), x2, yy, w, 13, NAVY, 2) + 2; wrap(open ? '已解鎖：可學的武將 Lv30 後，奧義手每次有機會抽到' : '打贏 ' + z.boss + ' 就解鎖', x2, yy, w, 12, open ? '#2e7d32' : SUB, 2); },
         hint: open ? '已解鎖' : '挑戰頭目，打贏解鎖這招隱藏奧義', back: () => { U.V.pnl = p.back || null; },
         sec: !fit(sel).length && OT.some(n => !S0.H[n].f && TK.wildKnown(f, n)) ? ['找人', () => { U.V.pnl = { k: 'v2heroes', tab: 'wild', sel: OT.find(n => !S0.H[n].f && TK.wildKnown(f, n)), back: p }; }] : null, act: open ? null : ['挑戰', () => { p.step = 1; p.pick = []; p.hs = null; }, { off: fs.cmd < 1, why: '命令不足' }] }); };
     /* ---------- 人事 → 招式 ---------- */
@@ -308,7 +308,7 @@ G.TK = G.TK || {};
         right: (x2, y, w, hh, bot) => bust(n, x2, y, w, hh, bot), rtitle: n,
         detail: (x2, y, w, hh) => { const k = p.tab === 'u' ? sel : p.pick == null ? r.slots[sel] : (sel === '_none' ? null : sel); if (!k) { G.txt(p.pick == null ? '空位' : '這格空著', x2, y + 14, 16, SUB, 'left', G.FONT_S, 900); return; } const c = C.card(n, k), lv = r.known[k];
           const fw = w >= 260 ? Math.min(96, w * 0.3, (hh - 8) / 1.406) : 0; if (fw) { face(x2, y + 4, fw, fw * 1.406, { name: C.nm(n, k), lv: ROM[lv], fr: c.hid ? 'h' : isU(k) ? 'u' : 'n', ci: catN(n, k) }); x2 += fw + 12; w -= fw + 12; }   /* 卡面縮圖（寬度夠才放） */
-          let yy = y + 4; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; { const wt = C.what(n, k); if (wt) yy += wrap(wt, x2, yy, w, 14, INK, 2) + 2; } for (let i = 1; i <= 3; i++) yy += wrap(ROM[i] + ' ' + C.lvTxt(n, k, i), x2, yy, w, 13, i === lv ? NAVY : SUB, 2); yy += 2;
+          let yy = y + 12; yy += wrap(C.nm(n, k) + ' ' + ROM[lv], x2, yy, w, 17, INK, 2) + 4; { const wt = C.what(n, k); if (wt) yy += wrap(wt, x2, yy, w, 14, INK, 2) + 2; } for (let i = 1; i <= 3; i++) yy += wrap(ROM[i] + ' ' + C.lvTxt(n, k, i), x2, yy, w, 13, i === lv ? NAVY : SUB, 2); yy += 2;
           if (C.cdS(n, k) != null) yy += wrap('冷卻 ' + C.cdS(n, k) + ' 秒', x2, yy, w, 13, SUB, 1); },
         hint: pend ? '有待選的招式' : p.tab === 'u' ? '奧義只能裝一招' : p.pick == null ? '' : '選要放進第 ' + (p.slot + 1) + ' 格的招',
         sec: pend ? ['選招式', () => { U.V.pnl = { k: 'v2cards', n, back: p }; }] : null,

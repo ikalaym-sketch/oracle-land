@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -42,7 +42,7 @@
 
   /* ---------- 敵人鎖定 ---------- */
   let LURE = null;   // { lure:1, x, y, st, kind:'rit'|'conv' }
-  G.QLURE = e => (e && e._flee && !(e._aggT > 0) && alive(e) ? e._flee : LURE && e && e._lure && !(e._aggT > 0) && alive(e) ? LURE : (G.LURE2 && e && G.LURE2(e)) || null);   /* r3.801.0：LURE2＝終章守結界（363）：敵人去打盟友或結界 */   /* _flee：追逐戰裡逃跑的敵人，目標是出口 */
+  G.QLURE = e => (e && e._flee && !(e._aggT > 0) && alive(e) ? e._flee : LURE && e && e._lure && !(e._aggT > 0) && alive(e) ? LURE : (G.LURE2 && e && G.LURE2(e)) || (e && e.cmp && G.CAMP && G.CAMP.lure ? G.CAMP.lure(e) : null) || null);   /* r3.801.0：LURE2＝終章守結界（363）：敵人去打盟友或結界 */   /* _flee：追逐戰裡逃跑的敵人，目標是出口 */
   function lureTick(list) { for (const e of list) { if (!alive(e)) continue; if (e.flash > 0 && e._hpSeen !== undefined && e.hp < e._hpSeen) e._aggT = 300; e._hpSeen = e.hp; if (e._aggT > 0) { e._aggT--; if (e.tgO === LURE || (e._flee && e.tgO === e._flee)) { e.tgO = null; e.tgT = 0; } } } }
   /* 敵人「打到」施法者／隊伍：出手那一下（atkHit 變 true）且在攻擊距離內 */
   /* 敵人打到施法者／隊伍：敵人出手時目標是 LURE → 49 PY.hurt 把次數記在 LURE.hits（近戰、招式、飛彈都算） */
@@ -384,9 +384,13 @@
   /* r3.846.0：戲裡的人都設了 keep（怕被「同一人只留一位」收走），67 的 AMB.remove 看到 keep 就不收 → S.gone 收不掉、演完一直留到離開地圖。
    * 這裡 gone 真的收；演完的人留在原地（走到一半的把路走完），離開畫面才收；同一個人又上場、下一步又要找他，就接過去 */
   let LG = []; const rmv = n => { if (!n) return; n.keep = 0; n.qnew = 1; G.AMB.remove(n); };
-  function linger(z) { for (const n of z.ppl) { if (!(n.x > -900) || SC.id !== z.map) { rmv(n); continue; } const m = z.mv.find(k => k.n === n); n._fz = -1; if (n.lock) { n.lock = null; n.act = 'idle'; } n.onTalk = null; n.borrowed = 0; n.follow = false; n.hold = true; if (!m) { n.st = 'idle'; n.spd = n._sp || 0.6; } LG.push({ n, m, map: z.map }); } }
+  function linger(z) { for (const n of z.ppl) { if (!(n.x > -900) || SC.id !== z.map) { rmv(n); continue; } const m = z.mv.find(k => k.n === n); n._fz = -1; if (n.lock) { n.lock = null; n.act = 'idle'; } n.onTalk = null; n.borrowed = 0; n.follow = false; n.hold = true; if (!m) { n.st = 'idle'; n.spd = n._sp || 0.6; } LG.push({ n, m, map: z.map, t: G.t + (LG.length % 4) * 40 }); } }
+  /* 野外：演完的人站一會兒就自己離開；妖怪靠近（300 內）馬上退場。城鎮、安全區照舊（離開畫面才收） */
+  const wildMap = () => { const d = SC.def; return !!d && !d.safe && !d.town && !/^(hub_|T_)/.test(SC.id || ''); };
   function lingerStep() { for (const g of LG.slice()) { const n = g.n, off = () => { LG = LG.filter(x => x !== g); }; if (!G.NPC.includes(n) || SC.id !== g.map) { rmv(n); off(); continue; } if (n.onTalk || n.borrowed) { n.keep = 0; n.qnew = 1; off(); continue; }
       const V = SC.view(); if (Math.abs(n.x - SC.cam.x) > V.vw / 2 + 70 || Math.abs(n.y - SC.cam.y) > V.vh / 2 + 130) { rmv(n); off(); continue; }
+      if (wildMap() && !G.DLG.active()) { if (g.out || (G.t % 6 === 0 && G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < 300))) { g.out = (g.out || 0) + 1; n.alpha = Math.max(0, 1 - g.out / 24) - 0.04; if (g.out >= 24) { rmv(n); off(); } continue; }
+        if (!g.m && G.t - g.t > 300) { const s = n.x < SC.def.w / 2 ? -1 : 1; g.m = { n, x: n.x + s * 300, y: n.y, spd: 1.7, cb: 1, go: 1 }; } if (g.m && g.m.go) { const q = Math.abs(g.m.x - n.x); if (q < 140) n.alpha = Math.max(0, q / 140) - 0.04; } }
       const m = g.m; if (!m || G.DLG.active()) continue; const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); if (d <= sp + 0.5) { g.m = null; n.st = 'idle'; n.spd = n._sp || 0.6; if (m.cb) { rmv(n); off(); } } else { n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.x += dx / d * sp; n.y += dy / d * sp; } } }
   const lingerOut = nm => { for (const g of LG.slice()) if (g.n.name === nm) { rmv(g.n); LG = LG.filter(x => x !== g); } };
   /* r3.847.0：兩件任務的戲撞在同一張圖（雨夜找紙人時接了「陪小雪逛城」）→ 後來的等前一場演完，不把前一場打斷 */
@@ -525,10 +529,15 @@
   const PO = {}; function preObj(run) { const t = String(run), add = src => { if (PO[src]) return; PO[src] = 1; G.ASSET.img('zs_' + src.replace(/\W/g, '_'), src).catch(() => {}); }; let m; const r1 = /\b(OBJ|OB2)\('([a-z0-9_]+)'\)/g, r2 = /'(a\/p\/objs\/[a-z0-9_]+\.webp)'/g; while ((m = r1.exec(t))) add('a/p/objs/' + (m[1] === 'OBJ' ? 'obj_' : '') + m[2] + '.webp'); while ((m = r2.exec(t))) add(m[1]); }
   function lineDraw(n) { const im = G.IMG[n.im]; if (!im) return; const A = n.at(n.a), B = n.at(n.b), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 2) return; const h = n.th * HH(n.y) * (1 + 0.12 * Math.sin(G.t * 0.5)), sw = Math.min(im.width, im.height * L / h); const c = G.ctx; c.save(); c.translate(A[0], A[1]); c.rotate(Math.atan2(dy, dx)); for (let x = 0; x < L; x += sw * h / im.height) { const w = Math.min(L - x, sw * h / im.height); c.drawImage(im, 0, 0, w * im.height / h, im.height, x, -h / 2, w + 0.5, h); } c.restore(); }
   function sceneEnd() { const z = Z; if (!z) return; Z = null; for (const f of z.ends || []) try { f(); } catch (x) { console.warn('scene end', x); } linger(z); G.NPC = G.NPC.filter(n => !z.props.includes(n)); G.CAMLOOK = null; const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m._z); if (z.q0 && SC.id === z.map) quiet(false); }
+  /* 演戲的人沒在打的：妖怪靠近 150 內就往後退，清乾淨 1 秒後走回原位。坐著躺著的（lock、別的動作）、跟著走的、正在走位的、自己會打的（armed）不動 */
+  function shy(z) { const E = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0)); if (E.length) z.shT = z.t; for (const n of z.ppl) { if (!n.u || n.pet || n.qsdraw || n.armed || n.follow || !(n.x > -900)) continue; const m = z.mv.find(k => k.n === n); if (m && !m.shy) { n._shy = null; continue; } if (!n._shy && (n.lock || (n.act && n.act !== 'idle' && n.act !== 'dialogue'))) continue;
+      let b = null, bd = 150; for (const e of E) { const d = Math.hypot(e.x - n.x, (e.y - n.y) * 1.4); if (d < bd) { bd = d; b = e; } }
+      if (b) { if (m) continue; const a0 = Math.atan2((n.y - b.y) * 1.4, n.x - b.x || 1); let q = null; for (const t of [0, 0.7, -0.7, 1.4, -1.4]) { const x = n.x + Math.cos(a0 + t) * 130, y = n.y + Math.sin(a0 + t) * 70; if (SC.walkable(x, y) && x > 30 && x < SC.def.w - 30) { q = [x, y]; break; } } if (!q) continue; if (!n._shy) n._shy = [n.x, n.y]; z.mv.push({ n, x: q[0], y: q[1], spd: 2.6, shy: 1, cb: () => { n.face = b.x < n.x ? -1 : 1; } }); }
+      else if (n._shy && !m && z.t - (z.shT || 0) > 60) { const h = n._shy; if (Math.hypot(h[0] - n.x, h[1] - n.y) < 12) n._shy = null; else z.mv.push({ n, x: h[0], y: h[1], spd: 2, shy: 1, cb: () => { n._shy = null; n.face = H.x < n.x ? -1 : 1; } }); } } }
   function sceneStep() { lingerStep(); const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
     if (z.t % 30 === 0) { for (const n of z.ppl) { if (G.AMB && !G.AMB.list.includes(n)) G.AMB.list.push(n); if (!G.NPC.includes(n)) G.NPC.push(n); } for (const n of z.props) if (!G.NPC.includes(n)) G.NPC.push(n); if (z.q0) SC.auto = false; }
     if (z.fd) { const d = z.fd; d.t++; if (d.t === 26) { d.mid && d.mid(); } if (d.t >= 64) { z.fd = null; d.cb && d.cb(); } return; }
-    if (G.DLG.active()) return; z.t++;
+    if (G.DLG.active()) return; z.t++; if (z.t % 6 === 0) shy(z);
     for (const m of z.mv.slice()) { const n = m.n, dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx);
       if (n._walk) n.clip = d <= sp + 0.5 ? n._idle : n._walk; if (d <= sp + 0.5) { n.x = m.x; n.y = m.y; n.st = 'idle'; n.spd = n._sp || 0.6; z.mv = z.mv.filter(k => k !== m); m.cb && m.cb(); } else { n.x += dx / d * sp; n.y += dy / d * sp; } if (Z !== z) return; }
     for (const f of z.fns.slice()) { f(); if (Z !== z) return; } }
@@ -563,7 +572,7 @@
       for (const [src, A, B, p] of d.lines || []) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ x: A[0], y: Math.max(A[1], B[1]), qsdraw: lineDraw, a: A, b: B, at: v => v, im: k, th: 0.09, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
       for (const [type, x, y, k, p] of d.pets || []) { if (/^(n|b|fx)_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = Object.assign({ x, y, pet: { type, k: k || 0.4 }, qsdraw: drawPet, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1, face: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
       it.P = []; dOn.push(it);
-      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) { it.P.push(n); if (p && p.fly) n.fly = p.fly; } }).catch(() => {}); } } }
+      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1, _res: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) { it.P.push(n); if (p && p.fly) n.fly = p.fly; } }).catch(() => {}); } } }
   function decoRe(id) { if (SC.id !== id) return; for (const it of dOn) for (const n of it.L) G.NPC = G.NPC.filter(x => x !== n); decoOn(id); }   /* 任務當場做完：不用換圖就看得到 */
   function decoStep() { if (!dOn.length) return; for (const it of dOn) { if (G.t % 60 === 0) for (const n of it.L) if (!G.NPC.includes(n)) G.NPC.push(n); if (it.d.tick) it.d.tick(it.L);
       /* r3.846.0：頭目一開打，路上的人全部退場；打完把留下來的人放回來 */
@@ -585,5 +594,7 @@
   { const h0 = G.STAGEHERE; G.STAGEHERE = () => (h0 ? h0() : []).concat((Z && Z.map === SC.id && Z.here) || [], MATES.filter(m => m.has()).map(m => m.o.name)); }
   /* r3.849.0：這張圖正在演任務（含剛進圖、還沒開始的自訂步驟） */
   const busy = () => !!(R || C || K || (Z && Z.q0) || (G.QST && G.QST.L.some(q => { if (!G.QST.active(q.id)) return false; const s = q.steps[(G.SAVE.data.qs[q.id] || {}).s]; return s && s.t === 'fn' && s.map === SC.id && !(SC.def && SC.def.safe); })));
-  G.QSTAGE = { busy, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  /* 任務現場的點上，已經排了人、妖怪或頭目站在那裡嗎（有就不用再補人；例：茶屋的醉鬼） */
+  const manned = m => !!(m && m._z && Z && (Z.props.some(p => (p.pet || p.anim || p.star) && Math.hypot(p.x - m.x, p.y - m.y) < 100) || Z.ppl.some(p => p.x > -900 && Math.hypot(p.x - m.x, p.y - m.y) < 120)));
+  G.QSTAGE = { manned, busy, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 })();
