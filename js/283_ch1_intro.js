@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/283_ch1_intro.js
- * 版本    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
+ * 版本    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
+ * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 舊版    : r3.793.0  (2026-12-17)　序章蒼真台詞改白話（台詞審視第一批）；r3.817.0：天下爭霸合戰中不跳進城字幕橫幅
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.710.0  (2026-12-12)　劇情加戲：立約殿開場、分擔失敗依缺口、飯桌小動作、紙閣戶冊、刀鍔、小太數數、谷底封印絲
  * 舊版    : r3.507.2  (2026-12-06)　開場衛兵提到告示牌委託、守城招人（戰功越大賞越多）
- * 舊版    : r3.505.0  (2026-12-01)　河岸町常駐居民、行旅繪圖據點、開場神社過夜清場
  * 說明    : 新遊戲的流程改成：
  *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
  *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，走近就自動開始對話（每人一次）——
@@ -39,8 +39,8 @@
   function subNext() { if (!SUB || SUB.out || Date.now() - SUB.t0 < 400) return; SUB.t0 = Date.now(); const t = T_();
     if (SUB.i < SUB.L.length - 1) { SUB.i++; t.style.opacity = 0; const k = SUB.i; setTimeout(() => { if (!SUB || SUB.i !== k) return; t.textContent = SUB.L[k]; t.style.opacity = 1; }, 380); arm(); }
     else { SUB.out = 1; clearTimeout(tm); el.style.opacity = 0; setTimeout(() => { el.style.display = 'none'; const d = SUB && SUB.done; SUB = null; if (d) d(); }, 650); } }
-  const tap = e => { if (!SUB || G.mode !== 'play') return; e.stopImmediatePropagation(); e.preventDefault(); subNext(); };
-  window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play') { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
+  const tap = e => { if (!SUB || G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; e.stopImmediatePropagation(); e.preventDefault(); subNext(); };
+  window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
   /* ---------- 兩岸城：走近自動對話 ---------- */
   const TALK = [
     { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 830], lines: [say('衛兵', '站住——……咦？你是神社的蒼真？修行回來了啊！'), say('soma', '三年了。城裡還好嗎？'),

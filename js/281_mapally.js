@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/281_mapally.js
- * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 版本    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 說明    : ・地圖友軍＝屬於地圖／事件的士兵（外傳吊橋、沿岸平原路障的守軍；世界事件「士兵討伐精英」的士兵）。
  *           ・數值照地圖等級（03 G.LVS 成長曲線 × 全域難度）：生命＝LVS.hp × EHP × hpK、攻擊＝LVS.atk × atkK，跟合戰士兵同一套。
  *           ・行為：在守備範圍（home 周圍 leash）內找最近的敵人 → 走過去 → 播攻擊動作，命中格打一下（火槍兵＝遠距開槍）；
@@ -27,7 +27,7 @@
       mortal: !!o.mortal, name: o.name || '士兵', hk: o.hk || 1, cl: o.cl || null, fitH: o.fitH || 0, nat: o.nat || 1, atkFn: o.atkFn || null, hfx: o.hfx || null, sw: o.sw || null, ak: o.ak || 1, face: o.face || 1, st: 'idle', t: 0, cd: 30 + Math.random() * 40, hurtCd: 0, tg: null, ph: Math.random() * 999, back: 0, ret: 0 };
     if (!A.get(o.u) && !(G.enemyUnit && G.enemyUnit(o.u))) { if (/^n_/.test(o.u)) A.load(o.u).catch(() => {}); else if (G.ASSET && G.ASSET.enemies) G.ASSET.enemies([o.u]); }
     L.push(s); return s; }
-  const foes = () => { const L = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !e.tkHold && !(e.body && e.body.tkHold) && (e.delay || 0) <= 0 && e.alpha !== 0);
+  const foes = () => { const L = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !e.hOnly && !e.tkHold && !(e.body && e.body.tkHold) && (e.delay || 0) <= 0 && e.alpha !== 0);
     const B = G.BOSS && G.BOSS.enc; if (B && !B.done && B.units) for (const u of B.units) if (u && !u.ally && !u.tkHold && u.st !== 'dead' && u.hp > 0 && u.alpha !== 0 && !L.includes(u)) L.push(u);   /* r3.806.0：頭目也算目標（原本頭目不在 G.E，盟友完全不打頭目） */
     return L; };
   const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));

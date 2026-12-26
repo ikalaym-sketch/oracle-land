@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　戰場介面水墨版：左下軍令面板、上方戰況與本陣條（不壓左上角）、建築小卡、按鈕；結算改整頁
- * 舊版    : r3.811.0  (2026-12-18)　終章：敵人/頭目打最近的；道具與茶食新圖示；修行頁與目前效果加圖示；通關後同行選單；服務型人物不自動開口；商店與路人分段台詞
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -783,15 +783,15 @@
     if (rot) button(x + w - 82, y + 4, 40, 22, A.rot ? '↻直' : '↻橫', () => { A.rot = A.rot ? 0 : 1; });
     button(x + w - 38, y + 4, 32, 22, '✕', () => { K.aim = null; unF(); }); }
   K.aimAt = (x, y) => K.c && aimAt(K.c, x, y);
-  { let pd = null; window.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, true);
-    window.addEventListener('pointerup', e => { const s = K.swS, sp = K.selP; K.swS = null; K.selP = null; if (pd && pd.id === e.pointerId && K.c) { const cr = G.ctx.canvas.getBoundingClientRect(), q = G.LW / (cr.width || 1), dx = (e.clientX - pd.x) * q, dy = (e.clientY - pd.y) * q, quick = performance.now() - pd.t < 450 && Math.hypot(dx, dy) < 14 * q;
+  { let pd = null; window.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; }, true);
+    window.addEventListener('pointerup', e => { const s = K.swS, sp = K.selP; K.swS = null; K.selP = null; if (pd && pd.id === e.pointerId && K.c) { const cr = G.ctx.canvas.getBoundingClientRect(), q = G.LW / (cr.width || 1), dx = (e.clientX - pd.x) * q, dy = (e.clientY - pd.y) * q, quick = e.timeStamp - pd.t < 450 && Math.hypot(dx, dy) < 14 * q;
         if (s) { if (s.k === 'r' && K.swR && Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) { const n = K.swR.n, k = K.swR.key; K[k] = (((K[k] || 0) + (dx < 0 ? 1 : -1)) % n + n) % n; } else if (s.k === 'p' && Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) K.bsc = (K.bsc || 0) + (dy < 0 ? 1 : -1); else if (s.f && quick) s.f(); }
         else if (sp && quick) { const V = SC.view(), x = sp.p.x / V.Z + SC.cam.x - V.vw / 2, y = sp.p.y / V.Z + SC.cam.y - V.vh / 2; let best = null, bd = 1e9;
           for (const b of K.c.st) { if (b.hp <= 0) continue; const s2 = S(b.y), hw = Math.max(34, (b.rot ? 20 : DEF[b.k].hw * HH() * s2)), top = (b.k === 'tower' || b.k === 'brazier' || b.k === 'banner' ? 1.4 : 0.7) * HH() * s2, L = b.rot ? rotL(b) : 0;
             if (Math.abs(x - b.x) < hw && y > b.y - top - L && y < b.y + 18 + L) { const d = Math.hypot(x - b.x, y - b.y); if (d < bd) { bd = d; best = b; } } }
           K.selB = best; } }
       const a = K.aimP; K.aimP = null; if (!a || !pd || pd.id !== e.pointerId || !K.aim || !K.c) return;
-      if (performance.now() - pd.t > 450 || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) return; const V = SC.view(), x = a.p.x / V.Z + SC.cam.x - V.vw / 2, y = a.p.y / V.Z + SC.cam.y - V.vh / 2; aimAt(K.c, x, y); }, true); }
+      if (e.timeStamp - pd.t > 450 || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) return; const V = SC.view(), x = a.p.x / V.Z + SC.cam.x - V.vw / 2, y = a.p.y / V.Z + SC.cam.y - V.vh / 2; aimAt(K.c, x, y); }, true); }
   function hud() { BT.length = 0; K.glowAt = null; K.resD = null; const c = K.c;
     if (K.menu && K.menu.k === 'bugyo') return;   /* 188 會呼叫 K.late() 開水墨軍備頁 */
     if (!c || SC.id !== c.id || (c.sto && c.done)) return;
@@ -1058,7 +1058,7 @@
   const wnames = D => { const t = D.wall, L = []; for (const k of ['wall', 'gate', 'tower']) for (const s of ['_intact', '_breach']) L.push(k + '_' + t + s); return L.concat(['gate_' + t + '_open', 'wallend_' + t + '_far']); };
   /* 圖上兩個錨點（近端、遠端）對到地上兩點：沿牆方向伸縮、高度不變 */
   function tile(ya, yb, im, A) { const bx = LX(ya) - LX(yb), by = ya - yb, ax = A[1][0] - A[0][0], ay = A[1][1] - A[0][1], v = 0.5, m11 = bx / ax, m21 = (by - v * ay) / ax; ctx.save(); ctx.transform(m11, m21, 0, v, LX(yb) - m11 * A[0][0], yb - m21 * A[0][0] - v * A[0][1]); ctx.drawImage(im, 0, 0); ctx.restore(); }
-  function drawP(F, p) { const t = F.D.wall, st = p.hp <= 0 ? '_breach' : p.open ? '_open' : '_intact', im = wim(p.k === 'g' ? 'gate_' + t + st : p.k === 't' ? 'tower_' + t + st : p.far && p.hp > 0 ? 'wallend_' + t + '_far' : 'wall_' + t + st); if (!im) return; if (p.jit > 0) p.jit--; const j = p.jit > 0 ? Math.sin(p.jit * 2) * 2 : 0; if (j) { ctx.save(); ctx.translate(j, 0); } tile(p.top, p.bot, im, ANC[p.k]); if (j) ctx.restore(); }
+  function drawP(F, p) { const t = F.D.wall, st = p.hp <= 0 ? '_breach' : p.open ? '_open' : '_intact', im = wim(p.door && p.hp > 0 ? 'gate_' + t + '_intact' : p.k === 'g' ? 'gate_' + t + st : p.k === 't' ? 'tower_' + t + st : p.far && p.hp > 0 ? 'wallend_' + t + '_far' : 'wall_' + t + st); if (!im) return; if (p.jit > 0) p.jit--; const j = p.jit > 0 ? Math.sin(p.jit * 2) * 2 : 0; if (j) { ctx.save(); ctx.translate(j, 0); } tile(p.top, p.bot, im, ANC[p.door && p.hp > 0 ? 'g' : p.k]); if (j) ctx.restore(); }
   const pAt = (F, y) => F.P.find(p => y >= p.top && y < p.bot) || null, solid = p => !!p && p.hp > 0 && !p.open, gaps = F => F.P.filter(p => !solid(p) && p.bot > 640 && p.top < 1170);
   const sideOf = (F, o) => { const p = pAt(F, o.y), X = LX(o.y); return o.x < X - (p ? p.hl : 22) ? -1 : o.x > X + (p ? p.hr : 22) ? 1 : 0; };
   /* 牆不能穿：閃身、突進、被打飛直接改座標時退回來 */
@@ -1088,18 +1088,27 @@
     F.P = PCS.map(([k, top, bot, weak], i) => ({ k, top, bot, weak, far: i === 0, yc: (top + bot) / 2, hl: k === 'g' ? 60 : k === 't' ? 92 : 22, hr: k === 'g' ? 60 : 22, hp: 1 }));
     const gate = F.P.find(p => p.k === 'g'), weak = F.P.find(p => p.weak);
     const block = p => { const a = p.top, b = p.bot; p.poly = [[LX(a) - p.hl, a], [LX(a) + p.hr, a], [LX(b) + p.hr, b], [LX(b) - p.hl, b]]; d.obstacles = d.obstacles.concat([p.poly]); }, free = p => { d.obstacles = d.obstacles.filter(q => q !== p.poly); p.poly = null; };
-    if (br.g) gate.hp = 0; if (br.w) weak.hp = 0; for (const p of F.P) if (p.hp > 0) block(p);
+    if (br.g) gate.hp = 0; if (br.w) weak.hp = 0; F.P.forEach((p, i) => { if (br['p' + i]) p.hp = 0; }); for (const p of F.P) if (p.hp > 0) block(p);
     S.onEnd(() => { d.obstacles = []; for (const s of F.sol) { const i = G.MALLY.list.indexOf(s); if (i >= 0) G.MALLY.list.splice(i, 1); } G.E = G.E.filter(e => !e.cmp && e.hwObj !== 'camp'); if (CP.on === F) CP.on = null; });
     /* 擺設 */
     const prop = F.prop = (n, x, y, p) => S.prop(IMG9(n), x, y, Object.assign({ wk: WK[n] || 1, base: 1 }, p || {})), swap = F.swap = (o, n, p) => { const q = prop(n, o.x, o.y, Object.assign({ face: o.face }, p || {})); S.drop(o); return q; };
     const boom = F.boom = (x, y, k) => { SC.shake = Math.max(SC.shake || 0, 7); S.smoke(x, y, k || 1.6); elx('drop_dust', x, y, 30); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
     const sbub = F.sbub = (k, t, life) => { const h = F.L[k]; if (!h || !t) return; if (h.ma) return fbub(h.ma, t, life); S.act(h, n => S.bub(h, t, life || 170)); };
     /* 打得到的東西：hits＝大約要打幾下（每一下最多扣這麼多） */
-    const hit = F.hit = (id, x, y, hits, on, o) => { const e = G.spawnOni(x, y, 0, lvC(), D.mob[0]); if (!e) return null; const h = refHp() * 0.9 * hits; Object.assign(e, { hwObj: 'camp', wo: 'hw', kz: 1, cid: id, hp: h, hpMax: h, atk: 0, def: 0, st: 'walk', stun: 1e9, face: -1, ratio: 0.9, r0: 0.9, delay: 0, alpha: 1, capD: 1 / hits, on9: on }, o || {}); e.odraw = () => { if (e.st === 'dead' || e.hp >= e.hpMax) return; const w = 44, yy = e.y - HK(e.y) * (e.bh || 1.6); ctx.fillStyle = 'rgba(10,8,12,.75)'; ctx.fillRect(e.x - w / 2 - 1, yy - 1, w + 2, 6); ctx.fillStyle = '#e0b050'; ctx.fillRect(e.x - w / 2, yy, w * Math.max(0, e.hp) / e.hpMax, 4); }; F.O[id] = e; return e; };
+    const hit = F.hit = (id, x, y, hits, on, o) => { const e = G.spawnOni(x, y, 0, lvC(), D.mob[0]); if (!e) return null; const h = refHp() * 0.9 * hits; Object.assign(e, { hwObj: 'camp', wo: 'hw', kz: 1, cid: id, hp: h, hpMax: h, atk: 0, def: 0, st: 'walk', stun: 1e9, face: -1, ratio: 0.9, r0: 0.9, delay: 0, alpha: 1, capD: 1 / hits, minD: 0.9 / hits, on9: on }, o || {}); e.odraw = () => { if (e.st === 'dead' || e.hp >= e.hpMax) return; const w = 44, yy = e.y - HK(e.y) * (e.bh || 1.6); ctx.fillStyle = 'rgba(10,8,12,.75)'; ctx.fillRect(e.x - w / 2 - 1, yy - 1, w + 2, 6); ctx.fillStyle = '#e0b050'; ctx.fillRect(e.x - w / 2, yy, w * Math.max(0, e.hp) / e.hpMax, 4); }; F.O[id] = e; return e; };
     /* 擺設＋打得到：打壞換成 n2 */
     const brk = F.brk = (id, n, n2, x, y, hits, on, o) => { const im = prop(n, x, y), e = hit(id, x, y + 3, hits, () => { boom(x, y, 1.6); F.im[id] = n2 ? swap(im, n2) : (S.drop(im), null); on && on(e); }, Object.assign({ bh: (o && o.bh) || 1.7 }, o || {})); (F.im = F.im || {})[id] = im; return e; };
-    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : 'w'] = 1; mark(); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
-    const wallHit = (id, p, hits, on) => { if (p.hp <= 0) return on(); const y = Math.max(660, Math.min(1150, p.yc)); F.wo = hit(id, LX(y) - p.hl - 12, y, hits, () => { breakP(p); F.wo = null; on(); }, { bh: 2.6 }); };
+    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : p.weak ? 'w' : 'p' + F.P.indexOf(p)] = 1; mark(); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
+    const wallHit = (id, p, hits, on) => { if (p.hp <= 0) return on(); if (F.wx && F.wx.p9 === p) dropX(); p.h9 = hits; F.wo = hit(id, 0, 0, hits, () => { breakP(p); F.wo = null; on(); }, { bh: 2.6, p9: p }); if (F.wo) { if (p.wh < 1) F.wo.hp *= p.wh; follow(F.wo); } };
+    /* 牆是斜的、一段一百多寬：能打的那一點跟著主角的高度走，牆外、牆裡都打得到 */
+    const follow = e => { const p = e.p9, X = LX(H.y), near = Math.abs(H.x - X) < 330, y = near ? Math.max(p.top + 14, Math.min(p.bot - 14, H.y)) : p.yc, yy = Math.max(650, Math.min(1165, y)); e.y = yy; e.x = near && sideOf(F, H) > 0 ? LX(yy) + p.hr + 12 : LX(yy) - p.hl - 12; p.wh = Math.max(0, e.hp) / e.hpMax; };
+    /* 沒指定要打的那幾段也打得動（比較厚）：主角貼到哪一段，那一段就能打 */
+    const dropX = () => { const e = F.wx; F.wx = null; if (e) { delete F.O[e.cid]; G.E = G.E.filter(q => q !== e); } };
+    const HIT9 = p => p.h9 || (p.weak ? 18 : p.k === 'g' ? 26 : p.k === 't' ? 44 : 30);
+    const wallNear = () => { if (F.wo) follow(F.wo); if (F.ph !== 'go') return F.wx && dropX(); const p = pAt(F, Math.max(500, H.y)), on = p && solid(p) && Math.abs(H.x - LX(H.y)) < 190 && !(F.wo && F.wo.p9 === p); if (F.wx && (!on || F.wx.p9 !== p) && F.wx.st !== 'dead') dropX();
+      if (on && !F.wx) { F.wx = hit('x' + F.P.indexOf(p), 0, 0, HIT9(p), () => { F.wx = null; breakP(p); force(p); }, { bh: 2.6, p9: p, hOnly: 1 }); if (F.wx) F.wx.hp *= p.wh === undefined ? 1 : p.wh; } if (F.wx) follow(F.wx); };
+    /* 不照選好的打法、直接把牆打開：裡面的人全部衝出來 */
+    const force = p => { if (F.ph !== 'go') return; for (const m of S.z.marks.slice()) S.rm(m.zid); if (F.wo) { const e = F.wo; F.wo = null; delete F.O[e.cid]; G.E = G.E.filter(q => q !== e); } F.way = p.k === 'g' ? 'gate' : 'side'; entered(); };
     /* 敵人 */
     const foe = F.foe = (t, x, y, o) => { o = o || {}; const e = G.spawnOni(x, y, o.delay || 0, lvC() + (o.lv || 0), t); if (!e) return null; G.KASSEN.fair(e); e.atk = Math.min(e.atk, Math.round(G.KASSEN.hcap())); e._nel = 1; e.cmp = 1; e.face = -1; if (o.elite) { e.hp = e.hpMax = Math.round(e.hpMax * (o.k || 6)); e.atk = Math.round(e.atk * (o.a || 1.25)); e.ratio *= 1.15; e.elite = o.elite; e.nmE = o.elite; } F.foes.push(e); return e; };
     const live = F.live = () => F.foes.filter(alive).length;
@@ -1141,8 +1150,9 @@
     /* ---------- 打法 ---------- */
     const runs = {
       gate() { F.goal = D.gateGoal || '打破寨門'; if (!(D.noRam && D.noRam())) F.ram = { x: 500, y: 866, cd: 60, mv: 1 }; patrol(4); arch(2); wallHit('gate', gate, 26, entered); if (D.rocks) rocks(); },
-      side() { F.goal = D.side && D.side.goal || '打破旁邊的牆'; patrol(3); arch(1); if (D.side && D.side.run) return D.side.run(F, { weak, entered, wallHit }); wallHit('wall', weak, 18, entered); },
-      inner() { F.goal = D.inner.goal; S.pt('hole', LX(1150) - 46, 1150, D.inner.hole || '從縫隙鑽進去', () => { S.rm('hole'); hop(LX(1150) + 70, 1140); F.sneak = 1; D.inner.run(F, { S, smokeOut, wake }); }, { obj: null, free: 1 }); },
+      side() { F.goal = D.side && D.side.goal || '打破旁邊的' + (D.wallN || '牆'); patrol(3); arch(1); if (D.side && D.side.run) return D.side.run(F, { weak, entered, wallHit }); wallHit('wall', weak, 18, entered); },
+      /* 最下面那一段破了一個口，從那裡走進去；進去以後才開始做裡面的事 */
+      inner() { F.goal = '從旁邊的破口進去'; const p = F.P[F.P.length - 1]; if (p.poly) free(p); p.hp = 0; F.hole = p; },
       back() { F.goal = D.back.goal || '從後門進去'; D.back.run(F, { S, hop }); } };
     /* 牆上往下丟石頭（第 4 章正門）：地上先出現紅圈，石頭才掉下來 */
     function rocks() { let cd = 150; S.every(() => { if (F.ph !== 'go' || gate.hp <= 0 || H.x < WX - 420 || --cd > 0) return; cd = 130 + Math.random() * 60; const L = [H, H].concat(F.sol.filter(q => q.hp > 0 && q.x > WX - 420)), o = L[Math.floor(Math.random() * L.length)], y = Math.max(720, Math.min(1010, o.y)), x = Math.min(LX(y) - 74, Math.max(LX(y) - 260, o.x));
@@ -1154,7 +1164,7 @@
     /* 直接換到牆的另一邊 */
     const hop = F.hopTo = (x, y) => { S.smoke(H.x, H.y, 1.4); for (const o of [H].concat((G.PARTY && G.PARTY.list) || [])) { o.x = x + (o === H ? 0 : -30 + Math.random() * 60); o.y = y + (o === H ? 0 : -14); o._cs = 0; o._cp = null; } S.smoke(x, y, 1.4); SC.snapCam && SC.snapCam(); };
     /* 裡面的東西壞了：一半的守軍跑去救，外面的人開始撞門 */
-    function smokeOut(x, y, line) { F.busy = F.pets.b.splice(0); F.busy.forEach((p, i) => { p.st = 'walk'; S.go(p, x + (i - 1.5) * 46, y + 34 + (i % 2) * 16, () => { p.st = 'idle'; p.face = p.x < x ? 1 : -1; }, 2.4); }); if (F.busy[0] && line) fbub(F.busy[0], line, 220); F.goal = '打開' + (D.gateN || '寨門');
+    function smokeOut(x, y, line) { if (F.ph !== 'go') return; F.busy = F.pets.b.splice(0); F.busy.forEach((p, i) => { p.st = 'walk'; S.go(p, x + (i - 1.5) * 46, y + 34 + (i % 2) * 16, () => { p.st = 'idle'; p.face = p.x < x ? 1 : -1; }, 2.4); }); if (F.busy[0] && line) fbub(F.busy[0], line, 220); F.goal = '打開' + (D.gateN || '寨門');
       F.ram = { x: 640, y: 866, cd: 60, mv: 1 }; wallHit('gate', gate, 16, entered); }
     function entered() { if (F.ph !== 'go') return; F.ph = 'in'; F.goal = '打倒' + D.boss.n; F.t1 = F.t; const w = F.way === 'side' ? '牆倒了！從這邊！' : '門開了！全部上！'; sbub(D.cap || 'toma', w, 190); wake('a'); F.ring && F.ring(); F.jailOn && F.jailOn(); if (D.onIn) D.onIn(F); }
     F.entered = entered;
@@ -1172,7 +1182,10 @@
     S.every(() => { F.t++; if (CP.on !== F) return;
       for (const o of [H].concat((G.PARTY && G.PARTY.list) || [], F.sol)) clamp(F, o); for (const e of F.foes) if (alive(e)) clamp(F, e);
       for (const k in F.O) { const e = F.O[k]; if (e && e.st === 'dead' && !e.fin9) { e.fin9 = 1; G.E = G.E.filter(q => q !== e); e.on9 && e.on9(e); } }
-      if (F.wo && F.wo.st !== 'dead') { const p = F.wo.cid === 'gate' ? gate : weak; if (F.wo.flash > 5) p.jit = 6; }
+      wallNear(); for (const w of [F.wo, F.wx]) if (w && w.st !== 'dead' && w.flash > 5) w.p9.jit = 6;
+      /* 牆還沒破：隔著牆的鑼、滾木架打不到，夥伴也不會隔著牆去打 */
+      if (F.t % 6 === 0) { const a = sideOf(F, H); for (const k in F.O) { const e = F.O[k]; if (e.p9 || e.st === 'dead') continue; const b = sideOf(F, e); e.delay = F.ph === 'go' && a && b && a !== b ? 9 : 0; } }
+      if (F.hole && !F.sneak && F.ph === 'go' && sideOf(F, H) >= 0) { F.sneak = 1; F.goal = D.inner.goal; D.inner.run(F, { S, smokeOut, wake }); }
       if (F.t % 12 === 0) { men(); lead(); party(); } ramStep(); if (F.ringT && F.t >= F.ringT) { F.ringT = 0; F.ringF(); } if (F.logGo && F.t % 10 === 0) F.logGo(); if (D.step) D.step(F);
       if (F.ph === 'in') { const L = live(); if (!F.g2 && (L <= 1 || H.x > 1980)) { F.g2 = 1; if (F.pets.b.length) wake('b'); } else if (F.g2 && ((L === 0 && !(F.pets.a.length + F.pets.b.length)) || H.x > 2380)) bossGo(); }
       else if (F.ph === 'boss' && F.boss && !alive(F.boss)) { if (D.last && !F.lastOK) { F.ph = 'last'; D.last(F, () => { F.lastOK = 1; win(); }); } else win(); } });
@@ -1183,7 +1196,7 @@
       F.sol.forEach((s, j) => { const i = j % HM.length; s.hx = cx + HM[i][0] * (out ? 1 : 0.9); s.hy = Math.max(650, Math.min(1165, cy + HM[i][1] * 1.2)); s.leash = G.HERO_H * (out ? 4 : 7); }); }
     function lead() { let i = 0; for (const k in F.L) { const h = F.L[k], n = h.n, j = i++; if (h.ma) continue; if (!n || n._go) continue; const s = F.sol[3 + (j % 2)] || F.sol[0]; if (!s || F.ph === 'talk' || F.ph === 'end' || F.ph === 'wait') continue; const tx = s.hx - 70, ty = s.hy + (j ? 34 : -34), g = toGap(F, n, tx), t = g || [tx, ty]; if (g === 0) continue; if (Math.hypot(n.x - t[0], n.y - t[1]) > 40) S.walk(h, t[0], t[1], () => S.face(h, 1), 2.2); } }
     /* 撞門車：旁邊有敵人就停下來等 */
-    function ramStep() { const r = F.ram; if (!r || F.ph === 'talk') return; if (gate.hp <= 0) { r.mv = 0; if (F.ph !== 'go' && (r.a = (r.a === undefined ? 1 : r.a) - 0.004) <= 0) F.ram = null; return; } const tx = LX(902) - gate.hl - 96, near = F.foes.some(e => alive(e) && sideOf(F, e) < 0 && Math.hypot(e.x - r.x, (e.y - r.y) * 1.4) < 170); r.mv = 0;
+    function ramStep() { const r = F.ram; if (!r || F.ph === 'talk') return; if (gate.hp <= 0 || F.ph !== 'go') { r.mv = 0; if (F.ph !== 'go' && (r.a = (r.a === undefined ? 1 : r.a) - 0.004) <= 0) F.ram = null; return; } const tx = LX(902) - gate.hl - 96, near = F.foes.some(e => alive(e) && sideOf(F, e) < 0 && Math.hypot(e.x - r.x, (e.y - r.y) * 1.4) < 170); r.mv = 0;
       if (r.x < tx) { if (!near) { r.x += 1.15; r.mv = 1; } } else if (--r.cd <= 0) { r.cd = 110; r.hit = 16; const o = F.wo; if (o && o.st !== 'dead') { o.hp -= o.hpMax / 14; o.flash = 10; gate.jit = 14; SC.shake = Math.max(SC.shake || 0, 5); elx('drop_dust', LX(902) - gate.hl, 896, 26); G.AU && G.AU.sfx && G.AU.sfx('hit'); if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; } } } if (r.hit > 0) r.hit--; }
 
     /* ---------- 開始：寨子外面 ---------- */
@@ -1204,7 +1217,13 @@
     if (F.D.mask && F.maskOn) for (const n of [].concat(F.pets.a, F.pets.b, F.pets.c, F.ph !== 'boss' && F.boss0 && !F.boss ? [F.boss0] : [])) L.push({ y: n.y + 0.4, oc: { a: n, fn: () => F.maskOn(n) } });
     if (F.D.aura) { for (const e of F.foes) if (alive(e) && !(e.delay > 0)) L.push({ y: e.y + 0.4, oc: { a: e, fn: () => aura(e, 0, e.ratio || 1, F.D.aura) } }); for (const g of ['a', 'b', 'c']) for (const n of F.pets[g]) L.push({ y: n.y + 0.4, oc: { a: n, fn: () => aura(n, 0, (n.pet && n.pet.k) || 1, F.D.aura) } }); } for (const p of F.P) L.push({ y: p.k === 'g' && p.hp <= 0 ? p.bot - 8 : p.yc, oc: { fn: () => drawP(F, p) } }); const r = F.ram; if (r) L.push({ y: r.y, oc: { fn: () => { const X = G.VX; if (!X || !X.draw2) return; ctx.save(); if (r.a !== undefined) ctx.globalAlpha *= Math.max(0, r.a); X.draw2(ctx, 'war_ram', r.mv ? Math.floor(G.t / 7) % 4 : 0, r.x + (r.hit > 0 ? Math.sin(r.hit * 0.4) * 14 : 0), r.y, 1.5, {}); ctx.restore(); } } }); }; }
   { const ob = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { const F = CP.on; if (F && SC.id === F.D.map) return F.goal || ''; return ob(); }; }
-  { const ud = G.UI.draw; G.UI.draw = function () { ud.apply(this, arguments); const F = CP.on, o = F && F.wo; if (!o || o.st === 'dead' || F.ph !== 'go' || G.mode !== 'play' || G.DLG.active()) return; G.SUMI.task({ n: o.cid === 'gate' ? F.D.gateN || '寨門' : F.D.wallN || '牆', v: Math.max(0, o.hp / o.hpMax), w: 260 }); }; }
+  /* 右上的距離、小地圖菱形、畫面邊的箭頭：現在該去的地方 */
+  const tgt = F => { const al = e => !!e && e.st !== 'dead' && e.hp > 0, M = F.S.z.marks, at = o => (o ? { x: o.x, y: o.y } : null), near = L => L.sort((a, b) => Math.hypot(a.x - H.x, a.y - H.y) - Math.hypot(b.x - H.x, b.y - H.y))[0];
+    if (F.ph === 'go') { if (F.hole && !F.sneak) return { x: LX(1140) + 80, y: 1140 }; if (M.length) return at(near(M.slice())); if (F.way === 'inner' && !F.wo) return at(near(Object.values(F.O).filter(e => al(e) && !e.p9 && /^e/.test(e.cid)))); return al(F.wo) ? at(F.wo) : null; }
+    if (F.ph === 'in' && sideOf(F, H) <= 0) { const g = toGap(F, H, H.x + 900); if (g) return { x: LX(g[1]) + 60, y: g[1] }; }   /* 牆剛打開、人還在外面：先指缺口 */
+    return F.ph === 'in' ? at(F.boss0) : F.ph === 'boss' ? (al(F.boss) ? at(F.boss) : null) : F.ph === 'last' ? at(near(M.slice()) || near(Object.values(F.O).filter(al))) : null; };
+  { const tg = G.STORY.target.bind(G.STORY); G.STORY.target = function () { const F = CP.on; if (F && SC.id === F.D.map) return tgt(F) || null; return tg(); }; }
+  { const ud = G.UI.draw; G.UI.draw = function () { ud.apply(this, arguments); const F = CP.on, x = F && F.wx, o = x && (x.hp < x.hpMax || !F.wo) ? x : F && F.wo; if (!o || o.st === 'dead' || F.ph !== 'go' || G.mode !== 'play' || G.DLG.active()) return; G.SUMI.task({ n: o.p9.k === 'g' ? F.D.gateN || '寨門' : o.p9.k === 't' ? F.D.towN || '箭樓' : F.D.wallN || '牆', v: Math.max(0, o.hp / o.hpMax), w: 260 }); }; }
 
   /* ---------- 進場 ---------- */
   { const im0 = G.ASSET.img.bind(G.ASSET); G.ASSET.img = (k, src) => { const D = CP.map[k]; return im0(k, D ? 'a/tk/war/battle_' + D.ter + '.webp' : src); };
@@ -1236,7 +1255,7 @@
   const 兵 = t => say('士兵', t), 白 = t => ifp('shiro', t), 汐 = t => ifp('shion', t);
   /* 第 2 章　河邊的山賊窩 */
   { const 五 = t => say('gohei', t), 真 = t => say('maho', t), 賊 = t => say('山賊', t);
-    CP.add({ id: 'c2', ch: 2, smoke: [1060, 232], map: 'CAMP_02', ter: 'river', wall: 'jp_1_fence', name: '河邊的山賊窩', road: 'W_R02_05', desc: '兩個村子第一次一起運的米，被山賊搶走了。', text: '去冒煙的地方看看', reward: { gold: 160, exp: 180 },
+    CP.add({ id: 'c2', ch: 2, smoke: [1060, 232], map: 'CAMP_02', ter: 'river', wall: 'jp_1_fence', wallN: '竹柵', name: '河邊的山賊窩', road: 'W_R02_05', desc: '兩個村子第一次一起運的米，被山賊搶走了。', text: '去冒煙的地方看看', reward: { gold: 160, exp: 180 },
       need: () => DN('c2_after'), stand: [800, 640], giverAt: [880, 610], post: [1210, 590],
       giver: { at: 'center', dx: 40, u: 'n_maho', name: '真穗', pid: 'maho', lines: () => [nar('（河對岸冒著煙。五平和真穗站在堤上吵架。）'), 五('昨晚輪到你們村的人看米！'), 真('前半夜是我們，後半夜是你們！'), 五('……所以，剛好是換班的時候？'), 真('兩個村子第一次一起運米，一袋都沒剩。'), 蒼('往哪邊去了？')] }, short: () => [真('那邊。有煙的地方。')],
       wait: S => [S.who('n_maho', '真穗', 880, 600, { pid: 'maho', face: -1 }), S.who('n_p_gohei', '五平', 960, 612, { pid: 'gohei', face: -1 })],
@@ -1250,7 +1269,7 @@
         F.alarm('gong', 'gong', 'gong_broken', 1840, 730, 3, { cry: '敲鑼！叫人來！', off: () => F.sbub('toma', '鑼壞了！外面的不會來了！', 200) });
         F.jail('cage', 'cage', 'cage_open', 1950, 1010, '木牢', [['n_t_human_carrier', '東村的人', -30, 26], ['n_t_human_townswoman', '西村的人', 40, 30]], () => [nar('（木牢裡關著兩個人。一個東村的，一個西村的。）'), say('東村的人', '換班的時候，我們兩個在聊天……'), say('西村的人', '聊得太開心了。'), 汐('關了兩天，先喝水，再吃飯。別吃太快。')]); },
       inner: { goal: '燒掉糧倉', run(F) { F.torch(F.gr, 'granary_burnt', 2080, 720, '糧倉', '酒！先救酒！'); } },
-      back: { goal: '找到後門', run(F, o) { const S = o.S; S.pt('bk', LX(660) - 40, 662, '後門', () => { S.rm('bk'); S.say([nar('（後門沒有鎖。門上綁著一條包傷口的布。）')], () => { o.hop(2780, 860); F.ph = 'in'; F.goal = '打倒虎皮源八'; F.g2 = 1; F.busy = F.pets.a.splice(0).concat(F.pets.b.splice(0)); F.jailOn(); }); }, { obj: null, free: 1 }); } },
+      back: { goal: '找到後門', run(F, o) { const S = o.S; F.P.find(p => p.weak).door = 1; S.pt('bk', LX(704) - 44, 704, '後門', () => { S.rm('bk'); S.say([nar('（後門沒有鎖。門上綁著一條包傷口的布。）')], () => { o.hop(2780, 860); F.ph = 'in'; F.goal = '打倒虎皮源八'; F.g2 = 1; F.busy = F.pets.a.splice(0).concat(F.pets.b.splice(0)); F.jailOn(); }); }, { obj: null, free: 1 }); } },
       homeWho: S => [S.who('n_p_gohei', '五平', 880, 610, { pid: 'gohei', face: -1 }), S.who('n_maho', '真穗', 1010, 630, { pid: 'maho', face: -1 }), S.prop(IMG9('ban_loot'), 950, 600, { wk: 1.8, base: 1 }), fell() ? S.who('n_toma', '冬馬', 720, 590, { pid: 'toma', face: 1 }) : S.who('n_t_human_guard', '孫六', 720, 590, { pid: 'magoroku', face: 1 })],
       home: () => SKIN([五('一袋、兩袋……都在！'), 真('你數你的，我數我的。'), 五('……一起數啦。'), 孫('這裡留幾個人。米一香，還會有人來。')]),
       after: () => [['n_t_human_guard', '哨所的士兵', 1270, 640, ['兩個村子輪流送飯來。今天是東村，明天是西村。', '他們都問我，誰煮的比較好吃。我不敢說。'], { face: -1 }]],
@@ -1258,7 +1277,7 @@
 
   /* 第 4 章　占了礦山的山賊 */
   { const 平 = t => say('heihachi', t), 礦 = t => say('礦工', t);
-    CP.add({ id: 'c4', ch: 4, rocks: 1, map: 'CAMP_04', ter: 'forest', wall: 'jp_2_stockade', name: '占了礦山的山賊', road: 'W_R04_01', desc: '山賊占了礦坑，把礦工關在裡面挖礦。', text: '去礦坑看看', reward: { gold: 240, exp: 320 },
+    CP.add({ id: 'c4', ch: 4, rocks: 1, map: 'CAMP_04', ter: 'forest', wall: 'jp_2_stockade', wallN: '木柵', name: '占了礦山的山賊', road: 'W_R04_01', desc: '山賊占了礦坑，把礦工關在裡面挖礦。', text: '去礦坑看看', reward: { gold: 240, exp: 320 },
       need: () => DN('c4_after'), stand: [800, 640], giverAt: [880, 610], post: [1200, 575],
       giver: { at: 'center', dx: 40, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', lines: () => [nar('（平八坐在路邊，一隻眼睛腫起來。）'), 平('山賊把礦坑占了。我去要人，被打出來。'), 平('他們說雷停了，鐵就是他們的。把人關在裡面，從早挖到晚。'), 蒼('幾個人？')] }, short: () => [平('九個。昨天去上工，到現在沒回來。')],
       wait: S => [S.who('n_p_heihachi', '平八', 880, 600, { pid: 'heihachi', face: -1 })],
@@ -1282,7 +1301,7 @@
   { const 太 = t => say('takichi', t), 旅 = t => say('旅人', t);
     /* 城破以後冬馬是隊長：士兵說冬馬以前說的話，冬馬說孫六以前說的話 */
     const sw = L => (fell() ? L.map(l => (l && l.who === 'toma' ? { who: '士兵', text: l.text } : l && l.who === 'magoroku' ? { who: 'toma', text: l.text } : l)) : L);
-    CP.add({ id: 'c6', ch: 6, lv: 42, map: 'CAMP_06', ter: 'yokai', wall: 'yk_2_bone', gateN: '骨門', wallN: '骨牆', gateGoal: '打破骨門', name: '妖怪群聚', road: 'Q_road_pine', desc: '去看螢火蟲的五個客人，一個晚上沒回來。', text: '去有光的地方看看', reward: { gold: 320, exp: 420 },
+    CP.add({ id: 'c6', ch: 6, lv: 42, map: 'CAMP_06', ter: 'yokai', wall: 'yk_2_bone', gateN: '骨門', wallN: '骨牆', towN: '骨塔', gateGoal: '打破骨門', name: '妖怪群聚', road: 'Q_road_pine', desc: '去看螢火蟲的五個客人，一個晚上沒回來。', text: '去有光的地方看看', reward: { gold: 320, exp: 420 },
       need: () => DN('c6_after'), stand: [760, 660], giverAt: [850, 640], post: [1220, 600],
       giver: { at: 'center', dx: 10, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', lines: () => [nar('（太吉蹲在路邊，旁邊放著五個人的行李。）'), 太('我幫五個客人挑行李。昨晚他們說前面有螢火蟲，要去看。'), 太('人沒回來。行李還在我這裡。'), 蒼('這附近沒有水，不會有螢火蟲。')] }, short: () => [太('……我也是後來才想到。')],
       wait: S => { for (let i = 0; i < 3; i++) S.prop('a/p/objs/obj_rope_pile.webp', 910 + i * 34, 622 + (i % 2) * 10, { wk: 0.5, base: 1 }); return [S.who('n_t_human_carrier', '挑夫太吉', 850, 630, { pid: 'takichi', face: -1 })]; },
@@ -1306,7 +1325,7 @@
   /* 第 8 章　假扮鬼族的山賊 */
   { const 商 = t => say('商人', t), 岩 = t => say('阿岩', t), 權 = t => say('gonroku', t), 賊 = t => say('山賊', t), U_O = 'n_t_oni_veteran';
     const tree = S => [S.who(U_O, '阿岩', 900, 650, { face: 1 }), S.who('n_sohachi', '商人', 980, 640, { face: -1 }), S.who('n_t_human_carrier', '商人', 1030, 690, { face: -1 }), S.who(U_O, '權六', 760, 640, { pid: 'gonroku', face: 1 }), S.who('n_t_human_guard', '孫六', 830, 710, { pid: 'magoroku', face: 1 }), S.who('n_makinosuke', '太助', 1080, 640, { face: -1 })];
-    CP.add({ id: 'c8', ch: 8, smoke: [1180, 335], mask: ['oni_mask', 'oni_mask2'], map: 'CAMP_08', ter: 'forest', wall: 'jp_2_stockade', name: '假扮鬼族的山賊', road: 'W_R08_04', desc: '商隊被搶了。三個人都說，搶東西的是鬼。', text: '去山後面看清楚', reward: { gold: 420, exp: 520 },
+    CP.add({ id: 'c8', ch: 8, smoke: [1180, 335], mask: ['oni_mask', 'oni_mask2'], map: 'CAMP_08', ter: 'forest', wall: 'jp_2_stockade', wallN: '木柵', name: '假扮鬼族的山賊', road: 'W_R08_04', desc: '商隊被搶了。三個人都說，搶東西的是鬼。', text: '去山後面看清楚', reward: { gold: 420, exp: 520 },
       need: () => DN('c8_after'), stand: [700, 740], giverAt: [830, 715], post: [1230, 700],
       giver: { at: 'center', dx: 0, u: 'n_t_human_guard', name: '孫六', pid: 'magoroku', lines: () => [nar('（阿岩坐在樹下，手被繩子綁著。幾個商人圍著他。）'), 商('就是他！昨晚搶我們的，頭上有角，手上拿斧頭！'), 岩('昨晚我在看樹。'), 商('誰看到了？'), 岩('……樹。'), say('太助', '他幫我撐過車！他要搶，那天就搶了！'), 權('放人。'), 孫('三個人都說是鬼。……可是我抓錯過一次人。')] }, short: () => [孫('劍士，山後面有煙。你去看清楚。天黑以前，誰都不准碰他。')],
       wait: tree, mob: ['bandit_axe', 'sanzoku', 'bandit_knife'], arc: 'bandit_archer', flag: ['ban_flag'],
@@ -1330,7 +1349,7 @@
 
   /* 第 10 章　海賊的砦 */
   { const 汀 = t => say('migiwae', t), 漁 = t => say('漁夫', t);
-    CP.add({ id: 'c10', ch: 10, map: 'CAMP_10', ter: 'harbor', wall: 'jp_3_earth', name: '海賊的砦', road: 'W_R10_01', desc: '漁港的船全被海賊拖走了。', text: '去海賊的砦看看', reward: { gold: 520, exp: 640 },
+    CP.add({ id: 'c10', ch: 10, map: 'CAMP_10', ter: 'harbor', wall: 'jp_3_earth', wallN: '土牆', name: '海賊的砦', road: 'W_R10_01', desc: '漁港的船全被海賊拖走了。', text: '去海賊的砦看看', reward: { gold: 520, exp: 640 },
       need: () => DN('c10_m2'), stand: [760, 680], giverAt: [860, 660], post: [1240, 620],
       giver: { at: 'center', dx: 20, u: 'n_migiwae', name: '汀江', pid: 'migiwae', lines: () => [nar('（碼頭空空的。漁夫坐在岸邊，沒有人在補網。）'), 汀('船被海賊拖走了。整個漁港，一艘都沒留。'), 蒼('水軍不是散了嗎？'), 汀('散了以後沒地方去的，就跑去當海賊了。')] }, short: () => [漁('他們說，要出海就付錢。……付的錢，比魚還貴。')],
       wait: S => [S.who('n_migiwae', '汀江', 860, 650, { pid: 'migiwae', face: -1 }), S.who('n_ep_fisher', '漁夫', 940, 670, { face: -1 }), S.who('n_ep_fisher', '漁夫', 1000, 640, { face: -1 })],
@@ -1353,7 +1372,7 @@
 
   /* 第 12 章　道摩軍最後的陣地 */
   { const kp = () => !!fl().kappaFriend, on = () => !!fl().oniFriend;
-    CP.add({ id: 'c12', ch: 12, calm: ['W_R12_03', 'W_R12_04'], lessK: 0.5, map: 'CAMP_12', ter: 'plain', wall: 'jp_4_stone', name: '道摩軍最後的陣地', road: 'W_R12_02', desc: '道摩軍想從後面包過來。先打掉他們的陣地。', text: '去道摩軍的陣地看看', reward: { gold: 800, exp: 900 },
+    CP.add({ id: 'c12', ch: 12, calm: ['W_R12_03', 'W_R12_04'], lessK: 0.5, map: 'CAMP_12', ter: 'plain', wall: 'jp_4_stone', wallN: '石牆', name: '道摩軍最後的陣地', road: 'W_R12_02', desc: '道摩軍想從後面包過來。先打掉他們的陣地。', text: '去道摩軍的陣地看看', reward: { gold: 800, exp: 900 },
       need: () => DN('c12_m2'), stand: [760, 730], giverAt: [860, 700], post: [1240, 690],
       giver: { at: 'center', dx: 20, u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [nar('（冬馬站在路口，身上的鎧甲比以前大了一號。）'), 冬('前面是道摩軍最後一個陣地。石牆，咒壇，還有紙做的兵。'), 冬('他們想等你們跟道摩打起來，再從後面包過來。'), 蒼('孫六呢？'), 冬('在寫字。他說手拿不了刀，就幫我寫了這個。')] }, short: () => [nar('（一張紙。字很醜。上面寫著：「看路。數人。別逞強。」）')],
       wait: S => [S.who('n_toma', '冬馬', 860, 700, { pid: 'toma', face: -1 })],
@@ -1374,7 +1393,7 @@
 
   /* 北歐外傳　異國亡者的營地 */
   { const 兵9 = t => say('gd_soldier|士兵', t), 武 = t => say('武士', t), 與 = t => say('與力', t);
-    CP.add({ id: 'gd', ch: 13, map: 'CAMP_GD', ter: 'nordic', wall: 'no_2_stockade', gateN: '鯨骨門', gateGoal: '打破鯨骨門', name: '異國亡者的營地', road: 'G05', desc: '海邊撿到一把刀，是之前派出去的武士的。', text: '去亡者的營地看看', reward: { gold: 700, exp: 800 },
+    CP.add({ id: 'gd', ch: 13, map: 'CAMP_GD', ter: 'nordic', wall: 'no_2_stockade', wallN: '木柵', gateN: '鯨骨門', gateGoal: '打破鯨骨門', name: '異國亡者的營地', road: 'G05', desc: '海邊撿到一把刀，是之前派出去的武士的。', text: '去亡者的營地看看', reward: { gold: 700, exp: 800 },
       need: () => !!fl().gd_end, stand: [900, 660], giverAt: [1010, 640], post: [1330, 600],
       giver: { at: 'center', dx: -40, u: 'n_gd_soldier', name: '守路障的士兵', lines: () => [兵9('大人，有人在海邊撿到這個。'), nar('（一把刀。刀柄上刻著港口的印。握著，一點都沒有變暖。）'), 兵9('是之前派出去的武士的刀。刀在，人說不定也在。'), 蒼('在哪裡？')] }, short: () => [兵9('海邊有艘大船翻過來，被當成屋頂。亡者都住在那裡。')],
       wait: S => [S.who('n_gd_soldier', '守路障的士兵', 1010, 640, { face: -1 })],
@@ -1398,7 +1417,7 @@
 
   /* 終章　失控的沙鬼 */
   { const 蒙 = t => say('蒙驍', t), 官 = t => say('官兵', t), 老 = t => say('商隊老闆', t), U_M = 'n_sz_meng_xiao', U_G = 'n_sz_frontier_soldier', CLM = { attack: 'atk1' };
-    CP.add({ id: 'sz', ch: 17, map: 'CAMP_SZ', ter: 'desert', wall: 'cn_3_earth', name: '失控的沙鬼', road: 'SZ23', desc: '一隊商人進了山谷，沒有出來。', text: '去山谷裡的寨子看看', reward: { gold: 1500, exp: 1800 },
+    CP.add({ id: 'sz', ch: 17, map: 'CAMP_SZ', ter: 'desert', wall: 'cn_3_earth', wallN: '土牆', name: '失控的沙鬼', road: 'SZ23', desc: '一隊商人進了山谷，沒有出來。', text: '去山谷裡的寨子看看', reward: { gold: 1500, exp: 1800 },
       need: () => !!fl().sz7_helian, stand: [700, 680], giverAt: [820, 660], post: [1250, 640],
       giver: { at: 'center', dx: 0, u: U_M, name: '蒙驍', lines: () => [蒙('有一隊商人昨天進了山谷，沒有出來。'), nar('（一個受傷的官兵，被人扶著走過來。）'), 官('是沙鬼……可是不對勁。眼睛是綠的，見人就砍。'), 蒙('以前的沙鬼不會這樣。')] }, short: () => [蒼('……是相柳的毒，滲進沙裡了。')],
       wait: S => [S.who(U_M, '蒙驍', 820, 650, { face: -1 }), S.who(U_G, '官兵', 900, 680, { face: -1 })],

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * Version : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
+ * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
- * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -1727,7 +1727,7 @@
   /* 畫面外最近的目標：螢幕邊緣箭頭（附近沒有敵人時才出現） */
   function aimArrow(c, x) { wallTip(x); if (c.done || c.ph !== 'wave') return; if (c._keep && (c._keep.t < G.t || c._keep.e.st === 'dead' || c._keep.e.hp <= 0)) c._keep = null;   /* 換將前盯著的敵人：換過去後先指著他 */ if (!c._aeT || G.t - c._aeT > 15 || G.t < c._aeT) { c._aeT = G.t; const u = K.pos && !K.pos.tkDummy ? K.pos : H, L = G.E.filter(e => e.kz && e.st !== 'dead' && e.hp > 0 && (!e.wo || e.sgb)); let b = null, bd = 1e9; for (const e of L) { const d = Math.hypot(e.x - u.x, e.y - u.y); if (d < bd) { bd = d; b = e; } } c._ae = b; }
     const e = K.lookE && K.look ? K.lookE : c._keep ? c._keep.e : c._ae; if (!e || e.st === 'dead') return; const V = SC.view(), sx = (e.x - SC.cam.x + V.vw / 2) * V.Z, sy = (e.y - SC.cam.y + V.vh / 2) * V.Z, m = 30; if (sx > 0 && sx < G.LW && sy > 0 && sy < G.LH) return;
-    const cx = G.LW / 2, cy = G.LH / 2, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - G.SAFE.l) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy))), px = cx + dx * k, py = cy + dy * k, a = Math.atan2(dy, dx), p = 0.7 + 0.3 * Math.sin(G.t * 0.12);
+    const cx = G.LW / 2, cy = G.LH / 2, dx = sx - cx, dy = sy - cy, k = Math.min((cx - m - G.SAFE.l) / Math.max(1, Math.abs(dx)), (cy - m) / Math.max(1, Math.abs(dy))), px0 = cx + dx * k, py0 = cy + dy * k, a = Math.atan2(dy, dx), p = 0.7 + 0.3 * Math.sin(G.t * 0.12), hb = !(K.pos && K.pos.tkDummy) && !K.hideB() && px0 > G.LW - 260 - G.SAFE.r && py0 > G.LH - 262, dn = hb && py0 > G.LH - 50 && px0 < G.LW - 50, px = dn ? G.LW - 275 - G.SAFE.r : px0, py = hb && !dn ? G.LH - 264 : py0;   /* 右下角是招式鍵：箭頭移到小地圖下面，或移到鍵的左邊 */
     x.save(); x.globalAlpha = p; x.translate(px, py); x.rotate(a); x.fillStyle = '#e0503c'; x.strokeStyle = 'rgba(20,8,6,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(14, 0); x.lineTo(-8, -10); x.lineTo(-3, 0); x.lineTo(-8, 10); x.closePath(); x.fill(); x.stroke(); x.restore();
     { const u9 = K.pos && !K.pos.tkDummy ? K.pos : H, ds = Math.round(Math.hypot(e.x - u9.x, e.y - u9.y) / 40), nm = e.tkGen || '', lf = roamOn(c) && c.ex && c.ex.left <= 5; if (nm || lf || !roamOn(c)) { const s9 = (nm ? nm + '　' : '') + ds + ' 步', bx = Math.max(G.SAFE.l + 8, Math.min(G.LW - 8, px - Math.cos(a) * 20)), al = Math.cos(a) > 0.3 ? 'right' : Math.cos(a) < -0.3 ? 'left' : 'center'; G.txt(s9, bx, py - Math.sin(a) * 22, 12, '#ffd9c8', al, G.FONT_S, 900); } } }
   /* 暫停面板：音量、撤退、繼續 */
@@ -1840,19 +1840,19 @@
     if (rot) button(x + w - 82, y + 4, 40, 22, A.rot ? '↻直' : '↻橫', () => { A.rot = A.rot ? 0 : 1; });
     button(x + w - 38, y + 4, 32, 22, '✕', () => { K.aim = null; unF(); }); }
   K.aimAt = (x, y) => K.c && aimAt(K.c, x, y);
-  { let pd = null; window.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, true);
-    window.addEventListener('pointerup', e => { const s = K.swS, sp = K.selP; K.swS = null; K.selP = null; if (pd && pd.id === e.pointerId && K.c) { const cr = G.ctx.canvas.getBoundingClientRect(), q = G.LW / (cr.width || 1), dx = (e.clientX - pd.x) * q, dy = (e.clientY - pd.y) * q, quick = performance.now() - pd.t < 450 && Math.hypot(dx, dy) < 14 * q;
+  { let pd = null; window.addEventListener('pointerdown', e => { pd = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; }, true);
+    window.addEventListener('pointerup', e => { const s = K.swS, sp = K.selP; K.swS = null; K.selP = null; if (pd && pd.id === e.pointerId && K.c) { const cr = G.ctx.canvas.getBoundingClientRect(), q = G.LW / (cr.width || 1), dx = (e.clientX - pd.x) * q, dy = (e.clientY - pd.y) * q, quick = e.timeStamp - pd.t < 450 && Math.hypot(dx, dy) < 14 * q;
         if (s) { if (s.k === 'r' && K.swR && Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) { const n = K.swR.n, k = K.swR.key; K[k] = (((K[k] || 0) + (dx < 0 ? 1 : -1)) % n + n) % n; } else if (s.k === 'p' && Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) K.bsc = (K.bsc || 0) + (dy < 0 ? 1 : -1); else if (s.f && quick) s.f(); }
         else if (sp && quick) { const V = SC.view(), x = sp.p.x / V.Z + SC.cam.x - V.vw / 2, y = sp.p.y / V.Z + SC.cam.y - V.vh / 2; if (tkTap(K.c, x, y)) return; let best = null, bd = 1e9;
           for (const b of K.c.st) { if (b.hp <= 0) continue; const s2 = S(b.y), hw = Math.max(34, (b.rot ? 20 : DEF[b.k].hw * HH() * s2)), top = (b.k === 'tower' || b.k === 'brazier' || b.k === 'banner' ? 1.4 : 0.7) * HH() * s2, L = b.rot ? rotL(b) : 0;
             if (Math.abs(x - b.x) < hw && y > b.y - top - L && y < b.y + 18 + L) { const d = Math.hypot(x - b.x, y - b.y); if (d < bd) { bd = d; best = b; } } }
           K.selB = best; } }
       const a = K.aimP; K.aimP = null; if (!a || !pd || pd.id !== e.pointerId || !K.aim || !K.c) return;
-      if (performance.now() - pd.t > 450 || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) return; const V = SC.view(), x = a.p.x / V.Z + SC.cam.x - V.vw / 2, y = a.p.y / V.Z + SC.cam.y - V.vh / 2; aimAt(K.c, x, y); }, true); }
+      if (e.timeStamp - pd.t > 450 || Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) return; const V = SC.view(), x = a.p.x / V.Z + SC.cam.x - V.vw / 2, y = a.p.y / V.Z + SC.cam.y - V.vh / 2; aimAt(K.c, x, y); }, true); }
   /* 天下爭霸：點牆、門＝看這一段的耐久；沒有武將的仗點地面＝全軍到那裡固守、鏡頭看過去 */
-  function tkTap(c, x, y) { if (!c.tk || c.done) return false; if (c.sgm) for (const L of c.sgm.sg.lines) for (const p of L.P) if (p.max && !p.t && Math.abs(x - p.x) < 80 && y > p.top - 70 && y < p.bot + 30) { K.wallSel = { p, u: G.t + 240 }; return true; }
+  function tkTap(c, x, y) { if (!c.tk || c.done) return false; if (c.sgm) for (const L of c.sgm.sg.lines) for (const p of L.P) if (p.max && Math.abs(x - TK0().BAT.LX(L, y)) < 80 && y > p.top && y <= p.bot) { K.wallSel = { p, L, y, u: G.t + 240 }; return true; }   /* 牆是斜的：照點到的高度算牆在哪裡 */
     if (c.ph === 'wave' && K.pos && K.pos.tkDummy && !(c.tk.gens || []).some(q => !q.anon && !q.dead) && SC.walkable(x, y)) { command(c, 'hold', { x, y }); K.look = { x, y, u: G.t + 180 }; K.lookE = null; return true; } return false; }
-  function wallTip(x) { const w = K.wallSel; if (!w || w.u < G.t) { K.wallSel = null; return; } const p = w.p, V = SC.view(), sx = (p.x - SC.cam.x + V.vw / 2) * V.Z, sy = (Math.max(p.top, SC.cam.y - V.vh / 2 + 90) - SC.cam.y + V.vh / 2) * V.Z - 16, r = Math.max(0, p.hp / p.max), t = (p.g ? '城門' : '城牆') + '　' + (p.hp > 0 ? Math.round(p.hp).toLocaleString() + '／' + Math.round(p.max).toLocaleString() : '已破'), bw = 150, bx = Math.max(G.SAFE.l + 6, Math.min(G.LW - bw - 6, sx - bw / 2)), by = Math.max(60, Math.min(G.LH - 60, sy)); x.fillStyle = 'rgba(16,10,8,.86)'; G.rr(bx, by, bw, 34, 6); x.fill(); x.strokeStyle = '#c9a45c'; x.lineWidth = 1; x.stroke(); G.txt(t, bx + bw / 2, by + 12, 13, '#f3e3c0', 'center', G.FONT_S, 900); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(bx + 10, by + 23, bw - 20, 5); x.fillStyle = r > 0.5 ? '#7cc36a' : r > 0.25 ? '#e0b650' : '#d8503c'; x.fillRect(bx + 10, by + 23, (bw - 20) * r, 5); }
+  function wallTip(x) { const w = K.wallSel; if (!w || w.u < G.t) { K.wallSel = null; return; } const p = w.p, V = SC.view(), sx = (TK0().BAT.LX(w.L, w.y) - SC.cam.x + V.vw / 2) * V.Z, sy = (w.y - SC.cam.y + V.vh / 2) * V.Z - 58, r = Math.max(0, p.hp / p.max), t = (p.g ? '城門' : '城牆') + '　' + (p.hp > 0 ? Math.round(p.hp).toLocaleString() + '／' + Math.round(p.max).toLocaleString() : '已破'), bw = 150, bx = Math.max(G.SAFE.l + 6, Math.min(G.LW - bw - 6, sx - bw / 2)), by = Math.max(60, Math.min(G.LH - 60, sy)); x.fillStyle = 'rgba(16,10,8,.86)'; G.rr(bx, by, bw, 34, 6); x.fill(); x.strokeStyle = '#c9a45c'; x.lineWidth = 1; x.stroke(); G.txt(t, bx + bw / 2, by + 12, 13, '#f3e3c0', 'center', G.FONT_S, 900); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(bx + 10, by + 23, bw - 20, 5); x.fillStyle = r > 0.5 ? '#7cc36a' : r > 0.25 ? '#e0b650' : '#d8503c'; x.fillRect(bx + 10, by + 23, (bw - 20) * r, 5); }
   function hud() { BT.length = 0; const c = K.c;
     if (K.menu && K.menu.k === 'bugyo') { if (G.UIV2) { K._late = 1; return; } return bugyoMenu(); }   /* r3.275.1：軍備視窗改在所有 HUD（小地圖等）之後畫，188 呼叫 K.late() */
     if (!c || SC.id !== c.id) return;
