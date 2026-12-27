@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 67_cast.js
- * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * Version : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.797.0  (2026-12-18)　孫六有任務時，軍備與任務一起列
  * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
- * 舊版    : r3.793.0  (2026-12-17)　路人台詞第4欄條件、本章新台詞優先輪播（AM.roleLine）
  * 變更    : r3.30.0 新增。一人一實體＋委託選單。
  *           ・別名：名字一邊是另一邊的結尾／開頭（兩字以上），或「・」後半相同 → 視為同一人（五平＝東村・五平、景綱＝綾小路景綱、茨木＝茨木童子）。
  *           ・任務／劇情要加一個人到地圖時（G.AMB.add），同圖已有同名的人 → 直接借用他（不另生）；同時加兩次也只生一個。
@@ -28,7 +28,8 @@
   /* ---------- 1. 加人時借用同名者 ---------- */
   const add0 = AM.add.bind(AM), rm0 = AM.remove.bind(AM), pend = {};
   const story = (name, pid) => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && samePer(o, name, pid));   // r3.141.0：劇情專用人物（小雪、阿松、權爺、小太、鐵心）
-  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && o.follow)) return add0(u, x, y, o).then(n => { if (n) n.qnew = 1; return n; });
+  /* 現場戲的人（_qsKeep）一定自己站到戲裡的位置，不借用別處的同一人（平八在城西閒聊，工人那場就找不到他）；別處那位由 onePer 先藏起來，戲收掉再放回 */
+  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && (o.follow || o._qsKeep))) return add0(u, x, y, o).then(n => { if (n) n.qnew = 1; return n; });
     const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
     if (o && o.onTalk && story(name, pid)) return Promise.resolve(null);   /* 同圖已有這位劇情人物 → 不另生（任務記號由 sync 移到他身上） */
     const k = SC.id + '|' + core(name), prev = pend[k] || Promise.resolve();
@@ -69,7 +70,7 @@
   /* r3.366.0：同一個人（同人物編號）在地圖上只留一個——不分路人／任務生成／劇情演員。
    *  多出來的先移出畫面（記 _dupX），留下的那位消失後再放回；任務記號（委託 !、對話 ?）一律綁到留下的那位，名牌不再分兩處。 */
   const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);
-  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && !o.follow && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
+  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
     const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }   /* 沒編號的同名者，跟著有編號的那位歸成同一人 */
     const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
     const ref = o => Q.marks.some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
@@ -155,5 +156,5 @@
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
   /* r3.307.5：對外的「同一人」：兩邊都有人物編號就比編號，否則比名字（過場演員、任務波次、小雪等都用這個） */
   const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
-  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn };
+  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
 })();

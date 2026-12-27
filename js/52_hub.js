@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * Version : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -283,7 +283,11 @@
       const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : 0); if (sc < best) { best = sc; pick = m; } }   // 範圍內：任務點（主線＞對話目標＞委託）優先，其次距離
     if (pick && (!cur || cur.amb || pick.q || pick.main)) G.UI.near = pick; };   // 任務點一律優先；其他 HUB 點只蓋過路人
   const it0 = G.STORY.interact.bind(G.STORY);
-  G.STORY.interact = function (m) { if (HUB.marks.includes(m)) { G.UI.near = null; m.run(); return; } it0(m); };
+  G.STORY.interact = function (m) { if (!HUB.marks.includes(m)) return it0(m); G.UI.near = null; const Q = G.QST, go = k => { if (Q) Q.tapQ = k.q ? k.q.id : null; k.run(); };   /* tapQ＝玩家自己點的是哪一件任務（356 現場戲：點的那件先演） */
+    /* 同一個人（或同一個點）身上有好幾件任務：先選要做哪一件（原本只出得來最優先的那件，另一件永遠點不到）；做完後的閒聊不列 */
+    const L = [], af = k => /:after$/.test(k.id || ''); if (m.q) for (const k of [m].concat(HUB.marks)) if (k.q && k.run && !k.hide && k.hit === undefined && k.x > -999 && !af(k) && Math.hypot(k.x - m.x, k.y - m.y) < 30 && !L.some(o => o.q === k.q)) L.push(k);
+    if (L.length < 2) return go(m);
+    G.DLG.start([{ who: m.kind === 'talk' ? m.label : '', text: m.kind === 'talk' ? '……有什麼事？' : '（這裡不只一件事。）' }, { choice: L.map(k => ({ label: (k.main || k.q.main ? '【主線】' : '【支線】') + k.q.title, then: [{ do: () => G.STORY.later(2, () => { if (HUB.marks.includes(k) || (Q && Q.marks.includes(k))) go(k); }) }] })).concat([{ label: '離開', then: [] }]) }]); };
   /* 互動點外觀：沿用劇情標記畫法（暫時把 HUB 的點餵給它） */
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }   /* r3.293.1：委託人會踱步，標記跟著人 */

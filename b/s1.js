@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.854.0',
+  VER: 'r3.855.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -3466,10 +3466,10 @@ try{(function(){
     if (!AM.list.length || G.mode !== 'play') return;
     if (!G.NPC.includes(AM.list[0])) G.NPC.push(...AM.list.filter(n => !G.NPC.includes(n)));
     const H = G.H, dt = 16.7;
-    for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.04); if (n.gcd > 0) n.gcd--;
+    let fo9 = 0; for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.04); if (n.gcd > 0) n.gcd--;
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
-      if (n.follow) { const tx = H.x - H.face * 38, ty = H.y + 6, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
-        if (d > 260) { n.x = tx; n.y = ty; } else if (d > 26) { const sp = Math.min(d, n.spd * 2.6); n.x += dx / d * sp; n.y += dy / d * sp; play(n, moveAct(n)); if (Math.abs(dx) > 3) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
+      if (n.follow) { const fi = fo9++, tx = H.x - H.face * (38 + fi * 34), ty = H.y + 6 + (fi % 2) * 9, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
+        if (d > 260) { n.x = tx; n.y = ty; } else if (d > 26) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1));     n.x += dx / d * sp; n.y += dy / d * sp; play(n, moveAct(n)); if (Math.abs(dx) > 3) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
       if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'walk'); continue; }
       if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'idle'); continue; }
       if (!n.an && !n.shop && !n.march && dh < 70 && n.st !== 'meet') {
@@ -10160,7 +10160,11 @@ try{(function(){
       const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : 0); if (sc < best) { best = sc; pick = m; } }    
     if (pick && (!cur || cur.amb || pick.q || pick.main)) G.UI.near = pick; };    
   const it0 = G.STORY.interact.bind(G.STORY);
-  G.STORY.interact = function (m) { if (HUB.marks.includes(m)) { G.UI.near = null; m.run(); return; } it0(m); };
+  G.STORY.interact = function (m) { if (!HUB.marks.includes(m)) return it0(m); G.UI.near = null; const Q = G.QST, go = k => { if (Q) Q.tapQ = k.q ? k.q.id : null; k.run(); };    
+     
+    const L = [], af = k => /:after$/.test(k.id || ''); if (m.q) for (const k of [m].concat(HUB.marks)) if (k.q && k.run && !k.hide && k.hit === undefined && k.x > -999 && !af(k) && Math.hypot(k.x - m.x, k.y - m.y) < 30 && !L.some(o => o.q === k.q)) L.push(k);
+    if (L.length < 2) return go(m);
+    G.DLG.start([{ who: m.kind === 'talk' ? m.label : '', text: m.kind === 'talk' ? '……有什麼事？' : '（這裡不只一件事。）' }, { choice: L.map(k => ({ label: (k.main || k.q.main ? '【主線】' : '【支線】') + k.q.title, then: [{ do: () => G.STORY.later(2, () => { if (HUB.marks.includes(k) || (Q && Q.marks.includes(k))) go(k); }) }] })).concat([{ label: '離開', then: [] }]) }]); };
    
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }    
@@ -10285,7 +10289,7 @@ try{(function(){
   function addNpc(q, step, key, u, name, onTalk, label) { pidFill(step);
     const p = u ? free(P(step)) : P(step); const m = { id: key, q, x: p[0], y: p[1], label: label || name, pid: step.pid || (G.ID && G.ID.NM[name]) || null, kind: 'talk', run: onTalk, qmark: /:giver$/.test(key) ? '!' : '?', main: !!q.main };    
     Q.marks.push(m); if (!u && STAT[name]) statue(m, STAT[name], name);
-    if (u && G.AMB) G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } } }).then(n => { if (!n) return; m.n = n; n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
+    if (u && G.AMB) G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; m.n = n; n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
     return m; }
   const OBK = s => Object.assign({}, s.obj !== undefined ? { objk: s.obj } : {}, s.pin ? { _rs: 1 } : {}, s.hang ? { hang: s.hang } : {}, s.hit ? { hit: s.hit } : {});    
   
@@ -10387,11 +10391,12 @@ try{(function(){
   let gk = '', gv = null;    
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
     if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
-    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6));
+    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6)) + (G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q) ? 'w' : '');
     if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }     gk = key; gv = guide0(q, s, step); return gv; };
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
+      const wq = G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q); if (wq) return wq.at ? { text: tag + '先做完「' + wq.title + '」', x: wq.at.x, y: wq.at.y, label: '目標' } : { text: tag + '先做完「' + wq.title + '」' };
       const am = G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q); if (am) return { text, x: am[0], y: am[1], label: '目標' };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; const a = ACT.find(k => k.step === step); if (a) return { text, x: a.x, y: a.y, label: a.name }; }
       return { text }; }
@@ -10457,7 +10462,7 @@ try{(function(){
       ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
       ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.restore(); } };
    
-  const pri = m => (m.main ? 4 : 0) + (m.qmark === '?' ? 2 : m.qmark === '!' ? 1 : 0);
+  const pri = m => (m._z ? 8 : /:after$/.test(m.id || '') ? -1 : 0) + (m.main ? 4 : 0) + (m.qmark === '?' ? 2 : m.qmark === '!' ? 1 : 0);    
   Q.shadowed = m => Q.marks.some(o => o !== m && o.q && o.x > -999 && Math.hypot(o.x - m.x, o.y - m.y) < 30 && (pri(o) > pri(m) || (pri(o) === pri(m) && Q.marks.indexOf(o) < Q.marks.indexOf(m))));
   Q.busy = (x, y) => Q.marks.some(m => m.q && Math.hypot(m.x - x, m.y - y) < 80);
   Q.pri = pri;
@@ -10488,7 +10493,7 @@ try{(function(){
       const pid = m.pid || (G.ID && G.ID.NM[name]); if ((G.NPC || []).some(n => n && !n.hid && !n.evOff && (n.name === name || (pid && n.pid === pid)) && Math.hypot(n.x - m.x, n.y - m.y) < 160)) return;    
       const own = pid && ((G.AMB && G.AMB.idx && G.AMB.idx['n_' + pid]) || (G.ANIM.IDX && G.ANIM.IDX['n_' + pid])) ? 'n_' + pid : null;    
       const u = n2u()[name] || own || (!BODY[name] && !STAT[name] ? roleU(name) : null);
-      if (u && G.AMB) { G.AMB.add(u, m.x, m.y, { name, pid, hold: true, pace: 1, px: m.x, py: m.y, onTalk: () => { if (Q.marks.includes(m) && m.run) { G.UI.near = null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; } m.n = n; n.face = G.H.x < n.x ? -1 : 1; }); return; }
+      if (u && G.AMB) { G.AMB.add(u, m.x, m.y, { name, pid, hold: true, pace: 1, px: m.x, py: m.y, onTalk: () => { if (Q.marks.includes(m) && m.run) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; } m.n = n; n.face = G.H.x < n.x ? -1 : 1; }); return; }
       const sp = BODY[name] || STAT[name]; if (!sp) return;
       if (/^e:/.test(sp[0])) { const ty = sp[0].slice(2); Promise.resolve(G.ASSET.enemies([ty])).then(() => { const un = G.enemyUnit(ty); if (!un || !un.act || m.dead || !Q.marks.includes(m)) return;
           const o = { anim: 'e_' + ty, u: un, clip: un.act.idle || un.act[Object.keys(un.act)[0]], hk: sp[1] || 1, nat: 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o); }, () => 0); return; }
@@ -13231,7 +13236,7 @@ try{(function(){
    
   function placeSide(m) { const L = [].concat(m.side || [], (typeof m.cast === 'function' ? m.cast() : m.cast) || []), OFF = [[64, 6], [-64, 6], [110, -14], [-110, -14]];
     L.forEach((who, i) => { const k = 'side:' + m.id + ':' + who; if (PEO[k]) { const o = PEO[k]; if (o.a && o.a.amb && !(G.AMB && G.AMB.list.includes(o.a))) delete PEO[k]; else return; }
-      const sid = SC.id, o = PEO[k] = { sid }, f = G.STAGE && G.STAGE.find(who), x = m.x + OFF[i % 4][0], y = m.y + OFF[i % 4][1], talk = () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } };
+      const sid = SC.id, o = PEO[k] = { sid }, f = G.STAGE && G.STAGE.find(who), x = m.x + OFF[i % 4][0], y = m.y + OFF[i % 4][1], talk = () => { if (Q.marks.includes(m)) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } };
       if (f && (f.k === 'an' || f.k === 'npc' || f.k === 'pa')) { const key = f.k !== 'npc' && f.key && f.key(); if (f.k !== 'npc' && !key) return; const a = o.a = f.k === 'npc' ? { npc: f.npc, name: who, x, y, face: -1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x, y, face: -1 }; a.onTalk = talk; G.NPC.push(a);
         if (a.anim) Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); } const c = Object.keys(u.act).filter(n => /idle|stand/.test(n) && !/arm|fx|shadow/.test(n)).sort((p, q) => p.length - q.length)[0] || Object.keys(u.act)[0]; a.clip = u.act[c]; }, () => 0); return; }
       if (!G.AMB) return; G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), x, y, { name: who, hold: true, noMerge: 1, onTalk: talk }).then(a => { if (!a) return; if (SC.id !== sid || PEO[k] !== o) { G.AMB.remove(a); return; } o.a = a;
@@ -13250,7 +13255,7 @@ try{(function(){
       const f = G.STAGE && G.STAGE.find(who);
       if (f && (f.k === 'an' || f.k === 'npc' || f.k === 'pa')) { const key = f.k !== 'npc' && f.key && f.key(); const a = o.a = f.k === 'npc' ?     { npc: f.npc, name: who, x: m.x, y: m.y, face: 1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x: m.x, y: m.y, face: -1 }; G.NPC.push(a);
         if (a.anim) Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; a.u = u; const k = Object.keys(u.act).filter(n => /idle|stand/.test(n) && !/arm|fx|shadow/.test(n)).sort((x, y) => x.length - y.length)[0] || Object.keys(u.act)[0]; a.clip = u.act[k]; }, () => 0); continue; }
-      if (G.AMB) G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), m.x, m.y, { name: who, hold: true, onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } } }).then(a => { if (!a) return; if (SC.id !== sid || PEO[m.id] !== o) { G.AMB.remove(a); return; } o.a = a; a.face = H.x < a.x ? -1 : 1; }); } }
+      if (G.AMB) G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), m.x, m.y, { name: who, hold: true, onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(a => { if (!a) return; if (SC.id !== sid || PEO[m.id] !== o) { G.AMB.remove(a); return; } o.a = a; a.face = H.x < a.x ? -1 : 1; }); } }
   function clearPeople() { for (const k in PEO) { const o = PEO[k]; if (o.a && !o.reuse) { if (o.a.amb && G.AMB) G.AMB.remove(o.a); else G.NPC = G.NPC.filter(x => x !== o.a); } delete PEO[k]; } }
    
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.wisp) return dn0(n); const c = G.ctx, s = SC.depth(n.y), a = 0.45 + 0.25 * Math.sin(G.t * 0.09), y = n.y - 40 * s + Math.sin(G.t * 0.05) * 4;
@@ -13782,7 +13787,8 @@ try{(function(){
 
   const add0 = AM.add.bind(AM), rm0 = AM.remove.bind(AM), pend = {};
   const story = (name, pid) => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && samePer(o, name, pid));
-  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && o.follow)) return add0(u, x, y, o).then(n => { if (n) n.qnew = 1; return n; });
+
+  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && (o.follow || o._qsKeep))) return add0(u, x, y, o).then(n => { if (n) n.qnew = 1; return n; });
     const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
     if (o && o.onTalk && story(name, pid)) return Promise.resolve(null);
     const k = SC.id + '|' + core(name), prev = pend[k] || Promise.resolve();
@@ -13823,7 +13829,7 @@ try{(function(){
 
 
   const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);
-  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && !o.follow && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
+  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
     const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }
     const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
     const ref = o => Q.marks.some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
@@ -13909,7 +13915,7 @@ try{(function(){
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
 
   const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
-  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn };
+  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("67_cast.js："+(e&&e.message));console.error("67_cast.js",e)}
@@ -30793,4 +30799,4 @@ G.YFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("169_yarifx.js："+(e&&e.message));console.error("169_yarifx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[998,"04_ui.js"],[1229,"05_dialog.js"],[1422,"06_story_ch1.js"],[1834,"07_rpg.js"],[1996,"13_weapons.js"],[2099,"15_skill.js"],[2325,"08_menu.js"],[2388,"16_growth.js"],[2732,"14_cheat.js"],[2759,"17_menu2.js"],[2807,"18_world.js"],[2909,"19_ui8.js"],[2959,"10_banter.js"],[3092,"11_npclife.js"],[3155,"20_npcdata.js"],[3357,"20_npc.js"],[3584,"21_shop.js"],[3706,"22_event.js"],[4013,"23_warp.js"],[4088,"24_nav.js"],[4313,"25_walk.js"],[4378,"26_boss.js"],[5215,"27_boss_kappa.js"],[5400,"28_trial.js"],[5508,"29_boss_kyubi.js"],[5848,"30_boss_raiju.js"],[6039,"31_boss_oni.js"],[6222,"32_boss_orochi.js"],[6463,"33_boss_osakabe.js"],[6660,"34_boss_shuten.js"],[6815,"35_boss_tsuchigumo.js"],[7014,"36_boss_watatsumi.js"],[7168,"37_boss_izanami.js"],[7316,"38_boss_omagatsuhi.js"],[7545,"39_boss_ibaraki.js"],[7778,"40_boss_doma.js"],[7950,"41_boss_yoshitsune.js"],[8122,"42_boss_susanoo.js"],[8249,"43_boss_seimei.js"],[8394,"44_boss_ezo.js"],[8544,"45_boss_mini.js"],[8793,"46_boss_hidden.js"],[9007,"47_partner.js"],[9112,"48_occlude.js"],[9219,"49_party.js"],[9452,"50_party_kit.js"],[9746,"51_party_grow.js"],[9878,"52_hub.js"],[10180,"53_quest.js"],[10502,"54_story_a.js"],[10963,"54_story_b.js"],[11512,"54_story_c.js"],[11892,"55_wpn_v2.js"],[12551,"56_camera.js"],[12628,"57_mem.js"],[12672,"58_forge.js"],[12998,"59_stage.js"],[13106,"60_pkit2.js"],[13189,"61_qwave.js"],[13290,"62_doma.js"],[13343,"63_text.js"],[13498,"64_fix.js"],[13544,"65_maps.js"],[13645,"66_lines.js"],[13755,"67_cast.js"],[13917,"68_xue.js"],[14017,"69_items.js"],[14091,"70_ending.js"],[14154,"71_dungeon.js"],[14202,"72_testui.js"],[14597,"73_diff.js"],[14688,"74_endui.js"],[14798,"75_partyup.js"],[14878,"76_vfx.js"],[15078,"77_moves.js"],[15243,"78_mv_ranged.js"],[15283,"81_hiden.js"],[15327,"83_skills.js"],[15400,"84_fxkit.js"],[15503,"85_normal.js"],[15580,"86_fx2.js"],[15653,"87_story2.js"],[15949,"88_rune.js"],[16353,"89_obj.js"],[16481,"90_fix.js"],[16518,"91_pfx.js"],[16640,"92_lab.js"],[17241,"93_kassen.js"],[18914,"94_gojo.js"],[19093,"95_board.js"],[19234,"96_choice.js"],[19288,"97_partner5.js"],[19416,"98_explore.js"],[19551,"99_partner6.js"],[19734,"100_meibutsu.js"],[19893,"101_shop2.js"],[19984,"102_fstory.js"],[20139,"103_title.js"],[20206,"104_side.js"],[20548,"105_forge2.js"],[20640,"106_play.js"],[20709,"107_ux2.js"],[20806,"108_route.js"],[20910,"109_katana.js"],[21218,"110_katana_hiden.js"],[21387,"111_katana_fx.js"],[21676,"112_nodachi.js"],[22026,"113_naginata.js"],[22320,"115_yumi.js"],[22736,"116_yari_fx.js"],[23242,"117_teppo.js"],[23733,"118_progress.js"],[23791,"119_banter2.js"],[23851,"120_pfx2.js"],[24293,"122_bal.js"],[24454,"124_statui.js"],[24521,"125_scenefix.js"],[24590,"126_peak.js"],[24713,"127_forge3.js"],[24784,"128_bunshin.js"],[24824,"129_magatama.js"],[25310,"130_icons.js"],[25359,"131_foes.js"],[25565,"132_shieldfx.js"],[25620,"133_bal10.js"],[25669,"134_econ.js"],[25808,"136_fort.js"],[25921,"137_props.js"],[26013,"138_feather.js"],[26112,"139_foeai.js"],[26538,"140_events.js"],[26607,"141_wboss.js"],[26678,"142_yvent.js"],[26849,"143_yaff.js"],[26931,"144_rebirth.js"],[27058,"145_leon.js"],[27394,"146_bgm.js"],[27474,"147_hubview.js"],[27525,"148_link.js"],[27595,"149_main1.js"],[27953,"151_side1.js"],[28476,"154_doma.js"],[28559,"155_heroxue.js"],[28684,"157_hubwar.js"],[29520,"160_hwside.js"],[29652,"161_hud2.js"],[29781,"162_fx3.js"],[29845,"163_heart.js"],[30333,"167_pskill.js"],[30451,"168_wfx.js"],[30615,"169_yarifx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[419,"03_actors.js"],[998,"04_ui.js"],[1229,"05_dialog.js"],[1422,"06_story_ch1.js"],[1834,"07_rpg.js"],[1996,"13_weapons.js"],[2099,"15_skill.js"],[2325,"08_menu.js"],[2388,"16_growth.js"],[2732,"14_cheat.js"],[2759,"17_menu2.js"],[2807,"18_world.js"],[2909,"19_ui8.js"],[2959,"10_banter.js"],[3092,"11_npclife.js"],[3155,"20_npcdata.js"],[3357,"20_npc.js"],[3584,"21_shop.js"],[3706,"22_event.js"],[4013,"23_warp.js"],[4088,"24_nav.js"],[4313,"25_walk.js"],[4378,"26_boss.js"],[5215,"27_boss_kappa.js"],[5400,"28_trial.js"],[5508,"29_boss_kyubi.js"],[5848,"30_boss_raiju.js"],[6039,"31_boss_oni.js"],[6222,"32_boss_orochi.js"],[6463,"33_boss_osakabe.js"],[6660,"34_boss_shuten.js"],[6815,"35_boss_tsuchigumo.js"],[7014,"36_boss_watatsumi.js"],[7168,"37_boss_izanami.js"],[7316,"38_boss_omagatsuhi.js"],[7545,"39_boss_ibaraki.js"],[7778,"40_boss_doma.js"],[7950,"41_boss_yoshitsune.js"],[8122,"42_boss_susanoo.js"],[8249,"43_boss_seimei.js"],[8394,"44_boss_ezo.js"],[8544,"45_boss_mini.js"],[8793,"46_boss_hidden.js"],[9007,"47_partner.js"],[9112,"48_occlude.js"],[9219,"49_party.js"],[9452,"50_party_kit.js"],[9746,"51_party_grow.js"],[9878,"52_hub.js"],[10184,"53_quest.js"],[10507,"54_story_a.js"],[10968,"54_story_b.js"],[11517,"54_story_c.js"],[11897,"55_wpn_v2.js"],[12556,"56_camera.js"],[12633,"57_mem.js"],[12677,"58_forge.js"],[13003,"59_stage.js"],[13111,"60_pkit2.js"],[13194,"61_qwave.js"],[13295,"62_doma.js"],[13348,"63_text.js"],[13503,"64_fix.js"],[13549,"65_maps.js"],[13650,"66_lines.js"],[13760,"67_cast.js"],[13923,"68_xue.js"],[14023,"69_items.js"],[14097,"70_ending.js"],[14160,"71_dungeon.js"],[14208,"72_testui.js"],[14603,"73_diff.js"],[14694,"74_endui.js"],[14804,"75_partyup.js"],[14884,"76_vfx.js"],[15084,"77_moves.js"],[15249,"78_mv_ranged.js"],[15289,"81_hiden.js"],[15333,"83_skills.js"],[15406,"84_fxkit.js"],[15509,"85_normal.js"],[15586,"86_fx2.js"],[15659,"87_story2.js"],[15955,"88_rune.js"],[16359,"89_obj.js"],[16487,"90_fix.js"],[16524,"91_pfx.js"],[16646,"92_lab.js"],[17247,"93_kassen.js"],[18920,"94_gojo.js"],[19099,"95_board.js"],[19240,"96_choice.js"],[19294,"97_partner5.js"],[19422,"98_explore.js"],[19557,"99_partner6.js"],[19740,"100_meibutsu.js"],[19899,"101_shop2.js"],[19990,"102_fstory.js"],[20145,"103_title.js"],[20212,"104_side.js"],[20554,"105_forge2.js"],[20646,"106_play.js"],[20715,"107_ux2.js"],[20812,"108_route.js"],[20916,"109_katana.js"],[21224,"110_katana_hiden.js"],[21393,"111_katana_fx.js"],[21682,"112_nodachi.js"],[22032,"113_naginata.js"],[22326,"115_yumi.js"],[22742,"116_yari_fx.js"],[23248,"117_teppo.js"],[23739,"118_progress.js"],[23797,"119_banter2.js"],[23857,"120_pfx2.js"],[24299,"122_bal.js"],[24460,"124_statui.js"],[24527,"125_scenefix.js"],[24596,"126_peak.js"],[24719,"127_forge3.js"],[24790,"128_bunshin.js"],[24830,"129_magatama.js"],[25316,"130_icons.js"],[25365,"131_foes.js"],[25571,"132_shieldfx.js"],[25626,"133_bal10.js"],[25675,"134_econ.js"],[25814,"136_fort.js"],[25927,"137_props.js"],[26019,"138_feather.js"],[26118,"139_foeai.js"],[26544,"140_events.js"],[26613,"141_wboss.js"],[26684,"142_yvent.js"],[26855,"143_yaff.js"],[26937,"144_rebirth.js"],[27064,"145_leon.js"],[27400,"146_bgm.js"],[27480,"147_hubview.js"],[27531,"148_link.js"],[27601,"149_main1.js"],[27959,"151_side1.js"],[28482,"154_doma.js"],[28565,"155_heroxue.js"],[28690,"157_hubwar.js"],[29526,"160_hwside.js"],[29658,"161_hud2.js"],[29787,"162_fx3.js"],[29851,"163_heart.js"],[30339,"167_pskill.js"],[30457,"168_wfx.js"],[30621,"169_yarifx.js"]];
