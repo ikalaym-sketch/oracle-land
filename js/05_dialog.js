@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * Version : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
+ * 舊版    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -67,7 +67,8 @@
     active() { return !!this.list; },
     /* 別處又要開一段對話，而現在這段還沒說完：排在後面，說完再開（原本直接蓋掉，前一段的「說完之後」永遠不會發生，任務就卡住）。
      * 這段對話自己的動作（選項、do）開的不算，照舊接著開；換了圖就作廢 */
-    later: [], late(list, done) { if (!this.list || this._in || !Array.isArray(list)) return false; const t = L => { const x = (L || []).find(l => l && (l.text || l.choice)); return x && (x.text || (x.choice[0] || {}).label); };
+    later: [], late(list, done) { if (!Array.isArray(list)) return false; const t = L => { const x = (L || []).find(l => l && (l.text || l.choice)); return x && (x.text || (x.choice[0] || {}).label); }, rk = t(list) + '|' + list.length;
+      if (!this.list || this._in) { this.rk = rk; return false; } if (this.rk === rk) return true;   /* 正在說的就是這一段：不再排一次 */
       if (this.later.length < 8 && !this.later.some(q => q.list === list || (q.k && q.k === t(list) && q.n === list.length))) this.later.push({ list, done, k: t(list), n: list.length, map: G.SC && G.SC.id }); return true; },
     pump() { if (this.list) return; const id = G.SC && G.SC.id; while (this.later.length) { const q = this.later.shift(); if (q.map === id) return this.start(q.list, q.done); } },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },

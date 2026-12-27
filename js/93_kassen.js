@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * Version : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
+ * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -376,6 +376,8 @@
     const B = baseObj(c);
     if (e.wo === 'ram') { const pushers = Math.max(c.sto && !c.ramHit ? 5 : 0, G.E.filter(q => q.ram === e && q.st !== 'dead' && q.kt && q.kt.push).length);   /* 劇情合戰：第一下一定撞得到門（之後才照平常：推的人倒了就停） */
        const dx = B.x - e.x, dy = B.y + 20 - e.y, d = Math.hypot(dx, dy);
+      if (e.roll) { e.roll = Math.min(5.5, e.roll * 1.045); e.face = Math.sign(dx) || 1; e.mv = 1; if (G.t % 5 === 0) G.FX.push({ k: 'dust', x: e.x, y: e.y + 6, t: 0, life: 18 }); const gy = B.y - 12 - e.y, gd = Math.hypot(dx, gy); if (gd > 8) { e.x += dx / gd * e.roll; e.y += gy / gd * e.roll; return; }
+        B.hurt(c.bhpMax * 0.04, e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 5; VX.s2('fx_blast', { x: B.x, y: B.y - 14, k: 1.1, life: 26 }); e.hp = 0; e.st = 'dead'; e.t = 0; e.hold = 90; return; }   /* 月夜城第 2 波：打壞的破城槌衝到門前，撞一下就散掉 */
       if (d > (c.sto ? 46 : 70)) { if (pushers) { const sp = 0.32 + 0.06 * pushers; e.x += dx / d * sp; e.y += dy / d * sp; e.face = Math.sign(dx) || 1; e.mv = 1; } else e.mv = 0; }
       else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15) * (c.hold9 || 1), e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
     else if (e.wo === 'cart') { const dx = B.x - e.x, dy = B.y - e.y, d = Math.hypot(dx, dy); e.face = Math.sign(dx) || 1; if (d > 260) { e.x += dx / d * 0.38; e.y += dy / d * 0.38; e.mv = 1; } else e.mv = 0;
@@ -391,7 +393,9 @@
   G.damageOni = function (e, mult, big, fc, opt) {
     if (e.wo === 'ladder') { if (e.st === 'dead') return; e.flash = 8; e.hits--; e.hp = Math.max(0, e.hits); if (e.hits <= 0) { e.st = 'dead'; e.t = 0; hush(K.c, '攻城梯被打壞・牆上的忍者跳下來了'); jumpDown(e); } return; }
     if (e.cart && e.cart.st !== 'dead' && e.cart.hp > 0) { const ax = opt && opt.party ? (opt.src ? opt.src.x : e.x - opt.party.face * 50) : H.x; if ((ax - e.cart.x) * e.cart.face > 0) { mult *= 0.15; if (G.t % 20 === 0) G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) - 14, v: '擋', t: 0 }); } }
+    if (e.roll) return;
     const was = e.st; dmg0(e, mult, big, fc, opt);
+    if (e.wo === 'ram' && e.st === 'dead' && was !== 'dead' && K.c && K.c.sto && !K.c.ramHit) { e.st = 'walk'; e.t = 0; e.hp = 1; e.roll = 0.8; VX.s2('fx_blast', { x: e.x, y: e.y - 20, k: 1, life: 26 }); SC.shake = 3; if (K.c.onRoll) K.c.onRoll(e); }   /* 劇情合戰：撞門以前被打壞，不補新的，壞掉的車自己衝上城門（原本會一直補一台，第 2 波永遠打不完） */
     if (e.kz && e.st === 'dead' && was !== 'dead' && K.c && !K.c.done && !e.wo) { const c = K.c; c.rice += Math.round(e.elite ? 60 + (gu('rice') >= 10 ? 50 : 0) : 18); c.kills++; if (e.elite) c.gk += 3; if (Math.random() < 0.14 || (e.elite && gu('loot') >= 3)) c.bags.push({ x: e.x, y: e.y, t: 0 });
       if (Math.random() < (e.kzBoss ? 1 : e.elite ? 0.35 : 0.04) * (gu('loot') >= 6 ? 2 : 1) || (gu('loot') >= 10 && (e.kzBoss || e.boss))) c.bags.push({ x: e.x + 12, y: e.y + 4, t: 0, it: rnd(IK) }); }   // r3.60.0：合戰道具
   };
@@ -1636,8 +1640,8 @@
         const wall = () => { const r = c.rice; c.rice = 9999; for (const i of [7, 8, 9]) { const sl = { i: c.slots.length, x: (i + 0.5) * 100, y: 500, b: null, wall: { d: 'h', i, j: 5 } }; c.slots.push(sl); KS.build(c, sl, 'fence'); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); } c.rice = r; };
         const fire = () => T.build('brazier', 2 * KS.bCostOf('brazier'), [[1040, 450], [1215, 480]], 1, () => c.st.filter(b => b.k === 'brazier' && b.hp > 0).length >= 2, () => S.say([冬('還有人會架梯子爬上來。看到梯子就去砍！')], () => T.next(w1)));
         const w1 = () => { const f = men[1]; nm.splice(nm.indexOf(f), 1); army(); S.walk(f, 1130, 330, () => S.face(f, -1)); S.later(150, () => { S.bub(f, '鬼、鬼站在我旁邊……', 220); S.later(190, () => { S.bub(GR, '人站在我旁邊，我都沒說話。', 230); nm.push(f); }); }); T.rest(() => S.later(40, () => T.next(w2))); };
-        /* 破城槌：沒撞到門以前被打壞，馬上再推一台來 */
-        const w2 = () => { army(); T.wait(() => { if (!held && !G.E.some(e => e.wo === 'ram' && e.st !== 'dead') && c.ph === 'wave') { const e = KS.spawnRam(c); if (e) e.y -= 200; } return c.ramHit > 0 || c.ph !== 'wave'; }, () => { if (!c.ramHit) return T.rest(r2); held = 1; push(); }); };
+        /* 破城槌：撞到門就演頂門那一段；路上被打壞，壞掉的車還是會衝上去（objStep 的 roll）。場上沒有車才補一台 */
+        const w2 = () => { army(); c.onRoll = () => S.bub(TO, '車壞了還在衝！快讓開！', 200); T.wait(() => { if (!held && !G.E.some(e => e.wo === 'ram' && e.st !== 'dead') && c.ph === 'wave') { const e = KS.spawnRam(c); if (e) e.y -= 200; } return c.ramHit > 0 || c.ph !== 'wave'; }, () => { if (!c.ramHit) return T.rest(r2); held = 1; push(); }); };
         const push = () => { T.post = []; SC.shake = 8; S.cam(1215, 330); H.inv = Math.max(H.inv || 0, 460); S.walk(IW, 1180, 262, () => S.face(IW, 1), 3.4); S.say([nar('（破城槌撞上城門。門閂裂了。）'), 岩('讓開。我頂著。')], () => { c.hold9 = 0.25; S.later(78, () => S.say([nar('（阿岩用肩膀頂住城門，跟那天頂住木車的時候一樣。）'), 冬('還有誰有力氣的！一起頂！')], () => {
               const more = [[GU, 1420, 330], [GU, 1470, 350], [GU, 1380, 380]].concat(pc ? [[ON, 1000, 330], [ON, 950, 360], [ON, 1040, 380]] : []).map(([u, x, y]) => { const h = S.who(u, '', x, y); nm.push(h); return h; }), P = [TO, GR].concat(more), W = [[1236, 264], [1262, 274], [1206, 282], [1290, 268], [1152, 270], [1130, 288], [1222, 296], [1182, 296], [1258, 300]]; P.forEach((h, i) => { const q = W[i % W.length]; S.walk(h, q[0], q[1], () => S.face(h, q[0] < 1215 ? 1 : -1), 2.8); });
               S.later(135, () => S.say([nar('（人跟鬼，擠在同一扇門後面。）')], () => { S.cam(); T.rest(r2); })); })); }); };

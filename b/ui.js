@@ -1436,7 +1436,7 @@ try{(function(){
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();
     G.playT++;
-    if (G.DLG.active()) { G.DLG.step(); G.SC.step(); return; }
+    if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }
     if (G.MENU.open) return;
     if (G.SC.trans) { G.SC.step(); return; }
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }
