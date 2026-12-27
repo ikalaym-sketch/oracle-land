@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/262_skin3.js
- * 版本    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
+ * 版本    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.657.0  (2026-12-11)　三套外觀（北歐符文劍、哥德獵人、重裝戰士）動作圖換新版；舊圖標記不使用
  * 舊版    : r3.509.0  (2026-12-06)　名物／兌換品：詞條、基礎、靈紋強度往上加且無上限；外傳兌換費×5、名物售價×10
  * 舊版    : r3.484.0  (2026-12-01)　外傳兌換店改商店頁；場景人物對話不再多生一個；世界樹詩蔻蒂通關後撤
- * 舊版    : r3.429.0  (2026-12-05)　新增外觀「父親的威光」（吸血鬼獵人，亞瑟兌換，獵魔徽章 30）；阿魯卡多之劍、閃爍的金戒指圖示
  * 更新    : r3.657.0 三套外觀動作圖換新版（sk_*_v2_s*.webp，25 動作重出；缺的 rising／slam／charge／guard_break／backstep／shunpo／sheathe 以相近動作代替）；舊圖記在 a/deprecated.json
  * 說明    : ・圖集 a/p/sk_norse、sk_hoplite（標準 32 段：含 cast_1h 弓槍射擊、cast_2h 奧義）；尺寸與主角新圖相同（高 ×1.18、寬 ×1.30）。
  *           ・解鎖：買下外觀＝flags.sk_norse／sk_hoplite；測試「全部解鎖」也開。買完可以直接換上；之後在 角色 › 職業 清單切換。
@@ -35,7 +35,7 @@
   G.SKIN3X = { SK, has, buy };   /* r3.484.0：兌換店頁（289）用 */
   const opt = (id, back) => ({ label: '外觀：' + SK[id].n + (has(id) ? '（已擁有）' : '　' + SK[id].cost), then: [{ do: () => { if (has(id)) { G.UI.toast('已經擁有了'); return back && back(); }
     G.DLG.start([{ who: '', text: '（' + SK[id].desc + '）' }, { choice: [{ label: '交換（' + SK[id].cost + '）', then: [{ do: () => buy(id, back) }] }, { label: '再看看', then: [{ do: back }] }] }]); } }] });
-  const ds0 = G.DLG.start; G.DLG.start = function (list, done) { try { const L0 = Array.isArray(list) && list[0], ch = Array.isArray(list) && list[1] && list[1].choice;
+  const ds0 = G.DLG.start; G.DLG.start = function (list, done) { if (this === G.DLG && G.DLG.late(list, done)) return;   /* 最外層先擋：前一段還沒說完就排隊（05_dialog late） */ try { const L0 = Array.isArray(list) && list[0], ch = Array.isArray(list) && list[1] && list[1].choice;
       if (L0 && ch && !ch._sk) { const t = String(L0.text || '');
         const id = /用那些孩子掉下來的東西/.test(t) ? 'norse' : /神諭石，是眾神認可的證明/.test(t) ? 'hoplite' : /徽章帶來了/.test(t) ? 'hunter' : null;
         if (id) { const back = id === 'norse' ? (G.GDSHOP && G.GDSHOP.shop) : id === 'hunter' ? (G.ITEMS && G.ITEMS.shopVP) : (G.ITEMS && G.ITEMS.shopOL); const i = ch.findIndex(c => /離開|返回|算了/.test(c.label)); const c2 = ch.slice(); c2.splice(i < 0 ? c2.length : i, 0, opt(id, back)); c2._sk = 1; list = list.slice(); list[1] = Object.assign({}, list[1], { choice: c2 }); } } } catch (e) {}

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 05_dialog.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.827.0  (2026-12-22)　對話水墨版：墨框縮成兩行高（不擋半身像）、選項基本寬度與同行排列、對話記錄整頁；補形代御前、道反之大神半身像
- * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 變更    : r2.0.0 對話框高度、行距、換行寬度隨字體大小縮放；新增鐵心頭像。
  * 變更    : r1.1.0 新增小雪／阿松／勘婆／權爺／小太頭像；G.DLG.who＝目前說話者（NPC 切說話格）。
  * 說明    : 視覺小說式對話——頭像（有素材才顯示，沒有就只顯示名牌）、打字機（三段速度）、
@@ -65,18 +65,23 @@
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }   /* 還沒有圖的角色：記下失敗，之後不再等 */ return null; }
   const D = G.DLG = { list: null, i: 0, shown: 0, done: null, choice: null, log: false, skip: false, B: {},
     active() { return !!this.list; },
+    /* 別處又要開一段對話，而現在這段還沒說完：排在後面，說完再開（原本直接蓋掉，前一段的「說完之後」永遠不會發生，任務就卡住）。
+     * 這段對話自己的動作（選項、do）開的不算，照舊接著開；換了圖就作廢 */
+    later: [], late(list, done) { if (!this.list || this._in || !Array.isArray(list)) return false; const t = L => { const x = (L || []).find(l => l && (l.text || l.choice)); return x && (x.text || (x.choice[0] || {}).label); };
+      if (this.later.length < 8 && !this.later.some(q => q.list === list || (q.k && q.k === t(list) && q.n === list.length))) this.later.push({ list, done, k: t(list), n: list.length, map: G.SC && G.SC.id }); return true; },
+    pump() { if (this.list) return; const id = G.SC && G.SC.id; while (this.later.length) { const q = this.later.shift(); if (q.map === id) return this.start(q.list, q.done); } },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
     start(list, done) { for (const e of G.E || []) if (e.st === 'dead' && !e.boss && !(e.t >= 200)) { e.t = 200; e.dHold = 200; }   /* r3.767.0：對話一開始，正在倒下的敵人直接跳到躺在地上那一格（對話中畫面不更新，會停在還站著的那格）；對話完再照常淡出 */
       if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && bOf(L.who)) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
       for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; this.prep(); },
     prep() {
-      while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; f(); }
+      while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; const in0 = this._in; this._in = 1; try { f(); } finally { this._in = in0; } }
       const L = this.list && this.list[this.i]; this.shown = 0; this.choice = L && L.choice ? L.choice : null;
       if (!L) return this.finish();
       if (L.text) { const lg = G.SAVE.data.log; lg.push([L.who || '', L.text]); if (lg.length > 60) lg.splice(0, lg.length - 60); }
     },
-    finish() { const d = this.done; this._endT = G.t; this.list = null; this.choice = null; G.SAVE.markDirty(); G.SAVE.flush(); d && d(); },
+    finish() { const d = this.done; this._endT = G.t; this.list = null; this.choice = null; G.SAVE.markDirty(); G.SAVE.flush(); d && d(); this.pump(); },
     advance() { const L = this.list && this.list[this.i]; if (!L || this.choice) return;
       if (this.shown < L.text.length) { this.shown = L.text.length; return; }
       this.i++; if (this.i >= this.list.length) this.finish(); else this.prep(); },

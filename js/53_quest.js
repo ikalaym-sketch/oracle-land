@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * 版本    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
- * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -83,6 +83,22 @@
   /* 錯開：新互動點與既有互動點／設施（任務點、HUB 點、祈願石等）至少相距 64px；沿水平方向找空位 */
   function free(p) { const others = Q.marks.concat(HUB.marks ? HUB.marks.filter(m => !m.q) : [], G.NAV ? G.NAV.list : []), ok = q => others.every(o => !(o.x > -999) || Math.hypot(o.x - q[0], (o.y - q[1]) * 1.4) >= 64);
     if (ok(p)) return p; for (const d of [72, -72, 144, -144, 216, -216]) for (const dy of [0, 36, -36]) { const q = SC.snap ? SC.snap(p[0] + d, p[1] + dy, 'open', 40) : [p[0] + d, p[1] + dy]; if (q && ok(q)) return q; } return p; }
+  /* 一張圖一次只演一件：進圖就自動開演的步驟（fn、帶台詞的抵達）排隊，一件演完隔一秒再開下一件。
+   *   順序：玩家追蹤中的、剛點過的 → 主線 → 其他。AQ＝在等的，AR＝開演了還沒做完的。
+   *   正在等玩家走動的現場戲，玩家改追另一件時先停著（356 的 PK），另一件演完再接回來；追人、護送、儀式這類停不下來的就等它做完。
+   *   原本同一瞬間全部開演，後開的對話蓋掉前一段，前一場永遠等不到結束（礁灣的海賊＋汐音的母親互卡）。 */
+  let AQ = [], AR = [], arT = -99, arI = 0;
+  const arOk = r => r.map === SC.id && cur(r.q) === r.step, auto = (q, step, f) => { AQ.push({ q, step, f, map: SC.id, t: G.t }); };
+  const arPr = x => (x.q.id === G.RPG.d().track || x.q.id === Q.tapQ ? 0 : x.q.main ? 1 : 2);
+  function autoStep() { G.DLG.pump(); const n = AR.length; AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || G.DLG.active() || G.mode !== 'play') return;
+    const S = G.QSTAGE, x = AQ.reduce((a, b) => (arPr(b) < arPr(a) ? b : a)), Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || Z || S.PK.length)) || !!(G.HW && G.HW.fight); if (G.t - x.t < 30) return;
+    if (AR.length || act) { arI = act ? 0 : arI + (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally) ? 1 : 3); const sw = arPr(x) === 0 && Z && Z.o.q && Z.o.q !== x.q && S.canPark();
+      /* 前一件什麼都沒在演就不一直擋著：三十秒讓位（場上有敵人算九十秒，可能正在打）；玩家追蹤的那件只等五秒（十五秒） */
+      if (sw) S.park(); else if (act || arI < (arPr(x) === 0 ? 900 : 5400)) return; } else if (G.t - arT < 60) return;
+    arI = 0; AQ.splice(AQ.indexOf(x), 1); x.t0 = G.t; AR.push(x); x.f(); }
+  /* 這件在等哪一件做完（任務列、箭頭用） */
+  Q.autoWait = q => { if (!AQ.some(x => x.q === q)) return null; const S = G.QSTAGE, Z = S && S.Z, r = AR.find(x => x.q !== q) || (Z && Z.o.q && Z.o.q !== q ? { q: Z.o.q } : null); if (!r) return null; const m = Q.marks.find(k => k.q === r.q && k.x > -900), a = !m && S && S.aim(r.q); return { title: r.q.title, at: m || (a ? { x: a[0], y: a[1] } : null) }; };
+  Q.AQ = () => ({ AQ, AR });
   const run = (lines, cb) => G.DLG.start(typeof lines === 'function' ? lines() : lines, cb);
   /* r3.18.3：沒有路人圖的委託人（頭目／夥伴）→ 用頭目／夥伴圖集的待機動作站在標記處 */
   const PU = id => () => { const D = G.PARTY && G.PARTY.DEF && G.PARTY.DEF[id]; return D ? D.unit({ id }) : null; };
@@ -149,8 +165,8 @@
       if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => run(a.lines)).qmark = ''; continue; }
       const step = q.steps[s.s]; if (!step || step.map !== id) continue;
       if (step.escort && (step.t === 'goto' || step.t === 'fn')) escortNpc(q, step);   /* r3.446.0：抵達／頭目戰步驟也帶同行者（原本只有對話、討伐、守點等會帶） */
-      if (step.t === 'goto') { if (step.lines) { const k = q.id + ':' + s.s; if (Q.spawned[k] === id) continue; Q.spawned[k] = id; G.STORY.later(30, () => { if (SC.id === step.map && cur(q) === step) { if (step.play) return step.play(q, () => { if (cur(q) === step) next(q); }); run(step.lines, () => next(q)); } }); } else next(q); continue; }   /* r3.849.0：play＝這一段自己演（問完才開打） */   /* r3.752.0：同一步驟重建兩次時劇情只播一次 */
-      if (step.t === 'fn') { const k = q.id + ':' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; G.STORY.later(30, () => { if (SC.id === step.map && cur(q) === step) step.run(q, () => { if (cur(q) === step) next(q); }); }); } continue; }   // r3.131.0：自訂步驟（進圖執行一次，完成呼叫 done）
+      if (step.t === 'goto') { if (step.lines) { const k = q.id + ':' + s.s; if (Q.spawned[k] === id) continue; Q.spawned[k] = id; auto(q, step, () => { if (step.play) return step.play(q, () => { if (cur(q) === step) next(q); }); run(step.lines, () => next(q)); }); } else next(q); continue; }   /* r3.849.0：play＝這一段自己演（問完才開打） */   /* r3.752.0：同一步驟重建兩次時劇情只播一次 */
+      if (step.t === 'fn') { const k = q.id + ':' + s.s; if (Q.spawned[k] !== id) { Q.spawned[k] = id; auto(q, step, () => step.run(q, () => { if (cur(q) === step) next(q); })); } continue; }   // r3.131.0：自訂步驟（進圖執行一次，完成呼叫 done）
       if (step.t === 'cut' && Q.nearCut && Q.nearCut(q, step, s)) continue;   // r3.39.0：走近觸發
       if (step.t === 'cut') { const who = step.lines && step.lines[0] && (G.WN ? G.WN(step.lines[0]) : step.lines[0].who); if (RUNIN[who] && !G.SAVE.data.flags['join_' + RUNIN[who]]) { runIn(RUNIN[who], () => run(step.lines, () => { runOut(); next(q); })); continue; } G.STORY.later(30, () => run(step.lines, () => next(q))); continue; }
       if (step.t === 'talk' || step.t === 'choice') addNpc(q, step, q.id + ':s', step.u, step.name, () => talk(q, step), step.name);
@@ -208,12 +224,12 @@
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
     if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
-    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6)) + (G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q) ? 'w' : '');
+    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6)) + ((G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q)) || Q.autoWait(q) ? 'w' + AR.length : '');
     if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }   /* r3.266.0：標記被移到路邊、換位後，指引跟著最終位置（原本停在移動前的點，偏 36～156） */ gk = key; gv = guide0(q, s, step); return gv; };
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
-      const wq = G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q); if (wq) return wq.at ? { text: tag + '先做完「' + wq.title + '」', x: wq.at.x, y: wq.at.y, label: '目標' } : { text: tag + '先做完「' + wq.title + '」' };
+      const wq = (G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q)) || Q.autoWait(q); if (wq) return wq.at ? { text: tag + '先做完「' + wq.title + '」', x: wq.at.x, y: wq.at.y, label: '目標' } : { text: tag + '先做完「' + wq.title + '」' };
       const am = G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q); if (am) return { text, x: am[0], y: am[1], label: '目標' };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; const a = ACT.find(k => k.step === step); if (a) return { text, x: a.x, y: a.y, label: a.name }; }
       return { text }; }
@@ -265,12 +281,12 @@
         { label: '出發', then: [act(() => HUB.travel(0, t.text || '驛馬沿著街道一路疾行……', [], to))] }, { label: '不了', then: [] }] }]) }); } }
 
   /* ---------- 接上迴圈 ---------- */
-  const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.call(G.STORY, id); Q.spawned = {}; OPN = []; ACT = []; Q.tail = null; Q.fixOld(); build(); gateMark(); tripMarks(); };
+  const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.call(G.STORY, id); Q.spawned = {}; OPN = []; ACT = []; AQ = []; AR = []; arT = -99; Q.tail = null; Q.fixOld(); build(); gateMark(); tripMarks(); };
   /* 擊退任務：還沒打夠，場上卻一隻都沒有（被別的演出清掉、掉出地圖）→ 三秒後補出剩下的，不會卡住 */
   const LOST = {}; function lostStep() { if (G.t % 30 || G.DLG.active() || SC.trans || (G.QSTAGE && G.QSTAGE.Z) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) return;
     for (const q of Q.L) { const s = st(q.id); if (!s || s.done) continue; const c = q.steps[s.s]; if (!c || c.t !== 'kill' || c.map !== SC.id) continue; const k = q.id + ':' + s.s; if (Q.spawned[k] !== SC.id || (s.k || 0) >= (c.n || 3) || G.E.some(e => e.qid === q.id)) { LOST[k] = 0; continue; }
       if ((LOST[k] = (LOST[k] || 0) + 1) < 6) continue; LOST[k] = 0; delete Q.spawned[k]; spawnFoes(q, c); } }
-  const s0 = G.STORY.step; G.STORY.step = function () { for (const m of Q.marks) if (m.n && m.x > -999) { m.x = m.n.x; m.y = m.n.y; } s0.call(G.STORY); holdStep(); try { opStep(); } catch (x) { console.warn('qopen', x); } lostStep();
+  const s0 = G.STORY.step; G.STORY.step = function () { for (const m of Q.marks) if (m.n && m.x > -999) { m.x = m.n.x; m.y = m.n.y; } s0.call(G.STORY); holdStep(); try { autoStep(); } catch (x) { console.warn('qauto', x); } try { opStep(); } catch (x) { console.warn('qopen', x); } lostStep();
     /* r3.52.0：每秒檢查一次——條件剛成立的任務（章節旗標、擊敗頭目、抉擇等在進圖之後才成立）立刻出現，不用換圖 */
     if (G.t % 60 === 0 && !building && !SC.trans && !G.DLG.active() && Q.L.some(q => !st(q.id) && avail(q) && (!q.giver || (q.giver.map === SC.id && (!q.giver.need || q.giver.need()) && !Q.marks.some(m => m.id === q.id + ':giver'))))) build(); };   // 記號／互動點跟著 NPC
   // 任務 NPC 的頭上記號

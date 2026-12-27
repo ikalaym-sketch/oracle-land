@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * Version : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
- * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -406,7 +406,9 @@
     if (z.q0) quiet(true); ownOff(); z.sync(); }
   /* 每格：接回先停著的／開下一場排隊的；換圖就全部收掉 */
   function parkStep() { for (const k of PK.slice()) if (k.map !== SC.id) { PK.splice(PK.indexOf(k), 1); sceneKill(k); } if (WQ.length) WQ = WQ.filter(w => w.map === SC.id && G.QST.active(w.o.q.id) && (G.SAVE.data.qs[w.o.q.id] || {}).s === w.s);
-    if (Z || (!PK.length && !WQ.length) || G.DLG.active() || SC.trans || G.mode !== 'play' || G.t - endT < 45) return; if (PK.length) return unpark(); const w = WQ.shift(); scene(w.o, w.run); }
+    if (Z || R || C || K || (G.HW && G.HW.fight) || (!PK.length && !WQ.length) || G.DLG.active() || SC.trans || G.mode !== 'play' || G.t - endT < 45) return;
+    /* 後開的那件還沒做完（正在載圖、換段落的空檔也算）→ 先停著的不能搶回來；九十秒都沒交代做完才放行 */
+    if (PK.length) { const A = G.QST.AQ ? G.QST.AQ().AR : []; if (A.some(r => !PK.some(k => k.o.q === r.q) && G.t - r.t0 < 5400)) return; return unpark(); } const w = WQ.shift(); scene(w.o, w.run); }
   const waiting = q => (Z && WQ.some(w => w.o.q === q) ? { title: (Z.o.q || {}).title, at: Z.marks[0] || Z.aim && { x: Z.aim[0], y: Z.aim[1] } } : null);
   function scene(o, run) { const q9 = o.q, tap = !!(q9 && G.QST.tapQ === q9.id), other = !!(Z && Z.map === SC.id && q9 && Z.o.q && Z.o.q.id !== q9.id), k9 = q9 && PK.find(k => k.o.q === q9 && k.map === SC.id);
     if (other && !(tap && canPark())) { if (!k9 && !WQ.some(w => w.o.q === q9)) WQ.push({ o, run, map: SC.id, s: (G.SAVE.data.qs[q9.id] || {}).s }); if (tap) G.UI.toast('先做完「' + (Z.o.q.title || '手上的事') + '」'); return; }
@@ -627,6 +629,7 @@
   /* 任務現場的點上，已經排了人、妖怪或頭目站在那裡嗎（有就不用再補人；例：茶屋的醉鬼） */
   const manned = m => !!(m && m._z && Z && (Z.props.some(p => (p.pet || p.anim || p.star) && Math.hypot(p.x - m.x, p.y - m.y) < 100) || Z.ppl.some(p => p.x > -900 && Math.hypot(p.x - m.x, p.y - m.y) < 120)));
   /* r3.854.0：現場戲在等主角走過去（S.near、S.lead）而畫面上沒有標記時，任務箭頭指向那裡 */
-  const aim = q => (Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40 ? Z.aim : null);
-  G.QSTAGE = { manned, busy, aim, waiting, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  const aim = q => { if (K && K.run.length && G.QST.AQ && G.QST.AQ().AR.some(r => r.q === q)) { const e = K.run.reduce((a, b) => (Math.hypot(b.x - H.x, b.y - H.y) < Math.hypot(a.x - H.x, a.y - H.y) ? b : a)); return [e.x, e.y, G.t]; }   /* 追人：指著最近的一個 */
+    return Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40 ? Z.aim : null; };
+  G.QSTAGE = { manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 })();
