@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
- * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -37,14 +37,12 @@
     G.OBJX = l => { const m = MAPX[SC.id], k = (m && m[l]) || ANYX[l]; if (k) return 'img:' + k; return ox(l); }; })();
 
   /* ---------- 2. 第 7 章紙人：載體上的紙人／灰燼 ---------- */
-  const DOLL = { '米埠的米袋': [0, 0.45], '布街的黑布': [0.05, 0.75], '倉道的門縫': [-0.08, 0.7], '渡口的船頭': [0.1, 0.55] };   /* [x 偏移, 高度]（人高） */
+  const DOLL = { '米埠的米袋': [0, 0.45], '布街的黑布': [0.05, 0.75], '倉道的門縫': [-0.08, 0.7], '渡口的船頭': [0.52, 0.72] };   /* [x 偏移, 高度]（人高） */
   const c7 = () => { const q = Q() && Q().by && Q().by.c7_m2, s = st('c7_m2'); if (!q || !s || s.done) return null; const i = q.steps.findIndex(x => x.t === 'gather' && x.map === 'hub_city'); return i >= 0 && s.s === i ? { q, s, step: q.steps[i] } : null; };
   const IM = {}; const img = k => { let i = IM[k]; if (!i) { i = IM[k] = new Image(); i.src = 'a/p/objs/' + k + '.webp?v=' + G.VER; } return i.complete && i.naturalWidth ? i : null; };
   function drawAt(k, x, y, hp, alpha) { const i = img(k); if (!i) return; const s = HH() * Sd(y) / 256, w = i.naturalWidth * s, h = i.naturalHeight * s, c = G.ctx; c.save(); c.globalAlpha = alpha == null ? 1 : alpha; c.drawImage(i, x - w / 2, y - hp * HH() * Sd(y) - h / 2, w, h);
     if (k === 'obj_paper_doll_ash') { const t = G.t || 0; c.globalCompositeOperation = 'lighter'; for (let q = 0; q < 3; q++) { const u = ((t / 40 + q * 0.33) % 1), px = x + Math.sin(q * 2.3 + t / 30) * w * 0.3, py = y - hp * HH() * Sd(y) - u * h * 0.8; const g = c.createRadialGradient(px, py, 0, px, py, 3 * Sd(y)); g.addColorStop(0, `rgba(255,140,40,${0.9 * (1 - u)})`); g.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, 3 * Sd(y), 0, 6.283); c.fill(); } }
     c.restore(); }
-  /* 畫的位置偏移（調查點不動）：渡口的船頭畫在橋下的水面上 */
-  const OFF = { '渡口的船頭': [-6, 122] };
   const dN = G.drawNpc; G.drawNpc = function (n) { const L = n && n.m && n.m.label;
     if (L && LIFT[L] && n.objd) { const c = G.ctx, dy = LIFT[L] * HH() * Sd(n.y);
       if (L === '鳥居上的護符') { const t = img('obj_torii_true'); if (t) { const s = HH() * Sd(n.y) / 256, w = t.naturalWidth * s, h = t.naturalHeight * s; c.save(); c.globalAlpha = Math.min(1, (n.t || 0) / 15); c.drawImage(t, n.x - w * 0.222, n.y - 2 - h, w, h); c.restore(); } }   /* r3.842.0：護符綁在鳥居的左柱上（原本浮在空中） */
@@ -53,8 +51,6 @@
     if (L && DOLL[L] && n.objd && c7()) { const [ox, hp] = DOLL[L]; drawAt('obj_paper_doll_on', n.x + ox * HH() * Sd(n.y), n.y, hp, Math.min(1, (n.t || 0) / 15)); }
     if (n && n._ash) { const [ox, hp] = DOLL[n._ash] || [0, 0.6]; drawAt('obj_paper_doll_ash', n.x + ox * HH() * Sd(n.y), n.y, hp, 1); }
     return r; };
-  const dN1 = G.drawNpc; G.drawNpc = function (n) { const L = (n && n.m && n.m.label) || (n && n._ash), o = L && OFF[L] && SC.id === 'hub_city' ? OFF[L] : null; if (!o) return dN1.apply(this, arguments);
-    n.x += o[0]; n.y += o[1]; try { return dN1.apply(this, arguments); } finally { n.x -= o[0]; n.y -= o[1]; } };
 
   /* ---------- 3. 擺設 ---------- */
   let DEC = [];
@@ -65,7 +61,7 @@
   const GUEST = [];   /* r3.276.2：客席＝膳桌＋坐墊，左右兩區各 3 排 2 桌；酒器放在桌間；高腳供盤在高台前走道兩側 */
   for (const [x0, x1] of [[290, 450], [1222, 1382]]) for (const y of [500, 610, 720]) for (const x of [x0, x1]) { GUEST.push(['obj_banquet_guest_table', x, y]); GUEST.push(['obj_banquet_cushion', x + 78, y + 8]); }
   GUEST.push(['obj_banquet_sake_set', 370, 668], ['obj_banquet_sake_set', 1302, 558], ['obj_banquet_food_tray', 572, 462], ['obj_banquet_food_tray', 1100, 462]);   /* 兩區客席，中間留走道；茶杯（證據）在左區第一排 */
-  const DOLLAT = { '米埠的米袋': [1430, 812, 'img:obj_carrier_rice'], '布街的黑布': [300, 612, 'img:obj_carrier_cloth'], '倉道的門縫': [1500, 322, 'img:obj_carrier_door'], '渡口的船頭': [1236, 640, 'img:obj_carrier_boat'], '雨廊的屋簷': [1078, 470, null] };
+  const DOLLAT = { '米埠的米袋': [1430, 812, 'img:obj_carrier_rice'], '布街的黑布': [300, 612, 'img:obj_carrier_cloth'], '倉道的門縫': [1500, 322, 'img:obj_carrier_door'], '渡口的船頭': [1296, 734, 'img:obj_carrier_boat', 1], '雨廊的屋簷': [1078, 470, null] };
   /* r3.658.0：兩岸城祭典（夜市／祭典夜＝HUBV night）：第六批 O32～O41，攤位用亮燈版；座標照 ASSET_NEEDS_v6 第十二節；r3.659.0：糰子攤、射的攤往左移，不和蘋果糖、平八重疊 */
   const FEST = [['obj_fest_yagura_on', 808, 600], ['obj_fest_mikoshi', 815, 302], ['obj_fest_kohaku', 742, 300], ['obj_fest_kohaku', 888, 300],
     ['obj_fest_nobori', 748, 420], ['obj_fest_nobori', 872, 420], ['obj_fest_nobori', 748, 540], ['obj_fest_nobori', 872, 540],
@@ -80,7 +76,8 @@
     if (id === 'W_R04_03' && (act('c4_m1') || (st('c4_m1') && st('c4_m1').done && !st('c4_m2')))) put(mk('obj_mine_stretcher', 430, 560));
     if (id === 'W_R06_02' && act('pt_enno')) { const d = SC.def || {}, p = (d.nodes || {}).west_arrival || d.start || [150, 600]; put(mk('obj_bento_box', p[0] + 150, p[1] + 20)); }
     if (id === 'hub_city') { const c = c7(); if (c) c.step.spots.forEach((sp, i) => { if (!((c.s.got || 0) & (1 << i))) return; const D = DOLLAT[sp.label]; if (!D) return;
-        if (D[2]) put({ objd: D[2], x: D[0], y: D[1] + 2, name: '', t: 30, _ma: 1, _ash: sp.label }); else put(mk('obj_paper_doll_ash', D[0], D[1] + 2, { _ash: null, m: { label: '雨廊的屋簷' } })); }); } }
+        if (D[2]) put({ objd: D[2], x: D[0], y: D[1] + 2, name: '', t: 30, _ma: 1, _ash: D[3] ? null : sp.label });   /* r3.854.0：船頭那張是在水窪邊燒掉的，船上沒有灰 */
+        else put(mk('obj_paper_doll_ash', D[0], D[1] + 2, { _ash: null, m: { label: '雨廊的屋簷' } })); }); } }
   let gk = '', tk = 0;
   /* 河燈籠緩慢漂流；煙火（黑底＝加色混合，畫在世界之後、介面之前） */
   const FW = [], FWI = {}, fwImg = k => FWI[k] || (FWI[k] = (() => { const im = new Image(); im.src = 'a/p/objs/' + k + '.webp'; return im; })());

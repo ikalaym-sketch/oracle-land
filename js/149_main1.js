@@ -1,11 +1,11 @@
 /* =====================================================================
  * 149_main1.js
- * 版本    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * 版本    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.827.0  (2026-12-22)　第五章對照證詞改成頁面
  * 說明    : 劇情補完・主線第 1 批（第 4、6、7、8 章）。
  *           ‧ 第 4 章「夢中的後山」（c4_dream）：小雪的夢，白衣的巫女問 3 題，答案決定小雪醒來的話；伏筆第 11 章遺物（後山封印石下的匣子，c11_s_relic）。
  *           ‧ 第 6 章「古約的幻影」：卸扣回身坡（W_R06_06）隨機 3 隻前章頭目幻影（60% 血），各留一句古約。
@@ -99,6 +99,31 @@
   { const q = Q.by.c6_m3; q.steps.push({ t: 'fn', map: 'W_R06_06', text: '在卸扣回身坡，面對古約的幻影', run: phantoms }); }
 
   /* ================= 第 7 章：城裡的紙人 ================= */
+  /* r3.854.0：小船停在渡口石階旁（原本畫在橋下，站在調查點看不到）。紙人跳船時鏡頭轉過去；沿走得到的路跑（橋斷了就繞北邊的橋）；「紙人」標記從頭到尾跟著牠 */
+  const BOAT = [1296, 734];
+  function dollRun(S) { const H = G.H, lift = 25, deck = [BOAT[0] + 24, BOAT[1] + 2], bad = !!(G.HUBV && G.HUBV.bridgeBad && G.HUBV.bridgeBad());
+    /* 每一段的終點＝牠停下來等人的地方；[x, y, 1]＝只是路過，不停 */
+    const LEG = (bad ? [[1310, 420, 1], [1200, 338], [1046, 420, 1], [1040, 616]] : [[1230, 628, 1], [1040, 620]]).concat([[814, 470], [560, 612], [330, 606], [700, 620, 1], [806, 800]]);
+    const pud = S.img('a/p/objs/tide_puddle.webp'); S.prop('a/p/objs/obj_carrier_boat.webp', BOAT[0], BOAT[1]); const pap = S.prop('a/p/objs/obj_paper_doll_on.webp', deck[0], deck[1], { bob: -lift });
+    S.draw('g', c => { const m = pud(); if (!m) return; const w = G.HERO_H * SC.depth(824) * 2.4, h = w * m.height / m.width; c.drawImage(m, 806 - w / 2, 826 - h / 2, w, h); });
+    let d = null, mk = null, leg = -1, pts = [], go = 0, wt = 0, lost = 0;
+    const kd = () => G.HERO_H * SC.depth(d.y), far = () => Math.hypot(H.x - d.x, (H.y - d.y) * 1.4) / kd(), next = () => { leg++; pts = path([d.x, d.y], LEG[leg]); };
+    const burn = () => { S.rm('r'); d.face = H.x < d.x ? -1 : 1; S.say([nar('（紙人停在水窪前面，不敢過去。牠回過頭，把臉遮住了。）'), say('xue', '……牠怕。'), say('soma', '我知道。')], () => {
+        S.fx('fx_common', 'skill_fire_ground_a', { x: d.x, y: d.y, size: G.HERO_H * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.smoke(d.x, d.y, 1.2);
+        S.later(26, () => { S.drop(d); S.say([nar('（火光一閃。）'), say('soma', '下一次，別再被折成人了。'), say('shigure', '（追過來，眨了眨眼，眼神清楚了一點）……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'),
+          say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')], () => S.end()); }); }); };
+    const run = () => S.every(() => { if (!d || leg >= LEG.length) return; mk.x = d.x; mk.y = d.y;
+      if (!go) { d.st = 'idle'; d.face = H.x < d.x ? -1 : 1; wt++; if (far() < 1.9) { go = 1; wt = 0; next(); } else if (wt > 300 && far() > 20 && !lost) { lost = 1; S.say([nar('（紙人鑽進屋簷下，不見了。過了一會兒，又從另一頭探出頭來。）')]); } return; }
+      const t = pts[0], dx = t[0] - d.x, dy = t[1] - d.y, D = Math.hypot(dx, dy), v = 3.0 * SC.depth(d.y); d.st = 'walk'; if (Math.abs(dx) > 2) d.face = Math.sign(dx);
+      if (S.t % 12 === 0) S.fx('x2_core', 'fx_dust', { x: d.x, y: d.y, size: G.HERO_H * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' });
+      if (D > v) { d.x += dx / D * v; d.y += dy / D * v; return; } d.x = t[0]; d.y = t[1]; pts.shift(); if (pts.length) return;
+      if (leg === LEG.length - 1) { leg++; d.st = 'idle'; mk.hit = undefined; mk.run = () => { if (S.on && !G.DLG.active()) burn(); }; return; }
+      if (LEG[leg][2] || far() < 3.2) next(); else go = 0; });
+    /* 跳上岸 → 跑一小段（鏡頭跟著）→ 說話 → 開始追 */
+    const jump = () => { const x0 = d.x, y0 = d.y, x1 = 1390, y1 = 706; let t = 0; const f = S.every(() => { t++; const q = Math.min(1, t / 22); d.x = x0 + (x1 - x0) * q; d.y = y0 + (y1 - y0) * q; d.z = lift * (1 - q) + Math.sin(q * Math.PI) * 26; d.st = 'walk'; if (q < 1) return; S.off(f); d.z = 0;
+        mk = S.pt('r', d.x, d.y, '紙人', () => {}, { obj: null, free: 1 }); mk.hit = false; go = 1; next(); run(); let n = 0; const g = S.every(() => { S.cam(d.x, d.y - 30); if (++n < 64) return; S.off(g);
+          S.say(Q.Lx(nar('（紙人沒有等火。牠跳下船頭，跑了。）'), Q.ifp('hayate', '哈！終於有一個會跑的！')), () => S.cam()); }); }); };
+    S.say([say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。')], () => { S.drop(pap); d = S.pet('shikigami_doll', deck[0], deck[1], 0.8, { face: 1, z: lift }); S.smoke(deck[0], deck[1] - lift, 0.8); S.cam(BOAT[0] + 40, BOAT[1] - 30); S.later(44, jump); }); }
   { const q = Q.by.c7_m2, i = q.steps.findIndex(s => s.map === 'W_R07_05');
     q.steps.splice(i < 0 ? q.steps.length : i, 0,
       { t: 'cut', map: 'Q_coast_cliff_muster', lines: [say('fumiya', '走私的船上，除了黑紙，還有一份名單。'), say('fumiya', '米埠、雨廊、布街、倉道、渡口……五個地方，每個地方後面都畫了一個小小的人形。'),
@@ -112,13 +137,8 @@
           say('okon', '它……在幫我縫衣服？'), say('soma', '它在學妳。學得越像，就越能取代妳。'), nar('（阿紺把針拿了回來，握得很緊。）'), say('okon', '……我自己的衣服，我自己縫。謝謝你們。')] },
         { at: [1500, 322], label: '倉道的門縫', lines: [nar('（倉庫的門縫裡塞滿了紙人，一張疊著一張，像在排隊。）'), say('shiro', '……好多。牠們在等。等城裡的人睡著。'),
           nar('（你把整疊紙點燃。火光一下子照亮了整條倉道。）'), say('shiro', '這下，今晚大家可以安心睡了。')] },
-        /* r3.847.0：船頭這一張會跑，追到水窪邊才燒得到 */
-        { at: [1236, 640], label: '渡口的船頭', play: (q9, f) => G.QSTAGE.scene({ q: q9, done: f, quiet: false }, S => { const H = G.H, D9 = () => S.fx('x2_core', 'fx_dust', { x: d.x, y: d.y, size: G.HERO_H * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' });
-            S.say([say('shigure', '船頭那張紙，是今天早上才出現的。我本來想撕掉，可是手一碰到，就忘了自己要做什麼。')], () => { d = S.pet('shikigami_doll', 1236, 650, 0.8, { face: -1 }); S.smoke(1236, 650, 1); S.prop('a/p/objs/obj_puddle.webp', 800, 826, { wk: 1.3 });
-              S.later(30, () => S.say(Q.Lx(nar('（紙人沒有等火。牠跳下船頭，跑了。）'), Q.ifp('hayate', '哈！終於有一個會跑的！')), () => { const P = [[1010, 622], [820, 470], [560, 622], [330, 606], [700, 640], [806, 790]]; let i = 0, go = 1, lost = 0, end = 0;
-                S.every(() => { if (end) return; const k = G.HERO_H * G.SC.depth(d.y), far = Math.hypot(H.x - d.x, (H.y - d.y) * 1.4) / k; if (!go) { d.st = 'idle'; d.face = H.x < d.x ? -1 : 1; if (far < 1.9) { go = 1; } else if (far > 9 && !lost) { lost = 1; S.say([nar('（紙人鑽進屋簷下，不見了。過了一會兒，又從另一頭探出頭來。）')]); } return; }
-                  const t = P[i], dx = t[0] - d.x, dy = t[1] - d.y, D = Math.hypot(dx, dy), v = 3.0 * G.SC.depth(d.y); d.st = 'walk'; if (Math.abs(dx) > 2) d.face = Math.sign(dx); if (S.t % 12 === 0) D9(); if (D > v) { d.x += dx / D * v; d.y += dy / D * v; return; }
-                  if (++i < P.length) { go = far < 3.2 ? 1 : 0; return; } end = 1; d.st = 'idle'; S.pt('r', 806, 806, '紙人', () => { S.rm('r'); d.face = H.x < d.x ? -1 : 1; S.say([nar('（紙人停在水窪前面，不敢過去。牠回過頭，把臉遮住了。）'), say('xue', '……牠怕。'), say('soma', '我知道。')], () => { S.fx('fx_common', 'skill_fire_ground_a', { x: d.x, y: d.y, size: G.HERO_H * 1.3, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.smoke(d.x, d.y, 1.2); S.later(26, () => { S.drop(d); S.say([nar('（火光一閃。）'), say('soma', '下一次，別再被折成人了。'), say('shigure', '（追過來，眨了眨眼，眼神清楚了一點）……謝了。撐了十幾年的船，這是第一次差點忘記怎麼划槳。'), say('shigure', '要去紙閣的話，路上小心。那裡的紙，比這張多上一萬倍。')], () => S.end()); }); }); }, { obj: null, free: 1 }); }); })); }); let d = null; }) }] },
+        /* r3.847.0：船頭這一張會跑，追到水窪邊才燒得到（dollRun） */
+        { at: BOAT, hit: [1388, 716], pin: 1, label: '渡口的船頭', play: (q9, f) => G.QSTAGE.scene({ q: q9, done: f, quiet: false }, dollRun) }] },
       { t: 'cut', map: 'hub_city', lines: [say('fumiya', '五張都燒掉了。紙閣那邊……應該已經感覺到了。'), say('kagetsuna', '城裡的人，我會一戶一戶去看。你們去吧——把源頭處理掉。')] }); }
 
   /* ================= 第 7 章：護送渡船夫 ================= */

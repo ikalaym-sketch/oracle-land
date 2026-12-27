@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -428,7 +428,8 @@
               const d = n.x < H.x ? -1 : 1, x1 = n.x + d * HH(n.y) * 2.1; S.later(22, () => { n.act = 'walk'; n.face = d; S.go(n, x1, n.y, () => { n.act = 'idle'; n.face = -d; S.later(34, () => { n.act = 'walk'; n.face = d; S.off2(n, d, null, 3.4); }); }, 2.4); }); }
           if (!list.length) { S.off(f); S.later(o.stay ? 40 : 96, () => cb && cb(last)); } }); return f; },
       petAt, every(f) { z.fns.push(f); return f; }, off(f) { z.fns = z.fns.filter(x => x !== f); }, later(n, f) { G.STORY.later(n, () => { if (Z === z) f(); }); },
-      near(x, y, r) { return Math.hypot(H.x - x, (H.y - y) * 1.4) < r * HH(y); }, cam(x, y) { G.CAMLOOK = x === undefined ? null : { x, y }; },
+      aim(x, y) { z.aim = [x, y, G.t]; },   /* 沒有標記、要玩家自己追的時候，每格叫一次，任務箭頭就指著那裡 */
+      near(x, y, r) { z.aim = [x, y, G.t]; return Math.hypot(H.x - x, (H.y - y) * 1.4) < r * HH(y); }, cam(x, y) { G.CAMLOOK = x === undefined ? null : { x, y }; },
       /* 砍一下（柵欄、布捲、絲）：斬擊光痕＋震動 */
       cut(x, y, k) { H.face = x < H.x ? -1 : 1; try { G.YSK.ELFX.go(H, 'cross_cut', x, y - HH(y) * (k || 0.5), {}, 26); } catch (x2) {} SC.shake = Math.max(SC.shake || 0, 4); G.AU && G.AU.sfx && G.AU.sfx('hit'); },
       fx(u, c, p) { return play(u, c, p); },
@@ -505,7 +506,7 @@
         return h; },
       unally(s) { const L = G.MALLY.list, i = L.indexOf(s); if (i < 0) return; L.splice(i, 1); if (SC.id === z.map) play('x2_core', 'fx_smoke', { x: s.x, y: s.y - HH(s.y) * 0.4, size: HH(s.y) * 1.6, by: 'w', tpf: 3, a: 0.7 }); },
       /* r3.847.0：帶路——n（who、pet、prop）照 P=[[x, y, 停幾格, 到了做什麼], …] 一站一站走；主角太遠（o.far）停下來等；o.near＝太近就停住（裝不動），退開才繼續 */
-      lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; };
+      lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; }; if (d > 2.4) z.aim = [n.x, gy, G.t];
           if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } n._shy = 0;
           if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
           const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
@@ -543,7 +544,7 @@
     for (const f of z.fns.slice()) { f(); if (Z !== z) return; } }
 
   /* ---------- 同行的人（換圖也跟著）----------
-   * mate({ name, pid, u 人物圖 | pet:[圖集或妖怪, 大小, { idle, run, nat }], maps 圖號陣列或正規式, when(), gap, at() 第一次出現在哪裡, stand:[動作, 第幾格] 站著的樣子 }) → { h 可以直接給 S.walk／S.bub／S.say 用, hold＝1 站著等 }
+   * mate({ name, pid, u 人物圖 | pet:[圖集或妖怪, 大小, { idle, run, nat }], maps 圖號陣列或正規式, when(), gap, at() 第一次出現在哪裡, stand:[動作, 第幾格] 站著的樣子, atk 會幫忙打（見 mateHit） }) → { h 可以直接給 S.walk／S.bub／S.say 用, hold＝1 站著等 }
    * when() 成立時在主角身邊出現、一路跟著；現場戲可以叫他走開（S.walk）、站住（hold），那場戲收掉後自動再跟上。when() 不成立＝留在原地，離開畫面才收。 */
   const MATES = [], TICK = [];   /* TICK：每格跑一次，回傳 false 就停（不要用 STORY.later(1) 一直接自己，同一格會跑不完） */
   function mate(o) { const m = { o, n: null, map: null, wait: 0, hold: 0, h: { q: [], name: o.name, get n() { return m.n; }, set n(v) { } } }; m.has = () => !!m.n && SC.id === m.map; MATES.push(m); return m; }
@@ -551,6 +552,15 @@
   function mateNew(m) { const o = m.o, k = HH(H.y), g = (o.gap || 0.62) * k, at = o.at && o.at(), p = at || snap(H.x - (H.face || 1) * g, H.y + 6, 160), set = n => { m.n = n; n.face = H.face || 1; for (const f of m.h.q) f(n); m.h.q.length = 0; };
     if (o.pet) { const [type, kk, c] = o.pet; if (/^(n|b|fx)_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = { x: p[0], y: p[1], pet: { type, k: kk || 0.5 }, qsdraw: drawPet, _c: c || {}, name: o.name, pid: o.pid, deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, _mate: 1, st: 'idle', face: 1 }; G.NPC.push(n); return set(n); }
     m.wait = 1; const id = SC.id; G.AMB.add(o.u, p[0], p[1], { name: o.name, pid: o.pid, ...(o.r ? { r: o.r } : {}), hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1, _mate: 1, follow: true }).then(n => { m.wait = 0; if (!n) return; if (SC.id !== id) return rmv(n); n._sp = n.spd; n.spd = Math.max(0.95, n.spd || 0.6); n.pace = 0; if (o.stand && n.un.act[o.stand[0]]) n.un = Object.assign({}, n.un, { act: Object.assign({}, n.un.act, { idle: { loop: true, f: [n.un.act[o.stand[0]].f[o.stand[1]]] } }) }); lingerOut(o.name); set(n); }, () => { m.wait = 0; }); }
+  /* 會打的同行者（鎌鼬長兄）：atk:{ act 出手動作, dmg, r 範圍（身高）, every 間隔格數, fx(x, y, 身高) }。主角附近有敵人就上前打，沒有就回到主角身邊 */
+  function mateHit(m, n) { const a = m.o.atk, c = n._c, nat = c.nat || 1, k = HH(n.y), ok = e => alive(e) && !e.ally && !e.train && !(e.delay > 0); if (n._cd > 0) n._cd--;
+    if (n._at > 0) { const t = n._tg, L = n._len; n._at--; n.fz = Math.min(n._nf - 1, Math.floor((1 - n._at / L) * n._nf));
+      if (n._at === L >> 1 && t) { const x = t.x, y = t.y; if (a.fx) try { a.fx(x, y, k); } catch (x2) {} for (const e of G.E.slice()) if (ok(e) && Math.hypot(e.x - x, (e.y - y) * 1.6) < k * (a.r || 1)) try { G.damageOni(e, (a.dmg || 2) * (e.bb || e.boss ? 0.2 : 1), true, false, { party: { face: n.face * nat } }); } catch (x2) {} }
+      if (!n._at) { n.fz = undefined; n.act = c.idle; n._tg = null; } return true; }
+    let e = null, bd = 1e9; for (const q of G.E) { if (!ok(q) || Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) > k * 6.5) continue; const d = Math.hypot(q.x - n.x, (q.y - n.y) * 1.4); if (d < bd) { bd = d; e = q; } }
+    if (!e) return false; const s = e.x < n.x ? -1 : 1, tx = e.x - s * k * 1.0, ty = e.y + 4, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); n.face = s * nat; n._go = 1;
+    if (Math.abs(e.x - n.x) < k * 1.45 && Math.abs(e.y - n.y) < k * 0.35) { n.act = c.idle; n.st = 'idle'; n.tx = undefined; if (!(n._cd > 0)) { const u = G.ANIM.get(n.pet.type), r = u && u.act && u.act[a.act]; if (!r) return true; n._nf = r.f.length; n._len = Math.max(26, Math.min(60, Math.round((G.ANIM.dur(r) || 600) / 16.7))); n._at = n._len; n._tg = e; n._cd = a.every || 80; n.act = a.act; n.fz = 0; } return true; }
+    const v = Math.min(d, 4.2 * SC.depth(n.y)); n.x += dx / (d || 1) * v; n.y += dy / (d || 1) * v; n.act = c.run; n.st = 'walk'; n.tx = tx; return true; }
   function mateStep() { for (const m of MATES) { if (m.map !== SC.id) { m.map = SC.id; m.n = null; m.wait = 0; m.hold = 0; m.h.q.length = 0; }
       const on = mateOn(m); if (!on) { const n = m.n; if (n) { m.n = null; n._mate = 0; if (n.pet) LG.push({ n, m: null, map: SC.id }); else { n.follow = false; n.st = 'idle'; n._fz = -1; LG.push({ n, m: null, map: SC.id }); } } continue; }
       if (G.mode !== 'play' || SC.trans) continue; if (!m.n) { if (!m.wait) mateNew(m); continue; }
@@ -558,8 +568,10 @@
       if (G.t % 30 === 0) { if (!G.NPC.includes(n)) G.NPC.push(n); if (!n.pet && !G.AMB.list.includes(n)) G.AMB.list.push(n); for (const q of G.NPC.slice()) if (q !== n && q.name === m.o.name && !q.deco && q.x > -900 && !(G.QST.marks || []).some(k => k.n === q || k.st === q)) { q.keep = 0; G.AMB.remove(q); G.NPC = G.NPC.filter(z => z !== q); } }
       if (!n.pet) { const f = !m.hold && !mv && !G.DLG.active(); if (n.follow !== f) { n.follow = f; if (!f && !mv) { n.st = 'idle'; n.tx = undefined; } } if (f) n.spd = Math.max(0.95, n._sp || 0.6); continue; }
       { const zz = (m.lift && !mv && !m.hold ? m.lift : 0) * HH(n.y); n.z = Math.abs(zz - (n.z || 0)) < 0.6 ? zz : (n.z || 0) + (zz - (n.z || 0)) * 0.16; }   /* lift＝浮在主角頭上（傘妖） */
+      if (n._at && (mv || m.hold || G.DLG.active())) { n._at = 0; n.fz = undefined; }
       const c = n._c, nat = c.nat || 1; if (mv) { n.act = c.run; const d = Math.sign((n.tx || n.x) - n.x); if (d) n.face = d * nat; continue; }
       if (G.DLG.active()) { n.act = c.idle; n.st = 'idle'; continue; }
+      if (m.o.atk && !m.hold && mateHit(m, n)) continue;
       const k = HH(n.y), tx = H.x - (H.face || 1) * k * (m.lift ? 0 : m.o.gap || 0.62), ty = H.y + 6, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
       if (m.hold || d < k * (m.lift ? 0.04 : n._go ? 0.12 : 0.42)) { n._go = 0; n.act = c.idle; n.st = 'idle'; n.tx = undefined; if (!m.hold) { const q = Math.sign(H.x - n.x); if (q && Math.abs(H.x - n.x) > 8) n.face = q * nat; } continue; }
       n._go = 1; if (d > k * 7) { n.x = tx; n.y = ty; continue; } const v = Math.min(d, (d > k * 2.2 || m.lift ? 4.6 : 2.9) * SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.act = c.run; n.st = 'walk'; n.tx = tx; if (Math.abs(dx) > 3) n.face = Math.sign(dx) * nat; } }
@@ -596,5 +608,7 @@
   const busy = () => !!(R || C || K || (Z && Z.q0) || (G.QST && G.QST.L.some(q => { if (!G.QST.active(q.id)) return false; const s = q.steps[(G.SAVE.data.qs[q.id] || {}).s]; return s && s.t === 'fn' && s.map === SC.id && !(SC.def && SC.def.safe); })));
   /* 任務現場的點上，已經排了人、妖怪或頭目站在那裡嗎（有就不用再補人；例：茶屋的醉鬼） */
   const manned = m => !!(m && m._z && Z && (Z.props.some(p => (p.pet || p.anim || p.star) && Math.hypot(p.x - m.x, p.y - m.y) < 100) || Z.ppl.some(p => p.x > -900 && Math.hypot(p.x - m.x, p.y - m.y) < 120)));
-  G.QSTAGE = { manned, busy, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  /* r3.854.0：現場戲在等主角走過去（S.near、S.lead）而畫面上沒有標記時，任務箭頭指向那裡 */
+  const aim = q => (Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40 ? Z.aim : null);
+  G.QSTAGE = { manned, busy, aim, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 })();

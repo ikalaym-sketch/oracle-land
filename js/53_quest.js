@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 版本    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -108,7 +108,7 @@
     Q.marks.push(m); if (!u && STAT[name]) statue(m, STAT[name], name);
     if (u && G.AMB) G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; m.run(); } } }).then(n => { if (!n) return; m.n = n; n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
     return m; }
-  const OBK = s => Object.assign({}, s.obj !== undefined ? { objk: s.obj } : {}, s.pin ? { _rs: 1 } : {}, s.hang ? { hang: s.hang } : {});   /* r3.843.0：obj 指定物件圖（null＝背景已經畫了）、pin 不往路邊移 */
+  const OBK = s => Object.assign({}, s.obj !== undefined ? { objk: s.obj } : {}, s.pin ? { _rs: 1 } : {}, s.hang ? { hang: s.hang } : {}, s.hit ? { hit: s.hit } : {});   /* r3.843.0：obj 指定物件圖（null＝背景已經畫了）、pin 不往路邊移；r3.854.0：hit 站在哪裡才調查得到（東西在水上時用，at 就照寫的位置） */
   /* r3.848.0：打怪、收集步驟的開場白（step.lines 原本只有對話、守點步驟會播，這兩種寫了也不播）。
    * 收集＝一到就播；打怪＝走到看得見敵人才播。播過記在存檔 s.op（＝播過的是第幾步），重進地圖不重播。
    * step.cutAt（正規式）＝從符合的那一句起，留到打完才說；step.acts＝[[人物圖, 名字, dx, dy, 人物編號]…] 先站在現場的人，說完化成煙、敵人才出現 */
@@ -156,7 +156,7 @@
       if (step.t === 'talk' || step.t === 'choice') addNpc(q, step, q.id + ':s', step.u, step.name, () => talk(q, step), step.name);
       else if (step.t === 'look') { const p = free(P(step)); Q.marks.push({ ...OBK(step), id: q.id + ':look', q, x: p[0], y: p[1], label: step.label || '調查', kind: 'look', run: () => run(step.lines, () => next(q)) }); }
       else if (step.t === 'gather') { if (!s.got) opArm(q, step, s);
-        (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = free(P(sp));
+        (step.spots || []).forEach((sp, i) => { if ((s.got || 0) & (1 << i)) return; const p = sp.hit ? sp.at : free(P(sp));
         Q.marks.push({ ...OBK(sp), id: q.id + ':g' + i, q, x: p[0], y: p[1], label: sp.label || step.label || '調查', kind: 'look', run: () => (sp.play ? f => sp.play(q, f) : f => run(sp.lines || [say('soma', '找到了。')], f))(() => { s.got = (s.got || 0) | (1 << i); s.k = (s.k || 0) + 1; G.SAVE.markDirty(); if (s.k >= step.spots.length) next(q); else { G.UI.toast(step.text + '　' + s.k + '／' + step.spots.length); build(); } }) }); }); }
       else if (step.t === 'kill') { if ((s.k || 0) >= (step.n || 3)) killEnd(q, step); else { const wait = !s.k && opArm(q, step, s); if (wait && step.acts) actsOn(q, step); else spawnFoes(q, step); } }
       else if (step.t === 'hold') { if (!(Q.hold && Q.hold.q === q) && Q.arm !== q.id) { Q.arm = q.id; G.STORY.later(40, () => { Q.arm = null; if (SC.id === step.map && cur(q) === step && !(Q.hold && Q.hold.q === q)) run(step.lines || [], () => holdStart(q, step)); }); } }   /* r3.21.0：進圖自動開始守點（原本要找「拜殿前」標記，玩家找不到→卡關） */
@@ -208,11 +208,12 @@
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
     if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
-    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length;
+    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6));
     if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) { gv.x = m.n.x; gv.y = m.n.y; } else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }   /* r3.266.0：標記被移到路邊、換位後，指引跟著最終位置（原本停在移動前的點，偏 36～156） */ gk = key; gv = guide0(q, s, step); return gv; };
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
     if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? m.n.x : m.x, y: m.n ? m.n.y : m.y, label: m.label, follow: m };
+      const am = G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q); if (am) return { text, x: am[0], y: am[1], label: '目標' };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; const a = ACT.find(k => k.step === step); if (a) return { text, x: a.x, y: a.y, label: a.name }; }
       return { text }; }
     const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = '';   /* r3.840：目標只寫要找誰、做什麼，不加括弧說明（方向看箭頭） */   /* r3.503.0：暫停中的步驟（不存在的地圖）不顯示地名 */
@@ -291,7 +292,7 @@
     }
   /* r3.787.0：任務人物一定有身體。任務點是「人」（對話對象、收集點的人物），但這一步沒有指定外觀、也沒有現成的人站在旁邊 → 補一個身體。
      外觀依序找：同名人物在別的任務裡用過的外觀 → 頭目／特殊外觀表 → 依身分（代表、婆婆、老人、士兵、河童、狐、天狗、鬼、商人…）的通用村民。
-     夥伴（小雪、白丸等跟著走的人）、物件（石頭、符紙…）、找不到合適外觀的妖怪不補。換步驟／換圖時跟任務點一起收掉。 */
+     夥伴（小雪、白丸等跟著走的人）、物件（石頭、符紙…、有物件圖的點）、現場戲的點、找不到合適外觀的妖怪不補。換步驟／換圖時跟任務點一起收掉。 */
   { const BODY = { '武藏坊弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '弁慶': ['b_mb_benkei', 1.3, 'benkei_idle_right3q'], '源義經': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'],
       '牛若丸': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'], '九尾': ['b_kyubi_h', 1.1, 'kyubih_idle_right3q'], '道摩': ['b_doma', 1.0], '時雨': ['n_t_human_clerk', 1, null, 1],
       '酒吞童子': ['b_shuten', 1.1], '玄朔': ['b_fumu_gensaku', 1.0], '鐵藏': ['b_fumu_tetsuzo', 1.0], '朱鷺': ['b_fumu_toki', 1.0], '鎌鼬三兄弟': ['b_kama', 0.9, 'kama1_idle_left3q', -1],
@@ -304,7 +305,7 @@
     const person = (m, name) => { if (!name || OBJ.test(name) || NOBODY[name]) return false; const pid = m.pid || (G.ID && G.ID.NM[name]); if (pid && (PARTYP[pid] || (G.PARTY && G.PARTY.DEF && G.PARTY.DEF[pid]))) return false;
       return !!(pid || n2u()[name] || BODY[name] || ROLE.some(([re]) => re.test(name))); };
     const roleU = name => { for (const [re, u] of ROLE) if (re.test(name)) return typeof u === 'function' ? u(name) : u; return null; };
-    function bodyFor(m) { const name = m.label; if (m._bd || m.n || m.st || m.dead || !(m.x > -999) || !person(m, name)) return; m._bd = 1; if (G.QSTAGE && G.QSTAGE.manned && G.QSTAGE.manned(m)) return;   /* 現場已經有人或妖怪站在這個點上 */
+    function bodyFor(m) { const name = m.label; if (m._bd || m.n || m.st || m.dead || m._z || !(m.x > -999) || !person(m, name)) return; m._bd = 1; if (m.objk || (m.kind === 'look' && G.OBJX && G.OBJX(name))) return;   /* r3.854.0：現場戲的點（_z）人由戲自己放；有物件圖的點就是東西（渡口的船頭、烤魚攤） */
       const pid = m.pid || (G.ID && G.ID.NM[name]); if ((G.NPC || []).some(n => n && !n.hid && !n.evOff && (n.name === name || (pid && n.pid === pid)) && Math.hypot(n.x - m.x, n.y - m.y) < 160)) return;   // 旁邊已經有這個人
       const own = pid && ((G.AMB && G.AMB.idx && G.AMB.idx['n_' + pid]) || (G.ANIM.IDX && G.ANIM.IDX['n_' + pid])) ? 'n_' + pid : null;   /* 人物編號有同名圖集（n_編號）就用本人 */
       const u = n2u()[name] || own || (!BODY[name] && !STAT[name] ? roleU(name) : null);

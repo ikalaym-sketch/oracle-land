@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.827.0  (2026-12-22)　時雨：搭渡船改開選章頁、任務地點超過兩處改開清單頁
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -279,7 +279,7 @@
   G.STORY.step = function () { st0();
     const ch = chOf(SC.id); if (ch) { const dn = HUB.done(ch); if (dn !== lastDone) { lastDone = dn; buildMarks(SC.id); gKey = ''; } }   // 頭目剛擊敗：補上歸城石
     if (G.DLG.active() || HUB.card) return; const cur = G.UI.near; if (cur && HUB.marks.includes(cur)) return; const R0 = 54 * SC.depth(G.H.y); let best = R0, pick = null;   /* r3.277.1：互動範圍 70 → 54×景深 */
-    const Q = G.QST; for (const m of HUB.marks) { if (m.hide || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const d = Math.hypot(G.H.x - m.x, (G.H.y - m.y) * 1.6); if (d >= R0) continue;
+    const Q = G.QST; for (const m of HUB.marks) { if (m.hide || m.hit === false || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const hp = m.hit || [m.x, m.y], d = Math.hypot(G.H.x - hp[0], (G.H.y - hp[1]) * 1.6); if (d >= R0) continue;   /* r3.854.0：m.hit＝站在哪裡調查（東西在水上）；false＝只標位置，還不能點 */
       const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : 0); if (sc < best) { best = sc; pick = m; } }   // 範圍內：任務點（主線＞對話目標＞委託）優先，其次距離
     if (pick && (!cur || cur.amb || pick.q || pick.main)) G.UI.near = pick; };   // 任務點一律優先；其他 HUB 點只蓋過路人
   const it0 = G.STORY.interact.bind(G.STORY);

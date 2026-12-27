@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * Version : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
+ * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
- * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -999,15 +999,13 @@
   function reroll(it, j) { const s = KS(); if ((s.stone || 0) <= 0) return G.UI.toast('沒有靈紋石'); const ids = Object.keys(G.RUNE.RN).filter(k => !it.rn.some((r, i) => i !== j && r[0] === k));
     const lv = it.q >= 5 ? 2 + Math.floor(Math.random() * 2) : 1 + Math.floor(Math.random() * 2), id = ids[Math.floor(Math.random() * ids.length)], old = G.RUNE.RN[it.rn[j][0]].n;
     it.rn[j] = [id, lv]; s.stone--; G.RPG.recalc && G.RPG.recalc(); G.SAVE.markDirty(); G.UI.toast(old + ' → ' + G.RUNE.RN[id].n + ' Lv' + lv); }
-  /* r3.797.0：軍備改由巡檢孫六受理（景勝不再進城；原本的位置留告示）。孫六：選單多一項「軍備」，有任務時任務一起列 */
+  /* r3.797.0：軍備改由巡檢孫六受理（景勝不再進城）。孫六：選單多一項「軍備」，有任務時任務一起列 */
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
     G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
   (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return setTimeout(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
-    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; }
-      const HB = G.HUB; if (HB && HB.marks && !HB.marks.some(m => m.id === 'kz_sign')) { const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];
-        HB.marks.push({ id: 'kz_sign', keep: 'hub_city', x: bp[0], y: bp[1], label: '告示', kind: 'look', main: false, run: () => G.DLG.start([{ who: '', text: '（告示）「合戰軍備、合戰商店，自即日起由巡檢孫六受理。——軍奉行 景勝」' }]) }); } }; })();
+    G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; } }; })();
   function bugyoNpc() { return;   /* r3.797.0：改由孫六受理 */ if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
     setTimeout(() => { if (SC.id !== 'hub_city' || G.AMB.list.some(n => n.kzb)) return;
       const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];   // r3.55.0：移到北邊城門前廣場（原本擠在時雨旁）
