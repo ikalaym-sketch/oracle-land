@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/410_tk_tech.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.819.0  (2026-12-21)　天下爭霸：經濟新模型、17×17 城內與地形帶、自動小路與大路、組合町 30 種與 2×2 地標、測試頁、電腦治安與開發
  * 舊版    : r3.818.0  (2026-12-21)　武將差事下回合回報（大成功／一般、出發與回報對話）、建設監工、武將成長與等級特性、修練所、同時施工與建築分類、天下爭霸戰鬥數值；r3.819：經濟新模型（商業／農業點數、城主政治、固定產出、區域加成）、17×17 城內格子與地形帶、自動小路與大路、組合町 30 種與 2×2 地標
@@ -8,7 +9,7 @@
  * 說明    : 天下爭霸——研發（純邏輯，不碰畫面）。資料在 a/tk/techs.json（68 項：內政 9、城防 8、器械 6、兵法 16、靈力 7、專屬 22）。
  *           等級存在 S.F[f].tech[科技名]＝Lv（0–3）；研發中 S.F[f].rs＝[{ n, to, p }]；沒在研的研發點存在 S.F[f].rp。
  *           研發點：每回合＝基本 20＋每座城（技術÷10×研究所係數 kc[研究所等級]×治安係數），再 ×（1＋研發點加成）；派武將研究＝智力×1.5×（1＋最高研究所等級×0.2），花 1 道命令。
- *           同時研 1 項；任一座城研究所 Lv5 起可同時研 2 項。開始研發花 1 道命令＋金。研完同支前一階任一項才能開下一階。
+ *           同時可研幾項＝最高那座研究所的等級（1～5 項）；研發點由進行中的項目平分。開始研發花 1 道命令＋金。研完同支前一階任一項才能開下一階。
  *           專屬科技：自己那一家的，或已經拿下那一家開局主城的。機關牆要擁有第 28 區（天京開局就有 Lv1）。
  *           效果：TK.TV(勢力, 鍵) 回傳所有已研科技該鍵的合計（快取，研完才重算）。各系統（403–409、411）自己查。
  *           電腦：依性格的分支順序挑最便宜、可研的；金要留 1500。
@@ -53,7 +54,7 @@ G.TK = G.TK || {};
     let rp = C.rp * Math.pow(t, C.tk) * Math.pow(lv, C.lk) * (C.costK || 1); if (q.br === 'rei') rp /= 1 + TK.TV(f, 'reiRp');
     return { rp: Math.round(rp / 10) * 10, gold: Math.round(C.gold * t * lv) }; };
   TK.kenkyu = x => (x && x.b || []).reduce((m, b) => (b && b.k === 'kenkyu' ? Math.max(m, b.lv) : m), 0);
-  TK.techSlots = f => TK.citiesOf(f).some(id => TK.kenkyu(X(id)) >= 5) ? 2 : 1;
+  TK.techSlots = f => Math.max(1, Math.min(5, ...[Math.max(0, ...TK.citiesOf(f).map(id => TK.kenkyu(X(id))))]));   /* 同時可研幾項＝最高那座研究所的等級（沒有研究所 1 項，最多 5 項） */
   TK.rpGain = function (f) { const kc = T().kc; let s = T().base || 0;   /* 勢力基本研發點 */ for (const id of TK.citiesOf(f)) { const x = X(id); s += (x.dev.tec || 0) / 10 * (kc[TK.kenkyu(x)] || kc[0]) * TK.secF(x) * (1 + (TK.cv ? TK.cv(x, 'rpCity') : 0)) * (1 + (TK.CG ? TK.CG.bestBon(x, 'kenkyu') : 0)) * (1 + TK.featB(x, 'rp')); }   /* 420：研究所的相鄰加成 */   /* 博學：城主 */
     return Math.round(s * (1 + TK.TV(f, 'rp'))); };
   TK.studyGain = (f, hn) => Math.round(TK.hs(hn)[2] * T().hk * (1 + (TK.hv ? TK.hv(hn, 'study', 'a') : 0)) * (1 + Math.max(0, ...TK.citiesOf(f).map(id => TK.kenkyu(X(id)))) * 0.2) * (1 + TK.TV(f, 'rp')));
@@ -63,7 +64,7 @@ G.TK = G.TK || {};
   /* ---------- 開始研發、取消、派武將研究 ---------- */
   TK.research = function (f, n) { const s = FS(f), q = TK.techOf(n); if (!q) return '沒有這項科技';
     const st = TK.techState(f, n); if (st.k === 'run') return '研發中'; if (st.k === 'max') return '已達最高等級'; if (st.k === 'lock') return st.why;
-    if (s.rs.length >= TK.techSlots(f)) return TK.techSlots(f) > 1 ? '同時只能研 2 項' : '同時只能研 1 項（研究所 Lv5 可研 2 項）';
+    if (s.rs.length >= TK.techSlots(f)) { const n9 = TK.techSlots(f); return '同時只能研 ' + n9 + ' 項' + (n9 < 5 ? '，研究所升級可以增加' : ''); }
     const c = TK.techCost(f, n, st.lv + 1); if (s.res.gold < c.gold) return '資源不足：金' + c.gold; if (s.cmd <= 0) return '命令不足';
     s.cmd--; s.res.gold -= c.gold; const o = { n, to: st.lv + 1, p: 0 }; const use = Math.min(s.rp || 0, c.rp); o.p = use; s.rp -= use; s.rs.push(o); return true; };
   TK.techCancel = function (f, n) { const s = FS(f), i = s.rs.findIndex(o => o.n === n); if (i < 0) return '沒有在研發'; s.rp = (s.rp || 0) + s.rs[i].p; s.rs.splice(i, 1); return true; };

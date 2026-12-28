@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/417_tk_diplo.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.826.0  (2026-12-22)　天下爭霸：招式卡與卡面、召喚與隱藏奧義（秘傳試煉）、武將技能分頁、探索用據點自己的地圖與妖怪；電腦後期出兵、買賣；宿場吸引浪人；後期結算與清單畫面加速
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
- * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）
  * 說明    : 天下爭霸——外交與貿易（純邏輯，不碰畫面）。
  *           關係 S.R['甲|乙']＝{ fr 友好度 0–100, al 同盟到第幾回合, tr 停戰到第幾回合, war 最近交戰回合, pt 港口通商, hc 請求出兵冷卻到 }。
  *           同盟、停戰中不能互攻（出征、野戰、電腦選目標都擋）。出征打對方：友好度 −20、通商中止。
@@ -75,6 +75,7 @@ G.TK = G.TK || {};
   /* 交涉前的條件（回傳原因字串，或 true） */
   TK.dipOk = function (f, g, act, arg, deal) { const s = S(), fs = s.F[f]; if (!s.F[g] || !s.F[g].alive) return '對方已經滅亡';
     const al = TK.allied(f, g), tr = TK.truced(f, g), fr = TK.rel(f, g).fr;
+    if (act === 'meet') { const n = TK.rel(f, g).ngT || 0; return n > s.t ? '剛談不攏，' + TK.dLeft(n) + ' 日後才肯再見使者' : true; }   /* 會談：到了再決定談什麼（426） */
     if (act === 'ally') { if (al) return '已經同盟'; if (fr < 40) return '友好度要 40 以上'; }
     if (act === 'truce') { if (al) return '已經同盟'; if (tr) return '已經停戰'; if (TK.relOf(f, g).k !== 'war') return '沒有在交戰'; }   /* 沒在打仗不必停戰 */
     if (deal && TK.DEAL) { const a2 = TK.DEAL.afford(f, deal); if (a2 !== true) return a2; }
@@ -149,6 +150,9 @@ G.TK = G.TK || {};
     for (let i = 0; i < n && L.length; i++) { const r = rnd(), rk = r < 0.03 ? '神器' : r < 0.3 ? '名物' : '珍品', P = L.filter(q => q.r === rk), pool = P.length ? P : L, q = pool[Math.floor(rnd() * pool.length)]; L.splice(L.indexOf(q), 1);
       goods.push({ n: q.n, price: Math.round(PRICE[q.r] * (0.9 + rnd() * 0.3) / 50) * 50 }); }
     s.MC = { until: s.t + 9, goods }; }
+  /* 電腦勢力自己找到的名物（開局不分發）：每一季一次機會，每家最多 2 件、全部電腦最多 20 件；神器和指定來源的不會出現 */
+  function aiFind() { const s = S(); if (s.t % 9 !== 4) return; const own = owned(), F = Object.keys(s.F).filter(f => f !== s.pf && s.F[f].alive); let tot = F.reduce((a, f) => a + (s.F[f].items || []).length, 0);
+    for (const f of F) { if (tot >= 20) return; if ((s.F[f].items || []).length >= 2 || rnd() >= 0.15) continue; const rk = rnd() < 0.2 ? '名物' : '珍品', L = D().IT.list.filter(q => q.r === rk && !q.src && !own.has(q.n)); if (!L.length) continue; const n = L[Math.floor(rnd() * L.length)].n; (s.F[f].items = s.F[f].items || []).push(n); own.add(n); tot++; } }
   TK.mcBuy = function (f, n) { const s = S(), M = s.MC; if (!M) return '商人不在'; const g = M.goods.find(q => q.n === n); if (!g) return '已經賣完'; const fs = s.F[f]; if (fs.res.gold < g.price) return '金不足';
     fs.res.gold -= g.price; fs.items.push(n); M.goods = M.goods.filter(q => q !== g); return true; };
 
@@ -168,7 +172,7 @@ G.TK = G.TK || {};
       if (s.t % 9 === 0) r.fr = Math.max(0, Math.min(100, Math.round(r.fr + (TK.allied(a, b) ? 2 : r.fr > 50 ? -1 : r.fr < 50 ? 1 : 0))));
       if (r.al && r.al === s.t && (a === s.pf || b === s.pf)) ev.push({ k: 'alEnd', g: a === s.pf ? b : a }); }
     for (const f in s.F) { if (!s.F[f].alive) continue; const t = TK.tradeIncome(f); s.F[f].res.gold += t.port + t.route; }
-    mkTurn(); mcTurn();
+    mkTurn(); mcTurn(); aiFind();
     for (const f in s.F) if (f !== s.pf && s.F[f].alive && rnd() < 0.25) { const R = s.F[f].res, rv = TK.reserve ? TK.reserve(f) : { gold: 0 }, hg = Math.min(R.gold, rv.gold); R.gold -= hg; TK.aiDip(f, ev); R.gold += hg; }   /* 外交送錢不動兵餉的錢 */
     if (s.dipEv && s.dipEv.length) { ev.push(...s.dipEv); s.dipEv = []; }
     if (TK.DEAL) TK.DEAL.turn(ev);   /* 425：進貢、出兵承諾 */
@@ -182,13 +186,9 @@ G.TK = G.TK || {};
     else if (cr >= 25 && nb && !TK.allied(f, me) && r.fr >= 70 && neighbors(f).filter(g => g !== me && TK.facPower(g) > P && !TK.peace(f, g)).length >= 1 && rnd() < 0.3) act = 'ally';
     else if (cr >= 25 && !r.pt && TK.ports(f) && TK.ports(me) && r.fr >= 50 && TK.relOf(f, me).k !== 'war' && rnd() < 0.2) act = 'trade';
     if (!act && TK.DEAL && rnd() < 0.15) { const h = TK.DEAL.helpAsk(f); if (h) { r.pp = s.t; (s.prop = s.prop || []).push(Object.assign({ f, t: s.t }, h)); return true; } }   /* 請玩家出兵 */
+    if ((!act || act === 'truce' && TK.DEAL && TK.DEAL.want(f, me, act) <= 0) && TK.DEAL && cr >= 25 && nb && rnd() < 0.12) { const o = TK.DEAL.wantAsk(f, me); if (o) { r.pp = s.t; (s.prop = s.prop || []).push(Object.assign({ f, t: s.t }, o)); return true; } }   /* 跟玩家要地、要名物 */
     if (!act) return false; if (TK.DEAL && TK.DEAL.want(f, me, act) <= 0) return false;   /* 自己不想要就不提 */
     r.pp = s.t; (s.prop = s.prop || []).push({ f, act, t: s.t, deal: TK.DEAL ? TK.DEAL.offer(f, me, act) : null }); return true; }
-  /* 玩家對電腦提議還價：d＝電腦視角（give 電腦給、ask 要玩家給）；電腦用同一套規則評估（出兵：要價不超過金庫 40% 就答應） */
-  TK.propCounter = function (i, d) { const s = S(), q = (s.prop || [])[i]; if (!q || !TK.DEAL) return '提議已過期';
-    const pd = { give: d.ask, ask: d.give, tri: 0 }, a2 = TK.DEAL.afford(s.pf, pd); if (a2 !== true) return a2;
-    let ok; if (q.act === 'help') ok = (d.give.gold || 0) <= (s.F[q.f].res.gold || 0) * 0.4 && rnd() < 0.8; else ok = rnd() < TK.DEAL.rate(s.pf, q.f, q.act, null, q.tgt, pd);
-    if (!ok) { s.prop.splice(i, 1); addFr(q.f, s.pf, -3); return false; } q.deal = d; return TK.propAnswer(i, true); };
   TK.propAnswer = function (i, yes) { const s = S(), q = (s.prop || [])[i]; if (!q) return '提議已過期'; s.prop.splice(i, 1); if (!s.F[q.f] || !s.F[q.f].alive) return '對方已經滅亡';
     const r = TK.rel(q.f, s.pf); if (!yes) { addFr(q.f, s.pf, q.act === 'help' ? -6 : -3); if (q.act === 'help') TK.credAdd(s.pf, q.f, -5); return true; }
     if (q.deal && TK.DEAL) { const a2 = TK.DEAL.can(q.f, s.pf, q.deal); if (a2 !== true) { s.prop.splice(i, 0, q); return a2 === '對方付不出約定的資源' ? '對方現在付不出約定的資源，這份提議先保留' : a2.replace('資源不足', '我方資源不足'); } TK.DEAL.apply(q.f, s.pf, q.act, q.deal); }   /* r3.825：雙方都付得起才成立；失敗不加信用、提議保留 */

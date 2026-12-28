@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/253_ol_arena.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.827.0  (2026-12-22)　挑戰者之門：挑對手改成挑戰頁
  * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
  * 舊版    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
- * 舊版    : r3.661.0  (2026-12-11)　宙斯特效改用現有素材：落雷 TD2＋P1_1/P1_2 補劈、雷爆 P1_8、聚雷 P1_5、雷槍 P1_4/P1_7、地面電網 P1_3/P1_9、地裂 IM5 放大（雷踏 4.6 倍）、焦痕 nd_scorch；拿掉自繪線條；保留閃白／變暗；墨底讓亮地面也看得清
  * 說明    : 競技場 O05：大門前「挑戰者之門」依序挑戰（獅子 → 斯芬克斯 → 波呂斐摩斯 → 雅典娜 → 宙斯）；全勝旗標 ol_end，之後五位都可自由重打。進度 flags.ol_ar。
  *           涅墨亞獅子：金皮減傷 50%（刀砍噴金屑）；累積傷害（4% 血量）打出破綻（armor_break 第 5～9 格循環 6 秒，全額＋30%）→ armor_restore。招式：爪擊兩連、撲擊、咆哮震波。
  *           斯芬克斯：開場伏在獅爪石台上自言自語（rest_talk）→ 起身下台開戰。爪擊、沙暴（第 6～10 格循環 5 秒，視野縮小）、翼風（推開）、俯衝。死亡化成金砂。
@@ -139,7 +139,7 @@
       step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); if (m.t % 14 === 0 && B.dazeFx) { const y = eyeAt(e); B.dazeFx(e, kk(e), y ? [y.x, y.y] : null); } return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(PP.CL('pp_eye_stun')) - m.a1) / TK); } return m.t >= m.E; }, stop(e) { e.vuln = 0; } },
     intro: intro(PP, 'entrance'), die: dieMove(PP) };
   /* 眼睛：目前格的 eye 掛點（世界座標＋離地高） */
-  function eyeAt(e) { const n = e.actor + '_' + (e.an === 'run' ? 'walk' : e.an), c = PP.CL(n); if (!c || !c.sk) return null; const i = idxAt(c, e.at, e.aloop || c.loop), o = c.sk[i] && c.sk[i].eye; if (!o) return null; const s = PP.sS(e.y) * (c.f[i][8] || 1);
+  function eyeAt(e) { const n = e.actor + '_' + (e.an === 'run' ? 'walk' : e.an), c = PP.CL(n); if (!c || !c.sk) return null; const i = idxAt(c, e.at, e.aloop || c.loop), o = c.sk[i] && c.sk[i].eye; if (!o) return null; const s = PP.bS(e) * (c.f[i][8] || 1);
     return { x: e.x + e.face * o[0] * s, y: e.y + o[1] * s, h: -o[1] * s, ok: o[3] && o[4] }; }
   B.reg('ol_polyphemus', base(PP, '波呂斐摩斯', '獨眼的牧羊巨人', 'b_ol_polyphemus', { kit: { melee: { an: 'staff_sweep', off: 1.8, r: 2.2, n: 1, part: 'SL2', w: 3.2, P: ['#d8c8a8', '#fff4e0', '#2a2218'], m: 1.0, at0: 0.5, kb: 1.4 }, burst: { name: '波呂斐摩斯　巨人亂打！', seq: ['sweep', 'stomp', 'sweep'] } }, hpK: 24, atkK: 2.1, actors: [{ id: 'pp', name: '波呂斐摩斯', size: 2.6, moves: [] }], mv: ppMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t++; if (enc.cd > 0) enc.cd--; PP.fxStep();

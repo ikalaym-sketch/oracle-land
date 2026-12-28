@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/421_tk_city_life.js
- * 版本    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.825.0  (2026-12-21)　天下合戰：拿掉劇情模式介面、城門不變形、補兵輪替修正、雙方援兵、電腦守城與徵兵、戰報細節、調任武將、介面修正
  * 舊版    : r3.823.0  (2026-12-21)　在野武將移動、相鄰登用、情報制、登用難度；多棟同時興建修正；r3.825 Playtest_1 修正（存讀檔工程、零回收率、外交先查後付、城主補任、窄畫面排版、合戰器具指令等）；r3.825 選項畫面保留最後一句
- * 舊版    : r3.822.0  (2026-12-21)　天下爭霸：天下動向、傳聞、家臣具申、大局連動；修武將回合與城內小事件沒在跑；攻城牆生命調整；全部程式重新載入；r3.823 在野武將移動/相鄰登用/情報制、多棟同時興建修正
  * 說明    : 天下爭霸——城內生活。資料在 a/tk/city_life.json（ev 事件、res 居民台詞、hero 武將台詞、bu 來人半身像）。
  *           小事件：每回合每座我方城 20% 出一件（同城最多 2 件，3 回合沒處理就消失），存在 S.CE[城]＝[{ k, t0, tile, a, b }]；
  *             城內畫面在事件格上冒「！」氣泡，點了開對話演出；選項花資源或派武將判定（看能力，畫面只顯示 有把握／難說／勉強）；
@@ -181,7 +181,7 @@ G.TK = G.TK || {};
   /* ---------- 對話畫面 ---------- */
   const bgImg = id => M().img('naisei_' + TK.CG.terOf(id), 'city');
   function drawBust(k, n, x0, y0, s, flip, dim) { const c = ctx(), im = k ? bustImg(k) : null; c.save(); if (dim) c.filter = 'brightness(0.55) saturate(0.7)';   /* 沒在說話：變暗，不透明 */
-    if (n && D().HB[n] && D().HB[n].bl) flip = !flip;   /* 半身像原圖朝左（bl）：反過來，讓兩邊都面向中間 */
+    if (k && G.BUSTL && G.BUSTL.has(k)) flip = !flip;   /* 半身像原圖朝左（05 的 G.BUSTL）：反過來，讓兩邊都面向中間 */
     if (im) { c.translate(x0 + (flip ? s : 0), y0); if (flip) c.scale(-1, 1); c.drawImage(im, 0, 0, s, s); }
     else if (n && TK.PORT.half && TK.PORT.half(n)) { const hm = TK.PORT.half(n), z = s * 0.92; c.translate(x0 + (s - z) / 2 + (flip ? z : 0), y0 + s - z); if (flip) c.scale(-1, 1); c.drawImage(hm, 0, 0, z, z); }   /* 角色圖裁的半身 */
     else if (n) { const z = s * 0.56, px = x0 + (s - z) / 2, py = y0 + s * 0.18; X.box(px - 4, py - 4, z + 8, z + 8, '#efe6d2', '#854f0b', 4); TK.PORT.draw(n, px, py, z, z); }
@@ -190,7 +190,7 @@ G.TK = G.TK || {};
   /* 半身像真正有畫的範圍 [左, 上, 右, 下]（0～1）；量一次記住 */
   const BBX = {}; const bustBox = k => { const im = k ? bustImg(k) : null; if (!im) return [0.04, 0.08, 0.96, 1]; if (BBX[k]) return BBX[k]; try { const N = 96, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let l = N, t = N, r = 0, b = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 60) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; } return (BBX[k] = r > l ? [l / N, t / N, (r + 1) / N, (b + 1) / N] : [0, 0, 1, 1]); } catch (e) { return (BBX[k] = [0, 0, 1, 1]); } };
   /* 整個人放進 x0～x1、腳邊貼 yb，不被旁邊的面板蓋到；回傳 { x 中心, y 頭頂, s } */
-  CL.bustFit = function (k, n, x0, x1, yb, max, flip) { let B = bustBox(k); if (n && D().HB[n] && D().HB[n].bl ? !flip : flip) B = [1 - B[2], B[1], 1 - B[0], B[3]]; const s = Math.min(max, (x1 - x0) / (B[2] - B[0])), x = (x0 + x1) / 2 - s * (B[0] + B[2]) / 2, y = yb - s * B[3]; drawBust(k, n, x, y, s, flip, false); return { x: (x0 + x1) / 2, y: y + s * B[1], s }; };
+  CL.bustFit = function (k, n, x0, x1, yb, max, flip) { let B = bustBox(k); if (k && G.BUSTL && G.BUSTL.has(k) ? !flip : flip) B = [1 - B[2], B[1], 1 - B[0], B[3]]; const s = Math.min(max, (x1 - x0) / (B[2] - B[0])), x = (x0 + x1) / 2 - s * (B[0] + B[2]) / 2, y = yb - s * B[3]; drawBust(k, n, x, y, s, flip, false); return { x: (x0 + x1) / 2, y: y + s * B[1], s }; };
   CL.dline = (ks, f, seed, LL) => { if (!J || !J.dlg) return ''; const k = ks.find(q => J.dlg[q] && J.dlg[q].length); if (!k) return ''; const st = f && S().F[f] && S().F[f].capId ? M().rsty(D().S[S().F[f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west', L2 = J.dlg[k]; return fill(L2[Math.abs(seed | 0) % L2.length], { L: LL || J.ht[cu] }); };   /* 426 談判畫面的即時反應（固定種子，不閃動） */
   /* 外交、人事結果的對話場景：o＝{ f（看哪一家的主城決定大廳）, L, R（武將名）, k（city_life.json dlg 的台詞鍵）, v（台詞變數）, pre（先說的一句：[側, 鍵]）, back } */
   CL.scene = function (o) { if (!J || !J.dlg) return false; const st = o.f && S().F[o.f] && S().F[o.f].capId ? M().rsty(D().S[S().F[o.f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west';

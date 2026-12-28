@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/251_ol_bosses.js
- * 版本    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
  * 舊版    : r3.663.0  (2026-12-11)　北歐頭目魄力：芬里爾咬／爪／裂地／斷繩（地裂、爆散、咆哮）、赫爾最後審判與冥界之門（漩渦、暗場、地裂）、鐮刀回斬、洛基分身綠焰、耶夢加得環世之勒圈線地裂、三女神羽刃冰爆／回溯漩渦／預言俯衝大地裂；各招補擊退＋震飛；閃白變暗改成全域自動（G.OLB.GX）
- * 舊版    : r3.662.0  (2026-12-11)　雅典娜魄力：光槍雨每標記 3 支＋地裂光爆＋震飛；突進金色速度線＋地裂＋擊退震飛；槍舞每刺光痕、末段擊退；盾擊地裂＋擊退震飛；貓頭鷹標記金色光環＋羽毛。宙斯招式補擊退／震飛（天雷、雷槍、雷踏、召雷追主角、天譴、金鷹、登場）；共用 GX.blow
  * 說明    : 米諾陶洛斯：雙斧三連（第 4／8／12 格）、衝鋒（撞到牆或場邊＝撞牆暈眩，這段受傷 +50%）、震地。血量 50% 狂暴：攻擊 +30%、
  *               出招更快、加狂暴連斬（4 下）；同時升起兩道迷宮石牆（引誘衝鋒撞牆），15 秒後沉下、之後每 25 秒再升。
  *           美杜莎：毒箭、蛇髮三連射、凝視（第 7～11 格每格判定：主角面朝她、且沒有被 O02 的石像擋住＝石化 1.5 秒＋傷害，
@@ -27,16 +27,18 @@
   /* 每位頭目的共用工具 */
   function kit(UK, SM) { SM = SM || 1; const U = () => A.get(UK), CL = n => { const u = U(); return u && u.act[n]; }, K = () => (U() && U().K) || 0.3;
     const sS = y => SM * HH() * SC.depth(y) / (400 * K()), tAt = (n, i) => { const c = CL(n); return c ? Math.max(1, Math.round(msTo(c, i) / TK)) : 30; }, dur = n => { const c = CL(n); return c ? Math.round(A.dur(c) / TK) : 30; };
-    const sock = (e, name, n, i, x, y, face) => { const c = CL(n); if (!c || !c.sk) return null; if (i === undefined) i = idxAt(c, e.at, e.aloop || c.loop); const o = c.sk[i] && c.sk[i][name]; if (!o) return null; const fs = c.f[i][8] || 1, s = sS(e.y), f = face || e.face; return [(x === undefined ? e.x : x) + f * o[0] * fs * s, (y === undefined ? e.y : y) + o[1] * fs * s]; };
+    /* 天下爭霸上場時（431 設 e._bz＝看得到的身高是主角的幾倍）：本體畫成那個大小；劇情模式沒有 _bz，照原樣 */
+    const bz = e => { if (!e._bz) return 1; if (e._bk) return e._bk; const c = CL(e.actor + '_idle'); if (!c) return 1; const h = c.f.map(f => f[5] * (f[8] || 1)).sort((a, b) => a - b)[c.f.length >> 1]; return (e._bk = h > 0 ? e._bz * 400 * K() / (h * SM) : 1); };
+    const sock = (e, name, n, i, x, y, face) => { const c = CL(n); if (!c || !c.sk) return null; if (i === undefined) i = idxAt(c, e.at, e.aloop || c.loop); const o = c.sk[i] && c.sk[i][name]; if (!o) return null; const fs = c.f[i][8] || 1, s = sS(e.y) * bz(e), f = face || e.face; return [(x === undefined ? e.x : x) + f * o[0] * fs * s, (y === undefined ? e.y : y) + o[1] * fs * s]; };
     const fxs = [], fxP = (n, x, y, o) => { const c = CL(n); if (B.fxNew && c && !(o && o.old) && B.fxNew(n, x, y, Math.max(...c.f.map(q => q[2] * (q[8] || 1))) * sS(y) * ((o && o.k) || 1) * 0.8, (o && o.face) || 1, Object.assign({}, o, { gy: y + Math.max(...c.f.map(q => (q[3] - q[5]) * (q[8] || 1))) * sS(y) * ((o && o.k) || 1) * 0.92 }))) return;   /* r3.592.0：元素特效換新版 */
       fxs.push(Object.assign({ n, x, y, t: 0, face: 1, k: 1, rot: 0 }, o || {})); };
     const fxStep = () => { for (const f of fxs) f.t++; for (let i = fxs.length - 1; i >= 0; i--) { const c = CL(fxs[i].n); if (!c || (c.loop ? fxs[i].t > (fxs[i].life || 60) : fxs[i].t * TK > A.dur(c))) fxs.splice(i, 1); } };
     const fxDraw = under => { const u = U(); for (const f of fxs) { if (!!f.under !== !!under) continue; const c = CL(f.n); if (!c) continue; ctx.save(); ctx.translate(f.x, f.y); if (f.rot) ctx.rotate(f.rot); A.draw(u, A.frameAt(c, f.t * TK), 0, 0, sS(f.y) * f.k, f.face < 0, 1); ctx.restore(); } };
     function drawBody(e, shadowW) { const u = U(); if (!u) return false; if (e.hid || (e.st === 'dead' && e.gone)) return true; let n = e.an === 'run' ? 'walk' : e.an, c = CL(e.actor + '_' + n); if (!c) c = CL(e.actor + '_idle'); if (!c) return true;
-      const i = idxAt(c, e.at, e.aloop || c.loop), fr = c.f[i], s = sS(e.y), fl = e.face < 0, a = e.alpha;
+      const i = idxAt(c, e.at, e.aloop || c.loop), fr = c.f[i], s = sS(e.y) * bz(e), fl = e.face < 0, a = e.alpha;
       ctx.save(); /* r3.596.0：拿掉頭目腳下的硬邊影子 */ ctx.restore();
       A.draw(u, fr, e.x, e.y, s, fl, a); if (e.flash > 0) { const w = A.white(u, fr), k = s * (fr[8] || 1); ctx.save(); ctx.globalAlpha = e.flash / 10 * a; if (fl) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, e.x - fr[4] * k, e.y - fr[5] * k, fr[2] * k, fr[3] * k); ctx.restore(); } return { c, i, s }; }
-    return { U, CL, K, sS, tAt, dur, sock, fxs, fxP, fxStep, fxDraw, drawBody }; }
+    return { U, CL, K, sS, bS: e => sS(e.y) * bz(e), tAt, dur, sock, fxs, fxP, fxStep, fxDraw, drawBody }; }
   const toward = e => { e.face = sgn(H.x - e.x) || e.face; };
   const kk = e => HH() * SC.depth(e.y);
   const prjStep = (v, fxP) => { for (const p of v.prj) { p.t++; if (B.ptr) B.ptr(p, p.e, p.z === undefined ? HH() * 0.5 : p.z); p.x += p.vx; p.y += p.vy; if (!p.dead && inCircle(p.x, p.y, HH() * 0.4)) { p.dead = 1; hit(p.e, p.m); if (p.hitFx) fxP(p.hitFx, p.x, p.y); if (p.onHit && B.inkFx) { B.inkFx('P3_4', p.x, p.y - HH() * 0.5, HH() * 1.0, ['#62d23c', '#ecffcc', '#22361a'], { life: 380 }); B.impactFx(p.x, p.y, 0.6, ['#62d23c', '#ecffcc', '#22361a']); } } if (p.t > p.life || !SC.walkable(p.x, p.y)) p.dead = 1; } v.prj = v.prj.filter(p => !p.dead); };
@@ -65,7 +67,7 @@
           if (!m.hit && inCircle(e.x + e.face * k * 0.6, e.y, k * 0.9)) { m.hit = hit(e, 1.4) || 1; if (B.impactFx) B.impactFx(H.x, H.y, 1.0); } }
         return m.t >= m.L; } },
     stun: { go(e, m) { play(e, 'wall_stun'); const c = MN.CL('mn_wall_stun'); m.a0 = msTo(c, 3); m.a1 = msTo(c, 8); m.L = S(2.2); e.vuln = 1; G.UI.toast('撞牆了！趁現在'); },
-      step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); if (m.t % 14 === 0 && B.dazeFx) { const c = MN.CL('mn_wall_stun'), f = c && c.f[idxAt(c, e.at, false)]; B.dazeFx(e, kk(e), f ? [e.x, e.y - f[5] * (f[8] || 1) * MN.sS(e.y) * 0.9] : null); }   /* 星星繞在頭頂（用畫面上的實際高度） */ return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(MN.CL('mn_wall_stun')) - m.a1) / TK); } return m.t >= m.E; }, stop(e) { e.vuln = 0; } },
+      step(e, m) { if (m.t < m.L) { if (e.at >= m.a1) e.at = m.a0 + (e.at - m.a1); if (m.t % 14 === 0 && B.dazeFx) { const c = MN.CL('mn_wall_stun'), f = c && c.f[idxAt(c, e.at, false)]; B.dazeFx(e, kk(e), f ? [e.x, e.y - f[5] * (f[8] || 1) * MN.bS(e) * 0.9] : null); }   /* 星星繞在頭頂（用畫面上的實際高度） */ return false; } if (!m.out) { m.out = 1; e.at = m.a1; m.E = m.t + Math.round((A.dur(MN.CL('mn_wall_stun')) - m.a1) / TK); } return m.t >= m.E; }, stop(e) { e.vuln = 0; } },
     slam: { go(e, m) { play(e, 'ground_slam'); m.T = MN.tAt('mn_ground_slam', 7); m.L = MN.dur('mn_ground_slam'); circle(e.x, e.y, kk(e) * 2.3, m.T, '230,60,40'); },
       step(e, m) { if (m.t === m.T) { if (!(B.stompFx && B.stompFx(e.x + e.face * kk(e) * 0.6, e.y, 2.3))) MN.fxP('fx_slam_crack', e.x, e.y, { under: 1, k: 1.3 }); SC.shake = 9;   /* r3.616.0：砸地＝大地裂＋碎石 */ if (inCircle(e.x, e.y, kk(e) * 2.3)) hit(e, 1.3); } return m.t >= m.L; } },
     frenzy: { go(e, m) { play(e, 'frenzy'); m.T = MN.tAt('mn_frenzy', 7); m.L = MN.dur('mn_frenzy'); }, step(e, m) { if (m.t === m.T) { const v = e.enc.v; v.berserk = 1; e.atk = Math.round(e.atk * 1.3); SC.shake = 8; if (B.roarFx) B.roarFx(e, ['#e8402a', '#ffd0b0', '#2a0806'], e.face); wallUp(e.enc);   /* r3.616.0：狂暴怒吼 */ v.wallT = S(15); G.UI.banner('米諾陶洛斯　狂暴', '攻擊更快、更痛；引牠撞上石牆'); } return m.t >= m.L; } },
@@ -145,7 +147,7 @@
   /* 部位掛點（本體目前格的 goat_mount／serpent_mount）＋判定框（世界座標） */
   function mountOf(e, key) { const sk = (key === 'serp' ? 'serpent' : key) + '_mount'; return CH.sock(e, sk, e.actor + '_' + (e.an === 'run' ? 'walk' : e.an)) || CH.sock(e, sk, 'cl_idle', 0); }   /* r3.614.0：蛇尾掛點名是 serpent_mount（原本找 serp_mount 找不到 → 蛇尾不畫、也打不到） */
   function partBox(e, P, key) { const c = pClip(P), M = mountOf(e, key); if (!c || !c.hb || !M) return null; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); let b = c.hb[i]; if (!b) return null;
-    if (key === 'serp') { const f = c.f[i]; b = [Math.min(b[0], -f[4]), Math.min(b[1], -f[5]), Math.max(b[2], f[2] - f[4]), Math.max(b[3], f[3] - f[5])]; }   /* r3.614.0：蛇尾判定原本只框蛇頭（36×27、在背上高處，揮刀碰不到）→ 改框整條蛇尾 */ const s = CH.sS(e.y) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
+    if (key === 'serp') { const f = c.f[i]; b = [Math.min(b[0], -f[4]), Math.min(b[1], -f[5]), Math.max(b[2], f[2] - f[4]), Math.max(b[3], f[3] - f[5])]; }   /* r3.614.0：蛇尾判定原本只框蛇頭（36×27、在背上高處，揮刀碰不到）→ 改框整條蛇尾 */ const s = CH.bS(e) * (c.f[i][8] || 1), xs = [M[0] + e.face * b[0] * s, M[0] + e.face * b[2] * s];
     return [Math.min(...xs), M[1] + b[1] * s, Math.max(...xs), M[1] + b[3] * s]; }
   B._chPB = (e, key) => partBox(e, e.enc.v[key], key);   /* 測試用 */
   function sever(e, key) { const v = e.enc.v, P = v[key]; P.alive = false; P.dying = 1; pset(P, key === 'goat' ? 'g_severed' : 's_severed'); e.actor = bodyPre(v); SC.shake = 8;
@@ -192,8 +194,8 @@
           if (s.an === 's_grab_throw') { if (j === 0 && inCircle(s.hx, e.y, k * 1.1)) { v.held = 1; G.H._stn = Math.max(G.H._stn || 0, S(1)); G.UI.toast('被蛇尾纏住了'); } if (j === 1 && v.held) { v.held = 0; hit(e, 1.2); if (B.impactFx) B.impactFx(G.H.x, G.H.y, 1.0); if (G.knockHero) G.knockHero(e.x, e.y, 2.5, [e.face, 0]); } } } }); }
     else if (s.dying && pDone(s)) s.dying = 0;
     if (v.mi && v.mi.t > 0) { v.mi.t--; if (v.mi.t % 30 === 0 && inCircle(v.mi.x, v.mi.y, k * 1.2)) hit(e, 0.3); } }
-  function drawPart(e, P, key) { const c = pClip(P); if (!c) return; if (!P.alive && !P.dying && !P.rest) return; const M = mountOf(e, key); if (!M) return; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); A.draw(CH.U(), c.f[i], M[0], M[1], CH.sS(e.y), e.face < 0, e.alpha);
-    if (P.flash > 0) { P.flash--; const fr = c.f[i], w = A.white(CH.U(), fr), s2 = CH.sS(e.y) * (fr[8] || 1); ctx.save(); ctx.globalAlpha = P.flash / 8; if (e.face < 0) { ctx.translate(M[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, M[0] - fr[4] * s2, M[1] - fr[5] * s2, fr[2] * s2, fr[3] * s2); ctx.restore(); } }
+  function drawPart(e, P, key) { const c = pClip(P); if (!c) return; if (!P.alive && !P.dying && !P.rest) return; const M = mountOf(e, key); if (!M) return; const i = idxAt(c, (G.t - P.t0) * TK, c.loop); A.draw(CH.U(), c.f[i], M[0], M[1], CH.bS(e), e.face < 0, e.alpha);
+    if (P.flash > 0) { P.flash--; const fr = c.f[i], w = A.white(CH.U(), fr), s2 = CH.bS(e) * (fr[8] || 1); ctx.save(); ctx.globalAlpha = P.flash / 8; if (e.face < 0) { ctx.translate(M[0] * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(w, M[0] - fr[4] * s2, M[1] - fr[5] * s2, fr[2] * s2, fr[3] * s2); ctx.restore(); } }
   B.reg('ol_chimera', { kit: { melee: { an: 'bite', off: 1.4, r: 1.8, n: 2, part: 'SL2', w: 2.6, P: ['#ff5a18', '#ffe0b0', '#3a1408'], m: 0.9 }, close: { an: 'walk', at: 0.3, max: 4.4, v: 28, jump: 1, stop: 1.4 }, burst: { name: '奇美拉　三頭亂咬！', seq: ['bite', 'pounce', 'kick'] } },   /* r3.590.0：普攻／近身／爆發 */
     name: '奇美拉', sub: '呂基亞的三頭獸', unit: 'b_ol_chimera', hpK: 24, atkK: 2.0, nat: 1, dir: 'r', ol: 1, foes: [],
     actors: [{ id: 'cl', name: '奇美拉', size: 2.2, moves: [] }], mv: chMV,

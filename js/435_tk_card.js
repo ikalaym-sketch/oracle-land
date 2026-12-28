@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/435_tk_card.js
- * 版本    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
+ * 版本    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 說明    : 天下爭霸——卷軸卡共用版型 TK.CARD.draw(o)，以及兩組試做頁 U.ext.v2arms、U.ext.v2march。
  *           場景圖：a/tk/scene/scene_<場景>_<文化>.webp（2048×960，右側 40% 放卷軸、左下放半身像）。
  *           文化＝該據點所在區的建築文化（402 rsty）；圖沒載好先用純色底。
@@ -214,17 +214,17 @@ G.TK = G.TK || {};
         spk: x.lord ? { n: x.lord, t: p.tab === 'war' ? (p.ok === 'hold' ? '屬下守好這裡，不讓敵人越雷池一步。' : p.ok === 'aid' ? '主公一動身，屬下立刻點兵跟上。' : tn ? tn + (p.ok === 'fac' ? '交給屬下對付。' : '那條路，屬下去打通。') : '要往哪裡打，請主公示下。') : p.dl === '' ? '一切聽從主公吩咐。' : p.dl === '軍事' ? '練兵築城之事，交給屬下。' : p.dl === '內政' ? '田地商市，屬下會好好打理。' : '內外兩事，屬下兼顧。' } : null,
         back: () => { U.V.pnl = p.back || null; }, act: ['確定', save, { off: !x.lord, why: '要先任命城主' }] }); };
 
-    /* ---------- 來使提案（卷軸卡：答應／還價／回絕） ---------- */
+    /* ---------- 來使提案（卷軸卡：答應／改條件／回絕） ---------- */
     { const old = U.ext.prop; U.ext.prop = function (p) { const L = S().prop || []; if (!L.length) { U.V.pnl = null; return; } const q = L[0]; if (!q.talked || p.old) return old(p);   /* 先播對話（418 propTalk） */
       const g = q.f, fd = D().FB[g], me = pf(), rl = TK.relOf(me, g), r = TK.rel(me, g), env = TK.heroesOf(g).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0] || fd.lead;
-      const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? M.siteName(q.tgt) : '') + '（四個月內）'] }[q.act] || ['提議', ''];
-      const dt = q.deal, tx2 = o => ['gold', 'food', 'iron'].filter(k => o && o[k]).map(k => TK.RN[k] + ' ' + o[k]).join('、'), rows = [['內容', T[1]], ['關係・友好', rl.n + '・' + r.fr, RELC2[rl.k]]];
-      if (dt) { if (tx2(dt.give)) rows.push(['對方給', tx2(dt.give), '#2e7d32']); if (tx2(dt.ask)) rows.push(['要求我方', tx2(dt.ask), RED]); if (dt.tri) rows.push(['每年進貢', '金 ' + dt.tri, '#2e7d32']); if (dt.site) rows.push(['割讓', M.siteName(dt.site), '#2e7d32']); }
-      if (TK.NEGO) rows.push(['條件', '還價', NAVY, () => { TK.NEGO.open('prop', {}); }]);
+      const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? M.siteName(q.tgt) : '') + '（四個月內）'], deal: ['想跟我方交換', ''] }[q.act] || ['提議', ''];
+      const dt = q.deal, gv9 = TK.DEAL.txt(dt, 'give'), ak9 = TK.DEAL.txt(dt, 'ask'), rows = (T[1] ? [['內容', T[1]]] : []).concat([['關係・友好', rl.n + '・' + r.fr, RELC2[rl.k]]]);
+      if (gv9) rows.push(['對方給', gv9, '#2e7d32']); if (ak9) rows.push(['要我方給', ak9, RED]); if (dt && dt.tri) rows.push(['每年進貢', '金 ' + dt.tri, '#2e7d32']);
+      if (TK.NEGO) rows.push(['條件', '改條件', NAVY, () => { TK.NEGO.open('prop', {}); }]);
       return CARD.draw({ scene: 'hall', cul: cul(S().F[g].capId), title: fd.n + '的使者', seal: '使', sub: '使者 ' + env + (L.length > 1 ? '　還有 ' + (L.length - 1) + ' 件' : ''), main: T[0], rows,
-        spk: { n: env, t: { ally: '我家主公願與貴方結為同盟，共圖大業。', truce: '兵戈相見，兩敗俱傷。不如暫且罷兵。', trade: '港口互通有無，對雙方都有好處。', help: '還請貴方依盟約出兵相助。' }[q.act] || '還請貴方考慮。' },
+        spk: { n: env, t: { ally: '我家主公願與貴方結為同盟，共圖大業。', truce: '兵戈相見，兩敗俱傷。不如暫且罷兵。', trade: '港口互通有無，對雙方都有好處。', help: '還請貴方依盟約出兵相助。', deal: '我家主公看上了貴方的東西，願意出個好價錢。' }[q.act] || '還請貴方考慮。' },
         backT: '回絕', back: () => { TK.propAnswer(0, false); if (TK.CL && TK.CL.scene) TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, k: 'prop_ng', back: null }); },
-        act: ['答應', () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商' })[q.act]); }] }); }; }
+        act: ['答應', () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商', deal: '談成了' })[q.act]); }] }); }; }
 
     /* ---------- 據點建設（卷軸卡：產出建物／據點等級／升城） ---------- */
     U.ext.v2site = function (p) { const id = p.id, x = S().X[id], s = D().S[id], N = D().N, f = pf(); if (!x || x.o !== f || x.city) { U.V.pnl = p.back || null; return; } p.tab = p.tab || 'pb';
@@ -524,7 +524,7 @@ G.TK = G.TK || {};
       if (!(n === 5 && U2.draw('u2_radar_bg', cx - r * 1.08, cy - r * 1.08, r * 2.16, r * 2.16))) for (const k of [0.33, 0.66, 1]) { c.strokeStyle = 'rgba(90,70,50,.35)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= n; i++) { const [px, py] = pt(i % n, k); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
       c.beginPath(); vals.forEach((v, i) => { const [px, py] = pt(i, Math.max(0.05, Math.min(1, v / 100))); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fillStyle = 'rgba(52,73,127,.4)'; c.fill(); c.strokeStyle = NAVY2; c.lineWidth = 2; c.stroke();
       vals.forEach((v, i) => { const [px, py] = pt(i, Math.max(0.05, Math.min(1, v / 100))); c.fillStyle = RED; c.beginPath(); c.arc(px, py, 3, 0, 7); c.fill(); const [lx2, ly2] = pt(i, 1.32); G.txt(labs[i] + ' ' + v, lx2, ly2, 13, INK, 'center', G.FONT, 900); }); };
-    const bustAt = (n, x, y, w, h, bot) => { if (!TK.CL || !TK.CL.drawBust) return; if (bot) { const s = Math.min(h, w + 8); TK.CL.drawBust(busOf(n), n, x + w - s, y + h - s, s, false, false); return; } const s = Math.min(h * 1.05, w * 0.95); TK.CL.drawBust(busOf(n), n, x + (w - s) / 2, y - s * 0.04, s, false, false); };   /* 頭在上方、身體往下延伸到詳情卷軸後面 */
+    const bustAt = (n, x, y, w, h, bot) => { if (!TK.CL || !TK.CL.drawBust) return; if (bot) { const s = Math.min(h, w + 8); TK.CL.drawBust(busOf(n), n, x + w - s, y + h - s, s, true, false); return; } const s = Math.min(h * 1.05, w * 0.95); TK.CL.drawBust(busOf(n), n, x + (w - s) / 2, y - s * 0.04, s, true, false); };   /* 頭在上方、身體往下延伸到詳情卷軸後面；人在右邊，臉朝左看清單 */
 
     /* ---------- 人事（我方武將／在野／俘虜） ---------- */
     U.ext.v2heroes = function (p) { const S0 = S(), f = pf(), ST = ['統率', '武力', '智力', '政治', '魅力']; p.tab = p.tab || 'mine'; if (p.sort === undefined) p.sort = 'lv';
@@ -551,7 +551,7 @@ G.TK = G.TK || {};
         rtitle: n ? (TK.isLord(n) ? '勢力主' : lc ? M.siteName(lc) + '城主' : tag(n) ? tag(n)[0] : '家臣') + '　Lv ' + hd.lv : null, tag: n,
         bare: (x, y, w, h) => { if (!n) return;   /* r3.827（Laymu）：右邊只放大張半身像＋靠右兩顆鍵；能力、特性等都在「詳細」 */
           const B2 = [['詳細', () => { U.V.pnl = { k: 'v2info', n, L, back: p }; }]].concat(p.tab === 'mine' ? [['比較', () => { U.V.pnl = { k: 'v2cmp', n, back: p }; }]] : []);   /* 只留詳細、比較，靠右、不加底框；學習、賞賜、招式、修練、處斬都在詳細裡 */
-          const bs = Math.min(h - 18, w + 60), c = ctx(); c.save(); c.beginPath(); c.rect(x - 60, y - 6, w + 120, h + 12); c.clip(); if (TK.CL && TK.CL.drawBust) TK.CL.drawBust(busOf(n), n, x + (w - bs) / 2 - Math.min(20, w * 0.05), y + 24, bs, false, false); c.restore();
+          const bs = Math.min(h - 18, w + 60), c = ctx(); c.save(); c.beginPath(); c.rect(x - 60, y - 6, w + 120, h + 12); c.clip(); if (TK.CL && TK.CL.drawBust) TK.CL.drawBust(busOf(n), n, x + (w - bs) / 2 - Math.min(20, w * 0.05), y + 24, bs, true, false); c.restore();
           const bw = Math.min(110, w * 0.3); B2.slice().reverse().forEach(([t, fn], i) => CARD.btn(x + w - 4 - bw - i * (bw + 8), y + h - 40, bw, 36, t, fn, { fs: 15 })); },
         hint, hintIc: 'icon_cmd_jinji', act, sec, back }); };
     /* ---------- r3.827：武將詳細（WarCouncil 14_12b～d）：左＝大立繪＋直式名條；右＝卷軸卡，底部分頁 能力／特性／招式／名物／關係／職務 ---------- */
@@ -660,11 +660,11 @@ G.TK = G.TK || {};
       CARD.split({ scene: 'hall', cul: cul(hd.at), title: '訪才', seal: '訪', sub: n, stats: [['最後出現', M.siteName((hd.kn && hd.kn[f] && hd.kn[f].at) || hd.at)], ['有空武將', TK.freeTxt()]],
         head: '使者', cols: [{ t: '魅力', w: 60 }, { t: '成功率', w: 80 }], rows, sel: e, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
         right: (x2, y, w, h, bot) => bustAt(n, x2, y, w, h, bot), rtitle: '在野　' + n, tag: n,
-        detail: (x2, y, w, h) => { const tr = (hd.tr || [])[0]; CARD.kv(x2, y, w, [['能力', '統 ' + st[0] + '・武 ' + st[1] + '・智 ' + st[2]], ['特性', tr || '—', tr ? RED : SUB], ['使者', e || '—'], ['成功率', e ? (H(e).busy ? '正在忙' : rt(e) + '%') : '—', e && !H(e).busy ? rc(rt(e)) : SUB], ['行程', e ? '去 ' + vd(e) + ' 日・來回 ' + (vd(e) * 2 + 2) + ' 日' : '—']], 30); },
+        detail: (x2, y, w, h) => { const tr = (hd.tr || [])[0]; CARD.kv(x2, y, w, [['能力', '統 ' + st[0] + '・武 ' + st[1] + '・智 ' + st[2]], ['特性', tr || '—', tr ? RED : SUB], ['使者', e || '—'], ['成功率', e ? (H(e).busy ? '正在忙' : rt(e) + '%') : '—', e && !H(e).busy ? rc(rt(e)) : SUB], ['行程', e ? '去 ' + vd(e) + '・來回 ' + (vd(e) * 2 + 2) + ' 日' : '—']], 30); },
         hint: tried ? '剛拜訪過' : '', act: ['派遣', go, { off: !e || !!H(e).busy || tried || !S0.F[f].cmd, why: tried ? '剛拜訪過' : !e ? '沒有使者' : '正在忙' }], back: () => { U.V.pnl = p.back || null; } }); };
 
     /* ---------- 外交（C 版型：左勢力清單、右勢力主大圖＋關係＋8 種交涉） ---------- */
-    const DACT = [['gift', '送禮', 'gift'], ['ally', '同盟', 'ally'], ['truce', '停戰', 'truce'], ['trade', '通商', 'trade'], ['split', '離間', 'split'], ['sur', '勸降', 'yield'], ['help', '請兵', 'ask'], ['break', '毀約', 'break']];
+    const DACT = [['meet', '會談', 'envoy'], ['gift', '送禮', 'gift'], ['split', '離間', 'split'], ['break', '毀約', 'break']];   /* 會談：同盟、停戰、通商、要地、要名物、請兵、勸降全部在一張桌子上談（426） */
     const RELC2 = { al: '#3b6d11', tr: '#3a5a8a', war: '#b8352a', nt: '#5a4a3a' }, frC = v => (v >= 70 ? '#2e7d32' : v >= 50 ? '#8a5a12' : RED);
     const crestAt = (g, x, y, r) => { if (TK.MAP.crest) TK.MAP.crest(x, y, r, D().FB[g].col, TK.MAP.crestOf(g)); };
     U.ext.v2dipl = function (p) { const S0 = S(), me = pf(), fs = S0.F[me], nb = new Set(TK.neighbors(me));
@@ -677,8 +677,8 @@ G.TK = G.TK || {};
         detail: (x2, y, w, h) => { if (!g) return; const r = TK.rel(me, g), rl = TK.relOf(me, g), P = Math.max(1, TK.facPower(me)), Q = TK.facPower(g), cr = TK.cred(me, g), oth = Object.keys(S0.F).filter(q => q !== g && q !== me && S0.F[q].alive);
           CARD.kv(x2, y, w, [['關係', rl.n + (rl.left ? '（剩 ' + Math.ceil(rl.left / 36 * 10) / 10 + ' 年）' : ''), RELC2[rl.k]], ['國力', '對方 ×' + (Q / P).toFixed(2), Q > P ? RED : '#2e7d32'], ['友好・信用', r.fr + '・' + cr, frC(r.fr)], ['通商', r.pt ? '每月金 +' + TK.mPt(me, g) : '未通商', r.pt ? '#2e7d32' : SUB]], 24);
           const ly = y + 4 * 24 + 12; [['同盟', oth.filter(q => TK.allied(g, q))], ['交戰', oth.filter(q => TK.relOf(g, q).k === 'war')]].forEach(([t, A], j) => { const bx = x2 + j * (w / 2); G.txt(t, bx, ly, 13, INK, 'left', G.FONT_S, 900); A.slice(0, Math.floor((w / 2 - 44) / 22)).forEach((q, i) => crestAt(q, bx + 46 + i * 22, ly, 9)); if (!A.length) G.txt('—', bx + 42, ly, 13, SUB, 'left'); });
-          const gap = 5, bw = (w - gap * 3) / 4, bh = 30, by0 = y + h - bh * 2 - gap; DACT.forEach(([a, t, ik], i) => { const ok = a === 'split' || a === 'gift' ? true : a === 'help' ? (TK.allied(me, g) ? true : '要先同盟') : TK.dipOk(me, g, a), bx = x2 + (i % 4) * (bw + gap), by = by0 + Math.floor(i / 4) * (bh + gap), off = ok !== true || !fs.cmd;
-            CARD.btn(bx, by, bw, bh, t, () => go(a), { fs: 13, main: a === 'ally', off, why: ok !== true ? String(ok) : '命令不足', icon: bw >= 56 ? 'u2_dip_' + ik : null }); }); },
+          const gap = 6, bw = (w - gap) / 2, bh = 32, by0 = y + h - bh * 2 - gap; DACT.forEach(([a, t, ik], i) => { const ok = a === 'split' || a === 'gift' ? true : TK.dipOk(me, g, a), bx = x2 + (i % 2) * (bw + gap), by = by0 + Math.floor(i / 2) * (bh + gap), off = ok !== true || !fs.cmd;
+            CARD.btn(bx, by, bw, bh, t, () => go(a), { fs: 14, main: a === 'meet', off, why: ok !== true ? String(ok) : '命令不足', icon: 'u2_dip_' + ik }); }); },
         hint: g ? (nb.has(g) ? '鄰國・' : '') + '勢力主 ' + fd.lead + '・城 ' + TK.citiesOf(g).length + '・武將 ' + TK.heroesOf(g).length : '', back: () => { U.V.pnl = p.back || null; } }); };
 
     /* ---------- 貿易（C 版型：分頁 市場／商人／通商／軍需；左品項、右明細與數量） ---------- */
@@ -774,7 +774,7 @@ G.TK = G.TK || {};
         for (let t = 1; t < 5; t++) { const A = L.filter(e => e.t === t), B2 = L.filter(e => e.t === t + 1); if (!A.length || !B2.length) continue; const bx = ix + t * cw, ys = A.concat(B2).map(e => pos[e.n][1]); c.beginPath(); c.moveTo(bx, Math.min(...ys)); c.lineTo(bx, Math.max(...ys)); c.stroke();
           for (const e of A) { const [x1, y1] = pos[e.n]; c.beginPath(); c.moveTo(x1 + ns / 2, y1); c.lineTo(bx, y1); c.stroke(); } for (const e of B2) { const [x1, y1] = pos[e.n]; c.beginPath(); c.moveTo(bx, y1); c.lineTo(x1 - ns / 2, y1); c.stroke(); } c.fillStyle = 'rgba(120,80,40,.8)'; c.beginPath(); c.arc(bx, (Math.min(...ys) + Math.max(...ys)) / 2, 3, 0, 7); c.fill(); }
         L.forEach(e => node(e, pos[e.n][0], pos[e.n][1], ns, mwOf[e.n])); };
-      const runTxt = run.length ? '研發中：' + run.map(o => o.n + ' Lv' + o.to + ' ' + Math.round(o.p / TK.techCost(F0, o.n, o.to).rp * 100) + '%').join('　') : p.br === 'fac' ? '勢力專屬：只能研發自己勢力的項目' : '完成同分支前一階的任一項，即可解鎖下一階';
+      const runTxt = run.length ? (run.length > 2 ? '' : '研發中：') + run.map(o => o.n + (run.length > 2 ? '' : ' Lv' + o.to) + ' ' + Math.round(o.p / TK.techCost(F0, o.n, o.to).rp * 100) + '%').join('　') : p.br === 'fac' ? '勢力專屬：只能研發自己勢力的項目' : '完成同分支前一階的任一項，即可解鎖下一階';
       let act = null, sec = ['派將研究', () => { U.V.pnl = { k: 'hero', title: '派誰研究？', si: 2, gain: n => '+' + TK.studyGain(F0, n) + ' 研發點', go: n => TK.study(F0, n), back: p }; }, { off: !run.length || !fs.cmd, why: !run.length ? '要先選一項研發' : '命令不足' }];
       if (st && st.k === 'run') act = ['取消研發', () => { U.V.pnl = { k: 'confirm', t: '取消研發「' + q.n + '」', sub: '已投入的研發點退回；金不退', yes: '取消研發', f: () => { X.res(TK.techCancel(F0, q.n)); U.V.pnl = p; }, back: p }; }];
       else if (st && st.k === 'open') { const c2 = TK.techCost(F0, q.n, st.lv + 1); act = [st.lv ? '研發 Lv' + (st.lv + 1) : '開始研發', () => { if (X.res(TK.research(F0, q.n))) X.toast('開始研發「' + q.n + '」'); }, { off: full || !fs.cmd || fs.res.gold < c2.gold, why: full ? '研發欄已滿' : !fs.cmd ? '命令不足' : '金不足' }]; }
@@ -878,34 +878,32 @@ G.TK = G.TK || {};
         hint: n && hd.busy ? TK.freeIn(n) + ' 日後有空' : '', act: n ? ['派遣', () => { if (X.res(p.go(n))) { U.V.pnl = p.back || null; if (TK.CL && TK.CL.jobGo) TK.CL.jobGo(n, p.back); } }, { off: !!hd.busy, why: '正在忙' }] : null, back: () => { U.V.pnl = p.back || null; } }); };
 
     /* ---------- 交涉（C 版型：有條件的先選條件，再選使者） ---------- */
-    U.ext.v2dact = function (p) { const S0 = S(), me = pf(), g = p.g, a = p.a, fs = S0.F[me]; if (!g || !S0.F[g] || !S0.F[g].alive) { U.V.pnl = p.back || null; return; } const fd = D().FB[g], an = (DACT.find(q => q[0] === a) || [, '交涉'])[1], isD = TK.NEGO && TK.DEAL && TK.DEAL.acts.includes(a), RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' };
-      const hasArg = a === 'gift' || a === 'split' || a === 'help'; let A = [];
+    U.ext.v2dact = function (p) { const S0 = S(), me = pf(), g = p.g, a = p.a, fs = S0.F[me]; if (!g || !S0.F[g] || !S0.F[g].alive) { U.V.pnl = p.back || null; return; } const fd = D().FB[g], an = (DACT.find(q => q[0] === a) || [, '會談'])[1], isD = a === 'meet', RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' };
+      const hasArg = a === 'gift' || a === 'split'; let A = [];
       if (a === 'gift') A = [['gold', 500], ['gold', 1000], ['gold', 3000], ['food', 2000], ['food', 5000]].map(([r, v]) => ({ id: r + v, r, v })).concat((fs.items || []).map(t => ({ id: 'it:' + t, item: t })));
       else if (a === 'split') A = TK.heroesOf(g).filter(q => !TK.isLord(q)).sort((x, y) => H(x).loy - H(y).loy).map(q => ({ id: q, n: q }));
-      else if (a === 'help') { const r0c = D().S[fs.capId].r, dist = id => (TK.path(r0c, D().S[id].r) || []).length || 99; A = Object.keys(S0.X).filter(id => { const o = S0.X[id].o; return o !== me && o !== g && !(o && (TK.peace(g, o) || TK.peace(me, o))); }).sort((x, y) => dist(x) - dist(y) || (S0.X[y].city - S0.X[x].city)).slice(0, 40).map(id => ({ id, site: id })); }
-      const argOf = id => { const q = A.find(e => e.id === id); return !q ? undefined : q.item ? { item: q.item } : q.r ? { r: q.r, v: q.v } : q.n || q.site; };
+      const argOf = id => { const q = A.find(e => e.id === id); return !q ? undefined : q.item ? { item: q.item } : q.r ? { r: q.r, v: q.v } : q.n; };
       const gv = q => q.item ? { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(q.item).r] : Math.min(15, Math.max(1, Math.round(q.v * (q.r === 'gold' ? 1 : 0.5) / 250)));
       if (hasArg && !A.find(e => e.id === p.aid)) p.aid = (A.find(e => !(e.r && (fs.res[e.r] || 0) < e.v)) || A[0] || {}).id; const arg = argOf(p.aid), aq = A.find(e => e.id === p.aid);
-      const argTxt = !aq ? '—' : aq.item ? aq.item : aq.r ? TK.RN[aq.r] + ' ' + aq.v : aq.n ? aq.n : M.siteName(aq.site);
+      const argTxt = !aq ? '—' : aq.item ? aq.item : aq.r ? TK.RN[aq.r] + ' ' + aq.v : aq.n;
       const step = hasArg && p.step !== 'env' ? 'arg' : 'env', back = () => { U.V.pnl = p.back || null; };
       if (step === 'arg') { const rows = A.map(q => q.n ? { id: q.id, n: q.n, sub: '忠誠 ' + H(q.n).loy + '・智 ' + TK.hs(q.n)[2], ic: (x, y, s2) => TK.PORT.draw(q.n, x, y, s2, s2), v: [[String(H(q.n).loy), H(q.n).loy < 40 ? RED : H(q.n).loy < 60 ? '#8a5a12' : '#2e7d32']] }
-          : q.site ? { id: q.id, n: M.siteName(q.site), sub: (S0.X[q.site].o ? (D().FB[S0.X[q.site].o] || {}).n : '野怪') + (S0.X[q.site].city ? '・城' : ''), ict: S0.X[q.site].city ? '城' : '據', icc: RED, v: [TK.teams(S0.X[q.site].tr) + ' 隊'] }
           : q.item ? { id: q.id, n: q.item, sub: TK.itOf(q.item).r, ic: (x, y, s2) => CARD.itIc(q.item, x, y, s2), v: [['友好 +' + gv(q), '#2e7d32']] }
           : { id: q.id, n: TK.RN[q.r] + ' ' + q.v, sub: '持有 ' + Math.floor(fs.res[q.r] || 0), ic: (x, y, s2) => ICX(RIC[q.r], x, y, s2), v: [(fs.res[q.r] || 0) < q.v ? ['不足', RED] : ['友好 +' + gv(q), '#2e7d32']] });
         const poor = aq && aq.r && (fs.res[aq.r] || 0) < aq.v;
-        return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an, seal: '外', sub: fd.n, stats: [['有空武將', TK.freeTxt()], ['金', Math.floor(fs.res.gold)]], head: a === 'gift' ? '禮物' : a === 'split' ? '對象' : '目標', cols: [{ t: a === 'split' ? '忠誠' : a === 'help' ? '守軍' : '效果', w: 84 }], rows, sel: p.aid, onSel: id => { p.aid = id; }, det: p.det, onDet: v => { p.det = v; }, empty: a === 'split' ? '沒有可以離間的武將' : a === 'help' ? '沒有可以攻打的目標' : '沒有禮物',
+        return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an, seal: '外', sub: fd.n, stats: [['有空武將', TK.freeTxt()], ['金', Math.floor(fs.res.gold)]], head: a === 'gift' ? '禮物' : '對象', cols: [{ t: a === 'split' ? '忠誠' : '效果', w: 84 }], rows, sel: p.aid, onSel: id => { p.aid = id; }, det: p.det, onDet: v => { p.det = v; }, empty: a === 'split' ? '沒有可以離間的武將' : '沒有禮物',
           right: a === 'split' && aq ? (x2, y, w, h, bot) => bustAt(aq.n, x2, y, w, h, bot) : null, rtitle: argTxt, tag: a === 'split' && aq ? aq.n : null,
-          detail: aq ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象勢力', fd.n], [a === 'gift' ? '禮物' : a === 'split' ? '離間對象' : '攻打目標', argTxt], ...(a === 'gift' ? [['友好度', '+' + gv(aq), '#2e7d32']] : a === 'split' ? [['忠誠', String(H(aq.n).loy)], ['智力', String(TK.hs(aq.n)[2])]] : [['守軍', TK.teams(S0.X[aq.site].tr) + ' 隊'], ['期限', '四個月內']])], 30) : null,
+          detail: aq ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象勢力', fd.n], [a === 'gift' ? '禮物' : '離間對象', argTxt], ...(a === 'gift' ? [['友好度', '+' + gv(aq), '#2e7d32']] : [['忠誠', String(H(aq.n).loy)], ['智力', String(TK.hs(aq.n)[2])]])], 30) : null,
            act: aq ? ['下一步', () => { p.step = 'env'; }, { off: !!poor, why: '資源不足' }] : null, back }); }
-      const ok = TK.dipOk(me, g, a, arg), E = TK.heroesOf(me).filter(q => !H(q).arm && !H(q).cap).sort((x, y) => (H(x).busy - H(y).busy) || TK.dipRate(me, g, a, y, arg) - TK.dipRate(me, g, a, x, arg)); if (!E.includes(p.sel)) p.sel = E.find(q => !H(q).busy) || E[0] || null; const e = p.sel, si = a === 'split' || a === 'sur' ? 2 : 4;
+      const ok = TK.dipOk(me, g, a, arg), E = TK.heroesOf(me).filter(q => !H(q).arm && !H(q).cap).sort((x, y) => (H(x).busy - H(y).busy) || (isD || a === 'gift' ? TK.hs(y)[4] - TK.hs(x)[4] : TK.dipRate(me, g, a, y, arg) - TK.dipRate(me, g, a, x, arg))); if (!E.includes(p.sel)) p.sel = E.find(q => !H(q).busy) || E[0] || null; const e = p.sel, si = a === 'split' ? 2 : 4;
       const rt = q => Math.round(TK.dipRate(me, g, a, q, arg) * 100), rc = r => r >= 60 ? '#2e7d32' : r >= 35 ? '#8a5a12' : RED;
       const rows = E.map(q => ({ id: q, n: q, sub: M.siteName(H(q).at) || '', ic: (x, y, s2) => TK.PORT.draw(q, x, y, s2, s2), v: [String(TK.hs(q)[si]), H(q).busy ? [TK.freeIn(q) + '日後', SUB] : a === 'gift' || isD ? ['可派', '#2e7d32'] : [rt(q) + '%', rc(rt(q))]] }));
-      const L2 = a === 'ally' ? '期限 3 年' : a === 'truce' ? '期限 1 年' + (isD ? '' : '・金 ' + TK.truceCost(g)) : a === 'trade' ? '每月雙方各收金 ' + TK.mPt(me, g) : a === 'sur' ? '領地、部隊、名物全部歸我方' : a === 'break' ? '撕毀同盟' : argTxt, r = TK.rel(me, g), rl = TK.relOf(me, g);
+      const L2 = isD ? '到了再談' : argTxt, r = TK.rel(me, g), rl = TK.relOf(me, g);
       const dto = S().F[g].capId, dd9 = q => Math.max(1, TK.moveEta(H(q).at, dto)), go = () => { const r9 = TK.TRIP.send('dip', e, dto, { g, act: a, arg }); if (typeof r9 === 'object') { X.toast(e + ' 出使' + fd.n + '，' + TK.mdTxt(r9.dd) + ' 到'); U.V.pnl = p.back || null; } else X.toast(r9); };
       return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an + '　選使者', seal: '使', sub: fd.n, stats: [['有空武將', TK.freeTxt()]], head: '使者', cols: [{ t: si === 2 ? '智' : '魅', w: 48 }, { t: a === 'gift' || isD ? '狀態' : '成功率', w: 76 }], rows, sel: e, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
         right: e ? (x2, y, w, h, bot) => bustAt(e, x2, y, w, h, bot) : null, rtitle: e ? '使者　' + e : null, tag: e,
-        detail: e ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象', fd.n + '・' + rl.n, RELC2[rl.k]], ['友好度', String(r.fr), frC(r.fr)], ['內容', L2], ['使者', e], ['成功率', H(e).busy ? '正在忙' : a === 'gift' ? '必定送達' : isD ? '到了再談' : rt(e) + '%', H(e).busy ? SUB : '#2e7d32'], ['行程', '去 ' + dd9(e) + ' 日・來回 ' + (dd9(e) * 2 + 2) + ' 日']], 30) : null,
-        hint: ok !== true ? String(ok) : '', sec: hasArg ? ['改' + (a === 'gift' ? '禮物' : a === 'split' ? '對象' : '目標'), () => { p.step = 'arg'; }] : null,
+        detail: e ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象', fd.n + '・' + rl.n, RELC2[rl.k]], ['友好度', String(r.fr), frC(r.fr)], ['內容', L2], ['使者', e], ...(isD ? [['魅力', String(TK.hs(e)[4])]] : [['成功率', H(e).busy ? '正在忙' : a === 'gift' ? '必定送達' : rt(e) + '%', H(e).busy ? SUB : '#2e7d32']]), ['行程', '去 ' + dd9(e) + '・來回 ' + (dd9(e) * 2 + 2) + ' 日']], 30) : null,
+        hint: ok !== true ? String(ok) : '', sec: hasArg ? ['改' + (a === 'gift' ? '禮物' : '對象'), () => { p.step = 'arg'; }] : null,
         act: e ? ['派遣', go, { icon: 'u2_dip_envoy', off: !!H(e).busy || ok !== true || !fs.cmd, why: H(e).busy ? '正在忙' : String(ok) }] : null, back }); };
 
     /* ---------- 戰報（C 版型：左各場結果、右內容） ---------- */

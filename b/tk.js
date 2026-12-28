@@ -32,7 +32,8 @@ G.TK = G.TK || {};
   TK.save = function (slot) { if (!TK.S) return false;
     try { localStorage.setItem(KEY + '_' + slot, JSON.stringify({ at: Date.now(), S: TK.S })); return true; } catch (e) { console.warn(e); return false; } };
   TK.peek = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); return o && o.S ? { at: o.at, t: o.S.t, pf: o.S.pf } : null; } catch (e) { return null; } };
-  TK.restore = function (slot) { try { const o = JSON.parse(localStorage.getItem(KEY + '_' + slot) || 'null'); if (!o || !o.S || o.S.v !== 1) return false; TK.S = o.S; TK.S.F[TK.S.pf].cmd = TK.cmdMax(TK.S.pf); if (TK.v5Fix) TK.v5Fix(); if (TK.techFix) TK.techFix(); if (TK.heroFix) TK.heroFix(); if (TK.dipFix) TK.dipFix(); if (TK.cityFix) TK.cityFix(); return true; } catch (e) { return false; } };
+  TK.restore = function (slot) { try { const o = JSON.parse((localStorage.getItem(KEY + '_' + slot) || 'null').split('命運三女神').join('兀兒德')); if (!o || !o.S || o.S.v !== 1) return false;
+    TK.S = o.S; TK.S.F[TK.S.pf].cmd = TK.cmdMax(TK.S.pf); if (TK.v5Fix) TK.v5Fix(); if (TK.techFix) TK.techFix(); if (TK.heroFix) TK.heroFix(); if (TK.dipFix) TK.dipFix(); if (TK.cityFix) TK.cityFix(); return true; } catch (e) { return false; } };
 
 
   TK.next = function () { let ev; try { ev = TK.endTurn(); } finally { if (TK.JOB) TK.JOB.ai = 0; } if (!ev) { if (!(TK.S.pend && TK.S.pend.length)) G.UI.toast('已到第 50 年，天下爭霸結束'); return null; } TK.save('auto'); return ev; };
@@ -1942,6 +1943,7 @@ try{(function(){
 
 
 
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
@@ -1981,7 +1983,7 @@ G.TK = G.TK || {};
     let rp = C.rp * Math.pow(t, C.tk) * Math.pow(lv, C.lk) * (C.costK || 1); if (q.br === 'rei') rp /= 1 + TK.TV(f, 'reiRp');
     return { rp: Math.round(rp / 10) * 10, gold: Math.round(C.gold * t * lv) }; };
   TK.kenkyu = x => (x && x.b || []).reduce((m, b) => (b && b.k === 'kenkyu' ? Math.max(m, b.lv) : m), 0);
-  TK.techSlots = f => TK.citiesOf(f).some(id => TK.kenkyu(X(id)) >= 5) ? 2 : 1;
+  TK.techSlots = f => Math.max(1, Math.min(5, ...[Math.max(0, ...TK.citiesOf(f).map(id => TK.kenkyu(X(id))))]));
   TK.rpGain = function (f) { const kc = T().kc; let s = T().base || 0;     for (const id of TK.citiesOf(f)) { const x = X(id); s += (x.dev.tec || 0) / 10 * (kc[TK.kenkyu(x)] || kc[0]) * TK.secF(x) * (1 + (TK.cv ? TK.cv(x, 'rpCity') : 0)) * (1 + (TK.CG ? TK.CG.bestBon(x, 'kenkyu') : 0)) * (1 + TK.featB(x, 'rp')); }
     return Math.round(s * (1 + TK.TV(f, 'rp'))); };
   TK.studyGain = (f, hn) => Math.round(TK.hs(hn)[2] * T().hk * (1 + (TK.hv ? TK.hv(hn, 'study', 'a') : 0)) * (1 + Math.max(0, ...TK.citiesOf(f).map(id => TK.kenkyu(X(id)))) * 0.2) * (1 + TK.TV(f, 'rp')));
@@ -1991,7 +1993,7 @@ G.TK = G.TK || {};
 
   TK.research = function (f, n) { const s = FS(f), q = TK.techOf(n); if (!q) return '沒有這項科技';
     const st = TK.techState(f, n); if (st.k === 'run') return '研發中'; if (st.k === 'max') return '已達最高等級'; if (st.k === 'lock') return st.why;
-    if (s.rs.length >= TK.techSlots(f)) return TK.techSlots(f) > 1 ? '同時只能研 2 項' : '同時只能研 1 項（研究所 Lv5 可研 2 項）';
+    if (s.rs.length >= TK.techSlots(f)) { const n9 = TK.techSlots(f); return '同時只能研 ' + n9 + ' 項' + (n9 < 5 ? '，研究所升級可以增加' : ''); }
     const c = TK.techCost(f, n, st.lv + 1); if (s.res.gold < c.gold) return '資源不足：金' + c.gold; if (s.cmd <= 0) return '命令不足';
     s.cmd--; s.res.gold -= c.gold; const o = { n, to: st.lv + 1, p: 0 }; const use = Math.min(s.rp || 0, c.rp); o.p = use; s.rp -= use; s.rs.push(o); return true; };
   TK.techCancel = function (f, n) { const s = FS(f), i = s.rs.findIndex(o => o.n === n); if (i < 0) return '沒有在研發'; s.rp = (s.rp || 0) + s.rs[i].p; s.rs.splice(i, 1); return true; };
@@ -2363,6 +2365,9 @@ G.TK = G.TK || {};
   TK.heroFix = function () { const s = S(); if (!s) return; s.hv = s.hv || 1;
     for (const f in s.F) s.F[f].items = s.F[f].items || [];
     const spBy = {}; for (const q of TR().sp) spBy[q.w] = q.n;
+
+    { const u = s.H['兀兒德']; if (u) for (const n of ['薇兒丹蒂', '詩蔻蒂']) if (!s.H[n] && HB(n)) { const q = s.H[n] = { f: u.f, at: u.at, busy: 0 }; if (u.lv) { Object.assign(q, { lv: u.lv, xp: 0, gr: (u.gr || [0, 0, 0, 0, 0]).slice(), it: [], low: 0, amb: Math.round(20 + hash(n) * 70), loy: u.loy, tr: [] }); for (let i = 0; i < 2; i++) { const t = pickTrait(n, q.tr, hash(n + 'T' + i)); if (t) q.tr.push(t); } if (u.cards) { delete u.cards; u.cards9 = 1; } }
+          if (u.dead) q.dead = u.dead; if (u.cap) q.f = ''; } if (u && u.cards9) { delete u.cards9; if (TK.CARDS && TK.CARDS.ok && u.f && u.f !== s.pf) for (const n of ['兀兒德', '薇兒丹蒂', '詩蔻蒂']) try { TK.CARDS.auto(n); } catch (e) {} } }
     for (const n in s.H) { const h = s.H[n]; if (h.lv) continue; const r = hash(n);
       h.lv = 1; h.xp = 0; h.gr = [0, 0, 0, 0, 0]; h.it = []; h.low = 0;
       h.amb = TK.isLord(n) ? 100 : Math.round(20 + r * 70);
@@ -2667,7 +2672,7 @@ G.TK = G.TK || {};
   function arrivals() { const q = TK.TRIP && TK.TRIP.wait(); if (q) { TK.TRIP.done(q); const h = S().H[q.d.t || ''], e = q.n;
       if (q.k === 'visit') { if (!h || h.dead || h.cap || h.f) { note((q.d.t || '') + (h && h.f === pf() ? ' 已經是我們的人' : ' 已經投靠別家'), { col: '#ffb0a0' }); return true; } if (h.at !== q.to) { note(e + ' 撲空，' + q.d.t + ' 已經離開' + M.siteName(q.to), { col: '#ffb0a0' }); if (TK.rnd() < 0.6) { TK.wildKnow(pf(), q.d.t); note('打聽到 ' + q.d.t + ' 去了' + M.siteName(h.at), { f: siteGo(h.at) }); } return true; } TK.NEGO.open('hire', { t: q.d.t, env: e, trip: 1 }); return true; }
       const g = q.d.g, a = q.d.act, ok = S().F[g] && S().F[g].alive ? TK.dipOk(pf(), g, a, q.d.arg) : fname(g) + '已經滅亡'; if (ok !== true) { note(e + ' 出使' + fname(g) + '：' + ok, { col: '#ffb0a0' }); return true; }
-      if (TK.DEAL && TK.DEAL.acts.includes(a)) { TK.NEGO.open('dip', { g, act: a, env: e, arg: q.d.arg, trip: 1 }); return true; }
+      if (a === 'meet' || a === 'sur' || (TK.DEAL && TK.DEAL.acts.includes(a))) { TK.NEGO.open('dip', { g, act: a, env: e, arg: q.d.arg, trip: 1, back: null }); return true; }
       const r = TK.dip(pf(), g, a, e, q.d.arg); if (r !== true && r !== false) { note(e + '：' + r, { col: '#ffb0a0' }); return true; } const okk = r === true, k = a + (okk ? '_ok' : '_ng'), lead = D().FB[g].lead, AN = { gift: '送禮', split: '離間', sur: '歸順' };
       if (!(TK.CL && TK.CL.scene && TK.CL.scene(a === 'split' && okk ? { f: g, L: e, R: lead, side: 'L', k, back: null } : { f: g, L: e, R: lead, pre: ['L', 'env'], v: { A: AN[a] || '' }, k, back: null }))) note(fname(g) + (okk ? '：同意了' : ' 拒絕了')); return true; }
     const x = TK.EXP && TK.EXP.arrived && TK.EXP.arrived(); if (x) { panel({ k: 'confirm', t: '探索隊到了' + M.siteName(x.tgt), sub: x.H.join('、') + '　' + TK.teams(x.tr) + ' 隊　' + (x.xp.m === 'trial' ? '試煉 Lv' + x.xp.lv : TK.EXP.PUR[x.xp.pur][0]), yes: '開始', no: '撤回', f: () => { V.pnl = null; TK.EXP.begin(x); }, nof: () => { TK.recall(x); V.pnl = null; } }); return true; } return false; }
@@ -3991,6 +3996,7 @@ G.TK = G.TK || {};
 
   TK.dipOk = function (f, g, act, arg, deal) { const s = S(), fs = s.F[f]; if (!s.F[g] || !s.F[g].alive) return '對方已經滅亡';
     const al = TK.allied(f, g), tr = TK.truced(f, g), fr = TK.rel(f, g).fr;
+    if (act === 'meet') { const n = TK.rel(f, g).ngT || 0; return n > s.t ? '剛談不攏，' + TK.dLeft(n) + ' 日後才肯再見使者' : true; }
     if (act === 'ally') { if (al) return '已經同盟'; if (fr < 40) return '友好度要 40 以上'; }
     if (act === 'truce') { if (al) return '已經同盟'; if (tr) return '已經停戰'; if (TK.relOf(f, g).k !== 'war') return '沒有在交戰'; }
     if (deal && TK.DEAL) { const a2 = TK.DEAL.afford(f, deal); if (a2 !== true) return a2; }
@@ -4065,6 +4071,9 @@ G.TK = G.TK || {};
     for (let i = 0; i < n && L.length; i++) { const r = rnd(), rk = r < 0.03 ? '神器' : r < 0.3 ? '名物' : '珍品', P = L.filter(q => q.r === rk), pool = P.length ? P : L, q = pool[Math.floor(rnd() * pool.length)]; L.splice(L.indexOf(q), 1);
       goods.push({ n: q.n, price: Math.round(PRICE[q.r] * (0.9 + rnd() * 0.3) / 50) * 50 }); }
     s.MC = { until: s.t + 9, goods }; }
+
+  function aiFind() { const s = S(); if (s.t % 9 !== 4) return; const own = owned(), F = Object.keys(s.F).filter(f => f !== s.pf && s.F[f].alive); let tot = F.reduce((a, f) => a + (s.F[f].items || []).length, 0);
+    for (const f of F) { if (tot >= 20) return; if ((s.F[f].items || []).length >= 2 || rnd() >= 0.15) continue; const rk = rnd() < 0.2 ? '名物' : '珍品', L = D().IT.list.filter(q => q.r === rk && !q.src && !own.has(q.n)); if (!L.length) continue; const n = L[Math.floor(rnd() * L.length)].n; (s.F[f].items = s.F[f].items || []).push(n); own.add(n); tot++; } }
   TK.mcBuy = function (f, n) { const s = S(), M = s.MC; if (!M) return '商人不在'; const g = M.goods.find(q => q.n === n); if (!g) return '已經賣完'; const fs = s.F[f]; if (fs.res.gold < g.price) return '金不足';
     fs.res.gold -= g.price; fs.items.push(n); M.goods = M.goods.filter(q => q !== g); return true; };
 
@@ -4084,7 +4093,7 @@ G.TK = G.TK || {};
       if (s.t % 9 === 0) r.fr = Math.max(0, Math.min(100, Math.round(r.fr + (TK.allied(a, b) ? 2 : r.fr > 50 ? -1 : r.fr < 50 ? 1 : 0))));
       if (r.al && r.al === s.t && (a === s.pf || b === s.pf)) ev.push({ k: 'alEnd', g: a === s.pf ? b : a }); }
     for (const f in s.F) { if (!s.F[f].alive) continue; const t = TK.tradeIncome(f); s.F[f].res.gold += t.port + t.route; }
-    mkTurn(); mcTurn();
+    mkTurn(); mcTurn(); aiFind();
     for (const f in s.F) if (f !== s.pf && s.F[f].alive && rnd() < 0.25) { const R = s.F[f].res, rv = TK.reserve ? TK.reserve(f) : { gold: 0 }, hg = Math.min(R.gold, rv.gold); R.gold -= hg; TK.aiDip(f, ev); R.gold += hg; }
     if (s.dipEv && s.dipEv.length) { ev.push(...s.dipEv); s.dipEv = []; }
     if (TK.DEAL) TK.DEAL.turn(ev);
@@ -4098,13 +4107,9 @@ G.TK = G.TK || {};
     else if (cr >= 25 && nb && !TK.allied(f, me) && r.fr >= 70 && neighbors(f).filter(g => g !== me && TK.facPower(g) > P && !TK.peace(f, g)).length >= 1 && rnd() < 0.3) act = 'ally';
     else if (cr >= 25 && !r.pt && TK.ports(f) && TK.ports(me) && r.fr >= 50 && TK.relOf(f, me).k !== 'war' && rnd() < 0.2) act = 'trade';
     if (!act && TK.DEAL && rnd() < 0.15) { const h = TK.DEAL.helpAsk(f); if (h) { r.pp = s.t; (s.prop = s.prop || []).push(Object.assign({ f, t: s.t }, h)); return true; } }
+    if ((!act || act === 'truce' && TK.DEAL && TK.DEAL.want(f, me, act) <= 0) && TK.DEAL && cr >= 25 && nb && rnd() < 0.12) { const o = TK.DEAL.wantAsk(f, me); if (o) { r.pp = s.t; (s.prop = s.prop || []).push(Object.assign({ f, t: s.t }, o)); return true; } }
     if (!act) return false; if (TK.DEAL && TK.DEAL.want(f, me, act) <= 0) return false;
     r.pp = s.t; (s.prop = s.prop || []).push({ f, act, t: s.t, deal: TK.DEAL ? TK.DEAL.offer(f, me, act) : null }); return true; }
-
-  TK.propCounter = function (i, d) { const s = S(), q = (s.prop || [])[i]; if (!q || !TK.DEAL) return '提議已過期';
-    const pd = { give: d.ask, ask: d.give, tri: 0 }, a2 = TK.DEAL.afford(s.pf, pd); if (a2 !== true) return a2;
-    let ok; if (q.act === 'help') ok = (d.give.gold || 0) <= (s.F[q.f].res.gold || 0) * 0.4 && rnd() < 0.8; else ok = rnd() < TK.DEAL.rate(s.pf, q.f, q.act, null, q.tgt, pd);
-    if (!ok) { s.prop.splice(i, 1); addFr(q.f, s.pf, -3); return false; } q.deal = d; return TK.propAnswer(i, true); };
   TK.propAnswer = function (i, yes) { const s = S(), q = (s.prop || [])[i]; if (!q) return '提議已過期'; s.prop.splice(i, 1); if (!s.F[q.f] || !s.F[q.f].alive) return '對方已經滅亡';
     const r = TK.rel(q.f, s.pf); if (!yes) { addFr(q.f, s.pf, q.act === 'help' ? -6 : -3); if (q.act === 'help') TK.credAdd(s.pf, q.f, -5); return true; }
     if (q.deal && TK.DEAL) { const a2 = TK.DEAL.can(q.f, s.pf, q.deal); if (a2 !== true) { s.prop.splice(i, 0, q); return a2 === '對方付不出約定的資源' ? '對方現在付不出約定的資源，這份提議先保留' : a2.replace('資源不足', '我方資源不足'); } TK.DEAL.apply(q.f, s.pf, q.act, q.deal); }
@@ -4163,8 +4168,8 @@ G.TK = G.TK || {};
   const tap = (x, y, w, h, f) => X.push({ x, y, w, h, t: 'tap', f });
 
 
-  const AIC = { gift: 'icon_dip_friendship', ally: 'icon_dip_alliance', truce: 'icon_dip_truce', trade: 'icon_dip_exchange', sur: 'icon_dip_submission', help: 'icon_dip_defense' };
-  const ACT = [['gift', '送禮'], ['ally', '同盟'], ['truce', '停戰'], ['trade', '通商'], ['split', '離間'], ['sur', '勸降'], ['help', '請求出兵'], ['break', '毀約']], ACS = { help: '請兵' };
+  const AIC = { gift: 'icon_dip_friendship', meet: 'icon_dip_exchange' };
+  const ACT = [['meet', '會談'], ['gift', '送禮'], ['split', '離間'], ['break', '毀約']];
   U.ext.dipl = function (p) { const f = X.frame('外交', Math.min(820, G.LW - 16), G.LH - 10), me = pf(), x0 = f.x + 14, top = f.y + 40, LW = 300;
     const nb = new Set(TK.neighbors(me)), L = Object.keys(S().F).filter(g => g !== me && S().F[g].alive).sort((a, b) => (nb.has(b) - nb.has(a)) || TK.rel(me, b).fr - TK.rel(me, a).fr);
     if (!p.sel || !L.includes(p.sel)) p.sel = L[0];
@@ -4195,32 +4200,28 @@ G.TK = G.TK || {};
       G.txt('同盟', dx + 14, ly, 12, C.ink, 'left', G.FONT_S, 900); A2.slice(0, 6).forEach((q, i) => { crest(q, dx + 60 + i * 26, ly, 10); }); if (!A2.length) G.txt('—', dx + 56, ly, 12, C.dim);
       G.txt('交戰', dx + 14, ly + 26, 12, C.ink, 'left', G.FONT_S, 900); W2.slice(0, 6).forEach((q, i) => { crest(q, dx + 60 + i * 26, ly + 26, 10); }); if (!W2.length) G.txt('—', dx + 56, ly + 26, 12, C.dim);
       G.txt('有空武將 ' + TK.freeTxt(), dx + dw - 14, ly + 26, 12, C.sub, 'right', G.FONT, 900); }
-      const gy = top + lh - 82, bw = (dw - 28 - 18) / 4;
+      const gy = top + lh - 46, bw = (dw - 28 - 18) / 4;
     X.secHead(dx + 14, gy - 16, dw - 28, '交涉');
-    ACT.forEach(([a, n], i) => { const bx = dx + 14 + (i % 4) * (bw + 6), by = gy + Math.floor(i / 4) * 36, ok = a === 'split' || a === 'help' || a === 'gift' ? (a === 'help' && !TK.allied(me, g) ? '要先同盟' : true) : TK.dipOk(me, g, a);
-      X.btn(bx, by, bw, 30, bw < 88 && ACS[a] ? ACS[a] : n, () => { if (a === 'break') { if (X.res(TK.dip(me, g, 'break')) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: D().FB[g].lead, k: 'break' }))) X.toast('撕毀與' + fd.n + '的同盟'); return; } X.panel({ k: 'dact', g, a, back: p }); }, { fs: bw < 70 ? 12 : 13, main: a === 'ally', off: ok !== true, why: ok, icon: bw >= 88 ? AIC[a] : null }); }); };
+    ACT.forEach(([a, n], i) => { const bx = dx + 14 + (i % 4) * (bw + 6), by = gy + Math.floor(i / 4) * 36, ok = a === 'split' || a === 'gift' ? true : TK.dipOk(me, g, a);
+      X.btn(bx, by, bw, 30, n, () => { if (a === 'break') { if (X.res(TK.dip(me, g, 'break')) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: D().FB[g].lead, k: 'break' }))) X.toast('撕毀與' + fd.n + '的同盟'); return; } X.panel({ k: 'dact', g, a, back: p }); }, { fs: bw < 70 ? 12 : 13, main: a === 'meet', off: ok !== true, why: ok, icon: bw >= 88 ? AIC[a] : null }); }); };
 
 
   const J0 = k => k;
   U.ext.dact = function (p) { if (!p.g || !S().F[p.g] || !S().F[p.g].alive) { U.V.pnl = p.back || null; return; }
     const me = pf(), g = p.g, a = p.a, fs = S().F[me], n = (ACT.find(q => q[0] === a) || [, ''])[1], f = X.frame(n + '　' + fname(g), Math.min(800, G.LW - 20), G.LH - 14), x0 = f.x + 14, top = f.y + 40, bot = f.y + f.h - 12, c = ctx();
-    const RW = 300, LW = f.w - 28 - RW - 12, rx = x0 + LW + 12, isD = TK.NEGO && TK.DEAL && TK.DEAL.acts.includes(a), edH = 0;
+    const RW = 300, LW = f.w - 28 - RW - 12, rx = x0 + LW + 12, isD = a === 'meet', edH = 0;
     X.box(x0, top, LW, bot - top, 'rgba(255,250,236,.45)', C.line); X.box(rx, top, RW, bot - top, 'rgba(255,250,236,.55)', C.line);
 
     const lt = top + 8;
-    if (a === 'split' || a === 'help') { const r0c = D().S[S().F[me].capId].r, dist = id => (TK.path(r0c, D().S[id].r) || []).length || 99;
-      const L = a === 'split' ? TK.heroesOf(g).filter(q => !TK.isLord(q)).sort((p1, q1) => H(p1).loy - H(q1).loy) : Object.keys(S().X).filter(id => { const o = S().X[id].o; return o !== me && o !== g && !(o && (TK.peace(g, o) || TK.peace(me, o))); }).sort((p1, q1) => dist(p1) - dist(q1) || (S().X[q1].city - S().X[p1].city)).slice(0, 40);
+    if (a === 'split') { const L = TK.heroesOf(g).filter(q => !TK.isLord(q)).sort((p1, q1) => H(p1).loy - H(q1).loy);
       if (p.arg === undefined && L.length) p.arg = L[0];
-      X.secHead(x0 + 10, lt + 8, LW - 20, a === 'split' ? '對象' : '目標', L.length + (a === 'split' ? ' 人' : ' 處'));
+      X.secHead(x0 + 10, lt + 8, LW - 20, '對象', L.length + ' 人');
       const cols = 3, gap = 6, cw = (LW - 20 - gap * (cols - 1)) / cols, ch = 54, gy = lt + 22, gh = bot - gy - 6 - edH;
-      if (!L.length) G.txt(a === 'split' ? '沒有可以離間的武將' : '沒有可以攻打的目標', x0 + LW / 2, gy + 40, 12, C.dim, 'center');
+      if (!L.length) G.txt('沒有可以離間的武將', x0 + LW / 2, gy + 40, 12, C.dim, 'center');
       X.scrollBox(x0 + 10, gy, LW - 20, gh, Math.ceil(L.length / cols) * (ch + gap), oy => { const r0 = X.reg(); L.forEach((q, i) => { const bx = x0 + 10 + (i % cols) * (cw + gap), by = gy + Math.floor(i / cols) * (ch + gap) - oy; if (by + ch < gy || by > gy + gh) return; X.setReg(r0 && by >= gy - 1 && by + ch <= gy + gh + 1);
         const on = p.arg === q; X.box(bx, by, cw, ch, on ? 'rgba(201,164,92,.3)' : 'rgba(255,250,236,.85)', on ? '#b8352a' : C.line); if (on) { c.strokeStyle = '#b8352a'; c.lineWidth = 2; G.rr(bx + 1, by + 1, cw - 2, ch - 2, 4); c.stroke(); }
-        if (a === 'split') { TK.PORT.draw(q, bx + 5, by + 5, ch - 10, ch - 10); c.strokeStyle = 'rgba(133,79,11,.5)'; c.lineWidth = 1; c.strokeRect(bx + 5.5, by + 5.5, ch - 11, ch - 11);
+        { TK.PORT.draw(q, bx + 5, by + 5, ch - 10, ch - 10); c.strokeStyle = 'rgba(133,79,11,.5)'; c.lineWidth = 1; c.strokeRect(bx + 5.5, by + 5.5, ch - 11, ch - 11);
           const tx = bx + ch; G.txt(X.fit(q, cw - ch - 6, 12), tx, by + 16, 12, C.ink, 'left', G.FONT_S, 900); const ly = H(q).loy; G.txt('忠誠 ' + ly, tx, by + 33, 12, ly < 40 ? '#b8352a' : ly < 60 ? '#b8862a' : '#3b6d11', 'left', G.FONT, 900); G.txt('智 ' + TK.hs(q)[2], tx, by + 46, 12, C.sub); }
-        else { const x = S().X[q], im = TK.MAP.img(TK.MAP.bldKey(q), 'bld'), iw = 52; c.fillStyle = 'rgba(60,44,30,.12)'; G.rr(bx + 4, by + 4, iw, ch - 8, 3); c.fill(); if (im) { const k = Math.min(iw / im.width, (ch - 8) / im.height); c.drawImage(im, bx + 4 + (iw - im.width * k) / 2, by + 4 + (ch - 8 - im.height * k) / 2, im.width * k, im.height * k); }
-          const tx = bx + iw + 10; G.txt(X.fit(TK.MAP.siteName(q), cw - iw - 14, 12), tx, by + 16, 12, C.ink, 'left', G.FONT_S, 900);
-          if (x.o) crest(x.o, tx + 7, by + 34, 7); G.txt(X.fit(fname(x.o), cw - iw - 34, 12), tx + (x.o ? 18 : 0), by + 34, 12, C.sub); G.txt(TK.teams(x.tr) + ' 隊' + (x.city ? '・城' : ''), tx, by + 47, 12, C.sub); }
         tap(bx, by, cw, ch, () => { p.arg = q; }); }); X.setReg(r0); }); }
     else if (a === 'gift') { X.secHead(x0 + 10, lt + 8, LW - 20, '禮物'); const opt = [['gold', 500], ['gold', 1000], ['gold', 3000], ['food', 2000], ['food', 5000]].map(([r, v]) => ({ r, v })).concat(fs.items.map(t => ({ item: t }))), cols = LW < 340 ? 2 : 3, gap = 6,     cw = (LW - 20 - gap * (cols - 1)) / cols, ch = 46, gy = lt + 22;
       if (!p.arg) p.arg = opt[1];
@@ -4232,43 +4233,41 @@ G.TK = G.TK || {};
         tap(bx, by, cw, ch, () => { if (!poor) p.arg = q; }); }); X.setReg(r0); }); }
     else { X.secHead(x0 + 10, lt + 8, LW - 20, n); const rel = TK.relOf(me, g), r = TK.rel(me, g); let y = lt + 34;
       TK.PORT.draw(D().FB[g].lead, x0 + 14, y, 64, 64, 1); crest(g, x0 + 72, y + 58, 12); G.txt(fname(g), x0 + 92, y + 14, 15, C.ink, 'left', G.FONT_S, 900); chip(x0 + 92, y + 28, 50, 18, rel.n, RELC[rel.k]);
-      G.txt('友好度 ' + r.fr, x0 + 152, y + 38, 12, frCol(r.fr), 'left', G.FONT, 900); y += 84;
-      const L2 = a === 'ally' ? ['期限 3 年'] : a === 'truce' ? ['期限 1 年', '金 ' + TK.truceCost(g)] : a === 'trade' ? ['每月雙方各收金 ' + TK.mPt(me, g)] : a === 'sur' ? [fname(g) + '的領地、部隊、名物全部歸我方'] : [];
-      L2.filter(t => !(isD && /^金 /.test(t))).forEach((t, i) => G.txt(t, x0 + 16, y + i * 22, 13, C.ink, 'left', G.FONT_S, 900)); }
+      G.txt('友好度 ' + r.fr, x0 + 152, y + 38, 12, frCol(r.fr), 'left', G.FONT, 900); }
 
     const ok = TK.dipOk(me, g, a, p.arg); X.secHead(rx + 10, top + 16, RW - 20, '使者', '有空 ' + TK.freeTxt());
-    const E = TK.heroesOf(me).filter(q => !H(q).arm).sort((p1, q1) => (H(p1).busy - H(q1).busy) || TK.dipRate(me, g, a, q1, p.arg) - TK.dipRate(me, g, a, p1, p.arg)), ey = top + 30, eb = bot - (ok !== true ? 26 : 6), RH = 44;
+    const E = TK.heroesOf(me).filter(q => !H(q).arm).sort((p1, q1) => (H(p1).busy - H(q1).busy) || (isD ? TK.hs(q1)[4] - TK.hs(p1)[4] : TK.dipRate(me, g, a, q1, p.arg) - TK.dipRate(me, g, a, p1, p.arg))), ey = top + 30, eb = bot - (ok !== true ? 26 : 6), RH = 44;
     if (ok !== true) G.txt(ok, rx + RW / 2, bot - 13, 12, C.red, 'center', G.FONT, 900);
     X.scrollBox(rx + 6, ey, RW - 12, eb - ey, E.length * RH, oy => { const r0 = X.reg(); E.forEach((e, i) => { const yy = ey + i * RH - oy; if (yy + RH < ey || yy > eb) return; X.setReg(r0 && yy >= ey - 1 && yy + RH - 2 <= eb + 1);
       const busy = H(e).busy, rt = isD ? null : Math.round(TK.dipRate(me, g, a, e, p.arg) * 100), st = TK.hs(e), w = RW - 18; X.box(rx + 6, yy, w, RH - 3, i % 2 ? 'rgba(255,250,236,.55)' : 'rgba(255,250,236,.85)', C.line);
-      TK.PORT.draw(e, rx + 10, yy + 4, RH - 11, RH - 11); G.txt(X.fit(e, 86, 14), rx + 10 + RH - 4, yy + 13, 14, busy ? C.dim : C.ink, 'left', G.FONT_S, 900); G.txt((a === 'split' || a === 'sur' ? '智 ' + st[2] : '魅 ' + st[4]), rx + 10 + RH - 4, yy + 30, 12, C.sub);
+      TK.PORT.draw(e, rx + 10, yy + 4, RH - 11, RH - 11); G.txt(X.fit(e, 86, 14), rx + 10 + RH - 4, yy + 13, 14, busy ? C.dim : C.ink, 'left', G.FONT_S, 900); G.txt((a === 'split' ? '智 ' + st[2] : '魅 ' + st[4]), rx + 10 + RH - 4, yy + 30, 12, C.sub);
       G.txt(busy ? '已行動' : a === 'gift' || isD ? '' : rt + '%', rx + w - 66, yy + 20, 13, busy ? C.dim : rt >= 60 ? C.ok : rt >= 35 ? C.gold : C.red, 'right', G.FONT, 900);
       X.btn(rx + w - 62, yy + 5, 60, 32, '派遣', () => { { const r9 = TK.TRIP.send('dip', e, S().F[g].capId, { g, act: a, arg: p.arg }); if (typeof r9 === 'object') { X.toast(e + ' 出使' + fname(g) + '，' + TK.mdTxt(r9.dd) + ' 到'); U.V.pnl = p.back; } else X.toast(r9); return; } const r = TK.dip(me, g, a, e, p.arg); if (r === true || r === false) { const AN = { gift: '送禮', split: '離間', sur: '歸順' }, ok = r === true, k = a + (ok ? '_ok' : '_ng'), lead = D().FB[g].lead;
           if (!(TK.CL && TK.CL.scene && TK.CL.scene(a === 'split' && ok ? { f: g, L: e, R: lead, side: 'L', k, back: p.back } : { f: g, L: e, R: lead, pre: ['L', 'env'], v: { A: AN[a] || '' }, k: J0(k), back: p.back }))) { X.toast(fname(g) + (ok ? '：同意了' : ' 拒絕了')); U.V.pnl = p.back; } } else X.toast(r); }, { fs: 13, main: 1, off: busy || ok !== true || !fs.cmd, why: busy ? '正在忙' : ok }); }); X.setReg(r0); }); };
 
 
 
-  const offerTxt = d => { if (!d) return ''; const a = ['gold', 'food', 'iron'].filter(k => d.give && d.give[k]).map(k => TK.RN[k] + ' ' + d.give[k]); if (d.site) a.push('「' + TK.MAP.siteName(d.site) + '」'); return a.join('、'); };
+  const offerTxt = d => TK.DEAL ? TK.DEAL.txt(d, 'give') : '';
   function propTalk(q) { const g = q.f, me = pf(), fd = D().FB[g], env = TK.heroesOf(g).filter(n => !S().H[n].cap).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead, gap = Math.max(1, TK.facPower(me)) / Math.max(1, TK.facPower(g)), tone = gap >= 1.5 ? 'low' : gap <= 0.67 ? 'high' : 'even', G2 = offerTxt(q.deal);
-    const back0 = () => { U.V.pnl = null; }, ks = ['propo_' + q.act + '_' + tone + (G2 ? '' : '_n'), 'propo_' + q.act + '_' + tone];
-    return TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, v: { G: G2, T: q.tgt ? TK.MAP.siteName(q.tgt) : '', A: { ally: '結盟', truce: '停戰', trade: '通商', help: '出兵' }[q.act] }, k: ks, back: null,
-      after: t => { { const A = { ally: '同盟', truce: '停戰', trade: '通商', help: '請我方出兵' }[q.act] || '', ask = q.deal && q.deal.ask ? Object.keys(q.deal.ask).filter(k => q.deal.ask[k]).map(k => TK.RN[k] + ' ' + q.deal.ask[k]).join('、') : '', dur = { ally: '3 年', truce: '1 年', trade: '長期' }[q.act];
-        t.ask = fd.n + '提議' + A + (dur ? '（' + dur + '）' : '') + (G2 ? '　對方給：' + G2 : '') + (ask ? '　我方付：' + ask : '') + (q.tgt ? '　目標：' + TK.MAP.siteName(q.tgt) : ''); }
+    const back0 = () => { U.V.pnl = null; }, W2 = TK.DEAL ? TK.DEAL.txt(q.deal, 'ask') : '', ks = (q.act === 'deal' ? ['propo_deal_' + (q.deal.askSite ? 'site' : 'item')] : W2 && q.act === 'truce' ? ['propo_truce_want'] : []).concat(['propo_' + q.act + '_' + tone + (G2 ? '' : '_n'), 'propo_' + q.act + '_' + tone]);
+    return TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, v: { L: TK.NEGO ? TK.NEGO.lordL(g) : undefined, G: G2, W: W2, T: q.tgt ? TK.MAP.siteName(q.tgt) : '', A: { ally: '結盟', truce: '停戰', trade: '通商', help: '出兵', deal: '交換' }[q.act] }, k: ks, back: null,
+      after: t => { { const A = { ally: '同盟', truce: '停戰', trade: '通商', help: '請我方出兵', deal: '交換' }[q.act] || '', ask = W2, dur = { ally: '3 年', truce: '1 年', trade: '長期' }[q.act];
+        t.ask = fd.n + '提議' + A + (dur ? '（' + dur + '）' : '') + (G2 ? '　對方給：' + G2 : '') + (ask ? '　我方給：' + ask : '') + (q.tgt ? '　目標：' + TK.MAP.siteName(q.tgt) : ''); }
         t.opts = [{ t: '答應', main: 1, f: () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) back0(); } },
-        { t: '談條件', f: () => { U.V.pnl = { k: 'prop' }; TK.NEGO.open('prop', {}); } },
+        { t: '改條件', f: () => { U.V.pnl = { k: 'prop' }; TK.NEGO.open('prop', {}); } },
         { t: '回絕', f: () => { TK.propAnswer(0, false); if (!TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_no'], k: 'prop_ng', back: null })) back0(); } }]; } }); }
   U.ext.prop = function (p) { const L = S().prop || []; if (!L.length) { U.V.pnl = null; return; } const q = L[0], g = q.f, fd = D().FB[g], me = pf();
     if (!q.talked) { q.talked = 1; if (propTalk(q)) return; }
     const f = X.frame(fd.n + '的使者', Math.min(480, G.LW - 40), 256), x0 = f.x + 20, y = f.y + 46;
     if (!K.nine('ui_portrait_frame', x0 - 4, y - 4, 96, 96, 0.3)) X.box(x0 - 4, y - 4, 96, 96, '#efe6d2', '#854f0b'); TK.PORT.draw(fd.lead, x0, y, 88, 88, 1); crest(g, x0 + 84, y + 84, 13);
     const tx = x0 + 112, rel = TK.relOf(me, g), r = TK.rel(me, g); G.txt(fd.n, tx, y + 12, 16, C.ink, 'left', G.FONT_S, 900); chip(tx + 70, y + 2, 46, 18, rel.n, RELC[rel.k]); G.txt('友好度 ' + r.fr, tx + 126, y + 12, 12, frCol(r.fr), 'left', G.FONT, 900);
-    const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? TK.MAP.siteName(q.tgt) : '') + '（四個月內）'] }[q.act];
+    const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? TK.MAP.siteName(q.tgt) : '') + '（四個月內）'], deal: ['想跟我方交換', ''] }[q.act];
     G.txt(T[0], tx, y + 44, 15, '#854f0b', 'left', G.FONT_S, 900); G.txt(T[1], tx, y + 68, 12, C.sub, 'left', G.FONT, 900);
-    const dt = q.deal, tl = []; if (dt) { const tx2 = o => ['gold', 'food', 'iron'].filter(k => o && o[k]).map(k => TK.RN[k] + ' ' + o[k]).join('、'); if (tx2(dt.give)) tl.push(['對方給', tx2(dt.give), C.ok]); if (tx2(dt.ask)) tl.push(['要求我方', tx2(dt.ask), '#b8352a']); if (dt.tri) tl.push(['每年進貢', '金 ' + dt.tri, C.ok]); if (dt.site) tl.push(['割讓', TK.MAP.siteName(dt.site), C.ok]); }
+    const dt = q.deal, tl = []; if (dt) { const g1 = TK.DEAL.txt(dt, 'give'), a1 = TK.DEAL.txt(dt, 'ask'); if (g1) tl.push(['對方給', g1, C.ok]); if (a1) tl.push(['要我方給', a1, '#b8352a']); if (dt.tri) tl.push(['每年進貢', '金 ' + dt.tri, C.ok]); }
     tl.forEach(([a1, b1, cl], i) => { G.txt(a1, tx, y + 92 + i * 20, 12, C.sub, 'left', G.FONT_S, 900); G.txt(b1, tx + 70, y + 92 + i * 20, 12, cl, 'left', G.FONT_S, 900); });
     if (L.length > 1) G.txt('還有 ' + (L.length - 1) + ' 件', f.x + f.w - 20, f.y + 15, 12, C.sub, 'right');
-    const by = f.y + f.h - 44, bw3 = 110; X.btn(f.x + f.w / 2 - bw3 * 1.5 - 10, by, bw3, 30, '接受', () => { const env = TK.heroesOf(g).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead; if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商' })[q.act]); }, { fs: 13, main: 1 });
-    X.btn(f.x + f.w / 2 - bw3 / 2, by, bw3, 30, '還價', () => { TK.NEGO.open('prop', {}); }, { fs: 13, off: !TK.NEGO });
+    const by = f.y + f.h - 44, bw3 = 110; X.btn(f.x + f.w / 2 - bw3 * 1.5 - 10, by, bw3, 30, '接受', () => { const env = TK.heroesOf(g).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead; if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商', deal: '談成了' })[q.act]); }, { fs: 13, main: 1 });
+    X.btn(f.x + f.w / 2 - bw3 / 2, by, bw3, 30, '改條件', () => { TK.NEGO.open('prop', {}); }, { fs: 13, off: !TK.NEGO });
     X.btn(f.x + f.w / 2 + bw3 / 2 + 10, by, bw3, 30, '拒絕', () => { const env = TK.heroesOf(g).sort((a1, b1) => TK.hs(b1)[4] - TK.hs(a1)[4])[0] || fd.lead; TK.propAnswer(0, false); if (TK.CL && TK.CL.scene) TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, k: 'prop_ng', back: null }); }, { fs: 13 }); };
 
 
@@ -4796,7 +4795,7 @@ G.TK = G.TK || {};
    
   const bgImg = id => M().img('naisei_' + TK.CG.terOf(id), 'city');
   function drawBust(k, n, x0, y0, s, flip, dim) { const c = ctx(), im = k ? bustImg(k) : null; c.save(); if (dim) c.filter = 'brightness(0.55) saturate(0.7)';    
-    if (n && D().HB[n] && D().HB[n].bl) flip = !flip;    
+    if (k && G.BUSTL && G.BUSTL.has(k)) flip = !flip;    
     if (im) { c.translate(x0 + (flip ? s : 0), y0); if (flip) c.scale(-1, 1); c.drawImage(im, 0, 0, s, s); }
     else if (n && TK.PORT.half && TK.PORT.half(n)) { const hm = TK.PORT.half(n), z = s * 0.92; c.translate(x0 + (s - z) / 2 + (flip ? z : 0), y0 + s - z); if (flip) c.scale(-1, 1); c.drawImage(hm, 0, 0, z, z); }    
     else if (n) { const z = s * 0.56, px = x0 + (s - z) / 2, py = y0 + s * 0.18; X.box(px - 4, py - 4, z + 8, z + 8, '#efe6d2', '#854f0b', 4); TK.PORT.draw(n, px, py, z, z); }
@@ -4805,7 +4804,7 @@ G.TK = G.TK || {};
    
   const BBX = {}; const bustBox = k => { const im = k ? bustImg(k) : null; if (!im) return [0.04, 0.08, 0.96, 1]; if (BBX[k]) return BBX[k]; try { const N = 96, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let l = N, t = N, r = 0, b = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 60) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; } return (BBX[k] = r > l ? [l / N, t / N, (r + 1) / N, (b + 1) / N] : [0, 0, 1, 1]); } catch (e) { return (BBX[k] = [0, 0, 1, 1]); } };
    
-  CL.bustFit = function (k, n, x0, x1, yb, max, flip) { let B = bustBox(k); if (n && D().HB[n] && D().HB[n].bl ? !flip : flip) B = [1 - B[2], B[1], 1 - B[0], B[3]]; const s = Math.min(max, (x1 - x0) / (B[2] - B[0])), x = (x0 + x1) / 2 - s * (B[0] + B[2]) / 2, y = yb - s * B[3]; drawBust(k, n, x, y, s, flip, false); return { x: (x0 + x1) / 2, y: y + s * B[1], s }; };
+  CL.bustFit = function (k, n, x0, x1, yb, max, flip) { let B = bustBox(k); if (k && G.BUSTL && G.BUSTL.has(k) ? !flip : flip) B = [1 - B[2], B[1], 1 - B[0], B[3]]; const s = Math.min(max, (x1 - x0) / (B[2] - B[0])), x = (x0 + x1) / 2 - s * (B[0] + B[2]) / 2, y = yb - s * B[3]; drawBust(k, n, x, y, s, flip, false); return { x: (x0 + x1) / 2, y: y + s * B[1], s }; };
   CL.dline = (ks, f, seed, LL) => { if (!J || !J.dlg) return ''; const k = ks.find(q => J.dlg[q] && J.dlg[q].length); if (!k) return ''; const st = f && S().F[f] && S().F[f].capId ? M().rsty(D().S[S().F[f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west', L2 = J.dlg[k]; return fill(L2[Math.abs(seed | 0) % L2.length], { L: LL || J.ht[cu] }); };    
    
   CL.scene = function (o) { if (!J || !J.dlg) return false; const st = o.f && S().F[o.f] && S().F[o.f].capId ? M().rsty(D().S[S().F[o.f].capId].r) : 'jp', cu = st === 'jp' || st === 'cn' ? st : 'west';
@@ -5283,7 +5282,7 @@ G.TK = G.TK || {};
   DL.val = o => { let v = 0; for (const k in o || {}) v += (o[k] || 0) * (V[k] || 0); return v; };
   DL.empty = () => ({ give: { gold: 0, food: 0, iron: 0 }, ask: { gold: 0, food: 0, iron: 0 }, tri: 0 });
   const siteV = id => { const x = id && S().X[id]; return x ? (x.city ? 8000 : 2000 * (x.lv || 1)) : 0; };
-  DL.worth = d => d ? DL.val(d.give) + (d.tri || 0) * 3 + siteV(d.site) - DL.val(d.ask) : 0;
+  DL.worth = d => d ? DL.val(d.give) + (d.tri || 0) * 3 + siteV(d.site) - DL.val(d.ask) - siteV(d.askSite) : 0;
   const PK = { war: 1.2, plot: 1.05, calm: 0.9, guard: 1 };
 
 
@@ -5310,7 +5309,8 @@ G.TK = G.TK || {};
   DL.rate = function (f, g, act, env, arg, d) { const u = (D().N.nego || {}).unit || 30, ch = env && H(env) ? (TK.hs(env)[4] - 50) / 2 : 0, sc = 100 + (DL.worth(d) - DL.need(f, g, act, env, arg)) / u + ch; return sc >= 100 ? 0.9 : sc >= 80 ? 0.3 : 0.05; };
   DL.mood = r => r >= 0.75 ? ['樂意', '#3b6d11'] : r >= 0.5 ? ['可以談', '#3b6d11'] : r >= 0.3 ? ['猶豫', '#b8862a'] : ['不太可能', '#b8352a'];
 
-  DL.can = (f, g, d) => { if (!d) return true; const a = DL.afford(f, { give: d.give || {} }); if (a !== true) return a; const b = DL.afford(g, { give: d.ask || {} }); if (b !== true) return '對方付不出約定的資源'; if (d.site && (!S().X[d.site] || S().X[d.site].o !== f)) return '要割讓的據點已經不在手上'; return true; };
+  DL.can = (f, g, d) => { if (!d) return true; const a = DL.afford(f, { give: d.give || {} }); if (a !== true) return a; const b = DL.afford(g, { give: d.ask || {} }); if (b !== true) return g === S().pf ? b : '對方付不出約定的資源';
+    for (const [w, id] of [[f, d.site], [g, d.askSite]]) if (id && (!S().X[id] || S().X[id].o !== w)) return '要割讓的據點已經不在手上'; for (const [w, n] of [[f, d.item], [g, d.askItem]]) if (n && !(S().F[w].items || []).includes(n)) return '「' + n + '」已經不在手上'; return true; };
   DL.afford = (f, d) => { const R = S().F[f].res; for (const k in d.give) if ((R[k] || 0) < (d.give[k] || 0)) return '資源不足：' + TK.RN[k] + d.give[k]; return true; };
 
   DL.counter = function (f, g, act, env, arg, d) { const nd = DL.need(f, g, act, env, arg), net = DL.worth(d) - nd; if (net <= -(Math.abs(nd) + 2000) * 0.8) return null;
@@ -5319,11 +5319,22 @@ G.TK = G.TK || {};
     else { const g2 = Math.max(0, (R.gold || 0) - (c.give.gold || 0)); c.give.gold = (c.give.gold || 0) + g2; const fd = Math.ceil((want - g2) * 2 / 100) * 100; if ((R.food || 0) - (c.give.food || 0) < fd) return null; c.give.food = (c.give.food || 0) + fd; }
     return c; };
 
-  DL.apply = function (f, g, act, d) { if (!d) return; const s = S(), A = s.F[f].res, B = s.F[g].res;
-    for (const k in d.give || {}) { const v = Math.min(A[k] || 0, d.give[k] || 0); A[k] -= v; B[k] = (B[k] || 0) + v; }
-    for (const k in d.ask || {}) { const v = Math.min(B[k] || 0, d.ask[k] || 0); B[k] -= v; A[k] = (A[k] || 0) + v; }
-    if (d.site && s.X[d.site] && s.X[d.site].o === f) { const x = s.X[d.site], cap = s.X[s.F[f].capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = g; x.lord = ''; }
-    if (act === 'ally' && d.tri > 0) TK.rel(f, g).tri = { from: f, to: g, v: d.tri }; };
+  DL.xfer = function (a, b, L) { const s = S(), A = s.F[a], B = b && s.F[b]; for (const m of L || []) {
+      if (m.k === 'gold' || m.k === 'food' || m.k === 'iron') { const v = Math.min(A.res[m.k] || 0, m.v); A.res[m.k] -= v; if (B) B.res[m.k] = (B.res[m.k] || 0) + v; }
+      else if (m.k === 'item') { const i = A.items.indexOf(m.id); if (i >= 0) { A.items.splice(i, 1); if (B) B.items.push(m.id); } }
+      else if (m.k === 'site' && B && s.X[m.id] && s.X[m.id].o === a) { const x = s.X[m.id], cap = s.X[A.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = b; x.lord = ''; x.dl = ''; for (const n in s.H) if (s.H[n].at === m.id && s.H[n].f === a && !s.H[n].arm) s.H[n].at = A.capId; }
+      else if (m.k === 'tri' && B) TK.rel(a, b).tri = { from: a, to: b, v: m.v }; } };
+  const list = (d, w) => { const L = Object.keys(d[w] || {}).filter(k => d[w][k]).map(k => ({ k, v: d[w][k] })); const si = w === 'give' ? d.site : d.askSite, it = w === 'give' ? d.item : d.askItem; if (si) L.push({ k: 'site', id: si }); if (it) L.push({ k: 'item', id: it }); return L; };
+
+  DL.txt = (d, w) => d ? list(d, w).map(m => m.k === 'site' ? '「' + TK.MAP.siteName(m.id) + '」' : m.k === 'item' ? '「' + m.id + '」' : TK.RN[m.k] + ' ' + Number(m.v).toLocaleString('en-US')).join('、') : '';
+  DL.apply = function (f, g, act, d) { if (!d) return; DL.xfer(f, g, list(d, 'give')); DL.xfer(g, f, list(d, 'ask')); if (d.site) TK.rel(f, g).lsT = S().t; if (act === 'ally' && d.tri > 0) TK.rel(f, g).tri = { from: f, to: g, v: d.tri }; };
+
+  DL.wantAsk = function (f, me) { const s = S(), NG = TK.NEGO; if (!NG || !NG.siteCands) return null; const d = DL.empty(), R = s.F[f].res, pe = D().FB[f].pers, r = TK.rel(f, me), war = TK.relOf(f, me).k === 'war' && !TK.peace(f, me), sites = NG.siteCands(me, f).filter(id => !s.X[id].city && TK.sitesOf(me).length > 2), items = [...new Set(s.F[me].items || [])].filter(n => (TK.itOf(n) || {}).r !== '神器');
+    if (war) { const nd = -DL.want(f, me, 'truce'); if (nd < 800 || TK.facPower(f) < TK.facPower(me) * 1.3) return null; const near = (L, v) => L.map(q => [q, v(q)]).filter(q => q[1] >= nd * 0.6 && q[1] <= nd * 1.6).sort((a, b) => a[1] - b[1])[0], a = near(sites, NG.siteV), b = near(items, NG.itemV);
+      if (a && (pe === 'war' || pe === 'guard' || !b)) d.askSite = a[0]; else if (b) d.askItem = b[0]; else { d.ask.gold = Math.min(Math.floor((s.F[me].res.gold || 0) * 0.3 / 100) * 100, Math.ceil(nd * 0.8 / 100) * 100); if (d.ask.gold < 500) return null; } return { act: 'truce', deal: d }; }
+    if (r.fr < 45 || TK.relOf(f, me).k === 'war') return null; const pay = v => { const g = Math.min(Math.floor((R.gold || 0) * 0.6 / 100) * 100, Math.ceil(v / 100) * 100), fd = Math.ceil((v - g) * 2 / 100) * 100, most = Math.min((R.food || 0) * 0.35, (R.food || 0) - (TK.reserve ? TK.reserve(f).food : 0)); if (fd > 0 && fd > most) return false; d.give.gold = g; d.give.food = Math.max(0, fd); return true; };
+    if ((pe === 'plot' || pe === 'calm') && items.length) { const n = items[Math.floor(TK.rnd() * items.length)]; if (!pay(NG.itemV(n) * 1.3)) return null; d.askItem = n; return { act: 'deal', deal: d }; }
+    if ((pe === 'war' || pe === 'guard') && sites.length) { const id = sites.slice().sort((a, b) => NG.siteV(a) - NG.siteV(b))[0]; if (!pay(NG.siteV(id) * 1.6)) return null; d.askSite = id; return { act: 'deal', deal: d }; } return null; };
 
   DL.auto = function (f, g, act, env, arg) { const d = DL.empty(), nd = DL.need(f, g, act, env, arg), R = S().F[f].res;
     if (nd > 0) d.give.gold = Math.min(Math.floor((R.gold || 0) * 0.3 / 100) * 100, Math.ceil(nd / 100) * 100);
@@ -5373,210 +5384,196 @@ try{(function(){
 
 
 
+
+
 'use strict';
 G.TK = G.TK || {};
 (function () {
   const TK = G.TK, NG = TK.NEGO = {}, U = TK.UI, X = U.kit, K = TK.KIT, S = () => TK.S, D = () => TK.D, H = n => TK.S.H[n], pf = () => TK.S.pf, ctx = () => G.ctx, M = () => TK.MAP;
-  const CF = () => Object.assign({ unit: 30, dur: { ally: [72, 108, 180], truce: [36, 54, 90] }, item: { 珍品: 1500, 名物: 3000, 神器: 6000 }, site: [2000, 8000], wishK: 1.5, lord: 2000 }, D().N.nego || {});
-  const fname = f => (f && D().FB[f] ? D().FB[f].n : '');
-  const MN = { gold: '金錢', food: '糧草', item: '名物', site: '割讓領地', tri: '每年進貢', prom: '約定出兵', ask: '索取酬金', lord: '約定城主', med: '請盟友仲介' }, MS = { gold: '金錢', food: '糧草', item: '名物', site: '割地', tri: '進貢', prom: '約兵', ask: '索金', lord: '許城主', med: '仲介' };    
-  const WN = { gold: '金錢', food: '糧草', item: '名物', site: '領地' };
-  const TIER = { ally: ['結盟 2 年', '結盟 3 年', '結盟 5 年'], truce: ['停戰 12 個月', '停戰 18 個月', '停戰 30 個月'], trade: ['開始通商', '開始通商，友好 +5', '開始通商，友好 +10'], help: ['派出一軍', '派出兩軍', '主力出兵'], hire: ['加入（忠誠 55）', '加入（忠誠 70）', '加入（忠誠 85）'] };
-  const ACTN = { ally: '同盟', truce: '停戰', trade: '通商', help: '請求出兵', hire: '登用' };
+  const CF = () => Object.assign({ unit: 30, item: { 珍品: 1500, 名物: 3000, 神器: 6000 }, site: [2000, 8000], wishK: 1.5, lord: 2000, takeK: { gold: 1.1, food: 1.2, item: 1.5, site: 2 }, takeMax: 0.3 }, D().N.nego || {});
+  const fname = f => (f && D().FB[f] ? D().FB[f].n : ''), r100 = v => Math.floor(v / 100) * 100, u100 = v => Math.ceil(v / 100) * 100, num = v => Math.round(v).toLocaleString('en-US');
+  const KN = NG.KN = { gold: '金錢', food: '糧草', item: '名物', site: '據點', tri: '每年進貢', war: '出兵', med: '請盟友出面', lord: '當城主' }, WN = { gold: '金錢', food: '糧草', item: '名物', site: '領地' };
+  const PN = NG.PN = { none: '不訂約', truce: '停戰', ally: '同盟', trade: '通商', sur: '歸順' }, PT = { none: '交換', truce: '停戰', ally: '結盟', trade: '通商', sur: '歸順' }, MAX = 3;
 
    
   NG.siteCands = (f, g) => { const gr = new Set(TK.sitesOf(g).map(id => D().S[id].r)); return TK.sitesOf(f).filter(id => { const x = S().X[id], r = D().S[id].r; return !x.cap && (gr.has(r) || D().R[r].adj.some(q => gr.has(q))); }); };
+   
   NG.promCands = (f, g) => { const mine = new Set(TK.sitesOf(f).map(id => D().S[id].r)); return Object.keys(S().X).filter(id => { const o = S().X[id].o, r = D().S[id].r; return o && o !== f && o !== g && TK.relOf(g, o).k === 'war' && !TK.peace(f, o) && (mine.has(r) || D().R[r].adj.some(q => mine.has(q))); }).slice(0, 12); };
    
+  NG.helpCands = (f, g) => { const r0 = D().S[S().F[f].capId].r, dist = id => (TK.path(r0, D().S[id].r) || []).length || 99; return Object.keys(S().X).filter(id => { const o = S().X[id].o; return o !== f && o !== g && !(o && (TK.peace(g, o) || TK.peace(f, o))); }).map(id => [id, dist(id)]).sort((a, b) => a[1] - b[1] || S().X[b[0]].city - S().X[a[0]].city).slice(0, 30).map(q => q[0]); };
+   
   NG.medCands = (f, g) => { const c = (D().N.nego || {}).med || { cr: 40 }, Pg = TK.facPower(g); return Object.keys(S().F).filter(q => q !== f && q !== g && S().F[q].alive && TK.allied(f, q) && TK.cred(q, f) >= c.cr && TK.facPower(q) > Pg); };
+   
+  const beaten = (g, f, pact) => pact === 'truce' && TK.facPower(g) < TK.facPower(f) * 0.5;
+   
+  NG.takeSites = (g, f, pact) => { const all = TK.sitesOf(g); if (all.length < 2) return []; return NG.siteCands(g, f).filter(id => !S().X[id].city || (beaten(g, f, pact) && TK.citiesOf(g).length > 1)); };
+  NG.takeItems = (g, f, pact) => [...new Set(S().F[g].items || [])].filter(n => (TK.itOf(n) || {}).r !== '神器' || beaten(g, f, pact));
   NG.wish = function (g, f) { if (!g || !S().F[g]) return 'gold'; const B = TK.budget(g), R = S().F[g].res, pe = D().FB[g].pers;
     if (B.f < 0 || (R.food || 0) < TK.reserve(g).food * 2) return 'food'; if (pe === 'war' && NG.siteCands(f, g).length) return 'site'; if ((pe === 'plot' || pe === 'calm') && S().F[f].items.length) return 'item'; return 'gold'; };
 
    
-  NG.val = function (m, p) { const c = CF(); let v = 0;
-    if (m.k === 'gold' || m.k === 'ask') v = m.v; else if (m.k === 'food') v = m.v * 0.5; else if (m.k === 'tri') v = m.v * 3; else if (m.k === 'lord') v = c.lord;
-    else if (m.k === 'item') v = m.id ? c.item[TK.itOf(m.id).r] || 1500 : 0; else if (m.k === 'site') { const x = m.id && S().X[m.id]; v = x ? (x.city ? c.site[1] : c.site[0] * (x.lv || 1)) : 0; }
-    else if (m.k === 'med') v = m.id ? ((D().N.nego || {}).med || { pt: 100 }).pt * c.unit : 0;
-    else if (m.k === 'prom') v = m.id ? 1500 + TK.power(TK.siteSide(m.id)) / 8 : 0;
-    if (!m.fx && (m.k === p.wish || (m.k === 'site' && p.wish === 'site'))) v *= c.wishK; return m.k === 'ask' ? -v : v; };    
-  NG.base = function (p) { const c = CF(), ch = p.L.env ? (TK.hs(p.L.env)[4] - 50) / 2 : 0;
-    if (p.mode === 'hire') return Math.round(TK.visitRate(pf(), p.L.env, p.t) * 140);    
-    if (p.mode === 'prop') return Math.round(100 + TK.DEAL.want(p.g, pf(), p.act === 'help' ? 'helpReq' : p.act, p.arg) / c.unit);    
-    const nd = TK.DEAL.need(pf(), p.g, p.act, p.L.env, p.arg);
-    return Math.round(100 - nd / c.unit + ch); };
-  NG.rows = p => p.mats.map(m => ({ m, pts: Math.round(NG.val(m, p) / CF().unit) })).concat((p.fixed || []).map(m => ({ m, pts: -Math.round(NG.val(m, p) / CF().unit), fixed: 1 })));
-  NG.total = p => NG.base(p) + NG.rows(p).reduce((a, r) => a + r.pts, 0);
-  NG.tier = v => (v >= 200 ? 3 : v >= 150 ? 2 : v >= 100 ? 1 : 0);
+  const siteV = id => { const x = id && S().X[id], c = CF(); return x ? (x.city ? c.site[1] : c.site[0] * (x.lv || 1)) : 0; }, itemV = n => CF().item[(TK.itOf(n) || {}).r] || 1500, warV = id => 1500 + (id && S().X[id] ? TK.power(TK.siteSide(id)) / 8 : 1000);
+  NG.siteV = siteV; NG.itemV = itemV;
+  const charm = p => (p.L && p.L.env ? TK.hs(p.L.env)[4] : 50);
+   
+  NG.val = function (m, p) { const c = CF(); let v = m.k === 'gold' ? m.v : m.k === 'food' ? m.v * 0.5 : m.k === 'tri' ? m.v * 3 : m.k === 'item' ? itemV(m.id) : m.k === 'site' ? siteV(m.id) : m.k === 'war' ? warV(m.id) : m.k === 'med' ? ((D().N.nego || {}).med || { pt: 100 }).pt * c.unit : m.k === 'lord' ? c.lord : 0;
+    if (p.mode !== 'hire' && m.k === p.wish) v *= !m.fx ? c.wishK : m.v > m.fx ? (m.fx + (m.v - m.fx) * c.wishK) / m.v : 1; return Math.round(v); };
+   
+  NG.cost = function (m, p) { const c = CF(), k = !m.fx ? c.takeK[m.k] || 1 : m.v > m.fx ? (m.fx + (m.v - m.fx) * (c.takeK[m.k] || 1)) / m.v : 1, ck = m.fx ? 1 : Math.max(0.8, Math.min(1.1, 1 - (charm(p) - 50) / 250));
+    if (m.k === 'war') return Math.round(Math.max(300, -TK.DEAL.want(p.g, pf(), 'help', m.id)) * (m.fx ? 1 : ck));
+    const v = m.k === 'gold' ? m.v : m.k === 'food' ? m.v * 0.5 : m.k === 'tri' ? m.v * 3 : m.k === 'item' ? itemV(m.id) : m.k === 'site' ? siteV(m.id) : 0; return Math.round(v * k * (m.k === 'item' || m.k === 'site' ? ck : 1)); };
+   
+  NG.base = function (p) { const c = CF(), me = pf(), g = p.g, ch = p.L.env ? (charm(p) - 50) / 2 * c.unit : 0, k = p.pact;
+    if (p.mode === 'hire') return Math.round((TK.visitRate(me, p.L.env, p.t) * 140 - 100) * c.unit);    
+    if (p.mode === 'prop') { const keep = p.fix && p.fixG.every(q => p.give.some(m => m.k === q.k && m.id === q.id && (q.v === undefined || m.v >= q.v))); return Math.round((k === 'none' ? 0 : TK.DEAL.want(g, me, k)) + (keep ? p.fix : 0)); }    
+    if (k === 'none') return -Math.max(50, Math.min(600, Math.round(300 - (TK.rel(me, g).fr - 50) * 10)));
+    if (k === 'sur') return Math.round((surRate(p) - 0.5) * 8000);
+    if (k === 'truce') { const w = TK.DEAL.want(g, me, k); if (w > 0) { const q = Math.max(0, Math.min(1, (1 - TK.facPower(g) / Math.max(1, TK.facPower(me))) / 0.5)); return Math.round(w * q - TK.truceCost(g) * 0.8 * (1 - q) + ch); } }    
+    const b = -TK.DEAL.need(me, g, k, p.L.env) + ch; return Math.round(k === 'truce' ? b : Math.min(k === 'ally' ? 1000 : 600, b)); };
+  const surRate = p => TK.dipRate(pf(), p.g, 'sur', p.L.env);
+  NG.score = p => NG.base(p) + p.give.reduce((a, m) => a + NG.val(m, p), 0) - p.take.reduce((a, m) => a + NG.cost(m, p), 0);
+   
+  NG.will = p => { const b = NG.base(p), A = p.give.reduce((a, m) => a + NG.val(m, p), 0) + Math.max(0, b), B = p.take.reduce((a, m) => a + NG.cost(m, p), 0) + Math.max(0, -b); return B <= 0 ? 1 : Math.max(0, Math.min(1, A / B)); };
+  const lackGold = p => u100(-NG.score(p) / (p.wish === 'gold' && p.mode !== 'hire' ? CF().wishK : 1));    
+  NG.loy = p => Math.round(55 + Math.max(0, Math.min(30, NG.score(p) / CF().unit * 0.3)));
+
+   
   const lordL = f => { const me = pf(), st = M().rsty(D().S[S().F[f && S().F[f].capId ? f : me].capId].r); return (D().FB[me].lead || '') + (st === 'jp' ? '殿' : '大人'); };    
-  const band = v => v >= 200 ? 4 : v >= 150 ? 3 : v >= 100 ? 2 : v >= 70 ? 1 : 0;
+  NG.lordL = lordL;
+  const pts = p => 100 + NG.score(p) / CF().unit, band = v => v >= 200 ? 4 : v >= 150 ? 3 : v >= 100 ? 2 : v >= 70 ? 1 : 0;
   const line0 = v => v >= 200 ? '這樣的條件，求之不得。' : v >= 150 ? '很好，就這麼辦。' : v >= 100 ? '嗯，這樣的條件可以接受。' : v >= 70 ? '還差一點。' : '這樣的條件，恕難從命。';
    
-  const line = (v, p) => { const b = band(v), hire = p && p.mode === 'hire', wk = p && !hire && p.mats.some(m => m.k === p.wish) ? 'neg_w_' + p.wish : null, lk = hire && p.mats.some(m => m.k === 'lord') ? 'hneg_lord' : null, key = b + '|' + p.mats.map(m => m.k + (m.id || m.v || '')).join(',');
-    if (p._lk === key) return p._lt; const sd = (p._ls = (p._ls || 0) + 1) * 7 + b, alt = (wk || lk) && sd % 3 === 0 ? [wk || lk] : [], t = TK.CL && TK.CL.dline ? TK.CL.dline(alt.concat([(hire ? 'hneg_' : 'neg_') + b]), p.g || pf(), sd, lordL(p.g)) : '';
+  const line = p => { const v = pts(p), b = band(v), hire = p.mode === 'hire', wk = !hire && b >= 1 && p.give.some(m => m.k === p.wish) ? 'neg_w_' + p.wish : null, tk = !hire && b < 2 && p.take.length ? ['site', 'item', 'war'].find(k => p.take.some(m => m.k === k)) : null, lk = hire && p.give.some(m => m.k === 'lord') ? 'hneg_lord' : null, key = b + p.pact + '|' + p.give.concat(['/'], p.take).map(m => m === '/' ? m : m.k + (m.id || m.v || '')).join(',');
+    if (p._lk === key) return p._lt; const sd = (p._ls = (p._ls || 0) + 1) * 7 + b, alt = tk ? ['neg_t_' + tk] : (wk || lk) && sd % 3 === 0 ? [wk || lk] : [], t = TK.CL && TK.CL.dline ? TK.CL.dline(alt.concat([(hire ? 'hneg_' : 'neg_') + b]), p.g || pf(), sd, lordL(p.g)) : '';
     p._lk = key; p._lt = t || line0(v); return p._lt; };
 
    
   const lordOf = f => D().FB[f].lead, bestEnv = f => TK.heroesOf(f).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.isLord(a) - TK.isLord(b) || TK.hs(b)[4] - TK.hs(a)[4])[0];    
-  NG.open = function (mode, o) { const me = pf(), p = Object.assign({ k: 'nego', mode, mats: [], fixed: [], back: U.V.pnl }, o);
-    if (mode === 'dip') { p.L = { n: o.env, env: o.env }; p.R = { n: lordOf(o.g) }; p.wish = NG.wish(o.g, me); }
-    else if (mode === 'prop') { const q = (S().prop || [])[0]; p.q = q; p.g = q.f; p.act = q.act; p.arg = q.tgt; p.L = { n: lordOf(me) }; p.R = { n: bestEnv(q.f) || lordOf(q.f) }; p.wish = NG.wish(q.f, me);
-      const d = q.deal || TK.DEAL.empty(); for (const k of ['gold', 'food']) { if (d.ask && d.ask[k]) p.mats.push({ k, v: d.ask[k] }); if (d.give && d.give[k]) p.fixed.push({ k, v: d.give[k], fx: 1 }); } if (d.tri) p.fixed.push({ k: 'tri', v: d.tri, fx: 1 }); if (d.site) p.fixed.push({ k: 'site', id: d.site, fx: 1 }); }
-    else if (mode === 'hire') { p.L = { n: o.env, env: o.env }; p.R = { n: o.t }; p.act = 'hire'; p.wish = 'gold'; }
+  NG.open = function (mode, o) { const me = pf(), p = Object.assign({ k: 'nego', mode, pact: 'none', give: [], take: [], back: U.V.pnl }, o);
+    if (mode === 'dip') { p.L = { n: o.env, env: o.env }; p.R = { n: lordOf(o.g) }; p.wish = NG.wish(o.g, me);
+      const a = o.act; p.pact = PN[a] && a !== 'none' ? a : a !== 'help' && NG.pactOk(p, 'truce') === true ? 'truce' : 'none'; if (a === 'help' && o.arg) p.take.push({ k: 'war', id: o.arg }); }    
+    else if (mode === 'prop') { const q = (S().prop || [])[0]; p.q = q; p.g = q.f; p.act = q.act; p.arg = q.tgt; p.L = { n: lordOf(me) }; p.R = { n: bestEnv(q.f) || lordOf(q.f) }; p.wish = NG.wish(q.f, me); p.pact = PN[q.act] ? q.act : 'none';
+      const d = q.deal || TK.DEAL.empty(); for (const k of ['gold', 'food']) { if (d.ask && d.ask[k]) p.give.push({ k, v: d.ask[k], fx: d.ask[k] }); if (d.give && d.give[k]) p.take.push({ k, v: d.give[k], fx: d.give[k] }); }
+      if (d.askSite) p.give.push({ k: 'site', id: d.askSite, fx: 1 }); if (d.askItem) p.give.push({ k: 'item', id: d.askItem, fx: 1 }); if (d.tri) p.take.push({ k: 'tri', v: d.tri, fx: d.tri }); if (d.site) p.take.push({ k: 'site', id: d.site, fx: 1 }); if (d.item) p.take.push({ k: 'item', id: d.item, fx: 1 }); if (q.act === 'help') p.give.push({ k: 'war', id: q.tgt, fx: 1 });
+      p.fixG = p.give.map(m => Object.assign({}, m)); p.fixT = p.take.map(m => Object.assign({}, m)); p.fix = Math.max(0, -NG.score(p)); }
+    else if (mode === 'hire') { p.L = { n: o.env, env: o.env }; p.R = { n: o.t }; p.act = 'hire'; }
     U.V.pnl = p; };
-   
-  NG.kinds = p => p.mode === 'hire' ? ['gold', 'item', 'lord'] : ['gold', 'food', 'item', 'site', 'tri', 'prom'].concat(p.mode === 'prop' ? ['ask'] : p.act === 'truce' ? ['med'] : []).filter(k => !(k === 'tri' && p.act !== 'ally') && !(k === 'site' && p.mode === 'hire'));
-  NG.add = function (p, k) { if (p.mats.some(m => m.k === k)) return '已經放進交涉材料'; const me = pf(), F = S().F[me];
-    if (k === 'gold') { if ((F.res.gold || 0) < 500) return '金不足'; p.mats.push({ k, v: 500 }); }
-    else if (k === 'food') { if ((F.res.food || 0) < 1000) return '糧不足'; p.mats.push({ k, v: 1000 }); }
-    else if (k === 'tri') p.mats.push({ k, v: 200 }); else if (k === 'ask') p.mats.push({ k, v: 500 }); else if (k === 'lord') p.mats.push({ k });
-    else if (k === 'item') { if (!F.items.length) return '沒有名物'; p.mats.push({ k, id: F.items[0] }); }
-    else if (k === 'site') { const L = NG.siteCands(me, p.g); if (!L.length) return '沒有跟對方相鄰、可以割讓的據點'; p.mats.push({ k, id: L[0] }); }
-    else if (k === 'med') { const L = NG.medCands(me, p.g); if (!L.length) return '沒有比對方強、又信得過我們的盟友'; p.mats.push({ k, id: L[0] }); }
-    else if (k === 'prom') { const L = NG.promCands(me, p.g); if (!L.length) return '附近沒有對方的敵人'; p.mats.push({ k, id: L[0] }); }
-    return true; };
-  NG.cycle = function (p, m) { const me = pf(), L = m.k === 'item' ? S().F[me].items : m.k === 'site' ? NG.siteCands(me, p.g) : m.k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); if (L.length < 2) return; m.id = L[(L.indexOf(m.id) + 1) % L.length]; };
-  const STEP = { gold: 500, food: 1000, tri: 200, ask: 500 };
-  const canPay = p => { const R = S().F[pf()].res; for (const m of p.mats) { if (m.k === 'gold' && (R.gold || 0) < m.v) return '金不足'; if (m.k === 'food' && (R.food || 0) < m.v) return '糧不足'; } return true; };
 
    
-  function pay(p, me, g) { const s = S(), A = s.F[me], B = g && s.F[g];
-    for (const m of p.mats) { if (m.k === 'gold' || m.k === 'food') { A.res[m.k] -= m.v; if (B) B.res[m.k] = (B.res[m.k] || 0) + m.v; }
-      else if (m.k === 'item') { const i = A.items.indexOf(m.id); if (i >= 0) { A.items.splice(i, 1); if (B) B.items.push(m.id); else if (p.t) H(p.t).it.push(m.id); } }
-      else if (m.k === 'site' && B) { const x = s.X[m.id], cap = s.X[A.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = g; x.lord = ''; }
-      else if (m.k === 'tri' && B) TK.rel(me, g).tri = { from: me, to: g, v: m.v };
-      else if (m.k === 'med') TK.credAdd(me, m.id, -((D().N.nego || {}).med || { cr: 40 }).cr);
-      else if (m.k === 'prom' && B) (s.PM = s.PM || []).push({ f: g, tgt: m.id, until: s.t + 12 });
-      else if (m.k === 'ask' && B) { const v = Math.min(B.res.gold || 0, m.v); B.res.gold -= v; A.res.gold += v; } }
-    for (const m of p.fixed || []) if (B && (m.k === 'gold' || m.k === 'food')) { const v = Math.min(B.res[m.k] || 0, m.v); B.res[m.k] -= v; A.res[m.k] = (A.res[m.k] || 0) + v; } else if (B && m.k === 'tri') TK.rel(g, me).tri = { from: g, to: me, v: m.v };
-      else if (B && m.k === 'site' && s.X[m.id] && s.X[m.id].o === g) { const x = s.X[m.id], cap = s.X[B.capId]; if (cap) TK.addTr(cap.tr, x.tr); x.tr = {}; x.o = me; x.lord = ''; } }    
-  function effect(p, me, g, tr) { const s = S(), r = TK.rel(me, g), c = CF();
-    if (p.act === 'ally') { r.al = s.t + c.dur.ally[tr - 1]; r.tr = 0; r.fr = Math.min(100, r.fr + 5); }
-    else if (p.act === 'truce') r.tr = s.t + c.dur.truce[tr - 1];
-    else if (p.act === 'trade') { r.pt = 1; r.fr = Math.min(100, r.fr + [0, 5, 10][tr - 1]); }
-    else if (p.act === 'help') { if (p.mode === 'prop') { (s.PM = s.PM || []).push({ f: g, tgt: p.arg, until: s.t + 12 }); return; } r.hc = s.t + 12; let n = 0; for (let i = 0; i < tr; i++) if (TK.aiAttack(g, p.arg, me)) n++; if (!n) { r.hc = s.t; return '盟友派不出兵'; } } }
+  NG.pactOk = function (p, k) { const me = pf(), g = p.g; if (p.mode === 'prop') return k === p.pact ? true : '這次談的是' + PN[p.pact]; if (k === 'none') return true; return TK.dipOk(me, g, k); };
+  NG.setPact = function (p, k) { const ok = NG.pactOk(p, k); if (ok !== true) return ok; p.pact = k; const keep = L => L.filter(m => !(m.k === 'tri' && k !== 'ally') && !(m.k === 'med' && k !== 'truce')); p.give = keep(p.give); p.take = k === 'sur' ? [] : keep(p.take).filter(m => m.k === 'site' ? NG.takeSites(p.g, pf(), k).includes(m.id) : m.k === 'item' ? NG.takeItems(p.g, pf(), k).includes(m.id) : true); return true; };
+  const KIND = { give: ['gold', 'food', 'tri', 'war', 'med', 'item', 'site'], take: ['gold', 'food', 'tri', 'war', 'item', 'site'], hire: ['gold', 'lord', 'item'] };
+   
+  NG.why = function (p, side, k) { const me = pf(), g = p.g, A = S().F[side === 'give' ? me : g], L = p[side], tk = side === 'take';
+    if (L.length >= MAX) return '最多 3 項'; if (k !== 'item' && L.some(m => m.k === k)) return '已經放上去了'; if (tk && p.pact === 'sur') return '歸順就全部歸我方';
+    if (!tk && p.take.some(m => m.k === k && (k === 'gold' || k === 'food' || k === 'tri'))) return '已經跟對方要了'; if (tk && p.give.some(m => m.k === k && (k === 'gold' || k === 'food' || k === 'tri'))) return '我方已經要給了';
+    if (k === 'gold' || k === 'food') return NG.cap(p, side, k) >= (k === 'gold' ? 100 : 200) ? true : tk ? '對方拿不出來' : KN[k] + '不足';
+    if (k === 'tri') return p.pact === 'ally' ? true : '要結盟才能進貢'; if (k === 'lord') return true;
+    if (k === 'item') { const Q = tk ? NG.takeItems(g, me, p.pact) : A.items || []; return Q.length ? true : tk ? ((A.items || []).length ? '神器只有打輸求和才肯給' : '對方沒有名物') : '沒有名物'; }
+    if (k === 'site') { if (!tk) return NG.siteCands(me, g).length ? true : '沒有跟對方相鄰的據點'; const T = TK.rel(me, g).lsT; if (T !== undefined && S().t - T < 36) return '今年已經割過一塊地'; return NG.takeSites(g, me, p.pact).length ? true : '沒有跟我方相鄰、肯割讓的據點'; }
+    if (k === 'med') return p.pact !== 'truce' ? '談停戰才需要' : NG.medCands(me, g).length ? true : '沒有比對方強、又信得過我們的盟友';
+    if (k === 'war') { if (!tk) return NG.promCands(me, g).length ? true : '附近沒有對方的敵人'; if (!TK.allied(me, g)) return '要先同盟'; const h = TK.rel(me, g).hc; return h > S().t ? '盟友還在整軍（' + TK.dLeft(h) + ' 日後）' : NG.helpCands(me, g).length ? true : '沒有可以攻打的目標'; }
+    return true; };
+   
+  NG.cap = function (p, side, k) { const R = S().F[side === 'give' ? pf() : p.g].res, c = CF(); if (k === 'tri') return side === 'give' ? 5000 : Math.max(200, r100((R.gold || 0) * 0.15)); return side === 'give' ? r100(R[k] || 0) : r100((R[k] || 0) * c.takeMax); };
+  const STEP = (k, v) => k === 'tri' ? (v < 2000 ? 200 : 500) : k === 'gold' ? (v < 5000 ? 500 : v < 20000 ? 1000 : 5000) : (v < 10000 ? 1000 : v < 40000 ? 2000 : 10000);
+  NG.add = function (p, side, k, id) { const w = NG.why(p, side, k); if (w !== true) return w; if (id && p[side].some(m => m.id === id)) return '已經放上去了'; const m = { k }; if (k === 'gold' || k === 'food' || k === 'tri') m.v = Math.min(NG.cap(p, side, k), k === 'gold' ? 1000 : k === 'food' ? 2000 : 200); else if (k !== 'lord') m.id = id; const o = (p[side === 'give' ? 'fixG' : 'fixT'] || []).find(q => q.k === k && q.id === m.id); if (o) m.fx = o.fx; p[side].push(m); return true; };    
+  NG.bump = function (p, side, m, d) { const st = STEP(m.k, d < 0 ? m.v - 1 : m.v), lo = m.k === 'tri' ? 200 : 100; m.v = Math.max(lo, Math.min(NG.cap(p, side, m.k), d > 0 ? Math.floor(m.v / st) * st + st : Math.ceil(m.v / st) * st - st)); };
+   
+  NG.ask = function (p) { let lack = -NG.score(p); if (lack <= 0) return '這樣就可以了'; const me = pf(), F = S().F[me], c = CF(), tryAmt = k => { lack = -NG.score(p); if (lack <= 0) return; let m = p.give.find(q => q.k === k); if (!m) { if (NG.why(p, 'give', k) !== true) return; m = { k, v: 0 }; p.give.push(m); } const one = NG.val({ k, v: 1000 }, p) / 1000; m.v = Math.min(NG.cap(p, 'give', k), u100(m.v + lack / one)); if (!m.v) p.give.splice(p.give.indexOf(m), 1); };
+    if (p.mode !== 'hire') { if (p.wish === 'item' && NG.why(p, 'give', 'item') === true) { const L = F.items.filter(n => !p.give.some(m => m.id === n)).map(n => [n, NG.val({ k: 'item', id: n }, p)]).sort((a, b) => a[1] - b[1]), b = L.find(q => q[1] >= lack * 0.7 && q[1] <= lack * 2); if (b) p.give.push({ k: 'item', id: b[0] }); }
+      if (p.wish === 'site' && !p.give.some(m => m.k === 'site') && NG.why(p, 'give', 'site') === true) { const L = NG.siteCands(me, p.g).filter(id => !S().X[id].city).map(id => [id, NG.val({ k: 'site', id }, p)]).sort((a, b) => a[1] - b[1]), b = L.find(q => q[1] >= lack * 0.7 && q[1] <= lack * 1.6); if (b) p.give.push({ k: 'site', id: b[0] }); }
+      if (p.wish === 'food') tryAmt('food'); }
+    tryAmt('gold'); if (p.mode !== 'hire') tryAmt('food'); return NG.score(p) >= 0 ? true : '我方現在拿不出對方要的'; };
+
+   
+  const canPay = p => { const s = S(), me = pf(), R = s.F[me].res, G2 = p.g && s.F[p.g]; for (const m of p.give) { if ((m.k === 'gold' || m.k === 'food') && (R[m.k] || 0) < m.v) return KN[m.k] + '不足'; if (m.k === 'item' && !s.F[me].items.includes(m.id)) return '「' + m.id + '」已經不在手上'; if (m.k === 'site' && s.X[m.id].o !== me) return M().siteName(m.id) + ' 已經不在手上'; }
+    for (const m of p.take) { if ((m.k === 'gold' || m.k === 'food') && (G2.res[m.k] || 0) < m.v) return '對方付不出約定的' + KN[m.k]; if (m.k === 'item' && !G2.items.includes(m.id)) return '對方已經沒有「' + m.id + '」'; if (m.k === 'site' && s.X[m.id].o !== p.g) return M().siteName(m.id) + ' 已經不是對方的'; } return true; };
+  NG.commit = function (p) { const me = pf(), s = S(), F = s.F[me], g = p.g, sc = NG.score(p), yes = sc >= 0, ok = canPay(p), DL = TK.DEAL; if (ok !== true) return ok; const r = g && TK.rel(me, g);
+    if (p.mode === 'prop' && (s.prop || []).indexOf(p.q) < 0) return '提議已過期';
+    if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || (e.busy && !p.trip) || e.arm) return '使者正在忙'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(p.L.env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
+    if (p.mode === 'hire') { const h = H(p.t), loy = NG.loy(p); h.tried = s.t; if (!yes) { if (TK.wildFail) TK.wildFail(me, p.t); return false; } for (const m of p.give) { if (m.k === 'gold') F.res.gold -= m.v; else if (m.k === 'item') { F.items.splice(F.items.indexOf(m.id), 1); h.it.push(m.id); } }
+      h.f = me; if (TK.joinAt) TK.joinAt(me, p.t); h.loy = loy; h.low = 0; if (p.give.some(m => m.k === 'lord')) h.wantLord = 1; TK.hBump(); return true; }
+    if (!yes) { if (p.mode === 'prop') s.prop.splice(s.prop.indexOf(p.q), 1); else r.ngT = s.t + 3; r.fr = Math.max(0, r.fr - (p.mode === 'prop' ? 3 : 2)); return false; }
+    { const w = p.take.find(m => m.k === 'war'); if (w) { r.hc = s.t + 12; if (!TK.aiAttack(g, w.id, me)) { r.hc = s.t; return '盟友派不出兵'; } } }    
+    if (p.mode === 'prop') { s.prop.splice(s.prop.indexOf(p.q), 1); TK.credAdd(me, g, 4); }
+    DL.xfer(me, p.pact === 'sur' ? null : g, p.give); DL.xfer(g, me, p.take); if (p.take.some(m => m.k === 'site')) r.lsT = s.t;
+    for (const m of p.give) if (m.k === 'war') (s.PM = s.PM || []).push({ f: g, tgt: m.id, until: s.t + 12 }); else if (m.k === 'med') TK.credAdd(me, m.id, -((D().N.nego || {}).med || { cr: 40 }).cr);
+    r.fr = Math.min(100, r.fr + Math.min(10, Math.floor(sc / 500)) + (p.pact === 'ally' ? 5 : 0));
+    if (p.pact === 'ally') { r.al = s.t + 108; r.tr = 0; } else if (p.pact === 'truce') r.tr = s.t + 36; else if (p.pact === 'trade') r.pt = 1; else if (p.pact === 'sur') TK.annex(me, g); return true; };
    
   NG.siteTag = function (id) { const s = S(), me = pf(), r = D().S[id].r, R2 = new Set([r].concat(D().R[r].adj || [])), own = Object.keys(s.X).filter(q => q !== id && s.X[q].o === me && R2.has(D().S[q].r)).length, foe = new Set(Object.keys(s.X).filter(q => q !== id && s.X[q].o && s.X[q].o !== me && R2.has(D().S[q].r) && !(TK.peace && TK.peace(me, s.X[q].o))).map(q => s.X[q].o)).size; return (own ? '相連' : '孤立') + (foe ? '・鄰敵 ' + foe + ' 家' : ''); };
-  NG.commit = function (p) { const me = pf(), s = S(), F = s.F[me], v = NG.total(p), tr = NG.tier(v), ok = canPay(p); if (ok !== true) return ok;
-    if (p.mode !== 'prop') { const e = H(p.L.env); if (!e || (e.busy && !p.trip) || e.arm) return '使者正在忙'; if (F.cmd <= 0) return '命令不足'; F.cmd--; e.busy = 1; if (TK.gainXp) TK.gainXp(p.L.env, (TK.D.N.hero && TK.D.N.hero.xpWork) || 0); }
-    if (p.mode === 'hire') { const h = H(p.t); h.tried = s.t; if (!tr) { if (TK.wildFail) TK.wildFail(me, p.t); return false; } pay(p, me, null); h.f = me; if (TK.joinAt) TK.joinAt(me, p.t); h.loy = [55, 70, 85][tr - 1]; h.low = 0; if (p.mats.some(m => m.k === 'lord')) h.wantLord = 1; TK.hBump(); return true; }
-    if (p.mode === 'prop') { const i = (s.prop || []).indexOf(p.q); if (i < 0) return '提議已過期'; s.prop.splice(i, 1); if (!tr) { TK.rel(me, p.g).fr = Math.max(0, TK.rel(me, p.g).fr - 3); return false; } pay(p, me, p.g); effect(p, me, p.g, tr); return true; }
-    if (!tr) { TK.rel(me, p.g).fr = Math.max(0, TK.rel(me, p.g).fr - 2); return false; }
-    pay(p, me, p.g); const w = effect(p, me, p.g, tr); return w || true; };
 
    
-  function negoOld(p) { const c = ctx(), W = G.LW, Hh = G.LH, me = pf(), P = K.P; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
-    if ((p.mode === 'prop' && !(S().prop || []).includes(p.q)) || (p.g && (!S().F[p.g] || !S().F[p.g].alive))) { U.V.pnl = null; return; }
-    const st = M().rsty(D().S[S().F[p.g || me].capId || S().F[me].capId].r), bg = M().img('dlg_hall_' + (st === 'no' || st === 'go' || st === 'gr' || st === 'cn' ? st : 'jp'), 'scene');
-    c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg && bg.complete && bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight); c.drawImage(bg, (W - bg.naturalWidth * k) / 2, (Hh - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k); }
-    c.fillStyle = 'rgba(10,6,3,.35)'; c.fillRect(0, 0, W, Hh);
-    const v = NG.total(p), tr = NG.tier(v), bs = Math.min(Hh * 0.58, W * 0.25), cx0 = bs + 14 + G.SAFE.l, cx1 = W - bs - 14 - G.SAFE.r, cw = cx1 - cx0, mx = (cx0 + cx1) / 2;
+  function decide(p) { const me = pf(), v0 = pts(p), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }    
+    const got = r === true && p.take.filter(m => m.k === 'site' && S().X[m.id] && S().X[m.id].o === me && !TK.teams(S().X[m.id].tr))[0], from = got && TK.linked(me, got.id).filter(q => TK.teams(S().X[q].tr) > 10).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr))[0];    
+    const ok = r === true, back = got ? { k: 'confirm', t: M().siteName(got.id) + '　駐軍 0 隊', sub: NG.siteTag(got.id) + (from ? '' : '，沒有相連的據點可以調兵'), yes: from ? '派兵接管' : '知道了', f: () => { U.V.pnl = from ? { k: 'v2xfer', id: got.id, tab: 'in' } : null; }, back: null } : p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
      
-    const plate = (t, x, y, w) => { X.box(x, y, w, 24, 'rgba(26,15,12,.88)', '#c9a45c', 12); G.txt(X.fit(t, w - 16, 13), x + w / 2, y + 12.5, 13, '#f0d896', 'center', G.FONT_S, 900); };
-    if (TK.CL.drawBust) { const hb = n => D().HB[n] && D().HB[n].bu; TK.CL.drawBust(hb(p.L.n), p.L.n, 6 + G.SAFE.l, 34, bs, false, false); TK.CL.drawBust(hb(p.R.n), p.R.n, W - bs - 6 - G.SAFE.r, 34, bs, true, false); }
-    plate(p.L.n, 10 + G.SAFE.l, 34 + bs - 6, bs - 8); plate(p.R.n, W - bs - 2 - G.SAFE.r, 34 + bs - 6, bs - 8);
-     
-    const title = ACTN[p.act] + (p.mode === 'hire' ? '' : '　' + fname(p.g)); c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(title).width + 40; X.box(8 + G.SAFE.l, 6, tw, 26, 'rgba(26,15,12,.85)', '#c9a45c', 13); G.txt(title, 8 + G.SAFE.l + tw / 2, 19.5, 15, '#f0d896', 'center', G.FONT_S, 900);
-     
-    { const by = 46, ang = Math.max(-0.2, Math.min(0.2, (v - 100) / 400)), q = 0.66, L = 152 * q, pw = 150, ok = K.ok('nego_scale_beam') && K.ok('nego_scale_pan') && K.ok('nego_scale_post');
-      if (ok) { for (const sd of [-1, 1]) { const px = mx + Math.cos(ang) * L * sd, py = by + Math.sin(ang) * L * sd; K.fix('nego_scale_pan', px - 40 * q, py - 3 * q, 80 * q, 60 * q); }
-        c.save(); c.translate(mx, by); c.rotate(ang); K.fix('nego_scale_beam', -160 * q, -8 * q, 320 * q, 16 * q); c.restore(); K.fix('nego_scale_post', mx - 30 * q, by - 14 * q, 60 * q, 90 * q); }
-      else { c.save(); c.translate(mx, by); c.strokeStyle = '#c9a45c'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 30); c.stroke(); c.rotate(ang); c.lineWidth = 5; c.beginPath(); c.moveTo(-L, 0); c.lineTo(L, 0); c.stroke(); c.restore(); }
-      if (!K.h3('nego_value_plate', mx - pw / 2, by + 44, pw, 30)) X.box(mx - pw / 2, by + 44, pw, 30, 'rgba(40,26,14,.92)', '#c9a45c', 6);
-      G.txt('交涉值', mx - 30, by + 59.5, 13, '#f0d896', 'center', G.FONT_S, 900); G.txt(String(v), mx + 36, by + 59.5, 18, tr ? '#f0c040' : '#e86a50', 'center', G.FONT, 900); }
-     
-    const trh = 18, tph = 62, tfz = G.FS() > 1.2 ? 12 : 13;    
-    if (TK.U2 && TK.U2.meta) TK.U2.draw('u2_card_talk', cx0 - 18, 116, cw + 36, Hh - 82 + 14 - 116);    
-    let y = 126; if (!K.nine('nego_tier_panel', cx0, y, cw, tph, 0.5)) X.box(cx0, y, cw, tph, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); (TIER[p.act] || []).forEach((t, i) => { const on = tr === i + 1, ty = y + 4 + trh / 2 + i * trh; G.txt(String([100, 150, 200][i]), cx0 + 34, ty, tfz, on ? '#2a6ac0' : P.ink, 'center', G.FONT, 900); G.txt(X.fit(t, cw - 74, tfz), cx0 + 64, ty, tfz, on ? '#2a6ac0' : P.ink, 'left', G.FONT_S, 900); });
-     
-    y = 194; const rows = NG.rows(p), lh = 25, lb = Hh - 82; if (!K.nine('nego_list_panel', cx0, y, cw, lb - y, 0.5)) X.box(cx0, y, cw, lb - y, 'rgba(255,250,236,.9)', 'rgba(133,79,11,.4)', 4); G.txt('交涉', mx, y + 6 + 6 * G.FS(), 12, P.sub, 'center', G.FONT_S, 900);
-    G.txt('對方的意向', cx0 + 16, y + 28, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(NG.base(p)), cx1 - 16, y + 28, 12, P.sub, 'right', G.FONT, 900);
-    const ry0 = y + 38, rhh = lb - 4 - ry0; X.scrollBox(cx0, ry0, cw, rhh, rows.length * lh, oy => { const r0 = X.reg(); rows.forEach((r, i) => { const yy = ry0 + 2 + i * lh - oy, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && yy >= ry0 - 1 && yy + 20 <= ry0 + rhh + 1); if (!K.h3('nego_row', cx0 + 8, yy - 1, cw - 16, 22)) { c.fillStyle = 'rgba(133,79,11,.08)'; c.fillRect(cx0 + 4, yy - 2, cw - 8, lh - 4); }
-      const gain = r.fixed || m.k === 'ask', nr = cw < 460; G.txt(nr ? (gain ? '得・' : '付・') + MS[m.k] : r.fixed ? '我方得到・' + (m.k === 'site' ? '領地' : MN[m.k]) : m.k === 'ask' ? '我方索取・金錢' : '我方付出・' + MN[m.k], cx0 + 12, yy + 10, 12, gain ? P.ok : P.ng, 'left', G.FONT_S, 900);    
-      const vx = cx0 + (nr ? 78 : 130), vw = cw - (nr ? 78 : 130) - 100; let vt = '';
-      if (m.v !== undefined) vt = (m.k === 'tri' ? '每年 ' : '') + m.v; else if (m.k === 'item') vt = m.id; else if (m.k === 'site' || m.k === 'prom') vt = M().siteName(m.id); else if (m.k === 'med') vt = fname(m.id); else if (m.k === 'lord') vt = '任命為城主';
-      if (!r.fixed && m.v !== undefined) { X.btn(vx, yy, 24, 20, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, { fs: 12 }); G.txt(vt, vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT, 900); X.btn(vx + vw - 24, yy, 24, 20, '+', () => { m.v += STEP[m.k]; }, { fs: 12 }); }
-      else if (!r.fixed && (m.k === 'item' || m.k === 'site' || m.k === 'prom' || m.k === 'med')) X.btn(vx, yy, vw, 20, X.fit(vt, vw - 12, 12), () => NG.cycle(p, m), { fs: 11 });
-      else G.txt(X.fit(vt, vw, 12), vx + vw / 2, yy + 10.5, 12, P.ink, 'center', G.FONT_S, 900);
-      G.txt('意願 ' + (r.pts >= 0 ? '+' : '') + r.pts, cx1 - 40, yy + 10.5, 11, P.sub, 'right', G.FONT, 700);    
-      if (!r.fixed) X.btn(cx1 - 32, yy, 24, 20, '×', () => { p.mats.splice(p.mats.indexOf(m), 1); }, { fs: 12 }); }); X.setReg(r0); });    
-     
-    const ks = NG.kinds(p), bw = Math.min(84, (cw - 4 * (ks.length - 1)) / ks.length); ks.forEach((k, i) => { const on = p.mats.some(m => m.k === k); X.btn(cx0 + i * (bw + 4), lb + 6, bw, 26, bw < 76 ? MS[k] : MN[k], () => { const r = NG.add(p, k); if (r !== true) X.toast(r); }, { fs: 11, on, off: on, sk: 'nego_mat' }); });
-     
-    { const rx = W - bs - 6 - G.SAFE.r, ry = 34 + bs + 22, rw = bs; if (!K.nine('nego_speech', rx - 6, 38, rw + 4, 44, 0.5)) X.box(rx - 6, 40, rw + 4, 40, 'rgba(255,250,236,.92)', 'rgba(133,79,11,.5)', 10); const [lt, lz] = TK.CARD && TK.CARD.fitS ? TK.CARD.fitS(line(v, p), rw - 24, 12, 8) : [X.fit(line(v, p), rw - 28, 12), 12]; G.txt(lt, rx + rw / 2 - 4, 58, lz, P.ink, 'center', G.FONT_S, 900);
-      if (p.mode !== 'hire') { const rel = TK.relOf(me, p.g), fr = TK.rel(me, p.g).fr; if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4);
-        G.txt('心境', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); const mt = rel.n + '　友好 ' + fr + (p.g && TK.cred ? '　信用 ' + TK.cred(pf(), p.g) : ''), [m1, m2] = TK.CARD && TK.CARD.fitS ? TK.CARD.fitS(mt, rw - 58, 12, 8) : [mt, 12]; G.txt(m1, rx + 48, ry + 14, m2, P.ink, 'left', G.FONT_S, 900);
-        G.txt(p.mode === 'prop' ? '看重' : '期望', rx + 8, ry + 32, 12, P.sub, 'left', G.FONT_S, 900); G.txt(WN[p.wish] || '金錢', rx + 48, ry + 32, 12, '#2a6ac0', 'left', G.FONT_S, 900); }
-      else { const h = H(p.t); if (!K.nine('nego_tier_panel', rx - 6, ry, rw + 4, 46, 0.5)) X.box(rx - 6, ry, rw + 4, 46, 'rgba(255,250,236,.88)', 'rgba(133,79,11,.4)', 4); G.txt('野心', rx + 8, ry + 14, 12, P.sub, 'left', G.FONT_S, 900); G.txt(String(h.amb || 50), rx + 48, ry + 14, 12, P.ink, 'left', G.FONT, 900); } }
-     
-    if (p.mode !== 'prop' && !p.trip) { const E = TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap), i = E.indexOf(p.L.env), lx = 10 + G.SAFE.l, ly = 34 + bs + 22;
-      if (E.length > 1) X.btn(lx, ly, bs - 8, 26, '換使者（魅 ' + TK.hs(p.L.env)[4] + '）', () => { if (TK.CARD && TK.CARD.heroPk) { p.pk = 'h'; U.V.sc = 0; } else { const n = E[(i + 1) % E.length]; p.L = { n, env: n }; } }, { fs: 11 }); }
-     
-    const fy = Hh - 36 - G.SAFE.b; X.btn(mx - 130, fy, 120, 30, '決定', () => decide(p), { fs: 13, main: 1 });
-    X.btn(mx + 10, fy, 120, 30, '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 13 });
-      if (p.pk === 'h' && p.mode !== 'prop' && !p.trip) { const E = TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]), px = 8 + G.SAFE.l; TK.CARD.pickBox(TK.CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; }), px, 36, Math.max(280, Math.min(360, W * 0.42)), Hh - 36 - 8 - G.SAFE.b); } }
+    const big = ok && v0 >= 200, near = !ok && v0 >= 70, am = p.mode === 'hire' && H(p.t) ? H(p.t).amb || 50 : 50, act = p.mode === 'hire' ? 'hire' : p.pact !== 'none' ? p.pact : p.take.some(m => m.k === 'war') ? 'help' : 'deal', an = act === 'help' ? '請求出兵' : act === 'deal' ? '交換' : PT[p.pact];
+    const rk = b => ok ? (big ? [b + '_ok3', b + '_ok'] : [b + '_ok']) : (near ? [b + '_ng_near', b + '_ng'] : [b + '_ng']);
+    const done = sc && (p.mode === 'hire' ? sc({ f: me, L: p.L.n, R: p.R.n, v: { L: lordL(null) }, pre: [['R', am >= 70 ? ['hire_gr_hi', 'hire_gr'] : am <= 40 ? ['hire_gr_lo', 'hire_gr'] : 'hire_gr'], ['L', 'hire_env']], k: rk('hire'), post: [['L', ok ? 'hire_thx' : 'hire_bye']], back })
+      : p.mode === 'prop' ? sc({ f: p.g, L: p.L.n, R: p.R.n, v: { A: an, L: lordL(p.g) }, pre: [['L', ok ? 'prop_yes' : 'prop_no']], k: ok ? 'prop_ok' : 'prop_ng', back })
+      : sc({ f: me, L: p.L.n, R: p.R.n, pre: [['R', fr >= 60 ? 'greet_hi' : fr <= 30 ? 'greet_lo' : 'greet_mid'], ['L', act === 'deal' ? ['env_deal', 'env'] : 'env']], v: { A: an, L: lordL(p.g) }, k: rk(act), post: [['L', ok ? 'env_thx' : 'env_bye']], back }));
+    if (!done) { X.toast(ok ? (p.mode === 'hire' ? p.t + ' 加入了' : fname(p.g) + '：' + an + '談成了') : (p.mode === 'hire' ? p.t : fname(p.g)) + ' 拒絕了'); U.V.pnl = back; } }
 
    
-  function decide(p) { const me = pf(); const v0 = NG.total(p), tr0 = NG.tier(v0), fr = p.g ? TK.rel(me, p.g).fr : 50, r = NG.commit(p); if (r !== true && r !== false) { X.toast(r); return; }    
-      const got = r === true && (p.fixed || []).filter(m => m.k === 'site' && S().X[m.id] && S().X[m.id].o === me && !TK.teams(S().X[m.id].tr))[0], from = got && TK.linked(me, got.id).filter(q => TK.teams(S().X[q].tr) > 10).sort((a, b) => TK.teams(S().X[b].tr) - TK.teams(S().X[a].tr))[0];    
-      const ok = r === true, back = got ? { k: 'confirm', t: M().siteName(got.id) + '　駐軍 0 隊', sub: NG.siteTag(got.id) + (from ? '' : '，沒有相連的據點可以調兵'), yes: from ? '派兵接管' : '知道了', f: () => { U.V.pnl = from ? { k: 'v2xfer', id: got.id, tab: 'in' } : null; }, back: null } : p.mode === 'prop' ? null : p.back, sc = TK.CL && TK.CL.scene;
-       
-      const big = ok && tr0 === 3, near = !ok && v0 >= 70, am = p.mode === 'hire' && H(p.t) ? H(p.t).amb || 50 : 50;
-      const rk = b => ok ? (big ? [b + '_ok3', b + '_ok'] : [b + '_ok']) : (near ? [b + '_ng_near', b + '_ng'] : [b + '_ng']);
-      const done = sc && (p.mode === 'hire' ? sc({ f: me, L: p.L.n, R: p.R.n, v: { L: lordL(null) }, pre: [['R', am >= 70 ? ['hire_gr_hi', 'hire_gr'] : am <= 40 ? ['hire_gr_lo', 'hire_gr'] : 'hire_gr'], ['L', 'hire_env']], k: rk('hire'), post: [['L', ok ? 'hire_thx' : 'hire_bye']], back })
-        : p.mode === 'prop' ? sc(ok ? { f: p.g, L: p.L.n, R: p.R.n, v: { A: ACTN[p.act], L: lordL(p.g) }, pre: [['R', 'prop_env'], ['L', 'prop_yes']], k: 'prop_ok', back } : { f: p.g, L: p.L.n, R: p.R.n, v: { A: ACTN[p.act], L: lordL(p.g) }, pre: [['R', 'prop_env'], ['L', 'prop_no']], k: 'prop_ng', back })
-        : sc({ f: p.g, L: p.L.n, R: p.R.n, pre: [['R', fr >= 60 ? 'greet_hi' : fr <= 30 ? 'greet_lo' : 'greet_mid'], ['L', 'env']], v: { A: ACTN[p.act], L: lordL(p.g) }, k: rk(p.act), post: [['L', ok ? 'env_thx' : 'env_bye']], back }));
-      if (!done) { X.toast(ok ? (p.mode === 'hire' ? p.t + ' 加入了' : fname(p.g) + '：' + (TIER[p.act] || [])[tr0 - 1]) : (p.mode === 'hire' ? p.t : fname(p.g)) + ' 拒絕了'); U.V.pnl = back; } }
-
-  
-
-  const TSH = { ally: ['2 年', '3 年', '5 年'], truce: ['12 個月', '18 個月', '30 個月'], trade: ['通商', '友好 +5', '友好 +10'], help: ['一軍', '兩軍', '主力'], hire: ['忠誠 55', '忠誠 70', '忠誠 85'] };
-  U.ext.nego = function (p) { const CARD = TK.CARD, U2 = TK.U2; if (!(CARD && CARD.pickBox && U2 && U2.meta && U2.img('u2_card_talk'))) return negoOld(p);
-    const c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, Rr = G.SAFE.r, me = pf(), INK = '#2a1c12', SUB = '#6b5640', NAVY = '#1f2f5a', RED = '#a8321f', OK = '#2e7d32', fitS = CARD.fitS; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
+  U.ext.nego = function (p) { const CARD = TK.CARD, U2 = TK.U2; if (!(CARD && CARD.pickBox && U2)) return;
+    const c = ctx(), W = G.LW, Hh = G.LH, L = G.SAFE.l, Rr = G.SAFE.r, me = pf(), INK = '#2a1c12', SUB = '#6b5640', NAVY = '#1f2f5a', RED = '#a8321f', OK = '#2e7d32', fitS = CARD.fitS, F = (t, x, y, z, col, al, f) => G.txt(t, x, y, z, col, al || 'left', f || G.FONT_S, 900), hire = p.mode === 'hire'; if (X.reg()) U.V.pnlBox = { x: 0, y: 0, w: W, h: Hh };
     if ((p.mode === 'prop' && !(S().prop || []).includes(p.q)) || (p.g && (!S().F[p.g] || !S().F[p.g].alive))) { U.V.pnl = null; return; }
     const st = M().rsty(D().S[S().F[p.g || me].capId || S().F[me].capId].r), bg = M().img('dlg_hall_' + (['no', 'go', 'gr', 'cn'].includes(st) ? st : 'jp'), 'scene');
     c.fillStyle = '#120d08'; c.fillRect(0, 0, W, Hh); if (bg && bg.complete && bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, Hh / bg.naturalHeight); c.drawImage(bg, (W - bg.naturalWidth * k) / 2, (Hh - bg.naturalHeight * k) / 2, bg.naturalWidth * k, bg.naturalHeight * k); } c.fillStyle = 'rgba(10,6,3,.22)'; c.fillRect(0, 0, W, Hh);
     X.push({ x: 0, y: 0, w: W, h: Hh, t: '_bg', f: () => {} });
-    const v = NG.total(p), tr = NG.tier(v), cw = Math.max(328, Math.min(400, (W - L - Rr) * 0.43)), cx = L + (W - L - Rr - cw) / 2, cy = 34, sh = 52, ch = Hh - sh - cy, mx = cx + cw / 2, ix = cx + 24, iw = cw - 48, vw = cx - L;
+    const sco = NG.score(p), yes = sco >= 0, aw = W - L - Rr, cw = hire ? Math.max(328, Math.min(400, aw * 0.43)) : Math.max(430, Math.min(560, aw * 0.575)), cx = L + (aw - cw) / 2, cy = 32, sh = 48, ch = Math.min(420, Hh - sh - cy), mx = cx + cw / 2, ix = cx + 22, iw = cw - 44, vw = cx - L;
      
-    if (TK.CL.bustFit) { const hb = n => D().HB[n] && D().HB[n].bu, yb = Hh - sh + 6, mxS = yb - 62, nmT = (n, q) => { const [t, z] = fitS(n, vw - 60, 16, 10); c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const w = c.measureText(t).width + 76, x = Math.max(L + w / 2 - 14, Math.min(W - Rr - w / 2 + 14, q.x)), y = Math.max(50, q.y - 14); if (!U2.draw('u2_ink_strip', x - w / 2, y - 17, w, 34)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(x - w / 2 + 14, y - 13, w - 28, 26); } G.txt(t, x, y + 0.5, z, '#f6ecd6', 'center', G.FONT_S, 900); };
-      nmT(p.L.n, TK.CL.bustFit(hb(p.L.n), p.L.n, L * 0.4, cx - 2, yb, mxS, false)); nmT(p.R.n, TK.CL.bustFit(hb(p.R.n), p.R.n, cx + cw + 2, W - Rr * 0.4, yb, mxS, true)); }
+    if (TK.CL.bustFit) { const hb = n => D().HB[n] && D().HB[n].bu, yb = Hh - sh + 6, mxS = yb - 62, ov = hire ? 0 : 26, nmT = (n, q) => { const [t, z] = fitS(n, vw - 34, 15, 10); c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const w = c.measureText(t).width + 66, x = Math.max(L + w / 2 - 14, Math.min(W - Rr - w / 2 + 14, q.x)), y = Math.max(50, q.y - 14); if (!U2.draw('u2_ink_strip', x - w / 2, y - 16, w, 32)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(x - w / 2 + 14, y - 13, w - 28, 26); } F(t, x, y + 0.5, z, '#f6ecd6', 'center'); };
+      const qL = TK.CL.bustFit(hb(p.L.n), p.L.n, L * 0.4 - ov, cx - 2 + ov, yb, mxS, false), qR = TK.CL.bustFit(hb(p.R.n), p.R.n, cx + cw + 2 - ov, W - Rr * 0.4 + ov, yb, mxS, true); if (vw >= 96) { nmT(p.L.n, qL); nmT(p.R.n, qR); } }
      
-    { const t = p.mode === 'hire' ? fname(me) + '　訪才　' + p.t : fname(me) + '　會談　' + fname(p.g); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; const w = c.measureText(t).width + 130; if (!U2.draw('u2_ink_strip', mx - w / 2, -4, w, 44)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(mx - w / 2, 0, w, 34); } G.txt(t, mx, 17.5, 16, '#f3e8d2', 'center', G.FONT_S, 900); }
+    { const t = hire ? fname(me) + '　訪才　' + p.t : fname(me) + '　會談　' + fname(p.g); c.font = `900 ${16 * G.FS()}px ${G.FONT_S}`; const w = c.measureText(t).width + 130; if (!U2.draw('u2_ink_strip', mx - w / 2, -5, w, 42)) { c.fillStyle = 'rgba(12,9,7,.8)'; c.fillRect(mx - w / 2, 0, w, 32); } F(t, mx, 15.5, 16, '#f3e8d2', 'center'); }
      
-    { const y = Hh - sh; const g = c.createLinearGradient(0, y - 14, 0, Hh); g.addColorStop(0, 'rgba(12,9,7,0)'); g.addColorStop(0.35, 'rgba(12,9,7,.75)'); g.addColorStop(1, 'rgba(12,9,7,.92)'); c.fillStyle = g; c.fillRect(0, y - 14, W, sh + 14); U2.draw('u2_ink_talk', L - 60, y - 4, W - L + 120, sh + 8);
-      const lab = p.R.n, w0 = W - L - Rr - 60; c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const [t, z] = fitS('「' + line(v, p) + '」', w0 - 110, 16, 11); c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(t).width; c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const lw = c.measureText(lab).width, x0 = L + (W - L - Rr - tw - lw - 14) / 2; G.txt(lab, x0, y + sh / 2 + 3, 13, '#e8c25a', 'left', G.FONT_S, 900); G.txt(t, x0 + lw + 14, y + sh / 2 + 3, z, '#f3e8d2', 'left', G.FONT_S, 900); }
+    { const y = Hh - sh, g = c.createLinearGradient(0, y - 14, 0, Hh); g.addColorStop(0, 'rgba(12,9,7,0)'); g.addColorStop(0.35, 'rgba(12,9,7,.75)'); g.addColorStop(1, 'rgba(12,9,7,.92)'); c.fillStyle = g; c.fillRect(0, y - 14, W, sh + 14); U2.draw('u2_ink_talk', L - 60, y - 4, W - L + 120, sh + 8);
+      const lab = p.R.n, w0 = aw - 60; c.font = `900 ${15 * G.FS()}px ${G.FONT_S}`; const [t, z] = fitS('「' + line(p) + '」', w0 - 110, 16, 11); c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const tw = c.measureText(t).width; c.font = `900 ${13 * G.FS()}px ${G.FONT_S}`; const lw = c.measureText(lab).width, x0 = L + (aw - tw - lw - 14) / 2; F(lab, x0, y + sh / 2 + 2, 13, '#e8c25a'); F(t, x0 + lw + 14, y + sh / 2 + 2, z, '#f3e8d2'); }
+    if (!U2.draw('u2_card_talk', cx, cy, cw, ch)) K.washi(cx, cy, cw, ch); let y = cy + 25;
+    if (p.pk) X.setReg(false);     const live = X.reg();
      
-    if (!U2.draw('u2_card_talk', cx, cy, cw, ch)) K.washi(cx, cy, cw, ch); const tt = ACTN[p.act] === '請求出兵' ? '請求出兵' : { ally: '締結同盟', truce: '停戰之議', trade: '通商協議', hire: '訪才登用' }[p.act] || ACTN[p.act]; c.font = `900 ${19 * G.FS()}px ${G.FONT_S}`; const twd = c.measureText(tt).width; let y = cy + 27;
-    G.txt(tt, mx - 12, y, 19, INK, 'center', G.FONT_S, 900); { const sx = mx - 12 + twd / 2 + 8; if (!U2.draw('u2_seal_sq', sx - 1, y - 11, 22, 22)) { c.fillStyle = RED; c.fillRect(sx, y - 10, 20, 20); } G.txt(p.mode === 'hire' ? '才' : '盟', sx + 10, y + 0.5, 12, '#f6e6d0', 'center', G.FONT_S, 900); }
-    y += 23; { const wl = p.mode === 'prop' ? '看重　' : '想要　', L1 = p.mode === 'hire' ? '野心 ' + (H(p.t).amb || 50) : TK.relOf(me, p.g).n + '　友好 ' + TK.rel(me, p.g).fr + (TK.cred ? '　信用 ' + TK.cred(me, p.g) : ''), L2 = p.mode === 'hire' ? '' : wl + (WN[p.wish] || '金錢'); const [a, z] = fitS(L1 + (L2 ? '　' + L2 : ''), iw, 13, 10); if (!L2) G.txt(a, mx, y, z, SUB, 'center', G.FONT_S, 900); else { c.font = `900 ${z * G.FS()}px ${G.FONT_S}`; const w1 = c.measureText(L1 + '　').width, w2 = c.measureText(L2).width, x0 = mx - (w1 + w2) / 2; G.txt(L1, x0, y, z, SUB, 'left', G.FONT_S, 900); G.txt(L2, x0 + w1, y, z, NAVY, 'left', G.FONT_S, 900); } }
+    if (hire) F('野心 ' + (H(p.t).amb || 50), mx, y, 13, SUB, 'center');
+    else { const [a, z] = fitS(TK.relOf(me, p.g).n + '　友好 ' + TK.rel(me, p.g).fr + '　信用 ' + TK.cred(me, p.g), iw * 0.6, 13, 10); F(a, ix + 20, y, z, SUB); F('對方想要　' + (WN[p.wish] || '金錢'), ix + iw - 20, y, 13, NAVY, 'right'); }
+    y += 15;
      
-    y += 24; G.txt('交涉值', ix, y, 14, INK, 'left', G.FONT_S, 900); c.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const nx = ix + c.measureText('交涉值').width + 10; G.txt(String(v), nx, y, 21, tr ? NAVY : RED, 'left', G.FONT, 900); { const [t, z] = fitS(tr ? '可談成　' + (TIER[p.act] || [])[tr - 1] : '還差 ' + (100 - v), iw * 0.56, 14, 10); G.txt(t, ix + iw, y, z, tr ? OK : RED, 'right', G.FONT_S, 900); }
-    y += 17; { const mxv = 220, px = q => ix + iw * Math.max(0, Math.min(1, q / mxv)), bh = 9; if (!U2.draw('u2_bar_bg', ix, y, iw, bh)) { c.fillStyle = 'rgba(60,40,20,.18)'; G.rr(ix, y, iw, bh, bh / 2); c.fill(); } const w = px(v) - ix; if (w > 2) { c.save(); c.beginPath(); c.rect(ix, y, w, bh); c.clip(); { const gr = c.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, tr ? '#e0b650' : '#d0644c'); gr.addColorStop(1, tr ? '#a87420' : '#9a3020'); c.fillStyle = gr; G.rr(ix + 1, y + 1, iw - 2, bh - 2, bh / 2 - 1); c.fill(); } c.restore(); }
-      [100, 150, 200].forEach((q, i) => { const x = px(q), on = tr > i, d = on ? 6.5 : 5.5; c.save(); c.translate(x, y + bh / 2); c.rotate(Math.PI / 4); c.fillStyle = on ? '#1f2f5a' : '#efe2c4'; c.fillRect(-d, -d, d * 2, d * 2); c.strokeStyle = on ? '#e8c25a' : '#8a6a3a'; c.lineWidth = 1.5; c.strokeRect(-d, -d, d * 2, d * 2); c.restore(); G.txt((TSH[p.act] || [])[i] || '', Math.min(x, ix + iw - 18), y + 22, 12, on ? NAVY : SUB, 'center', G.FONT_S, 900); }); }
-    y += 33; c.strokeStyle = 'rgba(120,80,40,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(ix, y); c.lineTo(ix + iw, y); c.stroke();
+    if (!hire) { const T = ['none', 'truce', 'ally', 'trade'].concat(p.pact === 'sur' || (p.mode === 'dip' && TK.surOk(me, p.g)) ? ['sur'] : []), g = 6, tw = (iw - g * (T.length - 1)) / T.length; T.forEach((k, i) => { const on = p.pact === k, ok = NG.pactOk(p, k), x = ix + i * (tw + g); c.fillStyle = on ? 'rgba(31,47,90,.94)' : ok === true ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.2)'; G.rr(x, y, tw, 30, 5); c.fill(); c.strokeStyle = on ? '#c9a45c' : 'rgba(133,79,11,' + (ok === true ? '.5' : '.25') + ')'; c.lineWidth = 1; G.rr(x + .5, y + .5, tw - 1, 29, 5); c.stroke(); F(PN[k], x + tw / 2, y + 15.5, 14, on ? '#f6ecd6' : ok === true ? INK : 'rgba(90,70,50,.42)', 'center'); X.push({ x, y: y - 2, w: tw, h: 34, t: 'pact_' + k, b: 1, wide: 1, f: () => { const r = NG.setPact(p, k); if (r !== true) X.toast(r); } }); }); y += 38; } else y += 4;
      
-    const by = cy + ch - 46, ky = by - 36, ry0 = y + 2, rhh = ky - 4 - ry0, rows = NG.rows(p), lh = 30, all = [{ base: 1, pts: NG.base(p) }].concat(rows);
-    const sc0 = U.V.sc; if (p.pk) U.V.sc = p._lsc || 0;    
-    X.scrollBox(ix - 4, ry0, iw + 8, rhh, all.length * lh, oy => { const r0 = X.reg(); all.forEach((r, i) => { const yy = ry0 + i * lh - oy, my = yy + lh / 2, m = r.m; if (yy + lh < ry0 || yy > ry0 + rhh) return; X.setReg(r0 && my >= ry0 && my <= ry0 + rhh); c.strokeStyle = 'rgba(133,79,11,.18)'; c.beginPath(); c.moveTo(ix, yy + lh - 0.5); c.lineTo(ix + iw, yy + lh - 0.5); c.stroke();
-        const pt = (r.base || r.pts < 0 ? '' : '+') + r.pts, ptc = r.base ? INK : r.pts >= 0 ? OK : RED, xr = ix + iw - (r.base || r.fixed ? 4 : 30); G.txt(pt, xr, my + 0.5, 15, ptc, 'right', G.FONT, 900);
-        if (r.base) { G.txt('對方的意向', ix + 2, my, 14, INK, 'left', G.FONT_S, 900); return; }
-        const gain = r.fixed || m.k === 'ask'; G.txt(gain ? '得' : '付', ix + 10, my, 13, gain ? OK : RED, 'center', G.FONT_S, 900); G.txt(MS[m.k], ix + 24, my, 14, INK, 'left', G.FONT_S, 900);
-        const vx = ix + 24 + 14 * G.FS() * 3 + 4, vr = xr - 44, vm = (vx + vr) / 2; let vt = m.v !== undefined ? (m.k === 'tri' ? '每年 ' : '') + m.v : m.k === 'item' ? m.id : m.k === 'lord' ? '任命為城主' : m.k === 'med' ? fname(m.id) : M().siteName(m.id) + (r.fixed && m.k === 'site' ? '・' + NG.siteTag(m.id) : '');
-        if (!r.fixed && m.v !== undefined) { const lo = m.v <= STEP[m.k]; CARD.rbtn(vx, my - 13, 26, '－', () => { m.v = Math.max(STEP[m.k], m.v - STEP[m.k]); }, lo, 0); CARD.rbtn(vr - 26, my - 13, 26, '＋', () => { m.v += STEP[m.k]; }, false, 1); const [t, z] = fitS(vt, vr - vx - 56, 15, 9); G.txt(t, vm, my + 0.5, z, NAVY, 'center', G.FONT, 900); }
-        else if (!r.fixed && m.k !== 'lord') { U2.draw('u2_row', vx, yy + 3, vr - vx, lh - 7); const [t, z] = fitS(vt, vr - vx - 26, 14, 9); G.txt(t, vm - 5, my, z, NAVY, 'center', G.FONT_S, 900); G.txt('›', vr - 6, my, 15, SUB, 'right', G.FONT_S, 900); X.push({ x: vx, y: yy + 1, w: vr - vx, h: lh - 3, t: 'mat_' + m.k, b: 1, wide: 1, f: () => { p.pk = 'm_' + m.k; U.V.sc = 0; } }); }
-        else { const [t, z] = fitS(vt, vr - vx, 14, 9); G.txt(t, vm, my, z, NAVY, 'center', G.FONT_S, 900); }
-        if (!r.fixed) { if (!U2.draw('u2_btn_close', ix + iw - 23, my - 10, 20, 20)) { c.fillStyle = '#2a3a6a'; c.beginPath(); c.arc(ix + iw - 13, my, 9, 0, 7); c.fill(); } G.txt('×', ix + iw - 13, my + 0.5, 12, '#f6ecd6', 'center', G.FONT_S, 900); X.push({ x: ix + iw - 27, y: yy + 1, w: 30, h: lh - 2, t: 'del_' + m.k, b: 1, f: () => { p.mats.splice(p.mats.indexOf(m), 1); } }); } }); X.setReg(r0); });
-    if (p.pk) U.V.sc = sc0; else p._lsc = U.V.sc;
+    const by = cy + ch - 45, gy = by - 25, sides = hire ? ['give'] : ['give', 'take'], gw = (iw - 12 * (sides.length - 1)) / sides.length, hh = gy - 14 - y, rh = Math.max(28, Math.min(44, (hh - 24) / MAX)), top = y;
+    sides.forEach((sd, k) => { const x = ix + k * (gw + 12), tk = sd === 'take', col = tk ? OK : RED, LL = p[sd]; c.fillStyle = 'rgba(255,250,236,.55)'; G.rr(x, top, gw, hh, 6); c.fill(); c.strokeStyle = tk ? 'rgba(46,125,50,.5)' : 'rgba(168,50,31,.5)'; c.lineWidth = 1; G.rr(x + .5, top + .5, gw - 1, hh - 1, 6); c.stroke(); F(tk ? '對方給' : '我方給', x + gw / 2, top + 13, 14, col, 'center');
+      if (tk && p.pact === 'sur') { F('領地、部隊、名物', x + gw / 2, top + hh / 2 - 6, 14, INK, 'center'); F('全部歸我方', x + gw / 2, top + hh / 2 + 16, 14, INK, 'center'); return; }
+      for (let i = 0; i < MAX; i++) { const yy = top + 23 + i * rh, m = LL[i], my = yy + rh / 2; if (i <= LL.length) U2.draw('u2_row', x + 5, yy + 2, gw - 10, rh - 4);
+        if (m) { const xb = x + gw - 27; F(m.k === 'site' && S().X[m.id].city ? '城' : KN[m.k].length > 2 ? (m.k === 'tri' ? '進貢' : m.k === 'med' ? '仲介' : '城主') : KN[m.k], x + 13, my + .5, 14, INK); const lx = x + 13 + 14 * G.FS() * 2 + 6;
+          if (m.v !== undefined) { const d = 26, a = lx, b = xb - 4 - d, lo = m.v <= (m.k === 'tri' ? 200 : 100), hi = m.v >= NG.cap(p, sd, m.k); CARD.rbtn(a, my - d / 2, d, '－', () => NG.bump(p, sd, m, -1), lo, 0); CARD.rbtn(b, my - d / 2, d, '＋', () => { if (hi) X.toast(tk ? '對方最多拿得出這些' : KN[m.k] + '不足'); else NG.bump(p, sd, m, 1); }, false, 1); const [t, z] = fitS((m.k === 'tri' ? '每年 ' : '') + num(m.v), b - a - d - 6, 15, 9); F(t, (a + d + b) / 2, my + .5, z, NAVY, 'center', G.FONT); }
+          else { const t0 = m.k === 'item' ? m.id : m.k === 'lord' ? '交一座城給他' : m.k === 'med' ? fname(m.id) : (m.k === 'war' ? '攻打 ' : '') + M().siteName(m.id), [t, z] = fitS(t0, xb - 8 - lx, 14, 9); F(t, (lx + xb - 6) / 2, my + .5, z, NAVY, 'center'); }
+          if (!U2.draw('u2_btn_close', xb, my - 10, 20, 20)) { c.fillStyle = '#2a3a6a'; c.beginPath(); c.arc(xb + 10, my, 9, 0, 7); c.fill(); } F('×', xb + 10, my + .5, 12, '#f6ecd6', 'center'); X.push({ x: xb - 4, y: yy + 1, w: 30, h: rh - 2, t: 'del_' + sd + '_' + m.k, b: 1, f: () => { LL.splice(LL.indexOf(m), 1); } }); }
+        else if (i === LL.length) { F('＋ 加一項', x + gw / 2, my + .5, 13, SUB, 'center'); X.push({ x: x + 5, y: yy + 1, w: gw - 10, h: rh - 2, t: 'add_' + sd, b: 1, wide: 1, f: () => { p.pk = sd; U.V.sc = 0; } }); } } });
      
-    const ks = NG.kinds(p), g = 5, bw = Math.min(84, (iw + 12 - g * (ks.length - 1)) / ks.length), kx = mx - (bw * ks.length + g * (ks.length - 1)) / 2; ks.forEach((k, i) => { const on = p.mats.some(m => m.k === k), x = kx + i * (bw + g); c.fillStyle = on ? 'rgba(31,47,90,.92)' : 'rgba(255,255,255,.45)'; G.rr(x, ky, bw, 28, 5); c.fill(); c.strokeStyle = on ? '#c9a45c' : 'rgba(133,79,11,.45)'; c.lineWidth = 1; G.rr(x + .5, ky + .5, bw - 1, 27, 5); c.stroke(); const [t, z] = fitS((on ? '' : '＋') + MS[k], bw - 6, 13, 9); G.txt(t, x + bw / 2, ky + 14.5, z, on ? '#f6ecd6' : INK, 'center', G.FONT_S, 900); X.push({ x, y: ky - 2, w: bw, h: 32, t: 'add_' + k, b: 1, wide: 1, f: () => { if (on) { p.mats.splice(p.mats.findIndex(m => m.k === k), 1); return; } const r = NG.add(p, k); if (r !== true) X.toast(r); else U.V.sc = 1e4; } }); });
-    const rg9 = X.reg(); if (p.pk) X.setReg(false);    
-    const bw2 = (iw - 10) / 2; CARD.btn(ix, by, bw2, 34, p.trip ? '告辭' : '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 15 }); CARD.btn(ix + bw2 + 10, by, bw2, 34, p.mode === 'prop' ? '答覆' : p.mode === 'hire' ? '相邀' : '提議', () => decide(p), { main: 1, fs: 15 });
+    { const w = NG.will(p), t = yes ? (hire ? '願意加入　忠誠 ' + NG.loy(p) : '願意答應') : '還差　金 ' + num(lackGold(p)); F(hire ? '意願' : '對方意願', ix + 2, gy, 14, INK); c.font = `900 ${14 * G.FS()}px ${G.FONT_S}`; const x1 = ix + 2 + c.measureText(hire ? '意願' : '對方意願').width + 10, tw = c.measureText(t).width, bw = iw - 4 - (x1 - ix) - tw - 12, bh = 10; F(t, ix + iw - 2, gy, 14, yes ? OK : RED, 'right');
+      if (!U2.draw('u2_bar_bg', x1, gy - bh / 2, bw, bh)) { c.fillStyle = 'rgba(60,40,20,.2)'; G.rr(x1, gy - bh / 2, bw, bh, bh / 2); c.fill(); } if (w > 0.02) { c.save(); c.beginPath(); c.rect(x1, gy - bh / 2, bw * (yes ? 1 : Math.min(0.97, w)), bh); c.clip(); c.fillStyle = yes ? '#3f8a45' : '#b8523c'; G.rr(x1 + 1, gy - bh / 2 + 1, bw - 2, bh - 2, bh / 2 - 1); c.fill(); c.restore(); } }
      
-    const E = p.mode === 'prop' || p.trip ? [] : TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]); if (E.length > 1) CARD.btn(L + 6, Hh - sh - 38, Math.min(118, vw - 10), 32, '換使者', () => { p.pk = 'h'; U.V.sc = 0; }, { fs: 14 });
-    X.setReg(rg9);
-    if (p.pk) { const bx = 8 + L, w = Math.max(290, vw - 14); let q = null; if (p.pk === 'h' && E.length) q = CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; });
-      else { const k = p.pk.slice(2), m = p.mats.find(e => e.k === k); if (m) { const Q = k === 'item' ? S().F[me].items : k === 'site' ? NG.siteCands(me, p.g) : k === 'med' ? NG.medCands(me, p.g) : NG.promCands(me, p.g); q = { p, k: p.pk, t: { item: '選擇名物', site: '割讓哪裡', prom: '約定攻打哪裡', med: '請誰出面' }[k], head: k === 'item' ? '名物' : k === 'med' ? '盟友' : '據點', cols: [{ t: '交涉值', w: 64 }], sel: m.id, onSel: id => { m.id = id; }, rows: [...new Set(Q)].map(id => ({ id, n: k === 'item' ? id : k === 'med' ? fname(id) : M().siteName(id), sub: k === 'item' ? (TK.itOf(id) || {}).r : k === 'med' ? '信用 ' + TK.cred(id, me) : k === 'prom' ? fname(S().X[id].o) : S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1), ic: k === 'item' && CARD.itIc ? (x, y, s2) => CARD.itIc(id, x, y, s2) : null, ict: k === 'item' ? null : k === 'med' ? '盟' : S().X[id].city ? '城' : '據', v: ['+' + Math.round(NG.val(Object.assign({}, m, { id }), p) / CF().unit)] })) }; } }
-      if (q) CARD.pickBox(q, bx, 36, w, Hh - 44); else p.pk = null; } };
+    { const g = 8, bw = (iw - g * 2) / 3; CARD.btn(ix, by, bw, 34, p.trip ? '告辭' : '返回', () => { U.V.pnl = p.mode === 'prop' ? { k: 'prop' } : p.back; }, { fs: 15 }); CARD.btn(ix + bw + g, by, bw, 34, hire ? '問他條件' : '問對方條件', () => { const r = NG.ask(p); if (r !== true) X.toast(r); }, { fs: 15, off: yes, why: '這樣就可以了' }); CARD.btn(ix + (bw + g) * 2, by, bw, 34, p.mode === 'prop' ? '答覆' : hire ? '相邀' : '提議', () => decide(p), { main: 1, fs: 15 }); }
+     
+    const E = p.mode === 'prop' || p.trip ? [] : TK.heroesOf(me).filter(n => !H(n).arm && !H(n).busy && !H(n).cap).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4]); if (E.length > 1) CARD.btn(L + 6, Hh - sh - 38, Math.min(118, vw - 6), 32, '換使者', () => { p.pk = 'h'; U.V.sc = 0; }, { fs: 14 });
+    X.setReg(live);
+    if (p.pk) { X.setReg(true); const right = p.pk.indexOf('take') === 0, w = Math.min(aw - 20, Math.max(320, Math.min(420, aw * 0.46))), bx = right ? cx + cw - w + 14 : cx - 14, q = p.pk === 'h' ? (E.length ? CARD.heroPk(p, '選擇使者', E, p.L.env, [{ t: '魅力', w: 50 }, { t: '智力', w: 50 }], n => [String(TK.hs(n)[4]), String(TK.hs(n)[2])], n => { p.L = { n, env: n }; p.pk = null; }) : null) : pickQ(p); if (q) CARD.pickBox(q, bx, 30, w, Hh - 38); else p.pk = null; } };
+   
+  function pickQ(p) { const CARD = TK.CARD, me = pf(), g = p.g, [sd, sub] = p.pk.split(':'), tk = sd === 'take', hire = p.mode === 'hire', R = S().F[tk ? g : me].res, NO = '#9a8a78', price = m => num(tk ? NG.cost(m, p) : NG.val(m, p)), put = (k, id) => { const r = NG.add(p, sd, k, id); if (r !== true) X.toast(r); else p.pk = null; }, rows = [];
+    const T = tk ? '跟對方要什麼' : hire ? '答應給他什麼' : '我方給什麼', col = tk ? '要多少金' : '值多少金';
+    if (sub === 'war') { const Q = (tk ? NG.helpCands : NG.promCands)(me, g); return { p, k: p.pk, t: tk ? '請對方攻打哪裡' : '答應攻打哪裡', head: '目標', cols: [{ t: '守軍', w: 60 }, { t: col, w: 74 }], sel: null, onSel: id => put('war', id), rows: Q.map(id => ({ id, n: M().siteName(id), sub: (S().X[id].o ? fname(S().X[id].o) : '野怪') + (S().X[id].city ? '・城' : ''), ict: S().X[id].city ? '城' : '據', v: [TK.teams(S().X[id].tr) + ' 隊', price({ k: 'war', id })] })) }; }
+    for (const k of hire ? KIND.hire : KIND[sd]) { const w = NG.why(p, sd, k); if (k === 'med' && w !== true && p.pact !== 'truce') continue;
+      if (w !== true) { rows.push({ id: k, n: KN[k], sub: w, ict: { gold: '金', food: '糧', tri: '貢', war: '兵', med: '盟', item: '寶', site: '地', lord: '城' }[k], icc: NO, v: [['—', NO]] }); continue; }
+      if (k === 'gold' || k === 'food') rows.push({ id: k, n: KN[k], sub: tk ? '對方最多拿得出 ' + num(NG.cap(p, sd, k)) : '持有 ' + num(R[k] || 0), ic: (x, y, s) => TK.KIT.icon('icon_' + k, x + s / 2, y + s / 2, s - 6), v: [['自訂', NAVY2]] });
+      else if (k === 'tri') rows.push({ id: k, n: KN[k], sub: '同盟期間，每年正月', ict: '貢', v: [['自訂', NAVY2]] });
+      else if (k === 'war') rows.push({ id: 'war', n: KN[k], sub: tk ? '四個月內出兵' : '四個月內要出兵', ict: '兵', v: [['選目標', NAVY2]] });
+      else if (k === 'lord') rows.push({ id: k, n: KN[k], sub: '有空城就任命', ict: '城', v: [price({ k })] });
+      else if (k === 'med') for (const id of NG.medCands(me, g)) rows.push({ id: 'med:' + id, n: '請' + fname(id) + '出面', sub: '信用 ' + TK.cred(id, me), ict: '盟', v: [price({ k, id })] });
+      else if (k === 'item') for (const id of tk ? NG.takeItems(g, me, p.pact) : [...new Set(S().F[me].items)]) { if (p[sd].some(m => m.id === id)) continue; rows.push({ id: 'item:' + id, n: id, sub: (TK.itOf(id) || {}).r, ic: CARD.itIc ? (x, y, s) => CARD.itIc(id, x, y, s) : null, ict: '寶', v: [price({ k, id })] }); }
+      else if (k === 'site') for (const id of tk ? NG.takeSites(g, me, p.pact) : NG.siteCands(me, g)) rows.push({ id: 'site:' + id, n: M().siteName(id), sub: (S().X[id].city ? '分城' : '據點 Lv' + (S().X[id].lv || 1)) + (tk ? '・' + NG.siteTag(id) : ''), ict: S().X[id].city ? '城' : '據', v: [price({ k, id })] }); }
+    return { p, k: p.pk, t: T, head: '項目', cols: [{ t: col, w: 84 }], sel: null, rows, onSel: id => { const [k, q] = String(id).split(/:(.*)/); if (k === 'war' && NG.why(p, sd, 'war') === true) { p.pk = sd + ':war'; U.V.sc = 0; return; } put(k, q); } }; }
+  const NAVY2 = '#1f2f5a';
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("426_tk_nego.js："+(e&&e.message));console.error("426_tk_nego.js",e)}
@@ -6254,18 +6251,22 @@ try{(function(){
   const TT2 = { spear: 'yari', shield: 'tate', bow: 'yumi', gun: 'teppo', ninja: 'nin', samurai: 'musha' };
    
   function foeSpr(c, k) { const W = G.TK.WAR, ef = c.tk.ef; if (!W || !W.sprKey || !ef) return null; const key = W.sprKey(ef, TT2[k]); if (!key) return null; return key.startsWith('e:') ? { t: key.slice(2) } : { at: key }; }
+   
+  function fitB(u, n) { const z = (G.TK.D.HB[n] || {}).bz; if (!z || !u || u._bz) return; u._bz = z; if (!u.bb) { u.ratio = z; return; }
+    const un = G.ANIM.get(u.unit), ac = (un && un.act) || {}, c9 = ac[u.actor + '_idle_' + (u.D && u.D.dir)] || ac[Object.keys(ac).find(n => n.indexOf(u.actor + '_') === 0 && /idle/.test(n))], hs = c9 && c9.f ? c9.f.map(f => f[5] * (f[8] || 1)).sort((a, b) => a - b) : [], h9 = hs[hs.length >> 1] || 0, hk = h9 && u.vh ? Math.max(0.6, Math.min(3, h9 / u.vh)) : 1;    
+    const k = z / hk / ((u.def0 && u.def0.size) || u.size || 1); for (const q of ['size', 'ratio']) { let v = u[q] || 1; Object.defineProperty(u, q, { configurable: true, enumerable: true, get: () => v * k, set: x => { v = x; } }); } }
   function tkGenFoe(c, o, x, y) { const HB = G.TK.D.HB, b = HB[o.gen] || {}, at = b.at || '', bid = /^b_/.test(at) ? at.slice(2) : null, B = G.BOSS, st = G.TK.hs(o.gen) || [60, 60, 60];
     const hpK = 0.55 + st[0] / 150, akK = 0.55 + st[1] / 150;
     if (bid && B.DEF[bid]) { 
       const big = !c.tkBig && !(B.enc && !B.enc.done); if (big) c.tkBig = 1;
       c.tkBL = (c.tkBL || 0) + 1; B.load(bid).then(() => { c.tkBL--; if (K.c !== c || c.done) return; const hp = Math.round(refHp(c) * 16 * hpK), atk = Math.round(refAtk(c) * 1.3 * akK);
         const enc = big ? B.start(bid, { x, y, lv: c.lv, sub: '敵將' }) : B.foeStart(bid, { x, y, lv: c.lv, hp, atk, name: o.gen });     if (!enc) return; keepActor(enc, o.gen); enc.name = o.gen; enc.tkFoe = 1;
-        const n = enc.units.length || 1; for (const u of enc.units) { u.kz = 1; u.hp = u.hpMax = Math.round(hp / n); u.atk = atk; u.tkGen = o.gen; if (c.sgm && c.sgm.mine === 0) u.tkDef = { x: u.x, y: u.y, face: -1 }; if (!big) { u.kzBoss = 1; u.elite = o.gen; } } }).catch(e => { c.tkBL--; console.warn('tk foe boss', e); });
+        const n = enc.units.length || 1; for (const u of enc.units) { fitB(u, o.gen); u.kz = 1; u.hp = u.hpMax = Math.round(hp / n); u.atk = atk; u.tkGen = o.gen; if (c.sgm && c.sgm.mine === 0) u.tkDef = { x: u.x, y: u.y, face: -1 }; if (!big) { u.kzBoss = 1; u.elite = o.gen; } } }).catch(e => { c.tkBL--; console.warn('tk foe boss', e); });
       return null; }
      
     const at2 = at === 'hero' ? 'w_' + (((G.TK.S.H || {})[o.gen] || {}).w || 'katana') : at, isE = !!(G.ENEMY_IDX && G.ENEMY_IDX[at2]), ok = () => (isE ? (G.enemyUnit(at2) ? at2 : null) : aliasType(at2)), put = t => {
       const e = spawnFoe(c, t || 'kagemusha', x, y, Object.assign({}, o, { gen: null, boss: false, elite: false, tkG: o.gen })); if (!e) return e;
-      c.h.elite(e, 1); e.elite = o.gen; e.tkGen = o.gen; e.hp = e.hpMax = Math.round(refHp(c) * 9 * hpK); e.atk = Math.round(refAtk(c) * 1.3 * akK); e.ratio *= 1.15; e._dg = 0; e.delay = Math.min(e.delay || 0, 10); e.kzBoss = 1; if (!isE && !(G.enemyUnit(t) || {}).v2) e.kzh = 0; return e; };
+      c.h.elite(e, 1); e.elite = o.gen; e.tkGen = o.gen; e.hp = e.hpMax = Math.round(refHp(c) * 9 * hpK); e.atk = Math.round(refAtk(c) * 1.3 * akK); e.ratio *= 1.15; fitB(e, o.gen); e._dg = 0; e.delay = Math.min(e.delay || 0, 10); e.kzBoss = 1; if (!isE && !(G.enemyUnit(t) || {}).v2) e.kzh = 0; return e; };
     const t = ok(); if (t) return put(t); c.tkBL = (c.tkBL || 0) + 1; let tr = 0; const go = () => { if (K.c !== c || c.done) { c.tkBL--; return; } const z = ok(); if (z || ++tr > 60) { c.tkBL--; put(z); return; } setTimeout(go, 250); };
     try { Promise.resolve(isE ? G.ASSET.enemies([at2]) : at2.startsWith('w_') && G.ANIM.useWeapon ? G.ANIM.load(at2) : G.ANIM.load(at2)).then(go, go); } catch (x2) { go(); } return null; }
   function spawnFoe(c, t, x, y, o) { o = o || {}; if (c.tk && o.gen) return tkGenFoe(c, o, x, y); if (c.tk && o.at) { const a = aliasType(o.at); if (a) t = a; }     if (o.fk && !G.enemyUnit(o.fk) && (o.fw = (o.fw || 0) + 1) < 20) { G.ASSET.enemies([o.fk]); c.spawnQ.push(o); return null; }    
@@ -6844,7 +6845,7 @@ try{(function(){
     if (e.st !== 'dead' && e.hp < e.hpMax) { const s = S(e.y), w = 54 * s, y = e.y - (e.wo === 'ladder' ? 150 : 80) * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(e.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(e.x - w / 2, y, w * Math.max(0, e.hp) / e.hpMax, 3); } }
    
   function drawTags() { const c = K.c; if (!c || !c.tk || c.done || SC.id !== c.id) return; const z = 1 / Math.max(0.5, SC.zoom()), V0 = SC.view();
-    for (const q of c.tk.gens || []) { if (q.anon || q.downT) continue; const u = q.ref === H ? (c.tk.noHero && !q.on ? null : H) : TKgen.unitOf(q); if (!u || !(u.hp > 0) || Math.abs(u.x - SC.cam.x) > V0.vw / 2 + 60) continue; const s = S(u.y), h = u.bb ? Math.min(2.4, u.size || 1) * 1.05 : u.fitH || 1.25, y = u.y - HH() * h * s - 12 * z, on = !!q.on, fs = 11 * z;
+    for (const q of c.tk.gens || []) { if (q.anon || q.downT) continue; const u = q.ref === H ? (c.tk.noHero && !q.on ? null : H) : TKgen.unitOf(q); if (!u || !(u.hp > 0) || Math.abs(u.x - SC.cam.x) > V0.vw / 2 + 60) continue; const s = S(u.y), h = u.bb ? Math.min(2.4, u._bz || u.size || 1) * 1.05 : u.fitH || (u._tkR ? u._tkR * 1.05 : 1.25), y = u.y - HH() * h * s - 12 * z, on = !!q.on, fs = 11 * z;
       ctx.save(); ctx.font = '900 ' + fs + 'px ' + G.FONT_S; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 3 * z; ctx.strokeStyle = 'rgba(8,14,30,.9)'; ctx.strokeText(q.n, u.x, y); ctx.fillStyle = on ? '#ffe08a' : '#bfe0ff'; ctx.fillText(q.n, u.x, y); const w = 40 * z, r = Math.max(0, Math.min(1, u.hp / (u.hpMax || 1))); ctx.fillStyle = 'rgba(8,10,16,.8)'; ctx.fillRect(u.x - w / 2 - z, y + 3 * z, w + 2 * z, 5 * z); ctx.fillStyle = r < 0.3 ? '#e8684a' : '#6fb0f0'; ctx.fillRect(u.x - w / 2, y + 4 * z, w * r, 3 * z); ctx.restore(); } }
    
   let NC = null;
@@ -6911,7 +6912,7 @@ try{(function(){
     const sk = T.s.slice(0, 4).map((r, i) => ({ s: SLOTS[i], n: r[2], cd: Math.max(5, r[3] || 8) * 60, ai: aiOf(r), clip: has(r[0]) ? r[0] : 'normal_1', fx: r[4] })); sk.push({ s: 'ult', n: T.un || '奧義', cd: 1800, ai: rg ? 'ultS' : 'ultR', clip: has(T.u) ? T.u : 'normal_3', fx: T.ux });
     return (q._kit = { cl: { attack: 'normal_1', walk: 'run' }, rg, pal: PALC.B, sk, cmb: ['normal_1', 'normal_2', 'normal_3'].filter(has) }); }
   function kitOf0(q) { if (isHero(q.n)) return kitHero(q); if (KIT[q.n]) { if (q._kitK) return q._kitK; const T0 = (G.TK.D.SKL || {})[q.n], at0 = (G.TK.D.HB[q.n] || {}).at || '', u0 = G.ANIM.get(at0); if (!u0 || !u0.act) return KIT[q.n];    
-      let i0 = 0; return (q._kitK = Object.assign({}, KIT[q.n], { sk: KIT[q.n].sk.map(x => { const r = x.s === 'ult' ? null : ((T0 && T0.s[i0++]) || null); return Object.assign({}, x, { fx: x.s === 'ult' ? ((T0 && T0.ux) || DFX.ult) : ((r || [])[4] || DFX[x.ai]) }, r && r[3] ? { cd: r[3] * 60 } : {}); }),     cmb: ((T0 && T0.a) || []).filter(n => u0.act[n]), kitK: 1 })); } if (q._kit && !q._kitF) return q._kit; if (q._kitF && G.t < q._kitT) return q._kit; const D = G.TK.D, b = D.HB[q.n] || {}, at = b.at || '', T = (D.SKL || {})[q.n], u = G.ANIM.get(at) || (G.enemyUnit && G.enemyUnit(at));
+      let i0 = 0; return (q._kitK = Object.assign({}, KIT[q.n], { sk: KIT[q.n].sk.map(x => { const r = x.s === 'ult' ? null : ((T0 && T0.s[i0++]) || null); return Object.assign({}, x, { fx: x.s === 'ult' ? ((T0 && T0.ux) || DFX.ult) : ((r || [])[4] || DFX[x.ai]) }, r && r[3] ? { cd: r[3] * 60 } : {}); }),     cmb: ((T0 && T0.a) || []).filter(n => u0.act[n]), kitK: 1 })); } if (q._kit && !q._kitF) return q._kit; if (q._kitF && G.t < q._kitT) return q._kit; const D = G.TK.D, b = D.HB[q.n] || {}, at = b.at || '', T = (D.SKL || {})[q.n], u = G.ANIM.get(G.BOSS.unitKey(at)) || (G.enemyUnit && G.enemyUnit(at));
     if (!u || !u.act) { q._kitT0 = q._kitT0 || G.t; if (G.t - q._kitT0 > 900) { q._kitF = 0; return (q._kit = atkRg(q) ? Object.assign({}, FBK, { sk: FBR.sk.concat(FBK.sk.filter(x => x.s === 'ult')), rg: true }) : FBK); }    
       q._kitF = 1; q._kitT = G.t + 30; return (q._kit = FBK); }     q._kitF = 0; const has = n => n && u.act[n] && !(u.act[n].f && u.act[n].f.length < 2), ys = G.YSK && G.YSK.I && G.YSK.I.conf ? G.YSK.I.conf({ type: at }) : null, sk = [];
     const yk = ys && has('skill') ? { s: 'c1', n: ((G.YK && G.YK.of && G.YK.of(at) && G.YK.of(at).d && G.YK.of(at).d.skn) || '妖術'), cd: Math.max(300, ys.cd || 420), ai: 'ysk', clip: 'skill', ys } : null;    
@@ -6965,7 +6966,7 @@ try{(function(){
       scale: '08200e 27682c 5eae4c c2e894 faffec', gaze: '161a14 5a6a4a 9cb07c dcecbc ffffff', dust: '2a2216 7c6c52 ac9a7a d6c8a8 f4ecd8' };
     const FIVE = ['crimson', 'gold', 'leaf', 'water', 'thunder'];    
      
-    const MO = {}; `小雪 snow|白丸 stone|文也 ink|綾小路景綱 wind|鎌鼬長兄 wind|颯 jade|鎌鼬次兄 silver|鎌鼬三弟 leaf|山姥 stone|山童 earth|河童大將 water|汐音 tide|河童長者 tide|赤河童 crimson|化狸 leaf|刀狸 foxg|無臉怪 mist|白九尾 silver|葛葉 snow|狐族長者 ember|式神 red|砂狐 sand|貓又 crimson ember|雷獸王 thunder|金熊鬼 gold|天狗長者 wind|鳴雷 bolt|紫雷狼 thunder|酒吞童子 amber|鬼王 black|茨木童子 crimson|星熊鬼 star|鐵鼠 iron|百目鬼 dark|鬼鍛冶權六 ember|鬼族使者 crimson|八岐大蛇 scale|影巫女 void|犬神 bone|覺 dusk|塗壁 earth|赫灼 ember|沙霧 mist|長壁姬 venom|傘妖 water|金唐傘 gold|一反木綿 snow|管狐 ghost|朧車 dust|骨女 bone|土蜘蛛 silver|絡新婦 rose|八絃 jade|濡女 tide|大百足 poison|綿津見大神 sea|大海坊主 sea|磯女 void|人魚 tide|手長足長 wind|鰐 water|蛟 jade|大蝦蟇 poison|大禍津日神 void|青行燈 ghost|道反之大神 stone|形代御前 snow|醜女 void|赤備骷髏 blood|道摩 dark|玄朔 holy|鐵藏 iron|朱鷺 red|玄符 ink|奧丁 star|芙蕾雅 holy|希格倫 silver|蘇爾特 fire|赫爾 ghost|加姆 ghost|芬里爾 ice|阿斯蒙德 steel|德古拉 blood|吸血鬼新娘 rose|狼王 moon|拉米亞 scale|石像鬼 stone|吸血鬼騎士 blood|宙斯 bolt|雅典娜 holy|美杜莎 scale|戈爾貢姊妹 gaze|薩堤爾 leaf|米諾陶洛斯 bronze|斯芬克斯 sand|昭寧公主 red|裴文正 red|蒙驍 silver|李長歌 amber|墨守鉅子 wood|禽小鈴 bronze|機關衛士・首 bronze|屠剛 bronze|二當家 ice|窮奇 crimson|猾褢 dust|狍鴞 amber|洛千機 red|混沌 void|饕餮 black|檮杌 dust|大風 dusk|修蛇 jade|封豨 bronze|鑿齒 bronze|九嬰 fire water|克洛諾斯 gold|許珀里翁 holy|伊阿珀托斯 earth|姜芷 leaf|百草仙姑 leaf|畢方 crimson|村長 wood|鮫人族長 tide|鮫人少女 water|湖心亭仙人 jade|女媧 five|伏羲 star|開明獸 gold|陸吾 amber|凌寒仙子 ice|壺公 mist|九鳳 five|天吳 water|帝江之影 void|赫連漠 sand|旱魃 ember|相柳 poison|蜃 tide|大蚖 scale|蚩尤 crimson|黎素心 snow|黎鳶 star|飛廉 wind|雨師妾 water|刑天 blood|雪 snow|道滿 thunder|伊邪那美 venom|源賴光 steel|役小角 foxg|建御雷 bolt|安倍晴明 star|須佐之男 water|冬馬 ice|時雨 water|鬼灘 sea|潮丸 tide|澄岳 ember|巡檢孫六 wood|源義經 silver|武藏坊弁慶 gold|伊勢義盛 wind|龜井重清 jade|常陸坊海尊 holy|熊靈 bronze|爐火女神 ember|梟神 dusk|青龍 jade|白虎 silver|朱雀 crimson|玄武 iron|前鬼 crimson|後鬼 water|嶽山玄齋 silver|堅田 steel|鬼塚 crimson|千鶴 snow|新八 steel|塚原卜傳 silver|上泉信綱 water|宮本武藏 steel|佐佐木小次郎 silver|柳生石舟齋 wind|伊東一刀齋 moon|林崎甚助 gold|東郷重位 crimson|吉岡清十郎 jade|吉岡傳七郎 iron|小野善鬼 venom|根岸兔角 wind|宍戶梅軒 iron|滑瓢 dusk|白霙 ice|千代丸 leaf|鈴 gold|八咫烏 void|淵音 sea|磐守 stone|窟之鬼王 earth|宗助國 red|平景隆 bronze|伊莎貝拉 holy|亞瑟 steel|塞拉 moon|與力 iron|英靈隊長 star|霜巨人王 ice|耶夢加得 tide|奧斯林 venom|命運三女神 gold|赫拉斯瓦爾格 snow|奇美拉 fire|涅墨亞獅子 gold|波呂斐摩斯 stone|塔羅斯 bronze|埃里克 amber|馬可 bone|牛魔王 crimson|撒旦 black|軒轅劍・器魂 gold|東皇鐘・器魂 bronze|盤古斧・器魂 earth|煉妖壺・器魂 tide|昊天塔・器魂 holy|伏羲琴・器魂 venom|崆峒印・器魂 jade|崑崙鏡・器魂 snow|女媧石・器魂 five`.split('|').forEach(t => { const a = t.split(' '); MO[a[0]] = { p: a[1], p2: a[2] || a[1] }; });
+    const MO = {}; `小雪 snow|白丸 stone|文也 ink|綾小路景綱 wind|鎌鼬長兄 wind|颯 jade|鎌鼬次兄 silver|鎌鼬三弟 leaf|山姥 stone|山童 earth|河童大將 water|汐音 tide|河童長者 tide|赤河童 crimson|化狸 leaf|刀狸 foxg|無臉怪 mist|白九尾 silver|葛葉 snow|狐族長者 ember|式神 red|砂狐 sand|貓又 crimson ember|雷獸王 thunder|金熊鬼 gold|天狗長者 wind|鳴雷 bolt|紫雷狼 thunder|酒吞童子 amber|鬼王 black|茨木童子 crimson|星熊鬼 star|鐵鼠 iron|百目鬼 dark|鬼鍛冶權六 ember|鬼族使者 crimson|八岐大蛇 scale|影巫女 void|犬神 bone|覺 dusk|塗壁 earth|赫灼 ember|沙霧 mist|長壁姬 venom|傘妖 water|金唐傘 gold|一反木綿 snow|管狐 ghost|朧車 dust|骨女 bone|土蜘蛛 silver|絡新婦 rose|八絃 jade|濡女 tide|大百足 poison|綿津見大神 sea|大海坊主 sea|磯女 void|人魚 tide|手長足長 wind|鰐 water|蛟 jade|大蝦蟇 poison|大禍津日神 void|青行燈 ghost|道反之大神 stone|形代御前 snow|醜女 void|赤備骷髏 blood|道摩 dark|玄朔 holy|鐵藏 iron|朱鷺 red|玄符 ink|奧丁 star|芙蕾雅 holy|希格倫 silver|蘇爾特 fire|赫爾 ghost|加姆 ghost|芬里爾 ice|阿斯蒙德 steel|德古拉 blood|吸血鬼新娘 rose|狼王 moon|拉米亞 scale|石像鬼 stone|吸血鬼騎士 blood|宙斯 bolt|雅典娜 holy|美杜莎 scale|戈爾貢姊妹 gaze|薩堤爾 leaf|米諾陶洛斯 bronze|斯芬克斯 sand|昭寧公主 red|裴文正 red|蒙驍 silver|李長歌 amber|墨守鉅子 wood|禽小鈴 bronze|機關衛士・首 bronze|屠剛 bronze|二當家 ice|窮奇 crimson|猾褢 dust|狍鴞 amber|洛千機 red|混沌 void|饕餮 black|檮杌 dust|大風 dusk|修蛇 jade|封豨 bronze|鑿齒 bronze|九嬰 fire water|克洛諾斯 gold|許珀里翁 holy|伊阿珀托斯 earth|姜芷 leaf|百草仙姑 leaf|畢方 crimson|村長 wood|鮫人族長 tide|鮫人少女 water|湖心亭仙人 jade|女媧 five|伏羲 star|開明獸 gold|陸吾 amber|凌寒仙子 ice|壺公 mist|九鳳 five|天吳 water|帝江之影 void|赫連漠 sand|旱魃 ember|相柳 poison|蜃 tide|大蚖 scale|蚩尤 crimson|黎素心 snow|黎鳶 star|飛廉 wind|雨師妾 water|刑天 blood|雪 snow|道滿 thunder|伊邪那美 venom|源賴光 steel|役小角 foxg|建御雷 bolt|安倍晴明 star|須佐之男 water|冬馬 ice|時雨 water|鬼灘 sea|潮丸 tide|澄岳 ember|巡檢孫六 wood|源義經 silver|武藏坊弁慶 gold|伊勢義盛 wind|龜井重清 jade|常陸坊海尊 holy|熊靈 bronze|爐火女神 ember|梟神 dusk|青龍 jade|白虎 silver|朱雀 crimson|玄武 iron|前鬼 crimson|後鬼 water|嶽山玄齋 silver|堅田 steel|鬼塚 crimson|千鶴 snow|新八 steel|塚原卜傳 silver|上泉信綱 water|宮本武藏 steel|佐佐木小次郎 silver|柳生石舟齋 wind|伊東一刀齋 moon|林崎甚助 gold|東郷重位 crimson|吉岡清十郎 jade|吉岡傳七郎 iron|小野善鬼 venom|根岸兔角 wind|宍戶梅軒 iron|滑瓢 dusk|白霙 ice|千代丸 leaf|鈴 gold|八咫烏 void|淵音 sea|磐守 stone|窟之鬼王 earth|宗助國 red|平景隆 bronze|伊莎貝拉 holy|亞瑟 steel|塞拉 moon|與力 iron|英靈隊長 star|霜巨人王 ice|耶夢加得 tide|奧斯林 venom|兀兒德 gold|薇兒丹蒂 silver|詩蔻蒂 holy|赫拉斯瓦爾格 snow|奇美拉 fire|涅墨亞獅子 gold|波呂斐摩斯 stone|塔羅斯 bronze|埃里克 amber|馬可 bone|牛魔王 crimson|撒旦 black|軒轅劍・器魂 gold|東皇鐘・器魂 bronze|盤古斧・器魂 earth|煉妖壺・器魂 tide|昊天塔・器魂 holy|伏羲琴・器魂 venom|崆峒印・器魂 jade|崑崙鏡・器魂 snow|女媧石・器魂 five`.split('|').forEach(t => { const a = t.split(' '); MO[a[0]] = { p: a[1], p2: a[2] || a[1] }; });
     const TAGC = { 斬擊: 'steel', 長槍: 'silver', 重擊: 'bronze', 弓: 'gold', 獸: 'bone', 風: 'wind', 火: 'fire', 水: 'water', 冰: 'ice', 雷: 'thunder', 岩: 'earth', 光: 'holy', 闇: 'dark', 毒: 'poison', 輔助: 'gold', 陣法: 'star' };
     const HBOF = n => { const CD = G.TK.CARDS; return (CD && CD.HB && CD.HB[n]) || null; };
     const moOf = n => MO[n] || { p: TAGC[(HBOF(n) || {}).main] || 'steel', p2: TAGC[(HBOF(n) || {}).main] || 'steel' };
@@ -7087,7 +7088,7 @@ try{(function(){
     
 
 
-    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0, mobT = -1; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];    
+    const SBK = e => KH(e.y) * Math.max(0.8, Math.min(2.4, e._bz * 1.25 || e.ratio || e.size || 1)); let useT = -1e9, WANT = {}, wq = [], mobN = 0, mobT = -1; const MOBC = ['ktM07', 'ktM04', 'CL1', 'SL6', 'pHit', 'IM1', 'eDust', 'b.star'];    
      
     const dryT = T => { const D0 = DRY, S9 = new Set(); S9.n = {}; S9.im = new Set(); DRY = S9; const e = { x: 0, y: H.y, face: 1, size: 1.2 }, o = { x: 0, y: H.y, x1: 300, y1: H.y, r: 1.5, i: 0, n: 3, t: 30, life: 60, at: () => [0, 0] };
       for (const k in T) if (typeof T[k] === 'function') for (let j = 0; j < 6; j++) { o.i = j % 3; o.last = j > 2; try { T[k](env({ n: '' }, e, { me: 1, lv: 1 + j % 3, tot: 1, bk: KH(e.y) * 1.2 }), o); } catch (x) { console.warn('mfx need', k, x); } } DRY = D0; return S9; };
@@ -7130,7 +7131,7 @@ try{(function(){
     B.MV.__cast = { go(e, m) { const r = B.api.clip(e, m.cl) ? m.cl : clipN(e), c = B.api.clip(e, r), d = c ? A.dur(c) : 600; B.api.play(e, r); m.T = 42; m.asp = Math.max(0.6, Math.min(2.6, d / (m.T * TK))); }, step(e, m) { e.at += TK * (m.asp - 1); if (m.t < m.T) return false; if (e.enc && !e.enc.tkCtl) e.enc.cd = Math.max(10, Math.min(e.enc.cd || 0, 60)); return true; } };    
     B.MV.__nat = { go(e, m) { const n = nm(e), rg = FXK.natRg(n) ? 1 : 0; e._rq = G.t - (e._rqT || -999) > 75 || e._rq === undefined ? 0 : (e._rq + 1) % 3; m.i = e._rq; m.rg = rg; const c = K.c, foe = !e.ally, L = foe ? friends(c) : foesNear(e.x, e.y, 900), k = HH() * SC.depth(e.y); let tg = null, bd = rg ? 520 : 300; for (const o of L) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.4); if (d < bd) { bd = d; tg = o; } } m.tg = tg; if (tg) e.face = tg.x >= e.x ? 1 : -1;
         const cl = clipN(e), r = B.api.clip(e, cl), d = r ? A.dur(r) : 500; B.api.play(e, cl); { const sp = FXK.natSp(n), W9 = TW[rg][m.i]; m.h = Math.round(W9[0] * sp); m.T = Math.round(W9[1] * sp); }     m.asp = Math.max(0.6, Math.min(3, d / (m.T * TK))); if (rg) { const b = FXK.bolt({ n }); b.pre(e); m.b = b; } },
-      step(e, m) { e.at += TK * (m.asp - 1); if (m.t === m.h) { const c = K.c, foe = !e.ally, n = nm(e), q = { n }, k = HH() * SC.depth(e.y) * Math.max(1, Math.min(2.1, (e.size || 1) * 0.95)), alv = ((kitOf(foe ? TKgen.fq(c, e) : (c.tk.gens || []).find(g => g.n === n) || q) || {}).alv) || 1, mu = [1, [1, 1.05, 1.1][alv - 1] || 1, [1.6, 1.75, 1.9][alv - 1] || 1.6][m.i];
+      step(e, m) { e.at += TK * (m.asp - 1); if (m.t === m.h) { const c = K.c, foe = !e.ally, n = nm(e), q = { n }, k = HH() * SC.depth(e.y) * Math.max(1, Math.min(2.1, (e._bz || e.size || 1) * 0.95)), alv = ((kitOf(foe ? TKgen.fq(c, e) : (c.tk.gens || []).find(g => g.n === n) || q) || {}).alv) || 1, mu = [1, [1, 1.05, 1.1][alv - 1] || 1, [1.6, 1.75, 1.9][alv - 1] || 1.6][m.i];
           const hurt = (o, v) => { if (!o || o.hp <= 0 || o.st === 'dead') return; if (foe) foeHit(c, e, o, v); else G.damageOni(o, v, m.i === 2, false, { party: e, atk: e.tkAtk || 10, crit: 10, critD: 150, tkM: v, tkA: e.tks }); };
           if (m.rg) { const tg = m.tg && m.tg.hp > 0 ? m.tg : null, to = tg || { x: e.x + e.face * 3.4 * k, y: e.y, hp: 1 }; m.b(e, to); if (tg) SKQ.push({ at: G.t + m.b.fly, fn: () => hurt(tg, mu) }); }
           else { const L = (foe ? friends(c) : foesNear(e.x, e.y, 700)).filter(o => (o.x - e.x) * e.face > -k * 0.35 && (o.x - e.x) * e.face < k * 1.9 && Math.abs(o.y - e.y) < k * 0.8).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, 4); FXK.swing(q)(e, L); for (const o of L) hurt(o, mu); } }
@@ -7147,7 +7148,7 @@ try{(function(){
    
   function glKeep(c) { const S = new Set(), D = G.TK.D.HB || {}, add = t => { if (!t) return; S.add(t); S.add('e_' + t); for (const u of [G.enemyUnit && G.enemyUnit(t), G.ANIM.get(t)]) if (u && u.key) S.add(u.key); };
     if (!c.tk.exp) { const L = [...new Set((c.foeQ || []).slice(0, 80).map(q => (q.at ? aliasType(q.at) : q.t)).filter(Boolean))]; for (const t of L) { const u = G.enemyUnit(t), w = u && K.tintU(u, '#b0301e'); if (w) for (let i = 0; i < w.imgs.length; i++) if (w.imgs[i] && !w._up) { w._up = 1; break; } } }    
-    for (const q of (c.tk.gens || []).concat(c.tk.fg || [])) add((D[q.n] || {}).at); for (const q of (c.foeQ || []).slice(0, 60)) { add(q.at); add(q.t); } for (const k in TNT) S.add(TNT[k].key); for (const e of G.E) add(e.type); for (const u of c.units) add((u.U || {}).u); G.GLR.TK = S; }
+    for (const q of (c.tk.gens || []).concat(c.tk.fg || [])) add(G.BOSS.unitKey((D[q.n] || {}).at)); for (const q of (c.foeQ || []).slice(0, 60)) { add(q.at); add(q.t); } for (const k in TNT) S.add(TNT[k].key); for (const e of G.E) add(e.type); for (const u of c.units) add((u.U || {}).u); G.GLR.TK = S; }
    
   const foeSees = (c, x, y, r) => G.TK.SG.ours(c).filter(o => o.hp > 0 && !o.eng && Math.hypot(o.x - x, (o.y - y) * 1.4) < r);
   const foePals = () => G.E.filter(e => e.kz && !e.wo && e.st !== 'dead' && e.hp > 0);
@@ -7339,7 +7340,7 @@ try{(function(){
   const ykOn = (c, i) => (i ? G.E.filter(e => e.tkSum && e.hp > 0 && e.st !== 'dead').length : G.MALLY ? G.MALLY.list.filter(m => m.tkYk && m.hp > 0).length : 0);
   function ykSpawn(c, i, y, at, re) { const n = y.t === 3 ? 1 : 4, T = TKS.yk(y, i); if (re) T.hp = Math.round(T.hp * re); if (G.ASSET && G.ASSET.enemies && !G.enemyUnit(y.k)) G.ASSET.enemies([y.k]); const o = at || (i ? null : LD()), B = i ? TKgen.foeBase(c) : [c.M.base.x, c.M.base.y];
     for (let j = 0; j < n; j++) { const x0 = o ? o.x + (i ? 1 : -1) * (30 + j * 14) : B[0] + (j - 1.5) * 26, y0 = o ? o.y + (j - (n - 1) / 2) * 30 : B[1] + (j % 2 ? 26 : -26), p2 = (SC.snap && SC.snap(x0, y0, 'walk', 260)) || [x0, y0]; let m;
-      if (i) { m = spawnFoe(c, y.k, p2[0], p2[1], { yk9: 1 }); if (!m) continue; m.tkSum = 1; m.tkYk = y.k; m.elite = null; m._re9 = re ? 1 : 0; TKS.put(m, T); m.hp = m.hpMax; if (y.t === 3) m.ratio = (m.ratio || 1) * 1.4; }
+      if (i) { m = spawnFoe(c, y.k, p2[0], p2[1], { yk9: 1 }); if (!m) continue; m.tkSum = 1; m.tkYk = y.k; m.elite = null; m._re9 = re ? 1 : 0; TKS.put(m, T); m.hp = m.hpMax; if (y.t === 3) m.ratio = (m.ratio || 1) * 1.4; m.ratio = Math.min(2, m.ratio || 1); }
       else { m = G.MALLY.spawn({ map: SC.id, x: p2[0], y: p2[1], u: y.k, lv: c.lv || 20, hpK: 0.3, atkK: 0.35, leash: 4000, mortal: 1, name: '士兵', face: 1, rg: y.at === 'yumi' || y.at === 'teppo', hk: y.t === 3 ? 1.5 : 1 }); m.tkSumO = '召喚'; m._re9 = re ? 1 : 0; m.tkYk = y.k; m.tks = Object.assign({}, T, { mine: 1 }); m.hp = m.hpMax = T.hp; m.atk = T.atk; }
       FXK.put('tpA2', p2[0], p2[1] - 0.5 * HH(), HH() * 1.7, { p: 'dusk', life: 30, s0: 0.4 }); } return true; }
   const ykFree = (c, i, k, at) => { const y = ykDef(k); if (y && !c.done && ykOn(c, i) < 16) ykSpawn(c, i, y, at); };
@@ -7448,10 +7449,10 @@ try{(function(){
     near(c, q) { if (q.dx === undefined) return null; let b = null, bd = 1e9; for (const u of c.units.concat(genU(c))) { if (u.hp <= 0) continue; const d = Math.hypot(u.x - q.dx, (u.y - q.dy) * 1.4); if (d < bd) { bd = d; b = u; } } if (!b) return null; return (SC.snap && SC.snap(b.x - 50, b.y, 'open', 160)) || [b.x, b.y]; },
     spawn(c, q, i, r, NP) { const B = c.M.base, P0 = NP || (SC.snap && SC.snap(B.x + 120 + (i % 3) * 60, B.y + 40 + Math.floor(i / 3) * 50, 'open', 200)) || [B.x + 60, B.y + 20], x = P0[0], y = P0[1], S = TKgen.stat(q.n, c.lv), HB = G.TK.D.HB[q.n] || {};
       if (q.kind === 'hero') { q.ref = H; if (i === 0 || !K.pos) { q.on = true; c.tk.picked = 1; } return; }
-      if (q.kind === 'boss') { const id = HB.at.slice(2); G.BOSS.load(id).then(() => { if (K.c !== c) return; const enc = G.BOSS.allyStart(id, { x, y, hpk: (q.hpK || 1), name: q.n }); q.ref = enc; if (enc) { keepActor(enc, q.n); enc.life = 0; enc.tkGen = q.n; const n = enc.units.length || 1; for (const u of enc.units) { u.hpMax = Math.round(S.hp / n); u.hp = Math.round(u.hpMax * r); u.tkAtk = S.atk; } } }).catch(e => console.warn('tk boss', e)); return; }
+      if (q.kind === 'boss') { const id = HB.at.slice(2); G.BOSS.load(id).then(() => { if (K.c !== c) return; const enc = G.BOSS.allyStart(id, { x, y, hpk: (q.hpK || 1), name: q.n }); q.ref = enc; if (enc) { keepActor(enc, q.n); enc.life = 0; enc.tkGen = q.n; const n = enc.units.length || 1; for (const u of enc.units) { fitB(u, q.n); u.hpMax = Math.round(S.hp / n); u.hp = Math.round(u.hpMax * r); u.tkAtk = S.atk; } } }).catch(e => console.warn('tk boss', e)); return; }
       if (q.kind === 'party') { q.ref = (G.PARTY.list || []).find(P => P.id === TKgen.pid(q.n)) || null; return; }
       const go = () => { if (K.c !== c) return; q.ref = G.MALLY ? G.MALLY.spawn({ map: SC.id, x, y, u: HB.at, lv: c.lv, hpK: q.hpK || 1.2, atkK: q.atkK || 1, leash: 4000, mortal: 1, name: q.n, cl: (kitOf(q) || {}).cl || undefined, rg: atkRg(q), hfx: atkRg(q) ? atkFx(q) : undefined, sw: atkRg(q) ? undefined : FXK.swing(q) }) : null;    
-        if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.tkN = 1; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };    
+        if (q.ref) { q.ref.hpMax = S.hp; q.ref.hp = Math.round(S.hp * r); q.ref.atk = S.atk; q.ref.atkFn = null; q.ref.tkN = 1; if (HB.bz) q.ref.fitH = HB.bz * 1.05; q.ref.cmb = ((kitOf(q) || {}).cmb || []).slice(); } };    
       if (/^[pn]_/.test(HB.at || '') && !G.ANIM.get(HB.at)) { let d = 0; const g1 = () => { if (!d) { d = 1; go(); } }; G.ANIM.load(HB.at).then(g1, g1); setTimeout(g1, 6000); } else go(); },    
      
     clean(c) { for (let i = G.E.length - 1; i >= 0; i--) { const e = G.E[i]; if (!e.kz || e.wo || e.st !== 'dead') continue; e._dt = (e._dt || 0) + 1; if (!e.bb) { if (e._dt > 150) e.alpha = 0; continue; } if (e._dt > 90) { e.alpha = Math.max(0, 1 - (e._dt - 90) / 40); if (e.alpha <= 0) { G.E.splice(i, 1); } } }
@@ -8685,14 +8686,14 @@ G.TK = G.TK || {};
      
     { const old = U.ext.prop; U.ext.prop = function (p) { const L = S().prop || []; if (!L.length) { U.V.pnl = null; return; } const q = L[0]; if (!q.talked || p.old) return old(p);    
       const g = q.f, fd = D().FB[g], me = pf(), rl = TK.relOf(me, g), r = TK.rel(me, g), env = TK.heroesOf(g).sort((a, b) => TK.hs(b)[4] - TK.hs(a)[4])[0] || fd.lead;
-      const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? M.siteName(q.tgt) : '') + '（四個月內）'] }[q.act] || ['提議', ''];
-      const dt = q.deal, tx2 = o => ['gold', 'food', 'iron'].filter(k => o && o[k]).map(k => TK.RN[k] + ' ' + o[k]).join('、'), rows = [['內容', T[1]], ['關係・友好', rl.n + '・' + r.fr, RELC2[rl.k]]];
-      if (dt) { if (tx2(dt.give)) rows.push(['對方給', tx2(dt.give), '#2e7d32']); if (tx2(dt.ask)) rows.push(['要求我方', tx2(dt.ask), RED]); if (dt.tri) rows.push(['每年進貢', '金 ' + dt.tri, '#2e7d32']); if (dt.site) rows.push(['割讓', M.siteName(dt.site), '#2e7d32']); }
-      if (TK.NEGO) rows.push(['條件', '還價', NAVY, () => { TK.NEGO.open('prop', {}); }]);
+      const T = { ally: ['提議結盟', '期限 3 年'], truce: ['提議停戰', '期限 1 年'], trade: ['提議港口通商', '每月雙方各收金 ' + TK.mPt(me, g)], help: ['請求出兵', '攻打 ' + (q.tgt ? M.siteName(q.tgt) : '') + '（四個月內）'], deal: ['想跟我方交換', ''] }[q.act] || ['提議', ''];
+      const dt = q.deal, gv9 = TK.DEAL.txt(dt, 'give'), ak9 = TK.DEAL.txt(dt, 'ask'), rows = (T[1] ? [['內容', T[1]]] : []).concat([['關係・友好', rl.n + '・' + r.fr, RELC2[rl.k]]]);
+      if (gv9) rows.push(['對方給', gv9, '#2e7d32']); if (ak9) rows.push(['要我方給', ak9, RED]); if (dt && dt.tri) rows.push(['每年進貢', '金 ' + dt.tri, '#2e7d32']);
+      if (TK.NEGO) rows.push(['條件', '改條件', NAVY, () => { TK.NEGO.open('prop', {}); }]);
       return CARD.draw({ scene: 'hall', cul: cul(S().F[g].capId), title: fd.n + '的使者', seal: '使', sub: '使者 ' + env + (L.length > 1 ? '　還有 ' + (L.length - 1) + ' 件' : ''), main: T[0], rows,
-        spk: { n: env, t: { ally: '我家主公願與貴方結為同盟，共圖大業。', truce: '兵戈相見，兩敗俱傷。不如暫且罷兵。', trade: '港口互通有無，對雙方都有好處。', help: '還請貴方依盟約出兵相助。' }[q.act] || '還請貴方考慮。' },
+        spk: { n: env, t: { ally: '我家主公願與貴方結為同盟，共圖大業。', truce: '兵戈相見，兩敗俱傷。不如暫且罷兵。', trade: '港口互通有無，對雙方都有好處。', help: '還請貴方依盟約出兵相助。', deal: '我家主公看上了貴方的東西，願意出個好價錢。' }[q.act] || '還請貴方考慮。' },
         backT: '回絕', back: () => { TK.propAnswer(0, false); if (TK.CL && TK.CL.scene) TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, k: 'prop_ng', back: null }); },
-        act: ['答應', () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商' })[q.act]); }] }); }; }
+        act: ['答應', () => { if (X.res(TK.propAnswer(0, true)) && !(TK.CL && TK.CL.scene && TK.CL.scene({ f: g, L: D().FB[me].lead, R: env, pre: ['L', 'prop_yes'], k: 'prop_ok', back: null }))) X.toast(q.act === 'help' ? '答應出兵' : '與' + fd.n + ({ ally: '結盟', truce: '停戰', trade: '開始通商', deal: '談成了' })[q.act]); }] }); }; }
 
      
     U.ext.v2site = function (p) { const id = p.id, x = S().X[id], s = D().S[id], N = D().N, f = pf(); if (!x || x.o !== f || x.city) { U.V.pnl = p.back || null; return; } p.tab = p.tab || 'pb';
@@ -8992,7 +8993,7 @@ G.TK = G.TK || {};
       if (!(n === 5 && U2.draw('u2_radar_bg', cx - r * 1.08, cy - r * 1.08, r * 2.16, r * 2.16))) for (const k of [0.33, 0.66, 1]) { c.strokeStyle = 'rgba(90,70,50,.35)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i <= n; i++) { const [px, py] = pt(i % n, k); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); }
       c.beginPath(); vals.forEach((v, i) => { const [px, py] = pt(i, Math.max(0.05, Math.min(1, v / 100))); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); c.fillStyle = 'rgba(52,73,127,.4)'; c.fill(); c.strokeStyle = NAVY2; c.lineWidth = 2; c.stroke();
       vals.forEach((v, i) => { const [px, py] = pt(i, Math.max(0.05, Math.min(1, v / 100))); c.fillStyle = RED; c.beginPath(); c.arc(px, py, 3, 0, 7); c.fill(); const [lx2, ly2] = pt(i, 1.32); G.txt(labs[i] + ' ' + v, lx2, ly2, 13, INK, 'center', G.FONT, 900); }); };
-    const bustAt = (n, x, y, w, h, bot) => { if (!TK.CL || !TK.CL.drawBust) return; if (bot) { const s = Math.min(h, w + 8); TK.CL.drawBust(busOf(n), n, x + w - s, y + h - s, s, false, false); return; } const s = Math.min(h * 1.05, w * 0.95); TK.CL.drawBust(busOf(n), n, x + (w - s) / 2, y - s * 0.04, s, false, false); };    
+    const bustAt = (n, x, y, w, h, bot) => { if (!TK.CL || !TK.CL.drawBust) return; if (bot) { const s = Math.min(h, w + 8); TK.CL.drawBust(busOf(n), n, x + w - s, y + h - s, s, true, false); return; } const s = Math.min(h * 1.05, w * 0.95); TK.CL.drawBust(busOf(n), n, x + (w - s) / 2, y - s * 0.04, s, true, false); };    
 
      
     U.ext.v2heroes = function (p) { const S0 = S(), f = pf(), ST = ['統率', '武力', '智力', '政治', '魅力']; p.tab = p.tab || 'mine'; if (p.sort === undefined) p.sort = 'lv';
@@ -9019,7 +9020,7 @@ G.TK = G.TK || {};
         rtitle: n ? (TK.isLord(n) ? '勢力主' : lc ? M.siteName(lc) + '城主' : tag(n) ? tag(n)[0] : '家臣') + '　Lv ' + hd.lv : null, tag: n,
         bare: (x, y, w, h) => { if (!n) return;    
           const B2 = [['詳細', () => { U.V.pnl = { k: 'v2info', n, L, back: p }; }]].concat(p.tab === 'mine' ? [['比較', () => { U.V.pnl = { k: 'v2cmp', n, back: p }; }]] : []);    
-          const bs = Math.min(h - 18, w + 60), c = ctx(); c.save(); c.beginPath(); c.rect(x - 60, y - 6, w + 120, h + 12); c.clip(); if (TK.CL && TK.CL.drawBust) TK.CL.drawBust(busOf(n), n, x + (w - bs) / 2 - Math.min(20, w * 0.05), y + 24, bs, false, false); c.restore();
+          const bs = Math.min(h - 18, w + 60), c = ctx(); c.save(); c.beginPath(); c.rect(x - 60, y - 6, w + 120, h + 12); c.clip(); if (TK.CL && TK.CL.drawBust) TK.CL.drawBust(busOf(n), n, x + (w - bs) / 2 - Math.min(20, w * 0.05), y + 24, bs, true, false); c.restore();
           const bw = Math.min(110, w * 0.3); B2.slice().reverse().forEach(([t, fn], i) => CARD.btn(x + w - 4 - bw - i * (bw + 8), y + h - 40, bw, 36, t, fn, { fs: 15 })); },
         hint, hintIc: 'icon_cmd_jinji', act, sec, back }); };
      
@@ -9128,11 +9129,11 @@ G.TK = G.TK || {};
       CARD.split({ scene: 'hall', cul: cul(hd.at), title: '訪才', seal: '訪', sub: n, stats: [['最後出現', M.siteName((hd.kn && hd.kn[f] && hd.kn[f].at) || hd.at)], ['有空武將', TK.freeTxt()]],
         head: '使者', cols: [{ t: '魅力', w: 60 }, { t: '成功率', w: 80 }], rows, sel: e, onSel: id => { p.sel = id; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
         right: (x2, y, w, h, bot) => bustAt(n, x2, y, w, h, bot), rtitle: '在野　' + n, tag: n,
-        detail: (x2, y, w, h) => { const tr = (hd.tr || [])[0]; CARD.kv(x2, y, w, [['能力', '統 ' + st[0] + '・武 ' + st[1] + '・智 ' + st[2]], ['特性', tr || '—', tr ? RED : SUB], ['使者', e || '—'], ['成功率', e ? (H(e).busy ? '正在忙' : rt(e) + '%') : '—', e && !H(e).busy ? rc(rt(e)) : SUB], ['行程', e ? '去 ' + vd(e) + ' 日・來回 ' + (vd(e) * 2 + 2) + ' 日' : '—']], 30); },
+        detail: (x2, y, w, h) => { const tr = (hd.tr || [])[0]; CARD.kv(x2, y, w, [['能力', '統 ' + st[0] + '・武 ' + st[1] + '・智 ' + st[2]], ['特性', tr || '—', tr ? RED : SUB], ['使者', e || '—'], ['成功率', e ? (H(e).busy ? '正在忙' : rt(e) + '%') : '—', e && !H(e).busy ? rc(rt(e)) : SUB], ['行程', e ? '去 ' + vd(e) + '・來回 ' + (vd(e) * 2 + 2) + ' 日' : '—']], 30); },
         hint: tried ? '剛拜訪過' : '', act: ['派遣', go, { off: !e || !!H(e).busy || tried || !S0.F[f].cmd, why: tried ? '剛拜訪過' : !e ? '沒有使者' : '正在忙' }], back: () => { U.V.pnl = p.back || null; } }); };
 
      
-    const DACT = [['gift', '送禮', 'gift'], ['ally', '同盟', 'ally'], ['truce', '停戰', 'truce'], ['trade', '通商', 'trade'], ['split', '離間', 'split'], ['sur', '勸降', 'yield'], ['help', '請兵', 'ask'], ['break', '毀約', 'break']];
+    const DACT = [['meet', '會談', 'envoy'], ['gift', '送禮', 'gift'], ['split', '離間', 'split'], ['break', '毀約', 'break']];    
     const RELC2 = { al: '#3b6d11', tr: '#3a5a8a', war: '#b8352a', nt: '#5a4a3a' }, frC = v => (v >= 70 ? '#2e7d32' : v >= 50 ? '#8a5a12' : RED);
     const crestAt = (g, x, y, r) => { if (TK.MAP.crest) TK.MAP.crest(x, y, r, D().FB[g].col, TK.MAP.crestOf(g)); };
     U.ext.v2dipl = function (p) { const S0 = S(), me = pf(), fs = S0.F[me], nb = new Set(TK.neighbors(me));
@@ -9145,8 +9146,8 @@ G.TK = G.TK || {};
         detail: (x2, y, w, h) => { if (!g) return; const r = TK.rel(me, g), rl = TK.relOf(me, g), P = Math.max(1, TK.facPower(me)), Q = TK.facPower(g), cr = TK.cred(me, g), oth = Object.keys(S0.F).filter(q => q !== g && q !== me && S0.F[q].alive);
           CARD.kv(x2, y, w, [['關係', rl.n + (rl.left ? '（剩 ' + Math.ceil(rl.left / 36 * 10) / 10 + ' 年）' : ''), RELC2[rl.k]], ['國力', '對方 ×' + (Q / P).toFixed(2), Q > P ? RED : '#2e7d32'], ['友好・信用', r.fr + '・' + cr, frC(r.fr)], ['通商', r.pt ? '每月金 +' + TK.mPt(me, g) : '未通商', r.pt ? '#2e7d32' : SUB]], 24);
           const ly = y + 4 * 24 + 12; [['同盟', oth.filter(q => TK.allied(g, q))], ['交戰', oth.filter(q => TK.relOf(g, q).k === 'war')]].forEach(([t, A], j) => { const bx = x2 + j * (w / 2); G.txt(t, bx, ly, 13, INK, 'left', G.FONT_S, 900); A.slice(0, Math.floor((w / 2 - 44) / 22)).forEach((q, i) => crestAt(q, bx + 46 + i * 22, ly, 9)); if (!A.length) G.txt('—', bx + 42, ly, 13, SUB, 'left'); });
-          const gap = 5, bw = (w - gap * 3) / 4, bh = 30, by0 = y + h - bh * 2 - gap; DACT.forEach(([a, t, ik], i) => { const ok = a === 'split' || a === 'gift' ? true : a === 'help' ? (TK.allied(me, g) ? true : '要先同盟') : TK.dipOk(me, g, a), bx = x2 + (i % 4) * (bw + gap), by = by0 + Math.floor(i / 4) * (bh + gap), off = ok !== true || !fs.cmd;
-            CARD.btn(bx, by, bw, bh, t, () => go(a), { fs: 13, main: a === 'ally', off, why: ok !== true ? String(ok) : '命令不足', icon: bw >= 56 ? 'u2_dip_' + ik : null }); }); },
+          const gap = 6, bw = (w - gap) / 2, bh = 32, by0 = y + h - bh * 2 - gap; DACT.forEach(([a, t, ik], i) => { const ok = a === 'split' || a === 'gift' ? true : TK.dipOk(me, g, a), bx = x2 + (i % 2) * (bw + gap), by = by0 + Math.floor(i / 2) * (bh + gap), off = ok !== true || !fs.cmd;
+            CARD.btn(bx, by, bw, bh, t, () => go(a), { fs: 14, main: a === 'meet', off, why: ok !== true ? String(ok) : '命令不足', icon: 'u2_dip_' + ik }); }); },
         hint: g ? (nb.has(g) ? '鄰國・' : '') + '勢力主 ' + fd.lead + '・城 ' + TK.citiesOf(g).length + '・武將 ' + TK.heroesOf(g).length : '', back: () => { U.V.pnl = p.back || null; } }); };
 
      
@@ -9242,7 +9243,7 @@ G.TK = G.TK || {};
         for (let t = 1; t < 5; t++) { const A = L.filter(e => e.t === t), B2 = L.filter(e => e.t === t + 1); if (!A.length || !B2.length) continue; const bx = ix + t * cw, ys = A.concat(B2).map(e => pos[e.n][1]); c.beginPath(); c.moveTo(bx, Math.min(...ys)); c.lineTo(bx, Math.max(...ys)); c.stroke();
           for (const e of A) { const [x1, y1] = pos[e.n]; c.beginPath(); c.moveTo(x1 + ns / 2, y1); c.lineTo(bx, y1); c.stroke(); } for (const e of B2) { const [x1, y1] = pos[e.n]; c.beginPath(); c.moveTo(bx, y1); c.lineTo(x1 - ns / 2, y1); c.stroke(); } c.fillStyle = 'rgba(120,80,40,.8)'; c.beginPath(); c.arc(bx, (Math.min(...ys) + Math.max(...ys)) / 2, 3, 0, 7); c.fill(); }
         L.forEach(e => node(e, pos[e.n][0], pos[e.n][1], ns, mwOf[e.n])); };
-      const runTxt = run.length ? '研發中：' + run.map(o => o.n + ' Lv' + o.to + ' ' + Math.round(o.p / TK.techCost(F0, o.n, o.to).rp * 100) + '%').join('　') : p.br === 'fac' ? '勢力專屬：只能研發自己勢力的項目' : '完成同分支前一階的任一項，即可解鎖下一階';
+      const runTxt = run.length ? (run.length > 2 ? '' : '研發中：') + run.map(o => o.n + (run.length > 2 ? '' : ' Lv' + o.to) + ' ' + Math.round(o.p / TK.techCost(F0, o.n, o.to).rp * 100) + '%').join('　') : p.br === 'fac' ? '勢力專屬：只能研發自己勢力的項目' : '完成同分支前一階的任一項，即可解鎖下一階';
       let act = null, sec = ['派將研究', () => { U.V.pnl = { k: 'hero', title: '派誰研究？', si: 2, gain: n => '+' + TK.studyGain(F0, n) + ' 研發點', go: n => TK.study(F0, n), back: p }; }, { off: !run.length || !fs.cmd, why: !run.length ? '要先選一項研發' : '命令不足' }];
       if (st && st.k === 'run') act = ['取消研發', () => { U.V.pnl = { k: 'confirm', t: '取消研發「' + q.n + '」', sub: '已投入的研發點退回；金不退', yes: '取消研發', f: () => { X.res(TK.techCancel(F0, q.n)); U.V.pnl = p; }, back: p }; }];
       else if (st && st.k === 'open') { const c2 = TK.techCost(F0, q.n, st.lv + 1); act = [st.lv ? '研發 Lv' + (st.lv + 1) : '開始研發', () => { if (X.res(TK.research(F0, q.n))) X.toast('開始研發「' + q.n + '」'); }, { off: full || !fs.cmd || fs.res.gold < c2.gold, why: full ? '研發欄已滿' : !fs.cmd ? '命令不足' : '金不足' }]; }
@@ -9346,34 +9347,32 @@ G.TK = G.TK || {};
         hint: n && hd.busy ? TK.freeIn(n) + ' 日後有空' : '', act: n ? ['派遣', () => { if (X.res(p.go(n))) { U.V.pnl = p.back || null; if (TK.CL && TK.CL.jobGo) TK.CL.jobGo(n, p.back); } }, { off: !!hd.busy, why: '正在忙' }] : null, back: () => { U.V.pnl = p.back || null; } }); };
 
      
-    U.ext.v2dact = function (p) { const S0 = S(), me = pf(), g = p.g, a = p.a, fs = S0.F[me]; if (!g || !S0.F[g] || !S0.F[g].alive) { U.V.pnl = p.back || null; return; } const fd = D().FB[g], an = (DACT.find(q => q[0] === a) || [, '交涉'])[1], isD = TK.NEGO && TK.DEAL && TK.DEAL.acts.includes(a), RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' };
-      const hasArg = a === 'gift' || a === 'split' || a === 'help'; let A = [];
+    U.ext.v2dact = function (p) { const S0 = S(), me = pf(), g = p.g, a = p.a, fs = S0.F[me]; if (!g || !S0.F[g] || !S0.F[g].alive) { U.V.pnl = p.back || null; return; } const fd = D().FB[g], an = (DACT.find(q => q[0] === a) || [, '會談'])[1], isD = a === 'meet', RK = { 神器: '#b8352a', 名物: '#854f0b', 珍品: '#3b6d11' };
+      const hasArg = a === 'gift' || a === 'split'; let A = [];
       if (a === 'gift') A = [['gold', 500], ['gold', 1000], ['gold', 3000], ['food', 2000], ['food', 5000]].map(([r, v]) => ({ id: r + v, r, v })).concat((fs.items || []).map(t => ({ id: 'it:' + t, item: t })));
       else if (a === 'split') A = TK.heroesOf(g).filter(q => !TK.isLord(q)).sort((x, y) => H(x).loy - H(y).loy).map(q => ({ id: q, n: q }));
-      else if (a === 'help') { const r0c = D().S[fs.capId].r, dist = id => (TK.path(r0c, D().S[id].r) || []).length || 99; A = Object.keys(S0.X).filter(id => { const o = S0.X[id].o; return o !== me && o !== g && !(o && (TK.peace(g, o) || TK.peace(me, o))); }).sort((x, y) => dist(x) - dist(y) || (S0.X[y].city - S0.X[x].city)).slice(0, 40).map(id => ({ id, site: id })); }
-      const argOf = id => { const q = A.find(e => e.id === id); return !q ? undefined : q.item ? { item: q.item } : q.r ? { r: q.r, v: q.v } : q.n || q.site; };
+      const argOf = id => { const q = A.find(e => e.id === id); return !q ? undefined : q.item ? { item: q.item } : q.r ? { r: q.r, v: q.v } : q.n; };
       const gv = q => q.item ? { 神器: 20, 名物: 15, 珍品: 10 }[TK.itOf(q.item).r] : Math.min(15, Math.max(1, Math.round(q.v * (q.r === 'gold' ? 1 : 0.5) / 250)));
       if (hasArg && !A.find(e => e.id === p.aid)) p.aid = (A.find(e => !(e.r && (fs.res[e.r] || 0) < e.v)) || A[0] || {}).id; const arg = argOf(p.aid), aq = A.find(e => e.id === p.aid);
-      const argTxt = !aq ? '—' : aq.item ? aq.item : aq.r ? TK.RN[aq.r] + ' ' + aq.v : aq.n ? aq.n : M.siteName(aq.site);
+      const argTxt = !aq ? '—' : aq.item ? aq.item : aq.r ? TK.RN[aq.r] + ' ' + aq.v : aq.n;
       const step = hasArg && p.step !== 'env' ? 'arg' : 'env', back = () => { U.V.pnl = p.back || null; };
       if (step === 'arg') { const rows = A.map(q => q.n ? { id: q.id, n: q.n, sub: '忠誠 ' + H(q.n).loy + '・智 ' + TK.hs(q.n)[2], ic: (x, y, s2) => TK.PORT.draw(q.n, x, y, s2, s2), v: [[String(H(q.n).loy), H(q.n).loy < 40 ? RED : H(q.n).loy < 60 ? '#8a5a12' : '#2e7d32']] }
-          : q.site ? { id: q.id, n: M.siteName(q.site), sub: (S0.X[q.site].o ? (D().FB[S0.X[q.site].o] || {}).n : '野怪') + (S0.X[q.site].city ? '・城' : ''), ict: S0.X[q.site].city ? '城' : '據', icc: RED, v: [TK.teams(S0.X[q.site].tr) + ' 隊'] }
           : q.item ? { id: q.id, n: q.item, sub: TK.itOf(q.item).r, ic: (x, y, s2) => CARD.itIc(q.item, x, y, s2), v: [['友好 +' + gv(q), '#2e7d32']] }
           : { id: q.id, n: TK.RN[q.r] + ' ' + q.v, sub: '持有 ' + Math.floor(fs.res[q.r] || 0), ic: (x, y, s2) => ICX(RIC[q.r], x, y, s2), v: [(fs.res[q.r] || 0) < q.v ? ['不足', RED] : ['友好 +' + gv(q), '#2e7d32']] });
         const poor = aq && aq.r && (fs.res[aq.r] || 0) < aq.v;
-        return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an, seal: '外', sub: fd.n, stats: [['有空武將', TK.freeTxt()], ['金', Math.floor(fs.res.gold)]], head: a === 'gift' ? '禮物' : a === 'split' ? '對象' : '目標', cols: [{ t: a === 'split' ? '忠誠' : a === 'help' ? '守軍' : '效果', w: 84 }], rows, sel: p.aid, onSel: id => { p.aid = id; }, det: p.det, onDet: v => { p.det = v; }, empty: a === 'split' ? '沒有可以離間的武將' : a === 'help' ? '沒有可以攻打的目標' : '沒有禮物',
+        return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an, seal: '外', sub: fd.n, stats: [['有空武將', TK.freeTxt()], ['金', Math.floor(fs.res.gold)]], head: a === 'gift' ? '禮物' : '對象', cols: [{ t: a === 'split' ? '忠誠' : '效果', w: 84 }], rows, sel: p.aid, onSel: id => { p.aid = id; }, det: p.det, onDet: v => { p.det = v; }, empty: a === 'split' ? '沒有可以離間的武將' : '沒有禮物',
           right: a === 'split' && aq ? (x2, y, w, h, bot) => bustAt(aq.n, x2, y, w, h, bot) : null, rtitle: argTxt, tag: a === 'split' && aq ? aq.n : null,
-          detail: aq ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象勢力', fd.n], [a === 'gift' ? '禮物' : a === 'split' ? '離間對象' : '攻打目標', argTxt], ...(a === 'gift' ? [['友好度', '+' + gv(aq), '#2e7d32']] : a === 'split' ? [['忠誠', String(H(aq.n).loy)], ['智力', String(TK.hs(aq.n)[2])]] : [['守軍', TK.teams(S0.X[aq.site].tr) + ' 隊'], ['期限', '四個月內']])], 30) : null,
+          detail: aq ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象勢力', fd.n], [a === 'gift' ? '禮物' : '離間對象', argTxt], ...(a === 'gift' ? [['友好度', '+' + gv(aq), '#2e7d32']] : [['忠誠', String(H(aq.n).loy)], ['智力', String(TK.hs(aq.n)[2])]])], 30) : null,
            act: aq ? ['下一步', () => { p.step = 'env'; }, { off: !!poor, why: '資源不足' }] : null, back }); }
-      const ok = TK.dipOk(me, g, a, arg), E = TK.heroesOf(me).filter(q => !H(q).arm && !H(q).cap).sort((x, y) => (H(x).busy - H(y).busy) || TK.dipRate(me, g, a, y, arg) - TK.dipRate(me, g, a, x, arg)); if (!E.includes(p.sel)) p.sel = E.find(q => !H(q).busy) || E[0] || null; const e = p.sel, si = a === 'split' || a === 'sur' ? 2 : 4;
+      const ok = TK.dipOk(me, g, a, arg), E = TK.heroesOf(me).filter(q => !H(q).arm && !H(q).cap).sort((x, y) => (H(x).busy - H(y).busy) || (isD || a === 'gift' ? TK.hs(y)[4] - TK.hs(x)[4] : TK.dipRate(me, g, a, y, arg) - TK.dipRate(me, g, a, x, arg))); if (!E.includes(p.sel)) p.sel = E.find(q => !H(q).busy) || E[0] || null; const e = p.sel, si = a === 'split' ? 2 : 4;
       const rt = q => Math.round(TK.dipRate(me, g, a, q, arg) * 100), rc = r => r >= 60 ? '#2e7d32' : r >= 35 ? '#8a5a12' : RED;
       const rows = E.map(q => ({ id: q, n: q, sub: M.siteName(H(q).at) || '', ic: (x, y, s2) => TK.PORT.draw(q, x, y, s2, s2), v: [String(TK.hs(q)[si]), H(q).busy ? [TK.freeIn(q) + '日後', SUB] : a === 'gift' || isD ? ['可派', '#2e7d32'] : [rt(q) + '%', rc(rt(q))]] }));
-      const L2 = a === 'ally' ? '期限 3 年' : a === 'truce' ? '期限 1 年' + (isD ? '' : '・金 ' + TK.truceCost(g)) : a === 'trade' ? '每月雙方各收金 ' + TK.mPt(me, g) : a === 'sur' ? '領地、部隊、名物全部歸我方' : a === 'break' ? '撕毀同盟' : argTxt, r = TK.rel(me, g), rl = TK.relOf(me, g);
+      const L2 = isD ? '到了再談' : argTxt, r = TK.rel(me, g), rl = TK.relOf(me, g);
       const dto = S().F[g].capId, dd9 = q => Math.max(1, TK.moveEta(H(q).at, dto)), go = () => { const r9 = TK.TRIP.send('dip', e, dto, { g, act: a, arg }); if (typeof r9 === 'object') { X.toast(e + ' 出使' + fd.n + '，' + TK.mdTxt(r9.dd) + ' 到'); U.V.pnl = p.back || null; } else X.toast(r9); };
       return CARD.split({ scene: 'hall', cul: cul(fs.capId), title: an + '　選使者', seal: '使', sub: fd.n, stats: [['有空武將', TK.freeTxt()]], head: '使者', cols: [{ t: si === 2 ? '智' : '魅', w: 48 }, { t: a === 'gift' || isD ? '狀態' : '成功率', w: 76 }], rows, sel: e, onSel: q => { p.sel = q; }, det: p.det, onDet: v => { p.det = v; }, empty: '沒有可派的武將',
         right: e ? (x2, y, w, h, bot) => bustAt(e, x2, y, w, h, bot) : null, rtitle: e ? '使者　' + e : null, tag: e,
-        detail: e ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象', fd.n + '・' + rl.n, RELC2[rl.k]], ['友好度', String(r.fr), frC(r.fr)], ['內容', L2], ['使者', e], ['成功率', H(e).busy ? '正在忙' : a === 'gift' ? '必定送達' : isD ? '到了再談' : rt(e) + '%', H(e).busy ? SUB : '#2e7d32'], ['行程', '去 ' + dd9(e) + ' 日・來回 ' + (dd9(e) * 2 + 2) + ' 日']], 30) : null,
-        hint: ok !== true ? String(ok) : '', sec: hasArg ? ['改' + (a === 'gift' ? '禮物' : a === 'split' ? '對象' : '目標'), () => { p.step = 'arg'; }] : null,
+        detail: e ? (x2, y, w, h) => CARD.kv(x2, y, w, [['對象', fd.n + '・' + rl.n, RELC2[rl.k]], ['友好度', String(r.fr), frC(r.fr)], ['內容', L2], ['使者', e], ...(isD ? [['魅力', String(TK.hs(e)[4])]] : [['成功率', H(e).busy ? '正在忙' : a === 'gift' ? '必定送達' : rt(e) + '%', H(e).busy ? SUB : '#2e7d32']]), ['行程', '去 ' + dd9(e) + '・來回 ' + (dd9(e) * 2 + 2) + ' 日']], 30) : null,
+        hint: ok !== true ? String(ok) : '', sec: hasArg ? ['改' + (a === 'gift' ? '禮物' : '對象'), () => { p.step = 'arg'; }] : null,
         act: e ? ['派遣', go, { icon: 'u2_dip_envoy', off: !!H(e).busy || ok !== true || !fs.cmd, why: H(e).busy ? '正在忙' : String(ok) }] : null, back }); };
 
      
@@ -10312,13 +10311,14 @@ G.TK = G.TK || {};
     if (!isK) y += traits(id, ti, tj, x0, y, w);
     const bn = isK ? null : CG().bonOf(x, i);
     const mul = isK ? 1 : CG().mul(x, i), base = bd.comPt ? ['商業', bd.comPt * b.lv, ''] : bd.agrPt ? ['農業', bd.agrPt * b.lv, ''] : bd.goldF ? ['金', bd.goldF * b.lv * 3, '／月'] : bd.gold ? ['金收入', bd.gold * 100 * b.lv, '%'] : bd.food ? ['糧產量', bd.food * 100 * b.lv, '%'] : bd.wood ? ['木材', bd.wood * b.lv * 3, '／月'] : bd.stone ? ['石材', bd.stone * b.lv * 3, '／月'] : bd.iron ? ['鐵', bd.iron * b.lv * 3, '／月'] : null;
-    const ef = isK ? '影響範圍 ' + (2 * CG().R(x) + 1) + '×' + (2 * CG().R(x) + 1) + '・建築上限 ' + TK.slots(x) + ' 棟' : base ? base[0] + ' +' + Math.round(base[1] * mul) + base[2] : EF[b.k] || '';
+    const ef = isK ? '影響範圍 ' + (2 * CG().R(x) + 1) + '×' + (2 * CG().R(x) + 1) + '・建築上限 ' + TK.slots(x) + ' 棟' : base ? base[0] + ' +' + Math.round(base[1] * mul) + base[2] : b.k === 'kenkyu' ? '同時研究 ' + Math.max(1, Math.min(5, b.lv)) + ' 項・研發點 ×' + (D().T.kc[b.lv] || 1) : EF[b.k] || '';
     G.txt(ef, x0, y + 6, 12, P.sub); if (!isK && Math.abs(mul - 1) > 0.005) G.txt('×' + mul.toFixed(2), x0 + w, y + 6, 12, mul < 1 ? P.ng : P.ok, 'right', G.FONT, 900); y += 20;
     if (bn && bn.src.length) { bn.src.slice(0, 4).forEach(([t, v]) => { G.txt(t, x0 + 8, y + 6, 12, P.sub); G.txt((v > 0 ? '+' : '') + Math.round(v * 100) + '%', x0 + w, y + 6, 12, v > 0 ? P.ok : P.ng, 'right', G.FONT, 900); y += LHs(12) + 2; }); }
     y += 12;    
     if (ing) { X.secHead(x0, y, w, '升到 Lv' + ing.to + ' 工程中', '剩 ' + TK.qDays(ing) + ' 日'); y += 16; K.bar(x0, y, w, 10, 1 - TK.qDays(ing) / Math.max(TK.qDays(ing), TK.timeOf(ing.to, x) * 10)); y += 24; }
     X.secHead(x0, y, w, max ? '等級' : '升級到 Lv' + (b.lv + 1), max ? '' : '工期 ' + TK.timeOf(b.lv + 1, x) * 10 + ' 日'); y += 20;
     if (max) G.txt(b.lv >= bd.max ? '已達最高等級' : '要先把本丸升到 Lv' + (b.lv + 1), x0, y + 4, 12, P.sub); else costRow(x0, y + 4, cost);
+    if (b.k === 'kenkyu' && !max) { y += 26; G.txt('升級後：同時研究 ' + Math.min(5, b.lv + 1) + ' 項・研發點 ×' + (D().T.kc[b.lv + 1] || 1), x0, y + 4, 12, P.ok); }
     if (isK && !max) { y += 26; G.txt('升級後：範圍擴到 ' + (2 * CG().R(x) + 3) + '×' + (2 * CG().R(x) + 3) + '・上限 ' + (((N.city && N.city.cap) || [])[b.lv + 1] || '') + ' 棟' + ([2, 4].includes(b.lv) ? '・多一道城牆' : ''), x0, y + 4, 12, P.ok); }
     if (p.cf === 'demo' && !isK) { const back = CG().demoRefund(x, b); X.box(x0 - 4, bot - 120, w + 8, 74, 'rgba(184,53,42,.08)', '#b8352a', 6); G.txt('拆除後退回', x0 + 4, bot - 106, 12, P.ink, 'left', G.FONT_S, 900); costRow(x0 + 4, bot - 84, back);
       const bw = (w - 8) / 2; X.btn(x0, bot - 40, bw, 34, '取消', () => { p.cf = null; }, { fs: 13 }); X.btn(x0 + bw + 8, bot - 40, bw, 34, '拆除', () => { if (X.res(CG().demolish(pf(), id, i))) { p.cf = null; p.sel = null; } }, { main: 1, fs: 13, off: !!ing || !fs.cmd, why: ing ? '這棟正在施工' : '命令不足' }); return; }
@@ -10504,7 +10504,7 @@ G.TK = G.TK || {};
     '03': 'shoot', '16': 'shoot', '15': 'guard', '24': 'roar', '04': 'cast', '17': 'cast', '18': 'cast', '19': 'melee', '20': 'cast', '21': 'cast', '22': 'melee', '23': 'cast', '25': 'cast', '26': 'cast', '27': 'cast', '28': 'cast' };
   const COMBAT = /atk|attack|slash|strike|cut|skill|cast|bow|shoot|throw|dash|swing|punch|kick|spell|magic|sk_|claw|bite|normal|thrust|counter|guard|roar|smash|stab|combo/;
   C.grp = c => CATK[c] || 'melee';
-  function actsOf(at) { const A = G.ANIM, u = (A && A.get(at)) || (G.enemyUnit && G.enemyUnit(at)); return u && u.act ? Object.keys(u.act).filter(x => { const f = u.act[x] && u.act[x].f; return !f || f.length >= 2; }) : null; }    
+  function actsOf(at) { const A = G.ANIM, u = (A && A.get(G.BOSS && G.BOSS.unitKey ? G.BOSS.unitKey(at) : at)) || (G.enemyUnit && G.enemyUnit(at)); return u && u.act ? Object.keys(u.act).filter(x => { const f = u.act[x] && u.act[x].f; return !f || f.length >= 2; }) : null; }    
    
   const BODY = { 道反之大神: 'n:stone_palm,stamp_seal,stone_palm m:reverse_rush c:stone_array g:core_open r:yomi_seal u:final_gate', 形代御前: 'n:paper_scatter,staff_sweep,paper_scatter c:knot_bind g:paper_guard r:reverse_purify u:final_disaster', 源賴光: 'n:R04,R02,R05 m:dash c:R13_hold g:R13_hold u:R05', 役小角: 'n:E12,E08,E11 m:dash c:E09 g:E10 r:E09 u:E13', 建御雷: 'n:T03,T02,T05 m:dash c:T13 g:charge_hold r:T13 u:channel_hold',
     武藏坊弁慶: 'n:sweep,stamp,sweep c:vow g:guard r:vow u:sweep', 伊勢義盛: 'n:shot_first,shot_second,shot_first m:sidestep c:aim s:shot_first u:aim', 龜井重清: 'n:downslash,returncut,turncut c:vow g:vow u:returncut', 常陸坊海尊: 'n:staff_tap,echo,staff_tap c:seal r:echo u:dream', 梟神: 'n:O02,O07,O03 m:O06 c:channel_hold s:O05 r:O09 u:O13',
@@ -10632,7 +10632,7 @@ G.TK = G.TK || {};
   C.kit = function (q, base) { const sn = q._snap || (q._snap = C.snap(q.n)); if (!sn) return null; const sk = [], SL = ['c1', 'c2', 'c3', 'skA'];
     const mk = (e, slot) => { const c = C.card(q.n, e.k); if (!c) return null; const lv = Math.max(1, Math.min(3, e.lv)); return { s: slot, n: c.n, cd: Math.max(4, c.cd) * 60, ai: c.ai, cat: c.cat, mv: e.k, lv, clip: C.clip(q.n, e.k) || (base && base.sk && base.sk[0] && base.sk[0].clip), card: { k: e.k, lv, hid: c.hid ? 1 : 0 } }; };
     sn.slots.forEach((e, i) => { const x = e && mk(e, SL[i]); if (x) sk.push(x); }); { const x = sn.ult && mk(sn.ult, 'ult'); if (x) sk.push(x); }
-    const at = (C.HB[q.n] || {}).at, u = at && ((G.ANIM && G.ANIM.get(at)) || (G.enemyUnit && G.enemyUnit(at))), bc = C.base(u), bd = C.body(q.n, u); return Object.assign({}, base || {}, bc ? { cl: Object.assign({}, bc, (base || {}).cl) } : {}, bd ? { cmb: bd.n } : {}, { sk, cards: 1, alv: sn.alv }); };
+    const at = (C.HB[q.n] || {}).at, u = at && ((G.ANIM && G.ANIM.get(G.BOSS.unitKey(at))) || (G.enemyUnit && G.enemyUnit(at))), bc = C.base(u), bd = C.body(q.n, u); return Object.assign({}, base || {}, bc ? { cl: Object.assign({}, bc, (base || {}).cl) } : {}, bd ? { cmb: bd.n } : {}, { sk, cards: 1, alv: sn.alv }); };
   
 
 
@@ -10656,7 +10656,7 @@ G.TK = G.TK || {};
     const U = TK2.UI, X = U.kit, CARD = TK2.CARD, U2 = TK2.U2, ctx = () => G.ctx, D = () => TK2.D, S = () => TK2.S;
     const INK = '#2a1c12', SUB = '#6b5640', NAVY = '#1f2f5a', RED = '#a8321f', GOLD = '#c9a45c';
     const cul = n => { const at = (H(n) || {}).at; return (at && D().S[at] && TK2.MAP.rsty(D().S[at].r)) || 'jp'; };
-    const bust = (n, x, y, w, h, bot) => { const bu = (D().HB[n] || {}).bu; if (TK2.CL && TK2.CL.drawBust) { if (!bot) { const s = Math.min(h * 1.05, w * 0.95); return TK2.CL.drawBust(bu, n, x + (w - s) / 2, y - s * 0.04, s, false, false); } const s = Math.min(h, w + 8); TK2.CL.drawBust(bu, n, x + w - s, y + h - s, s, false, false); } };    
+    const bust = (n, x, y, w, h, bot) => { const bu = (D().HB[n] || {}).bu; if (TK2.CL && TK2.CL.drawBust) { if (!bot) { const s = Math.min(h * 1.05, w * 0.95); return TK2.CL.drawBust(bu, n, x + (w - s) / 2, y - s * 0.04, s, true, false); } const s = Math.min(h, w + 8); TK2.CL.drawBust(bu, n, x + w - s, y + h - s, s, true, false); } };    
     const toast = t => G.UI.toast(t), res = r => (r && r.ok ? true : (toast((r && r.why) || '沒有成功'), false));
     
 
@@ -10836,7 +10836,7 @@ G.TK = G.TK || {};
     rg('狐火追焰', 17, (X, i) => { const T = far(X), p = X.p, g = (dy, wt, w, arc) => X.shot('FI1', [0.45, 0.65], { x: T.x, y: T.y + dy }, w, { fly: 17, wt, arc, p, tr: ['b.flame', 0.28, p, 14], end: (x, y, yy) => X.c('FI3', x, yy, w * 1.05, { p, life: 20, s0: 0.4 }) }); if (i === 0) g(0, 0, 0.95, 0.2); else if (i === 1) { g(-10, 0, 0.8, 0.45); g(10, 3, 0.8, -0.2); } else { g(0, 0, 1.6, 0.1); X.at(17, () => { X.b('FI6', T.x, T.y, 1.7, { p, life: 34, an: 'b' }); X.bits('b.flame', T.x, T.y - 0.4 * X.h, 7, { p, up: 1.4 }); }); } }, 1, pre('b.flame'));
     rg('烈焰彈', 15, (X, i) => { const T = far(X), g = (dy, wt, w) => X.shot('fBall', [0.45, 0.62], { x: T.x, y: T.y + dy }, w, { fly: 15, wt, tr: ['b.ember', 0.2, 'fire', 14], end: (x, y, yy) => X.c('fHit', x, yy, w * 1.1, { life: 20 }) }); if (i === 0) g(0, 0, 1.0); else if (i === 1) { g(-12, 0, 0.9); g(12, 4, 0.9); } else { g(0, 0, 1.6); X.at(15, () => { X.b('fHellB', T.x, T.y, 1.9, { life: 30 }); X.g('fPool', T.x, T.y, 1.5, { life: 40 }); }); } }, 1, pre('b.ember', 'fire'));
     rg('冰晶飛刃', 14, (X, i) => { const T = far(X), g = (dy, wt, w) => X.shot('IC4', [0.45, 0.62], { x: T.x, y: T.y + dy }, w, { fly: 14, wt, p: 'ice', end: (x, y, yy) => { X.c('IC8', x, yy, w * 0.9, { p: 'ice', life: 18, s0: 0.4 }); X.bits('b.snow', x, yy, 3, { p: 'ice', g: 1 }); } }); if (i === 0) g(0, 0, 1.2); else if (i === 1) { g(-12, 0, 1.1); g(12, 4, 1.1); } else { g(0, 0, 1.5); X.at(14, () => { X.b('iTall', T.x, T.y, 1.5, { life: 34 }); X.bits('b.shard', T.x, T.y - 0.5 * X.h, 6, { p: 'ice', up: 1.4 }); }); } }, 1, pre('b.snow', 'ice'));
-    rg('靈光束', 8, (X, i) => { const T = far(X), yy = T.y - 0.5 * X.h; if (i < 2) { beam(X, 'yrbeam', { x: T.x, y: T.y + (i ? -8 : 6) }, 1.9, { life: 18 }); X.m('b.star', 0.42, 0.62, 0.5, { life: 16, s0: 0.4 }); X.at(5, () => { X.c('ktF01', T.x, yy, 1.1, { p: X.p, life: 16, s0: 0.3 }); X.bits('b.star', T.x, yy, 3, { g: 0.6 }); }); } else { X.m('WM7', 0.42, 0.62, 1.0, { life: 22, s0: 0.3, p: X.p }); beam(X, 'yrbeam', T, 4.4, { life: 24, gl: 0.5 }); beam(X, 'yrcombo', T, 1.5, { life: 20, wt: 3 }); X.at(6, () => { X.c('lHit', T.x, yy, 1.7, { life: 24 }); X.bits('b.star', T.x, yy, 7, { g: 0.6, sp: 3.4 }); }); } }, 1, pre('b.star'));
+    rg('靈光束', 8, (X, i) => { const T = far(X), yy = T.y - 0.5 * X.h; if (i < 2) { beam(X, 'yrbeam', { x: T.x, y: T.y + (i ? -8 : 6) }, 2.4, { life: 20 }); X.m('b.star', 0.42, 0.62, 0.7, { life: 18, s0: 0.4 }); X.at(5, () => { X.c('ktF01', T.x, yy, 1.7, { p: X.p, life: 20, s0: 0.3 }); X.bits('b.star', T.x, yy, 3, { g: 0.6 }); }); } else { X.m('WM7', 0.42, 0.62, 1.0, { life: 22, s0: 0.3, p: X.p }); beam(X, 'yrbeam', T, 4.4, { life: 24, gl: 0.5 }); beam(X, 'yrcombo', T, 1.5, { life: 20, wt: 3 }); X.at(6, () => { X.c('lHit', T.x, yy, 1.7, { life: 24 }); X.bits('b.star', T.x, yy, 7, { g: 0.6, sp: 3.4 }); }); } }, 1, pre('b.star'));
     rg('魔眼凝視', 8, (X, i) => { const T = far(X), yy = T.y - 0.5 * X.h; X.c('P29', X.x(0.5), X.y(0.75), i === 2 ? 1.2 : 0.8, { p: X.p, life: 26, s0: 0.5 }); X.at(2, () => beam(X, 'yrbeam', T, i === 2 ? 3.4 : 1.6, { life: 16 })); X.at(7, () => X.c(i === 2 ? 'dGaze' : 'P29', T.x, yy, i === 2 ? 1.8 : 0.8, { p: X.p2, life: 24, s0: 0.6 })); });
     rg('暗影咒球', 18, (X, i) => { const T = far(X), g = (dy, wt, w) => X.shot('dOrb', [0.45, 0.65], { x: T.x, y: T.y + dy }, w, { fly: 18, wt, nr: 1, tr: ['b.ball', 0.28, 'dark', 14], end: (x, y, yy) => X.c('DV4', x, yy, w * 1.5, { p: 'dark', life: 18, s0: 0.4 }) }); if (i === 0) g(0, 0, 0.8); else if (i === 1) { g(-14, 0, 0.7); g(14, 4, 0.7); } else { g(0, 0, 1.4); X.at(18, () => { X.c('DV1', T.x, T.y - 0.4 * X.h, 1.9, { p: 'dark', life: 24, s0: 1.4, spin: 0.12 }); X.at(12, () => X.c('dRoar', T.x, T.y - 0.4 * X.h, 1.9, { life: 20, s0: 0.4 })); }); } }, 1, pre('b.ball', 'dark'));
     rg('水波推浪', 17, (X, i) => { const T = far(X), g = (dy, wt, w, n) => X.shot(n, [0.6, 0.22], { x: T.x, y: T.y + dy }, w, { fly: 17, wt, hy: 0.3, nr: 1, lp: 4, end: (x, y) => X.b('wSpl', x, y, w * 1.1, { life: 22 }) }); if (i === 0) g(0, 0, 1.1, 'wCres'); else if (i === 1) { g(-10, 0, 1.0, 'wCres'); g(12, 5, 1.0, 'wCres'); } else { g(0, 0, 1.9, 'wJet'); X.at(17, () => X.b('wBurst', T.x, T.y, 1.8, { life: 28 })); } }, 1, pre('b.drop', 'water'));
@@ -11345,4 +11345,4 @@ G.TK = G.TK || {};
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("436_tk_skillcards.js："+(e&&e.message));console.error("436_tk_skillcards.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[52,"401_tk_data.js"],[85,"402_tk_map.js"],[346,"403_tk_turn.js"],[590,"404_tk_city.js"],[768,"405_tk_army.js"],[908,"406_tk_war.js"],[1376,"407_tk_port.js"],[1430,"408_tk_kit.js"],[1484,"409_tk_battle.js"],[1929,"410_tk_tech.js"],[2039,"411_tk_ctrl.js"],[2327,"412_tk_hero.js"],[2591,"413_tk_ui.js"],[3328,"414_tk_battle_ui.js"],[3699,"416_tk_hero_ui.js"],[3917,"417_tk_diplo.js"],[4141,"418_tk_diplo_ui.js"],[4323,"420_tk_city_grid.js"],[4616,"421_tk_city_life.js"],[4932,"422_tk_explore.js"],[5078,"423_tk_intel.js"],[5183,"424_tk_rein.js"],[5255,"425_tk_deal.js"],[5357,"426_tk_nego.js"],[5584,"427_tk_wall.js"],[5641,"428_tk_job.js"],[5723,"430_tk_live.js"],[5931,"431_tk_kassen.js"],[8106,"432_tk_zone.js"],[8252,"433_tk_test.js"],[8308,"434_tk_news.js"],[8469,"435_tk_card.js"],[9491,"432_tk_siege.js"],[9773,"419_tk_city_ui.js"],[10459,"436_tk_skillcards.js"]];
+(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js"],[53,"401_tk_data.js"],[86,"402_tk_map.js"],[347,"403_tk_turn.js"],[591,"404_tk_city.js"],[769,"405_tk_army.js"],[909,"406_tk_war.js"],[1377,"407_tk_port.js"],[1431,"408_tk_kit.js"],[1485,"409_tk_battle.js"],[1930,"410_tk_tech.js"],[2041,"411_tk_ctrl.js"],[2329,"412_tk_hero.js"],[2596,"413_tk_ui.js"],[3333,"414_tk_battle_ui.js"],[3704,"416_tk_hero_ui.js"],[3922,"417_tk_diplo.js"],[4146,"418_tk_diplo_ui.js"],[4322,"420_tk_city_grid.js"],[4615,"421_tk_city_life.js"],[4931,"422_tk_explore.js"],[5077,"423_tk_intel.js"],[5182,"424_tk_rein.js"],[5254,"425_tk_deal.js"],[5368,"426_tk_nego.js"],[5581,"427_tk_wall.js"],[5638,"428_tk_job.js"],[5720,"430_tk_live.js"],[5928,"431_tk_kassen.js"],[8107,"432_tk_zone.js"],[8253,"433_tk_test.js"],[8309,"434_tk_news.js"],[8470,"435_tk_card.js"],[9490,"432_tk_siege.js"],[9772,"419_tk_city_ui.js"],[10459,"436_tk_skillcards.js"]];
