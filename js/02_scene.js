@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
- * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
  * 變更    : r3.10.1 出口加頭目戰鎖（G.EV.bossLock）。
  * 變更    : r3.5.1 修正：地圖圖還沒載入時不呼叫 drawImage（原本讀舊檔進世界地圖時每格報錯、畫面全黑）。
  * 變更    : r3.0.0 各戰鬥場景加妖怪名單 foes（開機預載，生怪時隨機挑選，赤鬼保底）；出口提示之外不變。
@@ -62,7 +62,8 @@ G.SC = {
     for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const x = 120 + Math.random() * (d.w - 240), y = this.y0 + Math.random() * (this.y1 - this.y0);
       if (!this.walkable(x, y) || Math.hypot(x - G.H.x, y - G.H.y) < 260) continue; G.spawnOni(x, y, 30 + i * 50, (d.lv || 1) + Math.floor(Math.random() * 3)); i++; }
   },
-  toScreen(x, y) { const { Z, vw, vh } = this.view(); return { x: (x - (this.cam.x - vw / 2)) * Z, y: (y - (this.cam.y - vh / 2)) * Z }; },
+  /* gy＝那個人站的位置（y 是頭上、身上的點時要給，遠近鏡頭才算得準） */
+  toScreen(x, y, gy) { if (this.P3 && this.P3.w > 0.002 && !this.P3.rz) return this.P3.scr(x, y, gy); const { Z, vw, vh } = this.view(); return { x: (x - (this.cam.x - vw / 2)) * Z, y: (y - (this.cam.y - vh / 2)) * Z }; },
   high(p, d) { if (/^(hub_|T_)/.test(this.id) || d.safe || d.town || d.hub) return p; let ya = null, yb = null;
     for (let y = this.y0; y <= this.y1; y += 4) if (this.walkable(p[0], y)) { if (ya === null) ya = y; yb = y; }
     if (ya === null) return p; const ty = ya + (yb - ya) * 0.22; if (p[1] <= ty) return p;
@@ -105,6 +106,7 @@ G.SC = {
     const cx = this.cam.x - vw / 2, cy = this.cam.y - vh / 2;
     ctx.fillStyle = '#0d0b10'; ctx.fillRect(0, 0, G.LW, G.LH);
     const ix = Math.max(0, cx), iy = Math.max(0, cy), iw = Math.min(this.def.w, cx + vw) - ix, ih = Math.min(this.def.h, cy + vh) - iy;
+    if (this.P3 && this.P3.w > 0.002 && this.img) { this.P3.ground(sx, sy); ctx.save(); ctx.translate(sx, sy); ctx.scale(Z, Z); ctx.translate(-cx, -cy); this.P3.base(); return Z; }   /* 遠近鏡頭（56）：地面一排一排縮放 */
     if (this.img && iw > 0 && ih > 0) { const q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium'; ctx.drawImage(this.img, ix, iy, iw, ih, (ix - cx) * Z + sx, (iy - cy) * Z + sy, iw * Z, ih * Z); ctx.imageSmoothingQuality = q0; }   /* r3.349.0：背景放大改中品質（高品質＝雙三次插值，全螢幕每格很貴） */
     ctx.save(); ctx.translate(sx, sy); ctx.scale(Z, Z); ctx.translate(-cx, -cy);
     return Z;
@@ -115,6 +117,9 @@ G.SC = {
     let n = 0; for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && !e.ev && !e.qid && !e.boss && !e.bb && !e.ally && !e.train) n++;
     if (n === 0 || n > REFILL_AT) return; const H = G.H; if (G.fieldNpcs && G.fieldNpcs().some(q => Math.hypot(q.x - H.x, (q.y - H.y) * 1.3) < 200)) return;
     this._rfT = G.t; this._refillN = 2 + (Math.random() < 0.5 ? 1 : 0); this.autoSpawn(); this._refillN = 0; },
+  /* 把一個人／物件照他站的那一排畫（遠近鏡頭沒開時就是直接畫） */
+  row(y, fn) { return this.P3 && this.P3.w > 0.002 ? this.P3.row(y, fn) : fn(); },
+  layer(k, fn) { return this.P3 && this.P3.w > 0.002 ? this.P3.layer(k, fn) : fn(); },
   end() { G.ctx.restore(); if (this.trans) (G.inkVeil || G.veil)(1 - Math.abs(this.trans.t - 24) / 24); },   /* r3.355.0：換場改水墨暈染（220） */
   /* 出口方向提示箭頭（世界座標） */
   drawExits() {

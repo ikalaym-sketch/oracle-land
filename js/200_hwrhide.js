@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/200_hwrhide.js
- * 版本    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.712.0  (2026-12-12)　劇情加戲：夢的回聲、案卷補救、鬼宴開場、立約殿小雪先走、夥伴小動作、復興親手掛牌點燈
  * 舊版    : r3.709.0  (2026-12-12)　劇情修正：第9章救援只算可操作時間、小太稱呼、第一卷改寫、無名線刻名浮現小雪半身像、終卷與第十二卷玉數依實際、雷原改道／紙閣燒閣的後日、第5章扣好感改到讓權太頂罪
  * 舊版    : r3.500.0  (2026-12-06)　封務眾搬到雪見社跡之後（yk_moved）城裡不再站
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
- * 舊版    : r3.306.0  (2026-12-01)　編號系統：台詞可用人物編號（第一批改寫）
  * 說明    : 兩岸城復興・小雪（依結局 4 種）、雪（雪的歸來完成）、道摩（沒被寶珠吞掉）＋封務眾三家臣。
  *           家臣任務做完後常駐：玄朔＝兩岸城私塾旁、鐵藏＝兩岸城城門口、朱鷺＝水車村。
  *           道摩被吞掉：沒有任務，落成祭有黑紙鶴。
@@ -172,13 +172,13 @@
   STANDS.push({ map: ID, name: '玄朔', pid: 'gensaku', key: 'b_fumu_gensaku', hk: 1.0, at: [360, 600], face: 1, when: () => (DN('hwd_gensaku') || !!F().fumuWake) && !F().yk_moved, talk: () => sg() < 2 ? [
     [say('gensaku', '護宅符，今天又寫了十二張。')], [say('gensaku', '墨是新的。……手還不習慣。')], [say('gensaku', '文也問我，符上的字為什麼要寫這麼慢。'), say('gensaku', '……因為寫快了，像在趕人走。')]] : [
     [say('gensaku', '文也的字，比我的難看。'), say('gensaku', '……可是比我的有力。')], [say('gensaku', '私塾的門樑，那張「守」還在。'), say('gensaku', '風吹不掉。我寫得很用力。')]] });
-  add({ id: 'hwd_gensaku', title: '復興・封符的另一種用法', get desc() { return DM() + '說，玄朔在鎮災社群替亡者封靈。'; }, done: gift({ jade: 6, ember: 4 }),
+  add({ id: 'hwd_gensaku', title: '復興・封符的另一種用法', get desc() { return DM() + '說，玄朔在月下小社替亡者封靈。'; }, done: gift({ jade: 6, ember: 4 }),
     giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, lines: () => [
-      say(NG() ? 'doman' : 'doma', '玄朔在鎮災社群。仗打完以後，他一個人留在那裡，替死在那裡的人封靈。'),
+      say(NG() ? 'doman' : 'doma', '玄朔在月下小社。仗打完以後，他一個人留在那裡，替死在那裡的人封靈。'),
       say(NG() ? 'doman' : 'doma', '他話少，符用得比我好。……你跟他說，城裡需要符。'), 蒼('城裡需要符？'), say(NG() ? 'doman' : 'doma', '他會懂的。')] },
     steps: [
-      { t: 'talk', map: 'W_R12_03', at: 'center', dx: 120, name: '玄朔', pid: 'gensaku', text: '到鎮災社群找玄朔', lines: () => [
-        nar('（鎮災社群。每一座石燈籠上，都貼著一張封符。）'), say('gensaku', '……是你。'),
+      { t: 'talk', map: 'W_R12_03', at: 'center', dx: 120, name: '玄朔', pid: 'gensaku', text: '到月下小社找玄朔', lines: () => [
+        nar('（月下小社。每一座石燈籠上，都貼著一張封符。）'), say('gensaku', '……是你。'),
         say('gensaku', '這裡死了很多人。兩邊都有。我封了一百四十七張。'), 蒼(DM() + '叫你回城。'),
         say('gensaku', '回城做什麼。我的符，只會封東西。'), 蒼('那就封別的東西。'),
         蒼('城裡的新房子，樑上都要有一張符。封火、封風、封小偷。'), say('gensaku', '……護宅符。'),
@@ -201,12 +201,12 @@
   STANDS.push({ map: ID, name: '鐵藏', pid: 'tetsuzo', key: 'b_fumu_tetsuzo', hk: 1.05, at: [930, 330], face: -1, when: () => (DN('hwd_tetsuzo') || !!F().fumuWake) && !F().yk_moved, talk: () => sg() < 2 ? [
     [say('tetsuzo', '冬馬那傢伙，又站歪了！')], [say('tetsuzo', '旗子？收在營房。'), say('tetsuzo', '竿子在鷹架上，你抬頭就看得到。')], [say('tetsuzo', '鐵藏隊今天扛了四十根木頭！'), say('tetsuzo', '……吃了三鍋飯。')]] : [
     [say('tetsuzo', '吃飯了沒？我們隊一天三頓！')], [say('tetsuzo', '冬馬說要教我站崗。'), say('tetsuzo', '我說我站得比他直。……還在比。')]] });
-  add({ id: 'hwd_tetsuzo', title: '復興・旗竿與鷹架', desc: '斷權鳥居一帶，有一群浪人在搶米。帶頭的扛著一根大旗竿。', done: gift({ iron: 12, bone: 6 }),
+  add({ id: 'hwd_tetsuzo', title: '復興・旗竿與鷹架', desc: '月下鳥居一帶，有一群浪人在搶米。帶頭的扛著一根大旗竿。', done: gift({ iron: 12, bone: 6 }),
     giver: { get map() { return NG() ? 'hub_shrine' : 'T_ashihomura'; }, get at() { return NG() ? 'hall_stand' : [1340, 560]; }, get dx() { return NG() ? -230 : 0; }, get dy() { return NG() ? 90 : 0; }, get name() { return DM(); }, get pid() { return NG() ? 'doman' : 'doma'; }, lines: () => [
-      say(NG() ? 'doman' : 'doma', '鐵藏在斷權鳥居。聽說他帶著一群沒地方去的浪人，在山裡搶米。'),
+      say(NG() ? 'doman' : 'doma', '鐵藏在月下鳥居。聽說他帶著一群沒地方去的浪人，在山裡搶米。'),
       say(NG() ? 'doman' : 'doma', '……他不會傷人。他只是不知道，仗打完了要做什麼。'), say(NG() ? 'doman' : 'doma', '他嗓門大，脾氣直。先打一場，他才肯聽。')] },
     steps: [
-      { t: 'kill', map: 'W_R12_01', at: 'center', n: 5, foes: ['nobushi', 'bandit_knife'], text: '在斷權鳥居打退搶米的浪人' },
+      { t: 'kill', map: 'W_R12_01', at: 'center', n: 5, foes: ['nobushi', 'bandit_knife'], text: '在月下鳥居打退搶米的浪人' },
       { t: 'talk', map: 'W_R12_01', at: 'center', dx: 160, name: '鐵藏', pid: 'tetsuzo', text: '找扛旗的鐵藏', lines: () => [
         say('tetsuzo', '喂！打我的人，打得很開心嘛！'), 蒼('你們搶了三個村子的米。'),
         say('tetsuzo', '……餓的。'), say('tetsuzo', '道摩大人不要我們了，家也沒了。不搶，吃什麼？'),

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/330_combo2.js
- * 版本    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
- * 舊版    : r3.740.0  (2026-12-13)　打刀弧形元件改走原本刀光畫法（屬性外緣）；居合・瞬拔跡（人隨墨跡衝刺＋一字刀光）；一閃刃界；雷脈／千鳥拿掉橘色雷線；火舌不再壓成細線（打刀＋野太刀）
  * 說明    : 第一批（共通，不換動作圖）：
  *           ・踏步在判定前：普攻的往前踏步若晚於判定，整段提前到判定前一格結束（後座不動）。
  *           ・接段點提早：非收招段可接下一段的時間點＝判定後 5 格（原本約在 60%）。
@@ -183,8 +183,8 @@
         if (b && b.kind === 'atk' && b !== a0) { if (isFin()) b._tpFin = 1; if (RL.nextMul > 1) { RL.nextMul = 1; b._rl = 1; } } }
       return r; }; })();
   (function ud() { if (!G.UI || !G.UI.draw) return setTimeout(ud, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);
-      try { if (G.mode === 'play' && CM.on && wid() === 'teppo') { const ctx = G.ctx, s = SC.depth(H.y), p = SC.toScreen(H.x, H.y - G.HERO_H * s * 1.15), a = H.act, Z = SC.view().Z;
-          if (a && a._pre > 0 && a._tpFin) { const m = SC.toScreen(H.x + H.face * G.HERO_H * s * 0.5, H.y - G.HERO_H * s * 0.55), L = G.HERO_H * s * 4.2 * Z, k = 1 - a._pre / 10;
+      try { if (G.mode === 'play' && CM.on && wid() === 'teppo') { const ctx = G.ctx, s = SC.depth(H.y), p = SC.toScreen(H.x, H.y - G.HERO_H * s * 1.15, H.y), a = H.act, Z = SC.view().Z;
+          if (a && a._pre > 0 && a._tpFin) { const m = SC.toScreen(H.x + H.face * G.HERO_H * s * 0.5, H.y - G.HERO_H * s * 0.55, H.y), L = G.HERO_H * s * 4.2 * Z, k = 1 - a._pre / 10;
             ctx.save(); const gr = ctx.createLinearGradient(m.x, m.y, m.x + H.face * L, m.y); gr.addColorStop(0, 'rgba(255,214,120,' + (0.9 * k) + ')'); gr.addColorStop(1, 'rgba(255,120,60,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 2.2 + 1.2 * k; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + H.face * L * (0.3 + 0.7 * k), m.y); ctx.stroke(); ctx.restore(); }
           if (!RL.on && RL.lastT != null && TKc() - RL.lastT < 36) { const w = 64, h = 7, x = p.x - w / 2, y = p.y - 8, al = 1 - (TKc() - RL.lastT) / 36; ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = 'rgba(14,10,8,.75)'; G.rr(x - 2, y - 2, w + 4, h + 4, 3); ctx.fill();
             ctx.fillStyle = 'rgba(227,194,122,.85)'; ctx.fillRect(x + w * RL.z0, y, w * (RL.z1 - RL.z0), h); ctx.fillStyle = RL.lastOk ? '#7de08a' : '#ff6b5a'; ctx.fillRect(x + w * RL.lastQ - 1.5, y - 3, 3.5, h + 6); ctx.restore(); }

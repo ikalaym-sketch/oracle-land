@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 11_npclife.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.11.1  (2026-11-14)
  * 變更    : r3.11.1 神社對話：名冊／柱子刻名改為尋人告示、黑衣人。
  * 說明    : NPC 生活感——NPC 之間會自己聊天（頭上對話泡泡，輪到誰說話就切說話姿勢、彼此面對面），
@@ -52,7 +53,7 @@
     draw(Z) {
       const b = L.bub; if (!b || !L.cur) return; const n = b.n, d = G.D.npc[n.npc], s = G.SC.depth(n.y), top = n.y - G.HERO_H * d.ratio * s - 8;
       const a = Math.min(1, L.cur.t / 8, (L.cur.life - L.cur.t) / 10);
-      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top).y });
+      ctx.save(); ctx.translate(n.x, top); ctx.scale(1 / Z, 1 / Z); G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top, n.y).y });
       ctx.restore();
     },
     reset() { L.cur = null; L.bub = null; L.wait = 240; }

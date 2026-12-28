@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 119_banter2.js
- * Version : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.827.0  (2026-12-22)　主角的閒聊泡泡改成水墨樣式，合戰時排在上方面板下面
  * 舊版    : r3.793.0  (2026-12-17)　閒聊分七段進度（神州再分三段）＋場景台詞；抽籤袋整輪說完才重複；對話組可分段
  * 舊版    : r3.486.0  (2026-12-01)　夥伴不在場／合戰中不說話
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.84.0  (2026-11-25)
  * 變更    : r3.84.0 新增。第 2 批：夥伴對話＋D5。
  *           夥伴雙人對話：原本只在「18 秒完全不操作」且 30% 才觸發，實際遊玩幾乎看不到 → 改成：
  *             進入地圖（安全區或場上沒有敵人）約 6 秒後 55%、清場後約 2 秒 45%、安全區走動每 60～90 秒一次；戰鬥中不插話、對話／選單／過場時不插話。
@@ -47,7 +47,7 @@
     if ((safe || !f) && G.t >= nextWalk) { const moving = H.st === 'walk' || G.t - (G.IN.lastAct || 0) < 120; if (moving && pair()) nextWalk = G.t + (60 + Math.random() * 30) * 60; else if (!moving) nextWalk = G.t + 600; } };
   /* 主角說的那句：泡泡畫在主角頭上 */
   const dr0 = B.draw; B.draw = function () { const c = B.cur; if (!c || c.id !== HERO) return dr0.apply(this, arguments); if (G.DLG.active()) return;
-    const ctx = G.ctx, d = B.L[HERO], a = Math.max(0, Math.min(1, c.t / 10, (c.life - c.t) / 15)), sc = G.SC.depth(H.y), p = G.SC.toScreen(H.x, H.y - G.HERO_H * sc * 1.25);
+    const ctx = G.ctx, d = B.L[HERO], a = Math.max(0, Math.min(1, c.t / 10, (c.life - c.t) / 15)), sc = G.SC.depth(H.y), p = G.SC.toScreen(H.x, H.y - G.HERO_H * sc * 1.25, H.y);
     ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`;
     const lines = G.wrap(c.text, Math.min(240, G.LW * 0.32)), lh = 16 * G.FS(), w = Math.max(...lines.map(l => ctx.measureText(l).width), ctx.measureText(d.name).width) + 22, h = 20 + lines.length * lh;
     const x = Math.max(8 + G.SAFE.l, Math.min(G.LW - w - 8 - G.SAFE.r, p.x - w / 2)), y = Math.max(8 + G.SAFE.t, G.SUMI.lowA() + 6, p.y - h - 10);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/210_yskill3.js
- * 版本    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.765.0  (2026-12-16)　史萊姆分裂：小史萊姆繼承母體的任務／事件／守點歸屬，兩隻都死才算擊殺 1 隻（修「河童的清淤」換成史萊姆後計數不動）
  * 舊版    : r3.560.0  (2026-12-08)　JS整理⑫：相鄰小檔合併 15→5（兩岸城攻防、夥伴心事、妖怪技能、主線補完、支線補完）
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.324.0  (2026-12-01)　妖怪第 4 批新圖（Y061～Y080，20 種＋鐵鼠小鼠）、15 種新招式與被動、主角新狀態（重／砂／暗／旱）
- * 舊版    : r3.321.0  (2026-12-02)　妖怪第 3 批（Y041～Y060）技能、新妖怪行為、主角異常狀態
  * 說明    : 1. 主角異常狀態 H._ys（每格倒數）：
  *              rev 左右顛倒（天邪鬼）／sil 沉默：招式、技、奧義按不出來（以津真天）／mark 受傷 +30%（犬神）／
  *              noev 閃避無效：閃身沒有無敵（百目鬼）／psn 中毒：每 0.5 秒掉血（腐武者、牛鬼、山姥毒池）。
@@ -61,7 +61,7 @@
       return r; }; })();
   (function hkHurt() { if (!G.hurtHero) return setTimeout(hkHurt, 50); const h0 = G.hurtHero; G.hurtHero = function (atk, srcX) { return h0.call(this, ST.mark > 0 ? atk * 1.3 : atk, srcX); }; })();
   (function hkUI() { if (!G.UI || !G.UI.draw) return setTimeout(hkUI, 80); const ud = G.UI.draw; G.UI.draw = function () { const r = ud.apply(this, arguments);
-      if (G.mode === 'play' && SC.toScreen) { const L = Object.keys(STN).filter(k => ST[k] > 0); if (L.length) { const p = SC.toScreen(H.x, H.y - HH() * S(H.y) - 22), c = G.ctx; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 12px ${G.FONT_S}`;
+      if (G.mode === 'play' && SC.toScreen) { const L = Object.keys(STN).filter(k => ST[k] > 0); if (L.length) { const p = SC.toScreen(H.x, H.y - HH() * S(H.y) - 22, H.y), c = G.ctx; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 12px ${G.FONT_S}`;
           L.forEach((k, i) => { const x = p.x + (i - (L.length - 1) / 2) * 18, y = p.y; c.fillStyle = 'rgba(14,10,8,.78)'; c.beginPath(); c.arc(x, y, 8, 0, 6.283); c.fill(); c.fillStyle = STN[k][1]; c.fillText(STN[k][0], x, y + 0.5); }); c.restore(); } }
       return r; }; })();
   /* ---------- 新招式 ---------- */
@@ -207,8 +207,8 @@ try {
     const a = D ? Math.min(1, ST.dark / 20, (sk('Y074').dur - ST.dark + 1) / 12) : Math.min(1, ST.blind / 15, (sk('Y063').dur - ST.blind + 1) / 8);
     o.fillStyle = D ? `rgba(4,6,14,${0.9 * a})` : `rgba(58,40,14,${0.78 * a})`; o.fillRect(0, 0, W, Hh); o.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r) => { const g = o.createRadialGradient(x, y, r * 0.25, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.beginPath(); o.arc(x, y, r, 0, 6.283); o.fill(); };
-    const ph = SC.toScreen(H.x, H.y - HH() * S(H.y) * 0.5); hole(ph.x, ph.y, D ? 70 : 95);
-    if (D) for (const e of G.E) if (e._p4 === 'Y074' && e.st !== 'dead') { const k = k0(e), p = SC.toScreen(e.x + e.face * k * 0.25, e.y - k * (e.ratio || 1) * 0.55); hole(p.x, p.y, 150 + Math.sin(G.t * 0.2) * 6); }
+    const ph = SC.toScreen(H.x, H.y - HH() * S(H.y) * 0.5, H.y); hole(ph.x, ph.y, D ? 70 : 95);
+    if (D) for (const e of G.E) if (e._p4 === 'Y074' && e.st !== 'dead') { const k = k0(e), p = SC.toScreen(e.x + e.face * k * 0.25, e.y - k * (e.ratio || 1) * 0.55, e.y); hole(p.x, p.y, 150 + Math.sin(G.t * 0.2) * 6); }
     c.drawImage(cv, 0, 0, W, Hh); }
   (function hkUI() { if (!G.UI || !G.UI.draw) return setTimeout(hkUI, 80); const ud = G.UI.draw; G.UI.draw = function () { try { shade(); } catch (x) { console.warn('shade', x); } return ud.apply(this, arguments); }; })();
   /* ---------- 雪童子大雪球（滾動物，畫在角色層之上） ---------- */

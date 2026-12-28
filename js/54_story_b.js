@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.796.0  (2026-12-18)　任務演出第五章：追運火種的手下（追逐）、守住神社（守護小雪）、炭車護送與送達、道場送藥三段護送
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -27,10 +27,10 @@
   Q.add({ id: 'c3_after', ch: 3, main: true, postBoss: true, silent: true, title: '後日談・狐嫁', need: () => F().boss_W_R03_07, reward: { exp: 150 },
     steps: [{ t: 'cut', map: 'W_R03_04', lines: () => [say('fox_elder', '（真正的新娘換上白無垢，隊伍重新出發。）'), say('hanasumi', '（花澄在隊伍前跳起狐舞。最後一段，她回頭看了一眼。）'),
       C('c3_bride') === 'follow' ? say('kuzuha', '「器棲山社」……山社就是神社。蒼真，道摩的目標，是小雪。') : say('kuzuha', '式神逃掉了。可是牠的墨味，我記住了。'), ...丸('……')] },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: () => [...雪('九尾大人看著我的時候……說了一句話。', '「可憐的器。」'), C('c3_bride') === 'follow' ? say('soma', '（你想起那張符。要告訴她嗎？……你決定先不說。）') : say('soma', '別想太多。'), ...雪('……嗯。我沒事。')] }] });
+      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('九尾大人看著我的時候……說了一句話。', '「可憐的器。」'), C('c3_bride') === 'follow' ? say('soma', '（你想起那張符。要告訴她嗎？……你決定先不說。）') : say('soma', '別想太多。'), ...雪('……嗯。我沒事。')] }] });
   Q.add({ id: 'c4_after', ch: 4, main: true, postBoss: true, silent: true, title: '後日談・雷原', need: () => F().boss_W_R04_07, reward: { exp: 160 },
     steps: [{ t: 'cut', map: 'W_R04_03', lines: () => C('c4_well') === 'seal' ? [say('heihachi', '井封了。大家明天就要下山找工作了。'), say('heihachi', '……可是命保住了。這比什麼都重要。')] : [say('heihachi', '礦場又能開工了！'), say('tengu_elder', '雷往南邊的海崖去了。……人類，你要記得，這份雷，是借來的。')] },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('我又做夢了。', '夢裡有很多人站在雷原上，和一個穿白衣的女人立約。', '那個女人……長得跟我一模一樣。'), say('hayate', '（颯落在鳥居上。）那是幾百年前的事。天狗長者說，那個女人，是三百年前走進寶珠的巫女。')] }] });
+      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: [...雪('我又做夢了。', '夢裡有很多人站在雷原上，和一個穿白衣的女人立約。', '那個女人……長得跟我一模一樣。'), say('hayate', '（颯落在鳥居上。）那是幾百年前的事。天狗長者說，那個女人，是三百年前走進寶珠的巫女。')] }] });
 
   /* ======================= 第五章　共灶熄火 ======================= */
   Q.add({ id: 'c5_m1', ch: 5, main: true, title: '熄滅的共灶', desc: '查清楚火種是誰偷的。', reward: { exp: 280, gold: 180 }, need: () => F().ch5,
@@ -43,8 +43,8 @@
       { t: 'choice', map: 'T_kayamori', at: 'center', u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', key: 'c5_truth', text: '要公開真相嗎？', lines: [say('magoroku|巡檢孫六', '查到什麼了？我這邊可是已經寫好了「鬼族盜火」的文書。'), ...雪('證詞拼起來了——子時有人借火，冥火的燈，往山門走。偷火的是道摩的人。'), say('magoroku|巡檢孫六', '……可是村子現在需要一個交代。抓錯了人，奉行所的面子往哪擺？'), say('fuyuno', '只要火能回來，誰的罪……我們不在乎。')],
         opts: [{ label: '公開真相，放了守爐人', v: 'truth', lines: [say('magoroku|巡檢孫六', '……哼。好吧，算我錯了。'), say('fuyuno', '權太……對不起。'), say('oni_keeper', '（被鬆綁的鬼族大漢，對你深深一鞠躬。）')] },
           { label: '先讓守爐人擔下，換村子安寧', v: 'silence', lines: [say('magoroku|巡檢孫六', '識相。'), say('oni_keeper', '（他看著你，什麼都沒說，被帶走了。）'), ...丸('……我不喜歡這樣。'), say('', '（小雪一直看著權太的背影。她沒有說話，手在袖子裡握得很緊。）')] }] }] });
-  Q.add({ id: 'c5_m2', ch: 5, main: true, after: 'c5_m1', title: '雙井的鬼', desc: '偷火的人往山門去了，雙井水橋上有鬼族擋路。', reward: { exp: 260, gold: 160 },
-    steps: [{ t: 'goto', map: 'W_R05_03', text: '前往雙井水橋', lines: [...丸('前面有一個很強的鬼。……比我們之前遇到的都強。'), say('ibaraki', '（橋上站著一個斷了一隻手臂的鬼族女子。）人類。你來得不是時候。'), say('ibaraki', '我在等偷火的人。你若是他的同夥，就先過我這關。')],
+  Q.add({ id: 'c5_m2', ch: 5, main: true, after: 'c5_m1', title: '雙井的鬼', desc: '偷火的人往山門去了，雙井木橋上有鬼族擋路。', reward: { exp: 260, gold: 160 },
+    steps: [{ t: 'goto', map: 'W_R05_03', text: '前往雙井木橋', lines: [...丸('前面有一個很強的鬼。……比我們之前遇到的都強。'), say('ibaraki', '（橋上站著一個斷了一隻手臂的鬼族女子。）人類。你來得不是時候。'), say('ibaraki', '我在等偷火的人。你若是他的同夥，就先過我這關。')],
       /* r3.849.0：先拿出證據；拿對了，她出手會輕一點 */
       play: (q, nx) => { const L = Lx(Q.sl(q, 0))(), i = L.findIndex(l => /空口說要找火/.test(l.text || '')) + 1, head = L.slice(0, i), T0 = L.slice(i), 茨 = t => say('ibaraki', t); let r = '';
         const tail = () => r !== 'silver' ? T0 : T0.flatMap(l => /不是來幫他/.test(l.text || '') ? [say('xue', '他往山門走了。我們也在追。')] : /憑什麼過這座橋/.test(l.text || '') ? [茨('行。你不是他的人。'), 茨('可是搶不搶得回來，我要親手試過才知道。')] : [l]);
@@ -66,7 +66,7 @@
           say('soma', '偷火種的，跟在狐社動手腳的，是同一夥人。那他的手下會怎麼走？'), say('kuzuha', '這種符一路上都要補墨。林間坂又濕又暗，墨會暈開，寫符的人最討厭那種路。'),
           say('kuzuha', '他們一定走峠道的乾路，直接上爐殿。我們不用在林子裡追，去爐殿前面堵他們就好。'), say('teahouse_granny', '……你們這些年輕人，說的話我一句都聽不懂。路上小心啊，甘酒錢下次再算。')] : [])] },
       /* r3.796.0：改成真的追——三輛火車（抱著黑燈籠的手下）往林子出口跑，鬼提燈攔路；打到的會回頭纏鬥，跑到出口會從後面再冒出來（356 chase） */
-      { t: 'fn', map: 'Q_road_moss', at: 'center', text: '在苔石林間坂追上運火種的手下', skip: () => C('c3_bride') === 'follow', run: (q, done) => { if (!G.QSTAGE) return done();
+      { t: 'fn', map: 'Q_road_moss', at: 'center', text: '在青苔石坡追上運火種的手下', skip: () => C('c3_bride') === 'follow', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.chase({ map: 'Q_road_moss', exit: 'east_arrival', runners: { foes: ['kasha'], n: 3 }, escort: { foes: ['onichochin'], n: 3 }, orb: 'dark', orbTint: '120,90,160', pal: 'ember',
           title: '追上運火種的手下', sub: '他們抱著黑燈籠往林子深處跑', barLabel: '抓到運火種的手下', gotText: '攔下一個', escTitle: '跑掉一個！', doneTitle: '運火種的手下全攔下了',
           lines: { start: ['xue', '抱著黑燈籠的那幾個！別讓他們跑了！'], esc: ['shiro', '跑了一個……又從林子後面鑽出來了。'] } }, done); } },
@@ -123,7 +123,7 @@
       { t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '把炭交給河童長者', lines: [say('kappa_elder', '暖和！'), say('kappa_elder', '告訴炭里的人，河童從來不拉孩子的腳。……只拉大人的。')] }] });
   Q.add({ id: 'c5_after', ch: 5, main: true, postBoss: true, silent: true, title: '後日談・火祭', need: () => F().boss_W_R05_07, reward: { exp: 200 },
     steps: [{ t: 'cut', map: 'W_R05_01', lines: () => [say('fuyuno', '共灶的火回來了！今晚是火祭！'), C('c5_truth') === 'truth' ? say('oni_keeper', '（權太站在灶前，和村人一起添柴。）') : say('fuyuno', '……權太沒有回來。灶前，空了一個位置。'), ...丸('火的味道……很暖。')] },
-      { t: 'cut', map: 'hub_shrine', lines: [...雪('（深夜，神社外傳來腳步聲。）', '……蒼真，有人來了。很多人。'), say('kurofu|黑符陰陽師', '把守珠的巫女交出來。'), ...蒼('……休想。')] },
+      { t: 'cut', home: 1, map: 'hub_shrine', get text() { return G.SC.id === 'hub_shrine' ? '看看鳥居外的人影' : '和小雪一起回神社'; }, lines: [...雪('（深夜，神社外傳來腳步聲。）', '……蒼真，有人來了。很多人。'), say('kurofu|黑符陰陽師', '把守珠的巫女交出來。'), ...蒼('……休想。')] },
       /* r3.796.0：黑符陰陽師要的是小雪——敵人衝著她去，她撐著結界；畫面上方是小雪的安危和剩餘秒數（356 ritual 守護模式） */
       { t: 'fn', map: 'hub_shrine', at: 'center', text: '守住神社', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.ritual({ map: 'hub_shrine', at: 'xue_stand', cam: 1.5, guard: 1, dur: 40, hitDmg: 4, foes: ['kuroonmyo', 'kageshinobi'], maxN: 5, every: 420, pose: 'gate_hold', marks: [], shards: false, inflow: false, fin: 'calm',
@@ -167,7 +167,7 @@
   Q.add({ id: 'c6_m2', ch: 6, main: true, after: 'c6_m1', title: '關宿的避難者', desc: '道摩引發山崩，旅人被困在山路上。', reward: { exp: 280, gold: 180 },
     steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿本陣找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
       /* r3.796.0：太吉帶著受困的旅人真的走過古道；放火符的人沿路丟火符（地上先出橘色預警圈再燒起來，隊伍會停）；僧兵兩次攔路，第二次帶「黑符的僧兵」（356 convoy＋strikes fire） */
-      { t: 'fn', map: 'Q_road_pine', at: 'center', text: '護送旅人走松並木古道，擊退放火符的人', run: (q, done) => { if (!G.QSTAGE) return done();
+      { t: 'fn', map: 'Q_road_pine', at: 'center', text: '護送旅人走松林古道，擊退放火符的人', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_road_pine', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.68, title: '護送旅人', sub: '放火符的人就在山上', barLabel: '旅人安危', failTitle: '旅人們被衝散了', hitOrb: ['x2_core', 'fx_dust'],
           members: [{ u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_townswoman', name: '旅人', off: 0.6, dy: -14 }, { u: 'n_t_human_elder', name: '旅人', off: 1.1, dy: 16 }, { u: 'n_handcart_porter', name: '旅人', off: 1.7, dy: -6 }],
           strikes: { kind: 'fire', every: 280, warn: 60, dmg: 0.07 },
@@ -201,7 +201,7 @@
     /* r3.849.0：牠自己走，你陪著；前面有妖怪牠就不肯動 */
     mig: { v: 1, m: [0] },
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R06_01', at: 'east_arrival', text: '跟著白鶴往上走', run: (q, done) => SCENE(q, done, S => { const n = CRANE(S, 1382, 690); S.lead(n, [[1440, 690, 26, () => { n.face = -1; }], [1520, 688, 22, () => { n.face = -1; }], [1600, 686]], { spd: 0.95, far: 3.6 }, () => S.off2(n, 1, () => S.end(), 0.8)); }, { quiet: false }) },
-      { t: 'fn', _si: 'n1', map: 'W_R06_02', at: 'center', text: '陪白鶴走過押運橋', run: (q, done) => SCENE(q, done, S => { const n = CRANE(S, 236, 740), stop = f => () => { n._pause = 1; n.moving = 0; f(() => { n._pause = 0; }); }; let wind = 0;
+      { t: 'fn', _si: 'n1', map: 'W_R06_02', at: 'center', text: '陪白鶴走過石橋', run: (q, done) => SCENE(q, done, S => { const n = CRANE(S, 236, 740), stop = f => () => { n._pause = 1; n.moving = 0; f(() => { n._pause = 0; }); }; let wind = 0;
         S.every(() => { if (wind && S.t % 9 === 0) S.fx('b_kama', 'kama_wind_lane', { x: G.H.x + (Math.random() - 0.3) * 620, y: 610 + Math.random() * 230, size: 150 + Math.random() * 130, by: 'w', tpf: 3, a: 0.42 }); });
         const F6 = ['inugami', 'ittan', 'satori'];
         S.lead(n, [[330, 742, 24, () => { n.face = -1; }], [470, 744, 0, stop(go => { n.pet.k = 1.5; n.fz = 2; S.later(16, () => S.say([nar('（白鶴停住了，把頭藏進翅膀裡。）'), ...蒼('前面有東西？你等我一下。')], () => S.fight('擋路的妖怪', [{ t: F6.slice(0, 2), n: 4 }], () => { n.pet.k = 1.9; n.fz = 5; let i = 0; const f = S.every(() => { i++; if (i % 16 === 0) n.face = -n.face; if (i < 64) return; S.off(f); S.say([nar('（白鶴伸出頭，左看看，右看看，才肯再走。）')], go); }); }))); })],
@@ -217,7 +217,7 @@
   DECO({ map: 'W_R06_01', when: () => !Q.state('c6_s_crane'), pets: [['b_enno', 1382, 688, 1.9, { act: 'enno_ao_wing_guard', fz: 5, foot: 9.5, face: -1, shk: 0.8 }]], tick: L => { if (Q.state('c6_s_crane')) { for (const n of L) n.x = -5000; } else L[0].z = Math.abs(Math.sin(G.t * 0.05)) * 3; } });
   /* 回廊裡的空盔甲：裡面有一點火；事情了結以後倒在原地 */
   const ARMOR = []; DECO({ map: 'W_R06_04', when: () => D('c6_m2'), pets: [['yomigun', 1362, 734, 1.0, { act: 'idle', spdK: 0.25, face: -1 }]], tick: L => { const n = ARMOR[0] = L[0]; if (Q.isDone('c6_s_warrior') && !n._down) { n.lie = 1; n._down = 1; } if (n._down) return; if (G.t % 24 === 0 && G.QSTAGE) { const k = HHY(n.y); G.QSTAGE.play('fx_foeorb', 'fire', { x: n.x - k * 0.04, y: n.y - k * 0.86, size: k * (F().c6armDim ? 0.16 : 0.3), by: 'h', tpf: 6, add: 1, a: F().c6armDim ? 0.45 : 0.85, tint: '150,190,255' }); } } });
-  Q.add({ id: 'c6_s_warrior', ch: 6, title: '無名武士', desc: '見證回廊有一具不肯倒下的武士骸骨。', reward: { exp: 240, item: [6, 3] },
+  Q.add({ id: 'c6_s_warrior', ch: 6, title: '無名武士', desc: '雲海迴廊有一具不肯倒下的武士骸骨。', reward: { exp: 240, item: [6, 3] },
     giver: { map: 'W_R06_04', at: 'east_arrival', dx: -160, u: null, name: '無名武士', pid: 'nameless_samurai', lines: [say('nameless_samurai', '（盔甲裡傳來低語。）……我在等一個人。'), say('nameless_samurai', '三百年前，他說會回來。……他叫須佐之男。')] },
     need: () => D('c6_m2'),
     steps: [{ t: 'talk', map: 'W_R06_07', at: 'west_arrival', dx: 160, u: null, name: '須佐之男', pid: 'susanoo', text: '把武士的話帶給須佐之男', lines: [say('susanoo', '……他還在等？'), say('susanoo', '那是我的部下。我答應過他，打完八岐就回去。'), say('susanoo', '……我食言了。三百年。')] },
@@ -250,7 +250,7 @@
     tick: () => { const M = G.MAPFX; if (kRain && M && M.sky && M.rainAt !== 'hub_shrine' && !M.nt && !G.QSTAGE.Z) M.sky({ rain: 1 }); } });
   Q.add({ id: 'c6_after', ch: 6, main: true, postBoss: true, silent: true, title: '後日談・古約', need: () => F().boss_W_R06_07, reward: { exp: 220 },
     steps: [{ t: 'cut', map: 'W_R06_07', lines: [say('susanoo', '八岐睡了。……這一次，大概能睡一百年。'), say('susanoo', '道摩要的不是八岐。他撕古約，是為了讀守珠者的那一段。'), say('susanoo', '他想成為新的器。不，他想成為「珠成神」的那個神。'), ...雪('……那原本的器呢？'), say('susanoo', '「器歸無」。')] },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: () => [...雪('蒼真。古約的事……請你先不要告訴大家。'), C('c6_confess') === 'confess' ? say('soma', '（你想起在試煉場說過的話。）……我不會再瞞妳任何事。') : say('soma', '……好。'), ...雪('謝謝。')] }] });
+      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('蒼真。古約的事……請你先不要告訴大家。'), C('c6_confess') === 'confess' ? say('soma', '（你想起在試煉場說過的話。）……我不會再瞞妳任何事。') : say('soma', '……好。'), ...雪('謝謝。')] }] });
   Q.add({ id: 'c6_b_sword', ch: 6, boss: true, postBoss: true, title: '斬蛇劍的試煉', desc: '須佐之男想看看你能不能承受他的劍。', reward: { gold: 300, exp: 320, item: [7, 3] },
     giver: { map: 'W_R06_07', at: 'west_arrival', dx: 160, u: null, name: '須佐之男', pid: 'susanoo', need: () => F().boss_W_R06_07, lines: [say('susanoo', '你們很強。可是道摩，比八岐更強。'), say('susanoo', '來，讓我看看你的劍。')] },
     steps: [{ t: 'kill', map: 'W_R06_05', at: 'center', n: 6, foes: ['sohei', 'nurikabe', 'komaishi'], elite: '須佐之男的影武者', text: '通過斬蛇劍的試煉' },
@@ -265,7 +265,7 @@
 
   /* ======================= 第七章　千扇紙閣 ======================= */
   Q.add({ id: 'c7_m1', ch: 7, main: true, title: '沒有影子的人', desc: '找出城裡被紙人取代的人。', reward: { exp: 320, gold: 220 }, need: () => F().ch7,
-    steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米埠倉道與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
+    steps: [{ t: 'talk', map: 'W_R07_01', at: 'center', u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '在米倉碼頭與文也會合', lines: [say('fumiya', '出來了！……我們得先查清楚，城裡有多少人是紙人。'), say('fumiya', '紙人怕水。下雨的時候，會躲進屋簷下。'), say('fumiya', '今晚會下雨。我們回城裡看看。')] },
       /* r3.847.0：雨夜的街上站著八個人，三個是紙人（燈下沒有影子、雨滴過來會往旁邊躲）。認錯人會被罵，紙人趁機換位置 */
       { t: 'fn', _si: 1, map: 'hub_city', at: 'center', text: '雨夜裡找出三個紙人', lines: 蒼('文也說有三個。街上站著八個。'), run: (q, done) => SCENE(q, done, S => { S.empty(); let got = 0, busy = 0; const ALT = [[640, 612], [800, 770], [1500, 330], [420, 640], [1010, 610]];
         const W = [
@@ -289,7 +289,7 @@
       { t: 'kill', map: 'hub_city', at: 'gate', n: 4, foes: ['kinkasa', 'ittan'], elite: '紙人・景綱', text: '揭穿假景綱', acts: [['n_kagetsuna', '綾小路景綱', 0, 0, 'kagetsuna']] },
       { t: 'cut', map: 'hub_city', lines: [say('kagetsuna', '（真正的景綱被人從奉行所的地窖裡救了出來。）……咳、咳……'), say('kagetsuna', '我被關了七天。那個紙人……說要把整座城，變成紙做的。'), say('kagetsuna', '蒼真，去千扇紙閣。把源頭燒了——或是封了。')] }] });
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
-    steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在雨廊布街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
+    steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在布行街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
       { t: 'look', map: 'W_R07_03', at: 'east_arrival', dx: -160, label: '黑紙堆', text: '調查黑紙', lines: [say('soma', '（黑紙上印著海浪的紋章。）'), ...雪('這是礁島水軍的旗紋……'), ...蒼('紙是從海上來的。')] },
       { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
       { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
@@ -297,12 +297,12 @@
   Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
     /* r3.847.0：先潛進紙倉把真人帶出來，再決定燒或封 */
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R07_05', text: '在千扇紙閣前聽景綱說話', run: (q, done) => SCENE(q, done, S => { const H = G.H, k = S.who('n_kagetsuna', '景綱', Math.max(90, H.x - 330), H.y + 10, { pid: 'kagetsuna', face: 1 }); S.walk(k, H.x - 70, H.y + 6, () => { H.face = -1; S.say([...綱('（扶著牆，喘著氣）先別進去！'), ...綱('我翻了紙倉的帳。上面寫「存紙三百束」。'), ...蒼('哪裡不對？'), ...綱('每天還送三十個飯糰進去。'), ...雪('……紙不吃飯。'), ...綱('紙倉裡，還有活人。')], () => S.end()); }, 2.2); }) },
-      { t: 'fn', _si: 'n1', map: 'W_R07_04', text: '在公議外院躲開提燈的紙人', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H, S0 = [130, 700], y0 = 610, y1 = 800; H.x = S0[0]; H.y = S0[1]; H.face = 1;
+      { t: 'fn', _si: 'n1', map: 'W_R07_04', text: '在議事院前躲開提燈的紙人', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H, S0 = [130, 700], y0 = 610, y1 = 800; H.x = S0[0]; H.y = S0[1]; H.face = 1;
         const G4 = [[430, y0, 430, y1], [690, y1, 690, y0], [830, 700, 1090, 700], [1210, y0 + 10, 1210, y1]].map(([a, b, c, d], i) => { const h = S.pet('n_t_human_guard', a, b, 1, { noSh: 1, ph: i * 200 }), lp = S.pet('fx_c3fox', a, b, 0.3, { act: 'lantern', noSh: 1 }); return { h, lp, a: [a, b], b: [c, d], sp: i === 2 ? 1.15 : 1.0, stop: 30 }; });
         S.every(() => { for (const g of G4) { const n = g.h, k = HHY(n.y); g.lp.x = n.x + n.face * k * 0.3; g.lp.y = n.y + 0.5; g.lp.z = G.HERO_H * 0.45; } });
         S.say(Lx(雪('提燈的都是紙人。別走進光裡。'), ifp('shiro', '……我走路沒聲音。你呢。')), () => { let ok = 0; S.sneak(G4, { safe: S0, off: () => ok, caught: n => Lx(say('提燈的紙人', '……誰。……誰。……誰。'), n === 1 ? ifp('kuzuha', '問了三次都不會換句話。紙就是紙。') : null) });
           S.pt('g', 1430, 640, '圍牆', () => { ok = 1; S.rm('g'); const k = S.who('n_kagetsuna', '景綱', 1340, 700, { pid: 'kagetsuna', face: 1 }); S.later(30, () => S.say(綱('（跟上來）我在這裡辦公十年，第一次爬自己的牆。'), () => S.end())); }, { obj: null, free: 1 }); }); }) },
-      { t: 'fn', _si: 'n2', map: 'W_R07_06', text: '在雙庫分存巷把人救出來', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H; H.x = 200; H.y = 690; H.face = 1; const kg = S.who('n_kagetsuna', '景綱', 130, 700, { pid: 'kagetsuna', face: 1 }); let F9 = [];
+      { t: 'fn', _si: 'n2', map: 'W_R07_06', text: '在倉庫巷把人救出來', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H; H.x = 200; H.y = 690; H.face = 1; const kg = S.who('n_kagetsuna', '景綱', 130, 700, { pid: 'kagetsuna', face: 1 }); let F9 = [];
         S.prop(OBJ('bento_box'), 1150, 536, { wk: 0.4 }); S.prop(OBJ('bento_box'), 1186, 545, { wk: 0.4 }); S.prop(OBJ('indoor_water_jar'), 1378, 532);
         const door = (id, x, nm, L, f) => S.pt(id, x, 530, nm, () => S.say(L, () => S.ask(綱('兩間都上了鎖。先開這一間？'), [['打開', [], 1], ['再看看', [], 0]], v => v && f())), { obj: null, free: 1 });
         door('w', 520, '白牆倉', [nar('（門前掃得很乾淨。門縫裡飄出一點墨味。）')], () => { S.rm('w'); S.cut(520, 510, 0.6); S.later(24, () => S.say([nar('（滿屋子的黑紙。最上面那張，慢慢站了起來。）')], () => S.fight('紙人從倉庫裡站起來', [{ t: ['shikigami_doll', 'shikigami'], n: 6 }], () => S.say(蒼('……是另一間。'))))); });
@@ -326,8 +326,8 @@
       { t: 'choice', _si: 0, map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
       opts: [{ label: '燒掉紙閣', v: 'burn', lines: [say('soma', '（火舌吞沒了千扇紙閣。紙人們發出尖叫，化成灰。）'), say('fumiya', '……書……'), say('kagetsuna', '城安全了。')] },
         { label: '封印紙閣，保留古籍', v: 'seal', lines: [...雪('（小雪在門上畫下封印。）', '……封好了。但封印不是永遠的。'), say('fumiya', '謝謝你們！我會好好研究這些書的！')] }] }] });
-  Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下船渡', desc: '紙閣的主人逃往船渡。', reward: { exp: 160 },
-    steps: [{ t: 'goto', map: 'W_R07_07', text: '前往月下船渡', lines: [say('soma', '（月光下的渡口，一個披著十二單衣的女人站在船頭。）'), say('osakabe', '我只是想讓人們安靜下來。紙做的人，不會吵，不會哭，不會死。'), say('osakabe', '道摩大人說，這就是太平。')] }] });
+  Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下渡口', desc: '紙閣的主人逃往渡口。', reward: { exp: 160 },
+    steps: [{ t: 'goto', map: 'W_R07_07', text: '前往月下渡口', lines: [say('soma', '（月光下的渡口，一個披著十二單衣的女人站在船頭。）'), say('osakabe', '我只是想讓人們安靜下來。紙做的人，不會吵，不會哭，不會死。'), say('osakabe', '道摩大人說，這就是太平。')] }] });
   Q.bossMod.W_R07_07 = () => C('c7_paper') === 'burn' ? { hp: 0.85, msg: '紙閣燒了，長壁姬的紙兵少了一半' } : null;
   Q.add({ id: 'c7_s_tanabata', ch: 7, title: '七夕的短籤', desc: '城裡在辦七夕祭。', reward: { gold: 200, exp: 200 },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => D('c7_m1'), lines: [say('hanasumi', '城總算恢復了！今晚辦七夕祭！'), say('hanasumi', '幫我把短籤掛到竹子上好嗎？大家寫了好多願望。')] },
@@ -336,7 +336,7 @@
       { at: 'center', dx: 40, dy: 60, label: '短籤', lines: () => [C('c4_well') === 'seal' ? say('soma', '（「希望能在城裡找到工作。」——平八）') : say('soma', '（「希望礦場平安。」——平八）')] },
       { at: 'gate', dx: -80, label: '短籤', lines: () => [say('soma', '（「希望大家都能回家。」——沒有署名。字跡……很像小雪。）')] }] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', text: '回報花澄', lines: [say('hanasumi', '你也寫一張吧？'), nar('（蒼真低頭寫下：「希望小雪能一直是小雪。」）')],
-        /* r3.847.0：蒼真的願望自己選（第 12 章斷權鳥居小雪會問） */
+        /* r3.847.0：蒼真的願望自己選（第 12 章月下鳥居小雪會問） */
         play: (q, nx) => { const st = q.steps[1], L = typeof st.lines === 'function' ? st.lines() : st.lines, i = Math.max(1, L.findIndex(l => /一直是小雪/.test(l.text || ''))), w = v => act(() => setF('c7wish', v)), tail = L.slice(i + 1);
           G.DLG.start(L.slice(0, i).concat([{ choice: [{ label: '寫下小雪的名字', then: [w('name'), L[i]].concat(tail) }, { label: '寫大家一起吃飯', then: [w('meal'), nar('（蒼真低頭寫下：「希望大家能坐在一起吃飯。一個都不少。」）')].concat(tail) },
             { label: '什麼都不寫', then: [w('blank'), nar('（蒼真想了很久，把空白的短籤掛了上去。）'), say('hanasumi', '……你這張是空的耶。'), ...蒼('嗯。'), ...雪('……那我也不問。你想說的時候，再告訴我。')] }] }]), nx); } }] });
@@ -441,14 +441,14 @@
       const h = S.who('n_p_heihachi', '', Math.max(700, G.H.x - 210), y, { face: -1 }); S.walk(h, X1, y, () => { const ok = Math.abs(G.H.x - X1) < 330; SETC('c8_tail', ok ? 'seen' : 'lost');
         if (ok) { S.cam(210, 600); S.prop(CARRY, X1 + 4, y - 36, { wk: 0.4 }); S.say([nar('（那人鑽進送酒的隊伍，肩上多了一桶酒，低著頭往山上走。）'), ...蒼('他混進送酒的人裡了。')], () => { S.cam(); S.end(); }); } else S.say(蒼('……跑遠了。先回去，別把景綱丟下。'), () => S.end()); }, 2.5); }); };
   Q.add({ id: 'c8_m1', ch: 8, main: true, title: '宴前的條件', desc: '收集人類與鬼族雙方的和談條件。', reward: { exp: 340, gold: 240 }, mig: { v: 1, m: [0, 3, 4] }, need: () => F().ch8,
-    steps: [{ t: 'talk', _si: 0, map: 'W_R08_01', at: 'center', dx: -260, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '在楓谷宴里聽景綱的條件', lines: [say('kagetsuna', '人類的條件：鬼族不得下山，山路歸人類管。'), say('kagetsuna', '……我知道很難。可城裡的人，怕了一百年。')] },
+    steps: [{ t: 'talk', _si: 0, map: 'W_R08_01', at: 'center', dx: -260, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', text: '在楓谷村聽景綱的條件', lines: [say('kagetsuna', '人類的條件：鬼族不得下山，山路歸人類管。'), say('kagetsuna', '……我知道很難。可城裡的人，怕了一百年。')] },
       { t: 'fn', _si: 'n0', map: 'W_R08_01', text: '去看前面的關卡', run: gate8 },
-      { t: 'fn', _si: 'n1', map: 'W_R08_02', text: '到長炊折廊，看木車為什麼卡住', run: cart8 },
+      { t: 'fn', _si: 'n1', map: 'W_R08_02', text: '到林中伙房，看木車為什麼卡住', run: cart8 },
       { t: 'talk', _si: 1, map: 'W_R08_03', at: 'center', u: OV, name: '鬼族使者', pid: 'oni_envoy', text: '在紅葉茶屋聽鬼族的條件', lines: [say('oni_envoy', '鬼族的條件：山是我們的家，人類不得再砍山裡的神木。'), say('oni_envoy', '還有——鬼族要能進城買鹽。我們也要吃飯。')] },
       { t: 'fn', _si: 2, map: 'W_R08_04', text: '在山路宿場放行一次：鹽賣出去、木車過去、神木沒事', lines: [say('rep_human', '……鹽，可以讓他們買。山路，可以共用。'), say('rep_oni', '……神木以外的樹，人類可以砍。鬼族不下山搶東西。')], run: pass8run }] });
   Q.add({ id: 'c8_m2', ch: 8, main: true, after: 'c8_m1', title: '暗中的刺客', desc: '有人在宴前埋伏。', reward: { exp: 340, gold: 220 },
     /* r3.796.0：景綱帶著兩名護衛走過驛站；刺客先從兩側埋伏、再從前方截殺（第二次帶「道摩的刺客」）（356 convoy） */
-    steps: [{ t: 'fn', map: 'Q_post_nikko', at: 'center', text: '護送景綱經杉並木驛站，擊退刺客', run: (q, done) => { if (!G.QSTAGE) return done();
+    steps: [{ t: 'fn', map: 'Q_post_nikko', at: 'center', text: '護送景綱經杉林驛站，擊退刺客', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_post_nikko', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.75, title: '護送景綱', sub: '宴前有人埋伏', barLabel: '景綱安危', failTitle: '景綱被刺客纏住了', hitOrb: ['x2_core', 'fx_hit_blunt'],
           members: [{ u: 'n_t_human_guard', name: '護衛', off: -0.6, dy: -12 }, { u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_guard', name: '護衛', off: 0.7, dy: 14 }],
           ambush: [{ at: 0.3, foes: ['nobushi', 'bandit_archer'], n: 4, title: '埋伏！', sub: '樹後有人' }, { at: 0.68, foes: ['nobushi', 'bandit_archer'], n: 4, side: 'front', elite: 1, title: '道摩的刺客', sub: '衝著景綱來的',
@@ -479,8 +479,8 @@
           S.every(() => { const n = w.n; if (!n || !go) return; if (n.x > 1080) { n.x -= 0.55; n.st = 'walk'; n.tx = n.x - 40; n.ty = n.y; n.spd = 0; n.face = -1; } else n.st = 'idle'; m.x = n.x; m.y = n.y + 16; tr.x = n.x - 12; tr.y = n.y - 28; if (S.t % 40 === 0) S.fx('x2_core', 'fx_smoke', { x: tr.x, y: tr.y - 14, size: 26, by: 'w', tpf: 4, a: 0.7, tint: '50,30,60' }); }); };
         const s2 = () => S.pt('t', 1260, 700, '擋在柱子旁的長桌', () => { S.rm('t'); let t = 0; const f = S.every(() => { tb.x += 1.6; tb.y -= 0.5; if (++t < 50) return; S.off(f); S.say([nar('（蒼真推開長桌，露出一條往外的路。）'), say('ibaraki', '……這邊！沒拿刀的先走！')], () => { CV.forEach((h, i) => S.walk(h, 1600, 720 + i * 20, () => S.gone(h), 2.6 - i * 0.2)); S.later(50, s3); }); }); }, { obj: null, free: 1 });
         S.say(Q.sl(q, 2), () => { S.cam(1010, 620); S.later(20, () => S.say([nar('（茨木身後的鬼，刀都朝著外面。柱子後面，有人抱著孩子。）'), ...雪('蒼真，他們不是要打。他們在護著後面的人！')], () => { S.cam(); S.pt('b', 640, 736, '舉著弓的巡檢', () => S.say([...蒼('把弓放下。那邊有孩子。'), say('巡檢', '可是他們拿著刀！'), ...蒼('你再射，他們才會衝過來。')], () => { S.rm('b'); S.face(AR, -1); s2(); }), { obj: null, kind: 'talk', free: 1, lh: 1.1 }); })); }); }) }] });
-  Q.add({ id: 'c8_m4', ch: 8, main: true, after: 'c8_m3', title: '安置退路', desc: '戰火波及山路，村民需要撤離。', reward: { exp: 180 }, mig: { v: 1, m: [1] },
-    /* r3.843.0：宴後留白縁分兩隊撤人——自己帶一隊，另一隊由同伴帶著走，兩隊都到了酒吞才開打 */
+  Q.add({ id: 'c8_m4', ch: 8, main: true, after: 'c8_m3', title: '避難山谷', desc: '戰火波及山路，村民需要撤離。', reward: { exp: 180 }, mig: { v: 1, m: [1] },
+    /* r3.843.0：月夜酒屋分兩隊撤人——自己帶一隊，另一隊由同伴帶著走，兩隊都到了酒吞才開打 */
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R08_06', text: '分兩隊，把人帶到安全的地方', run: (q, done) => SCENE(q, done, S => { const ib = peace8() && truth5(), hd = pass8() === 'hard';
         const GS = [['n_t_human_townswoman', 420, 600], ['n_t_human_carrier', 370, 625], [OU, 460, 640], ['n_yuzukichi', 330, 650, 0.7], ['n_oni_child', 505, 620]].map(([u, x, y, k]) => S.who(u, '', x, y, k ? { r: k } : {})), WS = [S.who('n_stretcher_team', '', 640, 760), S.who('n_stretcher_team', '', 760, 800), S.who(OV, '鬼兵', 560, 745), S.who(OV, '', 860, 760)];
         let bar = S.prop(OBJ('pass_barrier'), 1080, 690), open = 0; const g1 = S.who(GD, '守衛', 1150, 660, { face: -1 }); S.who(GD, '', 1170, 770, { face: -1 }); const EX = 1520, lead = ib ? S.star('茨木童子', 700, 700, { face: 1 }) : null;
@@ -500,13 +500,13 @@
         S.ask([nar('（路口擠成一團。能走的客人縮在屋簷下，不敢靠近鬼兵。鬼兵把擔架護在中間，誰也不讓碰。）'), ...雪('前面的彎很窄，兩邊一起走會堵住。')], [
           ['我帶客人先走', Lx(蒼('客人跟我。擔架等前面空了再走。'), ib ? [say('ibaraki', '擔架我護著。誰敢碰，先問我。')] : 雪('擔架我陪著。……我慢慢走，他們會跟的。')), 'guest'],
           ['我護著擔架先走', [...蒼('擔架跟我。客人從旁邊的小路繞過去。'), ...雪('大家跟著我。看著腳下，一個牽一個。')], 'wound']], start); }) },
-      { t: 'goto', _si: 0, map: 'W_R08_07', text: '前往安置退路', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（酒吞捂著頭，身上冒出黑氣。）……毒進了我的身體……道摩的符……'), say('shuten', '人類……快、打倒我……在我還是我的時候！')] : [say('shuten', '既然要打，就打到底！'), say('ibaraki', '酒吞大人，我來！')] }] });
+      { t: 'goto', _si: 0, map: 'W_R08_07', text: '前往避難山谷', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（酒吞捂著頭，身上冒出黑氣。）……毒進了我的身體……道摩的符……'), say('shuten', '人類……快、打倒我……在我還是我的時候！')] : [say('shuten', '既然要打，就打到底！'), say('ibaraki', '酒吞大人，我來！')] }] });
   Q.bossMod.W_R08_07 = () => C('c8_feast') === 'peace' ? { hp: 0.85, msg: '酒吞在用意志抵抗道摩的符' } : C('c8_feast') === 'raid' ? { hp: 1.2, atk: 1.15, msg: '鬼族全軍激怒' } : null;
-  Q.add({ id: 'c8_s_akebi', ch: 8, title: '曙火寄居地', desc: '撤離的村民需要新家。', reward: { gold: 260, exp: 260, mat: { wood: 4 } }, mig: { v: 1, m: [0, 1, 3] },
+  Q.add({ id: 'c8_s_akebi', ch: 8, title: '曙火營地', desc: '撤離的村民需要新家。', reward: { gold: 260, exp: 260, mat: { wood: 4 } }, mig: { v: 1, m: [0, 1, 3] },
     giver: { map: 'T_akebi', at: 'west_arrival', dx: 160, u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [say('mohei', '老夫帶著村民逃到這裡。可這裡只有幾間破屋。'), say('mohei', '需要木材、需要稻草、還需要人手。')] },
     steps: [{ t: 'gather', _si: 0, map: 'W_R08_03', text: '收集木材與稻草', spots: [{ at: 'west_arrival', dx: 160, label: '木材' }, { at: 'center', label: '稻草' }, { at: 'east_arrival', dx: -160, label: '木材' }] },
       { t: 'talk', _si: 1, map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '到城裡請工匠幫忙', lines: () => [say('iwakura', '蓋房子？交給我！'), C('c4_well') === 'seal' && D('c7_s_workers') ? say('heihachi', '我們也去！挖礦的手，蓋房子也行！') : say('iwakura', '我叫幾個徒弟跟你上山。')] },
-      /* r3.843.0：帶岩藏上山看一次，決定怎麼蓋；蓋好的樣子留在寄居地 */
+      /* r3.843.0：帶岩藏上山看一次，決定怎麼蓋；蓋好的樣子留在營地 */
       { t: 'fn', _si: 'n0', map: 'T_akebi', text: '帶岩藏看漏雨的屋子，決定怎麼蓋', run: (q, done) => SCENE(q, done, S => { const [hx, hy] = HUT, h = S.prop(OBJ('leaky_hut'), hx, hy), iw = S.who('n_p_iwakura', '岩藏', hx - 130, hy + 34, { pid: 'iwakura', face: 1 });
         S.pt('h', hx, hy + 18, '漏雨的屋子', () => S.ask([say('岩藏', '屋頂能補，可是人比屋子多。你說怎麼蓋？')], [
           ['蓋一間大屋', [say('岩藏', '行。那得有人先開口說要一起住。'), say('逃難的村民', '……跟鬼睡同一間？'), say('鬼族的老人', '我們也怕你們的刀。'), ...蒼('中間放一個爐子。冷了，兩邊都會靠過來。')], 'big'],
@@ -530,8 +530,8 @@
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口向時雨打聽樹海', lines: [say('shigure', '樹海？那裡平常沒人敢進，路也認不得。'), say('shigure', '源賴光的刀……我聽過。他把刀插在山頂的鳥居下，說「等一個不殺鬼的人來拔」。')] }],
     done() { F().clueYorimitsu = 1; } });
   Q.add({ id: 'c8_after', ch: 8, main: true, postBoss: true, silent: true, title: '後日談・宴盟', need: () => F().boss_W_R08_07, reward: { exp: 260 },
-    steps: [{ t: 'cut', map: 'T_akebi', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（黑氣散去的酒吞，坐在寄居地的篝火旁。）……頭痛死了。'), say('shuten', '人類，這杯敬你。'), C('c5_truth') === 'truth' ? say('ibaraki', '……我跟你走。道摩的帳，我要親手算。') : say('ibaraki', '……我還沒原諒人類。但道摩，我會殺。')] : [say('mohei', '鬼族退回山裡了……可是山路上，到處都是傷兵。'), say('kagetsuna', '這場仗，誰都沒贏。'), ...丸('道摩贏了。')] },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: [...雪('鬼族的人……看到我就退開了。', '酒吞說，我身上有「珠」的味道。越來越濃。', '蒼真……我的手，有時候會變得透明。')] }],
+    steps: [{ t: 'cut', map: 'T_akebi', lines: () => C('c8_feast') === 'peace' ? [say('shuten', '（黑氣散去的酒吞，坐在營地的篝火旁。）……頭痛死了。'), say('shuten', '人類，這杯敬你。'), C('c5_truth') === 'truth' ? say('ibaraki', '……我跟你走。道摩的帳，我要親手算。') : say('ibaraki', '……我還沒原諒人類。但道摩，我會殺。')] : [say('mohei', '鬼族退回山裡了……可是山路上，到處都是傷兵。'), say('kagetsuna', '這場仗，誰都沒贏。'), ...丸('道摩贏了。')] },
+      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: [...雪('鬼族的人……看到我就退開了。', '酒吞說，我身上有「珠」的味道。越來越濃。', '蒼真……我的手，有時候會變得透明。')] }],
     done() { if (C('c8_feast') === 'peace' && C('c5_truth') === 'truth') Q.join('ibaraki'); } });
   Q.add({ id: 'c8_b_sake', ch: 8, boss: true, postBoss: true, title: '鬼宴的酒', desc: '酒吞想重辦一次宴會，請人類和鬼一起喝。', reward: { gold: 320, exp: 340, item: [10, 3] },
     giver: { map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', need: () => F().boss_W_R08_07 && C('c8_feast') === 'peace', lines: [say('oni_envoy', '酒吞大人說，上次的宴被毀了。這次要重辦。'), say('oni_envoy', '需要人類的米、鬼族的酒麴，還有……城裡的鹽。')] },

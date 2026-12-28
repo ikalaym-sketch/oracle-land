@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 304_slashfx.js
- * 版本    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.749.0  (2026-12-14)　新增 foe() 敵方刀光：用交接刀光素材、各自屬性與縮放，不干擾主角刀光與判定
- * 舊版    : r3.742.0  (2026-12-14)　薙刀刀光改交接外形（普攻筆觸／招式／技／秘傳；繞身迴旋照舊）
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -684,8 +684,8 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     /* ---------- 繪製 ---------- */
     function draw(ctx) { const now = G.KF.now ? G.KF.now() * MS : 0;
       for (const o of IMP) if (o.k === 'patch' && o.t >= 0) drawImp(ctx, o);
-      for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { drawSlash(ctx, o, o.t); } catch (e) { bad(o, e, 'slashfx draw'); } if (o.el === 'thunder') drawZap(ctx, o); }
-      try { ksDraw(ctx, 0); } catch (e) { console.warn('kt draw', e); KS.length = 0; }
+      for (const o of SL) if (o.t >= 0 && o.t < o.d.life) { try { SC.row(o.S.y, () => drawSlash(ctx, o, o.t)); } catch (e) { bad(o, e, 'slashfx draw'); } if (o.el === 'thunder') drawZap(ctx, o); }
+      try { for (const k of KS.slice()) SC.row(k.gy, () => ksDraw(ctx, 0, k)); } catch (e) { console.warn('kt draw', e); KS.length = 0; }
       for (const o of TH) yDraw(ctx, o);
       for (const o of YV) { if (o.t < 0) continue; const m = o.m, fd = o.t > m.D + m.hold ? 1 - (o.t - m.D - m.hold) / (m.life - m.D - m.hold) : 1; if (fd > 0) yTipFx(ctx, o, yTip(o, o.t), fd); }
       const VP = G.VX && G.VX.P; if (VP) for (const p of VP) if (p.sxr && !p.dead) { try { drawShot(p, ctx); } catch (e) { console.warn('slashfx shot', e); } }
@@ -1063,12 +1063,12 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       const el = o.pink ? 'pink' : curEl(), U = uAt(py), base = 'kt_' + id, im = IM[base]; if (!im) return null;
       let w = Math.min(D[2] * 1.2, 2.34) * Hh, h = w * im.height / im.width * D[3]; if (h > 1.52 * Hh) { const q = 1.52 * Hh / h; w *= q; h *= q; }
       const life = D[5] * MS, sd = Math.random() * 7, layers = KTLY[id] && IM[base + '_back'] && IM[base + '_front'] ? [[base + '_back', 1], [base + '_front', 0]] : [[base, 0]];
-      for (const [n, back] of layers) KS.push({ n, x: px, y: py, x0: px, w, h, f, a: D[4], life: life + 5 * MS, t: 0, el, sd, back, mx: o.mx || 0, mxT: (o.mxT || 12) * MS });
+      for (const [n, back] of layers) KS.push({ n, x: px, y: py, gy: o.at ? py + D[1] * Hh : y, x0: px, w, h, f, a: D[4], life: life + 5 * MS, t: 0, el, sd, back, mx: o.mx || 0, mxT: (o.mxT || 12) * MS });
       if (!o.pink) ktSpray(id, px, py, f, y, D, w, h);
       ensureDrv(); return KS[KS.length - 1]; }
     function ksStep(dms) { for (const k of KS) { k.t += dms; if (k.mx) k.x = k.x0 + k.mx * eo3(Math.min(1, k.t / k.mxT)); } for (let i = KS.length - 1; i >= 0; i--) if (KS[i].t >= KS[i].life) KS.splice(i, 1); }
-    function ksDraw(ctx, back) { if (!KS.length || !ks3()) return; const cv = ctx.canvas, M = ctx.getTransform(), now = G.KF.now ? G.KF.now() * MS : 0;
-      for (const k of KS) { if (!!k.back !== !!back) continue; const t = tx3(k.n); if (!t || !tRamp[k.el]) continue;
+    function ksDraw(ctx, back, only) { if (!KS.length || !ks3()) return; const cv = ctx.canvas, M = ctx.getTransform(), now = G.KF.now ? G.KF.now() * MS : 0;
+      for (const k of only ? [only] : KS) { if (!!k.back !== !!back) continue; const t = tx3(k.n); if (!t || !tRamp[k.el]) continue;
         const L = k.life - 5 * MS, fin = Math.min(1, k.t / (2 * MS)), fo = k.t < L * 0.6 ? 1 : Math.max(0, 1 - (k.t - L * 0.6) / (k.life - L * 0.6)), al = k.a * fin * fo; if (al < 0.01) continue;
         if (glc.width !== cv.width || glc.height !== cv.height) { glc.width = cv.width; glc.height = cv.height; }
         const hw = k.w / 2, hh = k.h / 2, u0 = k.f < 0 ? 1 : 0, u1 = 1 - u0, X0 = k.x - hw, X1 = k.x + hw, Y0 = k.y - hh, Y1 = k.y + hh;

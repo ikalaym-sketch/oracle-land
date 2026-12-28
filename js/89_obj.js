@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 89_obj.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.745.0  (2026-12-14)　百鬼夜行・龍篇第一批：百鬼夜行（第一章村子）、行列精英三種、新妖怪 12 種、腐化外觀、海邊平原（防守戰、據點、八咫烏）、圖鑑與稱號
  * 舊版    : r3.659.0  (2026-12-11)　無名之島巨石依神石換圖（平常／12顆亮起／光陣裂開）、巨石周圍12個神石凹槽；祭典糰子攤、射的攤左移避免和蘋果糖、平八重疊
- * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 變更    : r3.40.0 新增。
  *           1. 氣紋（G.AURA）：ChatGPT 交付的手繪精英氣焰（背焰一張＋前流兩縷），6 色（朱紅／金赭／青翠／蒼藍／藤紫／月白）。
  *              開機把底材依亮度上色一次（每色一張快取），之後逐格只 drawImage。原型模組改寫成遊戲內版本（不用 ES module）。
@@ -58,8 +58,8 @@
     [/架瞭望竿/, 'img:obj_rb_watchpole'], [/^掛燈籠$/, 'img:obj_rb_lanterns'], [/^大樑$/, 'img:obj_rb_beam'], [/^清淤$/, 'img:obj_rb_mud'], [/種樹苗/, 'img:obj_rb_sapling'], [/貼護宅符/, 'img:obj_rb_talisman_post'],
     [/最高的鷹架/, 'img:obj_rb_scaffold'], [/柚吉家的牆角/, 'img:obj_rb_wall_corner'], [/河邊的舊石/, 'img:obj_old_river_stone'], [/^靈脈點$/, 'img:obj_leyline_node'], [/倒下的路標/, 'img:obj_signpost_fallen'],
     [/^小祠$/, 'img:obj_hokora_ts'], [/^(沙灘中央的巨石|金色的光陣)$/, () => { const f = G.SAVE.data.flags || {}; return 'img:obj_isle_boulder_' + (f.ol_gate ? 'open' : (f.ol_stone || 0) >= 12 ? 'lit' : 'idle'); }], [/廢墟裡的日記/, 'img:obj_vp_diary'], [/獵人小屋的殘骸/, 'img:obj_hunter_cabin_wall'], [/回音石/, 'img:obj_echo_stone'],
-    [/溪邊/, 'img:obj_indoor_water_jar', () => /息絲/.test(((G.D.scenes || {})[G.SC.id] || {}).name || '')], [/蛛網下|粗蛛絲/, 'img:obj_silk_thread'], [/鳥居（[一二三]）/, 'img:obj_torii_foot_charm']];
-  const OBJ3 = [[/鳥居（[一二三]）|^鳥居旁$/, 'img:obj_torii_small_a'], [/斷權鳥居/, 'img:obj_torii_broken'], [/稻草人/, 'img:obj_scarecrow'], [/水車旁/, 'img:obj_waterwheel_small'],
+    [/溪邊/, 'img:obj_indoor_water_jar', () => /紡織大廳/.test(((G.D.scenes || {})[G.SC.id] || {}).name || '')], [/蛛網下|粗蛛絲/, 'img:obj_silk_thread'], [/鳥居（[一二三]）/, 'img:obj_torii_foot_charm']];
+  const OBJ3 = [[/鳥居（[一二三]）|^鳥居旁$/, 'img:obj_torii_small_a'], [/月下鳥居/, 'img:obj_torii_broken'], [/稻草人/, 'img:obj_scarecrow'], [/水車旁/, 'img:obj_waterwheel_small'],
     [/舞台下/, 'img:obj_stage_edge'], [/雷脈閥/, 'img:obj_thunder_valve_off'], [/斷掉的刀/, 'img:obj_broken_katana'], [/^燈籠下$/, 'img:obj_lantern_pole_off'], [/^燈籠$/, 'img:obj_festival_lanterns'],
     [/宿場門口/, 'img:obj_post_gate_sign'], [/^草叢$/, 'img:obj_bush'], [/^探索・/, 'img:obj_explore_sign']];
   const OBJ2 = [[/^探索・/, 'pr:pr_ev:sign_village_idle'], [/草藥/, 'obj_herb_pack'], [/妖氣結晶/, 'obj_thunder_stone'], [/遺失的貨物|倒塌的貨箱|遺落的包袱/, 'pr:pr_ev:lost_parcel_static'], [/足跡/, 'obj_footprints'],
@@ -67,7 +67,7 @@
     [/河邊石頭|回音石|溪邊/, 'obj_bluestone'], [/小橋下|吊橋邊|棧道口/, 'obj_rope_post'], [/稻架下|蘆葦叢/, 'obj_lumber_b'], [/田埂|礁石間|牆角石縫/, 'obj_stone_shard_b'], [/雷石堆/, 'obj_thunder_stone'],
     [/坑道口/, 'obj_crate_fallen'], [/晾衣竿下/, 'obj_veil'], [/崖邊石碑/, 'obj_stone_shard'], [/倒塌的茶屋/, 'obj_shed_collapsed'], [/蛛網下|粗蛛絲/, 'obj_silk_thread'],
     [/船骸旁/, 'obj_sea_chest'], [/壓壞的車輪/, 'pr:pr_ev:broken_wheel_static'], [/竹林口/, 'obj_bamboo_dry'], [/倒下的籬笆/, 'pr:pr_nav:break_village_bamboo_fence_broken'],
-    [/雨廊布街|染坊後院/, 'pr:pr_deco:goods_cloth_static'], [/河邊晒場/, 'pr:pr_deco:rolled_mat_static'], [/驛站馬廄/, 'pr:pr_deco:feed_bowl_static'],
+    [/布行街|染坊後院/, 'pr:pr_deco:goods_cloth_static'], [/河邊晒場/, 'pr:pr_deco:rolled_mat_static'], [/驛站馬廄/, 'pr:pr_deco:feed_bowl_static'],
     [/枯樹下/, 'pr:pr_volcano:break_volcano_dead_wood_intact'], [/冥燈旁/, 'pr:pr_izumo:break_izumo_stone_lantern_intact'], [/杉並木下/, 'obj_lumber']];
   const OBJ = [[/枯竹/, 'obj_bamboo_dry'], [/青石/, 'obj_bluestone'], [/退熱草|安神香/, 'obj_herb_pack'], [/止血藤/, 'obj_herb_pack_b'], [/斷橋/, 'obj_rope_post'], [/黑符/, 'obj_talisman_black'],
     [/古箱/, 'obj_old_chest'], [/田土|稻草堆|水溝/, 'obj_stone_shard_b'], [/茶杯/, 'obj_teacup'], [/喜帕/, 'obj_veil'], [/腳印/, 'obj_footprints'], [/倒塌的棚子/, 'obj_shed_collapsed'], [/木箱/, 'obj_crate_fallen'],
@@ -84,8 +84,8 @@
     [/^黑灰$/, 'black_ash'], [/麻繩堆|^繩索$/, 'rope_pile'], [/米缸/, 'rice_jar_tipped'], [/^鎬頭$/, 'miner_tools'], [/平八的行李/, 'travel_bundle'], [/鐵料/, 'iron_heap'], [/鬼鐵/, 'oni_iron'], [/^木材$/, 'lumber_stack'],
     [/碼頭的木箱|路障後面的木箱|補給棚的貨/, 'dock_crate'], [/水軍的寶箱/, 'navy_chest'], [/井邊/, 'stone_well'], [/石頭後面/, 'mossy_boulder'], [/翻過的田土/, 'dug_soil'], [/稻草堆|^稻草$/, 'straw_heap'], [/稻架下/, 'rice_rack'], [/蘆葦叢/, 'flat_reeds'],
     [/礁石間/, 'tide_rocks'], [/杉並木下/, 'cedar_root_tag'], [/石壁後的水聲/, 'waterfall_rock'], [/水簾後的洞口/, 'waterfall_rock_open'], [/水桶後/, 'ore_cart_tipped'], [/空籠子|最裡面的舊籠/, 'old_cage'], [/新籠與新木牌/, 'new_cage'], [/石壁上的舊木牌/, 'old_name_tags'], [/^田埂$/, 'fox_cub_bell'],
-    [/晾衣竿下/, 'peddler_basket'], [/染坊後院/, 'dye_vat'], [/河邊晒場/, 'indigo_basket'], [/^雨廊布街$/, 'indigo_seeds'], [/小橋下/, 'bridge_pier_dish'], [/^坑道口$/, 'mine_post_cloth'], [/吊橋邊/, 'ropebridge_post'], [/棧道口/, 'plank_rail'],
-    [/倒塌的茶屋/, 'collapsed_teahouse'], [/驛站馬廄/, 'hay_manger'], [/船骸旁/, 'mast_mask'], [/鎮災社/, 'charm_table'], [/立約殿前/, 'charm_cloth'], [/城東的廢屋/, 'kitten_cabinet'], [/短籤/, 'tanabata_bamboo'], [/「天」之架/, 'shelf_heaven'],
+    [/晾衣竿下/, 'peddler_basket'], [/染坊後院/, 'dye_vat'], [/河邊晒場/, 'indigo_basket'], [/^布行街$/, 'indigo_seeds'], [/小橋下/, 'bridge_pier_dish'], [/^坑道口$/, 'mine_post_cloth'], [/吊橋邊/, 'ropebridge_post'], [/棧道口/, 'plank_rail'],
+    [/倒塌的茶屋/, 'collapsed_teahouse'], [/驛站馬廄/, 'hay_manger'], [/船骸旁/, 'mast_mask'], [/月下小社/, 'charm_table'], [/立約殿前/, 'charm_cloth'], [/城東的廢屋/, 'kitten_cabinet'], [/短籤/, 'tanabata_bamboo'], [/「天」之架/, 'shelf_heaven'],
     [/「人」之架/, 'shelf_human'], [/發光的紙片/, 'glow_paper']];
   const objOf = l => { if (/^碎裂的封印石$/.test(l || '')) return null;   /* r3.842.0：後山的大封印石本來就畫在那裡（182_hill），不再另外擺小石片 */ const x = G.OBJX && G.OBJX(l || ''); if (x) return x; for (const [re, n] of OBJ6) if (re.test(l || '')) return 'img:obj_' + n; for (const [re, n, ok] of OBJ5) if (re.test(l || '') && (!ok || ok())) return typeof n === 'function' ? n() : n;   /* r3.659.0：巨石依神石／光陣換圖 */ for (const [re, n] of OBJ3) if (re.test(l || '')) return n; for (const [re, n] of OBJ2) if (re.test(l || '')) return n; for (const [re, n] of OBJ) if (re.test(l || '')) return n; return null; };
   G.OBJOF = objOf;

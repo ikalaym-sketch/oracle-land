@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.792.0  (2026-12-17)　第三／七／九章頭目舊旗標同步（後日談・狐嫁、紙與海、網原本不會出現）
- * 舊版    : r3.767.0  (2026-12-16)　走近觸發的劇情：同場人物全部站好、圖載好才開始對話（最多等 10 秒）；第二章交給河童那條的戰後台詞改成蛟幼體
  * 變更    : r3.39.0 新增。劇情觸發與章節流程整理：
  *           1. 走近觸發：進圖劇情（cut）依站位表改成「人物站在定點、頭上『…』，主角走近 1.6 身高自動對話」（點擊也可以）。
  *              例外（打完直接演的頭目消散劇情、任務圖一進場的劇情、同圖接續的劇情）維持原本進圖觸發。
@@ -16,7 +16,7 @@
  *           3. 「第X章 完」：該章頭目已擊敗且主線（含後日談）全部完成時才出；舊存檔開機時已完成的章節不補跳。
  *           4. 劇情援軍：第 6 章八岐（須佐之男「這一次，跟我一起打」）、終章大禍津日（全境動員後：河童大將／九尾／酒吞童子）
  *              以頭目圖集出場，自動追打最近的敵人（傷害以主角攻擊力計），不會被打倒，戰鬥結束退場。
- *           5. 鎌鼬三兄弟：戰後三隻都在巢邊；之後次兄、三弟留在風口護巢灘（長兄由委託標記負責），委託完成後一起搬進妖怪村（58_forge）。
+ *           5. 鎌鼬三兄弟：戰後三隻都在巢邊；之後次兄、三弟留在風口河灘（長兄由委託標記負責），委託完成後一起搬進妖怪村（58_forge）。
  * 依賴    : 53_quest（Q.add／Q.marks／Q.nearCut 掛點）、59_stage（G.STAGE.find：名字→圖）、26_boss（start／onEnd／enc）、
  *           52_hub（done／chName）、03_actors（damageOni、drawNpc）、06_story_ch1（G.STORY_T1.kamaWin）。
  * 存檔    : flags.kamaBeat（鎌鼬已擊敗、戰後對話未完）、flags.chEnd<c>（第 c 章「完」橫幅已出）。
@@ -84,7 +84,7 @@
   /* ======================= 2. 戰後定點：章節頭目 ======================= */
   const T1 = () => (G.STORY_T1 && G.STORY_T1.kamaWin) || [say('shiro', '先把孩子帶回家。')];
   const POST = [
-    { ch: 1, map: 'W_R01_07', need: () => F().kamaBeat && !F().nest, name: '鎌鼬三兄弟', next: '帶小太回藥路水車聚落找阿松',
+    { ch: 1, map: 'W_R01_07', need: () => F().kamaBeat && !F().nest, name: '鎌鼬三兄弟', next: '帶小太回水車村找阿松',
       near: { at: 'alcove_forecourt', who: null, label: '巢邊的鎌鼬', with: [{ anim: 'b_kama', clip: 'kama1_idle_left3q', hk: 1.1, nat: -1, name: '鎌鼬長兄', pid: 'kamaitachi' }, { anim: 'b_kama', clip: 'kama2_idle_left3q', hk: 1.0, nat: -1, name: '鎌鼬次兄', dx: 64, dy: 14 }, { anim: 'b_kama', clip: 'kama3_idle_left3q', hk: 0.95, nat: -1, name: '鎌鼬三弟', dx: 124, dy: -6 }, { who: '小太', dx: -70, dy: 8 }] },
       lines: () => T1(), done() { F().nest = true; G.HUB && G.HUB.chapterClear(1); } },
     { ch: 2, map: 'W_R02_06', boss: 'boss_W_R02_06', name: '河童大將', pid: 'kappa_general', next: '回共岸河堤，告訴兩村的人', near: { at: 'center', dx: 140, dy: -20, who: '河童大將' },
@@ -95,13 +95,13 @@
         C('c2_stone') === 'kappa' ? say('kappa_elder', '（河童們從蘆葦裡冒出頭來。）大將！村子沒事！是這位人類帶著我們找到封印石的！') : say('shiro', '東村的水閘撐住了。再晚一天，就難說了。'),
         say('kappa_general', '……河童欠人類一次。這條河，我會親自導回原來的河道。'), say('kappa_general', '告訴兩岸的人——水不是誰的，是大家的。吵架的力氣，留著一起顧水閘吧。'),
         say('shiro', '黑衣陰陽師……跟上游被移走的封印石，是同一個人。'), ...(G.C2SHION ? G.C2SHION() : []), say('soma', '先回共岸河堤。五平和真穗還在等消息。')] },   /* r3.754.0：汐音在這裡提出加入 */
-    { ch: 3, map: 'W_R03_05', boss: 'boss_W_R03_05', name: '九尾', pid: 'kyubi', next: '回婚列迎賓廳，讓迎親隊重新出發', near: { at: 'center', dx: 150, dy: -30, who: '九尾', with: [{ who: '葛葉', dx: -80, dy: 10 }] },
+    { ch: 3, map: 'W_R03_05', boss: 'boss_W_R03_05', name: '九尾', pid: 'kyubi', next: '回迎賓大廳，讓迎親隊重新出發', near: { at: 'center', dx: 150, dy: -30, who: '九尾', with: [{ who: '葛葉', dx: -80, dy: 10 }] },
       lines: () => [say('kyubi', '（九條尾巴一條一條收起，狐火在她身邊慢慢熄滅。）……夠了。'), say('kyubi', '三百年來，走進這座鳥居的人類，不是想要狐族的寶，就是想要狐族的命。'),
         say('kyubi', '你是第一個，打完之後還把刀收著的。'), ...(G.SAVE.data.flags.c3calm ? [say('kyubi', '進門的時候，你也沒拔。我看見了。')] : G.SAVE.data.flags.c3draw ? [say('kyubi', '進門的時候，你拔得很快。……收得更快。')] : []), say('kuzuha', '老祖宗，真新娘呢？'), say('kyubi', '我讓她睡在最後一座鳥居後面。那個沒有影子的……已經被我的狐火趕出去了。'),
         say('kyubi', '牠想混進迎親隊，跟著轎子進神社。牠要帶走的，從來就不是新娘。'), ...(C('c3_bride') === 'follow' ? [say('soma', '（拿出燒剩的符紙）紙上這個「器」……妳認得？'), say('kyubi', '……你知道得不少。')] : [say('soma', '牠要跟著轎子進神社……是衝著神社來的？'), say('kyubi', '衝著神社裡的人。')]),
         C('c3_bride') === 'follow' ? say('kyubi', '你跟在牠後面看了一路，卻沒有揭穿牠。……是想看清楚牠的主人是誰吧。聰明，但很危險。') : say('kyubi', '你在迎親隊裡就揭穿了牠。狐族欠你一份人情。'),
         say('kyubi', '葛葉。妳就跟著這個人類吧。狐族的眼睛，總要有一雙看著外面。'), say('kuzuha', '……是。'), say('kyubi', '去吧。迎親隊還在等。別讓新娘等太久。')] },
-    { ch: 4, map: 'W_R04_07', boss: 'boss_W_R04_07', name: '雷獸', pid: 'raiju', next: '回工棚驛站，告訴平八和天狗長者', near: { at: 'center', dx: 150, who: '雷獸' },
+    { ch: 4, map: 'W_R04_07', boss: 'boss_W_R04_07', name: '雷獸', pid: 'raiju', next: '回礦工驛站，告訴平八和天狗長者', near: { at: 'center', dx: 150, who: '雷獸' },
       /* r3.849.0：七根釘由蒼真一根一根拔，每拔一根雷獸的樣子就好一點 */
       play: (q, m, nx) => G.QSTAGE.scene({ q, done: nx }, S => { const st = m.st0, bx = st ? st.x : 985, by = st ? st.y : 611, OB = n => 'a/p/objs/obj_' + n + '.webp', nar = t => say('', t), HY = y => HH() * SC.depth(y); if (st) st.x = -5000;
         const B = S.pet('b_raiju', bx, by, 1.5, { name: '雷獸', pid: 'raiju', act: 'raijuo_down_right3q', fz: 5, face: -1 }); S.here('雷獸'); S.cam(bx - 60, by - 60);
@@ -117,20 +117,20 @@
               let t = 0; const n5 = N[5], r0 = n5.rot, f = S.every(() => { t++; n5.rot = r0 + Math.sin(t * 0.12) * 0.22; if (t < 70) return; S.off(f); go([nar('（你一點一點地轉。牠閉著眼睛，尾巴一下一下拍著水。）'), say('xue', '快好了，快好了。')]); }); });
             if (i === 6) return S.say([nar('（最後一根在額頭上。這次，牠自己把頭靠了過來。）')], () => { S.go(B, bx - HY(by) * 0.16, by, null, 0.5); S.later(34, () => go(T[6])); });
             go(typeof T[i] === 'function' ? T[i]() : T[i]); }, { obj: null, free: 1 }); };
-        const after = () => { S.z.note = null; S.say([say('shiro', '牠說，有人把牠釘在這裡，讓雷往地底下流，好讓井場挖得出雷晶。'), say('soma', '所以雷原的雷脈會亂，是因為牠被釘住，雷走不出去。'), say('hayate', '天狗長者說過，雷獸本來是守這片高原的。被當成野獸釘起來……真是笑話。'),
-            C('c4_well') === 'seal' ? say('soma', '井已經封了。雷不會再被挖走了。') : say('soma', '雷脈改道了。以後井場只取多出來的那一份。')], () => { B.fz = undefined; B.act = 'raijuo_idle_right3q'; B.x = bx; spark(bx, by - HY(by) * 0.7, 1.6);
+        const after = () => { S.z.note = null; S.say([say('shiro', '牠說，有人把牠釘在這裡，讓雷往地底下流，好讓礦場挖得出雷晶。'), say('soma', '所以雷原的雷脈會亂，是因為牠被釘住，雷走不出去。'), say('hayate', '天狗長者說過，雷獸本來是守這片高原的。被當成野獸釘起來……真是笑話。'),
+            C('c4_well') === 'seal' ? say('soma', '井已經封了。雷不會再被挖走了。') : say('soma', '雷脈改道了。以後礦場只取多出來的那一份。')], () => { B.fz = undefined; B.act = 'raijuo_idle_right3q'; B.x = bx; spark(bx, by - HY(by) * 0.7, 1.6);
             S.later(40, () => S.say([say('raiju', '（雷獸抬起頭，望向南邊的海崖。尾巴上的電光，變得很柔和。）')], () => { B.act = 'raijuo_run_right3q'; B.spdK = 0.5; S.go(B, H.x + HY(by) * 0.85, H.y - 4, () => { B.act = 'raijuo_idle_right3q'; B.spdK = 1;
               S.say([say('raiju', '（牠用鼻子碰了碰蒼真被電紅的手，然後慢慢走進雷雲裡。）')], () => { B.face = 1; B.act = 'raijuo_run_right3q'; B.spdK = 0.55; S.fx('b_raiju', 'raijuo_storm_cloud', { x: B.x + HY(by) * 1.8, y: by - HY(by) * 0.5, size: HY(by) * 3, by: 'w', tpf: 9, a: 0.85 }); S.off2(B, 1, () => { S.cam(); S.say([say('shiro', '……牠說謝謝。還說，雷原的天空，以後牠會看著。')], () => S.end()); }, 2); }); }, 1.0); })); }); };
-        S.say([say('raiju', '（雷獸伏在池邊，大口喘著氣。七根鐵釘，還釘在牠身上。）'), say('hayate', '這些釘子……是陰陽師的鎮釘。上面刻的符，跟井場那邊的一樣。'), say('raiju', '（低沉的雷聲，像是在說話。）……痛。……很久了。'), say('xue', '……我們幫你拔掉，好不好？'), nar('（雷獸看著她，慢慢把頭放低。）')], () => { S.cam(); next(0); }); }),
+        S.say([say('raiju', '（雷獸伏在池邊，大口喘著氣。七根鐵釘，還釘在牠身上。）'), say('hayate', '這些釘子……是陰陽師的鎮釘。上面刻的符，跟礦場那邊的一樣。'), say('raiju', '（低沉的雷聲，像是在說話。）……痛。……很久了。'), say('xue', '……我們幫你拔掉，好不好？'), nar('（雷獸看著她，慢慢把頭放低。）')], () => { S.cam(); next(0); }); }),
       lines: () => [say('raiju', '（雷獸伏在池邊，大口喘著氣。七根鐵釘，還釘在牠身上。）'), say('shiro', '……牠說謝謝。還說，雷原的天空，以後牠會看著。')] },
-    { ch: 5, map: 'W_R05_07', boss: 'boss_W_R05_07', name: '鬼王', pid: 'oniou', next: '把火種帶回炭火共灶街', near: { at: 'center', dx: 150, who: '鬼王' },
+    { ch: 5, map: 'W_R05_07', boss: 'boss_W_R05_07', name: '鬼王', pid: 'oniou', next: '把火種帶回炭里大街', near: { at: 'center', dx: 150, who: '鬼王' },
       lines: () => [say('oniou', '（鬼王單膝跪在爐前，火種在黑爐裡忽明忽暗。）……哈。打輸了。'), say('oniou', '這把火，是我族祖先點起來的。三百年前，人類跟鬼族約好，灶火一起看守。'),
         say('oniou', '後來人類忘了約定，把鬼趕進山裡。火，也就成了人類的火。'), say('soma', '所以你讓人偷走火種？'),
         say('oniou', '偷火的不是我。是那個黑衣人——他把火種送到我面前，說「拿回屬於你們的東西」。'), say('oniou', '……我信了。因為我也想拿回來。'),
         C('c5_truth') === 'truth' ? say('oniou', '你放了權太。一個人類，替一個鬼說了真話。……這種事，我活了五百年才第一次看到。') : say('oniou', '權太被抓了，對吧。……人類，就是這樣。'),
         say('soma', '火種讓我帶回共灶。下一次，灶前留一個位置給鬼族。'), say('oniou', '……說得好聽。（鬼王把黑爐推了過來。）拿去吧。看看人類這次，守不守得住約。'),
         say('shiro', '黑衣人又是道摩。……他到處點火，自己躲在後面。')],
-      /* r3.849.0：拿到火以後，葛葉用狐火包住火種，走五職輪值坡回炭里；路上有人來搶 */
+      /* r3.849.0：拿到火以後，葛葉用狐火包住火種，走工匠坡回炭里；路上有人來搶 */
       more: [{ t: 'fn', map: 'W_R05_06', at: 'east_arrival', text: '護著火，走回炭里', run: (q, done) => { if (!G.QSTAGE) return done(); const nar = t => say('', t), 葛 = t => say('kuzuha', t), warm = Q.isDone('c5_s_thunder'), ib = C('c5_ibaraki') === 'silver' && C('c5_truth') === 'truth', fr = G.QSTAGE.frm;
           /* 茨木順路來幫忙：跳下來，追著最近的敵人打 */
           const help = c => { const x0 = Math.max(120, Math.min(1550, c.lx + 190)), y0 = c.ly - 10, n = { x: x0, y: y0, z: 0, pet: { type: 'p_ibaraki_1', k: 1.2 }, qsdraw: G.QSTAGE.drawPet, name: '茨木', pid: 'ibaraki', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, st: 'idle', face: -1, act: 'idle' }; A.load('p_ibaraki_1').catch(() => 0); G.NPC.push(n); n.z = 320; let t = 0, cd = 0, said = 0;
@@ -158,13 +158,13 @@
         say('', '（小雪遞出炭里撿到的那張紙。）'), say('osakabe', '……這紙不到三百年。字寫得像古約，可是筆是新的。'), say('fumiya', '是假的。'),
         say('shiro', '三百年前……有個陰陽師翻遍了書庫，想找不讓她犧牲的辦法。這張紙，會不會是他寫的？'), say('xue', '「她」是誰？'),
         say('shiro', '……先去找景綱。他知道紙倉在哪；醒來的人可不能再關在下面。')] },
-    { ch: 8, map: 'W_R08_07', boss: 'boss_W_R08_07', name: '酒吞童子', pid: 'shuten', next: '前往曙火寄居地', near: { at: 'center', dx: 150, who: '酒吞童子' },
+    { ch: 8, map: 'W_R08_07', boss: 'boss_W_R08_07', name: '酒吞童子', pid: 'shuten', next: '前往曙火營地', near: { at: 'center', dx: 150, who: '酒吞童子' },
       lines: () => [say('shuten', '（酒吞倒在山路上，身上的黑氣一縷一縷散開。）……咳……頭……要裂開了。'), say('ibaraki', '酒吞大人！'), say('shuten', '吵死了，茨木。……我還活著。'),
         say('shuten', '人類。宴上那杯酒，是誰倒的，你知道嗎？'), say('soma', '端酒的人，一碰就變成了黑紙。'), say('shuten', '……符術。那就是陰陽師。'), say('shuten', '哈……鬼的頭子，被一杯酒放倒。傳出去，要被笑三百年。'),
         C('c8_feast') === 'raid' ? say('shuten', '你帶兵上山的事，我不會忘。……可是今天，你把我從符裡拉出來了。這筆帳，先放著。') : say('shuten', '你在宴上替鬼族說話……我聽到了。打我的時候，你也一刀都沒往要害砍。'),
-        say('shuten', '山路上的村民跟我的兵，都受了傷。先讓他們退到曙火寄居地去。'), say('ibaraki', '我去帶路。……人類，你也來。'),
+        say('shuten', '山路上的村民跟我的兵，都受了傷。先讓他們退到曙火營地去。'), say('ibaraki', '我去帶路。……人類，你也來。'),
         say('shiro', '走吧，蒼真。仗打完了，要收拾的才剛開始。')] },
-    { ch: 9, map: 'BG_R09_TS01', boss: 'boss_BG_R09_TS01', name: '土蜘蛛', next: '回神社找小雪', near: { at: 'center', dx: 120, who: '八絃' },
+    { ch: 9, map: 'BG_R09_TS01', boss: 'boss_BG_R09_TS01', name: '土蜘蛛', next: '和小雪一起回神社', near: { at: 'center', dx: 120, who: '八絃' },
       lines: () => [say('yatsuo', '（巨大的土蜘蛛縮成一團，背上的黑符一張張燒成灰。）……結束了。'), C('c9_spider') === 'spare' ? say('', '（小蜘蛛從八絃的袖子底下爬出來，一隻一隻靠到土蜘蛛身邊。）') : say('', '（巢裡空空的，沒有一點聲音。）'),
         say('yatsuo', '（八絃蹲下來，摸了摸土蜘蛛的腳。）你累了吧。睡一下。剩下的，我來織。'),
         say('shiro', '道摩每一次，都在最後一步之前收手。……他在等什麼。'), say('yatsuo', '等守珠者自己走到他面前。……蒼真，回去看看小雪吧。她最近，臉色不太好。')] },
@@ -277,7 +277,7 @@
       o.face = e.x > o.x ? 1 : -1; if (d > 10 && o.t < 90) { const s = Math.min(d, 3.4); o.x += dx / d * s; o.y += dy / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; } else { o.go = 0; camAtk(o, e); } } }
   { const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (!CAM.length) return; for (const o of CAM.slice()) { if (o.sid !== SC.id) { camDel(o); continue; } if (G.mode === 'play' && !G.DLG.active()) camStep(o); } }; }
 
-  /* ======================= 5. 鎌鼬三兄弟留在風口護巢灘 ======================= */
+  /* ======================= 5. 鎌鼬三兄弟留在風口河灘 ======================= */
   const KM = [['鎌鼬長兄', 'kama1_idle_left3q', 1.1, 0, 0], ['鎌鼬次兄', 'kama2_idle_left3q', 1.0, 64, 14], ['鎌鼬三弟', 'kama3_idle_left3q', 0.95, 124, -6]];   /* r3.266.1：巢邊和村裡、城裡同一個體型（原本巢邊小 44%，搬到村裡突然變大） */
   let km = [], kt = 0;
   const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (++kt % 30) return;

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 98_explore.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修練場對話改寫
  * 舊版    : r3.415.0  (2026-12-01)　探索祕境入口說明拿掉建議等級
  * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：10 張探索區換 ChatGPT 新圖（1672×941，可走 53%～79%）；三座被遺棄的村莊改成三處祕境（A 進、A 右緣進 B，B 等級 +3、每批 8～11 隻、出該章妖怪）；暗圖人物身邊加淡光
- * 舊版    : r3.126.0  (2026-11-27)　r3.126.0：10 張探索專屬圖改回原圖 1376×768（不放大、不銳化）
  * 變更    : r3.59.0 新增。探索區＋三座廢村＋隱藏王試煉場。
  *           ・每章 2 個探索區（章節第 1、2 張地圖上的「探索・地名」標記進入）；借用沒入口／只用過一次的地圖，可重複使用（同一張圖不同章＝不同等級與敵人）。
  *           ・三座新匯入的村落改成廢村探索區：被遺棄的茅森村／被遺棄的曙野營村／被遺棄的葦穗村——只出人類敵人（山賊→野武士／忍者→道摩軍，依章節）。
@@ -68,7 +68,7 @@
     G.DLG.start([say('', '（' + d.name + (d.hidden ? '。很少有人知道這個地方。林子深處的妖氣，比外面濃得多。）' : '。路邊的草叢沙沙作響……這一帶，有不少妖怪出沒。）')), { choice: [
       { label: '前往', then: [act(() => { G.SAVE.data.eret = { map: back, x: H.x, y: H.y }; HUB.travel(0, '你們離開大路，往「' + d.name + '」走去……', [], id); })] }, { label: '不了', then: [] }] }]); }
   /* r3.90.0：探索入口位置——不放在路中間：從地圖 1/4（或 3/4）寬處，往上或往下找可走範圍的邊緣，退回 40px（路邊、草叢邊） */
-  const HOME = ['W_R01_01', 'W_R05_01', 'W_R05_02', 'W_R08_01', 'W_R10_01'];   /* 有人住的聚落（會有賊寇，所以沒有登記成城鎮）：藥路水車聚落、炭火共灶街、共灶扇埕、楓谷宴里、泊岸漁港 */
+  const HOME = ['W_R01_01', 'W_R05_01', 'W_R05_02', 'W_R08_01', 'W_R10_01'];   /* 有人住的聚落（會有賊寇，所以沒有登記成城鎮）：水車村、炭里大街、大灶廣場、楓谷村、泊岸漁港 */
   const isTown = m => { const d = G.D.scenes[m] || {}, w = WD.meta[m] || {}; return !!(d.safe || d.town || w.town || d.hub || HOME.includes(m)); };
   function edgeSpot(d, k) { const W = (x, y) => SC.walkable(x, y); let best = null;   // r3.91.0：在左（右）半邊找「可走範圍最寬」的直線（空地，不是橋、窄路），放在上緣往內 40px
     for (let fx = k ? 0.55 : 0.12; fx <= (k ? 0.88 : 0.45); fx += 0.03) { const x = d.w * fx; let top = -1, bot = -1, n = 0;
@@ -126,7 +126,7 @@
   /* r3.169.0：暗的洞窟／夜景祕境——人物身邊加淡淡暖光，敵我看得清楚（不改原圖） */
   (function hkDW() { if (!G.drawWorld) return setTimeout(hkDW, 60); const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); const d = SC.def; if (!d || !d.dark || !SC.toScreen) return; const c = G.ctx, Z = SC.view().Z;
       const L = [H].concat(G.PARTY && G.PARTY.list ? G.PARTY.list.filter(q => q.st !== 'down') : [], G.E.filter(e => e.st !== 'dead').slice(0, 10)); c.save(); c.globalCompositeOperation = 'lighter';
-      for (const a of L) { if (!a || a.x === undefined) continue; const k = SC.depth(a.y), p = SC.toScreen(a.x, a.y - G.HERO_H * 0.45 * k), r = G.HERO_H * 1.1 * k * Z, g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      for (const a of L) { if (!a || a.x === undefined) continue; const k = SC.depth(a.y), p = SC.toScreen(a.x, a.y - G.HERO_H * 0.45 * k, a.y), r = G.HERO_H * 1.1 * k * Z, g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
         g.addColorStop(0, a === H ? 'rgba(255,226,180,.16)' : 'rgba(255,226,180,.1)'); g.addColorStop(1, 'rgba(255,226,180,0)'); c.fillStyle = g; c.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
       c.restore(); }; })();
   G.EXPLORE = { PLAN, VIL, IMG, EX, ST, humOf };

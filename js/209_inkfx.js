@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/209_inkfx.js
- * 版本    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.567.0  (2026-12-09)　打怪節奏④：小型事件加量且剩 2 隻就出下一波、單隻事件帶手下、精英機率提高、連擊給經驗加成
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
  * 說明    : 傷害數字「墨斬」與連擊。數字用手寫墨字圖（a/ui/ink_digits.webp），萬／億、會心、一閃、筆刷、墨爆用 a/ui/ink_fx.webp、ink_issen.webp。
  *           1. 一般：粗墨字砸下、站定後縮小；同一隻敵人 26 格內的傷害滾進同一個數字，每下再彈一次、越打越大。
  *           2. 會心：朱紅大字從 2.3 倍砸下，背後爆墨約 0.2 秒就散；「會心」印同時只出現一個。
@@ -112,19 +112,22 @@
   IK.late = function () { const P0 = PEND; PEND = null; if (!P0 || G.t - P0.t > 2) return; const ctx = G.ctx; ctx.save(); ctx.setTransform(P0.m); try { paint(P0.Z); } finally { ctx.restore(); } };
   function paint(Z) { const ctx = G.ctx, keep = [], L = [], AL = [], T = []; for (const n of G.NUMS) { if (n._mg) { n.t = 99; continue; } if (n.hurt || n.gold || n.col || typeof n.v !== 'number' || n.txt) { keep.push(n); continue; } if (n.tb === undefined) Object.assign(n, { k: 1, tb: G.t, th: G.t, sd: Math.random(), al: n._al }); if (n.t < 90) n.t = 0; (n._sm ? T : n.al ? AL : L).push(n); }
     const iz = 1 / Z, m = ctx.getTransform(), D = G.DPR || 2, sy = y => (m.d * y + m.f) / D, sx = x => (m.a * x + m.e) / D, HX = 0.355 * G.LW + (G.SAFE.l || 0), HR = 0.625 * G.LW - (G.SAFE.r || 0), low = (y, h, x, w) => { const hp = h * m.d / D, tp = (G.SAFE.t || 0) + (x !== undefined && (sx(x - w / 2) < HX || sx(x + w / 2) > HR) ? 80 : 40) + hp / 2, s = sy(y); return s < tp ? y + (tp - s) * D / m.d : y; }, inx = (x, l, r) => { const s = sx(x), q = cl(s, l, r); return x + (q - s) * D / m.a; };
+    /* 遠近鏡頭：數字要照敵人站的那一排放。V＝世界的點 → 這裡用的平面座標（gy＝腳底） */
+    const P3 = G.SC.P3 && G.SC.P3.w > 0.002 ? G.SC.P3 : null, V = (x, y, gy) => { if (!P3) return [x, y]; const p = G.SC.toScreen(x, y, gy); return [(p.x * D - m.e) / m.a, (p.y * D - m.f) / m.d]; };
+    if (P3) for (const n of T) { if (n._ox === undefined) { n._ox = n.x; n._oy = n.y; } [n.x, n.y] = V(n._ox, n._oy, n._oy + G.HERO_H * 1.6); }
     const topY = (e, n) => { if (e.boss || e.bb || !e.type) return e.y + n.hy; const s = G.SC.depth(e.y); return Math.min(e.y + n.hy, e.y - G.HERO_H * (e.ratio || 1) * (G.EDK ? G.EDK(e) : 1) * s - 7); };
     if (AL.length > 5) for (const n of AL.slice(0, AL.length - 5)) n.t = 99;
     /* 位置：跟著敵人；重疊時往上錯開（慢慢移過去，不跳） */
     L.sort((a, b) => (b._is ? 1 : 0) - (a._is ? 1 : 0) || b.v - a.v); IK._kp = L.filter(n => n.crit && !n._is).sort((a, b) => b.tb - a.tb)[0]; const P = [], BT = Object.values((G.UI && G.UI.B) || {}).filter(b => b && b.r && b.x != null), onBtn = (x, y, w, h) => { const X = sx(x), Y = sy(y), W = w * m.a / D / 2, HH = h * m.d / D / 2; return BT.some(b => Math.hypot(Math.max(0, Math.abs(b.x - X) - W), Math.max(0, Math.abs(b.y - Y) - HH)) < b.r); }; let rk = 0;
     for (const n of T) { const h = (58 + Math.min(20, n._sm * 1.3)) * iz, w = (wOf(lab(n.v), 'gold', h / iz) + 60) * iz; n.qx = inx(n.x, G.LW * 0.3, G.LW * 0.66); n.qy = low(n.y, h * 1.9, n.qx, 0); P.push({ x: n.qx - 20 * iz, y: n.qy, w, h: h * 1.15 }); }   /* 合計先佔位，新的數字避開 */
     for (const n of L) { const e = n.e, act = G.t - n.th < 5; n.rs = n._is ? 1 : rk === 0 ? 1.12 : L.length < 3 ? 0.86 : [0, 0.76, 0.64][rk] || 0.54; if (rk > 3 && !n._is && !n._sk) { rk++; n._hide = 1; n.px = n.py = undefined; continue; } rk++; n.r2 = n.r2 === undefined ? n.rs : n.r2 + (n.rs - n.r2) * 0.3;
-      const st = n._is ? 'iss' : n.crit ? 'crit' : 'ink', h0 = n._is ? 64 : (n.crit ? 44 : 30) * big(n) * n.rs * hold(n, Math.max(0, G.t - n.th)), h = h0 * iz * 1.02, w = (wOf(lab(n.v), st, h0) + 10) * iz, bx = inx(e ? e.x : n.x, w * m.a / D / 2 + 10 + (G.SAFE.l || 0), G.LW - w * m.a / D / 2 - 10 - (G.SAFE.r || 0)), ht = h * (n._is ? 1.9 : 1), by = low((e ? topY(e, n) : n.y) - h * 0.5, ht, bx, w);
+      const st = n._is ? 'iss' : n.crit ? 'crit' : 'ink', h0 = n._is ? 64 : (n.crit ? 44 : 30) * big(n) * n.rs * hold(n, Math.max(0, G.t - n.th)), h = h0 * iz * 1.02, w = (wOf(lab(n.v), st, h0) + 10) * iz, ep = e ? V(e.x, topY(e, n), e.y) : [n.x, n.y], bx = inx(ep[0], w * m.a / D / 2 + 10 + (G.SAFE.l || 0), G.LW - w * m.a / D / 2 - 10 - (G.SAFE.r || 0)), ht = h * (n._is ? 1.9 : 1), by = low(ep[1] - h * 0.5, ht, bx, w);
       /* 找最近的空位：原位 → 上 → 左右上 → 下 */ let bst = null; for (const [dx, dy] of [[0, 0], [0, -1], [0.62, -0.6], [-0.62, -0.6], [0.95, 0], [-0.95, 0], [0.5, -1.4], [-0.5, -1.4], [0, 0.9], [0, -2], [1.05, 0.8], [-1.05, 0.8], [-1.6, -0.3]]) { const x = bx + dx * w, y = low(by + dy * h, ht, x, w); if (P.some(o => Math.abs(o.x - x) < (o.w + w) * 0.52 && Math.abs(o.y - y) < (o.h + h) * 0.46) || onBtn(x, y, w, h)) continue; bst = [x, y]; break; }
       if (!bst) { if (!act && !n._is) n.th = Math.min(n.th, G.t - 27); n._hide = 1; n.px = bx; n.py = by; continue; } n._hide = 0; P.push({ x: bst[0], y: bst[1], w, h }); n.px = n.px === undefined ? bst[0] : n.px + (bst[0] - n.px) * 0.45; n.py = n.py === undefined ? bst[1] : n.py + (bst[1] - n.py) * 0.45; n.x = n.px; n.y = n.py; }
     const safe = f => { try { f(); } catch (x) { if (!IK.err) { IK.err = String(x && x.stack || x); console.warn('ink', x); } } };
-    for (const n of AL) safe(() => one(ctx, n, iz, (n.e ? n.e.x : n.x) + 26 * iz, (n.e ? n.e.y + n.hy : n.y) + 12 * iz)); for (let i = L.length - 1; i >= 0; i--) { const n = L[i]; if (n._hide) { if (G.t - n.th > 26 || n._sk) n.t = 99; continue; } safe(() => one(ctx, n, iz, n.px, n.py)); }
+    for (const n of AL) safe(() => { const p = n.e ? V(n.e.x, n.e.y + n.hy, n.e.y) : [n.x, n.y]; one(ctx, n, iz, p[0] + 26 * iz, p[1] + 12 * iz); }); for (let i = L.length - 1; i >= 0; i--) { const n = L[i]; if (n._hide) { if (G.t - n.th > 26 || n._sk) n.t = 99; continue; } safe(() => one(ctx, n, iz, n.px, n.py)); }
     for (const n of T) { n.x = n.qx; n.y = n.qy; safe(() => total(ctx, n, iz, n.qx, n.qy)); }
-    const all = G.NUMS; G.NUMS = keep; try { d0.call(DN, Z); } finally { G.NUMS = all; } }
+    const all = G.NUMS; G.NUMS = keep; if (P3) for (const n of keep) { n._sx = n.x; n._sy = n.y; [n.x, n.y] = V(n.x, n.y, n.y + G.HERO_H * 0.9); } try { d0.call(DN, Z); } finally { G.NUMS = all; if (P3) for (const n of keep) { n.x = n._sx; n.y = n._sy; } } }
   /* ---------- 連擊 ---------- */
   const C = IK.combo;
   (function hk() { if (!G.damageOni) return setTimeout(hk, 60); const dm = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, r = dm.apply(this, arguments);

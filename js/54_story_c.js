@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
- * 舊版    : r3.796.0  (2026-12-17)　任務演出：施法守點／護送共用系統（小雪收回力量、狐狸迎親樣本）
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -28,11 +28,11 @@
   const DECO = d => { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push(d) : setTimeout(go, 60)); go(); }, HHY = y => G.HERO_H * G.SC.depth(y);
 
   /* ======================= 第九章　八絃蛛窟 ======================= */
-  /* r3.843.0：染場倒染料認出真的那條絲 → 布街先救人再剪 → 稻架農家不剪，綁起來留著帶路（台詞在 a/text/ch09.json） */
+  /* r3.843.0：染坊倒染料認出真的那條絲 → 布街先救人再剪 → 稻架農家不剪，綁起來留著帶路（台詞在 a/text/ch09.json） */
   const RACK = [[520, 590], [810, 590], [1100, 590]], TIE0 = [1400, 612], top3 = (p, k) => () => [p[0], p[1] - HHY(p[1]) * k];
   Q.add({ id: 'c9_m1', ch: 9, main: true, title: '三條封印絲', desc: '三條粗絲，連著三個地方的封印。', reward: { exp: 380, gold: 260 }, need: () => F().ch9,
-    steps: [{ t: 'talk', _si: 0, map: 'W_R09_01', at: 'center', u: 'n_sasane', name: '笹音', pid: 'sasane', text: '在織梭工房問織工', lines: [say('sasane', '織娘大人被拖走的那天，工房裡的線全都自己動了起來。'), say('sasane', '有三條最粗的，一條往雨廊，一條往狐路，一條……往這裡的染場。'), ...雪('這三條線，連著三個地方的封印。')] },
-      { t: 'fn', _si: 1, map: 'W_R09_03', text: '在反流染場找出吸走靈氣的那條絲', lines: [nar('（染場裡繃著三條絲，粗細都一樣。染缸裡的水，一圈一圈往下沉。）')], run: (q, done) => SCENE(q, done, S => {
+    steps: [{ t: 'talk', _si: 0, map: 'W_R09_01', at: 'center', u: 'n_sasane', name: '笹音', pid: 'sasane', text: '在織布工坊問織工', lines: [say('sasane', '織娘大人被拖走的那天，工房裡的線全都自己動了起來。'), say('sasane', '有三條最粗的，一條往雨廊，一條往狐路，一條……往這裡的染坊。'), ...雪('這三條線，連著三個地方的封印。')] },
+      { t: 'fn', _si: 1, map: 'W_R09_03', text: '在瀑布染坊找出吸走靈氣的那條絲', lines: [nar('（染坊裡繃著三條絲，粗細都一樣。染缸裡的水，一圈一圈往下沉。）')], run: (q, done) => SCENE(q, done, S => {
         const X = [[470, 640], [836, 612], [1210, 640]], ok = Math.floor(Math.random() * 3), silk = X.map(([x, y]) => S.prop(OBJ('big_silk'), x, y)), tub = S.prop(OBJ('dye_tub'), 836, 770); let busy = 0;
         const cut = i => { const [x, y] = X[i]; S.cut(x, y, 0.8); S.drop(silk[i]); S.prop(OBJ('big_silk_cut'), x, y); S.smoke(x, y, 1.4); };
         const pick = () => X.forEach(([x, y], i) => { if (silk[i].gone) return; S.pt('s' + i, x, y + 14, '蛛絲', () => { if (busy) return; busy = 1; S.rm('s' + i); silk[i].gone = 1; cut(i);
@@ -43,7 +43,7 @@
           const f = S.every(() => { t++; const k = HHY(700); if (t < 80 && t % 5 === 0) S.fx('fx_foeorb', 'wisp', { x: 836 + (x - 836) * t / 80, y: 770 + (y - 770) * t / 80, size: k * 0.5, tpf: 5, tint: '255,70,50', layer: 'g' });
             if (t === 80) { S.drop(silk[ok]); silk[ok] = S.prop(OBJ('big_silk_red'), x, y, { a: 0 }); S.prop(OBJ('big_silk'), x, y - 0.5); } if (t > 80) silk[ok].a = Math.min(1, (t - 80) / 50);
             if (t === 140) { S.off(f); S.say([nar('（紅色順著水道流過去，被吸進其中一條絲裡。）'), ...雪('變紅了！是那一條！')], pick); } }); }, { obj: null, free: 1 })); }) },
-      { t: 'fn', _si: 2, map: 'W_R07_03', text: '在雨廊布街救出被布捲走的人，再剪斷絲', lines: [nar('（掛著的布全被扯向同一邊。布堆裡有人在喊。）'), say('阿紺', '救命！布自己捲起來了！')], run: (q, done) => SCENE(q, done, S => {
+      { t: 'fn', _si: 2, map: 'W_R07_03', text: '在布行街救出被布捲走的人，再剪斷絲', lines: [nar('（掛著的布全被扯向同一邊。布堆裡有人在喊。）'), say('阿紺', '救命！布自己捲起來了！')], run: (q, done) => SCENE(q, done, S => {
         const W = [['n_jinpei', '買布的客人', '我、我只是來挑一塊布……'], ['n_renta', '跑腿的孩子', '鞋子！我的鞋子還在裡面！'], ['n_t_human_townswoman', '阿紺', '我掛了二十年的布，第一次看見它們自己走路。']], P = [[420, 650], [760, 690], [1080, 650]], S0 = [1440, 640];
         S.prop(OBJ('big_silk'), S0[0], S0[1]); let n = 0; const L = P.map(([x, y]) => ({ x0: x, y, p: S.prop(OBJ('cloth_wrapped'), x, y), l: null }));
         L.forEach(o => { o.l = S.line(SILK, () => [o.p.x + 10, o.y - HHY(o.y) * 0.7], () => [S0[0] - 8, S0[1] - HHY(S0[1]) * 0.8], { th: 0.05, y: 600 }); });
@@ -84,9 +84,9 @@
       { t: 'kill', map: 'Q_mountain_valley', at: 'center', n: 1, foes: ['kuroonmyo'], elite: '道摩（分身）', eliteSub: '打倒分身，救回小雪', text: '擊退道摩的分身', cutAt: /「錚」的一聲/ },
       { t: 'cut', map: 'Q_mountain_valley', lines: [say('doma', '……不錯。'), say('doma', '我們會在立約殿再見。到時候，你得選——讓她消失，還是讓我取代她。'), ...雪('（小雪跪在地上，手指透明得能看見地板。）……蒼真，他說的……是真的嗎？')] }] });
   Q.add({ id: 'c9_m4', ch: 9, main: true, after: 'c9_m3', title: '蛛窟的抉擇', desc: '土蜘蛛的巢裡，還有許多幼蛛。', reward: { exp: 200 }, mig: { v: 1, m: [2] },
-    /* r3.843.0：兩界手動閘看絲往哪裡去 → 守住八絃哼歌安撫小蜘蛛 → 原本的抉擇 */
-    steps: [{ t: 'look', _si: 'n0', map: 'W_R09_06', at: [1240, 540], pin: 1, obj: null, label: '纏滿蛛絲的絞盤', text: '在兩界手動閘看絲往哪裡去', lines: [nar('（絞盤上纏滿了蛛絲。絲的另一頭，往東邊的山崖去了。）'), ...雪('三條絲都從這裡過去……再往前，就是牠的窩。'), ...蒼('收力氣的走了。剩下扯線的。')] },
-      { t: 'fn', _si: 'n1', map: 'W_R09_07', text: '在蛛窟崖茶屋守住八絃', run: (q, done) => SCENE(q, done, S => { const h = S.who('n_chikage', '織娘・八絃', 900, 700, { pid: 'yatsuo', face: 1 }), K = []; let calm = 0;
+    /* r3.843.0：湖畔水閘看絲往哪裡去 → 守住八絃哼歌安撫小蜘蛛 → 原本的抉擇 */
+    steps: [{ t: 'look', _si: 'n0', map: 'W_R09_06', at: [1240, 540], pin: 1, obj: null, label: '纏滿蛛絲的絞盤', text: '在湖畔水閘看絲往哪裡去', lines: [nar('（絞盤上纏滿了蛛絲。絲的另一頭，往東邊的山崖去了。）'), ...雪('三條絲都從這裡過去……再往前，就是牠的窩。'), ...蒼('收力氣的走了。剩下扯線的。')] },
+      { t: 'fn', _si: 'n1', map: 'W_R09_07', text: '在崖邊茶屋守住八絃', run: (q, done) => SCENE(q, done, S => { const h = S.who('n_chikage', '織娘・八絃', 900, 700, { pid: 'yatsuo', face: 1 }), K = []; let calm = 0;
         for (let i = 0; i < 11; i++) K.push(S.pet('kogumo', 1180 + (i % 4) * 78 + (i % 2) * 20, 625 + Math.floor(i / 4) * 62 + (i % 3) * 8, 0.32 + (i % 3) * 0.05));
         S.every(() => { const k = calm * K.length; K.forEach((n, i) => { if (i >= k) return; const a = i / K.length * 6.283, tx = 900 + Math.cos(a) * (70 + (i % 3) * 22), ty = 712 + Math.sin(a) * 34, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d > 3) { n.x += dx / d * 1.5; n.y += dy / d * 1.1; n.face = Math.sign(dx) || 1; } }); if (G.QSTAGE.R) calm = Math.max(calm, G.QSTAGE.R.prog >= 75 ? 0.75 : G.QSTAGE.R.prog >= 50 ? 0.5 : G.QSTAGE.R.prog >= 25 ? 0.25 : 0); });
         S.say([nar('（洞口擠滿了小蜘蛛，一隻疊著一隻，擋著不讓人過。）'), ...蒼('……牠們不是要咬人。在發抖。'), say('yatsuo', '裡面那隻，是帶大牠們的。牠們以為你們是來殺牠的。'), say('yatsuo', '讓我哼首歌。牠們在工房聽過，會認得。')], () =>
@@ -100,7 +100,7 @@
   Q.add({ id: 'c9_s_song', ch: 9, title: '織女的歌', desc: '八絃想把一首歌織進布裡，送給小雪。', reward: { exp: 300, mat: { cloth: 5 } },
     giver: { map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', need: () => D('c9_m2'), lines: [say('yatsuo', '我想織一條披肩給那位巫女。'), say('yatsuo', '可是要織進「歌」，得有月下芒草的絲。')] },
     steps: [{ t: 'gather', map: 'Q_night_susuki', text: '到月下芒草溪畔收集發光的芒草絲', spots: [{ at: 'west_arrival', dx: 140, label: '芒草絲' }, { at: 'east_arrival', dx: -140, label: '芒草絲' }] },
-      { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '把披肩送給小雪', lines: [...雪('（小雪把披肩披在肩上。披肩發出淡淡的歌聲。）', '……好溫暖。', '蒼真，你聽，這是……「河啊河，你從山上來」。')] }] });
+      { t: 'talk', map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', text: '把芒草絲交給八絃', lines: [say('yatsuo', '月下的芒草……好，就是這個光。你們坐一下，很快。'), nar('（梭子來來回回。發光的絲，一點一點變成了布。）'), say('yatsuo', '好了。小巫女，過來。這條是給妳的。'), nar('（小雪披上披肩，淡淡的歌聲從肩頭傳來。）'), ...雪('……好暖。', '蒼真，你聽，是那首歌。', '「河啊河，你從山上來」。')] }] });
   Q.add({ id: 'c9_s_bounty', ch: 9, title: '賞金首・黑符陰陽師之首', desc: '奉行所懸賞道摩的副手。', reward: { gold: 500, exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: 60, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', need: () => D('c9_m3'), lines: [say('magoroku', '道摩的副手，綽號「黑符」，出現在共岸的河灣。'), say('magoroku', '賞金五百。……拜託了，城裡的人都怕了。')] },
     steps: [{ t: 'kill', map: 'W_R02_06', at: 'center', n: 4, foes: ['kuroonmyo', 'kageshinobi'], elite: '黑符', text: '討伐黑符' }] });
@@ -109,7 +109,7 @@
     steps: [{ t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '到神社舊冊查巫女的名字', lines: [say('mohei', '三百年前的巫女……舊冊上只寫了一個字：「器」。'), say('mohei', '名字的地方，是空白的。'), say('mohei', '她沒有名字。器，是不需要名字的。')] },
       { t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -240, u: 'n_a_cat', name: '貓又', pid: 'nekomata', text: '告訴貓又', lines: [say('nekomata', '……沒有名字？'), say('nekomata', '不對。她有名字。她叫我「小黑」的時候，我也叫過她的名字。'), say('nekomata', '……她叫「雪」。')] }] });
   Q.add({ id: 'c9_after', ch: 9, main: true, postBoss: true, silent: true, title: '後日談・網', need: () => F().boss_W_R09_07, reward: { exp: 300 },
-    steps: [{ t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，和小雪談談', lines: () => [...雪('蒼真。道摩說的話……我想了很久。', '如果他取代我成為器，我就能活下來。', '可是那樣，他會變成什麼？'), D('c9_s_cat') ? say('soma', '……貓又說，三百年前那位巫女，名字也叫「雪」。') : say('soma', '……我不知道。'), ...雪('……')] }] });
+    steps: [{ t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('蒼真。道摩說的話……我想了很久。', '如果他取代我成為器，我就能活下來。', '可是那樣，他會變成什麼？'), D('c9_s_cat') ? say('soma', '……貓又說，三百年前那位巫女，名字也叫「雪」。') : say('soma', '……我不知道。'), ...雪('……')] }] });
   Q.add({ id: 'c9_b_thread', ch: 9, boss: true, postBoss: true, title: '絲線修補', desc: '八絃要修補各地被扯壞的封印絲。', reward: { gold: 360, exp: 380 },
     giver: { map: 'W_R09_05', at: 'center', u: 'n_chikage', name: '織娘・八絃', need: () => F().boss_W_R09_07, lines: [say('yatsuo', '網拆掉了，可是各地的封印絲也斷得一塌糊塗。'), say('yatsuo', '幫我把斷絲接回去吧。')] },
     /* r3.843.0：爐殿先放下擋板、書庫先撐住書架，才接得上 */
@@ -125,7 +125,7 @@
 
   Q.trip.D_EZO_03 = { label: '驛馬・寒風雪原', who: '時雨', ask: '絲線指著北方的雪原。要出發嗎？', text: '你們順著絲線，一路往北……', need: () => Q.active('c9_m2') && Q.cur('c9_m2') && Q.cur('c9_m2').map === 'D_EZO_03' };
 
-  /* ======================= 第十章　三潮珊庭 ======================= */
+  /* ======================= 第十章　珊瑚海灘 ======================= */
   const LOG = OBJ('drift_log'), SPL = (S, x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HHY(y) * (k || 1.2), by: 'w', anc: 'b', tpf: 3 });
   /* 三種潮：0 早潮（往海裡）、1 午潮（推回東岸）、2 夜潮（帶到西岸）；水道 x 626～1276 */
   function tide10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, L0 = 640, R0 = 1262, S0 = [1430, 690], LEN = [300, 300, 460], im = S.img('a/p/objs/tide_water.webp'); let ph = 1, t = 0, bad = 0, over = 0, wet = 0, a = 1; H.x = S0[0]; H.y = S0[1]; H.face = -1;
@@ -148,7 +148,7 @@
   Q.add({ id: 'c10_m1', ch: 10, main: true, title: '三種潮汐', desc: '漁港的潮汐亂了。', reward: { exp: 420, gold: 300 }, need: () => F().ch10,
     steps: [{ t: 'talk', map: 'W_R10_01', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '在泊岸漁港聽漁民說明', lines: [say('migiwae', '早潮、午潮、夜潮，三種潮汐全都亂了。'), say('migiwae', '船出不去，魚也不來。祭司說，海神要祭品。'), say('shion', '……我娘當年，就是這樣被帶走的。')] },
       { t: 'gather', _si: 1, map: 'W_R10_04', text: '在潮見舞台觀察三種潮', spots: [{ at: 'west_arrival', dx: 160, label: '早潮之柱', lines: [say('soma', '（早潮的柱子上，刻著一條斷掉的鎖鏈。）')] }, { at: 'center', label: '午潮之柱', lines: [say('soma', '（午潮的柱子上，貼著一張黑符。）')] }, { at: 'east_arrival', dx: -160, label: '夜潮之柱', lines: [say('soma', '（夜潮的柱子已經裂開，裡面空空的。）'), ...雪('原本鎮住潮汐的……是寶珠的碎片。被拿走了。')] }] },
-      /* r3.847.0：棄流收穢礁——看浮木往哪漂，等「帶人過」的那種潮走到對面；走錯會被沖回來。對面有六塊舊木牌、水軍的船繩 */
+      /* r3.847.0：曬網礁岸——看浮木往哪漂，等「帶人過」的那種潮走到對面；走錯會被沖回來。對面有六塊舊木牌、水軍的船繩 */
       { t: 'fn', _si: 'n1', map: 'W_R10_03', text: '看浮木往哪裡漂，走到對面的礁石', run: tide10 }] });
   { const step = () => Q.active('c10_m1') && Q.cur('c10_m1') && Q.cur('c10_m1')._si === 1;   /* 三根柱子後面的海：浮木各往一邊漂 */
     DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
@@ -168,16 +168,16 @@
           if (!off && w.x < X1) { G.SC.shake = Math.max(G.SC.shake || 0, 5); BO.forEach((n, i) => { if (w.x > n.x) { n.x += 2.4; n.z = 6; n.rot = 0; } }); }
           if (w.x >= X1 && !w.hit) { w.hit = 1; for (const [x, y, k] of off ? [[1400, 540, 1.4], [1390, 700, 1.6]] : [[1440, 470, 2.6], [1530, 400, 2.4], [1420, 620, 3], [1500, 520, 2.4]]) SPL(S, x, y, k); G.SC.shake = off ? 4 : 12;
             S.later(off ? 90 : 60, () => S.say(off ? [nar('（一整片浪湧上來，停在石階前。擱淺的船，一艘一艘浮了起來。）'), say('漁婦', '……船。船浮起來了！')] : [nar('（浪打過整片礁石灘，水花一直噴到石階上。）'), say('老漁夫', '……我剛才，就站在那裡。')], () => { S.off(f); S.cam(); const g = S.every(() => { w.x -= 6; if (w.x < 0) { S.off(g); S.end(); } }); })); } }); }; }); }
-  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在三潮珊庭。', reward: { exp: 440, gold: 320 }, mig: { v: 1, m: [0, 2] },
+  Q.add({ id: 'c10_m3', ch: 10, main: true, after: 'c10_m2', title: '海神的要求', desc: '海神出現在珊瑚海灘。', reward: { exp: 440, gold: 320 }, mig: { v: 1, m: [0, 2] },
     steps: [{ t: 'choice', _si: 0, map: 'W_R10_05', at: 'center', u: 'n_migiwae', name: '汀江', pid: 'migiwae', key: 'c10_tide', text: '要把寶珠碎片獻給海神嗎？', lines: [say('watatsumi', '（海面上浮出一個巨大的影子。）人類。把碎片還來，潮汐就會回來。'), say('migiwae', '獻了吧！漁港的人快撐不下去了！'), ...雪('碎片給了海神，道摩就拿不到。可是封印……就少了一角。')],
       opts: [{ label: '獻給海神', v: 'offer', lines: [say('watatsumi', '……善。'), say('migiwae', '潮回來了！')] }, { label: '拒絕，與海神談判', v: 'refuse', lines: [say('watatsumi', '……人類，竟敢拒絕我？'), say('shion', '海神大人，請聽我說！')] }] },
       /* r3.847.0：海水先退得很遠再打回來——把礁石灘上的四個人帶上石階 */
       { t: 'fn', _si: 'n1', map: 'W_R10_03B', text: '把礁石灘上的人帶上石階', run: shore10 },
       { t: 'choice', _si: 1, map: 'W_R10_05', at: 'center', dx: 120, u: null, name: '綿津見', pid: 'watatsumi', key: 'c10_xue', text: '海神提出另一個條件', lines: [say('watatsumi', '……那孩子。'), say('watatsumi', '守珠的巫女。讓她留在海裡，代替寶珠鎮住潮汐。這樣，誰都不用打仗。'), ...雪('……我？')],
       opts: [{ label: '拒絕', v: 'refuse', lines: [...蒼('不行。'), ...雪('……蒼真。')] }, { label: '讓小雪自己決定', v: 'ask', lines: [...雪('……我不想留在海裡。', '我想跟大家一起回去。'), say('watatsumi', '……哼。')] }] }] });
-  Q.add({ id: 'c10_m4', ch: 10, main: true, after: 'c10_m3', title: '夕潮社前', desc: '海神在夕潮社前等著。', reward: { exp: 220 },
+  Q.add({ id: 'c10_m4', ch: 10, main: true, after: 'c10_m3', title: '夕照潮池', desc: '海神在夕照潮池等著。', reward: { exp: 220 },
     /* r3.847.0：開打前，海神最後再問小雪一次 */
-    steps: [{ t: 'fn', _si: 0, map: 'W_R10_07', text: '前往夕潮社前', run: (q, done) => { const L = Lx(Q.sl(q, 0))(), i0 = L.findIndex(l => /守得了多久/.test(l.text || '')), i = i0 >= 0 ? i0 : L.length;
+    steps: [{ t: 'fn', _si: 0, map: 'W_R10_07', text: '前往夕照潮池', run: (q, done) => { const L = Lx(Q.sl(q, 0))(), i0 = L.findIndex(l => /守得了多久/.test(l.text || '')), i = i0 >= 0 ? i0 : L.length;
         G.DLG.start(L.slice(0, i).concat([say('watatsumi', '小雪。最後問一次。海裡不會餓，不會老，也不會有人忘記妳。'), nar('（小雪沒有馬上回答。她看了蒼真一眼。）'), { choice: [
           { label: '替她回答', then: [...蒼('她不留。'), say('watatsumi', '我問的是她。'), ...雪('（拉住蒼真的袖子）……謝謝。可是這句，我想自己說。', '我不留。')] },
           { label: '什麼都不說，等她', then: [...雪('海很漂亮。可是，海裡沒有人會叫我吃慢一點。', '我要回家。'), say('watatsumi', '……這種理由，三百年來第一次聽到。')] }] }], L.slice(i)), done); }, lines: () => C('c10_tide') === 'offer' ? [say('watatsumi', '碎片我收下了。可是，那個巫女的事……我還沒放棄。'), say('watatsumi', '證明給我看，人類守得住她。')] : [say('watatsumi', '拒絕我的人類……三百年來，你是第一個。'), say('watatsumi', '來吧。')] }] });
@@ -185,16 +185,16 @@
   Q.add({ id: 'c10_s_shion', ch: 10, title: '汐音的母親', desc: '汐音想知道母親被帶走那天的事。', reward: { exp: 420, item: [12, 3] },
     giver: { map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', pid: 'migiwae', need: () => F().ch10, lines: [say('migiwae', '汐音的娘……我記得。她是共岸的巫女。'), say('migiwae', '那年潮亂，她自己走進海裡。說是要跟海神談。')] },
     steps: [{ t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', text: '回共岸問阿德婆婆', lines: [say('otoku', '汐音的娘啊……她走之前，把那首河歌教給了全村的孩子。'), say('otoku', '她說：「河會流到海裡。我在海裡等你們。」')] },
-      { t: 'talk', map: 'W_R10_05', at: 'center', dx: -100, u: null, name: '汐音', pid: 'shion', text: '在珊庭和汐音說話', lines: [say('shion', '……她不是被帶走的。是自己去的。'), say('shion', '我一直以為，她拋下了我。'), say('shion', '（汐音輕聲唱起那首河歌。海面上，有人和她一起唱。）')] }] });
-  Q.add({ id: 'c10_s_salt', ch: 10, title: '運鹽', desc: '漁港的鹽要運到寄居地。', reward: { gold: 300, exp: 300 },
-    giver: { map: 'W_R10_01', at: 'east_arrival', dx: -160, u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke', lines: [say('tasuke', '寄居地那邊缺鹽缺得緊。'), say('tasuke', '可是山路上有山賊，我一個人不敢去。')] },
+      { t: 'talk', map: 'W_R10_05', at: 'center', dx: -100, u: null, name: '汐音', pid: 'shion', text: '在珊瑚海灘和汐音說話', lines: [say('shion', '……她不是被帶走的。是自己去的。'), say('shion', '我一直以為，她拋下了我。'), say('shion', '（汐音輕聲唱起那首河歌。海面上，有人和她一起唱。）')] }] });
+  Q.add({ id: 'c10_s_salt', ch: 10, title: '運鹽', desc: '漁港的鹽要運到營地。', reward: { gold: 300, exp: 300 },
+    giver: { map: 'W_R10_01', at: 'east_arrival', dx: -160, u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke', lines: [say('tasuke', '營地那邊缺鹽缺得緊。'), say('tasuke', '可是山路上有山賊，我一個人不敢去。')] },
     /* r3.796.0：太助拉著鹽車真的走過古道；山賊先在前面攔路、再從兩側包抄（第二次帶山賊頭）（356 convoy） */
-    steps: [{ t: 'fn', map: 'Q_road_rice', at: 'center', text: '經杉影金稻古道，清除山賊', run: (q, done) => { if (!G.QSTAGE) return done();
+    steps: [{ t: 'fn', map: 'Q_road_rice', at: 'center', text: '經稻田古道，清除山賊', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_road_rice', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.62, title: '護送鹽車', sub: '山賊盯上鹽了', barLabel: '鹽車安危', failTitle: '鹽車被搶了', hitOrb: ['x2_core', 'fx_dust'],
           members: [{ u: 'n_handcart_porter', name: '拉車的太助', pid: 'tasuke', off: 0, dy: 8, lead: 1 }, { u: 'n_t_human_carrier', name: '漁港的人', off: 0.8, dy: -12 }],
           ambush: [{ at: 0.3, foes: ['nobushi'], n: 4, side: 'front', title: '山賊攔路', sub: '要鹽還是要命' }, { at: 0.68, foes: ['nobushi', 'bandit_leader'], n: 4, elite: 1, title: '山賊頭', sub: '從兩側包過來' }],
-          lines: { start: '走、走吧。車輪有點歪，慢慢來。', wait: '大俠，等等我！車太重了！', low: '鹽袋破了一個口！', end: '……過了！前面就是寄居地！' } }, done); } },
-      { t: 'talk', map: 'T_akebi', at: 'center', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '把鹽送到寄居地', lines: [say('mohei', '鹽！有鹽就能醃菜過冬了！')] }] });
+          lines: { start: '走、走吧。車輪有點歪，慢慢來。', wait: '大俠，等等我！車太重了！', low: '鹽袋破了一個口！', end: '……過了！前面就是營地！' } }, done); } },
+      { t: 'talk', map: 'T_akebi', at: 'center', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', text: '把鹽送到營地', lines: [say('mohei', '鹽！有鹽就能醃菜過冬了！')] }] });
   Q.add({ id: 'c10_after', ch: 10, main: true, postBoss: true, silent: true, title: '後日談・潮', need: () => F().boss_W_R10_07, reward: { exp: 320 },
     steps: [{ t: 'cut', map: 'W_R10_01', lines: [say('migiwae', '潮回來了！船能出海了！'), say('watatsumi', '（遠方的海面上，傳來低沉的聲音。）……人類。若你守不住她，我會親自來接。'), ...丸('……海神也喜歡小雪。')] }],
     done() { if (!F().join_ibaraki) Q.join('ibaraki'); } });
@@ -268,7 +268,7 @@
   /* ======================= 第十一章　黃泉 ======================= */
   Q.add({ id: 'c11_m1', ch: 11, main: true, title: '黑暗的城', desc: '黃泉之氣漫進了兩岸城。', reward: { exp: 460, gold: 340 }, need: () => F().ch11,
     steps: [{ t: 'gather', map: 'hub_city', text: '安撫躲在屋裡的居民', spots: [{ at: 'west_arrival', dx: 200, label: '梅乃婆婆的家', lines: [say('umeno', '外面好黑……柚吉在發燒。'), ...蒼('門窗關好。天會亮的。')] }, { at: 'center', dx: 200, label: '砂狐的攤子', lines: [say('sagitsune', '狐族的燈還亮著。我替你守著城東。')] }, { at: 'gate', label: '奉行所', lines: [say('kagetsuna', '城交給我。……你去做你該做的事。')] }] },
-      { t: 'talk', map: 'W_R11_01', at: 'center', u: null, name: '小雪', pid: 'xue', text: '在活訊石室與小雪會合', lines: [...雪('這裡……是亡者留下聲音的地方。'), ...雪('仔細聽。')] }] });
+      { t: 'talk', map: 'W_R11_01', at: 'center', u: null, name: '小雪', pid: 'xue', text: '在傳聲石窟與小雪會合', lines: [...雪('這裡……是亡者留下聲音的地方。'), ...雪('仔細聽。')] }] });
   /* r3.847.0：避難所的夜——五頂帳篷、三份藥。先看過五頂再決定給誰，給出去就不能拿回來（F().c11med）；拿到藥的人，守神社那一戰會出來幫忙（190） */
   const MED = Q.MED11 = { yuzu: ['柚吉', 'n_yuzukichi', 0.66, 655, 535, [say('umeno', '外面好黑……柚吉還在發燒。'), say('yuzukichi', '婆婆……小黑有沒有飯吃……')], [say('umeno', '……喝下去了。喝下去了。')], [say('umeno', '沒關係，沒關係。婆婆抱著，抱著就會退燒。')]],
     sahei: ['佐平', 'n_t_human_guard', 0.95, 725, 440, [say('佐平', '手抬不起來。弓就在旁邊，看得到，拿不到。')], [say('佐平', '給我？……好。我把這支箭，還給他們。')], [say('佐平', '給別人是對的。我還有左手。')]],
@@ -319,7 +319,7 @@
       { t: 'fn', _si: 'n1', map: 'W_R11_04', text: '聽著霧裡的聲音，走過黃泉吊橋', run: bridge11 }] });
   Q.add({ id: 'c11_m3', ch: 11, main: true, after: 'c11_m2', title: '最後的封印檢查', desc: '回神社後山，封印石完全碎了。', reward: { exp: 480, gold: 360 },
     steps: [{ t: 'look', map: 'Q_field_seal_forest', at: [1180, 452], label: '碎裂的封印石', text: '和小雪做最後一次封印檢查', lines: () => [...雪('（小雪的手放在碎石上，碎石發出微弱的光。）', '……還有最後一點力量。', '蒼真，我要把它帶下去。黃泉的門，要用這個關上。'), Q.xue() >= 4 ? say('xue', '不管發生什麼，你都會在我旁邊吧？') : say('xue', '……走吧。')] },
-      { t: 'kill', map: 'W_R11_02', at: 'center', n: 8, foes: ['skel', 'skelred', 'skelgun'], text: '沿著返程崖徑突破亡者', elite: '黃泉醜女' }] });
+      { t: 'kill', map: 'W_R11_02', at: 'center', n: 8, foes: ['skel', 'skelred', 'skelgun'], text: '沿著黃泉崖路突破亡者', elite: '黃泉醜女' }] });
   Q.add({ id: 'c11_m4', ch: 11, main: true, after: 'c11_m3', title: '黃泉之門', desc: '門後，有一位女神在等。', reward: { exp: 260 },
     /* r3.847.0：門上只有一個小小的手印——小雪開門，守著她；鐵藏、玄朔那段（293）改在門前說 */
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R11_05', text: '到黃泉之門，守著小雪開門', lines: () => [], run: (q, done) => SCENE(q, done, S => { const H = G.H, DX = 830; H.y = Math.max(H.y, 640); const L = Lx(Q.sl(q, 'n0'))(), P = L.length ? [S.pet('b_fumu_tetsuzo', Math.min(1500, H.x + 250), 690, 1.05, { face: -1 }), S.pet('b_fumu_gensaku', Math.min(1580, H.x + 340), 640, 0.98, { face: -1 })] : [], i = L.findIndex(l => /退進黑霧/.test(l.text || '')); if (P.length) S.here('鐵藏', '玄朔');
@@ -359,13 +359,13 @@
   function last12(q, done) { SCENE(q, done, S => { const w = F().c7wish, W = { name: ['寫了妳的名字。', '……只有名字？', '寫了兩次。'], meal: ['大家一起吃飯。', '你的願望好小喔。', '……不小。還沒實現過。'], blank: ['沒寫。', '為什麼？', '不想交給竹子。我自己去做。'] }[w], J = id => id === 'xue' || !!(G.PARTY && G.PARTY.joined && G.PARTY.joined(id));
       const pick = () => S.ask([], Object.keys(LAST).filter(J).map(id => ['跟' + LAST[id][0] + '說', LAST[id][1], id]), v => { F().c12last = v; G.SAVE.markDirty(); S.end(); });
       S.later(24, () => (W ? S.say([...雪('七夕那張短籤，你寫了什麼？'), ...蒼(W[0]), ...雪(W[1]), ...蒼(W[2])], () => S.later(20, pick)) : pick())); }, { quiet: false }); }
-  Q.add({ id: 'c12_m1', ch: 12, main: true, title: '斷權鳥居', desc: '最後的路上，和每位夥伴說說話。', reward: { exp: 500, gold: 400 }, need: () => F().ch12,
+  Q.add({ id: 'c12_m1', ch: 12, main: true, title: '月下鳥居', desc: '最後的路上，和每位夥伴說說話。', reward: { exp: 500, gold: 400 }, need: () => F().ch12,
     steps: [{ t: 'gather', map: 'W_R12_01', text: '和夥伴們說話', spots: [
       { at: 'west_arrival', dx: 140, label: '白丸', lines: [...丸('我一開始就說了，風的味道不對。', '……現在也不對。可是我不怕了。')] },
       { at: 'center', dx: -80, label: '葛葉・颯', lines: () => [say('kuzuha', '狐族的燈，借你照路。'), D('c9_s_hayate') ? say('hayate', Q.choice('hayate_end') === 'lend' ? '師父借出去的，我今天連本帶利拿回來。' : Q.choice('hayate_end') === 'live' ? '師父沒救成的人，我替他救。而且——兩個都活著回來。' : '師父沒救成的人，我替他救。') : say('hayate', '……走吧。')] },
       { at: 'east_arrival', dx: -160, label: '汐音・茨木', lines: () => [D('c10_s_shion') ? say('shion', Q.choice('shion_end') === 'angry' ? '娘，我還在氣喔。所以妳要看到最後。' : '娘在海裡等我。我要回去告訴她，我也做到了。') : say('shion', '……我會守住小雪。'), G.PARTY && G.PARTY.joined && G.PARTY.joined('ibaraki') ? say('ibaraki', '道摩的帳，今天算清。') : say('soma', '（你想起沒有跟來的茨木。）')] }] },
       { t: 'fn', _si: 'n1', map: 'W_R12_01', text: '出發前，再跟一個人多說幾句', run: last12 }] });
-  /* r3.847.0：三個地方各給誰守——F().c12post = { sky, water, road }；下一戰（鎮災社群）他們真的在那三邊打，立約殿前、終焉高台下也看得到 */
+  /* r3.847.0：三個地方各給誰守——F().c12post = { sky, water, road }；下一戰（月下小社）他們真的在那三邊打，立約殿前、終焉高台下也看得到 */
   const POST = () => Object.assign({ sky: 'tengu', water: 'kappa', road: 'fox' }, F().c12post || {});
   const CLAN = id => ({   /* f：[圖, 大小, 出手, 站著, 走路, 原圖朝向] */
     tengu: { who: 'tengu_elder', lead: ['n_t_tengu_elder', '天狗長者'], on: '天上的事，交給天上的。', off: '……守屋頂也是守。屋頂也在天上。', cry: '（哨聲）右邊的霧動了！', f: [['tengu', 1.0, 'attack'], ['aotengu', 0.95, 'attack']] },
@@ -396,9 +396,9 @@
       { t: 'talk', map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '請狐族長者助陣', skip: () => Q.isDone('hw8'), lines: [say('fox_elder', '九尾大人說，狐族全員出陣。')] },
       { t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '請天狗長者助陣', lines: [say('tengu_elder', '天上的風，會替你們開道。')] },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '請鬼鍛冶權六助陣', lines: () => [F().oniFriend ? say('gonroku', '鬼族的刀，磨好了。酒吞大人也在山下等你。') : say('gonroku', '鬼族……還在猶豫。我一個人跟你去。')] }] });
-  Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '鎮災社群', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
+  Q.add({ id: 'c12_m3', ch: 12, main: true, after: 'c12_m2', title: '月下小社', desc: '收回散落的寶珠之力。', reward: { exp: 520, gold: 420 },
     /* r3.796.0：守點改成真的施法（356 ritual）：小雪在陣中收回寶珠之力，進度條、碎玉飛回、敵人衝向小雪 */
-    steps: [{ t: 'fn', map: 'W_R12_03', at: 'center', text: '守住鎮災社，讓小雪收回寶珠之力', label: '鎮災社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')],
+    steps: [{ t: 'fn', map: 'W_R12_03', at: 'center', text: '守住月下小社，讓小雪收回寶珠之力', label: '月下小社', lines: [...雪('給我一點時間……我要把散掉的力量收回來。')],
       /* r3.847.0：你派的三隊真的守在那三邊，敵人從三個方向來 */
       run: (q, done) => SCENE(q, done, S => { const s = q.steps[0], p = POST(); squad(S, p.road, 440, 690, -1, 1); squad(S, p.water, 1230, 690, 1, 1); squad(S, p.sky, 836, 810, 1, 1); S.guard({ at: 'center', zones: [[1500, 690], [170, 700], [836, 850]], dur: 75, foes: ['doma_archer', 'doma_ritualist', 'doma_shield_soldier'], title: '收回寶珠之力', sub: '別讓道摩軍靠近小雪',
         intro: typeof s.lines === 'function' ? s.lines() : s.lines, lines: { start: '……開始了。', hit: '……唔！', near: '道摩軍靠近陣了，收回的速度變慢！',
@@ -436,7 +436,7 @@
     done() { setTimeout(() => G.MAIN.end(), 1500); } });
   Q.add({ id: 'c12_s_kota', ch: 12, title: '出陣前的劍', desc: '出陣前，小太想讓你看看他的劍。', p12: { title: '小太的劍', desc: '小太想讓你看看他練的劍。' }, reward: { exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', pid: 'toma', need: () => D('c8_s_kota') && F().ch12, lines: [say('toma', '小太說，要在出陣前，讓你看看他的劍。')] },
-    steps: [{ t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', text: '回藥路聚落看小太的劍', lines: [say('kota', '蒼真哥哥，看好了！'), say('soma', '（小太的劍，又直又穩。）'), say('kota', '……我要守住村子。你們，一定要回來喔。')] }] });
+    steps: [{ t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', text: '回水車村看小太的劍', lines: [say('kota', '蒼真哥哥，看好了！'), say('soma', '（小太的劍，又直又穩。）'), say('kota', '……我要守住村子。你們，一定要回來喔。')] }] });
   Q.add({ id: 'c12_s_yoshitsune', ch: 12, title: '義經的道別', desc: '牛若丸想在決戰前和你比一場。', p12: { title: '義經的約定', desc: '牛若丸想和你比一場。' }, reward: { exp: 500, item: [13, 4] },
     giver: { map: 'W_R07_03', at: 'center', u: 'n_kozueha', name: '牛若丸', pid: 'ushiwaka', need: () => F().ushiwaka && F().ch12, lines: [say('ushiwaka', '要去打最後一仗了？'), say('ushiwaka', '來，跟我比一場。贏了，我就把我的劍法教給你。')] },
     steps: [{ t: 'kill', map: 'Q_gojo_bridge_duel', at: 'center', n: 1, foes: ['kengo'], elite: '牛若丸', eliteSub: '「讓我看看你的劍！」', text: '和牛若丸比劍' },

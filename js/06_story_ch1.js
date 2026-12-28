@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 變更    : r3.12.0 劇情固定互動點（如神社小雪）在同位置有任務互動點時讓位（不畫、不選），避免雙記號且觸發到舊台詞。
  * 變更    : r3.11.1 第一章劇情整理：失蹤名冊／刮名字改為「尋人告示」；主線因果＝黑衣人偷走鎌鼬的風玉 → 山風失控、鎌鼬翻人包袱找風玉，
  *           小太餵過受傷的鎌鼬而被藏進風裡躲過赤鬼；燒焦的紙改為黑衣人的「收貨單」（伏筆）。小雪改指引去兩岸城找景綱；
@@ -14,7 +14,7 @@
  * 變更    : r3.10.0 白丸改由夥伴出戰系統（49_party）帶領：入隊後不再用靜態跟隨圖；序幕石像醒來後交給出戰位。
  * 變更    : r3.9.1 序幕走位：蒼真從鳥居走進來 → 告示板前與小雪對話 → 小雪帶到拜殿左側石狛犬 → 石像褪色醒來成白丸入隊；
  *           開場前白丸是石像（灰階、不動）；新增過場 cutStep（暫停玩家輸入，主角／NPC 自動走位，7 秒保險就位）。
- * 變更    : r3.8.0 風口護巢灘：開場對話後與鎌鼬三兄弟（26_boss）交戰，勝利後短對話再結束第一章。
+ * 變更    : r3.8.0 風口河灘：開場對話後與鎌鼬三兄弟（26_boss）交戰，勝利後短對話再結束第一章。
  * 變更    : r3.5.1 修正：第二章以後（沒有劇本的地圖）白丸不見 → 加入後任何地圖都跟隨；神社名冊可重複查看。
  * 變更    : r3.0.3 權爺／阿松／勘婆／鐵心談完後不再消失，可重複對話（輪流閒話）。
  * 變更    : r2.1.0 台詞白話化（原底冊、朱印、壓人的誓等難懂用詞改成一般說法）。
@@ -23,8 +23,8 @@
  *           互動標記分「談／調查」、主線目標 target() 供畫面外箭頭；權爺、鐵心給裝備；清場後地圖可自動生怪。
  *           r1.1.0 序幕改在環谷神社；白丸於神社入隊。
  * 說明    : 第一章「風切之巢」序段劇本與場景事件——
- *           hub_shrine 環谷神社（序幕）→ 鳥居石階 → W_R01_01 藥路水車聚落（打聽）→ 03 杉影溪橋古道（赤鬼、藥籃）
- *           → 04 竹海舊社（赤鬼、草鞋與誓紙）→ 07 風口護巢灘（鎌鼬登場懸念，接第五批 Boss 戰）。
+ *           hub_shrine 環谷神社（序幕）→ 鳥居石階 → W_R01_01 水車村（打聽）→ 03 杉林溪橋（赤鬼、藥籃）
+ *           → 04 竹林舊社（赤鬼、草鞋與誓紙）→ 07 風口河灘（鎌鼬登場懸念，接第五批 Boss 戰）。
  *           旗標寫在 SAVE.data.flags；只在對話結束／換場景／清場時寫入。
  * ========================================================================== */
 'use strict';
@@ -53,7 +53,7 @@ const AGAIN_CH = { '權爺': {
 AGAIN_CH['阿松'] = {
   2: ['聽說兩岸為了水又吵起來了。吃飽了再去勸架，餓著肚子的人講不出好話。', '河童愛吃小黃瓜，這個我小時候就聽說了。要不要帶幾條去？', '水車今天轉得特別急，上游是不是出了什麼事？'],
   3: ['迎親的隊伍？真好啊……可是這個時節嫁娶，總覺得哪裡怪怪的。', '狐狸嫁女兒會下太陽雨。你們路上要是遇到，記得躲一躲。', '新娘子不管是人是狐，出嫁那天都該吃頓飽的。'],
-  4: ['雷打得這麼兇，我把晾的衣服都收了。你們還要往雷原去？', '困在井場的工人，家裡人天天來問。拜託你們了。', '打雷的時候別站在樹下，這個連小太都知道。'],
+  4: ['雷打得這麼兇，我把晾的衣服都收了。你們還要往雷原去？', '困在礦場的工人，家裡人天天來問。拜託你們了。', '打雷的時候別站在樹下，這個連小太都知道。'],
   5: ['共灶的火熄了？那邊的人要怎麼煮飯……我多蒸一籠，你們順路帶過去。', '火這種東西，一家一家分出去才不會斷。', '鬼也會肚子餓吧。餓著的時候，誰的脾氣都不好。'],
   6: ['來避難的人越來越多，我把倉裡的米都搬出來了。', '八岐大蛇……我只在奶奶的故事裡聽過。你們真的要去？', '別擔心村子。有我在，沒人會餓著。'],
   7: ['兩岸城好熱鬧啊，就是東西貴。飯糰還是我做的實在吧？', '紙做的扇子真漂亮，可是一下雨就完了。人也是，要顧好身體。', '出門在外，三餐要定時。這句話我說幾次都不嫌多。'],
@@ -77,7 +77,7 @@ AGAIN_CH['勘婆'] = {
 AGAIN_CH['鐵心'] = {
   2: ['河童的甲殼又韌又輕，拿來做護手正好。', '泡過水的刀要馬上擦乾上油，別等回來才弄。', '封印石那種老東西，鑿子是鑿不動的，別白費力氣。'],
   3: ['狐火煉出來的鐵帶一點青色，我只見過一次。', '嫁妝裡的刀是不開刃的，圖個吉利。', '跟狐族談事情，刀收在鞘裡，但手別離太遠。'],
-  4: ['雷打過的鐵會帶磁，做箭頭不準，做刀倒是利。', '去雷原別穿一身鐵，除非你想當避雷針。', '井場的工具多半是我爹那一代打的，還能用，就是老了。'],
+  4: ['雷打過的鐵會帶磁，做箭頭不準，做刀倒是利。', '去雷原別穿一身鐵，除非你想當避雷針。', '礦場的工具多半是我爹那一代打的，還能用，就是老了。'],
   5: ['共灶的火熄了，我這爐子也跟著燒得不旺，怪事。', '鬼的金棒是整塊鍛的，沒有接縫。那手藝，我服氣。', '火小的時候別硬打，鐵會裂。'],
   6: ['八岐的鱗片？要是真能帶回來，我想試試拿它淬火。', '來避難的人裡有幾個鐵匠，爐子這陣子不寂寞。', '刀身上的舊傷我都幫你記著，該補的時候會跟你說。'],
   7: ['城裡的刀鋪花樣多，中看不中用。真要用的還是拿來我這裡。', '紙能擋刀？那得看是誰摺的。', '扇骨用的竹子比我想的講究。'],
@@ -100,12 +100,12 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
   const T = {
     prologue0: [
       say('', '雨停在天亮前。環谷神社的晨鐘還沒響，社務所的燈卻亮了一整夜。'),
-      say('', '合願庭的告示板上，貼著三張尋人告示。最新的一張墨跡還沒乾：「小太，九歲，藥路聚落人。」')
+      say('', '神社的告示板上，貼著三張尋人告示。最新的一張墨跡還沒乾：「小太，九歲，水車村人。」')
     ],
     prologue: [
       say('xue', '蒼真，你來了。……又多了一張。'),
       say('soma', '這個月第三個了。是誰家的孩子？'),
-      say('xue', '小太。山腳藥路聚落，阿松家的孩子。昨晚替他娘上山取藥，到現在還沒回來。'),
+      say('xue', '小太。山腳水車村，阿松家的孩子。昨晚替他娘上山取藥，到現在還沒回來。'),
       say('xue', '前兩個孩子，也是入夜後在山路上不見的。村裡的人都說——是被風搶走的。'),
       say('soma', '風會搶人？'),
       say('xue', '最近山裡的風很怪。走夜路的人，包袱常被一陣風捲走，翻得亂七八糟丟在路邊——東西一樣沒少。'),
@@ -151,7 +151,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       say('soma', '三個人、三條路……可最後都經過杉影古道。')
     ],
     village: [
-      say('', '藥路聚落的水車照常轉著。曬藥的竹篩擺了一路，空氣裡有退熱草的苦味。'),
+      say('', '水車村的水車照常轉著。曬藥的竹篩擺了一路，空氣裡有退熱草的苦味。'),
       say('matsu', '蒼真大人，我家就在前面。我先回去，把小太出門前的東西找出來。'),
       say('shiro', '（白丸把鼻子貼著地面走了幾步）……他昨晚往東走。走得很急，又停了好幾次。'),
       say('soma', '停下來做什麼？'),
@@ -206,7 +206,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       say('soma', '往竹海那邊去了。')
     ],
     shrine: [
-      say('soma', '竹海舊社……連神社都廢了，赤鬼才敢在這裡築窩。'),
+      say('soma', '竹林舊社……連神社都廢了，赤鬼才敢在這裡築窩。'),
       say('shiro', '（竹葉沙沙作響。白丸壓低身子。）不是風。是腳步——三道。')
     ],
     shoe: [
@@ -288,32 +288,32 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
           { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
           { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? okanTalk() : G.DLG.start(T.herb, () => { F().herb = true; okanGift(); }) },   /* r3.507.0：勘婆賣藥；第一次談完送止血草藥 5 個 */
           { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
-          { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉影溪橋古道'); }) }
+          { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉林溪橋'); }) }
         ];
       },
-      obj() { const f = F(); if (!f.matsu || !f.herb) return '向阿松、勘婆打聽　' + ((f.matsu ? 1 : 0) + (f.herb ? 1 : 0)) + '／2'; if (!f.shiro) return '讓白丸在水車旁聞氣味'; return '往東前往杉影溪橋古道'; },
-      target() { const m = mainMark(); if (m) return m; return F().shiro ? Object.assign(portalPt('east'), { label: '杉影溪橋古道' }) : null; }
+      obj() { const f = F(); if (!f.matsu || !f.herb) return '向阿松、勘婆打聽　' + ((f.matsu ? 1 : 0) + (f.herb ? 1 : 0)) + '／2'; if (!f.shiro) return '讓白丸在水車旁聞氣味'; return '往東前往杉林溪橋'; },
+      target() { const m = mainMark(); if (m) return m; return F().shiro ? Object.assign(portalPt('east'), { label: '杉林溪橋' }) : null; }
     },
     W_R01_03: {
       enter() { followShiro();
         if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 240, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().basket, '供奉台那邊好像有東西');
-        marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹海舊社'); }) }];
+        marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹林舊社'); }) }];
       },
       cleared() { lockEast(true, '供奉台那邊好像有東西'); G.UI.banner('古道清空了', '查看供奉台'); },
-      obj() { if (!S().cleared.W_R01_03) return '擊退赤鬼　' + kills() + '／2'; if (!F().basket) return '查看供奉台'; return '往東前往竹海舊社'; },
-      target() { if (!S().cleared.W_R01_03) return null; return mainMark() || Object.assign(portalPt('east'), { label: '竹海舊社' }); }
+      obj() { if (!S().cleared.W_R01_03) return '擊退赤鬼　' + kills() + '／2'; if (!F().basket) return '查看供奉台'; return '往東前往竹林舊社'; },
+      target() { if (!S().cleared.W_R01_03) return null; return mainMark() || Object.assign(portalPt('east'), { label: '竹林舊社' }); }
     },
     W_R01_04: {
       enter() { followShiro();
         if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 200, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 400, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
         else lockEast(!F().shoe, '古社旁好像有痕跡');
         marks = [{ id: 'shoe', node: 'shrine_stand', label: '古社旁', kind: 'look', main: true, when: () => S().cleared.W_R01_04 && !F().shoe,
-          run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口護巢灘'); }) }];
+          run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口河灘'); }) }];
       },
       cleared() { lockEast(true, '古社旁好像有痕跡'); G.UI.banner('竹海安靜下來了', '查看古社旁的痕跡'); },
-      obj() { if (!S().cleared.W_R01_04) return '擊退赤鬼　' + kills() + '／3'; if (!F().shoe) return '查看古社旁的痕跡'; return '往東前往風口護巢灘'; },
-      target() { if (!S().cleared.W_R01_04) return null; return mainMark() || Object.assign(portalPt('east'), { label: '風口護巢灘' }); }
+      obj() { if (!S().cleared.W_R01_04) return '擊退赤鬼　' + kills() + '／3'; if (!F().shoe) return '查看古社旁的痕跡'; return '往東前往風口河灘'; },
+      target() { if (!S().cleared.W_R01_04) return null; return mainMark() || Object.assign(portalPt('east'), { label: '風口河灘' }); }
     },
     W_R01_07: {
       enter() { followShiro(); marks = []; lockEast(true, '狂風擋住了去路');

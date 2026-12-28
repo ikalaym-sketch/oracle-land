@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
- * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
  * 說明    : 一、踢館：三段以後；每天（真實日期）3～5 次；進本館時、距離上次超過 3 分鐘才會來。
  *               來者隨機：浪人流派頭、吉岡門人、小野善鬼（打完一刀齋故事後才會來，用敵方劍豪決鬥）。先由鬼塚出戰落敗，再由主角接手（單挑）。
  *               勝：錢＋妖玉；敗：沒有懲罰（主角留 1 血）。
@@ -195,7 +195,7 @@
   /* ======================= 塚原卜傳〈留在沙洲上的人〉 ======================= */
   story('bokuden', '留在沙洲上的人', '以前被丟在沙洲上的浪人，帶了一群人堵住渡口，說要等塚原卜傳。',
     [卜('年輕人，你還記得沙洲上那個浪人嗎？'), 蒼('你把他丟在那裡。'), 卜('他帶了一群人，把宗八的渡口堵住了。說要等我。'), 卜('這次我不躲了。你也來。……可是有一件事，刀先不要拔。'), ifp('shion', '老爺爺。那天，後來有人去接他嗎？'), { who: '塚原卜傳', text: '……（沒有回答）', cond: { party: 'shion' } }], [
-      scn('W_R02_02', '去浮網歸帆灣，把渡口的人勸開', S => { pre('nobushi', 'sanzoku', 'kengo', 'bandit_leader', 'bandit_knife'); let fought = 0; const p0 = near(1420, 690, 160); if (H.x < 1100) { H.x = p0[0]; H.y = p0[1]; H.face = -1; SC.snapCam && SC.snapCam(); } const h = fol(S, 'bokuden'), zo = S.who('n_sohachi', '宗八', 1290, 670, { face: 1 }); S.here('浪人', '年輕浪人', '浪人頭');
+      scn('W_R02_02', '去歸帆灣，把渡口的人勸開', S => { pre('nobushi', 'sanzoku', 'kengo', 'bandit_leader', 'bandit_knife'); let fought = 0; const p0 = near(1420, 690, 160); if (H.x < 1100) { H.x = p0[0]; H.y = p0[1]; H.face = -1; SC.snapCam && SC.snapCam(); } const h = fol(S, 'bokuden'), zo = S.who('n_sohachi', '宗八', 1290, 670, { face: 1 }); S.here('浪人', '年輕浪人', '浪人頭');
         const G1 = [['kengo', 1020, 640], ['nobushi', 996, 706], ['sanzoku', 1040, 584]].map(([t, x, y]) => foe(S, t, x, y, { face: 1 })), pot = S.prop(OBJ('big_pot_empty'), 1086, 612, { wk: 0.62 });
         const yg = S.who('n_t_human_clerk', '年輕浪人', 730, 650, { pid: 'res_ronin_jp', face: 1 }), ysw = carry(S, yg, OBJ('long_sword'), 0.17, 0.18, 0.06), 年 = W('年輕浪人', 'res_ronin_jp');
         const G3 = [['bandit_leader', 420, 560], ['nobushi', 372, 516], ['sanzoku', 368, 612]].map(([t, x, y]) => foe(S, t, x, y, { face: 1 })), pass = (x, cb) => { const f = S.every(() => { if (H.x < x) { S.off(f); cb(); } }); };
@@ -230,7 +230,7 @@
   /* ======================= 東郷重位〈早上的叫聲〉 ======================= */
   story('togo', '早上的叫聲', '炭里的坡上，每天天還沒亮就有可怕的叫聲。大家不敢出門挑炭。',
     [重('……明天，我回薩摩。'), 新('那個，師兄……炭里的人來說，每天天還沒亮，坡上就有很可怕的叫聲。大家都不敢出門挑炭。'), nar('（新八看了東郷重位一眼。東郷重位看著牆壁。）'), 蒼('……是你吧。'), 重('……是。'), 重('可是昨天，我只喊了一次。他們說聽到三次。')], [
-      scn('W_R05_06', '去五職輪值坡，找出那些叫聲', S => { pre('amanojaku', 'n_dj_onizuka'); const 天 = W('天邪鬼'), h = fol(S, 'togo'); S.here('天邪鬼'); sky(S, { night: 0.35 });
+      scn('W_R05_06', '去工匠坡，找出那些叫聲', S => { pre('amanojaku', 'n_dj_onizuka'); const 天 = W('天邪鬼'), h = fol(S, 'togo'); S.here('天邪鬼'); sky(S, { night: 0.35 });
         const P = [[250, 640], [836, 566], [1420, 640]].sort((a, b) => Math.abs(a[0] - H.x) - Math.abs(b[0] - H.x)), E = [{ p: P[0], t: '喝啊啊啊啊——啊——啊——' }, { p: P[1], t: '喝、喝啊……咳咳咳！' }, { p: P[2], t: '喝啊啊啊——嘻。' }];
         S.prop(OBJ('lumber_stack'), E[1].p[0], E[1].p[1] + 12, { wk: 1.1 }); const oz = S.who('n_dj_onizuka', '鬼塚', E[1].p[0] + 8, E[1].p[1] - 14, { face: -1 }), C = E[2].p, coal = [[-62, 0, 0], [0, 1, 0], [62, 0, 0], [-31, 2, 24], [31, 2, 24], [0, 3, 48]].map(([a, b, z]) => S.prop(OBJ('iron_heap'), C[0] + a, C[1] + b, { wk: 0.8, bob: -z })); let oni = 0, left = [0, 1, 2]; void coal;
         S.hush(true); S.later(16, () => S.say([nar('（天剛亮。坡上三個地方，傳來叫聲。）')])); let bt = 0; const bf = S.every(() => { if (bt++ % 130 === 40) { const L = left; if (!L.length) return; const e = E[L[Math.floor(bt / 130) % L.length]]; bub(e.p[0], e.p[1] - 30, e.t, 120); } });
@@ -248,7 +248,7 @@
   /* ======================= 柳生石舟齋〈還了九戶〉 ======================= */
   story('sekishusai', '還了九戶', '以前的山賊頭，現在是村長。捕快帶著名冊來抓他。',
     [石('村長來信了。就是以前那個山賊頭。'), 蒼('收成不好嗎？'), 石('收成很好。……捕快要去抓他。'), 蒼('他以前，真的是山賊。'), 石('嗯。以前搶人是真的，現在種田也是真的。所以我才傷腦筋。')], [
-      scn('W_R06_06', '去卸扣回身坡，攔住捕快', S => { pre('yaribushi', 'bushi'); const VP = 'res_bandit_jp', 村 = W('村長', VP), 捕 = W('捕快頭', 'res_constable_jp'), 門 = W('門裡的人'), h = fol(S, 'sekishusai'); S.here('門裡的人', '捕快');
+      scn('W_R06_06', '去松林山坡，攔住捕快', S => { pre('yaribushi', 'bushi'); const VP = 'res_bandit_jp', 村 = W('村長', VP), 捕 = W('捕快頭', 'res_constable_jp'), 門 = W('門裡的人'), h = fol(S, 'sekishusai'); S.here('門裡的人', '捕快');
         S.prop(CMP('granary'), 1190, 512, { wk: 2.0 }); S.prop(OBJ('small_huts'), 930, 498, { wk: 2.6 }); S.prop(OBJ('rice_rack'), 1370, 520, { wk: 1.5 }); const HX = 262; S.prop(OBJ('long_hut'), HX, 506, { wk: 2.9 });
         const cap = S.who('n_t_human_guard', '捕快頭', 836, 640, { pid: 'res_constable_jp', face: 1 }), C = [[780, 590], [776, 650], [782, 712], [726, 616], [722, 684]].map(([x, y]) => foe(S, 'yaribushi', x, y, { face: 1 }));
         const V = [['n_t_human_carrier', 1010, 620], ['n_t_human_townswoman', 1046, 668], ['n_p_heihachi', 1006, 706]].map(([u, x, y], i) => { const n = S.who(u, i ? '' : '村民', x, y, { face: -1 }); carry(S, n, OBJ('hoe'), 0.42, 0.2, 0.12); return n; }), boss = S.who('n_jinzo', '村長', 1120, 640, { pid: VP, face: -1 }), hoe = carry(S, boss, OBJ('hoe'), 0.44, 0.24, 0.12);
@@ -268,7 +268,7 @@
     [次('上次，他遲到兩個時辰，拿船槳來，我輸了。'), 蒼('你想贏回來？'), 次('不是。……我想看他準時來一次。'), 次('這封信，幫我交給武藏。我自己拿去，他會跑。')], [
       scn('W_R08_03', '去紅葉茶屋，把信交給武藏', S => { const p = [430, 606], m = S.pet(MR, p[0], p[1], 1, { act: 'paint', face: 1 }); S.here('宮本武藏'); [[-78, 4, 0.5], [-52, 30, 0.42], [96, 10, 0.46], [70, 34, 0.5], [6, 40, 0.4], [-104, 26, 0.38], [118, 32, 0.36], [32, 48, 0.44]].forEach(([a, b, w], i) => S.prop(OBJ('torn_receipt'), p[0] + a, p[1] + b, { wk: w * 0.8, face: i % 2 ? 1 : -1 }));
         come(S, p[0], p[1], 2.8, () => { S.cam(p[0] + 40, p[1] - 50); H.face = H.x < p[0] ? 1 : -1; S.say([nar('（武藏坐在樹下畫畫。他看了看，撕掉。腳邊已經一大堆碎紙。）')], () => { once1(m, 'idle'); S.say([武('……信？'), 武('「三天後，日出，海邊。這次不要遲到。」'), 武('……他字很漂亮。'), 蒼('你會去嗎？'), 武('會。可是我沒看過日出。我都睡到中午。')], () => S.ask([nar('（武藏看著信，看了很久。）')], [['我去叫你', [], 1], ['你自己想辦法', [], 2]], v => { pick9('kojiro', v); S.cam(); S.later(30, () => S.end()); })); }); }); }),
-      scn('W_R02_02', '三天後的日出，去浮網歸帆灣', S => { yoshi(); const v = ks('kojiro').af || 1, 吉 = W('吉岡門人'); sky(S, { night: 0.8 }); S.prop(OBJ('tide_rocks'), 1330, 560, { wk: 2.0 }); S.here('吉岡門人');
+      scn('W_R02_02', '三天後的日出，去歸帆灣', S => { yoshi(); const v = ks('kojiro').af || 1, 吉 = W('吉岡門人'); sky(S, { night: 0.8 }); S.prop(OBJ('tide_rocks'), 1330, 560, { wk: 2.0 }); S.here('吉岡門人');
         const c = [820, 640]; let mu = null, sit = null; const p0 = near(700, 700, 160); H.x = p0[0]; H.y = p0[1]; H.face = 1; SC.snapCam && SC.snapCam(); S.hush(true);
         if (v === 1) mu = S.who(UN.musashi, KN.musashi, 650, 690, { face: 1 }); else { sit = S.pet(MR, c[0], c[1], 1, { act: 'idle', face: 1 }); S.here('宮本武藏'); }
         S.later(24, () => { S.cam(c[0], c[1] - 40); const beg = v === 1 ? [nar('（天還沒亮。蒼真拉著武藏走到沙灘上。武藏的眼睛還沒全部張開。）')] : [nar('（天還沒亮。武藏已經坐在沙灘上了，頭髮裡都是沙。）'), 武('我怕睡過頭。昨天就來了。')]; if (mu) S.walk(mu, c[0], c[1], () => S.face(mu, 1), 1.4); S.later(v === 1 ? 70 : 10, () => S.say(beg, () => { if (sit) { S.drop(sit); mu = S.who(UN.musashi, KN.musashi, c[0], c[1], { face: 1 }); }
@@ -296,7 +296,7 @@
 
   /* ======================= 上泉信綱〈免許皆傳那天〉 ======================= */
   story('nobutsuna', '免許皆傳那天', '免許皆傳那天，上泉信綱來了。外面卻有人在喊救命。', [], [
-      scn('W_R07_02', '去倒班糧庫，救出那個孩子', S => { pre('n_dj_shinpachi', 'n_t_human_guard'); const D = [474, 506], FP = 'res_farmer_jp', h = fol(S, 'nobutsuna'), sh = S.who('n_dj_shinpachi', '新八', near(H.x - (H.face || 1) * 110, H.y + 26, 120)[0], H.y + 26, { face: H.face }); S.follow(sh, false); S.here('裡面的男人', '男人', '巡檢'); sky(S);
+      scn('W_R07_02', '去河港糧倉，救出那個孩子', S => { pre('n_dj_shinpachi', 'n_t_human_guard'); const D = [474, 506], FP = 'res_farmer_jp', h = fol(S, 'nobutsuna'), sh = S.who('n_dj_shinpachi', '新八', near(H.x - (H.face || 1) * 110, H.y + 26, 120)[0], H.y + 26, { face: H.face }); S.follow(sh, false); S.here('裡面的男人', '男人', '巡檢'); sky(S);
         const CR = [['n_t_human_townswoman', 566, 566, '孩子的娘'], ['n_t_human_carrier', 600, 612, ''], ['n_p_heihachi', 632, 560, ''], ['n_t_human_elder', 668, 604, '']].map(([u, x, y, n]) => S.who(u, n, x, y, { face: -1 })); let sw9 = null;
         come(S, D[0] + 60, 580, 3.4, () => { S.cam(D[0] + 60, 540); S.walk(sh, 640, 660, () => S.face(sh, -1), 2.2); to(S, h, 610, 650, () => S.face(h, -1)); S.say([nar('（糧倉門口圍滿了人。裡面傳出孩子的哭聲。）'), say('裡面的男人', '不要過來！誰帶刀進來，我就動手！', FP)], () => ask1()); });
         const ask1 = () => S.ask([nar('（要怎麼進去？）')], [['踢開門衝進去', [], 1], ['帶著刀，慢慢走進去', [], 2], ['把刀交給上泉信綱', [], 3]], v => { if (v === 1) { SC.shake = 4; return S.say([nar('（門才動了一下，孩子哭得更大聲。）'), 信('（搖頭）你比他快。可是孩子離他比較近。')], ask1); } if (v === 2) return S.say([say('裡面的男人', '刀！我看到刀了！退後！', FP), 信('回來。再想一次。')], ask1);

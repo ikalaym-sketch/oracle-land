@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -25,7 +25,7 @@
   const say = (who, text) => ({ who, text }), act = fn => ({ do: fn });
   const HUB = G.HUB = { card: null, marks: [], ready: false };
   const CH1 = ['W_R01_01', 'W_R01_02', 'W_R01_03', 'W_R01_04', 'W_R01_05', 'W_R01_05B', 'W_R01_06', 'W_R01_07'];
-  const NAMES = ['', '杉影之風', '共岸之水', '狐嫁之路', '雷原井場', '共灶熄火', '八岐試煉', '千扇紙閣', '宴盟山路', '八絃蛛窟', '三潮珊庭', '黃泉', '立約'];
+  const NAMES = ['', '杉影之風', '共岸之水', '狐嫁之路', '雷原水井', '共灶熄火', '八岐試煉', '千扇紙閣', '宴盟山路', '八絃蛛窟', '珊瑚海灘', '黃泉', '立約'];
   const ids = c => c === 1 ? CH1 : (WD.chapters[c] || []);
   const chOf = id => { if (CH1.includes(id)) return 1; const d = G.D.scenes[id]; return d && !d.hub && !d.dungeon && d.ch ? d.ch : 0; };
   const firstOf = c => ids(c)[0];
@@ -43,7 +43,7 @@
     const sh = S.hub_shrine.portals.find(p => p.id === 'village'); if (sh) sh.to = 'hub_city';
     S.hub_city.portals = S.hub_city.portals.filter(p => p.id === 'west'); S.hub_city.portals[0].to = 'hub_shrine';
     if (WD.chapters[7]) WD.chapters[7] = WD.chapters[7].filter(i => i !== 'hub_city');
-    const a = S.W_R07_01, b = S.W_R07_03;   // 第七章：米埠倉道 ⇄ 雨廊布街 直連
+    const a = S.W_R07_01, b = S.W_R07_03;   // 第七章：米倉碼頭 ⇄ 布行街 直連
     if (a && b) { const pa = a.portals.find(p => p.to === 'hub_city'), pb = b.portals.find(p => p.to === 'hub_city'); if (pa) pa.to = 'W_R07_03'; if (pb) pb.to = 'W_R07_01'; }
     for (let c = 1; c <= 12; c++) for (const id of ids(c)) { const d = S[id]; if (!d || !d.portals) continue;   // 章與章、章與城之間的出口拿掉
       d.portals = d.portals.filter(p => p.to === 'END' || chOf(p.to) === c); }
@@ -56,7 +56,7 @@
   const OP = {
     1: { at: 'hub_city', npc: [['n_kagetsuna', 'gate', 'center', '景綱'], ['n_t_human_townswoman', 'east_arrival', 'center', '阿松']], travel: '跟著阿松走出城門，沿著藥路往山裡去……', lines: [
       say('kagetsuna', '你就是神社來的蒼真？小雪姑娘的信，我讀過了。'),
-      say('kagetsuna', '來得正好。藥路聚落有個孩子，昨晚進山之後就沒回來。'),
+      say('kagetsuna', '來得正好。水車村有個孩子，昨晚進山之後就沒回來。'),
       say('matsu', '大人……小太他、他是替我去拿藥的……'),
       say('kagetsuna', '城裡的巡檢只顧得到大路。山裡的事，向來是神社的事。'),
       say('shiro', '（白丸豎起耳朵，望向城門外的山。）……風的味道不對。'),
@@ -89,7 +89,7 @@
     5: { at: 'hub_city', npc: [['n_t_human_guard', 'east_arrival', 'west_arrival', '巡檢孫六'], ['n_t_oni_veteran', 'east_arrival', 'west_arrival', '鬼族守爐人']], travel: '你跟在押送隊伍後面出城。鬼族的守爐人一路回頭，像是在找什麼人……', lines: [
       say('magoroku|巡檢孫六', '讓開讓開！押送犯人！'),
       say('oni_keeper', '（被繩子綁著的鬼族大漢，腳步沉重。）我沒偷。火種是共灶的命，我守了它三十年。'),
-      say('magoroku|巡檢孫六', '榧守炭里的共灶熄了，全村沒火。火種最後一個碰過的人就是你！'),
+      say('magoroku|巡檢孫六', '炭里村的共灶熄了，全村沒火。火種最後一個碰過的人就是你！'),
       say('xue', '……他身上沒有說謊的氣味。'),
       say('kagetsuna', '蒼真。孫六辦案向來急。這件事，你替我查清楚。'),
       say('oni_keeper', '神社的人……求你，去看看炭里的孩子們。沒有火，這個冬天他們撐不過去。')] },
@@ -100,7 +100,7 @@
       say('soma', '……好。妳想說的時候再說。'),
       say('messenger', '（一隻白鶴落在拜殿前，化成人形。）須佐之男大人有請。古約的事，雲上的書庫會給你們答案。'),
       say('shiro', '又是神又是約……我只想知道，是誰把小雪的家弄成這樣。')] },
-    7: { at: 'hub_city', npc: [['n_fumiya', 'center', 'gate', '文也']], travel: '入夜。你們從城牆的排水口偷偷出城，沿著米埠倉道摸黑前進……', lines: [
+    7: { at: 'hub_city', npc: [['n_fumiya', 'center', 'gate', '文也']], travel: '入夜。你們從城牆的排水口偷偷出城，沿著米倉碼頭摸黑前進……', lines: [
       say('kagetsuna', '即日起封城。沒有我的手令，任何人不得出入。'),
       say('fumiya', '（散會後，文也拉住你，聲音壓得很低。）蒼真大人……你有沒有發現，景綱大人站在燈下，沒有影子。'),
       say('fumiya', '這幾天，奉行所、私塾、米行，好幾位大人都變得怪怪的。他們說話很客氣，客氣得……像紙一樣。'),
@@ -255,7 +255,7 @@
     if (id === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_city'); const [x, y] = p ? portalXY(p) : [0, 0];
       return (gCache = p ? { text: HUB.pending(c) && OP[c].at === 'hub_shrine' ? '在神社休息一下' : '穿過鳥居，前往兩岸城', x, y, label: '兩岸城' } : null); }
     if (id === 'hub_city') { const f = HUB.marks.find(m => m.id === 'ferry');
-      if (HUB.pending(c) && OP[c].at === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_shrine'); if (p) { const [x, y] = portalXY(p); return (gCache = { text: '回神社看看小雪', x, y, label: '神社' }); } }
+      if (HUB.pending(c) && OP[c].at === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_shrine'); if (p) { const [x, y] = portalXY(p); return (gCache = { text: '和小雪一起回神社', x, y, label: '神社' }); } }
       return (gCache = f ? { text: '到渡口找時雨，前往' + HUB.chName(c), x: f.x, y: f.y, label: '渡口' } : null); }
     const sd = SC.def || {}; if (sd.safe || id === 'T_yokai' || id === 'D_TRAIN') {   // r3.100.0：妖怪村等城鎮不屬於章節路線，一律指回兩岸城
       const p = (sd.portals || []).find(q => q.to === 'hub_city') || (sd.portals || []).find(q => q.to === 'T_yokai'); if (p) { const [x, y] = portalXY(p); return (gCache = { text: '回兩岸城，前往' + HUB.chName(c), x, y, label: (G.D.scenes[p.to] || {}).name || p.to }); } }
@@ -296,7 +296,9 @@
     if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();   /* 天下爭霸合戰：店家、委託人的名牌和光圈不出現 */
     const seenL = []; for (const m of HUB.marks) { if (m.hide) continue; if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
-      const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */ ctx.save(); ctx.translate(m.x, ly); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' }); ctx.restore(); } };
+      const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */
+      if (SC.P3 && SC.P3.w > 0.5 && G.UI.near !== m) { const q = SC.toScreen(m.x, ly, m.y), hw = G.SUMI.wd('◇ ' + m.label, 12) / 2 + 12; if ((q.x - hw < 150 + (G.SAFE.l || 0) && q.y < 170 + (G.SAFE.t || 0)) || (q.x + hw > G.LW - 252 - (G.SAFE.r || 0) && q.y < 92 + (G.SAFE.t || 0))) continue; }   /* 遠近鏡頭：後排常在畫面上方，名牌壓到左右上角的面板時先不畫 */
+      ctx.save(); ctx.translate(m.x, ly); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' }); ctx.restore(); } };
   let cT = -1; const card = () => { if (cT !== G.t) { cT = G.t; cardStep(); } cardDraw(); };   // 過場卡每幀推進一次（UI／對話／選單任一繪製路徑都會呼叫）
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); card(); };
   const dd0 = G.DLG.draw.bind(G.DLG); G.DLG.draw = function () { dd0(); card(); };

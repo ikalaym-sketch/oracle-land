@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/220_glfx.js
- * 版本    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
+ * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.837.0  (2026-12-24)　天下爭霸招式重做：普攻62種三段連段、招式283招16池三級變化、玩家電腦敵將同招；頭目不走劇情機關；每招自己的卡面
  * 舊版    : r3.364.0  (2026-12-01)　秘傳不再出黑白（藍色劍氣看得清楚）、黑白至少隔 1.5 秒；雷獸王水窪改淡水面、連鎖閃電鎖定才亮；避雷針安全圈只在萬雷／雷神降臨時亮並標「安全」
  * 舊版    : r3.358.0  (2026-12-01)　合戰出兵加快（每批 4／5／6、5 秒一批、批內 6 格、上限 32／無盡 40）；WebGL：場景文字改走 WebGL、顯示卡記憶體上限 160MB 依久未使用回收、柔邊影子、點光源（灼燒火焰、爆炸、火焰特效、會心／重擊閃光照亮周圍）；灼燒火焰改預畫小圖
@@ -29,7 +30,7 @@
   /* ---------- 3. 衝擊波：重擊命中 ---------- */
   let ringT = -99;
   (function hkD() { if (!G.damageOni) return setTimeout(hkD, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const h0 = e && e.hp, r = d0.apply(this, arguments);
-      try { if (big && e && e.hp < h0 && G.t - ringT >= 8 && R() && R().on && juice() && !G.AOE) { ringT = G.t; const k = SC.depth(e.y), q = SC.toScreen(e.x, e.y - G.HERO_H * 0.45 * k * (e.ratio || 1)), Z = SC.view().Z; R().ring(q.x, q.y, 120 * k * Z * Math.min(1.6, e.ratio || 1), 9, 20); } } catch (x) {}
+      try { if (big && e && e.hp < h0 && G.t - ringT >= 8 && R() && R().on && juice() && !G.AOE) { ringT = G.t; const k = SC.depth(e.y), q = SC.toScreen(e.x, e.y - G.HERO_H * 0.45 * k * (e.ratio || 1), e.y), Z = SC.view().Z; R().ring(q.x, q.y, 120 * k * Z * Math.min(1.6, e.ratio || 1), 9, 20); } } catch (x) {}
       return r; }; })();
   /* ---------- r3.358.0 點光源：爆炸、火焰特效、重擊閃光 ---------- */
   (function hkV() { const VX = G.VX; if (!VX || !VX.s2) return setTimeout(hkV, 120); const s0 = VX.s2; VX.s2 = function (n, o) { const r = s0.apply(this, arguments);
