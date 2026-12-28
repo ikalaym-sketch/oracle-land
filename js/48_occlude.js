@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
  * 舊版    : r3.276.1  (2026-12-01)　神社手水舍屋頂遮擋（屋頂後方改成可走）
  * 舊版    : r3.156.0  (2026-11-27)　r3.156.0：兩岸城自動遮擋——依可走遮罩算建築前緣，角色走到屋頂／圍牆後方會被擋住（主角被擋時半透明）
  * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖，移除舊城門樹遮擋
- * 舊版    : r3.43.0  (2026-11-18)　r3.43.0：後山鳥居、葦穗村木橋前欄杆改成鳥居式（可走到後方，被遮時半透明）
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -64,41 +64,28 @@
   for (const id in D) for (const o of D[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; }
-  const near = (o, x, y) => y < o.b && y > o.y0 - 40 && x > o.x0 - 70 && x < o.x1 + 70;
-  /* ---------- r3.156.0：自動遮擋（依可走遮罩算出建築前緣深度；走到屋頂、牆後時被擋住） ----------
-     每個不可走格的「腳底線」＝同一欄往下第一個可走格；角色腳底在腳底線之上（較遠）且身體重疊時，該格畫在角色前面。
-     只留角色可能重疊的格子（下方 0～112px、左右 28px 內有可走格且比腳底線近），依腳底線（16px 一段）＋橫向 256px 分組，
-     每組裁成一張小圖（換圖——夜間／戰火／重建——時重建）。 */
-  const AUTO = { hub_city: 1 }, AC = {};
-  function autoBuild(id) { const k = G.SC.def && G.SC.def.mask; if (!k || !k.m) return null; if (AC[id] && AC[id].m === k.m && AC[id].v === k._st) return AC[id];
-    const w = k.w, h = k.h, s = k.s, m = k.m, nwb = new Int16Array(w * h);
-    for (let x = 0; x < w; x++) { let nb = 32767; for (let y = h - 1; y >= 0; y--) { nwb[y * w + x] = nb; if (m[y * w + x]) nb = y; } }
-    const R = 28, X = 7, grp = new Map();
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (m[i]) continue; const base = nwb[i];
-      let ok = false; for (let c = Math.max(0, x - X); c <= Math.min(w - 1, x + X) && !ok; c++) { const q = nwb[y * w + c]; if (q <= y + R && q < base) ok = true; }
-      if (!ok) continue; const bk = (base >= 32767 ? 9999 : (base >> 2)) + ':' + (x >> 6); let g = grp.get(bk);
-      if (!g) grp.set(bk, g = { b: base >= 32767 ? 99999 : base * s, cells: [], x0: 1e9, y0: 1e9, x1: -1, y1: -1 });
-      g.cells.push(x, y); g.x0 = Math.min(g.x0, x * s); g.y0 = Math.min(g.y0, y * s); g.x1 = Math.max(g.x1, x * s + s); g.y1 = Math.max(g.y1, y * s + s); }
-    return AC[id] = { m: k.m, v: k._st, L: [...grp.values()], s }; }
-  function autoCv(g, img, s) { if (g.cv && g.img === img) return g.cv; const w = g.x1 - g.x0, h = g.y1 - g.y0, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
-    for (let i = 0; i < g.cells.length; i += 2) x.fillRect(g.cells[i] * s - g.x0, g.cells[i + 1] * s - g.y0, s, s);
-    x.globalCompositeOperation = 'source-in'; x.drawImage(img, g.x0, g.y0, w, h, 0, 0, w, h); g.cv = c; g.img = img; return c; }
-  const nearA = (g, x, y) => y < g.b && y > g.y0 && x > g.x0 - 30 && x < g.x1 + 30;
-  const O = G.OCC = { D,
-    /* 把需要的遮擋物放進 drawWorld 的排序清單 */
-    add(L) { const id = G.SC.id; if (AUTO[id] && G.SC.img && G.SC.img.width) { const A = autoBuild(id);
-        if (A) { const P = [G.H].concat(G.E.filter(e => e.delay <= 0), G.NPC, (G.PARTY && G.PARTY.list) || []);
-          for (const g of A.L) { for (const p of P) if (p && nearA(g, p.x, p.y)) { L.push({ y: g.b, oc: g, auto: A }); break; } } } }
-      const a = D[id], img = G.SC.img; if (!a || !img || !img.width) return;
-      for (const o of a) { let hit = near(o, G.H.x, G.H.y);
-        if (!hit) for (const e of G.E) if (e.delay <= 0 && near(o, e.x, e.y)) { hit = true; break; }
-        if (!hit) for (const n of G.NPC) if (near(o, n.x, n.y)) { hit = true; break; }
-        if (hit) L.push({ y: o.b, oc: o }); } },
-    draw(o) { const c = G.ctx, img = G.SC.img, H = G.H; if (o.cells) { const A = AC[G.SC.id]; if (!A) return; const cv = autoCv(o, img, A.s); c.save(); if (nearA(o, H.x, H.y) && H.x > o.x0 - 10 && H.x < o.x1 + 10) c.globalAlpha = 0.5; c.drawImage(cv, o.x0, o.y0); c.restore(); return; }
+  /* ---------- 規則（重寫） ----------
+     1. 只有人真的走到東西後面才遮：身體中間在這個東西的形狀裡、腳又比它的底線遠。站在旁邊、只碰到邊，不算後面。
+     2. 遮的時候整個東西一起變半透明，看得到後面的人；主角、夥伴、路人、敵人都一樣。不會切成一條一條。
+     3. 附近有敵人就完全不遮，打鬥時誰都不會被切掉。
+     4. 只有高的東西（屋頂、樹、鳥居）才遮；欄杆、石岸、水面不遮。
+     自動依可走範圍切出來的遮擋（兩岸城）拿掉：切出來的都是「站在旁邊」的那一條。河岸町、雪見社跡的遮擋是 48px 一條，同一間屋子先併成一組，並且要腳下也還在它的形狀裡才算後面。 */
+  const GR = {}, TALL = 90;
+  function groups(id) { const a = D[id]; if (!a) return null; const g0 = GR[id]; if (g0 && g0.a === a && g0.n === a.length) return g0.L; const strict = a.length > 20, P = a.map((_, i) => i), root = i => P[i] === i ? i : (P[i] = root(P[i]));
+    if (strict) for (let i = 0; i < a.length; i++) for (let k = i + 1; k < a.length; k++) { const p = a[i], q = a[k]; if (Math.abs(p.x1 - q.x0) < 3 || Math.abs(q.x1 - p.x0) < 3) if (Math.abs(p.b - q.b) < 60 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 20) P[root(i)] = root(k); }
+    const M = new Map(); a.forEach((o, i) => { const r = root(i); if (!M.has(r)) M.set(r, { m: [], strict, al: 0, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, b: -1e9 }); const g = M.get(r); g.m.push(o); g.x0 = Math.min(g.x0, o.x0); g.y0 = Math.min(g.y0, o.y0); g.x1 = Math.max(g.x1, o.x1); g.y1 = Math.max(g.y1, o.y1); g.b = Math.max(g.b, o.b); });
+    const L = [...M.values()].filter(g => g.y1 - g.y0 >= TALL); GR[id] = { a, n: a.length, L }; return L; }
+  const inP = (g, x, y) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1 && g.m.some(o => x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1 && o.p.some(q => G.inPoly(x, y, q)));
+  function behind(g, p) { const x = p.x, y = p.y; if (!(y < g.b - 4) || x < g.x0 || x > g.x1 || y < g.y0 || y - 60 > g.y1) return false; const k = G.HERO_H * G.SC.depth(y); return (inP(g, x, y - k * 0.45) || inP(g, x, y - k * 0.75)) && (!g.strict || inP(g, x, y + 14)); }
+  const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - G.H.x) < 620 && Math.abs(e.y - G.H.y) < 420);
+  const O = G.OCC = { D, groups,
+    /* 把需要的遮擋物放進 drawWorld 的排序清單（只有正在變透明的才畫；沒人在後面時跟背景一樣，不用畫） */
+    add(L) { const a = groups(G.SC.id), img = G.SC.img; if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
+      for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
+    draw(o) { const c = G.ctx, img = G.SC.img;
       /* r3.361.0：多邊形遮擋物先裁成一張小圖快取（不再每格 clip）——WebGL 模式下 clip 會退回上層 2D，蓋過前面的角色 */
       if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
         for (const poly of o.p) { poly.forEach(([x, y], i) => i ? g.lineTo(x - o.x0, y - o.y0) : g.moveTo(x - o.x0, y - o.y0)); g.closePath(); } g.clip(); g.drawImage(img, o.x0, o.y0, w, h, 0, 0, w, h); o.pcv = cv; o.pimg = img; }
-      c.save(); if (near(o, H.x, H.y) && H.x > o.x0 - 20 && H.x < o.x1 + 20) c.globalAlpha = 0.42;   /* r3.31.1：主角在物件後方時半透明，不會整個被擋住 */
-      c.drawImage(o.pcv, o.x0, o.y0); c.restore(); }
+      c.save(); c.globalAlpha *= o.al || 0; c.drawImage(o.pcv, o.x0, o.y0); c.restore(); }
   };
 })();

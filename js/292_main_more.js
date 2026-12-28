@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口護巢灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
  *             c1_x2「燒焦的收貨單」權爺 → 竹海舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
@@ -170,11 +170,13 @@
       const M = G.WALK && G.WALK.M; if (M && M[XB]) { M[XC] = Object.assign({}, M[XB], { portals: {} }); try { G.WALK.apply(XC); } catch (e) {} }
       if (G.EXPLORE && G.EXPLORE.IMG) G.EXPLORE.IMG[XC] = G.EXPLORE.IMG[XB] || XB; return true; }
     (function rg() { let ok = false; try { ok = regXC(); } catch (e) { ok = false; } if (!ok) setTimeout(rg, 300); })();
-    /* 地上的火：戰鬥火焰（ELFX 零件組合 fire_wave＝粒子圖：火舌＋火星＋煙＋焦痕），不傷人；每 2.5 秒在同一點續一次；打完停止、自然燒完 */
-    const FIRES = [[250, 690], [380, 545], [560, 650], [760, 560], [960, 700], [1150, 560], [1340, 680], [1500, 580]]; let FON = 0, FT = 0;
-    function fireTick() { if (!FON || SC.id !== XC) { FON = 0; return; } const E = G.YSK && G.YSK.ELFX; if (E && E.go && !G.DLG.active()) for (const [x, y] of FIRES) { const o = { x, y, face: 1, mv: {}, kind: 'oni', hp: 1, st: 'idle' }; try { E.go(o, 'fire_wave', x, y, { g: 1 }, 170); } catch (e) {} }
-      clearTimeout(FT); FT = setTimeout(fireTick, 2500); }
-    function fires(on) { FON = on ? 1 : 0; clearTimeout(FT); if (on) fireTick(); }
+    /* 地上的火：小火焰（fx_foeorb 的火，跟火把同一組圖），從頭到尾同一種；每一處三簇，跟人物一起分前後。
+     *  原本借用打鬥特效 fire_wave，同一個名字有兩套圖（小火焰／岩漿），載好前後不一樣，又蓋在人物上面 */
+    const FIRES = [[250, 690], [380, 545], [560, 650], [760, 560], [960, 700], [1150, 560], [1340, 680], [1500, 580]], FN = [];
+    const flame = n => { const F9 = G.QSTAGE && G.QSTAGE.frm; if (!F9 || n.k <= 0) return; const h = G.HERO_H * SC.depth(n.y) * n.k; for (const [dx, dy, s, p] of [[-0.3, -0.06, 0.62, 0], [0.32, -0.04, 0.55, 2], [0, 0, 0.95, 1]]) { const z = h * s; F9('fx_foeorb', 'fire', Math.floor(G.t / 6 + p + n.ph) % 4, n.x + dx * h, n.y + dy * h - z * 0.42, { size: z, by: 'w' }); } };
+    function fires(on) { G.STORY.later(1, () => { if (on) { if (G.ANIM.load) G.ANIM.load('fx_foeorb').catch(() => {}); FIRES.forEach(([x, y], i) => { if (FN[i] && G.NPC.includes(FN[i])) return; FN[i] = { x, y, k: 1, ph: i, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1, qsdraw: flame }; G.NPC.push(FN[i]); }); return; }
+        /* 打完：一處一處熄掉 */
+        FN.splice(0).forEach((n, i) => G.STORY.later(12 + i * 16, () => { const f = () => { if (SC.id !== XC || !G.NPC.includes(n)) return; n.k -= 0.05; if (n.k > 0) return G.STORY.later(2, f); G.NPC = G.NPC.filter(q => q !== n); if (G.AFX) try { G.AFX.play && G.AFX.play('x2_core', 'fx_smoke', { x: n.x, y: n.y - 14, size: 40, by: 'w', tpf: 4, a: 0.6 }); } catch (e) {} }; f(); })); }); }
     function coinFight(done) { fires(true);
       SAY([nar('（竹林深處，倒塌的鳥居底下、奉納庫門口，到處是火。穿黑衣的人正把東西往火裡丟。）'), say('道摩軍兵', '……被找到了。燒掉，什麼都別留。'), 雪('帳本！他們在燒東西！')], () => {
         const ok = () => G.MEV && G.MEV.fight; if (!ok()) return done();
@@ -186,7 +188,7 @@
       G.STORY.later(45, () => { if (SC.id !== id) return; const s = (G.SAVE.data.qs || {}).c2_x_coin;
         if (id === 'W_R01_04' && s && !s.done && s.s >= 4) { const n = SC.def.nodes || {}, p = n.shrine_stand || n.center || [800, 600]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcoin_door');
           G.HUB.marks.push({ id: 'xcoin_door', x: p[0] + 40, y: p[1] - 10, label: '奉納庫的門', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XC, at: null }; } }); }
-        if (id === XC && s && !s.done && s.s > 4) fires(true); });   /* 戰鬥打完、還在調查：火已熄（不重點） */
+        });   /* 戰鬥打完、還在調查：火已經熄了，不再點 */
       if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) SAY([nar('（古社跡裡什麼也沒有，只剩燒過的灰。）')]); });
       return r; }; })();
     { const L0 = Q.by.c2_x_coin.steps[3]; L0.lines = (f => () => f().concat([act(() => G.STORY.later(20, () => { if (SC.id === 'W_R01_04' && !SC.trans) SC.trans = { t: 0, to: XC, at: null }; }))]))(L0.lines); }

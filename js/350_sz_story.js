@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/350_sz_story.js
- * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.811.0  (2026-12-18)　常駐服務型人物（船長、凌寒、守塔老兵、伏羲、昭寧…）走近只出對話鈕，不自動開口；自動開場的常駐段落（器魂再戰、隱藏頭目再戰、鎮妖塔重打）演完就收掉，修開打台詞一直重播；常駐人物對話鈕範圍縮到身邊（最多 140，原本半徑＋90）
  * 舊版    : r3.805.0  (2026-12-18)　招式耗氣；馬車/渡船搭乘鎖修正；通關後湖岸客棧→水中月；神州補圖接上（結界光牆、巴蛇、山𤢖、蚩尤未持斧、楓林封印坑、漁家阿鳶頭痛）；雜兵/精英血量跟巔峰等級、停用舊難度血攻倍率
- * 舊版    : r3.804.0  (2026-12-18)　神州補圖接上：結界光牆正式圖（七段待機/受擊/碎裂/低耐久裂紋/門開全碎）、巴蛇、山𤢖、蚩尤未持斧半身像、楓林封印坑、漁家阿鳶頭痛
  * 說明    : 一、站位劇情（stage）：同場人物全部生出來、圖載好、走到定點才開始講話（HW.run 的 until；逾時 10 秒直接放到定點）。
  *              人物兩種：新人物用單位圖（u，HW.add）；舊人物用名字（who，借 87 的 Q.stand）。主角走近焦點人物（near）才開始，或進圖就開始（near＝null）。
  *           二、前兆（不進任務）：前兆一 兩岸城（第十章、淪陷前）、前兆二 神社（守住避難所後、奪回前）、前兆三 港口 G06（奪回後）；終章沒開時，港口的阿鳶只說一句。
@@ -80,9 +80,9 @@
   ST.stage = (s, done) => { const c = ST.cur; if (c && !c.dead && c.id === SC.id) { if (c.s.free && !s.free) clear(c, true); else { ST.q.push([s, done, SC.id]); return null; } }
     const m = ST.cur = spawn(Object.assign({}, s, { done: C => { s.done && s.done(C); done && done(); if (!s.repeat || !s.near) G.STORY.later(20, nextQ); } })); return m; };
   function nextQ() { while (ST.q.length) { const [s, done, id] = ST.q.shift(); if (id !== SC.id) continue; if (ST.cur && !ST.cur.dead && ST.cur.id === SC.id) { ST.q.unshift([s, done, id]); return; } ST.stage(s, done); return; } if (!busy()) freeScenes(); }
-  const busy = () => G.mode !== 'play' || G.DLG.active() || SC.trans || (HW() && (HW().sc || HW().fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.MENU && G.MENU.open);
+  const busy = () => G.mode !== 'play' || G.DLG.active() || SC.trans || (G.HUB && G.HUB.card) || (G.QSTAGE && G.QSTAGE.Z) ||   /* 換場卡片出來了、任務正在演：不插進去 */ (HW() && (HW().sc || HW().fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.MENU && G.MENU.open);
   (function hk() { if (!G.STORY || !G.STORY.step || !G.STORY.onEnter || !G.HW || !G.AMB || !Q.stand) return setTimeout(hk, 80);
-    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (ST.cur) { ST.cur.dead = 1; ST.cur = null; } ST.q.length = 0; const r = en0.apply(this, arguments); onEnter(id); return r; };
+    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { if (ST.cur) { if (ST.cur.s.free && ST.cur.fired && HW().sc) HW().sc = null;   /* 演到一半就離開這張圖：停掉（原本會跟到下一張圖繼續演，人不在、話還在講） */ ST.cur.dead = 1; ST.cur = null; } ST.q.length = 0; const r = en0.apply(this, arguments); onEnter(id); return r; };
     const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); const nk = ST.nearK;   /* r3.796.0：判定每 4 格才跑一次，名牌只在那一格出現 → 瘋狂閃爍；其他 3 格沿用同一個名牌 */
       if (nk && (nk.until <= tk || nk.m !== ST.cur || nk.m.fired || busy())) ST.nearK = null; else if (nk && (!G.UI.near || G.UI.near.amb)) G.UI.near = nk.k;
       if (++tk % 4) return; const m = ST.cur; if (!m || m.dead || m.id !== SC.id) { if (tk % 60 === 0 && !busy()) freeScenes(); return; }
@@ -166,7 +166,7 @@
       { fn: () => { bye(C.ta, 1); }, wait: 20 }],
     done: () => flag('szp1') });
   /* 前兆二　避難所的水桶（神社，守住避難所之後、奪回之前） */
-  FREE.push({ id: 'szp2', map: 'hub_shrine', when: () => !F().szp2 && DN('hw2') && !DN('hw8'), near: 'ay', r: 170, label: '提水的女孩',
+  FREE.push({ id: 'szp2', map: 'hub_shrine', when: () => !F().szp2 && DN('hw2') && !DN('hw8') && !(G.XUE && G.XUE.away && G.XUE.away()), near: 'ay', r: 170, label: '提水的女孩',
     cast: [{ k: 'ay', u: U_AY, name: '阿鳶', at: [1010, 620], face: -1 }, { k: 'um', u: 'n_umeno', name: '梅乃婆婆', at: [880, 640], face: 1 }],
     beats: C => [{ say: L(nar('（天快亮了。避難的人擠在帳篷裡，只有井邊還有人在動。）'), nar('（阿鳶一手一桶水，一趟一趟從井邊提到傷兵的帳篷。）'), say('umeno', '那孩子從昨晚到現在，沒坐下來過。'),
         say('umeno', '漁港的人逃得最晚。她背了兩個走不動的老人，從城裡一路走上來。'), () => F().szp1 ? 雪('……是她。漁港的阿鳶。') : null,

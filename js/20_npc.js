@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -91,6 +91,12 @@
   const has = (n, a) => !!n.un.act[a];
   const moveAct = n => MOVE.find(a => has(n, a)) || 'walk';
   const idleAct = n => FLY[n.u] ? 'hover' : has(n, 'idle') ? 'idle' : has(n, 'dialogue') ? 'dialogue' : null;   // r3.151.1：沒有待機圖的人，停下時用說話動作
+  /* 走路的樣子（護送、同行、攻寨共用）：
+   *  gait＝要不要走：停下來以後離開一段（far）才再起步，到了（near）先站穩 8 格才算停；原本每一格都在走和站之間切換，腳步一直從頭播
+   *  pace＝腳步快慢跟著實際移動的速度（v＝每格幾 px、k＝身高），不會走得慢、腳卻很快 */
+  AM.gait = (n, d, near, far, hold) => { if (n._gt) { if (d > near) n._gs = 0; else if ((n._gs = (n._gs || 0) + 1) > (hold || 8)) n._gt = 0; } else if (d > far) { n._gt = 1; n._gs = 0; } return !!n._gt; };
+  AM.pace = (v, k) => Math.max(0.6, Math.min(1.9, v / (k * 0.0172)));
+  AM.stride = (n, on, v, k) => { play(n, on ? moveAct(n) : idleAct(n) || 'idle'); if (on) n.ms += 16.7 * (AM.pace(v, k) - 1); };
   const extras = n => Object.keys(n.un.act).filter(a => !NOEXTRA.includes(a));
   function play(n, a) { if (n.act !== a) { n.act = a; n.ms = 0; } }
   function frame(n) {
@@ -113,7 +119,7 @@
     let fo9 = 0; for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;   /* r3.846.0：_fz＝戲裡停在這一格 */ if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.04); if (n.gcd > 0) n.gcd--;
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
       if (n.follow) { const fi = fo9++, tx = H.x - H.face * (38 + fi * 34), ty = H.y + 6 + (fi % 2) * 9, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);   // 護送：跟在主角身後；好幾個人一起跟就排成一列，不疊在一起
-        if (d > 260) { n.x = tx; n.y = ty; } else if (d > 26) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1));   /* 落後就跑快一點（原本固定速度，落後兩百多才瞬間補位） */ n.x += dx / d * sp; n.y += dy / d * sp; play(n, moveAct(n)); if (Math.abs(dx) > 3) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
+        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26)) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));   /* 落後就跑快一點（原本固定速度，落後兩百多才瞬間補位）；快到了自然放慢，跟著主角的速度走 */ if (d > 0.5) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 8) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
       if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'walk'); continue; }
       if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'idle'); continue; }
       if (!n.an && !n.shop && !n.march && dh < 70 && n.st !== 'meet') {   // 主角靠近：停下、轉頭、偶爾打招呼

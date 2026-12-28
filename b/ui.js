@@ -1407,7 +1407,7 @@ try{(function(){
   };
 
   const TST = /test\.html$/i.test(location.pathname || '');
-  const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
+  const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear || f.everClear); };
 
   const go = (f, k) => () => (HM() ? G.HOME.go(f, k) : f());
   function layoutTitle() { const L = conf ? confB() : [hasSave ? { n: '繼續旅程', f: go(cont, 0) } : { n: '開始旅程', f: go(fresh, 3) }];
@@ -1436,7 +1436,7 @@ try{(function(){
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();
     G.playT++;
-    if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }
+    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }
     if (G.MENU.open) return;
     if (G.SC.trans) { G.SC.step(); return; }
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }

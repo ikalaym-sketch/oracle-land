@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -112,7 +112,7 @@
       if (ok || S.t >= S.b.wait) { if (S.b.until && !ok && S.b.late) try { S.b.late(); } catch (e) { console.warn('hw late', e); } nextBeat(); } return; }
     return step0.apply(this, arguments); }; })();   /* 09_main 在本檔之後才定義 G.step */
   /* 居民演員：走到某處 */
-  HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && AMB.remove(m)) : (m => { m.hold = true; m.march = 0; }); };
+  HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && (AMB.gone || AMB.remove)(m)) : (m => { m.hold = true; m.march = 0; }); };
   HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})) : Promise.resolve(null);
 
   /* ======================= 五、戰鬥導演（波次、守護目標、精英） ======================= */
@@ -120,20 +120,20 @@
   HW.startFight = o => { HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); const d = SC.def; if (!d._hwS) d._hwS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; G.UI.banner(o.title, o.sub || ''); };
   HW.startFight2 = o => { HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); G.UI.banner(o.title, o.sub || ''); };
   function fightEnd() { const d = SC.def; if (d && d._hwS) { d.safe = d._hwS.safe; d.town = d._hwS.town; delete d._hwS; } }
-  function spawnWave(f) { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), ty = [...list, W.eliteT].filter(Boolean);
+  function spawnWave(f) { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), ty = [...list, W.eliteT, ...(W.els || []).map(x => x[1])].filter(Boolean);
     /* r3.801.0：W.zones＝出現區（矩形 [x0,y0,x1,y1] 輪流抽點）、W.batch＝分幾批湧上來（每批隔 W.gap 格，場上超過 f.cap 隻就等）、f.onSpawn(x,y,e)＝出場演出、f.onWave(第幾波)；沒給就照舊 */
     const pt = i => { if (W.zones && W.zones.length) { const z = W.zones[i % W.zones.length]; for (let k = 0; k < 12; k++) { const x = z[0] + Math.random() * (z[2] - z[0]), y = z[1] + Math.random() * (z[3] - z[1]); if (!SC.walkable || SC.walkable(x, y)) return [x, y]; } return [(z[0] + z[2]) / 2, (z[1] + z[3]) / 2]; } const p = f.from[i % f.from.length]; return [p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 40]; };
-    const one = (i, dl) => { const p = pt(i), e = G.spawnOni(p[0], p[1], dl, lv, list[i % list.length]); if (e) { e.hwq = 1; if (f.onSpawn) try { f.onSpawn(p[0], p[1], e); } catch (x) {} } };
+    /* W.hpK、W.atkK＝這一波的血、攻倍率；W.els＝[[名字, 種類, 血倍率]…] 這一波帶幾隻有名字的強敵 */
+    const one = f.mk = (i, dl) => { const p = pt(i), e = G.spawnOni(p[0], p[1], dl, lv, list[i % list.length]); if (e) { e.hwq = 1; if (W.hpK) e.hp = e.hpMax = Math.round(e.hpMax * W.hpK); if (W.atkK) e.atk = Math.round(e.atk * W.atkK); if (f.onSpawn) try { f.onSpawn(p[0], p[1], e); } catch (x) {} } };
     if (f.onWave) try { f.onWave(f.w + 1, f); } catch (x) {}
     Q.load(ty).then(() => { if (HW.fight !== f) return; const nb = Math.max(1, W.batch || 1), per = Math.ceil(W.n / nb); f.pend = [];
       for (let b = 0; b < nb; b++) { const ids = []; for (let i = b * per; i < Math.min(W.n, (b + 1) * per); i++) ids.push(i); if (!b) ids.forEach((i, j) => one(i, 10 + j * 8)); else f.pend.push({ at: G.t + b * (W.gap || 240), ids }); }
       if (W.elite) { const p = f.from[0], e = G.spawnOni(p[0], p[1], 30, lv + 2, W.eliteT); if (e) { e.hwq = 1; e.hp = e.hpMax = Math.round(e.hpMax * (W.eliteK || 4)); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = W.elite; G.UI.banner(W.elite, W.eliteSub || '強敵出現'); if (W.onElite) W.onElite(e); } }
+      (W.els || []).forEach(([nm, ty9, k], i) => { const p = pt(i), e = G.spawnOni(p[0], p[1], 40 + i * 30, lv + 2, ty9); if (e) { e.hwq = 1; e._nel = 1; e.hp = e.hpMax = Math.round(e.hpMax * k); e.atk = Math.round(e.atk * 1.4); e.ratio *= 1.12; e.elite = nm; } }); if (W.els) G.UI.banner(W.els[0][0], W.elSub || '強敵出現');
       f.spawned = f.pend.length ? 0 : 1; }); f.spawned = 0; G.UI.toast((f.label || '第') + ' ' + (f.w + 1) + '／' + f.waves.length + ' 波'); }
   function fightStep() { const f = HW.fight; if (!f) return; if (SC.id !== f.map) { HW.fight = null; return; }
     const live = G.E.filter(e => e.hwq && e.st !== 'dead' && e.hp > 0); f.alive = live.length;
-    if (f.pend && f.pend.length) { const P = f.pend[0]; if (G.t >= P.at && live.length < (f.cap || 99)) { f.pend.shift(); P.ids.forEach((i, j) => { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), z = W.zones && W.zones.length ? W.zones[i % W.zones.length] : null;
-        let x, y; if (z) { x = z[0] + Math.random() * (z[2] - z[0]); y = z[1] + Math.random() * (z[3] - z[1]); } else { const p = f.from[i % f.from.length]; x = p[0] + (Math.random() - 0.5) * 80; y = p[1] + (Math.random() - 0.5) * 40; }
-        const e = G.spawnOni(x, y, 10 + j * 8, lv, list[i % list.length]); if (e) { e.hwq = 1; if (f.onSpawn) try { f.onSpawn(x, y, e); } catch (q) {} } }); if (!f.pend.length) f.spawned = 1; } }   /* r3.801.0：後面幾批 */
+    if (f.pend && f.pend.length) { const P = f.pend[0]; if (G.t >= P.at && live.length < (f.cap || 99)) { f.pend.shift(); P.ids.forEach((i, j) => f.mk(i, 10 + j * 8)); if (!f.pend.length) f.spawned = 1; } }   /* r3.801.0：後面幾批 */
     if (f.guard) { const g = f.guard; if (g.r > 0) for (const e of live) if (Math.hypot(e.x - g.x, (e.y - g.y) * 1.5) < g.r) f.dur -= 0.045; if (f.dur <= 0) { const cb = f.onFail; HW.fight = null; for (const e of live) { e.st = 'dead'; e.t = 0; e.hp = 0; } cb && cb(); return; } }
     if (f.w < 0 || (f.spawned && !live.length)) { if (--f.gap > 0) return; f.gap = 90; f.w++; if (f.w >= f.waves.length) { HW.fight = null; const cb = f.onWin; G.STORY.later(30, () => cb && cb()); return; } spawnWave(f); } }
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { fightStep(); } catch (e) { console.warn('hw fight', e); }
@@ -165,7 +165,7 @@
           say('toma', '隊長，鐵砲組還在奉行所——'), say('magoroku', '那就用槍頂住！一步都不准退！後面全是城裡的人！'),
           蒼('孫六，我們頂前面——'), say('magoroku', '你是神社的人，給我先把巫女帶走！她要是在這裡出事，整座城都完了！'), 雪('我不走。城裡的人——'),
           say('kagetsuna', '（從城門那邊跑來，袖子被燒掉一截）小雪姑娘，聽孫六的。'), say('kagetsuna', '城裡的人，我一個一個帶出去。西口通神社，往西撤！')] },
-      { wait: 150, fn: () => { /* 居民往西撤 */ if (AMB) for (const n of AMB.list.slice()) { if (n.shop) { AMB.remove(n); continue; } if (n.an || /孫六|冬馬|景綱|文也|梅乃|柚吉|時雨/.test(n.name || '')) continue; HW.npcGo(n, 30 + Math.random() * 30, 600 + Math.random() * 40, 2.4 + Math.random() * 0.8, true); run.push(n); }
+      { wait: 150, fn: () => { /* 居民往西撤 */ if (AMB) for (const n of AMB.list.slice()) { if (n.shop) { n.shop = null; n.onTalk = null; n.kzActs = null; HW.npcGo(n, 26 + Math.random() * 30, 604 + Math.random() * 30, 2.4 + Math.random() * 0.5, true); continue; }   /* 店家收了招牌，跟大家一起往西跑（原本叫他們離開沒有作用，一直站在店門口） */ if (n.an || /孫六|冬馬|景綱|文也|梅乃|柚吉|時雨/.test(n.name || '')) continue; HW.npcGo(n, 30 + Math.random() * 30, 600 + Math.random() * 40, 2.4 + Math.random() * 0.8, true); run.push(n); }
           [['n_t_human_townswoman', 640, 470], ['n_handcart_porter', 760, 820], ['n_p_kinu', 520, 600], ['n_jinpei', 980, 600]].forEach(([u, x, y]) => HW.add(u, x, y, '', { hold: false }).then(n => n && HW.npcGo(n, 20, 615, 2.6, true)));
           for (const e of foes) HW.go(e, e.x - 90, e.y + (e.y < 400 ? 160 : 0), 1.0); },
         tick: t => { if (t === 60) { const a = sol[0]; if (a) HW.hit(a); } if (t === 90 && foes[0]) HW.kill(foes[0]); if (t === 120 && sol[3]) HW.hit(sol[3]); if (t === 130 && foes[1]) HW.kill(foes[1]); } },
@@ -324,13 +324,24 @@
     雪('所以，要先關上後山那一道。'), 雪('蒼真，黃泉的門也一樣。我跟你一起下去。'), 蒼('太危險了。'), 雪('黃泉的門，只有「器」打得開。……也只有「器」關得上。')];
   { const q = Q.by.c11_m1; if (q) { q.desc = '在本陣與避難所，看看大家。'; q.steps[0] = { t: 'fn', map: 'hub_shrine', text: '在避難所把三份藥分給大家', _si: 0, run: Q.refuge11, lines: [], spots: [   /* r3.291.0：_si＝對上 ch11 的 s0／spot 台詞；r3.847.0：五頂帳篷、三份藥（54_story_c） */
       { lines: [] }, { lines: [say('fumiya', '名字我都記下了。二十四個人，十三個名字。……剩下的，我會一個一個問回來。')] }, { lines: [say('kagetsuna', '城交給孫六，避難所交給我。……你去做你該做的事。')] }] }; } }
-  { const q = Q.by.c11_s_souls; if (q) { q.desc = '亡魂跟著避難民來到了神社。'; q.giver = Object.assign({}, q.giver, { map: 'hub_shrine', at: [1060, 600], dy: 0, dx: 0, lines: [say('hoan', '黃泉的門開了，跟著避難民來的……還有很多找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] });
+  { const q = Q.by.c11_s_souls; if (q) { q.desc = '亡魂跟著避難民來到了神社。'; q.giver = Object.assign({}, q.giver, { need: () => DN('c11_m1'), map: 'hub_shrine', at: [1060, 600], dy: 0, dx: 0, lines: [say('hoan', '黃泉的門開了，跟著避難民來的……還有很多找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] });
       /* r3.796.0：亡魂在參道上漂，想從鳥居出去卻找不到路；追上去打散它們＝淨化（光柱＋魂往上升）；讓它們飄出鳥居就又迷路回來（356 chase purify） */
       q.steps = [{ t: 'fn', map: 'hub_shrine', at: [800, 820], text: '淨化參道上迷途的亡魂', run: (q2, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.chase({ map: 'hub_shrine', exit: [800, 900], runners: { foes: ['onryo', 'aoonryo'], n: 5 }, purify: 1, runSpd: 1.0, orb: 'wisp', orbTint: '170,200,255',
           title: '淨化迷途的亡魂', sub: '它們想出鳥居，卻找不到路', barLabel: '淨化亡魂', gotText: '淨化了一個', escTitle: '飄出鳥居又迷路了', doneTitle: '亡魂都走了',
           lines: { start: ['xue', '它們不是壞的……只是找不到路。送它們走吧。'], esc: ['xue', '……又飄回來了。'] } }, done); } },
         { t: 'talk', map: 'hub_shrine', at: [1060, 600], u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }]; } }
+  /* 第 11 章的順序：分藥 → 送走亡魂 → 茂兵衛爺的地圖、小雪半夜不見了 → 白丸帶路到後山、挖出遺物 →（回神社在燈下打開）→ 一起下黃泉。
+   *  做過亡魂、遺物的存檔，那幾步自動跳過；已經下去過的（原本的第 2 步）接到最後一步，不會倒退 */
+  { const q = Q.by.c11_m1, G1 = Q.by.c11_s_souls, L9 = v => (typeof v === 'function' ? v() : v) || []; if (q && G1 && Q.seek11 && Q.relic11a) { const meet = q.steps[1], down = () => { F().c11go = 1; G.SAVE.markDirty(); HUB.travel(11, '小雪領著你們走進後山。封印石的裂縫裡吹出冰冷的風，路，一直往下……', []); }, late = () => C9('c10_xue') === 'ask', C9 = k => Q.choice(k);
+      const last = (id, done) => { Q.close(id); done(); };
+      q.steps = [q.steps[0],
+        { t: 'fn', _si: 'g', map: 'hub_shrine', at: [800, 820], text: '送走參道上迷途的亡魂', skip: () => DN('c11_s_souls'), run: (q2, done) => G.STORY.later(30, () => G.DLG.start(L9(G1.giver.lines), () => G.DLG.start(L9(G1.steps[0].lines), () => G1.steps[0].run(q2, () => G.STORY.later(30, () => G.DLG.start(L9(G1.steps[1].lines), () => last('c11_s_souls', done))))))) },
+        { t: 'fn', _si: 'x', map: 'hub_shrine', text: '回帳篷休息', skip: () => DN('c11_s_relic'), run: (q2, done) => Q.seek11(q2, () => { done(); HUB.travel(0, '白丸跑在前面，一次都沒有回頭……', [], 'Q_field_seal_forest'); }) },
+        { t: 'fn', _si: 'r1', map: 'Q_field_seal_forest', text: '跟著白丸到後山找小雪', skip: () => DN('c11_s_relic'), run: (q2, done) => Q.relic11a(q2, () => { if (!late()) return done(); last('c11_s_relic', done); down(); }, 1) },
+        { t: 'fn', _si: 'r2', map: 'hub_shrine', text: '回神社，在燈下打開匣子', skip: () => DN('c11_s_relic') || late(), run: (q2, done) => Q.relic11b(q2, () => { last('c11_s_relic', done); down(); }) },
+        Object.assign(meet, { _si: 1, text: '和小雪走進黃泉' })];
+      q.mig = { v: 1, m: [0, 5] }; q.desc = '分藥、送亡魂。夜深以後，小雪不見了。'; } }
 
   /* ======================= 十四、舊存檔與進場處理 ======================= */
   function legacy() { const f = F(), qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; if (f.hw_legacy) return;
@@ -407,9 +418,9 @@ try {
     G.UI.banner(f === 's' ? '攻下　南方道摩軍本陣' : '攻下　東方妖穴', f === 's' ? '旗子換成了我們的' : '只剩北面'); }
 
   /* ======================= 三、敵兵：沿街道進攻 ======================= */
-  const CAP = 28;
+  const CAP = 32;
   function elite(e) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = '精英'; }
-  function spawnSquad(f, o) { o = o || {}; if (foes().length >= CAP && !o.force) return; const L = FOES[f], p = FORT[f].spawn, n = o.n || 4 + Math.floor(Math.random() * 3), ne = o.el !== undefined ? o.el : (W.sq = (W.sq || 0) + 1) % 3 === 0 ? 1 : 0;   /* 一隊 4～6；每第 3 隊帶 1 隻精英 */
+  function spawnSquad(f, o) { o = o || {}; if (foes().length >= CAP && !o.force) return; const L = FOES[f], p = FORT[f].spawn, n = o.n || 5 + Math.floor(Math.random() * 3), ne = o.el !== undefined ? o.el : (W.sq = (W.sq || 0) + 1) % 2 === 0 ? 1 : 0;   /* 一隊 5～7；每第 2 隊帶 1 隻精英 */
     const fk = ne && f === 's' && G.FUMU ? G.FUMU.KEYS[(W.fkI = ((W.fkI == null ? -1 : W.fkI) + 1)) % 3] : null;   /* r3.257.0：南方道摩軍的精英隊由封務眾輪流帶隊 */
     Q.load(fk ? L.concat([fk]) : L).then(() => { if (!W.on) return; for (let i = 0; i < n; i++) { const e = G.spawnOni(p[0] + (Math.random() - 0.5) * 80, p[1] + (Math.random() - 0.5) * 34, 10 + i * 16, lv(), fk && i === 0 && G.FUMU.ok(fk) ? fk : L[Math.floor(Math.random() * L.length)]); if (e) { Object.assign(e, { hw7: 1, kz: 1, route: f, ri: 0 }); if (i < ne) { elite(e); if (fk && i === 0 && e.type === fk) { e.elite = G.FUMU.name(fk); G.FUMU.tag(e, fk, 0, 1); } } } } }); }
   function heroT(e) { return { x: H.x, y: H.y, hero: 1, hurt: d => G.hurtHero(d, e.x), alive: () => H.hp > 0 }; }
@@ -510,10 +521,10 @@ try {
         : [say('kurofu', '碎片給了海神？……沒關係。死人夠多，門自己也長得出來。')]),
       蒼('城裡的人，是你殺的。'), say('kurofu', '是黃泉殺的。我只是……沒攔著。'), say('kurofu', '（撒出一把黑符）起來吧，鬼族的孩子們。這座城，從今天起是你們的了。')]; }
   function spawnBoss() { const c = FORT.s.core; Q.load(['kuroonmyo'].concat(FOES.oni)).then(() => { if (!W.on) return; const e = G.spawnOni(c[0], c[1] - 50, 0, lv() + 3, 'kuroonmyo'); if (!e) return;
-      Object.assign(e, { hw7: 1, hwBoss: 1, boss: true, elite: '玄符', kz: 1 }); e.hp = e.hpMax = Math.round(e.hpMax * 16); e.atk = Math.round(e.atk * 1.4); e.ratio *= 1.2; e.sumT = 600; e.boltT = 240; e.pilT = 420; W.boss = e;
+      Object.assign(e, { hw7: 1, hwBoss: 1, boss: true, elite: '玄符', kz: 1 }); e.hp = e.hpMax = Math.round(e.hpMax * 26); e.atk = Math.round(e.atk * 1.6); e.ratio *= 1.2; e.sumT = 480; e.boltT = 240; e.pilT = 420; W.boss = e;
       G.UI.banner('玄符', '黑符的雙胞胎哥哥'); }); }
   function bossStep(e) { if (!live(e)) return; const half = e.hp < e.hpMax * 0.5;
-    if (--e.sumT <= 0) { e.sumT = half ? 900 : 1500; for (let i = 0; i < 2; i++) { const t = FOES.oni[(W.t / 60 + i) % 3 | 0], q = G.spawnOni(e.x + (i ? 70 : -70), e.y + 20, 20, lv(), t); if (q) Object.assign(q, { hw7: 1, kz: 1, route: 's', ri: 1 }); }
+    if (--e.sumT <= 0) { e.sumT = half ? 780 : 1200; for (let i = 0; i < (half ? 4 : 3); i++) { const t = FOES.oni[(W.t / 60 + i) % 3 | 0], q = G.spawnOni(e.x + [-70, 70, -130, 130][i], e.y + 20, 20, lv(), t); if (q) Object.assign(q, { hw7: 1, kz: 1, route: 's', ri: 1 }); }
       G.FX.push({ k: 'dust', x: e.x, y: e.y, t: 0, life: 24 }); G.NUMS.push({ x: e.x, y: e.y - 110, v: '召鬼', t: 0 }); }
     if (--e.boltT <= 0 && H.hp > 0) { e.boltT = half ? 200 : 280; const a0 = Math.atan2((H.y - e.y) * 1.4, H.x - e.x); for (const da of [-0.25, 0, 0.25]) W.bolts.push({ x: e.x, y: e.y - 40, vx: Math.cos(a0 + da) * 4.2, vy: Math.sin(a0 + da) * 4.2 / 1.4, life: 120, atk: e.atk * 0.7 }); }
     if (--e.pilT <= 0 && H.hp > 0) { e.pilT = half ? 360 : 520; W.warns.push({ x: H.x, y: H.y, t: 0, fire: 60, r: 58, atk: e.atk * 1.15 }); } }
@@ -557,7 +568,7 @@ try {
   function step() { if (!W.on) return; if (SC.id !== ID) { reset(); safeOn(); return; } if (HW.sc || G.DLG.active()) return; W.t++;
     if (W.t % 60 === 0) { W.rice += 2; for (const q of [H].concat((G.PARTY && G.PARTY.list) || []).concat(W.units)) if (q && q.hp > 0 && Math.hypot(q.x - BRZ.x, (q.y - BRZ.y) * 1.4) < 110) { q.hp = Math.min(q.hpMax, q.hp + q.hpMax * 0.02); if (q === H && G.t % 120 === 0) G.NUMS.push({ x: H.x, y: H.y - 80, v: '篝火', t: 0, col: '#ffb070' }); } }
     for (const e of G.E) if (e.hw7 && !e.hwObj && e.st === 'dead' && !e._rc) { e._rc = 1; W.rice += e.elite ? 20 : 5; }
-    const s = S7(); if (!s.south && !W.sOff && --W.sp.s <= 0) { W.sp.s = 840; spawnSquad('s'); } if (!s.east && --W.sp.e <= 0) { W.sp.e = W.ph < 2 ? 1260 : 840; spawnSquad('e'); }
+    const s = S7(); if (!s.south && !W.sOff && --W.sp.s <= 0) { W.sp.s = 680; spawnSquad('s'); } if (!s.east && --W.sp.e <= 0) { W.sp.e = W.ph < 2 ? 1020 : 680; spawnSquad('e'); }
     /* 東方妖穴每掉 25%：噴出一波（2 精英＋4 隻） */ const ce0 = W.ph === 2 && W.objs.find(o => o.hwObj === 'core' && o.fort === 'e'); if (ce0 && live(ce0)) { const q = Math.floor((1 - ce0.hp / ce0.hpMax) * 4); if (q > (W.eq || 0) && q < 4) { W.eq = q; spawnSquad('e', { n: 6, el: 2, force: 1 }); G.UI.banner('妖穴噴出了黑霧', '裂口在吐出更多東西'); SC.shake = 8; } }
     stepUnits(); stepAllies(); hazards(); if (W.boss) bossStep(W.boss); if (W.bflash > 0) W.bflash--;
     /* 南方核心倒下 → 玄符 */
@@ -696,25 +707,31 @@ try {
       say('kagetsuna', '（拍了拍文也的肩膀）讓他去。這座城的事，該有人記著。'), 雪('（走到蒼真身邊，小聲）……蒼真。門的後面，有一個很大的東西在看著我們。'), 雪('它在等我。'),
       Q.xue && Q.xue() >= 6 ? 雪('可是我不怕。你在旁邊。') : 雪('……我會站在你後面。這一次，我不躲。'), ...P('ibaraki', '茨木', '（把拳頭握得喀喀響）大禍津日神是吧。……三百年前欠的帳，今天先討一點利息。'), ...P('shion', '汐音', '（看著城裡的運河）河在城裡繞了一整圈才出海。……今晚，我想讓它乾乾淨淨地流出去。'),
       丸('走吧。天亮之前。')], done); }); }
-  const WAVES = [{ t: ['ushioni', 'ushioni', 'shikome', 'shikome', 'shikome'], n: 5 }, { t: ['nue', 'nue', 'kasha', 'kasha', 'kasha'], n: 5 },
-    { t: ['hannya', 'hannya', 'hannya', 'yomigun', 'yomigun', 'yomigun'], n: 6 }, { t: ['ushioni', 'ushioni', 'nue', 'nue', 'kasha', 'kasha'], n: 6 },
-    { t: ['yomigun'], n: 4, elite: '赤般若', eliteT: 'akahannya', eliteSub: '門前的守衛', lv: 2 }];
-  const CRY = [['鎌鼬', '左邊！'], ['河童大將', '火車怕水！讓開——'], ['孫六', '弓組，射般若的面！'], ['景綱', '城門右邊的巷子！它們從井裡出來了！'], ['小雪', '門……在發抖。它怕了！']];
+  /* 八道浪、共 97 隻（原本五道、27 隻，同時最多 6 隻）。出現的地方：城門、左右兩條巷子；每道分 2～3 批，場上最多 13 隻 */
+  const Z8 = { g: [690, 296, 910, 344], l: [624, 400, 690, 560], r: [915, 400, 988, 560], b: [700, 600, 900, 634] };
+  const WAVES = [{ t: ['shikome', 'shikome', 'ushioni', 'gaki'], n: 10, batch: 2, gap: 260, zones: [Z8.g], hpK: 1.15, atkK: 1.1, lv: 1 },
+    { t: ['kasha', 'kasha', 'nue'], n: 12, batch: 2, gap: 300, zones: [Z8.l, Z8.g], hpK: 1.2, atkK: 1.15, lv: 1 },
+    { t: ['hannya', 'yomigun', 'yomigun', 'hannya'], n: 12, batch: 3, gap: 280, zones: [Z8.g, Z8.g, Z8.r], hpK: 1.25, atkK: 1.15, lv: 2 },
+    { t: ['ushioni', 'nue', 'kasha', 'shikome'], n: 12, batch: 3, gap: 260, zones: [Z8.r, Z8.r, Z8.g], hpK: 1.25, atkK: 1.2, lv: 2, els: [['牛鬼・巷口', 'ushioni', 4]], elSub: '從右邊的巷子撞出來了' },
+    { t: ['yomigun', 'skelgun', 'yomigun', 'shikome'], n: 14, batch: 3, gap: 260, zones: [Z8.l, Z8.r], hpK: 1.3, atkK: 1.2, lv: 2 },
+    { t: ['nue', 'hannya', 'kasha', 'ushioni'], n: 12, batch: 2, gap: 320, zones: [Z8.b, Z8.g], hpK: 1.35, atkK: 1.2, lv: 3, els: [['鵺・雷鳴', 'nue', 4], ['火車・城火', 'kasha', 4]], elSub: '後面也來了' },
+    { t: ['hannya', 'yomigun', 'ushioni', 'gaki', 'shikome'], n: 15, batch: 3, gap: 260, zones: [Z8.g, Z8.l, Z8.r], hpK: 1.4, atkK: 1.25, lv: 3 },
+    { t: ['yomigun', 'hannya'], n: 10, batch: 2, gap: 420, zones: [Z8.l, Z8.r], hpK: 1.4, atkK: 1.25, lv: 4, els: [['赤般若', 'akahannya', 5], ['赤般若', 'akahannya', 5]], elSub: '門前的守衛' }];
+  const CRY = [['鎌鼬', '左邊！'], ['河童大將', '火車怕水！讓開——'], ['孫六', '弓組，射般若的面！'], ['景綱', '城門右邊的巷子！它們從井裡出來了！'], ['冬馬', '隊長，兩邊都有！'], ['孫六', '後面！護住小雪姑娘！'], ['鎌鼬', '還有這麼多啊……風，再吹一次！'], ['小雪', '門……在發抖。它怕了！']];
   function w8b(q, done) { const go = () => { stopAll(); H.x = 800; H.y = 560; H.face = -1; W8.zone = true; W8.fight = true; W8.done = done; W8.lastW = -2; safeOff();
-      Q.load(['ushioni', 'shikome', 'nue', 'kasha', 'hannya', 'yomigun', 'akahannya']); loadAllies().then(() => allies([800, 600]));
-      HW.startFight2({ map: ID, title: '奪回兩岸城', sub: '城門前的五道浪', label: '第', from: [[800, 300], [700, 330], [900, 330]], waves: WAVES.map(w => Object.assign({}, w)),
+      Q.load(['ushioni', 'shikome', 'nue', 'kasha', 'hannya', 'yomigun', 'akahannya', 'gaki', 'skelgun']); loadAllies().then(() => allies([800, 600]));
+      HW.startFight2({ map: ID, title: '奪回兩岸城', sub: '城門前的八道浪', label: '第', cap: 9, from: [[800, 300], [700, 330], [900, 330]], waves: WAVES.map(w => Object.assign({}, w)),
         onWin: () => G.DLG.start(faceLines(), startBoss) }); };
     G.DLG.start([nar('（城門前的廣場。四個路口同時升起紫黑色的牆，把你們關在裡面。）'), nar('（城門下，北方的妖穴張開了口——裡面爬出來的，不是一隻、兩隻。）'), say('magoroku', '退路沒了。……正好。'), 雪('來了！')], go); }
-  /* 每波：援軍喊話；第 2 波河童大將噴水；第 5 波多一隻赤般若 */
+  /* 每波：援軍喊話；第 2 波河童大將噴水 */
   function waveTick() { const f = HW.fight; if (!f || !W8.fight || SC.id !== ID) return; if (f.w === W8.lastW || f.w < 0) return; W8.lastW = f.w; const c = CRY[f.w]; if (c) G.STORY.later(100, () => shout(c[0], c[1]));
-    if (f.w === 1) G.STORY.later(300, () => { const L = G.E.filter(e => e.hwq && e.type === 'kasha' && live(e)); for (const e of L) { e.stun = Math.max(e.stun || 0, 180); W7.aFx('b_kappa', 'kappataisho_water_jet', e.x, e.y, 1, 40); } if (L.length) G.NUMS.push({ x: H.x, y: H.y - 90, v: '火車熄火', t: 0 }); });
-    if (f.w === 4) G.STORY.later(60, () => { const e = G.spawnOni(880, 320, 30, Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + 2, 'akahannya'); if (e) { e.hwq = 1; e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = '赤般若'; } }); }
+    if (f.w === 1) G.STORY.later(300, () => { const L = G.E.filter(e => e.hwq && e.type === 'kasha' && live(e)); for (const e of L) { e.stun = Math.max(e.stun || 0, 180); W7.aFx('b_kappa', 'kappataisho_water_jet', e.x, e.y, 1, 40); } if (L.length) G.NUMS.push({ x: H.x, y: H.y - 90, v: '火車熄火', t: 0 }); }); }
   const faceLines = () => [nar('（最後一隻赤般若倒下。廣場安靜了一瞬。）'), nar('（妖穴的裂口張開。從裡面升起來的，不是妖怪，是一張臉。一張比城門還大的、沒有表情的臉。）'),
     say('大禍津日神・幻影', '……守珠的巫女。'), say('大禍津日神・幻影', '三百年。你們人類，換了十一個器。每一個都說「這次不一樣」。'),
     丸('（擋在小雪前面，全身的毛炸開）……我記得你。三百年前，你也是這樣說話的。'), say('大禍津日神・幻影', '狛犬。你又活下來了。……真可憐。'), 蒼('這座城不是你的。'), say('大禍津日神・幻影', '這座城的死人，是我的。')];
   function startBoss() { const B = G.BOSS; if (!B || !B.load) return winBoss(); Promise.resolve(B.load('omagatsuhi')).then(() => { if (SC.id !== ID || !W8.fight) return;
       const enc = B.start('omagatsuhi', { x: 800, y: 380, lv: Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1)) + 2, sub: '三百年前的影子', onWin: winBoss }); if (!enc) return winBoss();
-      enc.name = '大禍津日神・幻影'; const e = enc.units[0]; e.alpha = 0.72; W8.gate = 0; W8.gOn = 0; e.hwPh = 1; e.hwq = 1; enc.v.H2 = -1e12; W8.boss = e; W8.enc = enc;   /* 不轉真身（第二段門檻設到碰不到） */
+      enc.name = '大禍津日神・幻影'; const e = enc.units[0]; e.alpha = 0.72; e.hp = e.hpMax = Math.round(e.hpMax * 1.5); e.atk = Math.round(e.atk * 1.3); W8.gate = 0; W8.gOn = 0; e.hwPh = 1; e.hwq = 1; enc.v.H2 = -1e12; W8.boss = e; W8.enc = enc;   /* 不轉真身（第二段門檻設到碰不到） */
       G.UI.banner('大禍津日神・幻影', '三百年前的影子，不會累'); }, () => winBoss()); }
   /* 50%：屋頂上的黑影＝沒救到的人；文也念名字驅散 */
   const SHD = [[652, 372], [688, 430], [650, 492], [948, 372], [912, 430], [950, 492], [748, 318], [872, 318]];   /* 廣場兩側的屋簷下、城門階前 */
@@ -731,18 +748,18 @@ try {
       nar('（臉碎裂了。北方的妖穴被白光吞沒。）'), act(() => { W8.zone = false; W8.dawn = 1; for (const n of HW.props) if (n.hwF === 'n' && n.hwimg) n.hwimg = n.hwimg.replace('_on', '_off'); }),
       nar('（紫黑色的碗，從城的上空裂開。第一道陽光照在城門前的石階上。）'), say('toma', '……天亮了。隊長，天亮了！'), ...P('shion', '汐音', '（聽著遠處的水聲）……運河又在流了，往海那邊。娘，城回來了。'), say('magoroku', '（坐倒在石階上，看著天）……哼。我說了，算數。'),
       say('kagetsuna', '（走到城門前，把城代的印舉起來）……兩岸城的各位。'), say('kagetsuna', '城，回來了。'), nar('（西口傳來歡呼。神社和水車村的人，正排著隊走進城。）')],
-      () => { stopAll(); W7.reset(); done && done(); G.STORY.later(20, () => HUB.travel(0, '三天後。', [], ID)); }); }
+      () => { stopAll(); W7.reset(); done && done(); HUB.travel(0, '三天後。', [], ID); }); }
   function w8step() { if (SC.id !== ID) { if (W8.fight || W8.zone) stopAll(); return; } if (!W8.fight) return; waveTick(); if (!HW.sc && !G.DLG.active()) W7.stepAllies();
     if (W8.shout && --W8.shout.t <= 0) W8.shout = null;
     const e = W8.boss; if (e) { if (e.st !== 'dead' && e.hp <= e.hpMax * 0.04 && !G.DLG.active()) { e.hp = 0; e.st = 'dead'; e.t = 0; e.mv = null; }   /* 第一段原本打不死（墊血）：見底就倒下 */
       if (!W8.read && live(e) && e.hp <= e.hpMax * 0.5 && !G.DLG.active()) { W8.read = 1; readNames(); }
       for (const [k, pc] of [[1, 0.75], [2, 0.25]]) if ((W8.gate || 0) < k && live(e) && e.hp <= e.hpMax * pc && !G.DLG.active()) { W8.gate = k; e.hp = Math.max(e.hp, e.hpMax * pc); gateOn(k); }
-      if (W8.gOn) { e.inv = 3; e.hwGate = 1; W8.gT++; if (W8.gT > 90 && !G.E.some(q => q.hwG && live(q))) { if (W8.gW < 2) { W8.gW++; W8.gT = 0; spawnGate(W8.gate, W8.gW); shout('文也', '又來了……還有！'); } else { W8.gOn = 0; e.hwGate = 0; G.UI.banner('影子散了', '幻影的本體露出來了'); } } } } }
+      if (W8.gOn) { e.inv = 3; e.hwGate = 1; W8.gT++; if (W8.gT > 90 && !G.E.some(q => q.hwG && live(q))) { if (W8.gW < 3) { W8.gW++; W8.gT = 0; spawnGate(W8.gate, W8.gW); shout('文也', '又來了……還有！'); } else { W8.gOn = 0; e.hwGate = 0; G.UI.banner('影子散了', '幻影的本體露出來了'); } } } } }
   /* 75%／25%：幻影把自己藏進影子裡，召出一波強妖；打完才打得到本體 */
   function gateOn(k) { W8.gOn = 1; W8.gT = 0; W8.gW = 1; spawnGate(k, 1);
     G.UI.banner(k === 1 ? '幻影沉進影子裡' : '幻影最後的影子', '打倒召出的妖怪，才打得到本體'); shout(k === 1 ? '孫六' : '小雪', k === 1 ? '它躲起來了！先清掉身邊那些！' : '最後一次了……它在怕！'); }
   function spawnGate(k, w) { const lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + 1, L = k === 1 ? ['ushioni', 'nue', 'kasha', 'hannya'] : ['akahannya', 'ushioni', 'nue', 'hannya'];
-    Q.load(L).then(() => { if (!W8.fight) return; [[720, 330], [880, 330], [660, 450], [940, 450], [700, 560], [900, 560]].forEach(([x, y], i) => { const e = G.spawnOni(x, y, 20 + i * 12, lv, L[i % L.length]); if (!e) return; e.hwq = 1; e.hwG = 1; if (i < 2) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = '影之精英'; } }); }); }   /* 每段兩波 */
+    Q.load(L).then(() => { if (!W8.fight) return; [[720, 330], [880, 330], [660, 450], [940, 450], [700, 560], [900, 560]].forEach(([x, y], i) => { const e = G.spawnOni(x, y, 20 + i * 12, lv, L[i % L.length]); if (!e) return; e.hwq = 1; e.hwG = 1; e.hp = e.hpMax = Math.round(e.hpMax * 1.3); e.atk = Math.round(e.atk * 1.15); if (i < 2) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.35); e.ratio *= 1.12; e.elite = '影之精英'; } }); }); }   /* 每段三波 */
 
   /* ======================= 三、重建（hw9）與妖怪頭目搬家 ======================= */
   function w9(q, done) { F().hw_reloc = 1; G.SAVE.markDirty(); spawnRes(); H.x = 812; H.y = 560;

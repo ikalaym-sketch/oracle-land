@@ -1,11 +1,11 @@
 /* ============================================================
  * 檔名    : 190_defend.js
- * Version : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.307.1  (2026-12-01)　修：防守戰中離開地圖後，到哪都不能對話
  * 舊版    : r3.306.5  (2026-12-01)　防守戰：名牌與泡泡一起收起；天狗長者直接開送禮頁
- * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 內容    : ・G.DEF.start(o)：守護目標（有血條的角色）＋限時防守（東西兩側連續出兵）
  *             o = { map, title, sub, guards:[{u,name,x,y}], from:[[x,y]...], types:[...], secs, every, cap, elite:{t,name,at}, onWin, onFail }
  *             敵人優先打最近的守護目標；主角擋在面前時改打主角。任一目標倒下＝失敗。時間到＝勝利。
@@ -30,7 +30,7 @@
     if (on) { if (G.UI && G.UI.near && (G.UI.near.amb || (H && H.marks.includes(G.UI.near)))) G.UI.near = null; if (G.AMB) G.AMB.bubs = []; if (G.NPCLIFE) { G.NPCLIFE.cur = null; G.NPCLIFE.bub = null; } } }
   G.DEF_HID = () => !!D.hid;
   (function hkQ() { if (!G.STORY || !G.STORY.step) return setTimeout(hkQ, 60); const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (D.hid) quiet(); }; })();
-  function clearNpc() { D.hid = 1; D.stash = G.NPC.filter(n => !keep(n)); G.NPC = G.NPC.filter(keep); if (G.AMB) { D.amList = G.AMB.list; G.AMB.list = []; }   /* AMB.step 會把 AMB.list 的人補回 G.NPC：先換成空的 */
+  function clearNpc() { if (G.STAGE && G.STAGE.clear) G.STAGE.clear();   /* 剛才說話的人先退場，不要跟居民一起收起來又放回來（道摩打完還站在那裡） */ D.hid = 1; D.stash = G.NPC.filter(n => !keep(n)); G.NPC = G.NPC.filter(keep); if (G.AMB) { D.amList = G.AMB.list; G.AMB.list = []; }   /* AMB.step 會把 AMB.list 的人補回 G.NPC：先換成空的 */
     if (G.AMB) { G.AMB.bubs = []; } if (G.BANTER) { G.BANTER.cur = null; } }
   function backNpc() { D.hid = 0; quiet(); if (G.AMB && D.amList) { G.AMB.list = D.amList.concat(G.AMB.list.filter(n => !n._def && !D.amList.includes(n))); D.amList = null; } for (const n of D.stash) if (!G.NPC.includes(n)) G.NPC.push(n); D.stash = []; }
   const unsafe = () => { const d = SC.def; if (!d._dfS) d._dfS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 104_side.js
- * Version : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 內容    : 一、各章支線第三、四條（第 2～12 章，共 22 件；第 1 章在 54_story_a）：每件都有自己的玩法，現場用 356_qstage。
  *           二、立約殿最終抉擇（第 12 章「終焉高台」開頭）：
  *              分給所有人（重新立約）＝照原本條件判定結局；讓小雪成為封印＝無名結局；打碎寶珠＝暴雨結局。
@@ -26,9 +26,9 @@
   /* 各章第一件：村裡接（以前從公告板做完的不再出現）；第二件：在城裡接，做完在城裡遇得到委託人 */
   const main1 = c => { const q = Q.L.find(q => q.ch === c && q.main); return !!q && Q.isDone(q.id); };
   const A2 = (c, o) => Q.add({ id: 'c' + c + '_s2_a', ch: c, self: 1, title: o.title, desc: o.desc, reward: { exp: 160 + c * 40, gold: 120 + c * 30 }, mig: { v: 1, m: [0, o.steps.length - 1] },
-    giver: { map: 'W_R' + P2(c) + '_01', at: 'center', dx: 220, u: o.u, name: o.name, pid: o.pid, need: () => !!F()['ch' + c] && !F()['s2a_' + c] && (!o.need || o.need()), lines: o.lines }, steps: o.steps });
+    giver: { map: 'W_R' + P2(c) + '_01', at: 'center', dx: 220, u: o.u, name: o.name, pid: o.pid, need: () => !!F()['ch' + c] && !F()['s2a_' + c] && !(c === 12 && Q.P12()) && (!o.need || o.need()), lines: o.lines }, steps: o.steps });   /* 第 12 章那兩件是決戰前的事：打完就不再找人（已經接的照樣能做完） */
   const B2 = (c, o) => { const dx = -260 + c * 30; return Q.add({ id: 'c' + c + '_s2_b', ch: c, self: 1, title: o.title, desc: o.desc, reward: { exp: 140 + c * 36, gold: 100 + c * 28 }, mig: { v: 1, m: [0, o.steps.length - 1] },
-    giver: Object.assign({ map: 'hub_city', at: 'center', dx, u: o.u, name: o.name, pid: o.pid, need: () => !!F()['ch' + c] && main1(c) && (!o.need || o.need()), lines: o.lines }, o.giver || {}), steps: o.steps,
+    giver: Object.assign({ map: 'hub_city', at: 'center', dx, u: o.u, name: o.name, pid: o.pid, need: () => !!F()['ch' + c] && main1(c) && !(c === 12 && Q.P12()) && (!o.need || o.need()), lines: o.lines }, o.giver || {}), steps: o.steps,
     after2: Object.assign({ map: 'hub_city', at: 'center', dx, u: o.u2 || o.u, name: o.name, pid: o.pid, lines: () => [say(o.pid || o.name, F()['ch' + (c + 1)] || (c === 12 && F().end) ? (typeof o.next === 'function' ? o.next() : o.next) : '那件事，真的謝謝你。')] }, o.after || {}) }); };
   const BKA = c => ({ t: 'talk', map: 'W_R' + P2(c) + '_01', at: 'center', dx: 220 }), BKB = c => ({ t: 'talk', map: 'hub_city', at: 'center', dx: -260 + c * 30 });
 

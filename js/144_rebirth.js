@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 144_rebirth.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.306.1  (2026-12-01)　台詞改用人物編號（第二批）
  * 舊版    : r3.291.0  (2026-12-01)　轉生時記下上一輪（神諭之地記）
- * 舊版    : r3.286.0  (2026-12-01)　內殿人物放大約 25%、走路速度跟著放大；內殿入口改到拜殿正中、參拜位置上方
  * 變更    : r3.119.0 新增。平衡第 11 步：轉生（神社內殿・伊邪那美）。
  *           ・開放：任一難度通關後，神社出現「內殿」入口（hub_shrine_inner，Gemini 內殿圖 N_EXSH）；伊邪那美立於祭壇前（頭目圖待機動作）。
  *           ・轉生＝從序章重頭開始，可選同級或更高難度（只列已開放的）。
@@ -23,7 +23,13 @@
   const ID = 'hub_shrine_inner', HIDDEN = ['yorimitsu', 'takemikazuchi', 'enno'], RBB = [0, 20, 50, 75, 100];
   const rbN = () => (S().rb && S().rb.n) || 0;
   G.REBIRTH = { bonus: () => RBB[Math.min(4, rbN())], n: rbN, page: () => page() };
-  const cleared = () => !!F().gameClear || [0, 1, 2, 3, 4].some(i => G.GDIFF && G.GDIFF.cleared && G.GDIFF.cleared(i));
+  /* 兩個記號：gameClear＝這一輪破關（轉生時清掉；外傳、守護之龍、後日談、結局後的台詞看這個）；everClear＝曾經破關（一直留著；內殿、難度、勾玉、天下爭霸、經驗不打折看這個） */
+  G.EVER = () => !!(F().everClear || F().gameClear);
+  /* 舊的轉生存檔：上一輪的 gameClear 被帶過來，外傳、守護之龍、後日談一開始就打開 → 改成 everClear；還沒真的開始的收回去，打過的進度留著 */
+  function fixOld() { const s = S(), f = F(); if (f.gameClear && !f.everClear) f.everClear = 1; if (!rbN() || !f.gameClear || f.ending || f.end || f.boss_W_R12_06) return; delete f.gameClear; const Q = G.QST;
+    if (f.xe_12 && !(G.HUB && G.HUB.done && G.HUB.done(12))) { delete f.xe_12; delete f.post_bye; }   /* 第 12 章後日談的「播過了」還回去 */
+    for (const q of (Q && Q.L) || []) { const c = (s.qs || {})[q.id]; if (!c || c.done || c.s || c.k || c.got || !(q.ch >= 13 || /^(port_|cp_gd|hk|dr)/.test(q.id))) continue; let ok = true; try { ok = !q.need || !!q.need(); } catch (e) {} if (!ok) { delete s.qs[q.id]; if (G.RPG.d().track === q.id) G.RPG.d().track = null; } } G.SAVE.markDirty(); }
+  const cleared = () => G.EVER() || [0, 1, 2, 3, 4].some(i => G.GDIFF && G.GDIFF.cleared && G.GDIFF.cleared(i));
   /* ---------- 夥伴額外技能點 ---------- */
   (function hkP() { const PY = G.PARTY; if (!PY || !PY.earned) return setTimeout(hkP, 80); const e0 = PY.earned; PY.earned = id => e0(id) + (((S().rb || {}).pb || {})[id] || 0); })();
   /* ---------- 內殿場景 ---------- */
@@ -46,7 +52,7 @@
       M.push({ id: 'rb_in', q: 1, x: p[0], y: p[1], label: '內殿', kind: 'look', main: false, run: () => G.HUB.travel(0, '你們推開內殿的門，空氣忽然冷了下來……', [], ID) }); }
     if (SC.id === ID) { if (!M.some(m => m.id === 'rb_out')) M.push({ id: 'rb_out', q: 1, x: 150, y: 580, label: '離開內殿', kind: 'look', main: false, run: () => G.HUB.travel(0, '', [], 'hub_shrine') });
       if (!M.some(m => m.id === 'rb_iz')) M.push({ id: 'rb_iz', q: 1, x: 836, y: 560, label: '伊邪那美', kind: 'talk', main: false, lh: 1.3, run: ritual }); } }
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); try { reg(); placeIz(); } catch (e) {} G.STORY.later(10, marks); return r; };
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); let fx = null; G.STORY.onEnter = function (id) { if (fx !== G.SAVE.data) { fx = G.SAVE.data; try { fixOld(); } catch (e) { console.warn('rebirth fix', e); } } const r = en0(id); try { reg(); placeIz(); } catch (e) {} G.STORY.later(10, marks); return r; };
     const st0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { st0(); if (++tk % 30 === 0) try { marks(); } catch (e) {} }; })();
   /* ======================= 轉生儀式 ======================= */
   const CAT = [['lv', '等級與巔峰'], ['skill', '技能與修練'], ['gem', '勾玉'], ['money', '錢與素材']];
@@ -105,7 +111,7 @@
     G.SAVE.newGame(); const s = S(); s.rpg = G.RPG.fresh(); const d = s.rpg, f = s.flags;
     s.rb = { n: ((old.rb && old.rb.n) || 0) + 1, pb, hist: ((old.rb && old.rb.hist) || []).concat([[Date.now(), DIF, [...SEL]]]),
       hint: (old.rb && old.rb.hint) || (old.flags && old.flags.ending === 'true' && old.flags.domaGave) ? 1 : 0, ng2: (old.rb && old.rb.ng2) || 0, last: last || (old.rb && old.rb.last) || null };   /* r3.285.0：聽過伊邪那美的提示（第二輪隱藏線用） */
-    s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k) || k === 'gameClear') f[k] = old.flags[k];
+    s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k)) f[k] = old.flags[k]; f.everClear = 1;
     for (const id of HIDDEN) if (old.flags && old.flags['join_' + id]) { f['join_' + id] = 1; if (od.comp && od.comp[id]) d.comp[id] = od.comp[id]; }
     if (old.yaff) s.yaff = old.yaff; if (old.leon) s.leon = old.leon; if (old.ygift) s.ygift = old.ygift;
     const uq = (od.bag || []).concat(Object.values(od.eq || {})).filter(it => it && (it.uq || it.kzg)); d.bag = uq.slice(0, d.bagMax || 60);
@@ -113,7 +119,7 @@
     if (SEL.has('skill')) for (const k of ['sp', 'wp', 'wsk', 'wslot', 'train', 'fate', 'job']) if (od[k] !== undefined) d[k] = od[k];
     if (SEL.has('gem')) { if (od.mg) d.mg = od.mg; }
     if (SEL.has('money')) for (const k of ['gold', 'mats', 'dm', 'yg', 'cons']) if (od[k] !== undefined) d[k] = od[k];
-    /* 第二輪起勾玉直接開放：129 canOpen 讀 flags.gameClear（已保留） */
+    /* 第二輪起勾玉直接開放：129 canOpen 讀 G.EVER */
     d.uid = Math.max(d.uid || 2, od.uid || 2); G.SAVE.dirty = true; G.SAVE.flush();
     G.UI.banner('時間的線捲回去了', DN()[DIF]); setTimeout(() => { try { location.reload(); } catch (e) { G.toTitle && G.toTitle(); } }, 1600); }
   /* r3.119.1：內殿鏡頭拉遠（可視高度至少 75% 房間）並往上偏，祭壇與伊邪那美入鏡 */

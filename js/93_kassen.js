@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -1273,7 +1273,7 @@
       if (F.t % 6 === 0) { const a = sideOf(F, H); for (const k in F.O) { const e = F.O[k]; if (e.p9 || e.st === 'dead') continue; const b = sideOf(F, e); e.delay = !open() && a && b && a !== b ? 9 : 0; } if (F.wo && F.wo.p9.open) F.wo.delay = 9; else if (F.wo) F.wo.delay = 0; }
       if (F.q.length && FIGHT()) { const n = live(); for (let i = 0; i < F.q.length; i++) { const g = F.q[i]; if (F.t >= g.at && (n === 0 || n + g.n <= CAPN)) { F.q.splice(i, 1); spawn(g); if (!F.q.length) F.wt = F.t; break; } } }
       for (const c of F.caps) if (!alive(c) && !c._fl9) { c._fl9 = 1; if (!D.noFlee && FIGHT()) { flee(c, D.fleeAll ? 99 : 4 + Math.floor(Math.random() * 3)); } }
-      if (F.t % 12 === 0) { F.foes = F.foes.filter(e => e.st !== 'dead' || e.alpha > 0); men(); lead(); party(); near9(); flow(); if (F.ph === 'go' || F.ph === 'in' || F.ph === 'boss') gol(); } if (F.t % 6 === 0) gStep(); ramStep(); rest9(); if (F.logGo && F.t % 10 === 0) F.logGo(); if (D.step) D.step(F);
+      if (F.t % 12 === 0) { F.foes = F.foes.filter(e => e.st !== 'dead' || e.alpha > 0); men(); lead(); party(); near9(); flow(); if (F.ph === 'go' || F.ph === 'in' || F.ph === 'boss') gol(); } leadStep(); if (F.t % 6 === 0) gStep(); ramStep(); rest9(); if (F.logGo && F.t % 10 === 0) F.logGo(); if (D.step) D.step(F);
       if (F.ph === 'boss' && F.boss && !alive(F.boss)) { if (D.last && !F.lastOK) { F.ph = 'last'; F.q = []; D.last(F, () => { F.lastOK = 1; win(); }); } else win(); } });
     /* 目標：現在要做的事＋第幾波 */
     const gol = () => { const w = F.w ? '　第 ' + F.w + '／5 波' : ''; F.goal = (fl9.hp <= 0 ? '把本陣的旗扶起來' : F.ph === 'go' ? D.gateGoal || '打破寨門' : F.ph === 'in' ? D.inGoal || '打退他們' : '打倒' + D.boss.n) + w; };
@@ -1286,7 +1286,11 @@
     function rest9() { for (const s of F.sol) if (s.off && !(s.kn > 0) && Math.hypot(s.x - s.hx, s.y - s.hy) < 40) { s.rt = (s.rt || 0) + 1; if (s.rt >= REST && fl9.hp > 0 && F.ph !== 'end') { s.off = 0; s.rt = 0; s.hp = s.hpMax; s.st = 'idle'; elx('holy_glint', s.x, s.y - HK(s.y) * 0.5, 30); } } if (fl9.fl > 0) fl9.fl--;
       /* 退到本陣的飯鍋旁邊、附近沒有敵人：主角和夥伴喘口氣，每秒回 4% */
       if (F.t % 30 === 0 && FIGHT() && H.hp > 0 && Math.hypot(H.x - 170, (H.y - 790) * 1.3) < 190 && !F.foes.some(e => alive(e) && Math.hypot(e.x - H.x, e.y - H.y) < 240)) { if (H.hp < H.hpMax) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.02); if (F.t % 60 === 0) elx('holy_glint', H.x, H.y - HK(H.y) * 0.5, 30); } for (const p of (G.PARTY && G.PARTY.list) || []) if (p.hp > 0 && p.st !== 'down' && p.hpMax) p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.02); } }
-    function lead() { let i = 0; for (const k in F.L) { const h = F.L[k], n = h.n, j = i++; if (h.ma) continue; if (!n || n._go) continue; if (F.ph === 'talk' || F.ph === 'end' || F.ph === 'wait') continue; const c = F.sol[9] || F.sol[0], tx = Math.max(420, c.hx - 60), ty = Math.max(660, Math.min(1150, c.hy + (j ? 60 : -20))), g = toGap(F, n, tx), t = g || [tx, ty]; if (g === 0) continue; if (Math.hypot(n.x - t[0], n.y - t[1]) > 40) S.walk(h, t[0], t[1], () => S.face(h, 1), 2.4); } }
+    function lead() { let i = 0; for (const k in F.L) { const h = F.L[k], n = h.n, j = i++; if (h.ma) continue; if (!n || n._go) continue; if (F.ph === 'talk' || F.ph === 'end' || F.ph === 'wait') continue; const c = F.sol[9] || F.sol[0], tx = Math.max(420, c.hx - 60), ty = Math.max(660, Math.min(1150, c.hy + (j ? 60 : -20))), g = toGap(F, n, tx), t = g || [tx, ty]; if (g === 0) continue; n._ldT = t; } }
+    /* 帶隊的人每格平順地跟（原本每 12 格重新叫他走一次，走一下停一下） */
+    function leadStep() { for (const k in F.L) { const n = F.L[k].n, t = n && n._ldT; if (!t) continue; if (n._go || F.ph === 'talk' || F.ph === 'end' || F.ph === 'wait' || S.z.mv.some(m => m.n === n)) { n._ldT = null; n.march = 0; if (n.st === 'conv') n.st = 'idle'; continue; }
+        const dx = t[0] - n.x, dy = t[1] - n.y, d = Math.hypot(dx, dy), go = G.AMB.gait(n, d, 6, 40, 24), v = go ? Math.min(d, 2.4 * SC.depth(n.y), Math.max(0.5, d * 0.08)) : 0; if (v) { n.x += dx / d * v; n.y += dy / d * v; }
+        n.st = 'conv'; n.hold = true; n.march = 1; G.AMB.stride(n, go, v, HK(n.y)); if (!go) n.face = 1; else if (Math.abs(dx) > 6) n.face = Math.sign(dx); } }
     /* 撞門車：旁邊有敵人就停下來等；會被打壞，士兵修 15 秒 */
     const mkRam = x => { const r = F.ram = { lure: 1, _cu: 1, wo: 1, x, y: 866, cd: 60, mv: 1, k: 1, hp: 1, hpMax: 1, onHit(a) { if (r.hp <= 0) return; r.hp -= Math.max(1, a || 1); r.fl = 6; if (r.hp <= 0) { r.hp = 0; r.fix = REST; boom(r.x, r.y, 1.8); bark('ram'); } } }; r.hp = r.hpMax = HU() * 22; };
     function ramStep() { const r = F.ram; if (!r || F.ph === 'talk') return; if (r.fl > 0) r.fl--; if (gate.hp <= 0 || gate.stay || F.ph !== 'go') { r.mv = 0; if (F.ph !== 'go' && (r.a = (r.a === undefined ? 1 : r.a) - 0.004) <= 0) F.ram = null; return; } r.mv = 0; if (r.hp <= 0) { if (--r.fix <= 0) { r.hp = r.hpMax * 0.7; bark('ramok'); elx('drop_dust', r.x, r.y, 24); } return; }
@@ -1346,7 +1350,7 @@
   CP.add = function (D) { CP.D.push(D); CP.by[D.id] = D; CP.map[D.map] = D;
     G.D.scenes[D.map] = { name: D.name, w: 3000, h: 1200, outer: [[0, 632], [3000, 632], [3000, 1178], [0, 1178]], obstacles: [], start: [660, 905], nodes: {}, portals: [], region: (G.D.scenes[D.road] || {}).region || 'wind', lv: (G.D.scenes[D.road] || {}).lv || 1, foes: [], depth: [0.85, 1.15], noSave: true, safe: true };
     if (G.WORLD && G.WORLD.meta) G.WORLD.meta[D.map] = { lv: 1, spawn: [0, 0], foes: [], mats: [] };
-    Q.add({ id: 'cp_' + D.id, ch: D.ch, title: D.title || D.name, desc: D.desc, reward: D.reward, giver: Object.assign({ map: D.road, need: D.need }, D.giver),
+    Q.add({ id: 'cp_' + D.id, ch: D.ch, title: D.title || D.name, desc: D.desc, p12: D.p12, reward: D.reward, giver: Object.assign({ map: D.road, need: D.need }, D.giver),
       steps: [{ t: 'fn', map: D.road, text: D.text, run: (q, done) => roadRun(q, D, done) }] });
     G.QSTAGE.DECO.push({ map: D.road, when: () => !!sv(D).won && !sv(D).back && !sv(D).home, props: [[IMG9('guardpost'), D.post[0], D.post[1], { wk: WK.guardpost }]], who: D.after() }); };
   /* 遠處的煙（台詞說有煙的地方）：問要不要去的時候，鏡頭看過去 */
@@ -1490,13 +1494,13 @@
 
   /* 第 12 章　道摩軍最後的陣地 */
   { const kp = () => !!fl().kappaFriend, on = () => !!fl().oniFriend;
-    CP.add({ id: 'c12', ch: 12, calm: ['W_R12_03', 'W_R12_04'], lessK: 0.5, map: 'CAMP_12', ter: 'plain', wall: 'jp_4_stone', wallN: '石牆', name: '道摩軍最後的陣地', road: 'W_R12_02', desc: '道摩軍想從後面包過來。先打掉他們的陣地。', text: '去道摩軍的陣地看看', reward: { gold: 800, exp: 900 },
+    CP.add({ id: 'c12', ch: 12, calm: ['W_R12_03', 'W_R12_04'], lessK: 0.5, map: 'CAMP_12', ter: 'plain', wall: 'jp_4_stone', wallN: '石牆', name: '道摩軍最後的陣地', road: 'W_R12_02', desc: '道摩軍想從後面包過來。先打掉他們的陣地。', p12: { desc: '仗打完了，還有一群道摩軍守著陣地不肯走。' }, text: '去道摩軍的陣地看看', reward: { gold: 800, exp: 900 },
       need: () => DN('c12_m2'), stand: [760, 730], giverAt: [860, 700], post: [1240, 690],
-      giver: { at: 'center', dx: 20, u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [nar('（冬馬站在路口，身上的鎧甲比以前大了一號。）'), 冬('前面是道摩軍最後一個陣地。石牆，咒壇，還有紙做的兵。'), 冬('他們想等你們跟道摩打起來，再從後面包過來。'), 蒼('孫六呢？'), 冬('在寫字。他說手拿不了刀，就幫我寫了這個。')] }, short: () => [nar('（一張紙。字很醜。上面寫著：「看路。數人。別逞強。」）')],
+      giver: { at: 'center', dx: 20, u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [nar('（冬馬站在路口，身上的鎧甲比以前大了一號。）'), 冬('前面是道摩軍最後一個陣地。石牆，咒壇，還有紙做的兵。'), 冬(G.QST.P12() ? '道摩都不在了，他們還守著。說沒有人來傳令，就不能走。' : '他們想等你們跟道摩打起來，再從後面包過來。'), 蒼('孫六呢？'), 冬('在寫字。他說手拿不了刀，就幫我寫了這個。')] }, short: () => [nar('（一張紙。字很醜。上面寫著：「看路。數人。別逞強。」）')],
       wait: S => [S.who('n_toma', '冬馬', 860, 700, { pid: 'toma', face: -1 })],
       mob: ['doma_spear_soldier', 'doma_shield_soldier', 'doma_soldier'], arc: 'doma_archer', more: ['shikigami_doll'], flag: ['dm_flag', 2790, 900], pb: [[2050, 960, 'shikigami_doll'], [2170, 800, 'shikigami_doll'], [2250, 1010, 'shikigami_doll'], [2120, 1090, 'shikigami_doll']],
       lead: () => [['toma', 'n_toma', '冬馬', 780, 880, { pid: 'toma' }]].concat(on() ? [['gon', 'n_t_oni_veteran', '權六', 820, 960, { pid: 'gonroku' }]] : []), noRam: on,
-      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('咒壇的陰陽師', '道摩大人說，過了今晚，就不會再有人被忘記。'), 蒼('那你叫什麼名字？'), nar('（他張開嘴，說不出來。）')], end: () => [] },
+      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('咒壇的陰陽師', G.QST.P12() ? '道摩大人說過，守住這裡，就不會再有人被忘記。' : '道摩大人說，過了今晚，就不會再有人被忘記。'), 蒼('那你叫什麼名字？'), nar('（他張開嘴，說不出來。）')], end: () => [] },
       out: () => [kp() ? say('河童大將', '河童從水溝進去。') : null, on() ? say('gonroku', '鬼走前面。') : null].filter(Boolean), ask: () => [冬('劍士，怎麼打？')],
       capN: '道摩軍的小隊長', capT: 'doma_soldier', fleeT: '小隊長倒了！撤！', inGoal: '打退道摩軍', idle: [[0, '紙兵不夠，再折一百個。'], [7, '符要貼正。']],
       fire: { x: 2040, y: 730, label: '紙兵架', line: '紙兵！紙兵全燒了！', go(F, done) { const S = F.S; elx('fire_burst', 2040, 690, 60); S.later(40, () => { F.dl = F.swap(F.dl, 'dm_dolls_burnt'); F.lit.push({ x: 2040, y: 730, r: 300 }); for (const e of F.foes) if (alive(e) && e.type === 'shikigami_doll') { elx('fire_burst', e.x, e.y - 30, 40); e.hp = 0; e.st = 'dead'; e.t = 0; } done(); }); } },
@@ -1509,7 +1513,7 @@
       onIn(F) { F.beast(); },
       /* 紙兵架沒燒掉：紙兵一直補；權六自己去敲門 */
       step(F) { if (!F.fired && F.w > 0 && F.t % 540 === 0 && (F.ph === 'in' || F.ph === 'boss') && F.live() < 20) for (let i = 0; i < 2; i++) { const e = F.foe('shikigami_doll', 2010 + i * 60, 790 + i * 20); if (e) elx('holy_glint', e.x, e.y - 40, 26); } if (on() && F.ph === 'go' && F.wo && F.w > 0 && !F.wo.p9.open && alive(F.wo)) { const h = F.L.gon, n = h && h.n; if (n) { if (!F.gn) { F.gn = 1; F.gk = 0; n._go = 1; F.S.walk(h, LX(862) - 120, 880, () => { F.gn = 2; }, 1.9); } else if (F.gn === 2 && F.t % 70 === 0) { const o = F.wo; F.boom(LX(870) - 60, 880, 2.4); elx('stomp', LX(870) - 70, 880, 30); o.hp -= o.hpMax / 3 + 1; o.flash = 10; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; n._go = 0; } } } } },
-      onBoss(F) { F.alt9 = 1; }, win: F => { if (F.alt) F.alt = F.swap(F.alt, 'dm_altar_broken'); return [冬('旗子倒了！……大家都在嗎？報數！'), nar('（一、二、三……最後一個聲音喊完，冬馬才把手放下來。）'), 冬('都在。一個都沒少。'), 冬('後面我們守著。你們往前走，不用回頭看。')]; },
+      onBoss(F) { F.alt9 = 1; }, win: F => { if (F.alt) F.alt = F.swap(F.alt, 'dm_altar_broken'); return [冬('旗子倒了！……大家都在嗎？報數！'), nar('（一、二、三……最後一個聲音喊完，冬馬才把手放下來。）'), 冬('都在。一個都沒少。'), 冬(G.QST.P12() ? '都打完了。……這次是真的打完了。' : '後面我們守著。你們往前走，不用回頭看。')]; },
       home: () => [], after: () => [['n_t_human_guard', '哨所的士兵', 1310, 730, ['隊長每隔一個時辰就數一次人。我們現在都會先自己報了。'], { face: -1 }]],
       reL: () => [冬('還有幾個不肯回家的。……去叫他們回家吧。')], reWho: ['n_toma', '冬馬', 'toma'], reNeed: () => !!fl().gameClear }); }
 

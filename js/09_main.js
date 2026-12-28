@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（213 WebGL 分層）：選單、確認、進入轉場都交給 G.HOME；四個入口各有轉場；旅程回憶關掉後接回首頁
- * 舊版    : r3.827.0  (2026-12-22)　首頁「旅程回憶」改水墨整頁（結局圖鑑、神諭之地記）
  * 變更    : r3.10.0 主迴圈加入夥伴出戰（G.PARTY.step）。
  * 變更    : r3.9.1 主迴圈加入劇情過場（G.STORY.cutStep）：過場中不處理玩家輸入、妖怪與出口。
  * 變更    : r3.5.1 修正：開局／讀檔先等目前武器圖集載入才進場（原本存檔武器≠打刀時，從頭開始主角不見且不能動）。
@@ -36,7 +36,7 @@
   };
   /* r3.300.0：按鈕改右側由上到下（左邊留給首頁圖）；全破後多「冒險模式」（準備中）與「回憶」 */
   const TST = /test\.html$/i.test(location.pathname || '');
-  const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear); };
+  const cleared = () => { const f = (hasSave && G.SAVE.data && G.SAVE.data.flags) || {}; return !!(f.end || f.ending || f.gameClear || f.everClear); };
   /* r3.831.0：選單位置由首頁畫面決定（G.HOME.menu）；k＝轉場（0 旅程、1 天下爭霸、2 旅程回憶、3 從頭開始） */
   const go = (f, k) => () => (HM() ? G.HOME.go(f, k) : f());
   function layoutTitle() { const L = conf ? confB() : [hasSave ? { n: '繼續旅程', f: go(cont, 0) } : { n: '開始旅程', f: go(fresh, 3) }];
@@ -65,7 +65,7 @@
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }   /* 天下爭霸合戰：暫停中（遊戲時間也停：野戰時限、武將復活、冷卻都不走） */
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();   /* 天下爭霸的仗（430）：結算後回天下爭霸 */
     G.playT++;
-    if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }   /* 對話開著時也檢查「同一個人只留一個」 */
+    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }   /* 對話開著時也檢查「同一個人只留一個」 */
     if (G.MENU.open) return;
     if (G.SC.trans) { G.SC.step(); return; }
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }   // 過場：暫停玩家輸入

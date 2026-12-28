@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/234_ragnarok.js
- * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.796.0  (2026-12-18)　任務演出外傳與終章：救少女、守吊橋（村民過橋）、靈氣引怪三波、守路障、保小船、殺出重圍、守神社／港口（冰巨人）、守沙丘、守前庭、清攔船怪、攔巨人（追逐）、背靠背撐住
  * 舊版    : r3.713.0  (2026-12-12)　報告收尾：開場先提失蹤、田埂、狐嫁停頓、筆跡伏筆、立約殿與尾聲精簡、城戰喘息、心結兩套門檻、外傳接回主線、守島碑、旅途日誌、雪與道滿等重逢後才在場
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
- * 舊版    : r3.664.0  (2026-12-11)　北歐第四批：洛基飛刀命中炸火＋擊退、毒滴落地毒池擴散＋震飛；三女神疾風龍捲加大＋風葉、梭子貫穿光＋擊退；加姆咬擊加大＋火星；蘇爾特熔岩踩地地裂＋擊退震飛、插劍巨大地裂＋暗場、炎劍橫掃大火弧＋地裂＋擊退、世界之火橘色閃光＋震飛；閃白變暗在非頭目戰演出也能用
  * 說明    : 觸發：外傳通關（gd_end）＋英靈之證累計取得 200 以上 → 神社下雪（全地圖雪景，到決戰結束才停）。
  *           rg_m1 預兆（神社聽孫六）→ rg_m1a 守神社／rg_m1b 守港口（順序自由）→ rg_m2 渡鴉福金傳話（妖氣之縫直通奧丁大廳）
  *           → rg_m3 奧丁說明諸神黃昏 → rg_m4 世界樹丘陵英靈合戰（235）→ rg_m5 裂空之丘決戰：奧丁對魔狼演出、芙蕾雅帶奧丁退場，
@@ -83,16 +83,16 @@
 
   /* ============================ 第 5 段：最終決戰 ============================ */
   const NORN = ['urd', 'ver', 'sku'], NA = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' }; let FB = null;
-  function allyKeep() { if (!FB || SC.id !== 'G13') return; for (const id of NORN) { const a = FB.al[id]; if (a && B.allies.includes(a)) continue; if (a && !FB.dt[id]) { FB.dt[id] = G.t; continue; }
+  function allyKeep() { if (!FB || FB.wait || SC.id !== 'G13') return;   /* wait＝開場對話還沒說到「三女神走到你身邊」 */ for (const id of NORN) { const a = FB.al[id]; if (a && B.allies.includes(a)) continue; if (a && !FB.dt[id]) { FB.dt[id] = G.t; continue; }
       if (!a || G.t - FB.dt[id] > 1200) { FB.dt[id] = 0; const i = NORN.indexOf(id), sd = H.x < 500 ? 1 : -1, p0 = [H.x + sd * HH() * (0.9 + i * 0.75), H.y + (i - 1) * 46], p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 120)) || p0;   /* r3.434.0：三位女神錯開（原本靠左邊緣會疊在一起） */
         const enc = B.allyStart('gdn_' + id, { x: p[0], y: p[1], hpk: 2.2, name: NA[id] }); FB.al[id] = enc; } } }
   setInterval(() => { try { allyKeep(); } catch (x) {} }, 500);
   function bossFight(id, post, after) { const D = B.DEF[id]; Promise.resolve(B.load(id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== 'G13' || !FB) return; const c = SC.def.nodes.center;
       const enc = B.start(id, { x: c[0] + 160, y: c[1], lv: (G.RPG.effLv ? G.RPG.effLv() : d().lv) + 4, sub: '諸神黃昏', onWin: () => G.STORY.later(40, after) }); if (enc && post) post(enc); }); }
-  function finalStart(onDone) { if (FB) return; FB = { al: {}, dt: {}, onDone }; Promise.resolve(B.load('gd_norns')).then(() => {
+  function finalStart(onDone) { if (FB) return; FB = { al: {}, dt: {}, onDone, wait: 1 }; Promise.resolve(B.load('gd_norns')).then(() => {
       G.DLG.start([nar('（樹頂。天空一半是冰，一半是火。巨狼芬里爾掙脫了魔繩，咆哮著衝向奧丁。）'), 丁('狼。……我們終於見面了。'), say('芬里爾', '老頭。我在繩子裡想了你幾百年。'), 丁('我也是。每一天都在想。'),
         nar('（奧丁舉槍迎戰。巨狼一口咬住長槍，把奧丁甩飛出去。）'), 蒼('奧丁！'), 芙('（接住奧丁）別過來！……我帶他回去。'), { who: '奧丁', pid: 'gd_odin_wounded', text: '（咳）……三女神。命運，交給你們了。' }, 芙('蒼真，拜託你了。'),
-        nar('（芙蕾雅抱著奧丁化成金光消失。三女神走到你身邊。）'), say('兀兒德', '過去，我替你擋著。'), say('薇兒丹蒂', '此刻，我跟你站在一起。'), 詩('未來……我們一起去看。')], () => { allyKeep(); stage1(); }); }); }
+        nar('（芙蕾雅抱著奧丁化成金光消失。三女神走到你身邊。）'), { do: () => { if (FB) { FB.wait = 0; allyKeep(); } } }, say('兀兒德', '過去，我替你擋著。'), say('薇兒丹蒂', '此刻，我跟你站在一起。'), 詩('未來……我們一起去看。')], () => { if (FB) FB.wait = 0; allyKeep(); stage1(); }); }); }
   function stage1() { bossFight('gd_fenrir', enc => { const e = enc.units[0], v = enc.v; v.ph = 3; v.str = [0, 0, 0]; v.norock = 1; v.slept = 1; e.hp = e.hpMax = e.hpMax * 1.5; },   /* 強化芬里爾：不拴繩、直接第三段 */
       () => G.DLG.start([say('芬里爾', '……又是……你們……'), nar('（洛基從火焰裡走出來。）'), say('洛基', '哎呀呀，老頭退場了？真可惜，我還準備了好多話要說呢。'), say('洛基', '沒關係，跟你們說也一樣。……這次的繩子，是我的。')], stage2)); }
   function stage2() { bossFight('gd_loki', enc => { const e = enc.units[0], v = enc.v; v.ph = 2; v.cd.split = 0; e.hp = e.hpMax = e.hpMax * 1.3; },   /* 強化洛基：一開場就是第二段、馬上分身 */

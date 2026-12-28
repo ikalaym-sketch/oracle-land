@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹海舊社撿到燒焦紙的那一段
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
  * 舊版    : r3.464.0  (2026-12-01)　第一章開頭：世界背景字幕→兩岸城歸來（衛兵／蓬庵／權六教學可跳過／笹音、冬馬傳聞，走近自動對話）→天黑回神社過夜→翌日接原序幕；新遊戲才套用
  * 舊版    : r3.447.0  (2026-12-05)　合戰中（一般合戰、英靈合戰）小雪不出現
- * 舊版    : r3.419.0  (2026-12-01)　主角放大後夥伴與小雪身高跟著調（小雪 0.84→0.96、雪 0.88→0.96、颯 1.04、葛葉 0.99、茨木 1.20、建御雷 1.20）
  * 變更    : r3.30.0 新增。小雪跟隨隊伍。
  *           ・第 1 章後日談完成後：章節地圖、任務地圖、兩岸城、副本都跟在隊伍最後面（沒有走路圖，用待機圖上下踏步）。不擋路、不被攻擊、不參戰。
  *           ・附近有敵人（或頭目戰）→ 退到主角身後離戰場遠的地方站著，頭上顯示小盾牌；打完再跟上。
@@ -21,7 +21,7 @@
   const X = G.XUE = { o: null, trail: [] };
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;
   const want = () => { const id = SC.id, d = SC.def; if (!id || id === 'hub_shrine' || !d || G.mode !== 'play') return false; if (G.WARLITE && G.WARLITE()) return false; if (G.INTRO && G.INTRO.active()) return false;   /* r3.464.0：第一章開頭（城裡、神社過夜）小雪在神社，不跟 */ if (G.KASSEN && G.KASSEN.MAP[id]) return false;   // r3.60.0：合戰不跟
-    if (!(G.HUB.open && G.HUB.open(2))) return false;   /* r3.561：第二章開始才跟（原本的「第一章後日談完成後才跟」被併進上一行的註解裡，失效了，第一章一開始就跟） */
+    if (X.away && X.away()) return false; if (!(G.HUB.open && G.HUB.open(2))) return false;   /* r3.561：第二章開始才跟（原本的「第一章後日談完成後才跟」被併進上一行的註解裡，失效了，第一章一開始就跟） */
     const e = F().ending; if (e === 'storm' || e === 'nameless') return false;
     if (G.NPC.some(n => n !== X.o && n.name === '小雪' && n.x > -999)) return false;   // 劇情已經安排了小雪
     return true; };
@@ -46,7 +46,7 @@
     const sp = Math.min(d - stop + 1, o.safe ? 4.2 : Math.max(2.2, Math.min(5.2, d / 22))); o.walking = true; o.face = Math.sign(dx) || o.face;
     if (!(G.tryMove && G.tryMove(o, dx / d * sp, dy / d * sp))) { o.x += dx / d * sp; o.y += dy / d * sp; } }
   /* 神社：站位上移；劇情委託黏在小雪身上 */
-  function shrine() { if (SC.id !== 'hub_shrine') return; const xs = G.NPC.find(n => n.npc === 'xue' && n !== X.o); if (!xs) return; xs.keep = 1;
+  function shrine() { if (SC.id !== 'hub_shrine') return; const xs = G.NPC.find(n => n.npc === 'xue' && n !== X.o); if (!xs) return; xs.keep = 1; if (X.away && X.away()) { if (xs.x > -900) { xs._aw = xs.x; xs.x = -9999; } return; } if (xs._aw !== undefined) { xs.x = xs._aw; xs._aw = undefined; }   /* 她先去了後山：神社裡也不在 */
     for (const m of Q.marks) if (m.q && same(m.label, '小雪') && m.n !== xs) { m.n = xs; m.x = xs.x; m.y = xs.y; }
     if (G.AMB) for (const n of G.AMB.list) if (!n.an && n.st !== 'walk' && Math.hypot(n.x - xs.x, (n.y - xs.y) * 1.5) < 70) { n.st = 'walk'; n.tx = xs.x + (n.x < xs.x ? -130 : 130); n.ty = n.y + 20; } }   // 路人別擋在小雪身上
   /* r3.31.1：進神社的位置移到鳥居後方空地（原本 800,760／800,870 站在鳥居柱與注連繩下面，主角被擋住） */

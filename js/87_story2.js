@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 87_story2.js
- * Version : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.792.0  (2026-12-17)　第三／七／九章頭目舊旗標同步（後日談・狐嫁、紙與海、網原本不會出現）
  * 舊版    : r3.767.0  (2026-12-16)　走近觸發的劇情：同場人物全部站好、圖載好才開始對話（最多等 10 秒）；第二章交給河童那條的戰後台詞改成蛟幼體
- * 舊版    : r3.754.0  (2026-12-14)　河童大將戰後接汐音入隊（G.C2SHION）
  * 變更    : r3.39.0 新增。劇情觸發與章節流程整理：
  *           1. 走近觸發：進圖劇情（cut）依站位表改成「人物站在定點、頭上『…』，主角走近 1.6 身高自動對話」（點擊也可以）。
  *              例外（打完直接演的頭目消散劇情、任務圖一進場的劇情、同圖接續的劇情）維持原本進圖觸發。
@@ -32,7 +32,7 @@
     'c1_after:0': { at: 'home_stand', dx: 40, who: '阿松', with: [{ who: '小太', dx: 46, dy: 6 }] },
     'c1_after:2': { at: 'stone_stand', dx: -90, dy: 30, who: '道摩', label: '封印石旁的人影' },
     'c2_after:0': { at: 'center', dy: -10, who: '五平', with: [{ who: '真穗', dx: 60 }] },
-    'c2_after:1': { at: 'east_arrival', dx: -260, dy: 10, who: '汐音', label: '河邊的巫女' },
+    'c2_after:1': { at: 'east_arrival', dx: -260, dy: 10, who: '汐音' },
     'c3_m3:0': { at: 'center', dx: 60, dy: -30, who: '葛葉' },
     'c3_after:0': { at: 'center', who: '狐族長者', with: [{ who: '花澄', dx: 64 }] },
     'c4_after:0': { at: 'center', who: '平八', with: [{ who: '天狗長者', dx: 70 }] },
@@ -52,6 +52,7 @@
   /* ---------- 站位人物 ---------- */
   function stand(spec, x, y, m) { const p = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
     const nm = spec.who || spec.name, same = n => n && n.name && nm && (n.name === nm || (G.CAST && G.CAST.same(n.name, nm)));
+    if (nm && G.STAGE && G.STAGE.lead) { const py = G.STAGE.lead(nm, p[0], p[1], () => !m.dead && !m.fired && Q.marks.includes(m)); if (py) { m.led = 1; (m.re = m.re || []).push(py); return null; } }   /* 他就在隊伍裡：本人走過去，不另外放一個 */
     if (nm) { const here = G.NPC.find(n => same(n) && !n.ally && !(m.sts || []).includes(n)); if (here) { m.reuse = 1; (m.re = m.re || []).push(here); return here; } }   // 地圖上本來就站著這個人 → 直接用他
     if (spec.anim) { const o = { anim: spec.anim, hk: spec.hk || 1, nat: spec.nat || 1, name: spec.name, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o);
       Promise.resolve(A.load(spec.anim)).then(u => { if (!u || !u.act || m.dead) return; o.u = u; o.clip = u.act[spec.clip] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; }, () => 0); return o; }

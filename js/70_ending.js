@@ -1,12 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 70_ending.js
- * Version : r3.300.0  (2026-12-01)　匯出結局圖清單與旁白給首頁「回憶」
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.300.0  (2026-12-01)　匯出結局圖清單與旁白給首頁「回憶」
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
  * 舊版    : r3.247.0  (2026-11-28)　r3.247.0：換上新結局圖 12 張；打碎寶珠用 break_01～03；道摩被吞時真結局首張換 true_01b；道摩沒被吞時每個結局最後加 doma_01
  * 舊版    : r3.242.1  (2026-11-28)　r3.242.1：打碎寶珠的結局圖改成「雨後天亮」＋「神社櫻花」（原本的暴雨圖看起來像大家都被打敗）
  * 舊版    : r3.242.0  (2026-11-28)　r3.242.0：結局圖每張加一句旁白；選「打碎寶珠」用自己的圖組（暴雨→雨停）與標題「雨停之後」
- * 舊版    : r3.32.0  (2026-11-17)　r3.32.0：等 09_main 載入完成才掛勾（修正偶發錯誤）
- * 舊版    : r3.31.0  (2026-11-17)
  * 變更    : r3.31.0 新增。結局畫面。
  *           ・第 12 章結局台詞播完 → 依結局（真／暴雨／無名）播放結局圖（a/end/*.webp：真 3 張、暴雨 2 張、無名 2 張），每張約 6 秒淡入淡出；
  *             接著捲動名單。點畫面＝下一張／加速名單。
@@ -33,7 +32,7 @@
   const key = n => 'end_' + n;
   function play(k) { k = SET[k] ? k : 'nameless'; Object.assign(E, { on: true, k, i: 0, t: 0, ph: 'img', cy: 0, set: setOf(k), cap: F().endBreak ? CAPB : CAP, title: F().endBreak ? '結局・雨停之後' : TITLE[k] }); G.mode = 'ending'; G.DLG.list = null; G.MENU.open = false;
     for (const n of E.set) if (!G.IMG[key(n)]) G.ASSET.img(key(n), 'a/end/' + n + '.webp?v=' + G.VER); }
-  function finish() { const k = E.k; E.on = false; F()['endSeen_' + k] = 1; F().gameClear = 1; G.SAVE.markDirty(); G.SAVE.flush();
+  function finish() { const k = E.k; E.on = false; F()['endSeen_' + k] = 1; F().gameClear = 1; F().everClear = 1; G.SAVE.markDirty(); G.SAVE.flush();
     G.mode = 'play'; G.playT = 0; G.SC.trans = { t: 0, to: 'hub_shrine' }; G.UI.banner('旅途仍在繼續', '可以回到各地，或挑戰後山的試煉'); }
   function next() { if (!E.on) return; if (E.ph === 'img') { if (E.t < FD) { E.t = FD; return; } E.i++; E.t = 0; if (E.i >= E.set.length) { E.ph = 'cred'; E.t = 0; } } else E.t += 240; }
   E.play = play; E.next = next; E.CAP = Object.assign({}, CAP, CAPB); E.SET = SET; E.SETB = SETB;   /* r3.300.0：首頁「回憶」用 */

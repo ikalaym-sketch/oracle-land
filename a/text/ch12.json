@@ -1509,43 +1509,104 @@
       "lines": [
         {
           "who": "toma",
-          "text": "小太說，要在你們出陣前，讓你看他的劍。"
+          "text": "小太說，要在你們出陣前，讓你看他的劍。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "他在藥路聚落等？"
+          "text": "他在藥路聚落等？",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "toma",
-          "text": "對。他說這回不躲在你身後，要守好村子。"
+          "text": "對。他說這回不躲在你身後，要守好村子。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "那就讓他親口說。我去看劍。"
+          "text": "那就讓他親口說。我去看劍。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "toma",
-          "text": "神社的大人，他還等你說哪裡練得不夠。"
+          "text": "神社的大人，他還等你說哪裡練得不夠。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "shiro",
           "text": "……別只誇他。握不穩的，得叫他重來。",
           "cond": {
-            "party": "shiro"
+            "party": "shiro",
+            "noflag": "gameClear"
           }
         },
         {
           "who": "shion",
           "text": "先讓他練完再說，別一站過去就把人嚇僵。",
           "cond": {
-            "party": "shion"
+            "party": "shion",
+            "noflag": "gameClear"
           }
         },
         {
           "who": "hayate",
           "text": "看完別拖著不回話！他肯定一直等你的臉色。",
           "cond": {
-            "party": "hayate"
+            "party": "hayate",
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "toma",
+          "text": "小太問了好幾次，你什麼時候回去看他的劍。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "他還在藥路聚落？",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "toma",
+          "text": "對。你們出陣那天晚上，他拿著劍在村口站到天亮。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "……那我去看看他。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "toma",
+          "text": "記得說他哪裡練得不夠。他最怕你只說「很好」。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "shiro",
+          "text": "握不穩的，就叫他重來。",
+          "cond": {
+            "flag": "gameClear",
+            "party": "shiro"
           }
         }
       ]
@@ -1556,7 +1617,17 @@
       "lines": [
         {
           "who": "kota",
-          "text": "蒼真哥哥，看好了！"
+          "text": "蒼真哥哥，看好了！",
+          "cond": {
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "kota",
+          "text": "蒼真哥哥，你回來了！快看，看好了！",
+          "cond": {
+            "flag": "gameClear"
+          }
         },
         {
           "who": "",
@@ -1568,28 +1639,75 @@
         },
         {
           "who": "kota",
-          "text": "……我要守住村子。你們一定要回來喔。"
+          "text": "……我要守住村子。你們一定要回來喔。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "遇事先叫大人。我還等著回來，再看你的劍。"
+          "text": "遇事先叫大人。我還等著回來，再看你的劍。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "kota",
-          "text": "那我繼續練！這回，你可別忘了約。"
+          "text": "那我繼續練！這回，你可別忘了約。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "kuzuha",
           "text": "他回來還想聽你說村裡的事，不只看劍。",
           "cond": {
-            "party": "kuzuha"
+            "party": "kuzuha",
+            "noflag": "gameClear"
           }
         },
         {
           "who": "ibaraki|茨木童子",
           "text": "小鬼，守住村子也要守住自己，聽見沒有？",
           "cond": {
-            "party": "ibaraki"
+            "party": "ibaraki",
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "kota",
+          "text": "我有守住村子喔。一個人都沒少。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "做得好。有危險的時候，先叫大人了嗎？",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "kota",
+          "text": "有！……第一次有，第二次忘了。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "下次兩次都要記得。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "kuzuha",
+          "text": "你看他，嘴上唸人，臉上在笑。",
+          "cond": {
+            "flag": "gameClear",
+            "party": "kuzuha"
           }
         }
       ]
@@ -1600,11 +1718,31 @@
       "lines": [
         {
           "who": "ushiwaka",
-          "text": "要去打最後一仗了？"
+          "text": "要去打最後一仗了？",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "要去。你想在這裡攔我？"
+          "text": "要去。你想在這裡攔我？",
+          "cond": {
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "ushiwaka",
+          "text": "打完了？",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "打完了。你在這裡等我？",
+          "cond": {
+            "flag": "gameClear"
+          }
         },
         {
           "who": "ushiwaka",
@@ -1612,15 +1750,45 @@
         },
         {
           "who": "soma",
-          "text": "怕我這一去，回來就不肯跟你比？"
+          "text": "怕我這一去，回來就不肯跟你比？",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "ushiwaka",
-          "text": "我是怕你一心趕路，連自己的劍怎麼握都忘了。"
+          "text": "我是怕你一心趕路，連自己的劍怎麼握都忘了。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "那就到月下五條大橋。比完，我還得趕路。"
+          "text": "那就到月下五條大橋。比完，我還得趕路。",
+          "cond": {
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "我才剛回來。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "ushiwaka",
+          "text": "現在才好。出陣前找你，你滿腦子都是別的事。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "那就到月下五條大橋。",
+          "cond": {
+            "flag": "gameClear"
+          }
         },
         {
           "who": "shiro",
@@ -1652,11 +1820,33 @@
         },
         {
           "who": "xue",
-          "text": "我站到旁邊看。蒼真，這場先別只想著趕路。"
+          "text": "我站到旁邊看。蒼真，這場先別只想著趕路。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "我看著他。妳別站到我們中間來。"
+          "text": "我看著他。妳別站到我們中間來。",
+          "cond": {
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "xue",
+          "text": "我站到旁邊看。你們兩個，都別受傷喔。",
+          "cond": {
+            "flag": "gameClear",
+            "ending": "true"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "妳站遠一點，他跳來跳去的。",
+          "cond": {
+            "flag": "gameClear",
+            "ending": "true"
+          }
         },
         {
           "who": "shiro",
@@ -1683,7 +1873,8 @@
           "who": "ibaraki|茨木童子",
           "text": "別因為說了要回來，就把眼前這場讓掉。",
           "cond": {
-            "party": "ibaraki"
+            "party": "ibaraki",
+            "noflag": "gameClear"
           }
         }
       ]
@@ -1710,11 +1901,31 @@
         },
         {
           "who": "ushiwaka",
-          "text": "……回來的時候，再陪我比一場。說好了。"
+          "text": "……回來的時候，再陪我比一場。說好了。",
+          "cond": {
+            "noflag": "gameClear"
+          }
         },
         {
           "who": "soma",
-          "text": "等我回來，換你先把劍放穩，別只忙著笑。"
+          "text": "等我回來，換你先把劍放穩，別只忙著笑。",
+          "cond": {
+            "noflag": "gameClear"
+          }
+        },
+        {
+          "who": "ushiwaka",
+          "text": "……過幾天，再陪我比一場。說好了。",
+          "cond": {
+            "flag": "gameClear"
+          }
+        },
+        {
+          "who": "soma",
+          "text": "好。下次你先把劍握穩，別只忙著笑。",
+          "cond": {
+            "flag": "gameClear"
+          }
         },
         {
           "who": "kuzuha",

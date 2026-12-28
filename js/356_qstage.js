@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
- * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -232,7 +232,7 @@
       const sp0 = shoreOf(C); LURE = { lure: 1, kind: 'conv', x: sp0[0], y: sp0[1], st: 'ok', hp: 1, hpMax: 1, id: 'lure' };
       if (o.boat) { C.boat = { qsimg: 'qs_' + o.boat.k, x: p0[0], y: p0[1], wk: o.boat.wk || 2.6, name: '', deco: 1, hold: true, keep: 1, base: o.boat.base || 0.86, face: dir }; G.NPC.push(C.boat); }
       if (Math.abs(H.x - p0[0]) > 400 || o.boat) { const hp = o.boat ? snap(sp0[0] - dir * 60, sp0[1] + 30) : snap(p0[0] + dir * HH(p0[1]) * 0.9, p0[1] + 40); H.x = hp[0]; H.y = hp[1]; H.face = -dir; }   /* 主角站在隊伍前方（往地圖內側），不會踩到出入口又被送出去 */
-      Promise.all((o.members || []).map((m, i) => G.AMB.add(m.u, p0[0] - dir * m.off * HH(p0[1]), p0[1] + (m.dy || 0), { name: m.name, pid: m.pid, noMerge: 1, hold: 1 }).then(n => { if (n) { n.hold = true; n.st = 'idle'; n.pace = 0; n.face = dir; n._cv = m; n.qnew = 1; n.keep = 1; n._evc = 1; n.march = 1; n.noAct = 1; n._qsKeep = 1; } return n; })))
+      Promise.all((o.members || []).map((m, i) => G.AMB.add(m.u, p0[0] - dir * m.off * HH(p0[1]), p0[1] + (m.dy || 0), { name: m.name, pid: m.pid, noMerge: 1, hold: 1, _qsKeep: 1, _cv: m, face: dir }).then(n => { if (n) { n.hold = true;   /* _qsKeep＝每個隊員都是自己一個人（原本同名的會借同一位，兩位提燈的狐只剩一位） */ n.st = 'idle'; n.pace = 0; n.face = dir; n._cv = m; n.qnew = 1; n.keep = 1; n._evc = 1; n.march = 1; n.noAct = 1; n._qsKeep = 1; } return n; })))
         .then(L => { if (!C) return; C.mem = L.filter(Boolean); C.lead = C.mem.find(n => n._cv.lead) || C.mem[0]; C.gfx = persist('o', drawConv); G.UI.banner(o.title || '護送', o.sub || '跟著隊伍走，別讓他們被打散');
           if (o.lines && o.lines.start && C.lead) bub(C.lead, o.lines.start, 240); }); };
     SAY(o.intro, start); }
@@ -295,9 +295,9 @@
       return; }
     /* 隊員就位：照隊形站在帶頭位置後面；遇襲縮攏 */
     for (const n of c.mem) { const m = n._cv, tight = threat ? 0.55 : 1, tx = c.lx - c.dir * m.off * k * tight, ty = c.ly + (m.dy || 0) * tight, d = Math.hypot(tx - n.x, ty - n.y);
-      if (d > 3) { n.hold = false; n.st = 'walk'; n.tx = tx; n.ty = ty; n.spd = Math.min(3.2, (c.o.speed || 0.8) * (d > 40 ? 2.2 : 1.15)); }
-      else { n.hold = true; n.st = 'idle'; n.tx = undefined; }
-      n.face = threat ? (Math.sign((c.list[0] ? c.list[0].x : n.x + c.dir) - n.x) || c.dir) : c.dir; }
+      /* 跟著隊形的位置平順地走；走路面向前進的方向，站定了才轉頭看敵人（原本每一格都在走、站之間切換，遇襲縮攏時還會倒著走） */
+      n.hold = true; n.st = 'conv'; n.tx = undefined; const go = G.AMB.gait(n, c.halt ? d : d + 40, 1.5, k * 0.25), v = go ? Math.min(d, Math.max(0.3, d * 0.12), 2.6) : 0; if (v) { n.x += (tx - n.x) / d * v; n.y += (ty - n.y) / d * v; }
+      G.AMB.stride(n, go, v, HH(n.y)); if (go) { if (Math.abs(tx - n.x) > 4) n.face = Math.sign(tx - n.x); } else n.face = threat ? (Math.sign((c.list[0] ? c.list[0].x : n.x + c.dir) - n.x) || c.dir) : c.dir; }
     if (!c.halt && ++c.dustT >= 36) { c.dustT = 0; for (const n of c.mem) if (Math.random() < 0.5) play('x2_core', 'fx_dust', { x: n.x, y: n.y, size: HH(n.y) * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' }); } }
   function drawConv(cx) { const c = C; if (!c) return; if (c.o.draw) c.o.draw(cx, c); const u = G.ANIM.get('fx_c3fox'); if (!u) return; const r = u.act.lantern;
     const L = c.mem.filter(n => /lantern|bride/.test(n.u || '') || (n._cv && n._cv.lamp));
@@ -506,7 +506,7 @@
         return { stop() { S.off(f); } }; },
       /* 排成一排跟著主角走過的路：add（pet 或 who）；o.gap＝間隔幾個人高 */
       train(o) { o = o || {}; const P = [], L = [], gap = o.gap || 0.55; const f = S.every(() => { const a = P[0]; if (!a || Math.hypot(H.x - a[0], H.y - a[1]) >= 4) { P.unshift([H.x, H.y]); if (P.length > 500) P.pop(); }
-            L.forEach((it, i) => { const n = it.n || (it.qsdraw || it.qsimg ? it : null); if (!n || n._stay) return; const k = HH(H.y), q = P[Math.min(P.length - 1, Math.round((i + 1) * gap * k / 4))], dx = q[0] - n.x, dy = q[1] + 2 - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (d > k * 2.5 ? 4.4 : 3.1) * SC.depth(n.y)), go = d > 5; if (go) { n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 1.5) n.face = Math.sign(dx) * (n.nat || 1); } n.st = go ? 'walk' : 'idle'; if (n.pet) { if (!n._act9) n.act = go ? 'walk' : 'idle'; } else { n.hold = !go; n.tx = q[0]; n.ty = q[1]; n.spd = 0; } }); });
+            L.forEach((it, i) => { const n = it.n || (it.qsdraw || it.qsimg ? it : null); if (!n || n._stay) return; const k = HH(H.y), q = P[Math.min(P.length - 1, Math.round((i + 1) * gap * k / 4))], dx = q[0] - n.x, dy = q[1] + 2 - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (d > k * 2.5 ? 4.4 : 3.1) * SC.depth(n.y), Math.max(0.5, d * 0.15)), go = G.AMB.gait(n, d, 4, k * 0.2); if (go && d > 0.5) { n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 1.5) n.face = Math.sign(dx) * (n.nat || 1); } n.st = go ? 'walk' : 'idle'; if (n.pet) { if (!n._act9) n.act = go ? 'walk' : 'idle'; } else { n.hold = !go; n.tx = q[0]; n.ty = q[1]; n.spd = 0; } }); });
         return { L, add(h) { L.push(h); return h; }, rm(h) { const i = L.indexOf(h); if (i >= 0) L.splice(i, 1); }, stop() { S.off(f); } }; },
       /* 岔路：W=[{ L 到路口說的話, P:[[x, y, 名稱, 對不對], …], set() 佈置 }]；走錯＝回到同一個路口，說 o.wrong(第幾次)。o.start＝每個路口從哪裡走進來 */
       forks(W, o, cb) { let i = 0, bad = 0; const [sx, sy] = o.start, put = first => { const w = W[i]; w.set && w.set(i); const rm = () => w.P.forEach((_, j) => S.rm('fk' + j));

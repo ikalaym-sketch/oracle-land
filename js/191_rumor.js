@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 191_rumor.js
- * Version : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.559.0  (2026-12-08)　主線台詞：小雪改成一路同行的口吻
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
@@ -29,7 +30,7 @@
     ['c10_s_shion', [['kuzuha', '葛葉', '漁港的老人說，汐音的娘被帶走那天，有人看見了。……她會想知道吧。'], ['hayate', '颯', '我在漁港聽到的！汐音她娘那天的事，有人記得！']],
       '漁港的人說，汐音的娘被帶走那天，有人看見了。……她會想知道。']];
   const inP = id => { const P = G.PARTY, L = P && P.slots ? P.slots() : []; return (L || []).includes(id); };
-  const busy = () => G.DLG.active() || G.MENU.open || SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.DEF && G.DEF.active && G.DEF.active());
+  const busy = () => G.DLG.active() || (G.HUB && G.HUB.card) || G.MENU.open || SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.DEF && G.DEF.active && G.DEF.active());
   function lines(r) { for (const [id, who, t] of r[1]) if (inP(id)) return [say(who, t)]; return [say('shiro', r[2])]; }
   function ask(r) { const q = Q.by[r[0]]; F().rum = F().rum || {}; F().rum[r[0]] = 1; G.SAVE.markDirty && G.SAVE.markDirty();
     const gl = () => { const g = q.giver; if (!g) return []; try { return (typeof g.lines === 'function' ? g.lines() : g.lines) || []; } catch (x) { return []; } };

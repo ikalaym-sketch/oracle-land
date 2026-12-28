@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 198_hubrestore.js
- * Version : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.302.0  (2026-12-02)　新增。兩岸城復興（故事模式）第一批：三階段、店家位置、主線兩段、NPC 依階段的台詞
@@ -32,7 +33,7 @@
   const CITY0 = { h: ['n_t_human_guard', 'n_toma', 'n_fumiya', 'n_kagetsuna'], s: [['n_t_oni_veteran', 'smith_city'], ['n_t_human_clerk', 'warp_city']], a: [] };
   const SHRINE0 = [['n_hoan', 'med_city'], ['n_suzuo', 'goods_city'], ['n_stall_vendor', 'tea_city']];
   if (AMB && G.NPCD) { const ae0 = AMB.enter; AMB.enter = function (id) { const C = G.NPCD.CAST, keep = C[id]; let tmp = null;
-      if (retaken() && stage() < 1) { if (id === ID) tmp = CITY0; else if (id === 'hub_shrine' && keep) tmp = { h: (keep.h || []).concat(['n_umeno', 'n_yuzukichi']), s: (keep.s || []).concat(SHRINE0), a: keep.a || [] }; }
+      if (retaken() && stage() < 1) { if (id === ID) tmp = CITY0; else if (id === 'hub_shrine' && keep) tmp = { h: (keep.h || []).concat(['n_umeno', 'n_yuzukichi'].filter(u => !(keep.h || []).includes(u))), s: (keep.s || []).concat(SHRINE0), a: keep.a || [] }; }
       if (tmp) C[id] = tmp; try { return ae0.apply(this, arguments); } finally { if (tmp) C[id] = keep; } }; }
   /* 清理期：城門口的帳篷與火堆 */
   const en0 = G.STORY.onEnter.bind(G.STORY);

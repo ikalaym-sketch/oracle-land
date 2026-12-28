@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/275_gd_fix.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.482.0  (2026-12-01)　外傳：安全區標示、對話人物不再跑來跑去、女神大小、多餘台詞
  * 舊版    : r3.447.0  (2026-12-05)　村民過吊橋；莉莉安／阿斯蒙德劇情動作
  * 舊版    : r3.446.0  (2026-12-05)　新增：北歐篇＋諸神黃昏企劃對照修正（排查見 2026-12-05_1530_GD_RG_AUDIT_v1）
@@ -46,7 +47,7 @@
   function drawAs() { const u = ld('n_gd_asmund'); if (!u || !AS) return; const c = (AS.st === 'atk' ? u.act.attack : AS.st === 'walk' ? (u.act.run || u.act.walk) : u.act.idle) || u.act.idle; if (!c) return;
     const fr = AS.st === 'atk' ? A.frameAt(c, AS.t * TK * 1.3) : A.frameAt(c, G.t * TK), s = SC.depth(AS.y); A.draw(u, fr, AS.x, AS.y, HH() * s / (u.refH || 130) * 1.1, AS.face < 0, 1); }
   /* ---------- 五、最終決戰開場：奧丁、芙蕾雅 ---------- */
-  let IP = null, fought = null; const intro = () => { if (SC.id !== 'G13' || !G.QST.active('rg_m5')) { fought = null; return false; } if ((G.BOSS && G.BOSS.enc) || G.E.some(e => e.boss && e.st !== 'dead')) fought = SC.id; return fought !== SC.id; };   /* 開打後就不畫（奧丁已被甩飛、芙蕾雅帶走） */
+  let IP = null, fought = null; const intro = () => { if (SC.id !== 'G13' || !G.QST.active('rg_m5')) { fought = null; return false; } const fb = G.RAGNAROK && G.RAGNAROK.FB && G.RAGNAROK.FB(); if (fb && !fb.wait) return false;   /* 說完「化成金光消失」就真的不在了 */ if ((G.BOSS && G.BOSS.enc) || G.E.some(e => e.boss && e.st !== 'dead')) fought = SC.id; return fought !== SC.id; };   /* 開打後就不畫（奧丁已被甩飛、芙蕾雅帶走） */
   function drawIntro(c) { const o = ld('n_gd_odin'), fy = ld('n_gd_freyja'), s = SC.depth(c[1]);
     if (o) { const k = o.act.raise_spear_nr || o.act.raise_spear || o.act.idle; if (k) A.draw(o, A.frameAt(k, G.t * TK), c[0] + 60, c[1], HH() * s / (o.refH || 130) * 1.15, false, 1); }
     if (fy) { const k = fy.act.idle; if (k) A.draw(fy, A.frameAt(k, G.t * TK), c[0] - 90, c[1] + 20, HH() * s / (fy.refH || 130) * 1.1, false, 1); } }
@@ -90,7 +91,7 @@
       if (!k || !n.un || !n.un.act[k]) return dn.apply(this, arguments); const a0 = n.act, m0 = n.ms; if (n._sk !== k) { n._sk = k; n._sk0 = G.t; } n.act = k; n.ms = (G.t - n._sk0) * TK;
       try { return dn.apply(this, arguments); } finally { n.act = a0; n.ms = m0; } }; })();
   /* 場景自己畫的人物：對話時舞台系統不要再生一個（59 讀 G.STAGEHERE） */
-  G.STAGEHERE = () => { const L = []; try { if (G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) L.push('芙蕾雅', '詩蔻蒂'); if (SC.id === 'G11' && G.QST.active('gd_m12')) L.push('阿斯蒙德');
+  G.STAGEHERE = () => { const L = []; try { if (G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) L.push('芙蕾雅', '詩蔻蒂'); if (SC.id === 'G10' && !F().gd_dark) L.push('詩蔻蒂');   /* 水晶裡的詩蔻蒂（233 畫的） */ if (SC.id === 'G11' && G.QST.active('gd_m12')) L.push('阿斯蒙德');
       if (SC.id === 'G11' && G.GDSIG && F().gd_meadow) L.push('希格倫'); if (intro()) L.push('奧丁', '芙蕾雅'); if (SC.id === 'G09' && (G.HUB.marks || []).some(m => m.id === 'gdasm' && m.x > -999)) L.push('阿斯蒙德', '詩蔻蒂');   /* r3.482.0：花原的兩人是場景自己畫的，對話時不另外生（原本多一個便服阿斯蒙德跑過來） */ if (AS) L.push('阿斯蒙德'); } catch (e) {} return L; };
   G.GDFIX = { ESC };
 })();

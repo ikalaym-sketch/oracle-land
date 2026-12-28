@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -128,7 +128,7 @@
       say('xue', '海神要的不是人。祂要的是「能鎮住潮水的東西」。'),
       say('soma', '水軍的船還能出海嗎？'),
       say('fishwife', '只有水軍的船能逆著潮走。我帶你們去棧橋。')] },
-    11: { at: 'hub_shrine', npc: [], travel: '小雪領著你們走進後山。封印石的裂縫裡吹出冰冷的風，路，一直往下……', lines: [
+    11: { at: 'hub_shrine', npc: [], stay: 1,   /* stay＝演完不送走：先分藥、送亡魂、到後山（原本直接被送進黃泉第一張圖，分藥那一步被跳過） */ travel: '小雪領著你們走進後山。封印石的裂縫裡吹出冰冷的風，路，一直往下……', lines: [
       say('xue', '（天，整個暗了。城裡的燈一盞一盞熄滅。）'),
       say('shiro', '這味道……是死人的味道。整座城都是。'),
       say('xue', '黃泉之氣漫出來了。後山的封印石……已經撐不住了。'),
@@ -148,7 +148,7 @@
   function runOpening(c) {
     const o = OP[c]; F()['op' + c] = 1; G.SAVE.markDirty();
     const ns = []; let k = 0;
-    const go = () => G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => travel(c, o.travel, ns));
+    const go = () => G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); });
     if (!o.npc.length || !G.AMB) { go(); return; }
     // 會合點：主角前方約 200px（往地圖中央方向），NPC 走過來會合，不讓主角橫越整張地圖
     const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1, sn = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y], meet = sn(H.x + dir * 200, H.y);
@@ -164,7 +164,9 @@
     const hq = sn(H.x + dir * 90, H.y); G.STORY.later(30, poll);
     if (G.STORY.walk) G.STORY.walk([{ ent: 'hero', x: hq[0], y: hq[1], face: dir }], tryGo); else tryGo();
   }
-  function travel(c, text, ns, to) { const T = G.D.scenes[to]; if (T && T.quest && !/^(CAMP|WAR)_/.test(SC.id)) G.SAVE.data.qret = SC.id;   /* 從寨子、戰場回來：「返回」還是回到原本來的地方 */ HUB.card = { t: 0, text, title: c ? HUB.chName(c) : ((G.D.scenes[to] || {}).name || ''), to: to || firstOf(c), ns }; }
+  /* 第 11 章：黃泉的路，等避難所和後山的事都做完才開（c11go）；以前已經下去過的存檔照舊能去 */
+  HUB.locked = id => { const f = F(); if (chOf(id) !== 11 || f.c11go) return false; const s = (G.SAVE.data.qs || {}).c11_m1; if ((G.SAVE.data.seen || {})[id] || (s && (s.done || s.s >= 5)) || (G.CHEAT && G.CHEAT.on && G.CHEAT.on.free)) return false; return true; };
+  function travel(c, text, ns, to) { if (HUB.locked(to || firstOf(c))) { for (const n of ns || []) G.AMB && G.AMB.remove(n); return G.UI.toast('先把避難所的事做完'); } const T = G.D.scenes[to]; if (T && T.quest && !/^(CAMP|WAR)_/.test(SC.id)) G.SAVE.data.qret = SC.id;   /* 從寨子、戰場回來：「返回」還是回到原本來的地方 */ HUB.card = { t: 0, text, title: c ? HUB.chName(c) : ((G.D.scenes[to] || {}).name || ''), to: to || firstOf(c), ns }; }
   HUB.travel = travel;
   /* 過場卡：淡入 → 文字 → 進入該章第一張圖 → 淡出 */
   function cardStep() { const K = HUB.card; if (!K) return; K.t++; G.IN.stick = null; G.IN.mx = G.IN.my = 0;
@@ -201,7 +203,7 @@
     if (!L.length) { G.DLG.start([say('shigure', '目前沒有接到需要前往特殊地點的任務。')]); return; }
     if (L.length > 2 && G.INKP && G.INKP.trips) { G.INKP.trips((HUB.marks || []).filter(m => m.trip)); return; }   /* r3.827.0：超過兩處改開任務清單頁（451） */
     G.DLG.start([say('shigure', '任務要去的地方，我送你過去。'), { choice: L.slice(0, 6).concat([{ label: '不了', then: [] }]) }]); }
-  function ferry() { const L = []; for (let c = 1; c <= 12; c++) if (HUB.open(c) && G.D.scenes[firstOf(c)]) L.push({ label: HUB.chName(c) + (HUB.done(c) ? '（已完成）' : ''), then: [act(() => travel(c, '渡船載著你們離開兩岸城……', []))] });
+  function ferry() { const L = []; for (let c = 1; c <= 12; c++) if (HUB.open(c) && G.D.scenes[firstOf(c)] && !HUB.locked(firstOf(c))) L.push({ label: HUB.chName(c) + (HUB.done(c) ? '（已完成）' : ''), then: [act(() => travel(c, '渡船載著你們離開兩岸城……', []))] });
     if (!L.length) { G.DLG.start([say('shigure', '現在還沒有能送你去的地方。等你踏上旅途，我就能替你記下路。')]); return; }
     if (L.length > 3 && G.ROUTE && G.ROUTE.open) { G.ROUTE.open(1); return; }   /* r3.827.0：章節多了改開選章頁（跟城南街道同一頁，走水路） */
     L.push({ label: '不了', then: [] });

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.827.0  (2026-12-22)　橋上再戰改水墨頁（438）：左＝章節頭目／副本頭目／劍豪，中＝對手大圖，右＝難度與獎勵
  * 舊版    : r3.793.0  (2026-12-17)　封城～奪回作戰期間弁慶／牛若丸／九尾不在橋上
- * 舊版    : r3.699.0  (2026-12-12)　秘傳：打贏牛若丸先給一招；弁慶提示一次（舊存檔補發）；再戰掉落依難度 輕鬆5%／普通10%／困難25%／修羅60%／無間必掉；全學會改給錢與妖玉；再戰頁顯示機率
  * 變更    : r3.54.0 新增。第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
  *           ・c7_s_benkei 改 5 段：守橋開場 → 擊敗武藏坊弁慶（b_mb_benkei 真圖集，橫掃／踏震／架勢）→ 牛若丸登場
  *             → 月下決鬥（單挑：夥伴退場、只剩主角；敵＝b_yoshitsune 招式組）→ 收尾（弁慶成為家臣、開放再戰）。
@@ -35,11 +35,11 @@
   const PY = G.PARTY;
   if (PY && PY.slots) { const sl0 = PY.slots; PY.slots = function () { return DU.on && DU.on.solo ? [null, null] : sl0.apply(this, arguments); }; }
   function fight(o) {   // o: { boss, name, sub, solo, lv, onWin, onLose }
-    if (B.enc && !B.enc.done) return; const D = B.DEF[o.boss]; if (!D) return G.UI.toast('頭目資料缺少：' + o.boss);
-    G.UI.toast('……'); B.load(o.boss).then(() => { if (SC.id !== o.map) return; const c = SC.def.nodes && SC.def.nodes.center || [H.x + 200, H.y];
+    if ((B.enc && !B.enc.done) || G.t < DU.wait) return; DU.wait = G.t + 600; const D = B.DEF[o.boss]; if (!D) return G.UI.toast('頭目資料缺少：' + o.boss);
+    G.UI.toast('……'); B.load(o.boss).then(() => { DU.wait = 0; if (SC.id !== o.map) return; const c = SC.def.nodes && SC.def.nodes.center || [H.x + 200, H.y];
       if (o.solo && PY) { DU.on = o; PY.sync(); }
       DU.on = o; o.downs0 = F().downs || 0;
-      const enc = B.start(o.boss, { x: c[0] + 220, y: c[1], lv: o.lv, sub: o.sub, onWin: () => { end(); o.onWin && o.onWin(); } });
+      const bd = BD && [BD.n.x, BD.n.y]; bdOff(); const enc = B.start(o.boss, { x: bd ? bd[0] : c[0] + 220, y: bd ? bd[1] : c[1], lv: o.lv, sub: o.sub, onWin: () => { end(); o.onWin && o.onWin(); } });
       if (!enc) { end(); return; } if (o.solo && enc.v) enc.v.summoned = 1;   // 單挑：義經不召喚四天王
       if (o.hpK) for (const u of enc.units) { u.hp = u.hpMax = Math.round(u.hpMax * o.hpK); }
       if (o.name) { enc.name = o.name; for (const u of enc.units) if (enc.units.length === 1) u.name = o.name; }
@@ -47,18 +47,24 @@
   function end() { const o = DU.on; DU.on = null; if (o && o.solo && PY) PY.sync(); }
   function lose() { const o = DU.on, enc = B.enc; if (!o || !enc) return; enc.done = true; G.E = G.E.filter(e => !enc.units.includes(e)); B.enc = null; if (B.fx) B.fx.length = 0; end();
     H.hp = H.hpMax; G.UI.banner('敗北……', o.solo ? '調整好再來挑戰' : '再來一次'); o.onLose && o.onLose(); }
-  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); const o = DU.on; if (!o) return;
+  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (G.t % 6 === 0) duelBody(); const o = DU.on; if (!o) return;
     if (SC.id !== o.map) { end(); return; }
     if ((F().downs || 0) > o.downs0) lose(); };
   /* ---------- 3. 任務：duel 步驟 ---------- */
   const st = id => (G.SAVE.data.qs || {})[id];
-  function duelMarks() { if (!HUB.marks) return; HUB.marks = HUB.marks.filter(m => !m.duel || (m.duel.map === SC.id && !DU.on && !(B.enc && !B.enc.done) && Q.active(m.q.id) && m.q.steps[st(m.q.id).s] === m.duel));
-    if (DU.on || (B.enc && !B.enc.done)) return;
+  function duelMarks() { if (!HUB.marks) return; HUB.marks = HUB.marks.filter(m => !m.duel || (m.duel.map === SC.id && !DU.on && !(G.t < DU.wait) && !(B.enc && !B.enc.done) && Q.active(m.q.id) && m.q.steps[st(m.q.id).s] === m.duel));
+    if (DU.on || G.t < DU.wait || (B.enc && !B.enc.done)) return;   /* wait＝頭目圖還在載：標記先收起來，不會再點一次又說一遍 */
     for (const q of Q.L) { const s = st(q.id); if (!s || s.done) continue; const step = q.steps[s.s]; if (!step || step.t !== 'duel' || step.map !== SC.id) continue; if (HUB.marks.some(m => m.id === 'duel:' + q.id)) continue;
       const c = SC.def.nodes && SC.def.nodes.center || [H.x, H.y], p = (SC.snap && SC.snap(c[0] + 120, c[1], 'open', 200)) || [c[0] + 120, c[1]];
       HUB.marks.push({ id: 'duel:' + q.id, q, duel: step, x: p[0], y: p[1], label: (step.solo ? '單挑・' : '迎戰・') + step.name, kind: 'look', main: !!q.main,
-        run: () => G.DLG.start((step.pre || []).concat([{ choice: [{ label: step.solo ? '接受單挑' : '迎戰', then: [act(() => fight({ boss: step.boss, name: step.name, sub: step.sub, solo: step.solo, map: step.map, hpK: step.hpK,
+        run: () => (DU.on || G.t < DU.wait || (B.enc && !B.enc.done)) ? 0 : G.DLG.start((step.pre || []).concat([{ choice: [{ label: step.solo ? '接受單挑' : '迎戰', then: [act(() => fight({ boss: step.boss, name: step.name, sub: step.sub, solo: step.solo, map: step.map, hpK: step.hpK,
           lv: Math.max(SC.def.lv || 1, G.RPG.d().lv) + (step.lvUp || 1), onWin: () => G.STORY.later(60, () => Q.next(q.id)) }))] }, { label: '再準備一下', then: [] }] }])) }); } }
+  /* 等著比劍的人真的站在橋上（原本只有標記，旁白說「橋上立著一個高大的和尚」卻看不到人）；開打的同一刻由打鬥的接手 */
+  let BD = null; const bdOff = () => { if (BD) G.NPC = G.NPC.filter(n => n !== BD.n); BD = null; };
+  function duelBody() { let step = null; if (SC.id === MAP && !DU.on && !(B.enc && !B.enc.done) && !SC.trans) for (const id of ['c7_s_benkei', 'c12_s_yoshitsune']) { const q = Q.by[id], s = st(id); if (!q || !s || s.done) continue; const a = q.steps[s.s], n = a && a.t === 'cut' && !s.s ? q.steps[1] : a; if (n && n.t === 'duel' && n.map === MAP) step = n; }
+    const nm = step && (step.boss === 'gojo_benkei' ? '弁慶' : '牛若丸'); if (BD && (BD.nm !== nm || !G.NPC.includes(BD.n))) bdOff(); if (!nm || BD || !G.STAGEPUT) return;
+    const c = SC.def.nodes && SC.def.nodes.center || [H.x, H.y], old = G.NPC.find(n => n.name === nm && n.x > -900), p = old ? [old.x, old.y] : (SC.snap && SC.snap(c[0] + 170, c[1], 'open', 200)) || [c[0] + 170, c[1]]; if (old) G.NPC = G.NPC.filter(n => n !== old);
+    const n = G.STAGEPUT(nm, p[0], p[1], { hold: true, keep: 1, _evc: 1, _qsKeep: 1 }); if (n) BD = { nm, n }; }
   /* 指引：duel 步驟指向標記 */
   const gd0 = Q.guide.bind(Q); Q.guide = function () { const g = gd0(); const q = Q.pinned(), s = q && st(q.id), step = s && q.steps[s.s];
     if (step && step.t === 'duel' && step.map === SC.id) { const m = HUB.marks.find(k => k.id === 'duel:' + q.id); if (m) return { text: '【' + q.title + '】' + step.text, x: m.x, y: m.y, label: m.label }; }

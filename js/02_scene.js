@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
+ * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.564.0  (2026-12-09)　打怪節奏①：野外清空 6 秒再生、一波 ×1.35、剩 2 隻就補；野外 NPC 保護區
  * 舊版    : r3.538.0  (2026-12-06)　打擊回饋：插箭、方向震、最後一擊墨爆、格擋擋字印、重甲鈍火花、頭目登場與奧義推近；長槍重擊改速度線
- * 舊版    : r3.355.0  (2026-12-01)　WebGL 特效第一批：受擊邊緣光（取代染色剪影）、一閃／奧義黑白瞬間（只留紅）、重擊衝擊波、換場水墨暈染
  * 變更    : r3.10.1 出口加頭目戰鎖（G.EV.bossLock）。
  * 變更    : r3.5.1 修正：地圖圖還沒載入時不呼叫 drawImage（原本讀舊檔進世界地圖時每格報錯、畫面全黑）。
  * 變更    : r3.0.0 各戰鬥場景加妖怪名單 foes（開機預載，生怪時隨機挑選，赤鬼保底）；出口提示之外不變。
@@ -40,7 +40,7 @@ G.SC = {
     const d = G.D.scenes[id]; if (!d) return false; const fs = d._fset ? d.foes : null; Object.assign(d, META[id] || {}); if (fs) d.foes = fs;   /* 出怪組合（139）抽好的不被開頭的表蓋回去 */
     this.id = id; this.def = d; this.img = G.IMG[id];
     const ys = d.outer.map(p => p[1]); this.y0 = Math.min(...ys); this.y1 = Math.max(...ys);
-    let p = at || d.start; if (this._pin) p = this.high(p, d);   // r3.168.0：從出入口進來時站在道路上方，看得到背景
+    let p = this.land(at || d.start || [d.w / 2, d.h * 0.7]); if (this._pin) p = this.high(p, d);   // r3.168.0：從出入口進來時站在道路上方，看得到背景
     Object.assign(G.H, { x: p[0], y: p[1], st: 'idle', t: 0, vx: 0 });
     G.E = []; G.FX = []; G.NUMS = []; G.PROJ = []; G.FIELDS = []; G.ZONES = []; G.BUFF && G.BUFF.clear(); G.H.act = null; this.lock = {}; this.auto = false; this.respawnT = 0;
     this.snapCam();
@@ -50,6 +50,12 @@ G.SC = {
     if (G.BANTER) G.BANTER.pendingEnter = 100;   // 進場約 1.7 秒後夥伴說話（有劇情對話時順延）
     return true;
   },
+  /* 落地檢查：每次換圖都先看那個點能不能站、走不走得出去；不行就移到最近的好位置（落點寫死在舊座標，圖改過以後會落在房子裡，動不了） */
+  land(p) { const S = 16, d = this.def, w = Math.ceil(d.w / S), h = Math.ceil(d.h / S), L = new Int16Array(w * h), Z = [0]; let top = 0;
+    /* 整張圖分成一塊一塊走得通的區域；落點要站得住，而且在大塊的區域裡（小於最大塊三成的是死角） */
+    for (let s = 0; s < w * h; s++) { if (L[s] || !this.walkable((s % w) * S + 8, ((s / w) | 0) * S + 8)) continue; const n = Z.length, q = [s]; L[s] = n; let c = 0; while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; c++; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h || L[k] || !this.walkable(X * S + 8, Y * S + 8)) continue; L[k] = n; q.push(k); } } Z.push(c); top = Math.max(top, c); }
+    const ok = (x, y) => { if (!this.walkable(x, y)) return false; const cx = Math.round((x - 8) / S), cy = Math.round((y - 8) / S); let m = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const X = cx + a, Y = cy + b; if (X >= 0 && Y >= 0 && X < w && Y < h) m = Math.max(m, Z[L[Y * w + X]]); } return m >= top * 0.3; };
+    if (ok(p[0], p[1])) return p; for (let r = 12; r <= 760; r += 12) for (let a = 0; a < 6.283; a += 12 / r) { const x = p[0] + Math.cos(a) * r, y = p[1] + Math.sin(a) * r * 0.7; if (ok(x, y)) return [x, y]; } return p; },
   /* 自動生怪：在距主角 260px 以上的可走點，分批出現；等級＝場景等級＋0～2 */
   autoSpawn() {
     const d = this.def; if (d.safe || !d.spawn) return; this.auto = true; this.respawnT = 0; const rf = this._refillN; this._refillN = 0; const n = rf || Math.round((d.spawn[0] + Math.floor(Math.random() * (d.spawn[1] - d.spawn[0] + 1))) * (townish(this.id, d) ? 1 : WAVE_K) * ((G.CAMP && G.CAMP.less && G.CAMP.less(this.id)) || 1));   /* 攻下寨子以後，那一帶的敵人變少（93 第十二節） */   /* r3.564：補怪時只補 rf 隻 */

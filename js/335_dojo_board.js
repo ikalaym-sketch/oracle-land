@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/335_dojo_board.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.752.0  (2026-12-14)　稽古掛札：每張委託抽一套劇情（委託人、接下、到現場、頭目台詞、結尾），怪改成分波、最後一波帶名牌頭目，只算委託生的怪
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
  * 舊版    : r3.743.0  (2026-12-14)　道場／劍豪：人物身高以主角為基準統一、對話去章節字眼、敵方劍豪登錄圖鑑、劍豪圖鑑補故事與原型、任務頁列出道場任務／稽古掛札／劍豪傳聞、玄武館加入據點
- * 舊版    : r3.732.0  (2026-12-13)　稽古掛札：看板圖與內容畫面改成跟兩岸城委託公告板一樣（全畫面木板＋和紙籤），移到後牆左側
  * 說明    : 一、位置：玄武館本館，名札牆下（地上標記「稽古掛札」）。入門後開放。
  *           二、規則：一次掛 3 張，接幾張都可以；3 張都完成後自動換新的 3 張（不看時間）。
  *           三、種類：
@@ -53,10 +53,10 @@
   const sayL = (o, t) => t[0] === '@' ? say(N[o.who] || '弟子', t.slice(1)) : say(tpl(o).c, t);
   function make() { const b = BD(), P = pool(); b.gen++; b.offer = [];
     const kinds = ['kill', 'ronin', 'spar', 'elite'].sort(() => Math.random() - 0.5).slice(0, 3);
-    kinds.forEach((t, i) => { const map = t === 'spar' ? DM : rnd(P.length ? P : ['W_R01_03']), lv = Math.max(1, (G.D.scenes[map] || {}).lv || 1), L = TPL[t];
+    kinds.forEach((t, i) => { const P1 = P.filter(m => !b.offer.some(o => o.map === m)), map = t === 'spar' ? DM : rnd(P1.length ? P1 : P.length ? P : ['W_R01_03']),   /* 三張不抽同一張圖 */ lv = Math.max(1, (G.D.scenes[map] || {}).lv || 1), L = TPL[t];
       b.offer.push({ id: b.gen + '_' + i, t, map, lv, who: rnd(DIS), n: WV[t] ? WV[t].reduce((a, c) => a + c, 0) : 1, v: Array.isArray(L) ? Math.floor(Math.random() * L.length) : 0, k: 0, acc: 0, done: 0 }); });
     const EK = DJ.kengoPool ? DJ.kengoPool() : [];   /* 339：敵方劍豪討伐令，35% 換掉一張 */
-    if (EK.length && Math.random() < 0.35) { const o = b.offer[b.offer.length - 1]; o.t = 'kengo'; o.who = rnd(EK); o.map = rnd(P.length ? P : ['W_R01_03']); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); o.n = 1; }
+    if (EK.length && Math.random() < 0.35) { const o = b.offer[b.offer.length - 1]; o.t = 'kengo'; o.who = rnd(EK); const P2 = P.filter(m => !b.offer.some(x => x !== o && x.map === m)); o.map = rnd(P2.length ? P2 : P.length ? P : ['W_R01_03']); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); o.n = 1; }
     G.SAVE.markDirty(); }
   const ensure = () => { const b = BD(); if (!b.offer.length || b.offer.every(o => o.done)) make(); for (const o of b.offer) if (WV[o.t] && !o.done) { const n = WV[o.t].reduce((p, c) => p + c, 0); if (o.n !== n) { o.n = n; o.k = Math.min(o.k, n - 1); G.SAVE.markDirty(); } } return b; };   /* 舊存檔的委託換成新的波數 */
   const desc = o => { const T = tpl(o), cl = T ? T.c + '的委託：' : ''; return o.t === 'kengo' ? '敵方劍豪「' + (G.KENGO && G.KENGO.NAME[o.who] || o.who) + '」：到「' + nm(o.map) + '」單挑，或在下一場合戰打倒他'
@@ -93,9 +93,10 @@
       G.UI.banner(last ? bossN : o.t === 'ronin' ? '踢館浪人' : '妖怪來了', '稽古掛札・' + TN[o.t]);
       if (last && (o.t === 'ronin' || o.t === 'elite') && T.b) G.STORY.later(30, () => G.DLG.start([say(bossN, T.b)])); };
     if (types && G.QST && G.QST.load) G.QST.load(types).then(go, go); else G.STORY.later(20, go); }
-  function setup() { for (const o of act0()) { if (o.t === 'kengo' && o.map === SC.id && spawned[o.id] !== SC.id && G.KENGO && !G.KENGO.on && G.mode === 'play' && !G.DLG.active()) { spawned[o.id] = SC.id;
+  const turn = o => !G.TURN || G.TURN('djb:' + o.id, { pr: () => 4, alive: () => !!o.acc && !o.done && BD().offer.includes(o) });   /* 同一張圖的打鬥排隊（53 TURN） */
+  function setup() { for (const o of act0()) { if (o.t === 'kengo' && o.map === SC.id && spawned[o.id] !== SC.id && G.KENGO && !G.KENGO.on && G.mode === 'play' && !G.DLG.active()) { if (!turn(o)) continue; spawned[o.id] = SC.id;
         G.STORY.later(60, () => { if (SC.id === o.map && !G.KENGO.on) G.KENGO.start(o.who, { di: 2, open: G.KENGO.RE[o.who], onWin: () => { if (G.KENGO.won) G.KENGO.won(o.who); DJ.win(o.who, 2); done(o); } }); }); continue; }
-      if (o.map !== SC.id || !WV[o.t] || spawned[o.id] === SC.id || G.DLG.active()) continue; spawned[o.id] = SC.id;
+      if (o.map !== SC.id || !WV[o.t] || spawned[o.id] === SC.id || G.DLG.active() || !turn(o)) continue; spawned[o.id] = SC.id;
       const T = tpl(o); if (!o.ar && T && T.a) { o.ar = 1; G.SAVE.markDirty(); G.DLG.start([say(T.c, T.a)], () => G.STORY.later(20, () => wave(o))); } else wave(o); } }
   function mark() { if (SC.id !== DM || !DJ.st().on || DJ.st().r < 0) return; HUB.marks = (HUB.marks || []).filter(m => m.id !== 'djbd');
     HUB.marks.push({ id: 'djbd', x: AT[0], y: AT[1], label: '稽古掛札', kind: 'look', main: false, _obj: 1, run: open }); }

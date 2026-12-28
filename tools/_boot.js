@@ -7,7 +7,7 @@ async function ensureServer() { const http = require('http'), path = require('pa
   if (await ok()) return; require('child_process').spawn('python3', [path.join(__dirname, 'serve.py'), '8777'], { detached: true, stdio: 'ignore' }).unref();
   for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 200)); if (await ok()) return; } }
 module.exports = async function boot(page) { await ensureServer();
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: +(process.env.VW || 844), height: +(process.env.VH || 390) } }); const ERR = [];
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); const PH = process.env.PHONE ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' } : {};   /* PHONE=1：手機模式（觸控、只載需要的人物圖） */ const p = await (await b.newContext(Object.assign({ viewport: { width: +(process.env.VW || (PH.isMobile ? 868 : 844)), height: +(process.env.VH || 390) } }, PH))).newPage(); const ERR = [];
   p.on('pageerror', e => ERR.push('pageerror: ' + e.message.slice(0, 200) + ' @ ' + String(e.stack || '').split('\n').slice(1, 12).map(x => x.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')));
   p.on('console', m => { const t = m.text(); if (NOISE.test(t)) return; if (m.type() === 'error' || (m.type() === 'warning' && TAGS.test(t))) ERR.push(m.type() + ': ' + t.slice(0, 200)); });
   await p.goto('http://localhost:8777/' + (page || 'test.html')); await p.waitForFunction(() => window.G && G.mode === 'title', null, { timeout: 180000 });

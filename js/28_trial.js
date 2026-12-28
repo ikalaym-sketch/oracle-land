@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 28_trial.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
  * 舊版    : r3.752.0  (2026-12-14)　試煉石傳聞：任務在同一張圖進行中時先不說（不插進任務波次之間）
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
- * 舊版    : r3.670.0  (2026-12-11)　試煉石和風化：左側分頁（三神器守護／隱藏頭目）＋木札（印記、等級、討伐／可挑戰／傳聞章），右側和紙面板（試煉場或頭目所在地縮圖＋半身像、已討伐朱印、說明、解鎖條件、藏寶圖碎片、招募信物），底部邀請入隊＋進入試煉／再次挑戰
  * 變更    : r3.8.2 新增。神社後山（hub_mountain）試煉石：列出全部小頭目試煉與隱藏王試煉、解鎖條件；
  *           頭目逐隻接入前一律灰階「未開放」，接好的頭目在 OPEN 加上即可開放。
  * 說明    : ・後山由神社東側過橋抵達；磐座前方 70 範圍內出現「試煉石」互動。
@@ -86,14 +86,18 @@
         const n = frags(jg[0]); G.UI.banner(jg[2] + '藏寶圖碎片　' + n + '／3', n >= 3 ? '集齊了！回後山試煉石挑戰「' + r[1] + '」' : '還有 ' + (3 - n) + ' 張散落在第 ' + jg[1] + ' 章'); } }); } }
   /* r3.647.0：條件達成後，回到神社／兩岸城／後山時由隊上夥伴（沒帶就白丸）轉述傳聞；夢境類由旁白＋小雪 */
   const SAY = ['kuzuha', 'shion', 'hayate', 'ibaraki', 'enno', 'yorimitsu', 'takemikazuchi'];
-  let rtk = 0, calm = 0; const st1 = G.STORY.step.bind(G.STORY);
+  /* 傳聞一次說一則，隔三分鐘、換過地圖才說下一則。
+   * 夢（決戰打完才有的兩則）：結局看完、後日談也說過，再換過十次地圖才夢到；小雪不在神社，或大家已經叫不出她名字的結局，改由白丸說 */
+  let rtk = 0, calm = 0, lastT = -1e9, lastM = ''; const st1 = G.STORY.step.bind(G.STORY);
+  { const e1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const f = F(); if (f.gameClear && f.xe_12 && (f.endWalk || 0) < 10) { f.endWalk = (f.endWalk || 0) + 1; G.SAVE.markDirty(); } return e1(id); }; }
+  const dreamOk = f => !!f.gameClear && (f.endWalk || 0) >= 10, xueIn = f => f.ending === 'true' || !!f.endBreak;
   G.STORY.step = function () { st1(); if (++rtk % 50 || G.mode !== 'play' || !['hub_city', 'hub_shrine', 'hub_mountain'].includes(G.SC.id)) return;
-    const Q = G.QST, qHere = Q && Q.L && Q.L.some(q => { if (!Q.active(q.id)) return false; const c = Q.cur(q.id); return c && c.map === G.SC.id && (c.t === 'kill' || c.t === 'hold'); });   /* r3.752.0：任務在這張圖進行中（打波次、劇情）就先不說傳聞 */
-    if (qHere || G.DLG.active() || G.MENU.open || G.SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { calm = 0; return; }
-    if (++calm < 4) return;   /* 連續約 3 秒沒有其他對話／事件才說，免得被劇情蓋掉 */
-    const f = F(); for (const r of LIST) { const q = RUM[r[0]]; if (!q || heard(r) || !q[0](f)) continue; calm = 0; const ok1 = () => { f['trh_' + r[0]] = 1; G.SAVE.markDirty(); };
+    const Q = G.QST, qHere = Q && Q.L && Q.L.some(q => { if (!Q.active(q.id)) return false; const c = Q.cur(q.id); return c && c.map === G.SC.id && (c.t === 'kill' || c.t === 'hold' || (q.main && /^(fn|cut)$/.test(c.t))); });   /* r3.752.0：任務在這張圖進行中（打波次、劇情）就先不說傳聞 */
+    if (qHere || G.DLG.active() || (G.HUB && G.HUB.card) || (G.QSTAGE && (G.QSTAGE.Z || G.QSTAGE.R || G.QSTAGE.C || G.QSTAGE.K)) || G.MENU.open || G.SC.trans || (G.HW && (G.HW.sc || G.HW.fight)) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)) { calm = 0; return; }
+    if (G.t - lastT < 10800 || G.SC.id === lastM) return; if (++calm < 4) return;   /* 連續約 3 秒沒有其他對話／事件才說，免得被劇情蓋掉 */
+    const f = F(); for (const r of LIST) { const q = RUM[r[0]]; if (!q || heard(r) || !q[0](f) || (q[1][0] === '（' && !dreamOk(f))) continue; calm = 0; lastT = G.t; lastM = G.SC.id; const ok1 = () => { f['trh_' + r[0]] = 1; G.SAVE.markDirty(); };
       const P = G.PARTY, sl = (P && P.slots ? P.slots() : []) || [], who = SAY.find(id => sl.includes(id) && id !== r[0]) || 'shiro', dream = q[1][0] === '（';
-      G.DLG.start(dream ? [{ who: '', text: q[1] }, { who: 'xue', text: '……蒼真，你也夢到了嗎？後山的磐座，好像在叫我們。' }] : [{ who, text: q[1] }], () => { ok1(); G.UI.banner('試煉石', '後山的磐座，有新的力量在呼喚'); }); break; } };
+      G.DLG.start(dream ? [{ who: '', text: q[1] }, { who: xueIn(f) ? 'xue' : 'shiro', text: xueIn(f) ? '……蒼真，你也夢到了嗎？後山的磐座，好像在叫我們。' : '……你也夢到了？後山的磐座，好像在叫我們。' }] : [{ who, text: q[1] }], () => { ok1(); G.UI.banner('試煉石', '後山的磐座，有新的力量在呼喚'); }); break; } };
   /* 測試頁：試煉石傳聞 */
   (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._trh) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'prog') return r;
       try { u.head('後山試煉石'); u.grid([['試煉傳聞全部聽到', () => { for (const q of LIST) F()['trh_' + q[0]] = 1; G.SAVE.markDirty(); G.UI.toast('試煉石：傳聞全開'); }],
