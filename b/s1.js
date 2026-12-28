@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.860.0',
+  VER: 'r3.861.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -357,6 +357,8 @@ G.SC = {
   },
 
   toScreen(x, y, gy) { if (this.P3 && this.P3.w > 0.002 && !this.P3.rz) return this.P3.scr(x, y, gy); const { Z, vw, vh } = this.view(); return { x: (x - (this.cam.x - vw / 2)) * Z, y: (y - (this.cam.y - vh / 2)) * Z }; },
+
+  zAt(y) { const Z = this.view().Z; return this.P3 && this.P3.w > 0.002 && !this.P3.rz ? Z * this.P3.s(y) : Z; },
   high(p, d) { if (/^(hub_|T_)/.test(this.id) || d.safe || d.town || d.hub) return p; let ya = null, yb = null;
     for (let y = this.y0; y <= this.y1; y += 4) if (this.walkable(p[0], y)) { if (ya === null) ya = y; yb = y; }
     if (ya === null) return p; const ty = ya + (yb - ya) * 0.22; if (p[1] <= ty) return p;
@@ -997,7 +999,7 @@ G.ONI_RATIO = 1.38;
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);    
-    L.sort((a, b) => a.y - b.y); for (const o of L) SC.row(o.y, () => { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
+    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc));   else SC.row(o.y, () => { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
   };
@@ -3033,7 +3035,7 @@ try{(function(){
   B.tier = () => { const f = G.SAVE.data.flags; if (inSZ()) { const d = G.QST && G.QST.isDone; return d && d('sz16') ? 't6c' : d && d('sz6') ? 't6b' : 't6'; }     if (szEnd()) return 't7'; if (f.boss_W_R12_06) return 't5'; let c = 1; for (let i = 12; i >= 1; i--) if (f['ch' + i]) { c = i; break; } return c >= 10 ? 't4' : c >= 7 ? 't3' : c >= 4 ? 't2' : 't1'; };
   B.stage = () => { const t = B.tier(); return t === 't1' ? 'early' : t === 't2' ? 'mid' : t === 't3' || t === 't4' ? 'late' : 'post'; };
    
-  const CTX = [['snow', /雪|冰|天池/], ['yomi', /黃泉|冥界/], ['sea', /海|港|灣|潮|礁|濱|浦|灘|漁|湖/], ['cave', /洞|窟|岩屋|坑道|地底|地下/], ['desert', /荒漠|綠洲|沙/], ['forest', /林|竹|杉|森/]];
+  const CTX = [['snow', /雪|冰|天池/], ['yomi', /黃泉|冥界/], ['cave', /地底湖/], ['sea', /海|港|灣|潮|礁|濱|浦|灘|漁|湖/], ['cave', /洞|窟|岩屋|坑道|礦坑|地底|地下/], ['desert', /荒漠|綠洲|沙/], ['forest', /林|竹|杉|森|松|後山/]];
   B.ctx = () => { const n = ((G.D.scenes[G.SC.id] || {}).name) || ''; const c = CTX.find(([, re]) => re.test(n)); return c ? c[0] : null; };
    
   const BAG = B.bag = {}; B.pairT = {};
@@ -3293,7 +3295,7 @@ G.NPCD = {
       [2, 3, '聽說蒼真大人把小太找回來了！神社的鐘今天特別響。'], [1, 13, '拜殿那邊可以休息，喝口水再出發吧。'], [6, 13, '最近來參拜的人變多了。大家都說，這裡的神明又醒過來了。']],
     W_R01_01: [[1, 1, '小太那孩子還沒找到嗎？大家都在找。'], [1, 1, '風口那邊的風好大，連鳥都飛不過去。'], [2, 5, '小太回來以後，每天都跟在阿松後面。真是個黏人的孩子。'],
       [2, 13, '風之谷的風變溫柔了。早上起來，竹林的聲音好好聽。']],
-    T_ashihomura: [[2, 2, '水閘再不修，下游的田就全完了。村長急得頭髮都白了。'], [2, 2, '葦穗村的米，是全風之谷最好吃的。可惜今年……'],
+    T_ashihomura: [[2, 2, '水閘再不修，下游的田就全完了。村長急得頭髮都白了。'], [2, 2, '西村的米，是全風之谷最好吃的。可惜今年……'],
       [3, 13, '水閘修好了！大家說要在閘口立一塊碑，上面刻著修閘人的名字。'], [3, 13, '今年的米收成了一半。一半也好，總比沒有強。'], [5, 13, '聽說蒼真大人在東邊又打倒了一隻大妖怪？我們村裡都在傳。']],
     W_R05_05: [[5, 5, '雙井爐殿的火要是熄了，整個炭里都要挨凍。'], [5, 5, '燒炭的老師傅說，爐裡的火在叫一個人的名字。可是沒人聽得懂。'],
       [6, 13, '爐殿的火恢復正常了，炭也燒得特別好。這一批，我們不收你錢！……開玩笑的，還是要收。'], [6, 13, '炭里的人都說，是一個帶著石狗的旅人救了大家。']],
@@ -4055,7 +4057,7 @@ try{(function(){
 
   const DIFF = [{ n: '普通', off: 0, hp: 1, atk: 1, drop: 0, q: 0, c: '#cdbf9c', t: '敵人和你差不多強。', dt: '一般' }, { n: '困難', off: 12, hp: 1, atk: 1, drop: 0.5, q: 1, c: '#e3b56a', t: '敵人比你強一截，要用心打。', dt: '比較好' },
     { n: '修羅', off: 28, hp: 1, atk: 1, drop: 1, q: 2, c: '#e08a55', t: '需要好裝備和技巧。', dt: '很好，一定有好東西' }, { n: '無間', off: 45, hp: 1, atk: 1, drop: 2, q: 3, c: '#d0605a', t: '極限挑戰，稍有閃失就會倒下。', dt: '最好，一定有精品' }];
-  const DUNG = [['EZO', '雪原', '雪女、白鬼與熊。爐火女神和熊靈住在暖爐小屋。'], ['FUJI', '樹海火山', '天狗與山姥的地盤，源義經守在山頂鳥居。'], ['IZUMO', '出雲神域', '陰陽師與式神守著大注連繩殿，安倍晴明在最深處。'], ['SKY', '天空', '浮島上的雷神眾，須佐之男在天空神殿。']];
+  const DUNG = [['EZO', '雪原', '雪女、白鬼與熊。爐火女神和熊靈住在暖爐小屋。'], ['FUJI', '樹海火山', '天狗與山姥的地盤，源義經守在山頂鳥居。'], ['IZUMO', '出雲神域', '陰陽師與式神守著大繩神殿，安倍晴明在最深處。'], ['SKY', '天空', '浮島上的雷神眾，須佐之男在天空神殿。']];
   const MODE = [['home', '防衛', '第 8 波敵將出陣。'], ['wipe', '殲滅戰', '最後一波大將出陣。'], ['timed', '限時討伐', '打倒敵方大將。']];
   const WMAP = [['WAR_MOMIJI', '紅葉河原', 0, '白天・守本陣'], ['WAR_MOON', '月夜城', 0, '夜晚・守城門']];
   const ARMY = ['ashigun', 'ashiyumi', 'bushi', 'yaribushi', 'onihei', 'sohei', 'akazonae'], LEAD = ['murataisho', 'taisho', 'kengo', 'kagemusha'];
@@ -8403,7 +8405,7 @@ try{(function(){
   B.reg('seimei', { kit: { melee: e => ({ an: 'p' + e.enc.v.f + '_fan_sweep', off: 0.9, r: 1.4, n: 1, at0: 0.35, part: 'TH1', w: 1.6, P: ['#a24bff', '#f3dcff', '#24143a'], m: 0.7, kb: 1.1 }),
       burst: { name: '安倍晴明　符咒連發！', seq: ['talisman', 'talisman', 'fan'] } },    
     fxK: { crane_impact: 1.4, fan_wave: 1.8, talisman_hit: 1.3 },    
-    name: '安倍晴明', pid: 'seimei', sub: '大注連繩殿', unit: 'b_seimei', foes: MINI, hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_IZUMO_04'],
+    name: '安倍晴明', pid: 'seimei', sub: '大繩神殿', unit: 'b_seimei', foes: MINI, hpK: 12, atkK: 1.6, nat: 1, dir: 'x', map: ['D_IZUMO_04'],
     actors: [{ id: N, name: '安倍晴明', pid: 'seimei', size: 1.15, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { enc.v = { f: 1, cd: {}, shots: [], fans: [], cranes: [], kids: [], helpers: [], arr: null, bar: 0, t: 0 }; enc.cd = S(1.2); play0(R(enc), 'p1_battle_intro'); },
     finish(enc) { const v = enc.v; const L = v.kids.concat(v.arr ? v.arr.kids : []); for (const k of L) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } for (const h of v.helpers) { h.st = 'dead'; h.alpha = 0; } G.E = G.E.filter(x => !v.helpers.includes(x)); v.helpers = []; v.shots = []; v.fans = []; v.cranes = []; v.arr = null; },
@@ -9192,15 +9194,29 @@ try{(function(){
         [[306, 676], [364, 676], [364, 708], [304, 708]], [[548, 696], [612, 696], [614, 732], [545, 732]]
       ] }
     ],
+  };
+
+
+
+  const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const FRONT = {
+
+    W_R01_03: [
+      { b: 640, p: [R(585, 583, 1244, 601), R(580, 617, 1247, 638), R(732, 600, 750, 618), R(865, 600, 883, 618), R(995, 600, 1012, 618), R(1116, 600, 1134, 618), R(603, 574, 624, 644), R(1208, 575, 1227, 644)] }
+    ],
 
     T_ashihomura: [
-      { b: 600, p: [
-        [[1131, 517], [1156, 517], [1157, 528], [1300, 540], [1455, 552], [1456, 537], [1482, 537], [1483, 600], [1456, 600], [1455, 566], [1300, 556], [1158, 545], [1156, 575], [1131, 575]],
-        [[1202, 535], [1216, 535], [1216, 590], [1202, 590]], [[1265, 540], [1280, 540], [1280, 592], [1265, 592]],
-        [[1332, 545], [1346, 545], [1346, 595], [1332, 595]], [[1398, 550], [1413, 550], [1413, 598], [1398, 598]]
-      ] }
+      { b: 577, p: [[[1131, 519], [1156, 519], [1156, 576], [1131, 576]]] },
+      { b: 602, p: [[[1156, 530], [1455, 552], [1455, 567], [1156, 546]], R(1202, 535, 1216, 570), R(1265, 540, 1280, 575), R(1332, 545, 1347, 581), R(1398, 550, 1413, 587), [[1156, 562], [1455, 588], [1455, 602], [1156, 577]], R(1455, 539, 1482, 601)] }
+    ],
+
+    hub_shrine: [
+      { b: 605, p: [R(1318, 561, 1336, 605), R(1582, 560, 1600, 605), R(1336, 574, 1582, 583), R(1336, 590, 1582, 599), R(1364, 582, 1373, 591), R(1400, 582, 1409, 591), R(1452, 582, 1461, 591), R(1504, 582, 1513, 591), R(1542, 582, 1551, 591)] },
+      { b: 481, p: [R(1335, 445, 1350, 481), R(1553, 444, 1568, 481), R(1350, 457, 1553, 464), R(1350, 468, 1553, 475), R(1372, 463, 1380, 479), R(1404, 463, 1413, 479), R(1448, 463, 1457, 479), R(1493, 463, 1502, 479), R(1523, 463, 1532, 479)] }
     ]
   };
+  const boxOf = o => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; };
+  for (const id in FRONT) for (const o of FRONT[id]) { boxOf(o); o.al = 1; }
   for (const id in D) for (const o of D[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; }
@@ -9220,11 +9236,12 @@ try{(function(){
   const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - G.H.x) < 620 && Math.abs(e.y - G.H.y) < 420);
   const O = G.OCC = { D, groups,
 
-    add(L) { const a = groups(G.SC.id), img = G.SC.img; if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
+    FRONT,
+    add(L) { const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
       for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
     draw(o) { const c = G.ctx, img = G.SC.img;
 
-      if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
+      if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.__w = 1; cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
         for (const poly of o.p) { poly.forEach(([x, y], i) => i ? g.lineTo(x - o.x0, y - o.y0) : g.moveTo(x - o.x0, y - o.y0)); g.closePath(); } g.clip(); g.drawImage(img, o.x0, o.y0, w, h, 0, 0, w, h); o.pcv = cv; o.pimg = img; }
       c.save(); c.globalAlpha *= o.al || 0; c.drawImage(o.pcv, o.x0, o.y0); c.restore(); }
   };
@@ -10088,7 +10105,7 @@ try{(function(){
       const n = (d.nodes || {}).stone_stand || pt('center'); L.push({ id: 'seal', x: n[0] - 260, y: n[1] + 120, label: '往封印禁林', kind: 'look', run: () => travel(0, '小雪提著燈，帶你們走進後山深處……', [], 'Q_field_seal_forest') }); }
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];    
       L.push({ id: 'ferry', hide: 1, x: FP[0], y: FP[1], label: '渡口・時雨', kind: 'talk', main: false, run: ferry });
-      if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',     kind: 'look', main: false, run: () => G.DLG.start([say('', '林間小路通往妖怪們聚居的木靈谷。'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }    
+      if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',     kind: 'look', main: false, run: () => G.DLG.start([say('', '林間小路通往妖怪們住的妖怪村。'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }    
       const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);     if (sg) { if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。'])), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);     } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }    
     HUB.marks = fresh ? L : L.concat(HUB.marks.filter(m => m.q || m.id === 'gate' || /^trip:/.test(m.id) || (m.keep && m.keep === SC.id))); }
   HUB.travelTo = (to, text) => travel(0, text, [], to);
@@ -10106,7 +10123,7 @@ try{(function(){
   const rndL = a => a[Math.floor(Math.random() * a.length)];
   function toYokai() { const f = F(), first = !f.shg_yv, go = () => { f.shg_yv = 1; G.SAVE.markDirty(); travel(0, '小船鑽進東邊的林間水道……', [], 'T_yokai'); };
     const L = first ? [say('shigure', '妖怪村？……東邊林子裡那條水道，我常替河童送東西過去。'), say('shigure', '那裡的河童長者說過，山裡有幾處「祕境」，路只有河童知道。'), say('shigure', '你要是想去那種地方，找他準沒錯。上船吧。')]
-      : [say('shigure', rndL(['又要去木靈谷？替我向蓬庵問聲好。', '水道今天有點霧，抓緊船舷。', '去妖怪村啊。河童長者要是又出難題，別理他就好。']))];
+      : [say('shigure', rndL(['又要去妖怪村？替我向蓬庵問聲好。', '水道今天有點霧，抓緊船舷。', '去妖怪村啊。河童長者要是又出難題，別理他就好。']))];
     G.DLG.start(L.concat([{ choice: [{ label: '出發', then: [act(go)] }, { label: '再等等', then: [] }] }])); }
    
   function shgTut(n, after) { const f = F(), end = () => { G.SHGTUT = 0; f.shg_tut = 1; G.SAVE.markDirty(); if (after) after(); };
@@ -10691,7 +10708,7 @@ try{(function(){
   Q.add({ id: 'c1_s_lost', ch: 1, title: '迷路的柚吉', desc: '城裡的小孩柚吉，追著螢火蟲跑出城了。', reward: { gold: 50, exp: 60 }, mig: { v: 1, m: [0, 2] },
     giver: { map: 'hub_city', at: 'west_arrival', dx: 160, u: 'n_umeno', name: '梅乃婆婆', pid: 'umeno', need: () => F().matsu, lines: [
       say('umeno', '柚吉那孩子，說要去山裡看螢火蟲，到現在還沒回來……'), say('umeno', '他說要去城外溪邊的芒草原，那裡的螢火蟲最多。神社的大人，拜託了。')] },
-    steps: [{ t: 'talk', map: 'Q_night_susuki', at: 'center', u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', text: '到月下芒草溪畔找柚吉', lines: [say('yuzukichi', '哇！嚇我一跳……'), say('yuzukichi', '我看到好多螢火蟲往竹林飛，可是竹林好黑，我不敢進去。'), ...蒼('天快黑了，跟我回城。'), say('yuzukichi', '……那你下次帶我去看，好不好？')] },
+    steps: [{ t: 'talk', map: 'Q_night_susuki', at: 'center', u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', text: '到月夜芒草溪找柚吉', lines: [say('yuzukichi', '哇！嚇我一跳……'), say('yuzukichi', '我看到好多螢火蟲往竹林飛，可是竹林好黑，我不敢進去。'), ...蒼('天快黑了，跟我回城。'), say('yuzukichi', '……那你下次帶我去看，好不好？')] },
 
       { t: 'fn', _si: 'n0', map: 'Q_night_susuki', at: 'west_arrival', text: '帶柚吉往西走回去', run: (q, done) => SCENE(q, done, S => { let st = 0, far = 0; const Y = YUZU, V = [], k = HHY(660); const KF = G.KF, TG = KF.mkT({ hot: '250,255,225', lite: '215,255,140', mid: '130,240,90', deep: '60,170,60', fog: '120,200,120' }), TR = KF.PAL.ember.T;
         S.draw('o', c => { c.globalCompositeOperation = 'lighter'; for (const b of V) { if (b.a <= 0) continue; const T = b.r ? TR : TG, a = b.a * (0.68 + 0.32 * Math.sin(S.t * 0.07 + b.p)); KF.spr(c, T.gm, b.x, b.y, k * b.s * 2.1, 0, a * 0.5); KF.spr(c, T.mote, b.x, b.y, k * b.s, 0, a); } });
@@ -10761,7 +10778,7 @@ try{(function(){
   Q.add({ id: 'c2_m2', ch: 2, main: true, after: 'c2_m1', title: '買繩子的人', desc: '有人大量買了麻繩。去城裡問問砂狐。', reward: { exp: 150, gold: 80 },
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 200, u: 'n_sagitsune', name: '砂狐', pid: 'sagitsune', text: '回兩岸城，向行商砂狐打聽', lines: [
       say('sagitsune', '麻繩？嘿嘿，這消息可不便宜。'), say('sagitsune', '……算了，看在神社的面子上。前幾天有群穿黑衣的人，把城裡的麻繩全買光了。'), say('sagitsune', '他們腰上掛著一種黑色的符。我做了二十年生意，沒見過那種符。'), ...雪('黑符……'), say('sagitsune', '他們在東海道的關宿落過腳，之後才往共岸去。小心點，那些人身上有屍臭。')] },
-      { t: 'talk', map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', text: '到關宿本陣打聽黑衣人', lines: [say('innkeeper', '黑衣人？前天住了一晚，付的是古錢。'), say('innkeeper', '他們半夜在院子裡燒符，說什麼「水亂則人亂」。天一亮就往共岸去了。'), ...丸('符灰的味道……和水閘那裡的一樣。')] },
+      { t: 'talk', map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', text: '到關宿驛站打聽黑衣人', lines: [say('innkeeper', '黑衣人？前天住了一晚，付的是古錢。'), say('innkeeper', '他們半夜在院子裡燒符，說什麼「水亂則人亂」。天一亮就往共岸去了。'), ...丸('符灰的味道……和水閘那裡的一樣。')] },
       { t: 'kill', map: 'W_R02_04', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], elite: '黑符的山賊頭', text: '擊退水閘木橋的黑衣人' },
       { t: 'look', map: 'W_R02_04', at: 'center', dx: 80, label: '掉落的黑符', text: '調查黑符', lines: [say('soma', '（黑色的符紙上，用硃砂寫著一個「道」字。）'), ...雪('這筆跡……和後山封印石上的刮痕，是同一個人。'), ...丸('有人在到處拆封印。')] }] });
 
@@ -10893,7 +10910,7 @@ try{(function(){
           { label: '將計就計，跟蹤她', v: 'follow', lines: [say('kuzuha', '我用狐火在她身上做了記號。今晚，她會回到主人那裡。'), say('fox_elder', '……老身就信你們一次。')] }] }] });
   Q.add({ id: 'c3_m3', ch: 3, main: true, after: 'c3_m2', title: '契約鳥居', desc: '找出藏著真新娘的鳥居。', reward: { exp: 220, gold: 140 },
     steps: [{ t: 'cut', map: 'W_R03_05', lines: () => C('c3_bride') === 'follow' ? [say('kuzuha', '式神進了狐社……她在鳥居後面燒了一張符。'), say('soma', '（燒剩的符紙上寫著：「器棲山社。星散十二，次第拾之。」）'), ...雪('……這是寫給誰的？'), say('kuzuha', '給她的主人。道摩。')] : [say('kuzuha', '式神逃進狐社就不見了。只留下一股墨味。'), ...丸('往鳥居坂去了。')] },
-      { t: 'kill', map: 'Q_night_rice', at: 'center', n: 5, foes: ['shikigami_doll', 'shikigami'], elite: '式神的護衛', text: '夜裡到月下金稻田，截下式神的護衛',
+      { t: 'kill', map: 'Q_night_rice', at: 'center', n: 5, foes: ['shikigami_doll', 'shikigami'], elite: '式神的護衛', text: '夜裡到月夜稻田，截下式神的護衛',
         outro: () => [{ who: '', text: '（最後一個式神倒下。護在中間的「新娘」晃了一下，整個人像紙一樣折了下去。）' }, say('soma', '……紙人。')].concat(C('c3_bride') === 'follow'
           ? [say('kuzuha', '假新娘從頭到尾都是紙紮的。符上寫的「山社」……真的新娘，還藏在契約鳥居裡。'), ...雪('鳥居那麼多，要怎麼找？'), say('kuzuha', '真的那三座，會回應狐火。')]
           : [say('soma', '（紙人的袖口裡，掉出半張燒剩的符。）'), say('soma', '（符紙上寫著：「器棲山社。星散十二，次第拾之。」）'), ...雪('……這是寫給誰的？'), say('kuzuha', '給她的主人。道摩。'), say('kuzuha', '假新娘只是誘餌。真的新娘，還藏在契約鳥居裡——真的那三座，會回應狐火。')]) },
@@ -10921,7 +10938,7 @@ try{(function(){
   Q.add({ id: 'c3_s_scarecrow', ch: 3, title: '會走路的稻草人', desc: '稻架農家的稻草人，晚上會自己走動。', reward: { gold: 100, exp: 90 },
     giver: { map: 'W_R03_03', at: 'west_arrival', dx: 140, u: 'n_maho', name: '農婦', pid: 'farm_wife', lines: [say('farm_wife', '我家的稻草人，每天早上都換了位置。'), say('farm_wife', '我先生說是狐狸惡作劇，可我覺得……它在找什麼。')] },
 
-    steps: [{ t: 'fn', _si: 0, map: 'Q_night_rice', text: '夜裡到月下金稻田，跟著稻草人', run: (q, done) => SCENE(q, done, S => { const H = G.H, k9 = HHY(620), sc = S.prop(OBJ('scarecrow'), 330, 650, { wk: 0.95, face: 1 }), BL = 'a/p/objs/item_old_gate_bell.webp'; let hop = 0, bell = null, shy = 0; H.x = 190; H.y = 690; H.face = 1;
+    steps: [{ t: 'fn', _si: 0, map: 'Q_night_rice', text: '夜裡到月夜稻田，跟著稻草人', run: (q, done) => SCENE(q, done, S => { const H = G.H, k9 = HHY(620), sc = S.prop(OBJ('scarecrow'), 330, 650, { wk: 0.95, face: 1 }), BL = 'a/p/objs/item_old_gate_bell.webp'; let hop = 0, bell = null, shy = 0; H.x = 190; H.y = 690; H.face = 1;
         S.every(() => { if (sc.moving) { hop += 0.17; sc.bob = -Math.abs(Math.sin(hop)) * k9 * 0.17; if (Math.abs(Math.sin(hop)) < 0.16 && S.t % 3 === 0) S.fx('x2_core', 'fx_dust', { x: sc.x, y: sc.y, size: k9 * 0.5, by: 'w', tpf: 3, a: 0.4, layer: 'g' }); } else sc.bob = (sc.bob || 0) * 0.7; if (bell) { bell.x = sc.x + k9 * 0.4; bell.y = sc.y + 0.5; bell.bob = sc.bob - k9 * 0.5; } });
         const home = () => { S.lead(sc, [[930, 640], [700, 680]], { spd: 1.5, far: 99 }, () => { S.say([nar('（然後，牠一路搖著鈴，走回家了。）')], () => S.end()); }); };
         const give = () => { bell = S.prop(BL, sc.x, sc.y, { wk: 0.2 }); G.AU.sfx('ui'); let n = 0; const sh = S.every(() => { n++; sc.jit = Math.sin(n * 0.7) * 3; bell.jit = sc.jit; if (n % 26 === 0) G.AU.sfx('ui'); if (n > 80) { S.off(sh); sc.jit = bell.jit = 0; S.say([nar('（稻草人搖了一下手。叮。又搖了一下。叮。）')], home); } }); };
@@ -10947,7 +10964,7 @@ try{(function(){
     steps: [{ t: 'talk', map: 'W_R03_04', at: 'center', dx: 100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '把竹蜻蜓交給狐族', lines: [say('fox_elder', '人類的孩子……送給狐的賀禮？'), say('fox_elder', '（長者把竹蜻蜓收進懷裡，笑了。）告訴那孩子，狐族記住他了。')] }] });
   Q.add({ id: 'c3_s_medicine', ch: 3, title: '北線送藥', desc: '蓬庵要把藥送到杉林驛站。', reward: { gold: 140, exp: 160, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => F().ch3, lines: [Q.say('hoan', '杉林驛站有人染了風寒。'), Q.say('hoan', '路上的杉林古道最近不太平，年輕人，幫老夫送一趟。')] },
-    steps: [{ t: 'kill', map: 'Q_road_cedar', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], text: '清除朝霧杉林古道的山賊' },
+    steps: [{ t: 'kill', map: 'Q_road_cedar', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], text: '清除杉林古道的山賊' },
       { t: 'talk', map: 'Q_post_nikko', at: 'center', dx: 100, u: 'n_fuyuno', name: '驛站的老闆娘', text: '把藥送到杉林驛站', lines: [Q.say('landlady', '蓬庵大夫的藥！太好了！'), Q.say('landlady', '最近往北的客人，都說杉影金稻那邊夜裡有狐火。你們小心。')] }] });
   Q.add({ id: 'c3_b_gift', ch: 3, boss: true, postBoss: true, title: '九尾的回禮', desc: '九尾託你把回禮送到兩岸城與共岸。', reward: { gold: 180, exp: 180, item: [3, 2] },
     giver: { map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: () => F().boss_W_R03_07, lines: [say('fox_elder', '九尾大人說，這次欠了人類一份情。'), say('fox_elder', '這兩盒回禮，一盒給城裡的景綱，一盒給共岸的河童。狐族的禮數，不能少。')] },
@@ -10963,7 +10980,7 @@ try{(function(){
   Q.add({ id: 'c4_m2', ch: 4, main: true, after: 'c4_m1', title: '鎮雷符', desc: '天狗長者說，只有修驗者的鎮雷符能壓住雷脈。', reward: { exp: 240, gold: 120 },
     steps: [{ t: 'talk', map: 'W_R04_04', at: 'center', u: 'n_t_tengu_elder', name: '天狗長者', pid: 'tengu_elder', text: '在雷原水井見天狗長者', lines: [say('tengu_elder', '颯，信送到了？很好。'), say('tengu_elder', '雷脈是古代立約時釘下的。井打穿了，釘子鬆了。'), say('tengu_elder', '要釘回去，得有鎮雷符。神社的僧人澄岳，懂得畫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '回神社請澄岳畫符', lines: [say('chogaku', '鎮雷符？……三十年沒人求過了。'), say('chogaku', '貧僧可以畫，但需要雷原的「雷紋石」做墨。'), ...雪('雷紋石……我在夢裡見過。在深山的赤壁上，有一座小祠。')] },
-      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉霧嶺', cutAt: /霧氣從杉樹間掠過/ },
+      { t: 'kill', map: 'Q_mountain_cedar', at: 'center', n: 5, foes: ['muraiju', 'enemy_raiju'], text: '穿過巨杉山嶺', cutAt: /霧氣從杉樹間掠過/ },
       { t: 'look', map: 'Q_mountain_redcliff', at: 'center', label: '赤壁的雷紋石', text: '在赤壁棧道的小祠旁找雷紋石', lines: [say('soma', '（石頭表面浮著細細的雷紋，摸上去，指尖發麻。）'), ...丸('這東西……在叫。')] },
       { t: 'talk', map: 'hub_shrine', at: 'hall_stand', dx: 80, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '把雷紋石交給澄岳', lines: [say('chogaku', '（澄岳磨墨、落筆，一張符一口氣寫成。）'), say('chogaku', '拿去。記住——符只能壓，不能消。真正的問題，是那口井。')] }] });
   Q.add({ id: 'c4_m3', ch: 4, main: true, after: 'c4_m2', title: '三個雷脈閥', desc: '在雷鳴高原貼符，關掉雷脈閥。', reward: { exp: 260, gold: 160 },
@@ -11082,7 +11099,7 @@ try{(function(){
 
   Q.add({ id: 'c5_m3', ch: 5, main: true, after: 'c5_m2', title: '火種的去向', desc: '茨木說，火種被帶進了爐殿。', reward: { exp: 280, gold: 180 }, need: () => F().boss_W_R05_03,
     steps: [{ t: 'cut', map: 'W_R05_03', lines: () => [say('ibaraki', '……你不是他的同夥。'), say('ibaraki', '那個黑衣人，用冥火包著火種，進了爐殿。'), C('c5_truth') === 'truth' ? say('ibaraki', '你放了權太？……鬼族欠你一次。') : say('ibaraki', '權太被抓了？……人類，果然還是人類。'), say('ibaraki', '我們會再見的。')] },
-      { t: 'talk', map: 'Q_post_hakone', at: 'center', dx: -160, u: 'n_p_otoku', name: '茶屋婆婆', pid: 'teahouse_granny', text: '到箱根甘酒茶屋打聽運火種的人', lines: () => [say('teahouse_granny', '提著黑燈籠的客人？昨晚來喝過甘酒。'), say('teahouse_granny', '他說要翻過峠道，往山門去。……那盞燈，一點熱氣都沒有。'),
+      { t: 'talk', map: 'Q_post_hakone', at: 'center', dx: -160, u: 'n_p_otoku', name: '茶屋婆婆', pid: 'teahouse_granny', text: '到箱根茶屋打聽運火種的人', lines: () => [say('teahouse_granny', '提著黑燈籠的客人？昨晚來喝過甘酒。'), say('teahouse_granny', '他說要翻過峠道，往山門去。……那盞燈，一點熱氣都沒有。'),
         ...(C('c3_bride') === 'follow' ? [say('kuzuha', '婆婆，那位客人付錢的時候，有沒有留下什麼東西？'), say('teahouse_granny', '有啊，他拿一張摺起來的紙壓著銅錢。我嫌晦氣，丟進灶裡，結果怎麼燒都燒不起來。'), say('teahouse_granny', '喏，還在灶邊，你們要就拿去。'),
           say('soma', '（紙上的墨跡細細長長，每一筆收尾都往上勾。）'), say('kuzuha', '……這個勾法，我看過。'), say('kuzuha', '迎親那晚，狐社鳥居後面燒剩的那張符，也是這樣勾的。同一支筆，同一個人。'),
           say('kuzuha', '那時候你說先別揭穿，跟著看牠去哪裡。老實說，我心裡有點不服氣，覺得你太慢了。'), say('kuzuha', '可是現在想想，要是那晚就把式神打散，我們根本不會認得這個筆跡。'),
@@ -11188,7 +11205,7 @@ try{(function(){
       { t: 'talk', map: 'hub_city', at: 'center', dx: -60, dy: -60, u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '回城找文也', lines: () => [say('fumiya', '共岸水閘下的那卷，我研究完了！'), say('fumiya', '那正是古約的第二卷：「器者，承珠之重，以身為鎖。」'), say('fumiya', '意思是——守珠者用自己的身體，當寶珠的鎖。'), D('c2_s_box') ? say('fumiya', '還好你當時把它帶回來了。') : say('fumiya', '……幸好我自己去撈了一趟。差點淹死。')] },
       { t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '到狐路的鳥居坂', lines: [say('fox_elder', '第三卷，狐族替神社保管了三百年。'), say('fox_elder', '九尾大人說，該交給守珠者的守護者了。'), say('soma', '（卷末寫著：「器滿之日，珠成神，器歸無。」）'), ...雪('……器歸無。')] }] });
   Q.add({ id: 'c6_m2', ch: 6, main: true, after: 'c6_m1', title: '關宿的避難者', desc: '道摩引發山崩，旅人被困在山路上。', reward: { exp: 280, gold: 180 },
-    steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿本陣找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
+    steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿驛站找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
 
       { t: 'fn', map: 'Q_road_pine', at: 'center', text: '護送旅人走松林古道，擊退放火符的人', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_road_pine', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.68, title: '護送旅人', sub: '放火符的人就在山上', barLabel: '旅人安危', failTitle: '旅人們被衝散了', hitOrb: ['x2_core', 'fx_dust'],
@@ -11314,8 +11331,8 @@ try{(function(){
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在布行街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
       { t: 'look', map: 'W_R07_03', at: 'east_arrival', dx: -160, label: '黑紙堆', text: '調查黑紙', lines: [say('soma', '（黑紙上印著海浪的紋章。）'), ...雪('這是礁島水軍的旗紋……'), ...蒼('紙是從海上來的。')] },
-      { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
-      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
+      { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
+      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖高台擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
   Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
 
@@ -11671,7 +11688,7 @@ try{(function(){
     steps: [{ t: 'talk', map: 'Q_field_seal_forest', at: 'center', u: null, name: '颯', pid: 'hayate', text: '到神社後山找颯', lines: [say('hayate', '……我聽說了。'), say('hayate', '族裡說他是叛徒。……可是他只是想救她。'), say('hayate', '跟現在的你一樣。')] }] });
   Q.add({ id: 'c9_s_song', ch: 9, title: '織女的歌', desc: '八絃想把一首歌織進布裡，送給小雪。', reward: { exp: 300, mat: { cloth: 5 } },
     giver: { map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', need: () => D('c9_m2'), lines: [say('yatsuo', '我想織一條披肩給那位巫女。'), say('yatsuo', '可是要織進「歌」，得有月下芒草的絲。')] },
-    steps: [{ t: 'gather', map: 'Q_night_susuki', text: '到月下芒草溪畔收集發光的芒草絲', spots: [{ at: 'west_arrival', dx: 140, label: '芒草絲' }, { at: 'east_arrival', dx: -140, label: '芒草絲' }] },
+    steps: [{ t: 'gather', map: 'Q_night_susuki', text: '到月夜芒草溪收集發光的芒草絲', spots: [{ at: 'west_arrival', dx: 140, label: '芒草絲' }, { at: 'east_arrival', dx: -140, label: '芒草絲' }] },
       { t: 'talk', map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', text: '把芒草絲交給八絃', lines: [say('yatsuo', '月下的芒草……好，就是這個光。你們坐一下，很快。'), nar('（梭子來來回回。發光的絲，一點一點變成了布。）'), say('yatsuo', '好了。小巫女，過來。這條是給妳的。'), nar('（小雪披上披肩，淡淡的歌聲從肩頭傳來。）'), ...雪('……好暖。', '蒼真，你聽，是那首歌。', '「河啊河，你從山上來」。')] }] });
   Q.add({ id: 'c9_s_bounty', ch: 9, title: '賞金首・黑符陰陽師之首', desc: '奉行所懸賞道摩的副手。', reward: { gold: 500, exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: 60, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', need: () => D('c9_m3'), lines: [say('magoroku', '道摩的副手，綽號「黑符」，出現在共岸的河灣。'), say('magoroku', '賞金五百。……拜託了，城裡的人都怕了。')] },
@@ -11726,7 +11743,7 @@ try{(function(){
     DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
       tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
-    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
+    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上水軍礁島，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
   function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
       const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });
@@ -12705,7 +12722,12 @@ try{(function(){
 
 
   const P3 = SC.P3 = { w: 0, low: 0.29, rz: 0, K: 1 / 350, SQ: 0.8, VIS: [442, 340, 265] };
-  const p3on = () => { const d = SC.def; return !!(d && d.persp && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c)); };
+
+
+  const PTOWN = { hub_shrine: 2, hub_mountain: 2, T_yokai: 2, T_yukimi: 2, T_akebi: 2, T_kayamori: 2, T_ashihomura: 2, hub_city: 2, T_kawagishi: 2 };
+  P3.mode = () => { const d = SC.def; if (!d) return 0; const t = P3.TOWN[SC.id]; return t !== undefined ? t : d.persp !== undefined ? d.persp : SC.id === 'G15' || SC.id === 'G16' || Math.abs(d.h - 941) < 4 && d.w > 1600 && d.w < 1700 ? 1 : 0; }; P3.TOWN = PTOWN;
+  const p3on = () => !!(P3.mode() && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c));
+  const setMode = () => { P3.iso = P3.mode() === 2; P3.K = P3.iso ? 1 / 620 : 1 / 350; };
 
   const lowT = () => (G.CAMFOCUS && G.t < G.CAMFOCUS.until) || (G.CAMLOOK && !G.CAMLOOK.dl) || (H.act && H.act.mvx && H.act.mvx.hd) ? 0 : G.DLG && G.DLG.active() ? 0.1 : 0.29;
   const baseVis = () => { const v = G.ZOOMS[G.ZI()].vis; return (P3.w > 0 ? v + (Math.max(v, P3.VIS[G.ZI()]) - v) * P3.w : v) * mapK() * G.ZOOMK(); };
@@ -12721,7 +12743,7 @@ try{(function(){
     let x0 = H.x, x1 = H.x, y0 = H.y - G.HERO_H * s, y1 = H.y; for (const e of L) { x0 = Math.min(x0, e.x); x1 = Math.max(x1, e.x); y0 = Math.min(y0, e.y - G.HERO_H * s); y1 = Math.max(y1, e.y); }
     const need = Math.max((y1 - y0) * 1.35, (x1 - x0) * 1.25 * G.LH / G.LW);
     return Math.min(b * FIGHT_MAX, Math.max(b, need)); }
-  SC.zoom = function () { return P3.rz || G.LH / (st.vis || baseVis()); };
+  SC.zoom = function () { if (P3.rz) return P3.rz; const v = st.vis || baseVis(); return G.LH / (P3.w > 0.002 && P3.vmax && SC.def ? Math.min(v, P3.vmax()) : v); };
   const ct0 = SC.camTarget.bind(SC);
   SC.camTarget = function () { const { vw, vh } = SC.view(), d = SC.def; if (!d) return ct0();
     let F = G.CAMFOCUS && G.t < G.CAMFOCUS.until && G.mode === 'play' ? G.CAMFOCUS : null;
@@ -12730,13 +12752,13 @@ try{(function(){
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
     const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
     const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;
-    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.min(d.h + ob - e - P3.low * vh, y) }; }
+    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = P3.iso ? (1 - Math.exp(-k * r / Z)) / k : r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(P3.hyMin(Z) - P3.low * vh, Math.min(d.h + ob - e - P3.low * vh, y)) }; }
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
   const sn0 = SC.snapCam.bind(SC);
-  SC.snapCam = function () { P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
+  SC.snapCam = function () { setMode(); P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
   const sp0 = SC.step.bind(SC);
   SC.step = function () { if (SC.def) {
-      { const on = p3on() ? 1 : 0; P3.w += (on - P3.w) * 0.05; if (Math.abs(on - P3.w) < 0.004) P3.w = on; P3.low += (lowT() - P3.low) * 0.05; }
+      { const on = p3on() ? 1 : 0; setMode(); P3.w += (on - P3.w) * 0.05; if (Math.abs(on - P3.w) < 0.004) P3.w = on; P3.low += (lowT() - P3.low) * 0.05; }
       const tv = targetVis(); st.vis = st.vis ? st.vis + (tv - st.vis) * (G.CAMZOOM && G.t < G.CAMZOOM.until ? 0.13 : tv > st.vis ? 0.04 : 0.025) : tv;
       const moving = H.st === 'walk' && !(G.DLG && G.DLG.active()) && !(G.STORY && G.STORY.cut), ux = moving ? (H.ux !== undefined ? H.ux : H.face) : 0, uy = moving ? (H.uy || 0) : 0, k = H.run ? 0.18 : 0.1;
       const talk = G.DLG && G.DLG.active() ? 0.14 : 0;
@@ -12748,22 +12770,44 @@ try{(function(){
     P3.m = Z => Z * (1 - (1 - P3.SQ) * P3.w);
     P3.hy = () => SC.cam.y + P3.low * SC.view().vh;
 
-    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (P3.Hy - Math.max(y, P3.yt || 0)));
+
+    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (Math.max(P3.Hy, P3.yt || 0) - Math.max(y, P3.yt || 0)));
     P3.s = y => 1 / den(y);
-    P3.Y = y => { const g = Math.max(y, P3.yt || 0), n = den(g); return P3.hs - P3.mm * (P3.Hy - g) / n - (g - y) * P3.Z / n; };
+    P3.Y = y => { const yt = P3.yt || 0, g = Math.max(y, yt), h = Math.max(P3.Hy, yt), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
+
+    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
+
+    let VM = { k: '' }; P3.vmax = () => { const w = Math.round(P3.w * 50) / 50, k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(2) + '|' + w + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
+      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; return P3.Y(0) <= 0; };
+      let a = baseVis(), b = H9 * 3; if (ok(a)) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; } } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
 
 
 
-    const EXT = 260;
-    P3.cx = s => { const w = SC.def.w, h = G.LW / (P3.Z * s) / 2, h0 = Math.min(w / 2, G.LW / P3.Z / 2); if (h0 >= w / 2) return w / 2; const q = Math.max(0, Math.min(1, (P3.camx - h0) / (w - 2 * h0))), a = Math.max(h0, h - EXT); return a >= w / 2 ? w / 2 : a + (w - 2 * a) * q; };
+
+    const EXT = 260, OUT = 0.15;
+    P3.cx = s => { const w = SC.def.w, h = G.LW / (P3.Z * s) / 2, h0 = Math.min(w / 2, G.LW / P3.Z / 2); if (h0 >= w / 2) return w / 2; const q = Math.max(0, Math.min(1, (P3.camx - h0) / (w - 2 * h0))), a = h0 + (h - h0) * (1 - OUT); return a >= w / 2 ? w / 2 : a + (w - 2 * a) * q; };
     let XT = null; const wide = im => { if (XT && XT.im === im) return XT; const W = SC.def.w, H9 = SC.def.h, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = iw / W, e = Math.round(EXT * k), c = (XT && XT.c) || document.createElement('canvas'); c.width = iw + e * 2; c.height = ih; const g = c.getContext('2d');
-      g.drawImage(im, e, 0); g.save(); g.translate(e, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, e, ih, 0, 0, e, ih); g.restore(); g.save(); g.translate(iw + e * 2, 0); g.scale(-1, 1); g.drawImage(im, iw - e, 0, e, ih, 0, 0, e, ih); g.restore(); c.__v = (c.__v || 0) + 1; return (XT = { im, c, k, e }); };
+      g.drawImage(im, e, 0); g.save(); g.translate(e, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, e, ih, 0, 0, e, ih); g.restore(); g.save(); g.translate(iw + e * 2, 0); g.scale(-1, 1); g.drawImage(im, iw - e, 0, e, ih, 0, 0, e, ih); g.restore();
+
+      { const q = 14, sw = Math.max(2, Math.round((e + 40) / q)), sh = Math.max(2, Math.round(ih / q)), a = document.createElement('canvas'), b = document.createElement('canvas'), ag = a.getContext('2d'), bg = b.getContext('2d'); a.width = sw; a.height = sh; b.width = e; b.height = ih;
+        for (const L of [1, 0]) { const x0 = L ? 0 : iw + e - 40; ag.clearRect(0, 0, sw, sh); ag.imageSmoothingQuality = 'high'; ag.drawImage(c, x0, 0, e + 40, ih, 0, 0, sw, sh); bg.globalCompositeOperation = 'source-over'; bg.clearRect(0, 0, e, ih); bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, sw, sh, L ? 0 : -40, 0, e + 40, ih);
+          const d = bg.createLinearGradient(L ? e : 0, 0, L ? 0 : e, 0); d.addColorStop(0, 'rgba(14,16,20,0)'); d.addColorStop(1, 'rgba(14,16,20,.5)'); bg.fillStyle = d; bg.fillRect(0, 0, e, ih);
+          const m = bg.createLinearGradient(L ? e : 0, 0, L ? 0 : e, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(Math.min(0.9, 24 * k / e), 'rgba(0,0,0,1)'); bg.globalCompositeOperation = 'destination-in'; bg.fillStyle = m; bg.fillRect(0, 0, e, ih); g.drawImage(b, L ? 0 : iw + e, 0); } a.width = b.width = 1; }
+      c.__v = (c.__v || 0) + 1; return (XT = { im, c, k, e }); };
     const prep = () => { P3.Z = SC.zoom(); P3.mm = P3.m(P3.Z); P3.Hy = P3.hy(); P3.hs = (0.5 + P3.low) * G.LH; P3.camx = SC.cam.x; P3.yt = topOf(); };
     P3.scr = function (x, y, gy) { if (P3.rz) return { x: G.LW / 2 + (x - SC.cam.x) * P3.rz, y: G.LH / 2 + (y - SC.cam.y) * P3.rz }; prep(); const g = gy === undefined ? y : gy, s = P3.s(g), z = P3.Z * s; return { x: G.LW / 2 + (x - P3.cx(s)) * z, y: P3.Y(g) + (y - g) * z }; };
 
-    function topOf() { const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }
+    function topOf() { if (P3.iso) return 0; const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }
     P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
+
+      if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) { const T = ctx.getTransform(), ka = T.a, C = 8, L9 = G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
+        const band = (a, Ya, sa, b, Yb, sb) => { const ca = P3.cx(sa), cb = P3.cx(sb), ta = T.f + (Ya + sy) * ka, tb = T.f + (Yb + sy) * ka; for (let i = 0; i < C; i++) { const X0 = L9 * i / C, X1 = L9 * (i + 1) / C, h = L9 / 2 + sx;
+          P[0] = P[4] = T.e + X0 * ka; P[2] = P[6] = T.e + X1 * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = (ca + (X0 - h) / (Z * sa)) * ks + xt.e; U[2] = (ca + (X1 - h) / (Z * sa)) * ks + xt.e; U[4] = (cb + (X0 - h) / (Z * sb)) * ks + xt.e; U[6] = (cb + (X1 - h) / (Z * sb)) * ks + xt.e; U[1] = U[3] = a * ks; U[5] = U[7] = b * ks; G.GLR.quad(im, P, U); } };
+        const s0 = P3.s(yt), Y0 = P3.Y(yt); if (Y0 > -14) { const n = Math.min(yt, (Y0 + 14) / (Z * s0)); if (n > 0) band(yt - n, Y0 - n * Z * s0, s0, yt, Y0, s0); }
+        let y = yt, Y = Y0; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); } let s = P3.s(y);
+        while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 6 && y2 < H9) { y2++; Y2 = P3.Y(y2); } const s2 = P3.s(y2); band(y, Y, s, y2, Y2, s2); y = y2; Y = Y2; s = s2; }
+        ctx.imageSmoothingQuality = q0; return; }
       const st0 = P3.s(yt), Yt = P3.Y(yt); if (Yt > 0) { const n = Math.min(yt, (Yt + 14) / (Z * st0)); put(yt - n, n, Yt - n * Z * st0, Yt + 0.7, st0); }
       let y = yt, Y = Yt; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); }
       while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 3 && y2 < H9) { y2++; Y2 = P3.Y(y2); } put(y, y2 - y, Y, Y2 + 0.7, P3.s((y + y2) / 2)); y = y2; Y = Y2; }
@@ -12777,28 +12821,37 @@ try{(function(){
     const HK = ['drawImage', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'arc', 'ellipse', 'rect', 'roundRect', 'arcTo', 'fill', 'stroke'];
 
     const wy = (T, x, y) => (T.b * x + T.d * y + T.f - B.f) / B.d, moved = T => Math.abs(T.f - B.f) > B.d * 0.5, ui = T => { const k = Math.hypot(T.a, T.b) / dpr; return P3.Z > 1.05 && k > 0.6 && k < 1.35; };
-    const at = (T, g, flat, keep) => { const s = P3.s(g), z = P3.Z * s, ex = (T.e - B.e) / B.a, ey = (T.f - B.f) / B.d, q = keep ? 1 : s, v = keep ? 1 : flat ? P3.mm / (P3.Z * den(g) * den(g)) : s; return [T.a * q, T.b * v, T.c * q, T.d * v, dpr * (G.LW / 2 + (ex - P3.cx(s)) * z + sX), dpr * (P3.Y(g) + (ey - g) * (keep ? z : P3.Z * v) + sY)]; };
-    const LIFT = () => G.HERO_H * 0.42, SCR = T => !T.b && !T.c && !T.e && !T.f && (T.a === 1 || Math.abs(T.a - dpr) < 1e-6);
+    const at = (T, g, flat, keep) => { const s = P3.s(g), z = P3.Z * s, ex = (T.e - B.e) / B.a, ey = (T.f - B.f) / B.d, q = keep ? 1 : s, v = keep ? 1 : flat && !P3.iso ? P3.mm / (P3.Z * den(g) * den(g)) : s; return [T.a * q, T.b * v, T.c * q, T.d * v, dpr * (G.LW / 2 + (ex - P3.cx(s)) * z + sX), dpr * (P3.Y(g) + (ey - g) * (keep ? z : P3.Z * v) + sY)]; };
+    const LIFT = () => G.HERO_H * 0.42, SCR = T => !T.b && !T.c && !T.e && !T.f && (T.a === 1 || Math.abs(T.a - dpr) < 1e-6),
+
+      FULL = (T, x, y, w, h) => { if (T.b || T.c) return false; const x0 = T.a * x + T.e, x1 = T.a * (x + w) + T.e, y0 = T.d * y + T.f, y1 = T.d * (y + h) + T.f, W = G.LW * dpr, H = G.LH * dpr, a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(y0, y1), e = Math.max(y0, y1); return a <= W * 0.02 && a > -W * 0.25 && b >= W * 0.98 && b < W * 1.25 && c <= H * 0.02 && c > -H * 0.25 && e >= H * 0.98 && e < H * 1.25; };
 
     let ACT = null; const acts = () => { const L = ACT = [], H = G.H, k = G.HERO_H, sd = y => SC.depth(y); if (H) L.push([H.x, H.y, k * sd(H.y), k]); for (const P of (G.PARTY && G.PARTY.list) || []) if (P && P.x !== undefined) L.push([P.x, P.y, k * sd(P.y), 0]);
       for (const e of G.E) if (e && !(e.delay > 0)) L.push([e.x, e.y, k * sd(e.y) * (e.ratio || 1), 0]); for (const n of G.NPC) if (n && n.x !== undefined) L.push([n.x, n.y, k * sd(n.y), 0]); };
-    const pick = (x, y) => { if (!ACT) acts(); let g = y + LIFT(), b = 1e9; for (const a of ACT) { const dx = Math.abs(x - a[0]), up = a[1] - y; if (dx > a[2] * 3.2 || up < -a[2] * 0.3 || up > a[2] * 2.1) continue; const c = dx + Math.abs(up - a[2] * 0.45) - a[3]; if (c < b) { b = c; g = a[1]; } } return g; };
+    const by = (x, y) => { let g, b = 1e9; for (const a of ACT) { const dx = Math.abs(x - a[0]), up = a[1] - y; if (dx > a[2] * 3.2 || up < -a[2] * 0.3 || up > a[2] * 2.1) continue; const c = dx + Math.abs(up - a[2] * 0.45) - a[3]; if (c < b) { b = c; g = a[1]; } } return g; };
+
+    const pick = (x, y, yb) => { if (!ACT) acts(); let g = by(x, y); if (g !== undefined) return g; const L = LIFT(); if (yb !== undefined && yb - y > L) { g = by(x, yb - L * 0.5); if (g !== undefined) return g; y = yb - L; } if (y + L >= (P3.yt || 0)) return y + L; let b = 1e9; g = y + L; for (const a of ACT) { const d = Math.abs(x - a[0]) - a[3]; if (d < b) { b = d; g = a[1]; } } return g; };
     const wx = (T, x, y) => (T.a * x + T.c * y + T.e - B.e) / B.a;
-    function draw(raw) { const g0 = lay === 'g', row = (T, x, y) => g0 ? wy(T, x, y) : pick(wx(T, x, y), wy(T, x, y)); let pg = null;
+    function draw(raw) { const g0 = lay === 'g', row = (T, x, y, yb) => g0 ? wy(T, x, y) : pick(wx(T, x, y), wy(T, x, y), yb === undefined ? yb : wy(T, x, yb)); let pg = null;
       const run = (name, g, T, A, flat, keep) => { ctx.setTransform(...at(T, g, flat, keep)); try { return raw[name].apply(ctx, A); } finally { ctx.setTransform(T); } };
       ctx.beginPath = function () { pg = null; return raw.beginPath.call(ctx); };
       ctx.drawImage = function (im) { if (P3.rz) return raw.drawImage.apply(ctx, arguments); const A = arguments, n = A.length, T = ctx.getTransform(); if (SCR(T)) return raw.drawImage.apply(ctx, A); let dx = A[1], dy = A[2], dw, dh, sx = 0, sy = 0, sw, sh; const kk = im.__hs || 1, iw = (im.naturalWidth || im.width) / kk, ih = (im.naturalHeight || im.height) / kk;
         if (n >= 9) { sx = A[1]; sy = A[2]; sw = A[3]; sh = A[4]; dx = A[5]; dy = A[6]; dw = A[7]; dh = A[8]; } else { sw = iw; sh = ih; dw = n >= 5 ? A[3] : iw; dh = n >= 5 ? A[4] : ih; }
+        if (!im.__w && FULL(T, dx, dy, dw, dh)) return raw.drawImage.apply(ctx, A);
         const keep = moved(T) && ui(T); if (keep) return run('drawImage', row(T, 0, 0), T, A, false, true);
         const y0 = wy(T, dx + dw / 2, dy), y1 = wy(T, dx + dw / 2, dy + dh), hh = Math.abs(y1 - y0);
         if (g0 && Math.abs(T.b) < 1e-4 && Math.abs(T.c) < 1e-4) {
           const N = Math.max(1, Math.min(40, Math.ceil(hh / 9))), fl = T.a < 0 ? -1 : 1, X0 = (T.a * dx + T.e - B.e) / B.a, W9 = Math.abs(T.a * dw) / B.a, ga = Math.abs(dh) < 1e-6; if (ga) return;
+          if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) {     const M = Math.max(1, Math.min(24, Math.ceil(hh / 10))), C = Math.max(1, Math.min(8, Math.ceil(W9 / 90))), P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0]; let ya = 0, xa = 0, wa = 0;
+            for (let i = 0; i <= M; i++) { const g = y0 + (y1 - y0) * i / M, s = P3.s(g), z = P3.Z * s, yb = dpr * (P3.Y(g) + sY), xb = dpr * (G.LW / 2 + (X0 - P3.cx(s)) * z + sX), wb = dpr * W9 * z * fl;
+              if (i) for (let c = 0; c < C; c++) { const p = c / C, q = (c + 1) / C; P[0] = xa + wa * p; P[2] = xa + wa * q; P[4] = xb + wb * p; P[6] = xb + wb * q; P[1] = P[3] = ya; P[5] = P[7] = yb; U[0] = U[4] = sx + sw * p; U[2] = U[6] = sx + sw * q; U[1] = U[3] = sy + sh * (i - 1) / M; U[5] = U[7] = sy + sh * i / M; G.GLR.quad(im, P, U); }
+              ya = yb; xa = xb; wa = wb; } return; }
           for (let i = 0; i < N; i++) { const a = y0 + (y1 - y0) * i / N, b = y0 + (y1 - y0) * (i + 1) / N, s = P3.s((a + b) / 2), z = P3.Z * s, Ya = P3.Y(a), Yb = P3.Y(b), px = G.LW / 2 + (X0 - P3.cx(s)) * z + sX; ctx.setTransform(dpr * fl, 0, 0, dpr, dpr * px, dpr * (Math.min(Ya, Yb) + sY)); raw.drawImage.call(ctx, im, sx, sy + sh * i / N, sw, sh / N, 0, 0, W9 * z, Math.abs(Yb - Ya) + (N > 1 ? 0.35 : 0)); }
           ctx.setTransform(T); return; }
-        return run('drawImage', row(T, dx + dw / 2, dy + dh / 2), T, A, g0, false); };
+        return run('drawImage', row(T, dx + dw / 2, dy + dh / 2, dy + dh), T, A, g0, false); };
       const pt = { fillRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], strokeRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], rect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], roundRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], fillText: A => [A[1], A[2]], strokeText: A => [A[1], A[2]], moveTo: A => [A[0], A[1]], lineTo: A => [A[0], A[1]], quadraticCurveTo: A => [A[2], A[3]], bezierCurveTo: A => [A[4], A[5]], arc: A => [A[0], A[1]], ellipse: A => [A[0], A[1]], arcTo: A => [A[2], A[3]] };
       for (const k of HK) { if (k === 'drawImage' || k === 'fill' || k === 'stroke' || !raw[k]) continue; const txt = /Text$/.test(k), line = /To$/.test(k);
-        ctx[k] = function () { if (P3.rz) return raw[k].apply(ctx, arguments); const A = arguments, T = ctx.getTransform(); if (SCR(T)) return raw[k].apply(ctx, A); const mv = moved(T), keep = txt || (mv && ui(T)); let g; if (pg !== null && !g0 && !txt && !/Rect$/.test(k)) g = pg; else if (mv && !(g0 && !keep && line)) g = row(T, 0, 0); else { const q = pt[k](A); g = row(T, q[0], q[1]); } if (pg === null || (g0 && !mv)) pg = g; else if (!txt && !/Rect$/.test(k)) g = g0 && !mv ? g : pg; return run(k, g, T, A, g0 && !keep, keep); }; }
+        ctx[k] = function () { if (P3.rz) return raw[k].apply(ctx, arguments); const A = arguments, T = ctx.getTransform(); if (SCR(T) || (/Rect$/.test(k) && FULL(T, A[0], A[1], A[2], A[3]))) return raw[k].apply(ctx, A); const mv = moved(T), keep = txt || (mv && ui(T)); let g; if (pg !== null && !g0 && !txt && !/Rect$/.test(k)) g = pg; else if (mv && !(g0 && !keep && line)) g = row(T, 0, 0); else { const q = pt[k](A); g = row(T, q[0], q[1], /Rect$/.test(k) ? A[1] + A[3] : undefined); } if (pg === null || (g0 && !mv)) pg = g; else if (!txt && !/Rect$/.test(k)) g = g0 && !mv ? g : pg; return run(k, g, T, A, g0 && !keep, keep); }; }
       ctx.fill = function () { if (P3.rz || pg === null || arguments[0] instanceof Path2D) { if (!P3.rz && arguments[0] instanceof Path2D) return run('fill', P3.Hy, ctx.getTransform(), arguments, g0, false); return raw.fill.apply(ctx, arguments); } const T = ctx.getTransform(); return run('fill', pg, T, arguments, g0 && !(moved(T) && ui(T)), moved(T) && ui(T)); };
       ctx.stroke = function () { if (P3.rz || pg === null || arguments[0] instanceof Path2D) { if (!P3.rz && arguments[0] instanceof Path2D) return run('stroke', P3.Hy, ctx.getTransform(), arguments, g0, false); return raw.stroke.apply(ctx, arguments); } const T = ctx.getTransform(); return run('stroke', pg, T, arguments, g0 && !(moved(T) && ui(T)), moved(T) && ui(T)); }; }
     P3.layer = function (k, fn) { if (lay || P3.rz || !B) return fn(); const raw = {}, had = {}; for (const n of HK.concat('beginPath')) { had[n] = own.call(ctx, n) ? ctx[n] : null; raw[n] = ctx[n]; } lay = k; ACT = null; draw(raw);
@@ -13029,7 +13082,7 @@ try{(function(){
   const A = 'hub_mountain', B = 'Q_field_seal_forest';
 
   function merge() { const S = G.D.scenes, a = S[A], b = S[B], M = G.WALK && G.WALK.M; if (!a || !b || a._merged) return; a._merged = 1;
-    Object.assign(a, { name: '神社後山・封印禁林', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1180, 478] }) });
+    Object.assign(a, { name: '神社後山', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1180, 478] }) });
     if (a.portals && a.portals[0]) a.portals[0].arrival = [460, 870];
     if (M && M[B] && !M[A]) { M[A] = Object.assign({}, M[B], { portals: {} }); G.WALK.apply(A); }
     const fix = o => { if (o && o.map === B) o.map = A; };
@@ -13102,15 +13155,15 @@ try{(function(){
 
 (function () {
   const SCN = {
-    T_yokai: { name: '妖怪村・木靈谷', w: 1672, h: 941,
+    T_yokai: { name: '妖怪村', w: 1672, h: 941,
       outer: [[0, 560], [130, 540], [140, 330], [200, 270], [320, 250], [450, 270], [600, 330], [780, 345], [980, 315], [1250, 315], [1300, 345], [1150, 415], [1010, 455], [1080, 525], [1110, 600], [1150, 670], [1500, 690], [1672, 690], [1672, 745], [1450, 748], [1440, 772], [1110, 772], [1100, 748], [960, 760], [900, 830], [300, 830], [180, 720], [0, 700]],
       obstacles: [[[140, 300], [530, 300], [545, 512], [150, 518]], [[460, 640], [870, 640], [870, 830], [460, 830]], [[0, 700], [200, 700], [300, 830], [0, 830]]],
       nodes: { west_arrival: [90, 610], center: [760, 560], east_arrival: [1580, 718], plaza: [700, 470] }, start: [90, 610],
       portals: [{ id: 'west', to: 'hub_city', line: [[24, 565], [24, 695]], arrival: [90, 610] }],
       meta: { ch: 7, region: 'wind', town: true, safe: true } },
-    Q_kyoto_day: { name: '古都・晝之町', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
+    Q_kyoto_day: { name: '古都・白天', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
       nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'wind', quest: 1, safe: true } },
-    Q_kyoto_night: { name: '古都・夜之町', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
+    Q_kyoto_night: { name: '古都・夜晚', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
       nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'yomi', quest: 1, lv: 30, safe: true } } };
   function reg() { const S = G.D.scenes, WD = G.WORLD; for (const id in SCN) { if (S[id]) continue; const d = Object.assign({}, SCN[id]); const m = d.meta; delete d.meta; S[id] = Object.assign(d, m); if (WD && WD.meta) WD.meta[id] = m; }
     if (G.NPCD && G.NPCD.CAST && !G.NPCD.CAST.T_yokai) G.NPCD.CAST.T_yokai = { h: ['n_t_tengu_elder', 'n_t_kappa_mentor', 'n_kozueha'], s: [['n_sagitsune', 'curio_yokai'], ['n_hoan', 'med_yokai'], ['n_t_fox_elder', 'yg_yokai']], a: ['n_a_fox', 'n_a_tanuki', 'n_a_crow'] }; }
@@ -14740,7 +14793,7 @@ try{(function(){
         if (HK.pre) { u.text('前兆（篇章開始前；跳過去會傳到一般地圖，找人說話）：' + ['hkpre1', 'hkpre_s2', 'hkpre2', 'hkpre_n2', 'hkpre_j'].map((k, i) => (i + 1) + (f[k] ? '✓' : '')).join('　'));
           u.grid([['1 白霙・雲海迴廊', 1], ['2 白霙・河港糧倉', 2], ['3 滑瓢・崖邊茶屋', 3], ['4 滑瓢・泊岸漁港', 4], ['5 兩人・黃泉崖路', 5]], u.cols, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(() => HK.pre(k)), 'save', 'hp' + k)); }
         u.grid([['百鬼夜行（第一章村子）', go(() => { f.gameClear = 1; for (const x of ['hk_s0', 'hk_s1', 'hk_s2a', 'hk_s2']) delete f[x]; G.SC.trans = { t: 0, to: 'W_R01_01', at: null }; })], ['海邊平原', go(() => HK.test('coast'))],
-          ['龍尾', go(() => DS.test('tail'))], ['龍身前', go(() => DS.test('front'))], ['龍身後', go(() => DS.test('back'))], ['龍頭', go(() => DS.test('head'))], ['龍內部・通道', go(() => DS.test('tunnel'))], ['心室', go(() => DS.test('heart'))], ['後日談（海邊白天）', go(() => DS.test('after'))],
+          ['龍尾', go(() => DS.test('tail'))], ['龍身・前段', go(() => DS.test('front'))], ['龍身・後段', go(() => DS.test('back'))], ['龍頭', go(() => DS.test('head'))], ['龍的體內・通道', go(() => DS.test('tunnel'))], ['心室', go(() => DS.test('heart'))], ['後日談（海邊白天）', go(() => DS.test('after'))],
           ['篇章完成（百鬼夜行變世界事件）', () => { HK.test('world'); done('守護之龍篇完成'); }], ['篇章重置', () => { for (const k of Object.keys(f)) if (/^(hk_|dr_)/.test(k)) delete f[k]; done('守護之龍篇已重置'); }]],
           u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, 'save', 'dr' + n));
         u.text('跳到某段會把前面的旗標補齊並傳送過去；劇情會自動開始。'); } },
@@ -15322,7 +15375,7 @@ try{(function(){
     fn(o) { if (o.draw) o.draw(o, ctx); }
   };
   VX.custom = (draw, life, l, extra) => push(Object.assign({ k: 'fn', l: l || 'o', draw, life }, extra || {}));
-  function drawLayer(l) { for (const o of VX.L) if (o.l === l && o.t >= o.d && DR[o.k]) { const tt = o.t; o.t = tt - o.d; try { DR[o.k](o); } catch (x) { o.t = o.life + o.d; console.warn('vx', o.k, x); } o.t = tt; } }
+  function drawLayer(l) { for (const o of VX.L) if (o.l === l && o.t >= o.d && DR[o.k]) { const tt = o.t; o.t = tt - o.d; try { if (o.up !== undefined && G.SC.row) G.SC.row(typeof o.up === 'function' ? o.up() : o.up, () => DR[o.k](o)); else DR[o.k](o);   } catch (x) { o.t = o.life + o.d; console.warn('vx', o.k, x); } o.t = tt; } }
 
   (function wait() { if (!(G.drawFx && G.drawLoot && G.fxStep)) return setTimeout(wait, 20);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0) {   } drawLayer('g'); return dl0.apply(this, arguments); };
@@ -19715,10 +19768,10 @@ try{(function(){
 
   const T0 = 499, B0 = 743, band = n => ({ name: n, outer: [[0, T0], [1672, T0], [1672, B0], [0, B0]], start: [70, 560], center: [836, 610] });
 
-  const VIL = { X_HIDE1A: band('螢火竹隱谷'), X_HIDE1B: band('竹林深處的古社跡'), X_HIDE2A: band('霧瀑祕谷'), X_HIDE2B: band('瀑布裏的岩屋'), X_HIDE3A: band('千體石佛原'), X_HIDE3B: band('古戰場地下靈廟') };
+  const VIL = { X_HIDE1A: band('螢火竹林'), X_HIDE1B: band('竹林深處的廢神社'), X_HIDE2A: band('霧中瀑布'), X_HIDE2B: band('瀑布後的山洞'), X_HIDE3A: band('石佛山坡'), X_HIDE3B: band('古戰場地下墓') };
   const HIDEB = { X_HIDE1A: 'X_HIDE1B', X_HIDE2A: 'X_HIDE2B', X_HIDE3A: 'X_HIDE3B' };
-  const NEWX = { N_EX01: band('晨霧杉林獸徑'), N_EX03: band('狐火鐘乳洞'), N_EX04: band('雷擊礦山坑道'), N_EX06: band('赤松斷崖林道'), N_EX07: band('地底水脈洞窟'), N_EX08: band('楓葉山谷'),
-    N_EX09: band('蛛絲竹林峽谷'), N_EX10: band('退潮海蝕洞'), N_EX11: band('黃泉岩窟'), N_EX12: band('雲海石庭') };
+  const NEWX = { N_EX01: band('晨霧杉林'), N_EX03: band('狐火洞窟'), N_EX04: band('雷擊礦坑'), N_EX06: band('赤松懸崖'), N_EX07: band('地底湖'), N_EX08: band('楓葉山谷'),
+    N_EX09: band('蛛絲竹林'), N_EX10: band('海邊洞窟'), N_EX11: band('黃泉洞窟'), N_EX12: band('雲海石庭') };
   const DARK = { N_EX04: 1, N_EX07: 1, N_EX10: 1, N_EX11: 1, X_HIDE1A: 1, X_HIDE1B: 1, X_HIDE3B: 1, N_EX03: 1, X_HIDE2B: 1 };
 
   const HUM = [['sanzoku', 'bandit_knife', 'bandit_axe', 'bandit_archer', 'bandit_leader'], ['nobushi', 'yaribushi', 'ninja', 'kunoichi', 'ashigun', 'ashiyumi', 'sohei'],
@@ -19728,10 +19781,10 @@ try{(function(){
   const PLAN = { 1: ['Q_night_rice', 'X_HIDE1A'], 2: ['Q_coast_cliff_muster', 'Q_reef_naval_base'], 3: ['Q_road_rice', 'X_HIDE2A'], 4: ['Q_mountain_cedar', 'Q_road_moss'],
     5: ['Q_road_fuji', 'Q_mountain_valley'], 6: ['Q_mountain_redcliff', 'X_HIDE3A'], 7: ['Q_road_pine', 'X_HIDE1A'], 8: ['Q_mountain_cedar', 'X_HIDE2A'],
     9: ['Q_night_susuki', 'Q_road_willow'], 10: ['W_R10_02', 'Q_coast_supply_camp'], 11: ['Q_road_moss', 'X_HIDE3A'], 12: ['W_R12_05', 'Q_mountain_redcliff'] };
-  const ARENA = { A_HID_YORIMITSU: ['D_FUJI_04', '試煉・山頂鳥居'], A_HID_OWL: ['D_EZO_04', '試煉・雪夜暖爐'], A_HID_TAKEMI: ['D_SKY_04', '試煉・天空神殿'], A_HID_ENNO: ['D_IZUMO_04', '試煉・大注連繩殿'] };
+  const ARENA = { A_HID_YORIMITSU: ['D_FUJI_04', '試煉・山頂鳥居'], A_HID_OWL: ['D_EZO_04', '試煉・雪夜暖爐'], A_HID_TAKEMI: ['D_SKY_04', '試煉・天空神殿'], A_HID_ENNO: ['D_IZUMO_04', '試煉・大繩神殿'] };
   const NEWP = { 1: 'N_EX01', 3: 'N_EX03', 4: 'N_EX04', 6: 'N_EX06', 7: 'N_EX07', 8: 'N_EX08', 9: 'N_EX09', 10: 'N_EX10', 11: 'N_EX11', 12: 'N_EX12' };
   const CHAIN = { 2: ['渡海・海島', '搭小船回海崖'], 5: ['深入・峽谷', '回富士路'] };
-  const XN = { E02_1: '探索・海崖', E02_2: '探索・水軍礁島', E05_2: '探索・裂谷盆地' };
+  const XN = { E02_1: '探索・海崖', E02_2: '探索・水軍礁島', E05_2: '探索・回音谷' };
   const IMG = {}, EX = {};
   const geo = d => ({ w: d.w, h: d.h, outer: JSON.parse(JSON.stringify(d.outer)), obstacles: JSON.parse(JSON.stringify(d.obstacles || [])), depth: d.depth, start: (d.start || [200, 600]).slice(), nodes: JSON.parse(JSON.stringify(d.nodes || {})), portals: [] });
   function chLv(c) { const f = HUB.firstOf(c), d = G.D.scenes[f] || {}; return c === 1 ? 4 : (WD.meta[f] && WD.meta[f].lv) || d.lv || c * 8; }
@@ -20557,7 +20610,7 @@ try{(function(){
   const 狐 = t => say('fox_elder', t);
 
   { const CAVE = 'E03_1', FX = 'n_a_fox', 野 = t => say('野狐', t), PEEL = [[nar('（牠眨了眨眼，看了看自己的爪子。）'), 野('……我的糰子呢？')], [野('不要打了不要打了！……咦？不打了？')], [野('我夢到有人一直叫我咬東西。（吐出半截繩子）……不好吃。')], [野('別跟長者說。拜託。'), 蒼('就是長者叫我來的。'), 野('……完了。')]];
-    A2(3, { title: '被符迷住的野狐', desc: '幾隻年輕的野狐，被貼了道摩的符。', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', lines: [狐('有幾隻年輕的狐狸，背上被貼了道摩的符。現在連自己家都不認得。'), 狐('牠們跑進狐火鐘乳洞了。……別傷到尾巴。年輕的都很在意尾巴。')],
+    A2(3, { title: '被符迷住的野狐', desc: '幾隻年輕的野狐，被貼了道摩的符。', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', lines: [狐('有幾隻年輕的狐狸，背上被貼了道摩的符。現在連自己家都不認得。'), 狐('牠們跑進狐火洞窟了。……別傷到尾巴。年輕的都很在意尾巴。')],
       steps: [{ t: 'fn', map: CAVE, text: '撕掉野狐背上的符', run: (q, done) => SCENE(q, done, S => { S.here('野狐', '最小的野狐'); const L = []; let n = 0; S.z.note = '還有 4 隻';
           const peel = (p, i) => { const of = S.prop(OBJ('ofuda'), p.x - 4 * p.face, p.y + 1, { wk: 0.13, bob: -HHY(p.y) * 0.3 }); S.pt('f' + i, p.x, p.y + 6, '撕掉符', () => { S.rm('f' + i); G.H.face = p.x < G.H.x ? -1 : 1; const x = p.x, y = p.y; S.drop(of); S.drop(p); const x2 = S.pet(FX, x, y, 0.55, { face: p.face }); L.push(x2); S.fx('fx_seal_big', 'shatter', { x, y: y - HHY(y) * 0.3, size: HHY(y) * 0.9, by: 'w', tpf: 3, add: 1, tint: '190,150,255' }); const k = n++; S.z.note = n < 4 ? '還有 ' + (4 - n) + ' 隻' : null;
               S.later(18, () => S.say(Lx(PEEL[k], k === 0 ? ifp('kuzuha', '撕的時候輕一點。毛會跟著掉。') : null), () => { if (n >= 4) S.later(20, small); })); }, { obj: null, free: 1 }); };
@@ -20632,7 +20685,7 @@ try{(function(){
 
   { const MAP = 'E06_2', 茂 = t => say('mohei', t), 妖 = t => say('small_yokai|妖怪', t), XS = [260, 460, 660, 860, 1060, 1260, 1460];
     const ART = { a: OBJ('stone_buddha'), b: OBJ('stone_buddha_turn') }, art = k => ART[k];
-    A2(6, { title: '會動的石佛', desc: '石佛原的石佛，數來數去多了三尊。', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [茂('旅人說，石佛原走一走，回頭一看，後面的石佛變近了。'), 茂('老夫小時候數過，一千尊，不多不少。昨天再數，一千零三。')],
+    A2(6, { title: '會動的石佛', desc: '石佛山坡的石佛，數來數去多了三尊。', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [茂('旅人說，石佛山坡走一走，回頭一看，後面的石佛變近了。'), 茂('老夫小時候數過，一千尊，不多不少。昨天再數，一千零三。')],
       steps: [{ t: 'fn', map: MAP, text: '找出三尊會動的石佛', run: (q, done) => SCENE(q, done, S => { const H = G.H, wk = 0.62, all = [], pick = [1, 3, 5, 7, 9, 11, 13].sort(() => Math.random() - 0.5).slice(0, 3); H.x = Math.max(120, Math.min(420, H.x)); S.img(art('b')); const IK = k9 => 'zs_' + art(k9).replace(/\W/g, '_'); let got = 0, bad = 0, busy = 0, heard = 0, cur = null;
           for (let r = 0; r < 2; r++) XS.forEach((x, i) => { const n = S.prop(art('a'), x + (r ? 60 : 0), r ? 700 : 560, { wk }); n.i = all.length; n.x0 = n.x; n.mv = pick.includes(n.i); all.push(n); });
           S.every(() => { if (busy) return; const k = HHY(H.y); let best = null, bd = k * 1.25; for (const n of all) { if (n.ok) continue; const pk = n.mv && Math.abs(n.x - n.x0) > k * 0.6; n.qsimg = IK(pk ? 'b' : 'a'); if (pk) n.face = H.x > n.x ? 1 : -1;     const dx = n.x - H.x, back = Math.sign(dx) !== H.face && Math.abs(dx) > k * 1.6;
@@ -20664,7 +20717,7 @@ try{(function(){
 
 
   { const MAP = 'E07_1', 文 = t => say('fumiya', t), BANK = 536;
-    A2(7, { title: '古道上的紙兵', desc: '紙閣逃出來的紙兵，躲進地底的洞裡。', u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: [文('紙閣的紙兵逃出來，躲進地底的水脈洞窟了。'), 文('洞裡不能點火，會嗆死人。可是洞裡有水。紙也怕水。')],
+    A2(7, { title: '古道上的紙兵', desc: '紙閣逃出來的紙兵，躲進地底的洞裡。', u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: [文('紙閣的紙兵逃出來，躲進地底湖的洞裡了。'), 文('洞裡不能點火，會嗆死人。可是洞裡有水。紙也怕水。')],
       steps: [{ t: 'fn', map: MAP, text: '把紙兵引到水邊', run: (q, done) => SCENE(q, done, S => { const H = G.H; let L = [], wave = 0, seen = 0, wet1 = 0, kept = null;
           S.every(() => { if (S.t % 24 === 0) { const x = H.x + (Math.random() - 0.5) * 700; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y: 508, size: HHY(508) * 1.3, by: 'w', anc: 'b', tpf: 5, a: 0.5 }); }
             for (const e of L.slice()) { if (e.st === 'dead' || e.hp <= 0) { L = L.filter(o => o !== e); continue; } const k = HHY(e.y);
@@ -20722,7 +20775,7 @@ try{(function(){
 
 
   { const MAP = 'E09_1', 冬 = t => say('toma', t), kind = () => C('c9_spider') !== 'purge', HO = [1520, 560], SP = [[300, 690], [560, 560], [800, 700], [1040, 556], [1240, 700]];
-    A2(9, { title: '峽谷裡的小蜘蛛', desc: '竹林峽谷裡，都是小蜘蛛。', u: 'n_toma', name: '冬馬', pid: 'toma', need: () => !!C('c9_spider'), lines: () => kind() ? [冬('竹林峽谷裡都是小蜘蛛。大家拿著火把，誰也不敢過去。'), 冬('八絃小姐說，牠們是搬家的時候走散了。她叫我把這個線團給你。')] : [冬('竹林峽谷裡還有小蜘蛛。是從蛛窟逃出來的吧。'), 冬('牠們見人就咬。……大概是怕了。能不能趕到深山裡去？')],
+    A2(9, { title: '竹林裡的小蜘蛛', desc: '蛛絲竹林裡，都是小蜘蛛。', u: 'n_toma', name: '冬馬', pid: 'toma', need: () => !!C('c9_spider'), lines: () => kind() ? [冬('蛛絲竹林裡都是小蜘蛛。大家拿著火把，誰也不敢過去。'), 冬('八絃小姐說，牠們是搬家的時候走散了。她叫我把這個線團給你。')] : [冬('蛛絲竹林裡還有小蜘蛛。是從蛛窟逃出來的吧。'), 冬('牠們見人就咬。……大概是怕了。能不能趕到深山裡去？')],
       steps: [{ t: 'fn', map: MAP, text: () => kind() ? '拿著線團，找走散的小蜘蛛' : '把小蜘蛛趕進深山', run: (q, done) => SCENE(q, done, S => { const H = G.H;
           if (!kind()) { let i = 0; const X = [420, 860, 1240]; const next = () => { if (i >= 3) return S.later(20, () => { S.cam(HO[0] - 60, 560); S.later(40, () => S.say([nar('（山壁上有一個很大的洞，是空的。牠們在洞口停了很久，才往山裡走。）')], () => { S.cam(); S.end(); })); }); const x = X[i]; const N = [-60, 10, 70, 30].map((d, j) => S.pet('kogumo', x + d, 560 + j * 40, 0.4, { ph: j * 220 })); S.pt('g', x, 640, '縮成一團的小蜘蛛', () => { S.rm('g'); N.forEach(n => S.drop(n)); S.drive('小蜘蛛撲了過來', '趕走就好，不要殺', N.map(n => ({ t: 'kogumo', k: 0.5, hp: 0.6, at: [n.x, n.y] })), null, { each: (n, e, left) => { n.act = 'walk'; n.face = 1; const x1 = n.x + 150; S.later(14, () => S.go(n, x1, n.y, () => { n.act = 'idle'; n.face = -1; S.later(44, () => { n.face = 1; n.act = 'walk'; S.off2(n, 1, null, 5); }); }, 2.6)); if (!left) S.later(100, () => { i++; S.say(i === 1 ? [nar('（牠們跑了幾步，回頭看看後面有沒有人跟上。沒有。）')] : null, next); }); } }); }, { obj: null, free: 1 }); }; return next(); }
           const T = S.train({ gap: 0.5 }), ball = S.prop(OBJ('snow_cocoon'), H.x, H.y, { wk: 0.2 }), K = []; let n = 0, ride = null, at = 0; S.z.note = '小蜘蛛　0／5';
@@ -20770,7 +20823,7 @@ try{(function(){
 
   { const MAP = 'E11_1', 冬 = t => say('fuyuno', t), 亡 = t => say('亡者', t), GO = [1540, 570];
     const PP = [['n_t_human_elder', 340, 690, '老農夫', [亡('請問，田在哪一邊？我該去插秧了。'), 蒼('今年的秧，已經插好了。'), 亡('是嗎。……那就好。')]], ['n_t_human_townswoman', 640, 550, '年輕的母親', [亡('我的孩子在哭。你有沒有聽到？'), 雪('有人抱著他。已經不哭了。'), 亡('……謝謝。那我可以走了。')]], ['doma_soldier', 930, 690, '士兵', [亡('我把旗子弄丟了。回去會被罵。'), 蒼('仗打完了。沒有人會罵你。')]], ['n_p_otoku', 1220, 560, '老婆婆', [亡('我在等我家老頭子。他走路很慢。'), 蒼('前面也有人提著燈。去看看是不是他。')]]];
-    A2(11, { title: '迷路的亡者', desc: '有些亡者走錯了路，困在黃泉岩窟裡。', u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', lines: [冬('有些亡者走錯了路，困在黃泉岩窟裡。'), 冬('他們不是壞人。燈你帶著，看到光，他們就會跟上來。')],
+    A2(11, { title: '迷路的亡者', desc: '有些亡者走錯了路，困在黃泉洞窟裡。', u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', lines: [冬('有些亡者走錯了路，困在黃泉洞窟裡。'), 冬('他們不是壞人。燈你帶著，看到光，他們就會跟上來。')],
       steps: [{ t: 'fn', map: MAP, text: '提著燈，把亡者帶到出口', run: (q, done) => SCENE(q, done, S => { const H = G.H, T = S.train({ gap: 0.72 }); let n = 0; S.here('亡者', '老婆婆'); S.sky({ night: 1 }); const lp = S.prop(OBJ('banquet_lantern'), H.x, H.y, { wk: 0.16 }); S.z.note = '跟上來的人　0／4';
           S.every(() => { const k = HHY(H.y); lp.x = H.x + H.face * k * 0.3; lp.y = H.y + 1; lp.bob = -k * 0.12; if (S.t % 5 === 0) S.fx('fx_foeorb', 'fire', { x: lp.x, y: lp.y - k * 0.42, size: k * 0.5, by: 'h', tpf: 5, add: 1, a: 0.5, tint: '255,214,140' }); if (S.t % 40 === 0) for (const p of T.L) S.fx('fx_foeorb', 'wisp', { x: p.x, y: p.y - HHY(p.y) * 0.9, size: HHY(p.y) * 0.24, tpf: 5, loop: 2, add: 1, tint: '190,220,255' }); });
           PP.forEach(([u, x, y, nm, L], i) => { const p = S.pet(u, x, y, 1, { a: 0.62, noSh: 1, face: -1 }); S.pt('g' + i, x, y + 6, nm, () => { S.rm('g' + i); S.say(L, () => { T.add(p); n++; S.z.note = '跟上來的人　' + n + '／4'; if (n === 2 || n === 4) { p._stay = 1; S.later(20, () => S.guard({ who: { n: p, q: [] }, guard: 1, wave: { foes: ['gaki'], n: n === 2 ? 4 : 5 }, dist: 320, keepHero: 1, title: '餓鬼來搶人了', sub: '別讓牠們碰到亡者', barLabel: '亡者', failTitle: '亡者被拖走了', doneTitle: '餓鬼退了', hitDmg: 6, sigil: false, aura: false, inflow: false, shards: false, fin: 'plain', lines: { hit: { who: 'xue', text: '別讓牠們碰到他！' }, near: '餓鬼靠近亡者了！' } }, () => { p._stay = 0; if (n === 4) exit(); })); } }); }, { obj: null, free: 1, kind: 'talk' }); });
@@ -21143,7 +21196,7 @@ try{(function(){
 
 
   const F = () => G.SAVE.data.flags, seen = () => G.SAVE.data.seen || (G.SAVE.data.seen = {});
-  const SHORT = { hub_city: '兩岸城', T_kawagishi: '河岸町', T_yukimi: '雪見社跡' };
+  const SHORT = { hub_city: '兩岸城', T_kawagishi: '河岸町', T_yukimi: '雪見舊神社' };
   const HUBL = ['hub_shrine', 'hub_mountain', 'hub_city', 'T_kawagishi', 'T_dojo', 'T_dojo_yard', 'W_R01_01', 'T_higashimura', 'T_ashihomura', 'W_R05_05', 'T_akebi', 'T_yokai', 'T_yukimi', 'T_hk_coast'];
   const free = () => !!(F() && F().atlas);
   const isHub = id => { const d = G.D.scenes[id] || {}; return HUBL.includes(id) || !!(d.safe || d.town); };
@@ -21623,7 +21676,7 @@ try{(function(){
               ctx.globalCompositeOperation = 'screen'; ctx.strokeStyle = 'rgba(190,215,255,' + 0.1 * a + ')'; ctx.lineWidth = 2; for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + o.t * 0.004; ctx.beginPath(); ctx.moveTo(mx + Math.cos(an) * R * 1.12, my + Math.sin(an) * R * 1.12); ctx.lineTo(mx + Math.cos(an) * R * (1.7 + 0.3 * (i % 3)), my + Math.sin(an) * R * (1.7 + 0.3 * (i % 3))); ctx.stroke(); }
               if (cut) { const q = Math.min(1, (o.t - 70) / 4), L = R * 1.5 * q; ctx.globalCompositeOperation = 'source-over'; ctx.translate(mx, my); ctx.rotate(-0.42 * c.f); ctx.fillStyle = 'rgba(8,10,28,' + 0.9 * a + ')'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -R * 0.07, L, 0); ctx.quadraticCurveTo(0, R * 0.07, -L, 0); ctx.fill();
                 ctx.fillStyle = 'rgba(' + BL.lite + ',' + a + ')'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -R * 0.02, L, 0); ctx.quadraticCurveTo(0, R * 0.02, -L, 0); ctx.fill(); }
-              ctx.restore(); }, TB, 'g'); }
+              ctx.restore(); }, TB, 'g', { up: py }); }
         const [px, py] = m.p || [c.x, c.y];
         [[14, -1, -0.25], [23, 1, 0.3], [31, -1, 0.35], [38, 1, -0.3], [44, -1, 0]].forEach(([tt, sd, dy], i) => { if (t !== tt) return; const x0 = px + sd * 2.9 * k, x1 = px - sd * 2.9 * k, y0 = py + dy * k, y1 = py - dy * k;
           KF().glint(x0, y0, 0.6, 0.4, 8); dashClone(c, x0, y0, x1, y1, 7, f => { if (KO()) kfoc('P04', px, py, f); else { arcBlade(px, py, 0.55, f, 1.15, i % 2 ? 1.2 : -1.8, i % 2 ? -1.8 : 1.0, 16, 0.2, (i - 2) * 0.25); KF().qi({ x: px, y: py, z: 0.55, ang: (i - 2) * 0.22 * f, len: 3.4, w: 0.07, dur: 2, life: 10, motes: 3 }); }
@@ -21731,7 +21784,7 @@ try{(function(){
   let clk = 0, lt = 0;
   const now = () => { const t = G.t || 0; if (t !== lt) { const d = t - lt; lt = t; if (G.hitstop > 0 && d > 0 && d < 10 && !(G.KF && G.KF.noRT)) clk += 0.35 * d; } return clk; };
   (function hook() { if (!G.fxStep) return setTimeout(hook, 20); const fs0 = G.fxStep; G.fxStep = function () { clk += 1; const s0 = SC.shake || 0, r = fs0.apply(this, arguments); if (G.KF && G.KF.WP && G.KF.WP() && s0 > (SC.shake || 0)) SC.shake = s0 * 0.86; return r; }; })();
-  function add(life, layer, draw, step) { const b = now(); return VX.custom((o, ctx) => { const u = now() - b; if (u < 0 || u > life) return; ctx.save(); try { draw(ctx, u, u / life); } finally { ctx.restore(); } }, Math.ceil(life) + 1, layer || 'o', step ? { step } : undefined); }
+  function add(life, layer, draw, step, up) { const b = now(); return VX.custom((o, ctx) => { const u = now() - b; if (u < 0 || u > life) return; ctx.save(); try { draw(ctx, u, u / life); } finally { ctx.restore(); } }, Math.ceil(life) + 1, layer || 'o', step || up !== undefined ? Object.assign(step ? { step } : {}, up !== undefined ? { up } : {}) : undefined); }
   const K = y => HH() * S(y);
 
   function motes(x, y, z, n, o) { const C = cur; o = o || {}; const k = K(y), sp = o.sp || 1, life = o.life || 30, P = [];
@@ -22206,7 +22259,7 @@ try {
 
   function sun(x, y, R, life) { KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 12) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; const h = ctx.createRadialGradient(x, y, R * 0.7, x, y, R * 2.4); h.addColorStop(0, 'rgba(255,120,40,' + 0.5 * a + ')'); h.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = h; ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
       ctx.globalCompositeOperation = 'source-over'; const g = ctx.createLinearGradient(0, y - R, 0, y + R); g.addColorStop(0, 'rgba(255,214,130,' + a + ')'); g.addColorStop(0.55, 'rgba(250,120,50,' + a + ')'); g.addColorStop(1, 'rgba(190,40,25,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(14,8,10,' + 0.85 * a + ')'; for (const [dy, hh, w] of [[0.28, 0.05, 1.5], [0.5, 0.07, 1.25], [0.72, 0.09, 1.0]]) ctx.fillRect(x - R * w, y + R * dy, R * w * 2, R * hh); }); }
+      ctx.fillStyle = 'rgba(14,8,10,' + 0.85 * a + ')'; for (const [dy, hh, w] of [[0.28, 0.05, 1.5], [0.5, 0.07, 1.25], [0.72, 0.09, 1.0]]) ctx.fillRect(x - R * w, y + R * dy, R * w * 2, R * hh); }, undefined, () => H.y); }
 
   function spike(x, y, h, life, lean) { const k = HH() * S(y), W = 0.42 * k * (0.8 + Math.random() * 0.4); lean = (lean || 0) * k;
     KF().add(life, 'o', (ctx, u) => { const g = KF().eo5(Math.min(1, u / 5)), a = Math.min(1, (life - u) / 8), Hh = h * k * g; if (Hh < 2) return; ctx.globalAlpha = a; const gr = ctx.createLinearGradient(x - W, 0, x + W, 0); gr.addColorStop(0, '#5a3a26'); gr.addColorStop(0.45, '#2a1a12'); gr.addColorStop(1, '#120b08'); ctx.fillStyle = gr;
@@ -22262,7 +22315,7 @@ try {
     E(() => KF().add(life, 'o', (ctx, u, q) => { const g = KF().eo5(Math.min(1, u / 8)), a = Math.min(1, u / 3) * (1 - KF().eo3(Math.max(0, (q - 0.5) / 0.5))), n = Math.max(2, Math.ceil(P.length * g)), C = KF().PAL.ember;
       ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < n; i++) KF().spr(ctx, C.T.gm, P[i][0], P[i][1], k * 0.9, k * 0.9, 0.5 * a);
       ctx.globalCompositeOperation = 'source-over'; for (const [w, col, al] of [[0.09, C.deep, 0.8], [0.05, C.mid, 0.95], [0.018, C.lite, 1]]) { ctx.fillStyle = 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'; ctx.beginPath();
-        for (let i = 0; i < n; i++) ctx.lineTo(P[i][0] - w * k * (1 - i / n), P[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(P[i][0] + w * k * (1 - i / n), P[i][1]); ctx.closePath(); ctx.fill(); } })); }
+        for (let i = 0; i < n; i++) ctx.lineTo(P[i][0] - w * k * (1 - i / n), P[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(P[i][0] + w * k * (1 - i / n), P[i][1]); ctx.closePath(); ctx.fill(); } }, undefined, y)); }
 
   let SWI = null; const swImg = () => { if (!SWI) { SWI = new Image(); SWI.src = 'a/p/objs/obj_relic_blade.webp?v=' + G.VER; } return SWI.complete && SWI.naturalWidth ? SWI : null; }; swImg();
   G.NDSF = function swordField(c, X) { const VX = G.VX, KFx = G.KF, y = c.y, k = KFx && KFx.K ? KFx.K(y) : G.HERO_H, mul = c.mul || 1, LIFE = 300, P = [];
@@ -22530,7 +22583,7 @@ try {
     KF().add(life, 'g', (ctx, tu) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; let im; try { im = godImg(uu, fr, tint); } catch (x) { return; }
       const k = HH() * S(H.y), s = k * (p2 ? p2.k : G.WPN.actK(H.act && H.act.name) / (u.refH || 130)) * sc, a = Math.min(1, tu / 8) * Math.min(1, (life - tu) / 8), x = H.x - f * 0.7 * k, y = H.y + 0.5 * k; ctx.save(); if (f < 0) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.gale.T.gm, x, y - 2.4 * k, 7 * k, 6 * k, 0.22 * a);
-      ctx.globalAlpha = a; ctx.drawImage(im, x - (fr[4] + 6) * s, y - (fr[5] + 6) * s, im.width * s, im.height * s); ctx.restore(); }); }
+      ctx.globalAlpha = a; ctx.drawImage(im, x - (fr[4] + 6) * s, y - (fr[5] + 6) * s, im.width * s, im.height * s); ctx.restore(); }, undefined, () => H.y); }
 
   function crescent(get, life) { Gl(() => { const C = KF().PAL.gale; KF().add(life, 'o', (ctx, u) => { const [x, y, R, rot, a] = get(u); if (a <= 0) return;
       const SF = G.SLASHFX; if (SF && SF.ready && SF.ready() && SF.drawSpr) { SF.drawSpr(ctx, 'ng_A1', x, y, R * 3.0, rot - Math.PI / 2, a); return; }     ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gm, x, y, R * 3.4, R * 3.4, 0.4 * a); ctx.globalCompositeOperation = 'source-over'; ctx.translate(x, y); ctx.rotate(rot);
@@ -22913,23 +22966,23 @@ try {
 
   function moonDisc(get, life) { KF().add(life, 'g', (ctx, u) => { const [x, y, R, a] = get(u); if (a <= 0.01) return; const C = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, x, y, R * 5.2, R * 5.2, 0.5 * a); KF().spr(ctx, C.T.gm, x, y, R * 3.2, R * 3.2, 0.5 * a); ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.25, R * 0.1, x, y, R); g.addColorStop(0, 'rgba(255,253,244,' + a + ')'); g.addColorStop(0.7, 'rgba(248,240,214,' + a + ')'); g.addColorStop(1, 'rgba(226,210,170,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }); }
+      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
 
   function moonHero(get, life, face) { const u0 = W.unit && W.unit(), tint = G.KT && G.KT.tintOf; if (!u0 || !tint) return;
     KF().add(life, 'g', (ctx, u) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u0, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(uu, fr, '20,16,34'); } catch (e) { return; }
-      const sc = R * 1.55 * (p2 ? p2.k : W.actK(H.act && H.act.name) / (u0.refH || 130)); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
+      const sc = R * 1.55 * (p2 ? p2.k : W.actK(H.act && H.act.name) / (u0.refH || 130)); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }, undefined, () => H.y); }
 
   function skyArrow(x0, y0, x1, y1, dur, w, hold) { hold = hold || 6; KF().add(dur + hold, 'o', (ctx, u) => { const k = HH() * S(y1), q = Math.min(1, u / dur), e = q * q, hx = x0 + (x1 - x0) * e, hy = y0 + (y1 - y0) * e, a = u <= dur ? 1 : 1 - (u - dur) / hold, t0 = Math.max(0, e - (u <= dur ? 0.55 : 1)), tx = x0 + (x1 - x0) * t0, ty = y0 + (y1 - y0) * t0; ctx.lineCap = 'round';
       for (const [ww, col, al] of [[w * 2.2, ADK, 0.3], [w * 1.3, AGD, 0.9], [w * 0.45, AWH, 1]]) { const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'); ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, ww * k); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); }
-      if (u <= dur) { ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.holy.T.gl, hx, hy, k * w * 14, k * w * 14, 0.9); } }); }
+      if (u <= dur) { ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.holy.T.gl, hx, hy, k * w * 14, k * w * 14, 0.9); } }, undefined, y1); }
 
   function dustRing(c, x, y, R) { Hy(() => { for (let w = 0; w < 2; w++) for (let i = 0; i < 10; i++) c.later(w * 5 + (i % 3), () => Hy(() => { const an = i / 10 * TAU + w * 0.3, r = R * (0.45 + w * 0.5) * c.hh; KF().puff(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.42, 1.8 + w * 0.9); })); KF().rocks && KF().rocks(x, y, 26, R * 1.0); KF().puff(x, y, 3.6); }); }
 
   function godRays(x, y, life, Hk) { const C = KF().PAL.holy; KF().add(life, 'g', (ctx, u) => { const k = HH() * S(y), a = Math.min(1, u / 8) * Math.min(1, (life - u) / 12); ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 7; i++) { const an = (i - 3) * 0.17 + Math.sin(u * 0.03 + i) * 0.03, w = (0.2 + (i % 3) * 0.12) * k, L = Hk * k, tx = x, ty = y - L, bx = x + Math.sin(an) * L * 1.1; const g = ctx.createLinearGradient(tx, ty, bx, y); g.addColorStop(0, 'rgba(' + C.lite + ',' + (0.5 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + C.mid + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - w * 0.15, ty); ctx.lineTo(tx + w * 0.15, ty); ctx.lineTo(bx + w, y); ctx.lineTo(bx - w, y); ctx.closePath(); ctx.fill(); } }); }
+      for (let i = 0; i < 7; i++) { const an = (i - 3) * 0.17 + Math.sin(u * 0.03 + i) * 0.03, w = (0.2 + (i % 3) * 0.12) * k, L = Hk * k, tx = x, ty = y - L, bx = x + Math.sin(an) * L * 1.1; const g = ctx.createLinearGradient(tx, ty, bx, y); g.addColorStop(0, 'rgba(' + C.lite + ',' + (0.5 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + C.mid + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - w * 0.15, ty); ctx.lineTo(tx + w * 0.15, ty); ctx.lineTo(bx + w, y); ctx.lineTo(bx - w, y); ctx.closePath(); ctx.fill(); } }, undefined, y); }
 
-  function skyRift(x, y, life) { const C = KF().PAL.holy; KF().add(life, 'o', (ctx, u) => { const k = HH() * S(y), g = 1 - Math.pow(1 - Math.min(1, u / 6), 3), a = Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen';
-      KF().spr(ctx, C.T.gl, x, y, k * 5 * g, k * 0.5, 0.9 * a); KF().spr(ctx, C.T.gl, x, y, k * 0.5, k * 3.4 * g, a); KF().spr(ctx, C.T.gm, x, y, k * 3 * g, k * 3 * g, 0.5 * a); }); }
+  function skyRift(x, y, life, gy) { const C = KF().PAL.holy; KF().add(life, 'o', (ctx, u) => { const k = HH() * S(y), g = 1 - Math.pow(1 - Math.min(1, u / 6), 3), a = Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen';
+      KF().spr(ctx, C.T.gl, x, y, k * 5 * g, k * 0.5, 0.9 * a); KF().spr(ctx, C.T.gl, x, y, k * 0.5, k * 3.4 * g, a); KF().spr(ctx, C.T.gm, x, y, k * 3 * g, k * 3 * g, 0.5 * a); }, undefined, gy); }
 
   const twinkle = (c, x, y, n, sp) => { for (let i = 0; i < n; i++) c.later(i * 2, () => Hy(() => KF().glint(x + rnd(-sp, sp) * c.hh, y, rnd(4.6, 5.8), rnd(0.25, 0.5), 14))); };
   const DHB = Object.assign({}, DH);
@@ -22939,7 +22992,7 @@ try {
     DHB.m_hamaya(c, t, C);
     if (t === C.st[1] + 1) Hy(() => { const [mx, my] = muz(c); KF().charge(mx, c.y, (c.y - my) / k, Math.max(8, r3 - t), 22); KF().light(c.x, c.y, 1.6, r3 - t + 6, 0.5, 0.6); });
     if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 46); const [px, py] = m.p; shot(c, c.x, c.y, 2.8, 1.5, 9); hstop(3);
-      c.later(4, () => Hy(() => skyRift(px, py - 5.6 * k, 34)));
+      c.later(4, () => Hy(() => skyRift(px, py - 5.6 * k, 34, py)));
       c.later(8, () => { shot(c, px, py, 2.0, 2.05, 80); Hy(() => godRays(px, py, 46, 6.2)); });
       c.later(12, () => Hy(() => skyArrow(px, py - 6.4 * k, px, py, 8, 0.2, 12)));
       c.later(20, () => { VX.flash && VX.flash(2); hstop(7); shk(15); dustRing(c, px, py, 2.6); Hy(() => { KF().add(30, 'o', (ctx, u) => { const kk = HH() * S(py), a = 1 - u / 30, w = (0.5 + u * 0.03) * kk, Cc = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(px - w, 0, px + w, 0); g.addColorStop(0, 'rgba(' + Cc.mid + ',0)'); g.addColorStop(0.5, 'rgba(' + Cc.hot + ',' + (0.85 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + Cc.mid + ',0)'); ctx.fillStyle = g; ctx.fillRect(px - w, py - 7 * kk, w * 2, 7 * kk); }); }); }); } };
@@ -23443,7 +23496,7 @@ try {
 
   function groundCross(x, y, R, life) { const C = P(); KF().add(life, 'g', (ctx, u) => { const k = KF().K(y), g = eo5(cl(u / 8, 0, 1)), a = Math.min(1, (life - u) / 10), pu = 1 + 0.12 * Math.sin(u * 0.35); ctx.translate(x, y);
       const bar = (L, w) => { for (const [ww, col, al] of [[w * 3.2, C.deep, 0.35], [w * 1.5, C.mid, 0.8], [w * 0.5, C.hot, 1]]) { const gr = ctx.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(col, al * a)); gr.addColorStop(1, rgba(col, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, L, ww * pu, 0, 0, TAU); ctx.fill(); } };
-      bar(R * k * g, 0.07 * k); ctx.save(); ctx.rotate(Math.PI / 2); ctx.scale(1, 1); bar(R * k * g * 0.42, 0.11 * k); ctx.restore(); });
+      bar(R * k * g, 0.07 * k); ctx.save(); ctx.rotate(Math.PI / 2); ctx.scale(1, 1); bar(R * k * g * 0.42, 0.11 * k); ctx.restore(); }, undefined, y);
     KF().use('lance', () => KF().light(x, y, 2.4, life, 0.5)); }
 
   function skyBeam(x, y, w, life) { const C = P(); KF().add(life, 'o', (ctx, u) => { const k = KF().K(y), g = eo5(cl(u / 4, 0, 1)), a = Math.min(1, (life - u) / 10), Hh = 7 * k; ctx.globalCompositeOperation = 'screen';
@@ -24816,6 +24869,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const OCC = {
@@ -24834,10 +24888,15 @@ try{(function(){
 
   const FILL = { hub_shrine: [[[190, 575], [420, 575], [432, 705], [190, 705]]] };
 
-  const BLOCK = {};
+
+  const BLOCK = {
+    W_R01_03: [[[598, 625], [1234, 625], [1234, 672], [598, 672]], [[636, 494], [1206, 494], [1206, 537], [636, 537]]],
+    T_ashihomura: [[[1148, 566], [1458, 591], [1458, 620], [1148, 626]]],
+    hub_shrine: [[[1318, 589], [1604, 589], [1604, 614], [1318, 614]], [[1335, 460], [1570, 460], [1570, 481], [1335, 481]]]
+  };
 
   const POLY = { T_yokai: {
-    outer: [[0, 548], [140, 540], [140, 330], [175, 300], [185, 262], [330, 255], [440, 262], [470, 258], [600, 262], [600, 330], [780, 348], [800, 318], [1000, 318], [1250, 318], [1300, 338], [1200, 392], [1080, 432], [1005, 470], [1050, 515], [1100, 560], [1085, 600], [1130, 648], [1190, 668], [1672, 652], [1672, 760], [1455, 762], [1445, 775], [1105, 775], [1100, 830], [1060, 860], [1000, 880], [330, 885], [300, 840], [270, 770], [200, 720], [120, 705], [0, 705]],
+    outer: [[0, 548], [140, 540], [140, 330], [175, 300], [185, 262], [330, 255], [440, 262], [470, 258], [600, 262], [600, 330], [780, 348], [800, 318], [1000, 318], [1250, 318], [1300, 338], [1200, 392], [1080, 432], [1005, 470], [1050, 515], [1100, 560], [1085, 600], [1130, 648], [1190, 668], [1672, 652], [1672, 742], [1112, 742], [1100, 764], [1100, 830], [1060, 860], [1000, 880], [330, 885], [300, 840], [270, 770], [200, 720], [120, 705], [0, 705]],
     obstacles: [[[148, 416], [208, 370], [262, 311], [362, 322], [422, 362], [440, 382], [492, 412], [530, 420], [532, 470], [482, 490], [404, 500], [300, 512], [152, 512]], [[472, 742], [500, 712], [512, 640], [735, 633], [848, 716], [862, 815], [806, 830], [600, 834], [470, 832]], [[345, 775], [372, 720], [400, 680], [440, 664], [486, 650], [500, 700], [500, 830], [470, 832], [375, 802]]] } };
 
   if (G.OCC && G.OCC.D) for (const id in OCC) for (const o of OCC[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -28191,7 +28250,7 @@ try {
         say('onada', '還有——等你們跟那個什麼大禍津日打起來的時候，看看海上。水軍的船，欠你一次。'), ...(met ? [say('migiwae|潮丸的娘', '（人群後面，一個女人朝你深深鞠了一躬。）')] : [])], done);
       else done(); }); }
   { const q = Q.by.c10_m2, k = q.steps.find(s => s.t === 'kill'), lk = q.steps.find(s => s.t === 'look');
-    k.skip = () => C('c10_navy') === 'peace'; q.steps.unshift({ t: 'fn', map: 'Q_reef_naval_base', text: '登上礁島水軍駐地', run: navy });
+    k.skip = () => C('c10_navy') === 'peace'; q.steps.unshift({ t: 'fn', map: 'Q_reef_naval_base', text: '登上水軍礁島', run: navy });
     if (lk) { const L0 = lk.lines; lk.lines = () => C('c10_navy') === 'peace' ? [say('soma', '（鬼灘親手打開寶箱。裡面是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。'), say('onada', '這封信你也拿走。我不想再看到那個名字。')] : (typeof L0 === 'function' ? L0() : L0); } }
 
   if (B && B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments);
@@ -28661,8 +28720,8 @@ try {
     giver: { map: 'D_IZUMO_04', at: 'center', dx: -160, name: '安倍晴明', pid: 'seimei', need: () => !!F().boss_D_IZUMO_04,
       lines: [say('seimei', '你想知道道摩是什麼樣的人嗎？'), say('seimei', '我們是同一個師父教出來的。他比我聰明，比我用功，也比我……心軟。'),
         say('seimei', '他說封印要犧牲一個人，請師父另想辦法。陰陽寮說他妖言惑眾，把他除了名。……那天，我一句話都沒有替他說。'),
-        say('seimei', '古都的夜之町，還留著他年輕時養的式神。它們沒有主人了，在街上遊蕩。'), say('seimei', '替我去看看。……該怎麼處理，你決定。')] },
-    steps: [{ t: 'kill', map: 'Q_kyoto_night', at: 'center', n: 2, foes: ['kuroonmyo'], text: '在古都・夜之町平息遊蕩的式神' },
+        say('seimei', '夜裡的古都，還留著他年輕時養的式神。它們沒有主人了，在街上遊蕩。'), say('seimei', '替我去看看。……該怎麼處理，你決定。')] },
+    steps: [{ t: 'kill', map: 'Q_kyoto_night', at: 'center', n: 2, foes: ['kuroonmyo'], text: '到古都・夜晚平息遊蕩的式神' },
       { t: 'choice', map: 'Q_kyoto_night', at: 'center', dx: 160, name: '最後一隻式神', key: 'dg_shiki', text: '面對最後一隻式神', lines: [nar('（最後一隻式神是一隻白色的紙鶴。它沒有攻擊你，只是叼著一張紙，放在你腳邊。）'),
         nar('（紙上是很工整的字：「今日替河童的孩子治了病。他笑了。術是用來讓大家活下去的。——道滿」）'), say('xue', '道滿……是道摩以前的名字？'), say('xue', '這隻式神……一直帶著他的日記。')],
         opts: [{ label: '放它走', v: 'spare', lines: [nar('（紙鶴繞著你飛了一圈，往夜空飛去。方向是立約殿。）'), say('shiro', '……它要去找它的主人。'), say('xue', '希望道摩先生……還記得自己寫過這句話。')] },
@@ -29046,13 +29105,17 @@ try{(function(){
   const WALLS = { sealed: [[742, 812, 884, 'h']], w6: [[652, 540, 680, 'v']], base: [[652, 540, 680, 'v']] };
   ['wall_miasma', 'fx_roof_fire_4f', 'fort_ours', 'camp_shelter', 'camp_bundles', 'camp_pot', 'camp_wounded'].forEach(k => G.ASSET && G.ASSET.img && setTimeout(() => load(k), 4000));
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); try { overlay(); } catch (e) { console.warn('hw', e); } };
-  function overlay() { const c = G.ctx, Z = SC.view().Z;
-    if (SC.id === ID && HW.ink > 0) { c.save(); c.globalAlpha = HW.ink; c.fillStyle = '#120a1c'; for (const [x0, y0, x1, y1] of CANAL) { const a = SC.toScreen(x0, y0), b = SC.toScreen(x1, y1); c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); } c.restore(); }
+   
+  const wallH = HW.wallH = (c, wm, x0, x1, y, h) => { const p = SC.toScreen(x0, y), q = SC.toScreen(x1, y), hh = h * SC.zAt(y); c.drawImage(wm, p.x, p.y - hh, q.x - p.x, hh); };
+  const wallV = HW.wallV = (c, wm, x, y0, y1, w, h) => { const P3 = SC.P3 && SC.P3.w > 0.002, N = P3 ? Math.max(2, Math.ceil((y1 - y0) / 24)) : 1, H9 = h + y1 - y0, iw = wm.naturalWidth || wm.width, ih = wm.naturalHeight || wm.height, a = SC.toScreen(x, y0), z0 = SC.zAt(y0);
+    c.drawImage(wm, 0, 0, iw, h / H9 * ih, a.x - w * z0 / 2, a.y - h * z0, w * z0, h * z0 + 0.5);
+    for (let i = 0; i < N; i++) { const ya = y0 + (y1 - y0) * i / N, yb = y0 + (y1 - y0) * (i + 1) / N, z = SC.zAt((ya + yb) / 2), p = SC.toScreen(x, ya), q = SC.toScreen(x, yb), dy = q.y - p.y; if (dy <= 0) continue; c.save(); c.transform(1, 0, (q.x - p.x) / dy, 1, p.x, p.y); c.drawImage(wm, 0, (h + ya - y0) / H9 * ih, iw, (yb - ya) / H9 * ih, -w * z / 2, 0, w * z, dy + 0.5); c.restore(); } };
+  function overlay() { const c = G.ctx;
+    if (SC.id === ID && HW.ink > 0) { c.save(); c.globalAlpha = HW.ink; c.fillStyle = '#120a1c'; for (const [x0, y0, x1, y1] of CANAL) { const N = 8, at = (x, i) => SC.toScreen(x, y0 + (y1 - y0) * i / N); c.beginPath(); for (let i = 0; i <= N; i++) { const p = at(x0, i); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } for (let i = N; i >= 0; i--) { const p = at(x1, i); c.lineTo(p.x, p.y); } c.closePath(); c.fill(); } c.restore(); }
     const fi = IMG('fx_roof_fire_4f'); if (SC.id === ID && HW.fire > 0 && fi) { const fr = Math.floor(G.t / 7) % 4, fw = fi.width / 4;
-      c.save(); c.globalAlpha = Math.min(1, HW.fire); for (const [x, y] of ROOF) { const p = SC.toScreen(x, y), s = 120 * Z; c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } c.restore(); }
+      c.save(); c.globalAlpha = Math.min(1, HW.fire); for (const [x, y] of ROOF) { const p = SC.toScreen(x, y), s = 120 * SC.zAt(y); c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } c.restore(); }
     const wm = IMG('wall_miasma'), wl = SC.id === ID && WALLS[HW.phase()]; if (wm && wl && !HW.sc) for (const [a, b, d, o] of wl) { c.save(); c.globalAlpha = 0.85 + 0.1 * Math.sin(G.t * 0.05);
-      if (o === 'h') { const p = SC.toScreen(a, b), q = SC.toScreen(d, b), h = 170 * Z; c.drawImage(wm, p.x, p.y - h, q.x - p.x, h); }
-      else { const p = SC.toScreen(a, b), q = SC.toScreen(a, d), w = 90 * Z; c.drawImage(wm, p.x - w / 2, p.y - 120 * Z, w, q.y - p.y + 120 * Z); }
+      if (o === 'h') wallH(c, wm, a, d, b, 170); else wallV(c, wm, a, b, d, 90, 120);
       c.restore(); }
     if (HW.dome > 0) { const g = c.createRadialGradient(G.LW / 2, G.LH * 0.7, G.LH * 0.2, G.LW / 2, G.LH * 0.5, G.LW * 0.7); g.addColorStop(0, 'rgba(60,20,80,0)'); g.addColorStop(1, `rgba(40,10,60,${0.55 * HW.dome})`); c.fillStyle = g; c.fillRect(0, 0, G.LW, G.LH); } }
 
@@ -29792,11 +29855,9 @@ try {
     if (id === 'T_yokai' && F().hw_reloc) G.STORY.later(5, () => { G.NPC = G.NPC.filter(n => !(n.anim && n.hx !== undefined && RESN.includes(n.name))); }); };    
    
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); if (SC.id !== ID) return; try { over(); } catch (x) { console.warn('hw8d', x); } };
-  function over() { const c = ctx, Z = SC.view().Z, wm = G.IMG.hw_wall_miasma;
+  function over() { const c = ctx, wm = G.IMG.hw_wall_miasma;
     if (W8.zone && wm) { c.save(); c.globalAlpha = 0.55 + 0.1 * Math.sin(G.t * 0.05);
-      const h = (x0, x1, y) => { const p = SC.toScreen(x0, y), q = SC.toScreen(x1, y), hh = 80 * Z; c.drawImage(wm, p.x, p.y - hh, q.x - p.x, hh); };
-      const v = (x, y0, y1) => { const p = SC.toScreen(x, y0), q = SC.toScreen(x, y1), w = 46 * Z; c.drawImage(wm, p.x - w / 2, p.y - 70 * Z, w, q.y - p.y + 70 * Z); };
-      v(ZR[0] - 10, 520, 660); v(ZR[2] + 10, 300, 660); h(ZR[0] - 10, ZR[2] + 10, ZR[3] + 22); c.restore(); }
+      HW.wallV(c, wm, ZR[0] - 10, 520, 660, 46, 70); HW.wallV(c, wm, ZR[2] + 10, 300, 660, 46, 70); HW.wallH(c, wm, ZR[0] - 10, ZR[2] + 10, ZR[3] + 22, 80); c.restore(); }
     for (const s of W8.shadows) { if (s.go) s.a = Math.max(0, s.a - 0.025); else s.a = Math.min(1, s.a + 0.03); if (s.n) s.n.shade = Math.max(0.001, s.a); }    
     if (W8.dawn > 0) { W8.dawn = Math.min(1.6, W8.dawn + 0.004); const a = Math.max(0, Math.min(1, W8.dawn) * (W8.dawn > 1.2 ? (1.6 - W8.dawn) / 0.4 : 1)), g = c.createLinearGradient(0, 0, 0, G.LH);
       g.addColorStop(0, `rgba(255,190,120,${0.35 * a})`); g.addColorStop(1, 'rgba(255,220,170,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } }
@@ -30342,7 +30403,7 @@ try {
     nar('（海面的光，慢慢散開了。）'), say('shion', '……蒼真。'), say('shion', '我可以哭了嗎。'), say('soma', '可以。'), say('shion', '那你轉過去。')]);
   { const q = Q.by.c10_s_shion; if (q) { q.desc = '汐音想知道，母親走進海裡那天的事。';
     q.steps = [{ t: 'talk', map: 'W_R10_01', at: 'west_arrival', dx: 160, u: 'n_migiwae', name: '汀江', pid: 'migiwae', text: '到泊岸漁港找汀江', lines: migiwa },
-      { t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', text: '回葦穗村問阿德婆婆', lines: [say('otoku', '這首歌，妳會唱上半段吧？「河啊河，你從山上來」。'), say('shion', '會。娘只教到這裡。'),
+      { t: 'talk', map: 'T_ashihomura', at: 'center', dx: 120, u: 'n_p_otoku', name: '阿德婆婆', pid: 'otoku', text: '回西村問阿德婆婆', lines: [say('otoku', '這首歌，妳會唱上半段吧？「河啊河，你從山上來」。'), say('shion', '會。娘只教到這裡。'),
         say('otoku', '下半段，她教給我了。她說：「等汐音自己來問，再教她。」'), say('otoku', '「海啊海，你把河收下。河不見了，水還在啊。」'), say('shion', '…………'), say('shion', '她早就知道，我會來問。'),
         say('xue', '汐音，妳的手在抖。'), say('shion', '嗯。……小雪，借我握一下。')] },
       { t: 'fn', map: BAY, text: '趁退潮走到破船礁灣的灣底', run: tideRun },
@@ -30918,4 +30979,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[430,"03_actors.js"],[1008,"04_ui.js"],[1239,"05_dialog.js"],[1438,"06_story_ch1.js"],[1850,"07_rpg.js"],[2012,"13_weapons.js"],[2115,"15_skill.js"],[2341,"08_menu.js"],[2404,"16_growth.js"],[2748,"14_cheat.js"],[2775,"17_menu2.js"],[2823,"18_world.js"],[2925,"19_ui8.js"],[2975,"10_banter.js"],[3108,"11_npclife.js"],[3172,"20_npcdata.js"],[3374,"20_npc.js"],[3607,"21_shop.js"],[3729,"22_event.js"],[4036,"23_warp.js"],[4111,"24_nav.js"],[4336,"25_walk.js"],[4401,"26_boss.js"],[5240,"27_boss_kappa.js"],[5425,"28_trial.js"],[5537,"29_boss_kyubi.js"],[5877,"30_boss_raiju.js"],[6068,"31_boss_oni.js"],[6251,"32_boss_orochi.js"],[6492,"33_boss_osakabe.js"],[6689,"34_boss_shuten.js"],[6844,"35_boss_tsuchigumo.js"],[7043,"36_boss_watatsumi.js"],[7197,"37_boss_izanami.js"],[7345,"38_boss_omagatsuhi.js"],[7574,"39_boss_ibaraki.js"],[7807,"40_boss_doma.js"],[7979,"41_boss_yoshitsune.js"],[8151,"42_boss_susanoo.js"],[8278,"43_boss_seimei.js"],[8423,"44_boss_ezo.js"],[8573,"45_boss_mini.js"],[8822,"46_boss_hidden.js"],[9036,"47_partner.js"],[9141,"48_occlude.js"],[9235,"49_party.js"],[9468,"50_party_kit.js"],[9762,"51_party_grow.js"],[9894,"52_hub.js"],[10204,"53_quest.js"],[10563,"54_story_a.js"],[11024,"54_story_b.js"],[11573,"54_story_c.js"],[12020,"55_wpn_v2.js"],[12679,"56_camera.js"],[12827,"57_mem.js"],[12871,"58_forge.js"],[13197,"59_stage.js"],[13344,"60_pkit2.js"],[13427,"61_qwave.js"],[13528,"62_doma.js"],[13581,"63_text.js"],[13738,"64_fix.js"],[13784,"65_maps.js"],[13885,"66_lines.js"],[13995,"67_cast.js"],[14159,"68_xue.js"],[14279,"69_items.js"],[14353,"70_ending.js"],[14415,"71_dungeon.js"],[14463,"72_testui.js"],[14858,"73_diff.js"],[14949,"74_endui.js"],[15059,"75_partyup.js"],[15139,"76_vfx.js"],[15339,"77_moves.js"],[15504,"78_mv_ranged.js"],[15544,"81_hiden.js"],[15588,"83_skills.js"],[15661,"84_fxkit.js"],[15764,"85_normal.js"],[15841,"86_fx2.js"],[15914,"87_story2.js"],[16211,"88_rune.js"],[16615,"89_obj.js"],[16743,"90_fix.js"],[16780,"91_pfx.js"],[16902,"92_lab.js"],[17503,"93_kassen.js"],[19184,"94_gojo.js"],[19369,"95_board.js"],[19511,"96_choice.js"],[19565,"97_partner5.js"],[19693,"98_explore.js"],[19829,"99_partner6.js"],[20012,"100_meibutsu.js"],[20171,"101_shop2.js"],[20262,"102_fstory.js"],[20424,"103_title.js"],[20491,"104_side.js"],[20833,"105_forge2.js"],[20925,"106_play.js"],[20994,"107_ux2.js"],[21091,"108_route.js"],[21195,"109_katana.js"],[21503,"110_katana_hiden.js"],[21672,"111_katana_fx.js"],[21961,"112_nodachi.js"],[22311,"113_naginata.js"],[22605,"115_yumi.js"],[23021,"116_yari_fx.js"],[23527,"117_teppo.js"],[24018,"118_progress.js"],[24076,"119_banter2.js"],[24136,"120_pfx2.js"],[24578,"122_bal.js"],[24739,"124_statui.js"],[24806,"125_scenefix.js"],[24873,"126_peak.js"],[24996,"127_forge3.js"],[25067,"128_bunshin.js"],[25107,"129_magatama.js"],[25593,"130_icons.js"],[25642,"131_foes.js"],[25848,"132_shieldfx.js"],[25903,"133_bal10.js"],[25952,"134_econ.js"],[26091,"136_fort.js"],[26204,"137_props.js"],[26296,"138_feather.js"],[26395,"139_foeai.js"],[26821,"140_events.js"],[26890,"141_wboss.js"],[26961,"142_yvent.js"],[27132,"143_yaff.js"],[27214,"144_rebirth.js"],[27347,"145_leon.js"],[27683,"146_bgm.js"],[27763,"147_hubview.js"],[27814,"148_link.js"],[27884,"149_main1.js"],[28242,"151_side1.js"],[28765,"154_doma.js"],[28848,"155_heroxue.js"],[28974,"157_hubwar.js"],[29827,"160_hwside.js"],[29959,"161_hud2.js"],[30088,"162_fx3.js"],[30152,"163_heart.js"],[30640,"167_pskill.js"],[30758,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[432,"03_actors.js"],[1010,"04_ui.js"],[1241,"05_dialog.js"],[1440,"06_story_ch1.js"],[1852,"07_rpg.js"],[2014,"13_weapons.js"],[2117,"15_skill.js"],[2343,"08_menu.js"],[2406,"16_growth.js"],[2750,"14_cheat.js"],[2777,"17_menu2.js"],[2825,"18_world.js"],[2927,"19_ui8.js"],[2977,"10_banter.js"],[3110,"11_npclife.js"],[3174,"20_npcdata.js"],[3376,"20_npc.js"],[3609,"21_shop.js"],[3731,"22_event.js"],[4038,"23_warp.js"],[4113,"24_nav.js"],[4338,"25_walk.js"],[4403,"26_boss.js"],[5242,"27_boss_kappa.js"],[5427,"28_trial.js"],[5539,"29_boss_kyubi.js"],[5879,"30_boss_raiju.js"],[6070,"31_boss_oni.js"],[6253,"32_boss_orochi.js"],[6494,"33_boss_osakabe.js"],[6691,"34_boss_shuten.js"],[6846,"35_boss_tsuchigumo.js"],[7045,"36_boss_watatsumi.js"],[7199,"37_boss_izanami.js"],[7347,"38_boss_omagatsuhi.js"],[7576,"39_boss_ibaraki.js"],[7809,"40_boss_doma.js"],[7981,"41_boss_yoshitsune.js"],[8153,"42_boss_susanoo.js"],[8280,"43_boss_seimei.js"],[8425,"44_boss_ezo.js"],[8575,"45_boss_mini.js"],[8824,"46_boss_hidden.js"],[9038,"47_partner.js"],[9143,"48_occlude.js"],[9252,"49_party.js"],[9485,"50_party_kit.js"],[9779,"51_party_grow.js"],[9911,"52_hub.js"],[10221,"53_quest.js"],[10580,"54_story_a.js"],[11041,"54_story_b.js"],[11590,"54_story_c.js"],[12037,"55_wpn_v2.js"],[12696,"56_camera.js"],[12880,"57_mem.js"],[12924,"58_forge.js"],[13250,"59_stage.js"],[13397,"60_pkit2.js"],[13480,"61_qwave.js"],[13581,"62_doma.js"],[13634,"63_text.js"],[13791,"64_fix.js"],[13837,"65_maps.js"],[13938,"66_lines.js"],[14048,"67_cast.js"],[14212,"68_xue.js"],[14332,"69_items.js"],[14406,"70_ending.js"],[14468,"71_dungeon.js"],[14516,"72_testui.js"],[14911,"73_diff.js"],[15002,"74_endui.js"],[15112,"75_partyup.js"],[15192,"76_vfx.js"],[15392,"77_moves.js"],[15557,"78_mv_ranged.js"],[15597,"81_hiden.js"],[15641,"83_skills.js"],[15714,"84_fxkit.js"],[15817,"85_normal.js"],[15894,"86_fx2.js"],[15967,"87_story2.js"],[16264,"88_rune.js"],[16668,"89_obj.js"],[16796,"90_fix.js"],[16833,"91_pfx.js"],[16955,"92_lab.js"],[17556,"93_kassen.js"],[19237,"94_gojo.js"],[19422,"95_board.js"],[19564,"96_choice.js"],[19618,"97_partner5.js"],[19746,"98_explore.js"],[19882,"99_partner6.js"],[20065,"100_meibutsu.js"],[20224,"101_shop2.js"],[20315,"102_fstory.js"],[20477,"103_title.js"],[20544,"104_side.js"],[20886,"105_forge2.js"],[20978,"106_play.js"],[21047,"107_ux2.js"],[21144,"108_route.js"],[21248,"109_katana.js"],[21556,"110_katana_hiden.js"],[21725,"111_katana_fx.js"],[22014,"112_nodachi.js"],[22364,"113_naginata.js"],[22658,"115_yumi.js"],[23074,"116_yari_fx.js"],[23580,"117_teppo.js"],[24071,"118_progress.js"],[24129,"119_banter2.js"],[24189,"120_pfx2.js"],[24631,"122_bal.js"],[24792,"124_statui.js"],[24859,"125_scenefix.js"],[24932,"126_peak.js"],[25055,"127_forge3.js"],[25126,"128_bunshin.js"],[25166,"129_magatama.js"],[25652,"130_icons.js"],[25701,"131_foes.js"],[25907,"132_shieldfx.js"],[25962,"133_bal10.js"],[26011,"134_econ.js"],[26150,"136_fort.js"],[26263,"137_props.js"],[26355,"138_feather.js"],[26454,"139_foeai.js"],[26880,"140_events.js"],[26949,"141_wboss.js"],[27020,"142_yvent.js"],[27191,"143_yaff.js"],[27273,"144_rebirth.js"],[27406,"145_leon.js"],[27742,"146_bgm.js"],[27822,"147_hubview.js"],[27873,"148_link.js"],[27943,"149_main1.js"],[28301,"151_side1.js"],[28824,"154_doma.js"],[28907,"155_heroxue.js"],[29033,"157_hubwar.js"],[29888,"160_hwside.js"],[30020,"161_hud2.js"],[30149,"162_fx3.js"],[30213,"163_heart.js"],[30701,"167_pskill.js"],[30819,"168_wfx.js"]];

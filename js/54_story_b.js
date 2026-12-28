@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_b.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 變更    : r3.11.0 新增。第三～四章後日談；第五～八章主線、抉擇、支線、頭目委託、回訪。
  *           頭目對應：第五章 茨木童子（中途，W_R05_03）→ 鬼王（W_R05_07）；第六章 八岐大蛇；第七章 長壁姬；第八章 酒吞童子。
  * 依賴    : 53_quest（G.QST）、54_story_a。
@@ -59,7 +59,7 @@
 
   Q.add({ id: 'c5_m3', ch: 5, main: true, after: 'c5_m2', title: '火種的去向', desc: '茨木說，火種被帶進了爐殿。', reward: { exp: 280, gold: 180 }, need: () => F().boss_W_R05_03,
     steps: [{ t: 'cut', map: 'W_R05_03', lines: () => [say('ibaraki', '……你不是他的同夥。'), say('ibaraki', '那個黑衣人，用冥火包著火種，進了爐殿。'), C('c5_truth') === 'truth' ? say('ibaraki', '你放了權太？……鬼族欠你一次。') : say('ibaraki', '權太被抓了？……人類，果然還是人類。'), say('ibaraki', '我們會再見的。')] },
-      { t: 'talk', map: 'Q_post_hakone', at: 'center', dx: -160, u: 'n_p_otoku', name: '茶屋婆婆', pid: 'teahouse_granny', text: '到箱根甘酒茶屋打聽運火種的人', lines: () => [say('teahouse_granny', '提著黑燈籠的客人？昨晚來喝過甘酒。'), say('teahouse_granny', '他說要翻過峠道，往山門去。……那盞燈，一點熱氣都沒有。'),
+      { t: 'talk', map: 'Q_post_hakone', at: 'center', dx: -160, u: 'n_p_otoku', name: '茶屋婆婆', pid: 'teahouse_granny', text: '到箱根茶屋打聽運火種的人', lines: () => [say('teahouse_granny', '提著黑燈籠的客人？昨晚來喝過甘酒。'), say('teahouse_granny', '他說要翻過峠道，往山門去。……那盞燈，一點熱氣都沒有。'),
         ...(C('c3_bride') === 'follow' ? [say('kuzuha', '婆婆，那位客人付錢的時候，有沒有留下什麼東西？'), say('teahouse_granny', '有啊，他拿一張摺起來的紙壓著銅錢。我嫌晦氣，丟進灶裡，結果怎麼燒都燒不起來。'), say('teahouse_granny', '喏，還在灶邊，你們要就拿去。'),
           say('soma', '（紙上的墨跡細細長長，每一筆收尾都往上勾。）'), say('kuzuha', '……這個勾法，我看過。'), say('kuzuha', '迎親那晚，狐社鳥居後面燒剩的那張符，也是這樣勾的。同一支筆，同一個人。'),
           say('kuzuha', '那時候你說先別揭穿，跟著看牠去哪裡。老實說，我心裡有點不服氣，覺得你太慢了。'), say('kuzuha', '可是現在想想，要是那晚就把式神打散，我們根本不會認得這個筆跡。'),
@@ -165,7 +165,7 @@
       { t: 'talk', map: 'hub_city', at: 'center', dx: -60, dy: -60, u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '回城找文也', lines: () => [say('fumiya', '共岸水閘下的那卷，我研究完了！'), say('fumiya', '那正是古約的第二卷：「器者，承珠之重，以身為鎖。」'), say('fumiya', '意思是——守珠者用自己的身體，當寶珠的鎖。'), D('c2_s_box') ? say('fumiya', '還好你當時把它帶回來了。') : say('fumiya', '……幸好我自己去撈了一趟。差點淹死。')] },
       { t: 'talk', map: 'W_R03_07', at: 'center', dx: -80, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '到狐路的鳥居坂', lines: [say('fox_elder', '第三卷，狐族替神社保管了三百年。'), say('fox_elder', '九尾大人說，該交給守珠者的守護者了。'), say('soma', '（卷末寫著：「器滿之日，珠成神，器歸無。」）'), ...雪('……器歸無。')] }] });
   Q.add({ id: 'c6_m2', ch: 6, main: true, after: 'c6_m1', title: '關宿的避難者', desc: '道摩引發山崩，旅人被困在山路上。', reward: { exp: 280, gold: 180 },
-    steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿本陣找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
+    steps: [{ t: 'talk', map: 'Q_post_seki', at: 'center', dx: 140, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', text: '到關宿驛站找到受困的旅人', lines: [say('takichi', '山崩了！路全斷了，後面還有十幾個人！'), say('takichi', '黑衣人在山上放火符……他們說，是要「斷了守珠者的退路」。')] },
       /* r3.796.0：太吉帶著受困的旅人真的走過古道；放火符的人沿路丟火符（地上先出橘色預警圈再燒起來，隊伍會停）；僧兵兩次攔路，第二次帶「黑符的僧兵」（356 convoy＋strikes fire） */
       { t: 'fn', map: 'Q_road_pine', at: 'center', text: '護送旅人走松林古道，擊退放火符的人', run: (q, done) => { if (!G.QSTAGE) return done();
         G.QSTAGE.convoy({ map: 'Q_road_pine', path: ['west_arrival', 'center', 'east_arrival'], speed: 0.68, title: '護送旅人', sub: '放火符的人就在山上', barLabel: '旅人安危', failTitle: '旅人們被衝散了', hitOrb: ['x2_core', 'fx_dust'],
@@ -291,8 +291,8 @@
   Q.add({ id: 'c7_m2', ch: 7, main: true, after: 'c7_m1', title: '雨廊的紙', desc: '查出紙人用的紙從哪裡來。', reward: { exp: 300, gold: 200 },
     steps: [{ t: 'talk', map: 'W_R07_03', at: 'center', u: 'n_t_human_townswoman', name: '染布的阿紺', pid: 'okon', text: '在布行街找阿紺', lines: [say('okon', '紙？布街這陣子確實進了一大批紙，說是要染成黑色。'), say('okon', '送貨的是水軍的船。……水軍什麼時候也做紙生意了？')] },
       { t: 'look', map: 'W_R07_03', at: 'east_arrival', dx: -160, label: '黑紙堆', text: '調查黑紙', lines: [say('soma', '（黑紙上印著海浪的紋章。）'), ...雪('這是礁島水軍的旗紋……'), ...蒼('紙是從海上來的。')] },
-      { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸補給營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
-      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖集結台地擊退走私的水軍' },
+      { t: 'look', map: 'Q_coast_supply_camp', at: 'center', dx: 200, label: '補給棚的貨', text: '到海岸營地查貨', lines: [say('soma', '（補給棚裡堆滿了黑紙，旁邊是寫著「千扇紙閣」的貨單。）'), ...雪('貨單上蓋的是道摩的印。')] },
+      { t: 'kill', map: 'Q_coast_cliff_muster', at: 'center', n: 6, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍的走私頭', text: '在海崖高台擊退走私的水軍' },
       { t: 'kill', map: 'W_R07_05', at: 'center', n: 6, foes: ['kunoichi', 'kinkasa'], text: '突破千扇紙閣前的守衛' }] });
   Q.add({ id: 'c7_m3', ch: 7, main: true, after: 'c7_m2', title: '紙閣的抉擇', desc: '紙倉裡，還關著活人。', reward: { exp: 320, gold: 220 }, mig: { v: 1, m: [0, 4] },
     /* r3.847.0：先潛進紙倉把真人帶出來，再決定燒或封 */

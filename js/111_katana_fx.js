@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 111_katana_fx.js
- * Version : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的直線刀氣（一閃・朧的十字、月下分身的穿刺線等）改成普攻刀光
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
  * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻的刀光、突刺光、命中碎光改走 168_wfx
- * 舊版    : r3.194.0  (2026-11-28)　和弓普攻命中光效縮小（妖怪不再整隻染金）
  * 變更    : r3.79.0 槍色盤改白金；槍的突刺改由 116 槍影元件（KF.spear）畫。
  *           r3.78.0 和弓色盤 holy（金白偏暖）；箭命中＝十字星光＋金羽；和弓停頓表；修正：92_lab 每格把震動壓到 1～3（野太刀等的重震失效）→ 改由本模組分級、只做自然衰減。
  *           r3.77.0 槍色盤 lance（銀紫、槍尖金點）；突刺加槍尖金光與殘槍（連刺速度感）；貫穿時碎光從敵人背後噴出；速度線改光點；槍的停頓表（俐落短停頓）；槍的素材特效（大師突刺、震地）改程式元件。
@@ -60,7 +60,7 @@
   let clk = 0, lt = 0;
   const now = () => { const t = G.t || 0; if (t !== lt) { const d = t - lt; lt = t; if (G.hitstop > 0 && d > 0 && d < 10 && !(G.KF && G.KF.noRT)) clk += 0.35 * d; } return clk; };   // 平常：每個邏輯格 +1（掛在 fxStep）；停頓中：0.35 倍速
   (function hook() { if (!G.fxStep) return setTimeout(hook, 20); const fs0 = G.fxStep; G.fxStep = function () { clk += 1; const s0 = SC.shake || 0, r = fs0.apply(this, arguments); if (G.KF && G.KF.WP && G.KF.WP() && s0 > (SC.shake || 0)) SC.shake = s0 * 0.86; return r; }; })();   // 92_lab 把震動壓到 1～3：武器重做後由本模組的分級決定，這裡只做自然衰減
-  function add(life, layer, draw, step) { const b = now(); return VX.custom((o, ctx) => { const u = now() - b; if (u < 0 || u > life) return; ctx.save(); try { draw(ctx, u, u / life); } finally { ctx.restore(); } }, Math.ceil(life) + 1, layer || 'o', step ? { step } : undefined); }
+  function add(life, layer, draw, step, up) { const b = now(); return VX.custom((o, ctx) => { const u = now() - b; if (u < 0 || u > life) return; ctx.save(); try { draw(ctx, u, u / life); } finally { ctx.restore(); } }, Math.ceil(life) + 1, layer || 'o', step || up !== undefined ? Object.assign(step ? { step } : {}, up !== undefined ? { up } : {}) : undefined); }
   const K = y => HH() * S(y);
   /* ---------- 光點（解析式運動：阻力＋上飄＋搖擺；大小先長後縮） ---------- */
   function motes(x, y, z, n, o) { const C = cur; o = o || {}; const k = K(y), sp = o.sp || 1, life = o.life || 30, P = [];

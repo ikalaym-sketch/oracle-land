@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 98_explore.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.507.1  (2026-12-06)　說明跟著店舖等級、去掉使用位置說明、探索等級底線、增益浮窗、頭像放大、修練場對話改寫
  * 舊版    : r3.415.0  (2026-12-01)　探索祕境入口說明拿掉建議等級
- * 舊版    : r3.169.0  (2026-11-27)　r3.169.0：10 張探索區換 ChatGPT 新圖（1672×941，可走 53%～79%）；三座被遺棄的村莊改成三處祕境（A 進、A 右緣進 B，B 等級 +3、每批 8～11 隻、出該章妖怪）；暗圖人物身邊加淡光
  * 變更    : r3.59.0 新增。探索區＋三座廢村＋隱藏王試煉場。
  *           ・每章 2 個探索區（章節第 1、2 張地圖上的「探索・地名」標記進入）；借用沒入口／只用過一次的地圖，可重複使用（同一張圖不同章＝不同等級與敵人）。
  *           ・三座新匯入的村落改成廢村探索區：被遺棄的茅森村／被遺棄的曙野營村／被遺棄的葦穗村——只出人類敵人（山賊→野武士／忍者→道摩軍，依章節）。
@@ -23,10 +23,10 @@
   /* r3.169.0：ChatGPT 新圖（1672×941）。地面約從 50% 開始；可走範圍只取上半段 53%～79%（下面當前景），進場就看得到背景 */
   const T0 = 499, B0 = 743, band = n => ({ name: n, outer: [[0, T0], [1672, T0], [1672, B0], [0, B0]], start: [70, 560], center: [836, 610] });
   /* 祕境（取代三座被遺棄的村莊）：A 從章節地圖進、B 從 A 的右緣進 */
-  const VIL = { X_HIDE1A: band('螢火竹隱谷'), X_HIDE1B: band('竹林深處的古社跡'), X_HIDE2A: band('霧瀑祕谷'), X_HIDE2B: band('瀑布裏的岩屋'), X_HIDE3A: band('千體石佛原'), X_HIDE3B: band('古戰場地下靈廟') };
+  const VIL = { X_HIDE1A: band('螢火竹林'), X_HIDE1B: band('竹林深處的廢神社'), X_HIDE2A: band('霧中瀑布'), X_HIDE2B: band('瀑布後的山洞'), X_HIDE3A: band('石佛山坡'), X_HIDE3B: band('古戰場地下墓') };
   const HIDEB = { X_HIDE1A: 'X_HIDE1B', X_HIDE2A: 'X_HIDE2B', X_HIDE3A: 'X_HIDE3B' };
-  const NEWX = { N_EX01: band('晨霧杉林獸徑'), N_EX03: band('狐火鐘乳洞'), N_EX04: band('雷擊礦山坑道'), N_EX06: band('赤松斷崖林道'), N_EX07: band('地底水脈洞窟'), N_EX08: band('楓葉山谷'),
-    N_EX09: band('蛛絲竹林峽谷'), N_EX10: band('退潮海蝕洞'), N_EX11: band('黃泉岩窟'), N_EX12: band('雲海石庭') };
+  const NEWX = { N_EX01: band('晨霧杉林'), N_EX03: band('狐火洞窟'), N_EX04: band('雷擊礦坑'), N_EX06: band('赤松懸崖'), N_EX07: band('地底湖'), N_EX08: band('楓葉山谷'),
+    N_EX09: band('蛛絲竹林'), N_EX10: band('海邊洞窟'), N_EX11: band('黃泉洞窟'), N_EX12: band('雲海石庭') };
   const DARK = { N_EX04: 1, N_EX07: 1, N_EX10: 1, N_EX11: 1, X_HIDE1A: 1, X_HIDE1B: 1, X_HIDE3B: 1, N_EX03: 1, X_HIDE2B: 1 };   // 暗圖：人物腳下加淡環境光
   /* ---------- 2. 人類敵人（依章節分三段） ---------- */
   const HUM = [['sanzoku', 'bandit_knife', 'bandit_axe', 'bandit_archer', 'bandit_leader'], ['nobushi', 'yaribushi', 'ninja', 'kunoichi', 'ashigun', 'ashiyumi', 'sohei'],
@@ -36,10 +36,10 @@
   const PLAN = { 1: ['Q_night_rice', 'X_HIDE1A'], 2: ['Q_coast_cliff_muster', 'Q_reef_naval_base'], 3: ['Q_road_rice', 'X_HIDE2A'], 4: ['Q_mountain_cedar', 'Q_road_moss'],
     5: ['Q_road_fuji', 'Q_mountain_valley'], 6: ['Q_mountain_redcliff', 'X_HIDE3A'], 7: ['Q_road_pine', 'X_HIDE1A'], 8: ['Q_mountain_cedar', 'X_HIDE2A'],
     9: ['Q_night_susuki', 'Q_road_willow'], 10: ['W_R10_02', 'Q_coast_supply_camp'], 11: ['Q_road_moss', 'X_HIDE3A'], 12: ['W_R12_05', 'Q_mountain_redcliff'] };   /* r3.169.0：被遺棄的村莊 → 祕境 */
-  const ARENA = { A_HID_YORIMITSU: ['D_FUJI_04', '試煉・山頂鳥居'], A_HID_OWL: ['D_EZO_04', '試煉・雪夜暖爐'], A_HID_TAKEMI: ['D_SKY_04', '試煉・天空神殿'], A_HID_ENNO: ['D_IZUMO_04', '試煉・大注連繩殿'] };
+  const ARENA = { A_HID_YORIMITSU: ['D_FUJI_04', '試煉・山頂鳥居'], A_HID_OWL: ['D_EZO_04', '試煉・雪夜暖爐'], A_HID_TAKEMI: ['D_SKY_04', '試煉・天空神殿'], A_HID_ENNO: ['D_IZUMO_04', '試煉・大繩神殿'] };
   const NEWP = { 1: 'N_EX01', 3: 'N_EX03', 4: 'N_EX04', 6: 'N_EX06', 7: 'N_EX07', 8: 'N_EX08', 9: 'N_EX09', 10: 'N_EX10', 11: 'N_EX11', 12: 'N_EX12' };
   const CHAIN = { 2: ['渡海・海島', '搭小船回海崖'], 5: ['深入・峽谷', '回富士路'] };   /* r3.120.0：第 2／5 章兩張探索圖串成一條（只從第 1 張進） */
-  const XN = { E02_1: '探索・海崖', E02_2: '探索・水軍礁島', E05_2: '探索・裂谷盆地' };
+  const XN = { E02_1: '探索・海崖', E02_2: '探索・水軍礁島', E05_2: '探索・回音谷' };
   const IMG = {}, EX = {};   // 複製場景 → 原圖；探索場景資料
   const geo = d => ({ w: d.w, h: d.h, outer: JSON.parse(JSON.stringify(d.outer)), obstacles: JSON.parse(JSON.stringify(d.obstacles || [])), depth: d.depth, start: (d.start || [200, 600]).slice(), nodes: JSON.parse(JSON.stringify(d.nodes || {})), portals: [] });
   function chLv(c) { const f = HUB.firstOf(c), d = G.D.scenes[f] || {}; return c === 1 ? 4 : (WD.meta[f] && WD.meta[f].lv) || d.lv || c * 8; }

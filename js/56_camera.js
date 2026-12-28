@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.800.1  (2026-12-18)　終章馬車／渡船：解鎖改看任務前置（支線墨家沒接也能去醉仙湖）；對話鏡頭可往地圖下緣外走，站最下面的人不躲在對話框後；一般對話也固定取景（講話的人在畫面外時，把這段對話的人和主角一起框進來）
  * 舊版    : r3.799.0  (2026-12-18)　CAMLOOK.z：劇情鏡頭可以拉得更遠
- * 舊版    : r3.220.0  (2026-11-28)　r3.220.0：兩岸城鏡頭拉近（配合人物比例縮小）
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -21,13 +21,18 @@
   const mapK = () => SC.id === 'hub_city' ? 0.68 : /^(hub_|T_)/.test(SC.id || '') ? TOWN : 1;   /* r3.220.0：兩岸城人物縮小後，鏡頭再拉近一點 */
   /* r3.206.0：鏡頭微調（設定 › 畫面 ›「鏡頭微調」五段）：在遠／中／近之上再乘一個倍率，−2＝再拉遠 20%… +2＝再拉近 20% */
   const ZK = [1.2, 1.1, 1, 0.9, 0.8]; G.ZOOMK = () => { const v = G.SAVE.data.zk; return ZK[v === undefined ? 2 : Math.max(0, Math.min(4, v))]; };
-  /* ---------- 遠近鏡頭（地圖資料 persp:1 的圖） ----------
+  /* ---------- 遠近鏡頭 ----------
    * 地面照「離主角多遠」一排一排縮放：往前走，後面的房子跟著變小變遠；往後走就慢慢變大。主角自己的大小幾乎不變。
    *   第 y 排的縮放 s＝1÷(1＋k(Hy−y))，畫面高度 Y＝hs−m(Hy−y)÷(1＋k(Hy−y))；Hy＝主角那一排（由鏡頭位置換算），hs＝它在畫面上的高度。
    *   w＝開啟程度（0＝原本的平面鏡頭）。這張圖有 persp 就從進圖第一格到離開都是 1：劇情、頭目戰也一樣，中途切換會像「平面突然變立體」。
    *   人、怪、物件用 row()＝換成「那一排的普通鏡頭」去畫；地上的圖、預警圈、特效用 layer() 在畫圖那一刻換算。 */
   const P3 = SC.P3 = { w: 0, low: 0.29, rz: 0, K: 1 / 350, SQ: 0.8, VIS: [442, 340, 265] };
-  const p3on = () => { const d = SC.def; return !!(d && d.persp && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c)); };
+  /* 哪些地圖用哪一種：1＝側面看的圖（上面是立起來的背景、下面是地面）；2＝從上往下看的城鎮（整張都是地面，房子散在各處：遠的等比例縮小，不壓扁）；0＝平面。
+   *   一般大小（高 941）的圖和兩張小圖（暴風海礁岩、冥界之門）都是 1，下面這張表另外指定；3000 寬的攻寨、合戰維持平面。地圖資料寫了 persp 的照地圖資料 */
+  const PTOWN = { hub_shrine: 2, hub_mountain: 2, T_yokai: 2, T_yukimi: 2, T_akebi: 2, T_kayamori: 2, T_ashihomura: 2, hub_city: 2, T_kawagishi: 2 };
+  P3.mode = () => { const d = SC.def; if (!d) return 0; const t = P3.TOWN[SC.id]; return t !== undefined ? t : d.persp !== undefined ? d.persp : SC.id === 'G15' || SC.id === 'G16' || Math.abs(d.h - 941) < 4 && d.w > 1600 && d.w < 1700 ? 1 : 0; }; P3.TOWN = PTOWN;
+  const p3on = () => !!(P3.mode() && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c));
+  const setMode = () => { P3.iso = P3.mode() === 2; P3.K = P3.iso ? 1 / 620 : 1 / 350; };
   /* 主角那一排放在畫面多低：平常 0.29、說話時 0.1（不被對話框蓋住）、看向指定地點或秘傳演出時 0（那一點放正中央） */
   const lowT = () => (G.CAMFOCUS && G.t < G.CAMFOCUS.until) || (G.CAMLOOK && !G.CAMLOOK.dl) || (H.act && H.act.mvx && H.act.mvx.hd) ? 0 : G.DLG && G.DLG.active() ? 0.1 : 0.29;
   const baseVis = () => { const v = G.ZOOMS[G.ZI()].vis; return (P3.w > 0 ? v + (Math.max(v, P3.VIS[G.ZI()]) - v) * P3.w : v) * mapK() * G.ZOOMK(); };
@@ -43,7 +48,7 @@
     let x0 = H.x, x1 = H.x, y0 = H.y - G.HERO_H * s, y1 = H.y; for (const e of L) { x0 = Math.min(x0, e.x); x1 = Math.max(x1, e.x); y0 = Math.min(y0, e.y - G.HERO_H * s); y1 = Math.max(y1, e.y); }
     const need = Math.max((y1 - y0) * 1.35, (x1 - x0) * 1.25 * G.LH / G.LW);
     return Math.min(b * FIGHT_MAX, Math.max(b, need)); }
-  SC.zoom = function () { return P3.rz || G.LH / (st.vis || baseVis()); };
+  SC.zoom = function () { if (P3.rz) return P3.rz; const v = st.vis || baseVis(); return G.LH / (P3.w > 0.002 && P3.vmax && SC.def ? Math.min(v, P3.vmax()) : v); };
   const ct0 = SC.camTarget.bind(SC);
   SC.camTarget = function () { const { vw, vh } = SC.view(), d = SC.def; if (!d) return ct0();
     let F = G.CAMFOCUS && G.t < G.CAMFOCUS.until && G.mode === 'play' ? G.CAMFOCUS : null;   /* r3.173.0：演出鏡頭（秘傳） */
@@ -52,13 +57,13 @@
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
     const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
     const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;   /* r3.800.0：對話時鏡頭可往地圖下緣外多走一點（會被對話框蓋住），站在地圖最下面的人才不會躲在對話框後面 */
-    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.min(d.h + ob - e - P3.low * vh, y) }; }   /* 遠近鏡頭：最下面不露出圖外 */
+    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = P3.iso ? (1 - Math.exp(-k * r / Z)) / k : r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(P3.hyMin(Z) - P3.low * vh, Math.min(d.h + ob - e - P3.low * vh, y)) }; }   /* 遠近鏡頭：最下面、最上面都不露出圖外 */
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
   const sn0 = SC.snapCam.bind(SC);
-  SC.snapCam = function () { P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
+  SC.snapCam = function () { setMode(); P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
   const sp0 = SC.step.bind(SC);
   SC.step = function () { if (SC.def) {
-      { const on = p3on() ? 1 : 0; P3.w += (on - P3.w) * 0.05; if (Math.abs(on - P3.w) < 0.004) P3.w = on; P3.low += (lowT() - P3.low) * 0.05; }
+      { const on = p3on() ? 1 : 0; setMode(); P3.w += (on - P3.w) * 0.05; if (Math.abs(on - P3.w) < 0.004) P3.w = on; P3.low += (lowT() - P3.low) * 0.05; }
       const tv = targetVis(); st.vis = st.vis ? st.vis + (tv - st.vis) * (G.CAMZOOM && G.t < G.CAMZOOM.until ? 0.13 : tv > st.vis ? 0.04 : 0.025) : tv;   // 拉遠快一點、拉回慢一點
       const moving = H.st === 'walk' && !(G.DLG && G.DLG.active()) && !(G.STORY && G.STORY.cut), ux = moving ? (H.ux !== undefined ? H.ux : H.face) : 0, uy = moving ? (H.uy || 0) : 0, k = H.run ? 0.18 : 0.1;
       const talk = G.DLG && G.DLG.active() ? 0.14 : 0;   // 對話時鏡頭下移，讓主角落在對話框上方
@@ -70,22 +75,44 @@
     P3.m = Z => Z * (1 - (1 - P3.SQ) * P3.w);
     P3.hy = () => SC.cam.y + P3.low * SC.view().vh;
     /* 牆腳線 P3.yt 以上是立起來的背景：整塊同一個縮放，站在那裡的人和物件也跟背景黏在一起 */
-    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (P3.Hy - Math.max(y, P3.yt || 0)));
+    /* 主角站到牆腳線裡面（後緣是斜的圖）時，從牆腳線開始算，主角不會被放大 */
+    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (Math.max(P3.Hy, P3.yt || 0) - Math.max(y, P3.yt || 0)));
     P3.s = y => 1 / den(y);
-    P3.Y = y => { const g = Math.max(y, P3.yt || 0), n = den(g); return P3.hs - P3.mm * (P3.Hy - g) / n - (g - y) * P3.Z / n; };
+    P3.Y = y => { const yt = P3.yt || 0, g = Math.max(y, yt), h = Math.max(P3.Hy, yt), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
+    /* 鏡頭最高能到哪：再上去，圖的最上緣就會露出來 */
+    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
+    /* 鏡頭最遠能拉到哪（r3.861.0）：再遠，整張圖的高度就填不滿畫面，上下會露出黑邊（秘傳拉遠鏡頭時）。先把圖的下緣貼齊畫面下緣，看上緣還在不在畫面外 */
+    let VM = { k: '' }; P3.vmax = () => { const w = Math.round(P3.w * 50) / 50, k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(2) + '|' + w + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
+      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; return P3.Y(0) <= 0; };
+      let a = baseVis(), b = H9 * 3; if (ok(a)) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; } } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
     /* 每一排的左右中心：遠的那一排看得比較寬，走到地圖兩端時會超出圖外。
-     *   原本超出就停住不捲——近的地面在動、遠的背景停著，看起來像背景跟地面切開。
-     *   改成兩側各多接一段左右相反的同一張圖（最多 EXT），遠近一起捲；還不夠寬時，差額平均分攤到整張地圖，不會有一段停住 */
-    const EXT = 260;
-    P3.cx = s => { const w = SC.def.w, h = G.LW / (P3.Z * s) / 2, h0 = Math.min(w / 2, G.LW / P3.Z / 2); if (h0 >= w / 2) return w / 2; const q = Math.max(0, Math.min(1, (P3.camx - h0) / (w - 2 * h0))), a = Math.max(h0, h - EXT); return a >= w / 2 ? w / 2 : a + (w - 2 * a) * q; };
+     *   停住不捲＝近的地面在動、遠的背景停著，像背景跟地面切開；照捲＝要在圖外接一段左右相反的圖，花紋對稱很明顯。
+     *   做法：整張地圖從左到右，鏡頭跟著慢慢轉一點（走到左端時略往右看，走到右端時略往左看）。中心位置跟「1÷縮放」成正比，直的東西還是直的，每一排都一起捲，圖外只會露出 OUT 那一小份。
+     *   鏡頭拉很遠、整排比地圖還寬時才會用到兩側接出去的圖（最多 EXT） */
+    const EXT = 260, OUT = 0.15;
+    P3.cx = s => { const w = SC.def.w, h = G.LW / (P3.Z * s) / 2, h0 = Math.min(w / 2, G.LW / P3.Z / 2); if (h0 >= w / 2) return w / 2; const q = Math.max(0, Math.min(1, (P3.camx - h0) / (w - 2 * h0))), a = h0 + (h - h0) * (1 - OUT); return a >= w / 2 ? w / 2 : a + (w - 2 * a) * q; };
     let XT = null; const wide = im => { if (XT && XT.im === im) return XT; const W = SC.def.w, H9 = SC.def.h, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = iw / W, e = Math.round(EXT * k), c = (XT && XT.c) || document.createElement('canvas'); c.width = iw + e * 2; c.height = ih; const g = c.getContext('2d');
-      g.drawImage(im, e, 0); g.save(); g.translate(e, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, e, ih, 0, 0, e, ih); g.restore(); g.save(); g.translate(iw + e * 2, 0); g.scale(-1, 1); g.drawImage(im, iw - e, 0, e, ih, 0, 0, e, ih); g.restore(); c.__v = (c.__v || 0) + 1; return (XT = { im, c, k, e }); };
+      g.drawImage(im, e, 0); g.save(); g.translate(e, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, e, ih, 0, 0, e, ih); g.restore(); g.save(); g.translate(iw + e * 2, 0); g.scale(-1, 1); g.drawImage(im, iw - e, 0, e, ih, 0, 0, e, ih); g.restore();
+      /* 接出去的那一段：離地圖邊越遠越糊、越暗，像視線外的遠景——不然左右對稱的花紋一眼就看出來。糊＝縮成很小再放大（每種手機都能用） */
+      { const q = 14, sw = Math.max(2, Math.round((e + 40) / q)), sh = Math.max(2, Math.round(ih / q)), a = document.createElement('canvas'), b = document.createElement('canvas'), ag = a.getContext('2d'), bg = b.getContext('2d'); a.width = sw; a.height = sh; b.width = e; b.height = ih;
+        for (const L of [1, 0]) { const x0 = L ? 0 : iw + e - 40; ag.clearRect(0, 0, sw, sh); ag.imageSmoothingQuality = 'high'; ag.drawImage(c, x0, 0, e + 40, ih, 0, 0, sw, sh); bg.globalCompositeOperation = 'source-over'; bg.clearRect(0, 0, e, ih); bg.imageSmoothingQuality = 'high'; bg.drawImage(a, 0, 0, sw, sh, L ? 0 : -40, 0, e + 40, ih);
+          const d = bg.createLinearGradient(L ? e : 0, 0, L ? 0 : e, 0); d.addColorStop(0, 'rgba(14,16,20,0)'); d.addColorStop(1, 'rgba(14,16,20,.5)'); bg.fillStyle = d; bg.fillRect(0, 0, e, ih);
+          const m = bg.createLinearGradient(L ? e : 0, 0, L ? 0 : e, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(Math.min(0.9, 24 * k / e), 'rgba(0,0,0,1)'); bg.globalCompositeOperation = 'destination-in'; bg.fillStyle = m; bg.fillRect(0, 0, e, ih); g.drawImage(b, L ? 0 : iw + e, 0); } a.width = b.width = 1; }
+      c.__v = (c.__v || 0) + 1; return (XT = { im, c, k, e }); };
     const prep = () => { P3.Z = SC.zoom(); P3.mm = P3.m(P3.Z); P3.Hy = P3.hy(); P3.hs = (0.5 + P3.low) * G.LH; P3.camx = SC.cam.x; P3.yt = topOf(); };
     P3.scr = function (x, y, gy) { if (P3.rz) return { x: G.LW / 2 + (x - SC.cam.x) * P3.rz, y: G.LH / 2 + (y - SC.cam.y) * P3.rz }; prep(); const g = gy === undefined ? y : gy, s = P3.s(g), z = P3.Z * s; return { x: G.LW / 2 + (x - P3.cx(s)) * z, y: P3.Y(g) + (y - g) * z }; };
     /* 可走範圍最上緣（含障礙）以上＝遠景，整塊同一個縮放；以下是地面，一排一排縮放 */
-    function topOf() { const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }   /* 牆腳線：八成的地方從這裡開始是地面（取太高，房子底部會跟上半截分開動） */
+    function topOf() { if (P3.iso) return 0; const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }   /* 牆腳線：八成的地方從這裡開始是地面（取太高，房子底部會跟上半截分開動） */
     P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
+      /* 有 WebGL：一條一條的梯形，每條的上緣就是上一條的下緣（位置、寬度都接得上）；原本每條只有一個寬度，木板、石板的斜線會變成鋸齒 */
+      if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) { const T = ctx.getTransform(), ka = T.a, C = 8, L9 = G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
+        const band = (a, Ya, sa, b, Yb, sb) => { const ca = P3.cx(sa), cb = P3.cx(sb), ta = T.f + (Ya + sy) * ka, tb = T.f + (Yb + sy) * ka; for (let i = 0; i < C; i++) { const X0 = L9 * i / C, X1 = L9 * (i + 1) / C, h = L9 / 2 + sx;
+          P[0] = P[4] = T.e + X0 * ka; P[2] = P[6] = T.e + X1 * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = (ca + (X0 - h) / (Z * sa)) * ks + xt.e; U[2] = (ca + (X1 - h) / (Z * sa)) * ks + xt.e; U[4] = (cb + (X0 - h) / (Z * sb)) * ks + xt.e; U[6] = (cb + (X1 - h) / (Z * sb)) * ks + xt.e; U[1] = U[3] = a * ks; U[5] = U[7] = b * ks; G.GLR.quad(im, P, U); } };
+        const s0 = P3.s(yt), Y0 = P3.Y(yt); if (Y0 > -14) { const n = Math.min(yt, (Y0 + 14) / (Z * s0)); if (n > 0) band(yt - n, Y0 - n * Z * s0, s0, yt, Y0, s0); }
+        let y = yt, Y = Y0; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); } let s = P3.s(y);
+        while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 6 && y2 < H9) { y2++; Y2 = P3.Y(y2); } const s2 = P3.s(y2); band(y, Y, s, y2, Y2, s2); y = y2; Y = Y2; s = s2; }
+        ctx.imageSmoothingQuality = q0; return; }
       const st0 = P3.s(yt), Yt = P3.Y(yt); if (Yt > 0) { const n = Math.min(yt, (Yt + 14) / (Z * st0)); put(yt - n, n, Yt - n * Z * st0, Yt + 0.7, st0); }
       let y = yt, Y = Yt; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); }
       while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 3 && y2 < H9) { y2++; Y2 = P3.Y(y2); } put(y, y2 - y, Y, Y2 + 0.7, P3.s((y + y2) / 2)); y = y2; Y = Y2; }
@@ -99,28 +126,37 @@
     const HK = ['drawImage', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'arc', 'ellipse', 'rect', 'roundRect', 'arcTo', 'fill', 'stroke'];
     /* 目前座標系裡的點 (x, y) 對到的世界 y */
     const wy = (T, x, y) => (T.b * x + T.d * y + T.f - B.f) / B.d, moved = T => Math.abs(T.f - B.f) > B.d * 0.5, ui = T => { const k = Math.hypot(T.a, T.b) / dpr; return P3.Z > 1.05 && k > 0.6 && k < 1.35; };
-    const at = (T, g, flat, keep) => { const s = P3.s(g), z = P3.Z * s, ex = (T.e - B.e) / B.a, ey = (T.f - B.f) / B.d, q = keep ? 1 : s, v = keep ? 1 : flat ? P3.mm / (P3.Z * den(g) * den(g)) : s; return [T.a * q, T.b * v, T.c * q, T.d * v, dpr * (G.LW / 2 + (ex - P3.cx(s)) * z + sX), dpr * (P3.Y(g) + (ey - g) * (keep ? z : P3.Z * v) + sY)]; };
-    const LIFT = () => G.HERO_H * 0.42, SCR = T => !T.b && !T.c && !T.e && !T.f && (T.a === 1 || Math.abs(T.a - dpr) < 1e-6);   /* SCR＝直接用畫面座標的（整片染色、貼回整張畫布），不換算 */
+    const at = (T, g, flat, keep) => { const s = P3.s(g), z = P3.Z * s, ex = (T.e - B.e) / B.a, ey = (T.f - B.f) / B.d, q = keep ? 1 : s, v = keep ? 1 : flat && !P3.iso ? P3.mm / (P3.Z * den(g) * den(g)) : s; return [T.a * q, T.b * v, T.c * q, T.d * v, dpr * (G.LW / 2 + (ex - P3.cx(s)) * z + sX), dpr * (P3.Y(g) + (ey - g) * (keep ? z : P3.Z * v) + sY)]; };
+    const LIFT = () => G.HERO_H * 0.42, SCR = T => !T.b && !T.c && !T.e && !T.f && (T.a === 1 || Math.abs(T.a - dpr) < 1e-6),
+      /* 用鏡頭範圍畫滿整個畫面的（雨、霧、血月、火光…）：直接貼滿，不照遠近縮 */
+      FULL = (T, x, y, w, h) => { if (T.b || T.c) return false; const x0 = T.a * x + T.e, x1 = T.a * (x + w) + T.e, y0 = T.d * y + T.f, y1 = T.d * (y + h) + T.f, W = G.LW * dpr, H = G.LH * dpr, a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(y0, y1), e = Math.max(y0, y1); return a <= W * 0.02 && a > -W * 0.25 && b >= W * 0.98 && b < W * 1.25 && c <= H * 0.02 && c > -H * 0.25 && e >= H * 0.98 && e < H * 1.25; };   /* 要跟畫面差不多大才算；地上的大東西（鳥居遮罩、整場的預警）標 __w＝1，一律照地面變形 */   /* SCR＝直接用畫面座標的（整片染色、貼回整張畫布），不換算 */
     /* 立起來的特效：貼近哪個人（主角、夥伴、敵人、NPC）就跟那個人同一排，整招才不會被壓扁；附近沒有人才用高度估 */
     let ACT = null; const acts = () => { const L = ACT = [], H = G.H, k = G.HERO_H, sd = y => SC.depth(y); if (H) L.push([H.x, H.y, k * sd(H.y), k]); for (const P of (G.PARTY && G.PARTY.list) || []) if (P && P.x !== undefined) L.push([P.x, P.y, k * sd(P.y), 0]);
       for (const e of G.E) if (e && !(e.delay > 0)) L.push([e.x, e.y, k * sd(e.y) * (e.ratio || 1), 0]); for (const n of G.NPC) if (n && n.x !== undefined) L.push([n.x, n.y, k * sd(n.y), 0]); };
-    const pick = (x, y) => { if (!ACT) acts(); let g = y + LIFT(), b = 1e9; for (const a of ACT) { const dx = Math.abs(x - a[0]), up = a[1] - y; if (dx > a[2] * 3.2 || up < -a[2] * 0.3 || up > a[2] * 2.1) continue; const c = dx + Math.abs(up - a[2] * 0.45) - a[3]; if (c < b) { b = c; g = a[1]; } } return g; };
+    const by = (x, y) => { let g, b = 1e9; for (const a of ACT) { const dx = Math.abs(x - a[0]), up = a[1] - y; if (dx > a[2] * 3.2 || up < -a[2] * 0.3 || up > a[2] * 2.1) continue; const c = dx + Math.abs(up - a[2] * 0.45) - a[3]; if (c < b) { b = c; g = a[1]; } } return g; };
+    /* yb＝圖的下緣：從天上直落到地面的高圖（光柱、落雷）中心離地太高，改看下緣站在哪一排；整個在天上的（天裂、星光）跟左右最近的人同一排 */
+    const pick = (x, y, yb) => { if (!ACT) acts(); let g = by(x, y); if (g !== undefined) return g; const L = LIFT(); if (yb !== undefined && yb - y > L) { g = by(x, yb - L * 0.5); if (g !== undefined) return g; y = yb - L; } if (y + L >= (P3.yt || 0)) return y + L; let b = 1e9; g = y + L; for (const a of ACT) { const d = Math.abs(x - a[0]) - a[3]; if (d < b) { b = d; g = a[1]; } } return g; };
     const wx = (T, x, y) => (T.a * x + T.c * y + T.e - B.e) / B.a;
-    function draw(raw) { const g0 = lay === 'g', row = (T, x, y) => g0 ? wy(T, x, y) : pick(wx(T, x, y), wy(T, x, y)); let pg = null;   /* pg＝這條路徑用的那一排（填色、描邊時沿用） */
+    function draw(raw) { const g0 = lay === 'g', row = (T, x, y, yb) => g0 ? wy(T, x, y) : pick(wx(T, x, y), wy(T, x, y), yb === undefined ? yb : wy(T, x, yb)); let pg = null;   /* pg＝這條路徑用的那一排（填色、描邊時沿用） */
       const run = (name, g, T, A, flat, keep) => { ctx.setTransform(...at(T, g, flat, keep)); try { return raw[name].apply(ctx, A); } finally { ctx.setTransform(T); } };
       ctx.beginPath = function () { pg = null; return raw.beginPath.call(ctx); };
       ctx.drawImage = function (im) { if (P3.rz) return raw.drawImage.apply(ctx, arguments); const A = arguments, n = A.length, T = ctx.getTransform(); if (SCR(T)) return raw.drawImage.apply(ctx, A); let dx = A[1], dy = A[2], dw, dh, sx = 0, sy = 0, sw, sh; const kk = im.__hs || 1, iw = (im.naturalWidth || im.width) / kk, ih = (im.naturalHeight || im.height) / kk;
         if (n >= 9) { sx = A[1]; sy = A[2]; sw = A[3]; sh = A[4]; dx = A[5]; dy = A[6]; dw = A[7]; dh = A[8]; } else { sw = iw; sh = ih; dw = n >= 5 ? A[3] : iw; dh = n >= 5 ? A[4] : ih; }
+        if (!im.__w && FULL(T, dx, dy, dw, dh)) return raw.drawImage.apply(ctx, A);
         const keep = moved(T) && ui(T); if (keep) return run('drawImage', row(T, 0, 0), T, A, false, true);
         const y0 = wy(T, dx + dw / 2, dy), y1 = wy(T, dx + dw / 2, dy + dh), hh = Math.abs(y1 - y0);
         if (g0 && Math.abs(T.b) < 1e-4 && Math.abs(T.c) < 1e-4) {   /* 貼地的圖：切成橫條，每條照自己那一排（圈圈、長條都貼著地面） */
           const N = Math.max(1, Math.min(40, Math.ceil(hh / 9))), fl = T.a < 0 ? -1 : 1, X0 = (T.a * dx + T.e - B.e) / B.a, W9 = Math.abs(T.a * dw) / B.a, ga = Math.abs(dh) < 1e-6; if (ga) return;
+          if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) {   /* 同地面：上下緣接得上的梯形 */ const M = Math.max(1, Math.min(24, Math.ceil(hh / 10))), C = Math.max(1, Math.min(8, Math.ceil(W9 / 90))), P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0]; let ya = 0, xa = 0, wa = 0;
+            for (let i = 0; i <= M; i++) { const g = y0 + (y1 - y0) * i / M, s = P3.s(g), z = P3.Z * s, yb = dpr * (P3.Y(g) + sY), xb = dpr * (G.LW / 2 + (X0 - P3.cx(s)) * z + sX), wb = dpr * W9 * z * fl;
+              if (i) for (let c = 0; c < C; c++) { const p = c / C, q = (c + 1) / C; P[0] = xa + wa * p; P[2] = xa + wa * q; P[4] = xb + wb * p; P[6] = xb + wb * q; P[1] = P[3] = ya; P[5] = P[7] = yb; U[0] = U[4] = sx + sw * p; U[2] = U[6] = sx + sw * q; U[1] = U[3] = sy + sh * (i - 1) / M; U[5] = U[7] = sy + sh * i / M; G.GLR.quad(im, P, U); }
+              ya = yb; xa = xb; wa = wb; } return; }
           for (let i = 0; i < N; i++) { const a = y0 + (y1 - y0) * i / N, b = y0 + (y1 - y0) * (i + 1) / N, s = P3.s((a + b) / 2), z = P3.Z * s, Ya = P3.Y(a), Yb = P3.Y(b), px = G.LW / 2 + (X0 - P3.cx(s)) * z + sX; ctx.setTransform(dpr * fl, 0, 0, dpr, dpr * px, dpr * (Math.min(Ya, Yb) + sY)); raw.drawImage.call(ctx, im, sx, sy + sh * i / N, sw, sh / N, 0, 0, W9 * z, Math.abs(Yb - Ya) + (N > 1 ? 0.35 : 0)); }
           ctx.setTransform(T); return; }
-        return run('drawImage', row(T, dx + dw / 2, dy + dh / 2), T, A, g0, false); };
+        return run('drawImage', row(T, dx + dw / 2, dy + dh / 2, dy + dh), T, A, g0, false); };
       const pt = { fillRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], strokeRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], rect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], roundRect: A => [A[0] + A[2] / 2, A[1] + A[3] / 2], fillText: A => [A[1], A[2]], strokeText: A => [A[1], A[2]], moveTo: A => [A[0], A[1]], lineTo: A => [A[0], A[1]], quadraticCurveTo: A => [A[2], A[3]], bezierCurveTo: A => [A[4], A[5]], arc: A => [A[0], A[1]], ellipse: A => [A[0], A[1]], arcTo: A => [A[2], A[3]] };
       for (const k of HK) { if (k === 'drawImage' || k === 'fill' || k === 'stroke' || !raw[k]) continue; const txt = /Text$/.test(k), line = /To$/.test(k);
-        ctx[k] = function () { if (P3.rz) return raw[k].apply(ctx, arguments); const A = arguments, T = ctx.getTransform(); if (SCR(T)) return raw[k].apply(ctx, A); const mv = moved(T), keep = txt || (mv && ui(T)); let g; if (pg !== null && !g0 && !txt && !/Rect$/.test(k)) g = pg; else if (mv && !(g0 && !keep && line)) g = row(T, 0, 0); else { const q = pt[k](A); g = row(T, q[0], q[1]); } if (pg === null || (g0 && !mv)) pg = g; else if (!txt && !/Rect$/.test(k)) g = g0 && !mv ? g : pg; return run(k, g, T, A, g0 && !keep, keep); }; }
+        ctx[k] = function () { if (P3.rz) return raw[k].apply(ctx, arguments); const A = arguments, T = ctx.getTransform(); if (SCR(T) || (/Rect$/.test(k) && FULL(T, A[0], A[1], A[2], A[3]))) return raw[k].apply(ctx, A); const mv = moved(T), keep = txt || (mv && ui(T)); let g; if (pg !== null && !g0 && !txt && !/Rect$/.test(k)) g = pg; else if (mv && !(g0 && !keep && line)) g = row(T, 0, 0); else { const q = pt[k](A); g = row(T, q[0], q[1], /Rect$/.test(k) ? A[1] + A[3] : undefined); } if (pg === null || (g0 && !mv)) pg = g; else if (!txt && !/Rect$/.test(k)) g = g0 && !mv ? g : pg; return run(k, g, T, A, g0 && !keep, keep); }; }
       ctx.fill = function () { if (P3.rz || pg === null || arguments[0] instanceof Path2D) { if (!P3.rz && arguments[0] instanceof Path2D) return run('fill', P3.Hy, ctx.getTransform(), arguments, g0, false); return raw.fill.apply(ctx, arguments); } const T = ctx.getTransform(); return run('fill', pg, T, arguments, g0 && !(moved(T) && ui(T)), moved(T) && ui(T)); };
       ctx.stroke = function () { if (P3.rz || pg === null || arguments[0] instanceof Path2D) { if (!P3.rz && arguments[0] instanceof Path2D) return run('stroke', P3.Hy, ctx.getTransform(), arguments, g0, false); return raw.stroke.apply(ctx, arguments); } const T = ctx.getTransform(); return run('stroke', pg, T, arguments, g0 && !(moved(T) && ui(T)), moved(T) && ui(T)); }; }
     P3.layer = function (k, fn) { if (lay || P3.rz || !B) return fn(); const raw = {}, had = {}; for (const n of HK.concat('beginPath')) { had[n] = own.call(ctx, n) ? ctx[n] : null; raw[n] = ctx[n]; } lay = k; ACT = null; draw(raw);

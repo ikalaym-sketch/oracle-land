@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -99,7 +99,7 @@
     steps: [{ t: 'talk', map: 'Q_field_seal_forest', at: 'center', u: null, name: '颯', pid: 'hayate', text: '到神社後山找颯', lines: [say('hayate', '……我聽說了。'), say('hayate', '族裡說他是叛徒。……可是他只是想救她。'), say('hayate', '跟現在的你一樣。')] }] });
   Q.add({ id: 'c9_s_song', ch: 9, title: '織女的歌', desc: '八絃想把一首歌織進布裡，送給小雪。', reward: { exp: 300, mat: { cloth: 5 } },
     giver: { map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', need: () => D('c9_m2'), lines: [say('yatsuo', '我想織一條披肩給那位巫女。'), say('yatsuo', '可是要織進「歌」，得有月下芒草的絲。')] },
-    steps: [{ t: 'gather', map: 'Q_night_susuki', text: '到月下芒草溪畔收集發光的芒草絲', spots: [{ at: 'west_arrival', dx: 140, label: '芒草絲' }, { at: 'east_arrival', dx: -140, label: '芒草絲' }] },
+    steps: [{ t: 'gather', map: 'Q_night_susuki', text: '到月夜芒草溪收集發光的芒草絲', spots: [{ at: 'west_arrival', dx: 140, label: '芒草絲' }, { at: 'east_arrival', dx: -140, label: '芒草絲' }] },
       { t: 'talk', map: 'W_R09_01', at: 'center', dx: 120, u: 'n_chikage', name: '織娘・八絃', text: '把芒草絲交給八絃', lines: [say('yatsuo', '月下的芒草……好，就是這個光。你們坐一下，很快。'), nar('（梭子來來回回。發光的絲，一點一點變成了布。）'), say('yatsuo', '好了。小巫女，過來。這條是給妳的。'), nar('（小雪披上披肩，淡淡的歌聲從肩頭傳來。）'), ...雪('……好暖。', '蒼真，你聽，是那首歌。', '「河啊河，你從山上來」。')] }] });
   Q.add({ id: 'c9_s_bounty', ch: 9, title: '賞金首・黑符陰陽師之首', desc: '奉行所懸賞道摩的副手。', reward: { gold: 500, exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: 60, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', need: () => D('c9_m3'), lines: [say('magoroku', '道摩的副手，綽號「黑符」，出現在共岸的河灣。'), say('magoroku', '賞金五百。……拜託了，城裡的人都怕了。')] },
@@ -154,7 +154,7 @@
     DECO({ map: 'W_R10_04', when: step, props: [[LOG, 1070, 300, { wk: 0.3 }], [LOG, 1242, 300, { wk: 0.3 }], [LOG, 1410, 300, { wk: 0.3 }]], who: [['n_migiwae', '汀江', 350, 590, ['早潮送人走，午潮推人回，夜潮帶人過。'], { pid: 'migiwae', face: -1 }]],
       tick: L => { const t = (G.t % 300) / 300, a = Math.min(1, t * 5, (1 - t) * 5); L.forEach((n, i) => { n.a = a; const x = [1070, 1242, 1410][i]; if (i === 0) { n.x = x + 14; n.y = 318 - 62 * t; } else if (i === 1) { n.x = x; n.y = 262 + 58 * t; } else { n.x = x + 90 - 190 * t; n.y = 300; } }); } }); }
   Q.add({ id: 'c10_m2', ch: 10, main: true, after: 'c10_m1', title: '礁島水軍', desc: '寶珠碎片落到了水軍手上。', reward: { exp: 420, gold: 320 },
-    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上礁島水軍駐地，擊退水軍' },
+    steps: [{ t: 'kill', map: 'Q_reef_naval_base', at: 'center', n: 7, foes: ['bandit_knife', 'nobushi', 'bandit_archer'], eliteT: 'bandit_leader', elite: '水軍大將', text: '登上水軍礁島，擊退水軍' },
       { t: 'look', map: 'Q_reef_naval_base', at: 'center', dx: 120, label: '水軍的寶箱', text: '調查寶箱', lines: [say('soma', '（寶箱裡是半顆寶珠碎片，和一封信：「以碎片換千扇紙，道摩」。）'), say('shion', '……長壁姬的紙，是用這個換的。')] }] });
   function shore10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, off = C('c10_tide') === 'offer', w = S.sea(0, 474, 884); let up = 0, wave = 0; if (H.x < 1180) { H.x = 1420; H.y = 640; H.face = -1; }
       const STAIR = [[1530, 470], [1560, 392], [1508, 318], [1462, 262]], SP = [[1462, 262], [1486, 292], [1512, 326], [1542, 362]], BO = [[880, 545, 1], [1060, 640, -1], [560, 590, 1]].map(([x, y, f]) => S.prop(OBJ('carrier_boat'), x, y, { wk: 1.5, face: f })); S.prop(OBJ('fish_ground'), 700, 660, { wk: 0.9 }); S.prop(OBJ('fish_ground'), 560, 770, { wk: 0.8, face: -1 }); S.prop(OBJ('fish_basket'), 660, 640, { wk: 0.5 });

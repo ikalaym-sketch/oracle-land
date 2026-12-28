@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -195,7 +195,7 @@
       const n = (d.nodes || {}).stone_stand || pt('center'); L.push({ id: 'seal', x: n[0] - 260, y: n[1] + 120, label: '往封印禁林', kind: 'look', run: () => travel(0, '小雪提著燈，帶你們走進後山深處……', [], 'Q_field_seal_forest') }); }
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];   // r3.128.3：時雨移到西邊往神社傳點下方（河邊難走）   // r3.55.0：時雨移到河岸渡口（原本擠在中央路口）
       L.push({ id: 'ferry', hide: 1, x: FP[0], y: FP[1], label: '渡口・時雨', kind: 'talk', main: false, run: ferry });
-      if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',   /* r3.83.0：入口移到中間道路右側出口（立牌處），不放橋邊 */ kind: 'look', main: false, run: () => G.DLG.start([say('', '林間小路通往妖怪們聚居的木靈谷。'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }   // r3.20.0
+      if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',   /* r3.83.0：入口移到中間道路右側出口（立牌處），不放橋邊 */ kind: 'look', main: false, run: () => G.DLG.start([say('', '林間小路通往妖怪們住的妖怪村。'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }   // r3.20.0
       const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);   /* r3.21.0：只認城裡的傳送役時雨，不抓任務生成的同名 NPC */ if (sg) { if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。'])), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);   /* r3.668.0：時雨選項改成渡船／任務地點／出陣；妖怪村開放後多「前往妖怪村」 */ } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }   // r3.18.0：時雨人物圖
     HUB.marks = fresh ? L : L.concat(HUB.marks.filter(m => m.q || m.id === 'gate' || /^trip:/.test(m.id) || (m.keep && m.keep === SC.id))); }
   HUB.travelTo = (to, text) => travel(0, text, [], to);
@@ -213,7 +213,7 @@
   const rndL = a => a[Math.floor(Math.random() * a.length)];
   function toYokai() { const f = F(), first = !f.shg_yv, go = () => { f.shg_yv = 1; G.SAVE.markDirty(); travel(0, '小船鑽進東邊的林間水道……', [], 'T_yokai'); };
     const L = first ? [say('shigure', '妖怪村？……東邊林子裡那條水道，我常替河童送東西過去。'), say('shigure', '那裡的河童長者說過，山裡有幾處「祕境」，路只有河童知道。'), say('shigure', '你要是想去那種地方，找他準沒錯。上船吧。')]
-      : [say('shigure', rndL(['又要去木靈谷？替我向蓬庵問聲好。', '水道今天有點霧，抓緊船舷。', '去妖怪村啊。河童長者要是又出難題，別理他就好。']))];
+      : [say('shigure', rndL(['又要去妖怪村？替我向蓬庵問聲好。', '水道今天有點霧，抓緊船舷。', '去妖怪村啊。河童長者要是又出難題，別理他就好。']))];
     G.DLG.start(L.concat([{ choice: [{ label: '出發', then: [act(go)] }, { label: '再等等', then: [] }] }])); }
   /* r3.669.0：時雨教學——第一次到兩岸城（舊存檔＝第一次跟時雨說話）：自我介紹、傳送、右上小地圖（分頁／收起／鏡頭／行旅繪圖） */
   function shgTut(n, after) { const f = F(), end = () => { G.SHGTUT = 0; f.shg_tut = 1; G.SAVE.markDirty(); if (after) after(); };

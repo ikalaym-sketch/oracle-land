@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.554.0  (2026-12-08)　長槍：技能名稱統一為一文字（針山已不用）
  * 舊版    : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
- * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 變更    : r3.80.0 長槍全部招式／技／特技／奧義／秘傳改用槍頭槍氣＋槍擺（重新命名）：身法 12 式、技 4、特技 4、奧義天沼矛、秘傳 5（蜻蛉切／日本號／御手杵／十文字／人間無骨）。
  *                   新元件：flyQi 飛行槍氣（可帶槍柄）、heldQi 衝刺跟手槍氣、riseTip 地面竄出槍頭、wings 蜻蛉翅、cross 十字、guardFan 槍陣、pullQi 拉回；swing 加 sq（水平迴旋）且殘光只留一段（不畫整圈橢圓）。
  *           r3.79.3 普攻改：短刺／長刺／上挑（槍擺由下往上）／三連刺（三道槍頭槍氣快速連出）；槍頭槍氣加流線（刃肩往後流出的細氣）。
@@ -423,7 +423,7 @@ try {
   /* 地面十字：以主角為中心，橫貫戰場的十字光（縱向依透視壓扁） */
   function groundCross(x, y, R, life) { const C = P(); KF().add(life, 'g', (ctx, u) => { const k = KF().K(y), g = eo5(cl(u / 8, 0, 1)), a = Math.min(1, (life - u) / 10), pu = 1 + 0.12 * Math.sin(u * 0.35); ctx.translate(x, y);
       const bar = (L, w) => { for (const [ww, col, al] of [[w * 3.2, C.deep, 0.35], [w * 1.5, C.mid, 0.8], [w * 0.5, C.hot, 1]]) { const gr = ctx.createLinearGradient(-L, 0, L, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(col, al * a)); gr.addColorStop(1, rgba(col, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, L, ww * pu, 0, 0, TAU); ctx.fill(); } };
-      bar(R * k * g, 0.07 * k); ctx.save(); ctx.rotate(Math.PI / 2); ctx.scale(1, 1); bar(R * k * g * 0.42, 0.11 * k); ctx.restore(); });
+      bar(R * k * g, 0.07 * k); ctx.save(); ctx.rotate(Math.PI / 2); ctx.scale(1, 1); bar(R * k * g * 0.42, 0.11 * k); ctx.restore(); }, undefined, y);
     KF().use('lance', () => KF().light(x, y, 2.4, life, 0.5)); }
   /* 光柱：衝天的槍光 */
   function skyBeam(x, y, w, life) { const C = P(); KF().add(life, 'o', (ctx, u) => { const k = KF().K(y), g = eo5(cl(u / 4, 0, 1)), a = Math.min(1, (life - u) / 10), Hh = 7 * k; ctx.globalCompositeOperation = 'screen';

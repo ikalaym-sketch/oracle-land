@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -147,15 +147,15 @@
     if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }
   /* ---------- 畫 ---------- */
   /* 晚上的火盆、火把（93 攻寨）：地上一圈暖光＋火本身的亮光 */
-  function lamps9(ctx, w, h, t, Z) { if (!MF.lamps) return; const L = MF.lamps(); if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; for (const q of L) { const k = SC.depth(q.y) * Z, p = SC.toScreen(q.x, q.y), r = q.r * k * (1 + 0.05 * Math.sin(t * 0.11 + q.x)); if (p.x < -r || p.x > w + r || p.y < -r || p.y > h + r) continue; const g = AX.glow(q.c); ctx.globalAlpha = q.a; ctx.drawImage(g, p.x - r, p.y - r * 0.42, r * 2, r * 0.84); ctx.globalAlpha = q.a * 0.8; const v = r * 0.5; ctx.drawImage(g, p.x - v, p.y - G.HERO_H * q.h * k - v, v * 2, v * 2); } ctx.restore(); }
+  function lamps9(ctx, w, h, t, Z) { if (!MF.lamps) return; const L = MF.lamps(); if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; for (const q of L) { const k = SC.depth(q.y) * SC.zAt(q.y), p = SC.toScreen(q.x, q.y), r = q.r * k * (1 + 0.05 * Math.sin(t * 0.11 + q.x)); if (p.x < -r || p.x > w + r || p.y < -r || p.y > h + r) continue; const g = AX.glow(q.c); ctx.globalAlpha = q.a; ctx.drawImage(g, p.x - r, p.y - r * 0.42, r * 2, r * 0.84); ctx.globalAlpha = q.a * 0.8; const v = r * 0.5; ctx.drawImage(g, p.x - v, p.y - G.HERO_H * q.h * k - v, v * 2, v * 2); } ctx.restore(); }
   function draw() { const c = MF.cur, ok = c && SC.id === MF.sid; if (MF.nt && MF.nt === SC.id && (!ok || lvl() <= 0)) { const w = W(), h = Hh(), c9 = G.ctx; c9.save(); c9.globalAlpha = MF.nk || 1; c9.drawImage(toneTex('story', w, h), 0, 0, w, h); c9.restore(); lamps9(c9, w, h, G.t || 0, SC.view().Z); return; }   /* 劇情夜晚：沒有登記天候的圖（終章）、天候關掉也要暗下來 */
     if (!ok) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
     if (c.tone === 'yakou' && (lvl() <= 0 || AQ.lv >= 3)) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) return; }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
     if (lvl() <= 0) return;
     /* 地面：塵、水圈（世界座標換畫面） */
-    if (MF.puffs.length || MF.rings.length) { const gw = AX.glow; for (const p of MF.puffs) { const k = SC.depth(p.y), q = SC.toScreen(p.x, p.y), s = p.s * (1 + p.t / p.L * 1.4) * k * Z, a = p.a * Math.min(1, p.t / 4) * (1 - p.t / p.L);
+    if (MF.puffs.length || MF.rings.length) { const gw = AX.glow; for (const p of MF.puffs) { const k = SC.depth(p.y), q = SC.toScreen(p.x, p.y), s = p.s * (1 + p.t / p.L * 1.4) * k * SC.zAt(p.y), a = p.a * Math.min(1, p.t / 4) * (1 - p.t / p.L);
         ctx.globalAlpha = a; const g = gw(p.col); ctx.drawImage(g, q.x - s, q.y - s * 0.7, s * 2, s * 1.4); }
-      ctx.lineWidth = 1; for (const r of MF.rings) { const k = SC.depth(r.y), q = SC.toScreen(r.x, r.y), u = r.t / r.L, R = (2 + u * r.r) * k * Z, X = q.x, Y = q.y;
+      ctx.lineWidth = 1; for (const r of MF.rings) { const k = SC.depth(r.y), q = SC.toScreen(r.x, r.y), u = r.t / r.L, R = (2 + u * r.r) * k * SC.zAt(r.y), X = q.x, Y = q.y;
         ctx.globalAlpha = 0.7 * (1 - u); ctx.lineWidth = 1.4; ctx.strokeStyle = '#e6f0f8'; ctx.beginPath(); ctx.ellipse(X, Y, R, R * 0.3, 0, 0, 6.283); ctx.stroke();
         if (u < 0.6) { ctx.fillStyle = '#eef6ff'; for (const d of r.d) { const f = r.t; ctx.globalAlpha = 0.7 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(X + d[0] * f * 0.7, Y + d[1] * f * 0.7 + 0.09 * f * f, 1.3, 0, 6.283); ctx.fill(); } } }
       ctx.globalAlpha = 1; }
@@ -193,7 +193,7 @@
     const isNightMap = id => { const c = MF.sid === id ? MF.cur : null; return /night|_n$/i.test(id) || (c && /night|yakou|cave|under/.test(c.tone || '')) || (id === 'hub_mountain' && G.XE && G.XE.pend && G.XE.pend()) || (id === 'hub_city' && G.HUBV && G.HUBV.cur === 'night'); };
     const nightList = L => { if (!Array.isArray(L)) return false; for (let i = 0; i < Math.min(3, L.length); i++) { const l = L[i]; const t = l && typeof l.text === 'string' ? l.text : ''; if (!t || (l.who && l.who !== '')) continue; if (NIGHT.test(t) && !NOT.test(t.slice(0, 14))) return true; } return false; };
     /* 任務這一步本身寫明是夜裡（例：「入夜後，去看看小雪」），旁白沒寫也算 */
-    const nightStep = () => { try { const g = G.QST && G.QST.guide && G.QST.guide(); return !!(g && /入夜|夜裡|深夜|夜深|今晚|夜晚/.test(g.text || '')); } catch (x) { return false; } };
+    const nightStep = () => { try { const g = G.QST && G.QST.guide && G.QST.guide(); return !!(g && /入夜|夜裡|深夜|夜深|今晚|夜晚/.test((g.text || '').replace(/古都・夜晚/g, ''))); } catch (x) { return false; } };
     let base = null, idle = 0;
     (function hk() { const D = G.DLG; if (!D || !D.start || !G.STORY || !G.STORY.step) return setTimeout(hk, 80);
       const st0 = D.start.bind(D); D.start = function (L) { try { if (!MF.nt && (nightList(L) || nightStep()) && !isNightMap(SC.id)) { MF.nt = SC.id; base = new Set(G.E); idle = 0; } } catch (x) {} return st0.apply(this, arguments); };

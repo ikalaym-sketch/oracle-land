@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
  * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
- * 舊版    : r3.641.0  (2026-12-10)　記憶體：8GB 以上顯示卡圖片上限 320→450MB；8GB 以下／讀不到（iPhone）敵人與 NPC 圖集解碼後縮半尺寸；設定頁可切換並顯示用量；狀態特效原圖不再上傳
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -196,6 +196,15 @@
     const pv = (x, y, uu, vv) => { V[o++] = x; V[o++] = y; V[o++] = uu; V[o++] = vv; V[o++] = ga; V[o++] = ti; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; };
     pv(p0x, p0y, u0, v0); pv(p1x, p1y, u1, v0); pv(p2x, p2y, u0, v1); pv(p1x, p1y, u1, v0); pv(p3x, p3y, u1, v1); pv(p2x, p2y, u0, v1);
     nq++; GLR.n++; };
+  /* 任意四邊形貼圖（遠近鏡頭的地面、貼地的圈圈用）：四個角各給畫面位置（實際像素）和圖上的位置，上下兩邊可以不一樣寬，一條接一條時斜線不會變鋸齒。
+     P＝[左上x,左上y,右上x,右上y,左下x,左下y,右下x,右下y]；U＝同順序的圖上座標（原圖像素）。畫不了（沒有 WebGL、正在裁切…）回 false */
+  GLR.quadOk = im => { if (!GLR.on || !GLR.pass || clipN || !im) return false; const isC = im instanceof HTMLCanvasElement; if (isC ? (!im.width || !im.height || im.width > MAXT || im.height > MAXT) : !((im instanceof HTMLImageElement || im.__hs) && im.complete && im.naturalWidth && im.naturalWidth <= MAXT && im.naturalHeight <= MAXT)) return false;
+    const op = ctx.globalCompositeOperation; if ((op !== 'source-over' && op !== 'lighter') || (ctx.filter !== 'none' && !FM(ctx.filter)) || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false; return !!tex(im); };
+  GLR.quad = function (im, P, U) { const ga = ctx.globalAlpha; if (ga <= 0) return; const e = tex(im); if (!e) return; const fk = ctx.filter, hs = im.__hs || 1, kx = hs / e.W, ky = hs / e.H;
+    if (fk !== curF || nq >= QMAX) { flush(); curF = fk; } let ti = SL.indexOf(e); if (ti < 0) { if (SL.length >= NT) { flush(); curF = fk; } ti = SL.length; SL.push(e); } if (ctx.globalCompositeOperation === 'lighter') ti += 16;
+    let o = nq * 60; const V = VB, R = TNT || (RIM.on && RIM.set.has(im) ? RIM : null), kr = R ? R.c[0] : 0, kg = R ? R.c[1] : 0, kb = R ? R.c[2] : 0, kw = R ? R.w : 0;
+    for (const i of QI) { V[o++] = P[i]; V[o++] = P[i + 1]; V[o++] = U[i] * kx; V[o++] = U[i + 1] * ky; V[o++] = ga; V[o++] = ti; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; } nq++; GLR.n++; };
+  const QI = [0, 2, 4, 2, 6, 4];
   /* 單色上色直接在顯示卡做：特效零件每種顏色原本各做一張小畫布、各上傳一次（合戰好幾位武將同時出招時佔一成多的時間） */
   let TNT = null; const HXC = new Map(), hexC = s => { let c = HXC.get(s); if (c === undefined) { const m = /^#([0-9a-f]{6})$/i.exec(s) || (/^#[0-9a-f]{3}$/i.test(s) ? [0, s.slice(1).replace(/./g, '$&$&')] : null), v = m && parseInt(m[1], 16); c = m ? { c: [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255], w: -1 } : null; HXC.set(s, c); } return c; };
   GLR.tint = function (im, col, dx, dy, dw, dh, r) { if (!GLR.on || !GLR.pass || clipN) return false; const c = hexC(col); if (!c || !(im instanceof HTMLImageElement || (im && im.__hs)) || !im.complete || !im.naturalWidth || im.naturalWidth > MAXT || im.naturalHeight > MAXT) return false;

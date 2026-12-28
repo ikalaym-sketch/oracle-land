@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 104_side.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
- * 舊版    : r3.487.0  (2026-12-01)　奧丁只留王座、泉邊女神大小、調查點改名
  * 內容    : 一、各章支線第三、四條（第 2～12 章，共 22 件；第 1 章在 54_story_a）：每件都有自己的玩法，現場用 356_qstage。
  *           二、立約殿最終抉擇（第 12 章「終焉高台」開頭）：
  *              分給所有人（重新立約）＝照原本條件判定結局；讓小雪成為封印＝無名結局；打碎寶珠＝暴雨結局。
@@ -67,7 +67,7 @@
   const 狐 = t => say('fox_elder', t);
   /* 被符迷住的野狐：打到沒力氣就停手，撕掉背上的符 */
   { const CAVE = 'E03_1', FX = 'n_a_fox', 野 = t => say('野狐', t), PEEL = [[nar('（牠眨了眨眼，看了看自己的爪子。）'), 野('……我的糰子呢？')], [野('不要打了不要打了！……咦？不打了？')], [野('我夢到有人一直叫我咬東西。（吐出半截繩子）……不好吃。')], [野('別跟長者說。拜託。'), 蒼('就是長者叫我來的。'), 野('……完了。')]];
-    A2(3, { title: '被符迷住的野狐', desc: '幾隻年輕的野狐，被貼了道摩的符。', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', lines: [狐('有幾隻年輕的狐狸，背上被貼了道摩的符。現在連自己家都不認得。'), 狐('牠們跑進狐火鐘乳洞了。……別傷到尾巴。年輕的都很在意尾巴。')],
+    A2(3, { title: '被符迷住的野狐', desc: '幾隻年輕的野狐，被貼了道摩的符。', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', lines: [狐('有幾隻年輕的狐狸，背上被貼了道摩的符。現在連自己家都不認得。'), 狐('牠們跑進狐火洞窟了。……別傷到尾巴。年輕的都很在意尾巴。')],
       steps: [{ t: 'fn', map: CAVE, text: '撕掉野狐背上的符', run: (q, done) => SCENE(q, done, S => { S.here('野狐', '最小的野狐'); const L = []; let n = 0; S.z.note = '還有 4 隻';
           const peel = (p, i) => { const of = S.prop(OBJ('ofuda'), p.x - 4 * p.face, p.y + 1, { wk: 0.13, bob: -HHY(p.y) * 0.3 }); S.pt('f' + i, p.x, p.y + 6, '撕掉符', () => { S.rm('f' + i); G.H.face = p.x < G.H.x ? -1 : 1; const x = p.x, y = p.y; S.drop(of); S.drop(p); const x2 = S.pet(FX, x, y, 0.55, { face: p.face }); L.push(x2); S.fx('fx_seal_big', 'shatter', { x, y: y - HHY(y) * 0.3, size: HHY(y) * 0.9, by: 'w', tpf: 3, add: 1, tint: '190,150,255' }); const k = n++; S.z.note = n < 4 ? '還有 ' + (4 - n) + ' 隻' : null;
               S.later(18, () => S.say(Lx(PEEL[k], k === 0 ? ifp('kuzuha', '撕的時候輕一點。毛會跟著掉。') : null), () => { if (n >= 4) S.later(20, small); })); }, { obj: null, free: 1 }); };
@@ -142,7 +142,7 @@
   /* 會動的石佛：背對牠們的時候會偷偷靠近；看出來就去敲一敲 */
   { const MAP = 'E06_2', 茂 = t => say('mohei', t), 妖 = t => say('small_yokai|妖怪', t), XS = [260, 460, 660, 860, 1060, 1260, 1460];
     const ART = { a: OBJ('stone_buddha'), b: OBJ('stone_buddha_turn') }, art = k => ART[k];
-    A2(6, { title: '會動的石佛', desc: '石佛原的石佛，數來數去多了三尊。', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [茂('旅人說，石佛原走一走，回頭一看，後面的石佛變近了。'), 茂('老夫小時候數過，一千尊，不多不少。昨天再數，一千零三。')],
+    A2(6, { title: '會動的石佛', desc: '石佛山坡的石佛，數來數去多了三尊。', u: 'n_t_human_elder', name: '茂兵衛爺', pid: 'mohei', lines: [茂('旅人說，石佛山坡走一走，回頭一看，後面的石佛變近了。'), 茂('老夫小時候數過，一千尊，不多不少。昨天再數，一千零三。')],
       steps: [{ t: 'fn', map: MAP, text: '找出三尊會動的石佛', run: (q, done) => SCENE(q, done, S => { const H = G.H, wk = 0.62, all = [], pick = [1, 3, 5, 7, 9, 11, 13].sort(() => Math.random() - 0.5).slice(0, 3); H.x = Math.max(120, Math.min(420, H.x)); S.img(art('b')); const IK = k9 => 'zs_' + art(k9).replace(/\W/g, '_'); let got = 0, bad = 0, busy = 0, heard = 0, cur = null;
           for (let r = 0; r < 2; r++) XS.forEach((x, i) => { const n = S.prop(art('a'), x + (r ? 60 : 0), r ? 700 : 560, { wk }); n.i = all.length; n.x0 = n.x; n.mv = pick.includes(n.i); all.push(n); });
           S.every(() => { if (busy) return; const k = HHY(H.y); let best = null, bd = k * 1.25; for (const n of all) { if (n.ok) continue; const pk = n.mv && Math.abs(n.x - n.x0) > k * 0.6; n.qsimg = IK(pk ? 'b' : 'a'); if (pk) n.face = H.x > n.x ? 1 : -1;   /* 動過的那幾尊，頭會偷偷轉過來看你 */ const dx = n.x - H.x, back = Math.sign(dx) !== H.face && Math.abs(dx) > k * 1.6;
@@ -174,7 +174,7 @@
   /* ======================= 第 7 章 ======================= */
   /* 古道上的紙兵：砍不斷；引到水邊，一碰水就垮 */
   { const MAP = 'E07_1', 文 = t => say('fumiya', t), BANK = 536;
-    A2(7, { title: '古道上的紙兵', desc: '紙閣逃出來的紙兵，躲進地底的洞裡。', u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: [文('紙閣的紙兵逃出來，躲進地底的水脈洞窟了。'), 文('洞裡不能點火，會嗆死人。可是洞裡有水。紙也怕水。')],
+    A2(7, { title: '古道上的紙兵', desc: '紙閣逃出來的紙兵，躲進地底的洞裡。', u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: [文('紙閣的紙兵逃出來，躲進地底湖的洞裡了。'), 文('洞裡不能點火，會嗆死人。可是洞裡有水。紙也怕水。')],
       steps: [{ t: 'fn', map: MAP, text: '把紙兵引到水邊', run: (q, done) => SCENE(q, done, S => { const H = G.H; let L = [], wave = 0, seen = 0, wet1 = 0, kept = null;
           S.every(() => { if (S.t % 24 === 0) { const x = H.x + (Math.random() - 0.5) * 700; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y: 508, size: HHY(508) * 1.3, by: 'w', anc: 'b', tpf: 5, a: 0.5 }); }
             for (const e of L.slice()) { if (e.st === 'dead' || e.hp <= 0) { L = L.filter(o => o !== e); continue; } const k = HHY(e.y);
@@ -230,9 +230,9 @@
     DECO({ map: MAP, when: () => Q.isDone('c8_s2_b'), props: [[OB2('camp_sg_wagon'), 1040, 690, { wk: 1.9 }]], who: [['n_t_human_carrier', '馬伕', 900, 700, ['阿鈴的信送到了。……她寫得好厚，超重。', '下次下雨天，我也敢跑了。']]] }); }
 
   /* ======================= 第 9 章 ======================= */
-  /* 峽谷裡的小蜘蛛：照蛛窟的選擇，兩種完全不同的任務 */
+  /* 竹林裡的小蜘蛛：照蛛窟的選擇，兩種完全不同的任務 */
   { const MAP = 'E09_1', 冬 = t => say('toma', t), kind = () => C('c9_spider') !== 'purge', HO = [1520, 560], SP = [[300, 690], [560, 560], [800, 700], [1040, 556], [1240, 700]];
-    A2(9, { title: '峽谷裡的小蜘蛛', desc: '竹林峽谷裡，都是小蜘蛛。', u: 'n_toma', name: '冬馬', pid: 'toma', need: () => !!C('c9_spider'), lines: () => kind() ? [冬('竹林峽谷裡都是小蜘蛛。大家拿著火把，誰也不敢過去。'), 冬('八絃小姐說，牠們是搬家的時候走散了。她叫我把這個線團給你。')] : [冬('竹林峽谷裡還有小蜘蛛。是從蛛窟逃出來的吧。'), 冬('牠們見人就咬。……大概是怕了。能不能趕到深山裡去？')],
+    A2(9, { title: '竹林裡的小蜘蛛', desc: '蛛絲竹林裡，都是小蜘蛛。', u: 'n_toma', name: '冬馬', pid: 'toma', need: () => !!C('c9_spider'), lines: () => kind() ? [冬('蛛絲竹林裡都是小蜘蛛。大家拿著火把，誰也不敢過去。'), 冬('八絃小姐說，牠們是搬家的時候走散了。她叫我把這個線團給你。')] : [冬('蛛絲竹林裡還有小蜘蛛。是從蛛窟逃出來的吧。'), 冬('牠們見人就咬。……大概是怕了。能不能趕到深山裡去？')],
       steps: [{ t: 'fn', map: MAP, text: () => kind() ? '拿著線團，找走散的小蜘蛛' : '把小蜘蛛趕進深山', run: (q, done) => SCENE(q, done, S => { const H = G.H;
           if (!kind()) { let i = 0; const X = [420, 860, 1240]; const next = () => { if (i >= 3) return S.later(20, () => { S.cam(HO[0] - 60, 560); S.later(40, () => S.say([nar('（山壁上有一個很大的洞，是空的。牠們在洞口停了很久，才往山裡走。）')], () => { S.cam(); S.end(); })); }); const x = X[i]; const N = [-60, 10, 70, 30].map((d, j) => S.pet('kogumo', x + d, 560 + j * 40, 0.4, { ph: j * 220 })); S.pt('g', x, 640, '縮成一團的小蜘蛛', () => { S.rm('g'); N.forEach(n => S.drop(n)); S.drive('小蜘蛛撲了過來', '趕走就好，不要殺', N.map(n => ({ t: 'kogumo', k: 0.5, hp: 0.6, at: [n.x, n.y] })), null, { each: (n, e, left) => { n.act = 'walk'; n.face = 1; const x1 = n.x + 150; S.later(14, () => S.go(n, x1, n.y, () => { n.act = 'idle'; n.face = -1; S.later(44, () => { n.face = 1; n.act = 'walk'; S.off2(n, 1, null, 5); }); }, 2.6)); if (!left) S.later(100, () => { i++; S.say(i === 1 ? [nar('（牠們跑了幾步，回頭看看後面有沒有人跟上。沒有。）')] : null, next); }); } }); }, { obj: null, free: 1 }); }; return next(); }
           const T = S.train({ gap: 0.5 }), ball = S.prop(OBJ('snow_cocoon'), H.x, H.y, { wk: 0.2 }), K = []; let n = 0, ride = null, at = 0; S.z.note = '小蜘蛛　0／5';
@@ -280,7 +280,7 @@
   /* 迷路的亡者：提著燈，亡者跟著光走；餓鬼來搶人，只打餓鬼 */
   { const MAP = 'E11_1', 冬 = t => say('fuyuno', t), 亡 = t => say('亡者', t), GO = [1540, 570];
     const PP = [['n_t_human_elder', 340, 690, '老農夫', [亡('請問，田在哪一邊？我該去插秧了。'), 蒼('今年的秧，已經插好了。'), 亡('是嗎。……那就好。')]], ['n_t_human_townswoman', 640, 550, '年輕的母親', [亡('我的孩子在哭。你有沒有聽到？'), 雪('有人抱著他。已經不哭了。'), 亡('……謝謝。那我可以走了。')]], ['doma_soldier', 930, 690, '士兵', [亡('我把旗子弄丟了。回去會被罵。'), 蒼('仗打完了。沒有人會罵你。')]], ['n_p_otoku', 1220, 560, '老婆婆', [亡('我在等我家老頭子。他走路很慢。'), 蒼('前面也有人提著燈。去看看是不是他。')]]];
-    A2(11, { title: '迷路的亡者', desc: '有些亡者走錯了路，困在黃泉岩窟裡。', u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', lines: [冬('有些亡者走錯了路，困在黃泉岩窟裡。'), 冬('他們不是壞人。燈你帶著，看到光，他們就會跟上來。')],
+    A2(11, { title: '迷路的亡者', desc: '有些亡者走錯了路，困在黃泉洞窟裡。', u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', lines: [冬('有些亡者走錯了路，困在黃泉洞窟裡。'), 冬('他們不是壞人。燈你帶著，看到光，他們就會跟上來。')],
       steps: [{ t: 'fn', map: MAP, text: '提著燈，把亡者帶到出口', run: (q, done) => SCENE(q, done, S => { const H = G.H, T = S.train({ gap: 0.72 }); let n = 0; S.here('亡者', '老婆婆'); S.sky({ night: 1 }); const lp = S.prop(OBJ('banquet_lantern'), H.x, H.y, { wk: 0.16 }); S.z.note = '跟上來的人　0／4';
           S.every(() => { const k = HHY(H.y); lp.x = H.x + H.face * k * 0.3; lp.y = H.y + 1; lp.bob = -k * 0.12; if (S.t % 5 === 0) S.fx('fx_foeorb', 'fire', { x: lp.x, y: lp.y - k * 0.42, size: k * 0.5, by: 'h', tpf: 5, add: 1, a: 0.5, tint: '255,214,140' }); if (S.t % 40 === 0) for (const p of T.L) S.fx('fx_foeorb', 'wisp', { x: p.x, y: p.y - HHY(p.y) * 0.9, size: HHY(p.y) * 0.24, tpf: 5, loop: 2, add: 1, tint: '190,220,255' }); });
           PP.forEach(([u, x, y, nm, L], i) => { const p = S.pet(u, x, y, 1, { a: 0.62, noSh: 1, face: -1 }); S.pt('g' + i, x, y + 6, nm, () => { S.rm('g' + i); S.say(L, () => { T.add(p); n++; S.z.note = '跟上來的人　' + n + '／4'; if (n === 2 || n === 4) { p._stay = 1; S.later(20, () => S.guard({ who: { n: p, q: [] }, guard: 1, wave: { foes: ['gaki'], n: n === 2 ? 4 : 5 }, dist: 320, keepHero: 1, title: '餓鬼來搶人了', sub: '別讓牠們碰到亡者', barLabel: '亡者', failTitle: '亡者被拖走了', doneTitle: '餓鬼退了', hitDmg: 6, sigil: false, aura: false, inflow: false, shards: false, fin: 'plain', lines: { hit: { who: 'xue', text: '別讓牠們碰到他！' }, near: '餓鬼靠近亡者了！' } }, () => { p._stay = 0; if (n === 4) exit(); })); } }); }, { obj: null, free: 1, kind: 'talk' }); });

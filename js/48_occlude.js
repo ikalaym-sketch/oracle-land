@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.361.0  (2026-12-01)　修正 WebGL 模式遮擋物（樹、屋簷、欄杆）切到前面的角色與招式：多邊形遮擋物改快取成小圖、大型遮擋圖不再退回上層
  * 舊版    : r3.276.1  (2026-12-01)　神社手水舍屋頂遮擋（屋頂後方改成可走）
  * 舊版    : r3.156.0  (2026-11-27)　r3.156.0：兩岸城自動遮擋——依可走遮罩算建築前緣，角色走到屋頂／圍牆後方會被擋住（主角被擋時半透明）
- * 舊版    : r3.129.0  (2026-11-27)　r3.129.0：兩岸城換新圖，移除舊城門樹遮擋
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -52,15 +52,29 @@
         [[306, 676], [364, 676], [364, 708], [304, 708]], [[548, 696], [612, 696], [614, 732], [545, 732]]
       ] }
     ],
-    /* r3.43.0：葦穗村木橋前側欄杆＋欄柱（走上橋面時欄杆擋在前面） */
+  };
+  /* ---------- 橋前面那排欄杆 ----------
+     過橋的人走在欄杆後面：欄杆一直是實心的，蓋住腿（打鬥時也一樣，只到腰以下，不會看不到人）；欄杆外緣走不出去（125_scenefix 的 BLOCK）。
+     每一段各有自己的底線 b（柱腳），站到柱子外側、比柱腳更前面的人不會被蓋到。 */
+  const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const FRONT = {
+    /* 杉林溪橋：上橫木、下橫木（橋面邊）、左右大柱、四根短柱 */
+    W_R01_03: [
+      { b: 640, p: [R(585, 583, 1244, 601), R(580, 617, 1247, 638), R(732, 600, 750, 618), R(865, 600, 883, 618), R(995, 600, 1012, 618), R(1116, 600, 1134, 618), R(603, 574, 624, 644), R(1208, 575, 1227, 644)] }
+    ],
+    /* 西村木橋：斜的橫木＋四根短柱＋橋面邊；左柱腳比較高，另外一段 */
     T_ashihomura: [
-      { b: 600, p: [
-        [[1131, 517], [1156, 517], [1157, 528], [1300, 540], [1455, 552], [1456, 537], [1482, 537], [1483, 600], [1456, 600], [1455, 566], [1300, 556], [1158, 545], [1156, 575], [1131, 575]],
-        [[1202, 535], [1216, 535], [1216, 590], [1202, 590]], [[1265, 540], [1280, 540], [1280, 592], [1265, 592]],
-        [[1332, 545], [1346, 545], [1346, 595], [1332, 595]], [[1398, 550], [1413, 550], [1413, 598], [1398, 598]]
-      ] }
+      { b: 577, p: [[[1131, 519], [1156, 519], [1156, 576], [1131, 576]]] },
+      { b: 602, p: [[[1156, 530], [1455, 552], [1455, 567], [1156, 546]], R(1202, 535, 1216, 570), R(1265, 540, 1280, 575), R(1332, 545, 1347, 581), R(1398, 550, 1413, 587), [[1156, 562], [1455, 588], [1455, 602], [1156, 577]], R(1455, 539, 1482, 601)] }
+    ],
+    /* 神社東邊的木橋：前排、後排各一 */
+    hub_shrine: [
+      { b: 605, p: [R(1318, 561, 1336, 605), R(1582, 560, 1600, 605), R(1336, 574, 1582, 583), R(1336, 590, 1582, 599), R(1364, 582, 1373, 591), R(1400, 582, 1409, 591), R(1452, 582, 1461, 591), R(1504, 582, 1513, 591), R(1542, 582, 1551, 591)] },
+      { b: 481, p: [R(1335, 445, 1350, 481), R(1553, 444, 1568, 481), R(1350, 457, 1553, 464), R(1350, 468, 1553, 475), R(1372, 463, 1380, 479), R(1404, 463, 1413, 479), R(1448, 463, 1457, 479), R(1493, 463, 1502, 479), R(1523, 463, 1532, 479)] }
     ]
   };
+  const boxOf = o => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; };
+  for (const id in FRONT) for (const o of FRONT[id]) { boxOf(o); o.al = 1; }
   for (const id in D) for (const o of D[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; }
@@ -68,8 +82,8 @@
      1. 只有人真的走到東西後面才遮：身體中間在這個東西的形狀裡、腳又比它的底線遠。站在旁邊、只碰到邊，不算後面。
      2. 遮的時候整個東西一起變半透明，看得到後面的人；主角、夥伴、路人、敵人都一樣。不會切成一條一條。
      3. 附近有敵人就完全不遮，打鬥時誰都不會被切掉。
-     4. 只有高的東西（屋頂、樹、鳥居）才遮；欄杆、石岸、水面不遮。
-     自動依可走範圍切出來的遮擋（兩岸城）拿掉：切出來的都是「站在旁邊」的那一條。河岸町、雪見社跡的遮擋是 48px 一條，同一間屋子先併成一組，並且要腳下也還在它的形狀裡才算後面。 */
+     4. 只有高的東西（屋頂、樹、鳥居）才遮；石岸、水面不遮。橋前面的欄杆另外列在上面的 FRONT。
+     自動依可走範圍切出來的遮擋（兩岸城）拿掉：切出來的都是「站在旁邊」的那一條。河岸町、雪見舊神社的遮擋是 48px 一條，同一間屋子先併成一組，並且要腳下也還在它的形狀裡才算後面。 */
   const GR = {}, TALL = 90;
   function groups(id) { const a = D[id]; if (!a) return null; const g0 = GR[id]; if (g0 && g0.a === a && g0.n === a.length) return g0.L; const strict = a.length > 20, P = a.map((_, i) => i), root = i => P[i] === i ? i : (P[i] = root(P[i]));
     if (strict) for (let i = 0; i < a.length; i++) for (let k = i + 1; k < a.length; k++) { const p = a[i], q = a[k]; if (Math.abs(p.x1 - q.x0) < 3 || Math.abs(q.x1 - p.x0) < 3) if (Math.abs(p.b - q.b) < 60 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 20) P[root(i)] = root(k); }
@@ -80,11 +94,12 @@
   const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - G.H.x) < 620 && Math.abs(e.y - G.H.y) < 420);
   const O = G.OCC = { D, groups,
     /* 把需要的遮擋物放進 drawWorld 的排序清單（只有正在變透明的才畫；沒人在後面時跟背景一樣，不用畫） */
-    add(L) { const a = groups(G.SC.id), img = G.SC.img; if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
+    FRONT,
+    add(L) { const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
       for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
     draw(o) { const c = G.ctx, img = G.SC.img;
       /* r3.361.0：多邊形遮擋物先裁成一張小圖快取（不再每格 clip）——WebGL 模式下 clip 會退回上層 2D，蓋過前面的角色 */
-      if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
+      if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.__w = 1; cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
         for (const poly of o.p) { poly.forEach(([x, y], i) => i ? g.lineTo(x - o.x0, y - o.y0) : g.moveTo(x - o.x0, y - o.y0)); g.closePath(); } g.clip(); g.drawImage(img, o.x0, o.y0, w, h, 0, 0, w, h); o.pcv = cv; o.pimg = img; }
       c.save(); c.globalAlpha *= o.al || 0; c.drawImage(o.pcv, o.x0, o.y0); c.restore(); }
   };

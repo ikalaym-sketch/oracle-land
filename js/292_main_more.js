@@ -1,17 +1,17 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口河灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
  *             c1_x2「燒焦的收貨單」權爺 → 竹林舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
  *             c1_x3「石狛犬的夜」神社小雪與白丸（白丸的過去、第一章收尾）
  *           ・結局之後（c12_end 完成）：已加入、但不在出戰位上的夥伴，回到各自的地方站著（白丸＝神社、汐音＝共岸河堤、葛葉＝狐社前庭、颯＝雷原水井、
- *             茨木＝鬼族的里、源賴光＝兩岸城、建御雷＝神社後山、役小角＝巨杉霧嶺）。第一次說話＝之後的故事；之後＝聊聊／一起走吧（放回出戰位）。
+ *             茨木＝鬼族的里、源賴光＝兩岸城、建御雷＝神社後山、役小角＝巨杉山嶺）。第一次說話＝之後的故事；之後＝聊聊／一起走吧（放回出戰位）。
  *           ・結局之後，主要人物（權爺、阿松、勘婆、鐵心、文也、景綱、澄岳、三位長者、權六、時雨、河童大將、孫六）對話多「近況」。
  * 旗標    : c1x_gift、c1x_receipt、c1x_night、post_<夥伴>
  * 依賴    : 53_quest、49_party（slots／setSlot／DEF）、52_hub（marks）、63_text（主線台詞）
@@ -155,17 +155,17 @@
           蒼('那張燒焦的收貨單，也是在竹林舊社撿到的。'), 雪('……我們去看看。')) },
         { t: 'look', map: 'W_R01_04', at: 'shrine_stand', label: '藤蔓下的木門', text: '竹林舊社：找奉納庫的門', lines: Lx(nar('（本殿後面的石壁上，有一道被藤蔓蓋住的木門。門上的封條是新的，黑色。）'),
           白('封條是新貼的。有人進出過。'), 蒼('進去。')) },
-        { t: 'fn', map: XC, text: '古社跡：擊退黑衣人', run: (q, done) => coinFight(done) },
-        { t: 'gather', map: XC, text: '古社跡：調查留下的東西', spots: [
+        { t: 'fn', map: XC, text: '廢神社：擊退黑衣人', run: (q, done) => coinFight(done) },
+        { t: 'gather', map: XC, text: '廢神社：調查留下的東西', spots: [
           { at: [520, 600], label: '麻繩堆', lines: Lx(nar('（成捆的麻繩堆在角落，和砂狐說的一樣多。）'), 雪('水閘底下的石頭，就是用這些拖走的。')) },
           { at: [860, 560], label: '半張單據', lines: Lx(nar('（硃砂罐旁，壓著一張被撕掉一半的收貨單。）'), 蒼('……跟竹海撿到的那半張，對得起來。'), 白('這裡就是他們收貨的地方。')) },
           { at: [1180, 620], label: '燒了一半的帳冊', lines: Lx(nar('（帳冊上寫著地名：共岸、狐路、雷原……後面還有好幾頁被撕掉了。）'), 雪('共岸已經出事了。下面這些，是接下來的地方？'), 蒼('帳冊帶走。'),
             nar('（取得「黑衣人的帳冊」。）'), act(() => { F().dmbook = Math.max(F().dmbook || 0, 1); G.SAVE.markDirty(); })) }] },
-        { t: 'cut', map: XC, text: '古社跡：和小雪整理線索', lines: Lx(雪('三百年前的錢，從神社的分社流出去……'), 白('能開那扇門的，只有當年在神社待過的人。'),
+        { t: 'cut', map: XC, text: '廢神社：和小雪整理線索', lines: Lx(雪('三百年前的錢，從神社的分社流出去……'), 白('能開那扇門的，只有當年在神社待過的人。'),
           雪('……道摩？'), 白('別急著說名字。先記下來。'), 蒼('帳冊上下一個地方是狐路。……到時候再看。'), flag('c2x_coin')) }] });
-    /* 古社跡（任務專用圖：用祕境「竹林深處的古社跡」的圖與可走範圍；不出一般怪；西邊出口回竹林舊社） */
+    /* 古社跡（任務專用圖：用祕境「竹林深處的廢神社」的圖與可走範圍；不出一般怪；西邊出口回竹林舊社） */
     function regXC() { if (!G.D || !G.D.scenes) return false; const S = G.D.scenes, b = S[XB]; if (!b || S[XC]) return !!S[XC]; const n = Object.assign({}, b.nodes || {}), st = (b.start || [70, 560]).slice(), back = (S.W_R01_04 && S.W_R01_04.nodes && (S.W_R01_04.nodes.shrine_stand || S.W_R01_04.nodes.center)) || [800, 600];
-      S[XC] = Object.assign({}, b, { name: '竹林深處的古社跡', nodes: n, start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: Math.max(8, (S.W_R02_06 && S.W_R02_06.lv) || 12), spawn: null, foes: [], portals: [{ id: 'west', to: 'W_R01_04', line: [[24, st[1] - 70], [24, st[1] + 70]], arrival: back }] });
+      S[XC] = Object.assign({}, b, { name: '竹林深處的廢神社', nodes: n, start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: Math.max(8, (S.W_R02_06 && S.W_R02_06.lv) || 12), spawn: null, foes: [], portals: [{ id: 'west', to: 'W_R01_04', line: [[24, st[1] - 70], [24, st[1] + 70]], arrival: back }] });
       if (G.WORLD) G.WORLD.meta[XC] = { ch: 2, quest: 1, safe: true, lv: S[XC].lv, spawn: [0, 0], foes: [], mats: [], region: 'wind' };
       const M = G.WALK && G.WALK.M; if (M && M[XB]) { M[XC] = Object.assign({}, M[XB], { portals: {} }); try { G.WALK.apply(XC); } catch (e) {} }
       if (G.EXPLORE && G.EXPLORE.IMG) G.EXPLORE.IMG[XC] = G.EXPLORE.IMG[XB] || XB; return true; }
@@ -189,7 +189,7 @@
         if (id === 'W_R01_04' && s && !s.done && s.s >= 4) { const n = SC.def.nodes || {}, p = n.shrine_stand || n.center || [800, 600]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcoin_door');
           G.HUB.marks.push({ id: 'xcoin_door', x: p[0] + 40, y: p[1] - 10, label: '奉納庫的門', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XC, at: null }; } }); }
         });   /* 戰鬥打完、還在調查：火已經熄了，不再點 */
-      if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) SAY([nar('（古社跡裡什麼也沒有，只剩燒過的灰。）')]); });
+      if (id === XC && !(((G.SAVE.data.qs || {}).c2_x_coin || {}).s >= 4)) G.STORY.later(30, () => { if (SC.id === XC) SAY([nar('（廢神社裡什麼也沒有，只剩燒過的灰。）')]); });
       return r; }; })();
     { const L0 = Q.by.c2_x_coin.steps[3]; L0.lines = (f => () => f().concat([act(() => G.STORY.later(20, () => { if (SC.id === 'W_R01_04' && !SC.trans) SC.trans = { t: 0, to: XC, at: null }; }))]))(L0.lines); }
 
@@ -202,7 +202,7 @@
         { t: 'talk', map: 'T_higashimura', at: 'center', dx: -80, u: 'n_p_gohei', name: '東村・五平', pid: 'gohei', text: '東村：問五平', lines: Lx(() => C('c2_stone') === 'kappa'
           ? [say('gohei', '……石頭給了河童，田到現在還濕著。'), say('gohei', '要我出人可以。第一班讓我們先划。不然村裡的人嚥不下去。')]
           : [say('gohei', '輪班？行啊，我們閘修好了，有人手。'), say('gohei', '可是第一班要我們先划，這口氣我得爭。')]) },
-        { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_maho', name: '西村・真穗', pid: 'maho', text: '葦穗村：問真穗', lines: Lx(say('maho', '出人可以。可是第一班？憑什麼是他們。'),
+        { t: 'talk', map: 'T_ashihomura', at: 'center', u: 'n_maho', name: '西村・真穗', pid: 'maho', text: '西村：問真穗', lines: Lx(say('maho', '出人可以。可是第一班？憑什麼是他們。'),
           say('maho', '我們的田也淹了一半。'), say('maho', '……算了。你們說了算。你覺得公平就好。')) },
         { t: 'choice', map: BAY, at: 'west_arrival', dx: 170, u: 'n_sohachi', name: '渡船夫・宗八', pid: 'sohachi', key: 'c2_ferry', text: '歸帆灣：第一班誰先划？', lines: Lx(宗('兩邊人都來了。第一班，誰先划？')),
           opts: [{ label: '東村先划', v: 'east', lines: [say('maho', '……好。下一班換我們。')] }, { label: '西村先划', v: 'west', lines: [say('gohei', '哼。那回程我划。')] },
@@ -246,7 +246,7 @@
 
   /* ============================ r3.755.0　第三章追加（台詞稿 2026-12-14_1915_CH3_ADDON_SCRIPT_v1） ============================
    * A c3_x_wed「最後一段路」：後日談・狐嫁後，狐族長者（迎賓廳）→ 迎親小路護送（式神殘黨 2 波）→ 雙燈庭院新娘 → 狐社前庭送嫁
-   * B c3_x_trail「不是墨的味道」：後日談後，狐族長者（紅葉狐徑）→ 黑紙的異樣氣息 → 狐火鐘乳洞（沒做「被符迷住的野狐」要打）→ 老野狐 → 鳥居坂黑紙鶴指東北（暗線 trail3）
+   * B c3_x_trail「不是墨的味道」：後日談後，狐族長者（紅葉狐徑）→ 黑紙的異樣氣息 → 狐火洞窟（沒做「被符迷住的野狐」要打）→ 老野狐 → 鳥居坂黑紙鶴指東北（暗線 trail3）
    * D c3_x_kuzuha「狐族的眼睛」：九尾戰後，狐族長者（狐社前庭）→ 紅葉狐徑點三盞燈＋式神殘火 → 鳥居坂葛葉的話 → 狐社前庭長者給鈴繩
    * 都是支線、不擋主線；葛葉身世（第五章心事）、器（第六章）不提。 */
   { const DN = id => Q.isDone(id), 葛 = t => say('kuzuha', t), 長 = t => say('fox_elder', t), 嫁 = t => say('狐嫁新娘', t), 狐 = t => say('老野狐', t);
@@ -289,11 +289,11 @@
       steps: [
         { t: 'look', map: 'W_R03_01', at: 'center', dx: 60, label: '黑紙', text: '紅葉狐徑：看那片黑紙', lines: Lx(nar('（黑紙攤在石上。墨的味道很重，可是底下還壓著另一種味道。）'), 葛('墨味我記得。可是這個……不是墨。'), 雪('涼涼的。像摸到剛哭過的人的手。'),
           葛('像是從活的東西身上，硬抽出來的。'), () => [say(shiroOn() ? 'shiro' : 'kuzuha', '……稻架那邊。前陣子發瘋的野狐，身上就是這個味道。')], 蒼('去看看。')) },
-        { t: 'fn', map: CAVE, text: '狐火鐘乳洞：找那些野狐', run: (q, done) => { if (DN('c3_s2_a')) return SAY([nar('（洞口，醒過來的野狐縮成一團，看到葛葉才慢慢抬起頭。）')], done);
+        { t: 'fn', map: CAVE, text: '狐火洞窟：找那些野狐', run: (q, done) => { if (DN('c3_s2_a')) return SAY([nar('（洞口，醒過來的野狐縮成一團，看到葛葉才慢慢抬起頭。）')], done);
           SAY([nar('（洞裡的野狐眼睛發紅，背上貼著黑符。）'), 葛('別砍太深。牠們不是自己想這樣的。')], () => { if (!G.MEV || !G.MEV.fight) return done();
             G.MEV.fight('打醒野狐', [{ t: ['yokyubi', 'kitsunebi'], n: 5 }, { t: ['yokyubi', 'kitsunebi_ao'], n: 4, elite: '貼著黑符的老野狐', eliteT: 'yokyubi', eliteSub: '還記得回家的路', eliteK: 4 }],
               () => { const qs = G.SAVE.data.qs = G.SAVE.data.qs || {}; if (Q.by.c3_s2_a && !DN('c3_s2_a')) qs.c3_s2_a = { s: Q.by.c3_s2_a.steps.length, k: 0, done: 1 }; G.SAVE.markDirty(); done(); }); }); } },
-        { t: 'talk', map: CAVE, at: 'center', dx: 120, u: 'n_a_fox', name: '老野狐', text: '狐火鐘乳洞：問醒過來的老野狐', lines: Lx(狐('……是穿黑衣服的人。'), 狐('他們把我們關在籠子裡，拿符貼著，吸走一點東西。'),
+        { t: 'talk', map: CAVE, at: 'center', dx: 120, u: 'n_a_fox', name: '老野狐', text: '狐火洞窟：問醒過來的老野狐', lines: Lx(狐('……是穿黑衣服的人。'), 狐('他們把我們關在籠子裡，拿符貼著，吸走一點東西。'),
           狐('吸完，就把我們放了。……可是貼了符的那幾隻，回來以後一直認不得路。'), 葛('吸走什麼？'), 狐('妖氣。……就像放了一點血。'), 雪('所以那張黑紙上的涼，是牠們的？'), 蒼('式神是拿抽出來的妖氣做的。'), 狐('關我們的地方很遠。籠子很多，不只狐狸。')) },
         { t: 'look', map: 'W_R03_07', at: 'center', dx: 40, label: '鳥居上的紙鶴', text: '鳥居坂：鳥居上的黑紙鶴', lines: Lx(nar('（鳥居的頂上，卡著一隻黑紙鶴。翅膀破了一半，還在微微地動。）'), 葛('跟那天飛走的那隻，是同一種。'),
           nar('（紙鶴掙了兩下，翅膀指向東北。）'), 雪('東北……雷原的方向。'), 蒼('先記著。牠們從哪裡來，會再遇到的。'), flag('trail3')) }] });
@@ -317,7 +317,7 @@
 
   /* ============================ r3.756.0　第四章追加（台詞稿 2026-12-14_2050_CH4_ADDON_SCRIPT_v1） ============================
    * A c4_x_seal「下山的路」（封井）／c4_x_div「雷去了哪裡」（改道）：後日談・雷原後，平八（礦工驛站）；只開符合 c4_well 的那條
-   * B c4_x_trail「祈雨的陰陽師」：後日談後，平八（雷原水井）→ 鎮釘的涼 → 巨杉霧嶺道摩軍燒籠 → 青苔石坡廢營地 → 車輪痕往炭里（trail4）
+   * B c4_x_trail「祈雨的陰陽師」：後日談後，平八（雷原水井）→ 鎮釘的涼 → 巨杉山嶺道摩軍燒籠 → 青苔石坡廢營地 → 車輪痕往炭里（trail4）
    * C c4_x_hayate「雷原的天空」：後日談後，天狗長者（雷原水井）→ 崖道 → 岔峰 → 高原
    * 不提颯的師父（第九章）、工人之後的工作（第七章）；雷只流到雷原自己的夜航台。 */
   { const DN = id => Q.isDone(id), C = k => Q.choice(k), 平 = t => say('heihachi', t), 天 = t => say('tengu_elder', t), 颯 = t => say('hayate', t), 葛 = t => say('kuzuha', t);
@@ -360,12 +360,12 @@
     /* ---------- B 祈雨的陰陽師（暗線第二步） ---------- */
     const CAMP = 'E04_2';
     Q.add({ id: 'c4_x_trail', ch: 4, title: '祈雨的陰陽師', desc: '從雷獸身上拔下來的鎮釘，過了好幾天還是涼的。', reward: { exp: 320, gold: 220 },
-      giver: { map: 'W_R04_04', at: 'center', dx: 200, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', need: aft4, lines: Lx(平('那個說來祈雨的陰陽師……我後來想起來，他走的時候，是往巨杉霧嶺下山的。'),
+      giver: { map: 'W_R04_04', at: 'center', dx: 200, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', need: aft4, lines: Lx(平('那個說來祈雨的陰陽師……我後來想起來，他走的時候，是往巨杉山嶺下山的。'),
         平('還有這根鎮釘。從雷獸大人身上拔下來的。都好幾天了，摸起來還是涼的。')) },
       steps: [
         { t: 'look', map: 'W_R04_04', at: 'center', dx: 260, label: '鎮釘', text: '雷原水井：看那根鎮釘', lines: Lx(() => F().trail3 ? [葛('……跟狐路那張黑紙一樣。不是鐵涼，是裡面的東西涼。'), 雪('又是被抽出來的妖氣？')]
-          : [雪('好奇怪。不是鐵的涼，像摸到剛哭過的人的手。'), say(shiroOn() ? 'shiro' : 'hayate', '……是妖氣。被硬抽出來的那種。')], 颯('祈雨的陰陽師往霧嶺走？那條路我熟。跟我來。')) },
-        { t: 'fn', map: 'Q_mountain_cedar', text: '巨杉霧嶺：追上燒東西的人', run: (q, done) => SAY(Lx(nar('（霧裡有火光。幾個穿黑衣的人，正把籠子拆開，往火裡丟。）'), 颯('在燒東西！別讓他們燒完！')), () =>
+          : [雪('好奇怪。不是鐵的涼，像摸到剛哭過的人的手。'), say(shiroOn() ? 'shiro' : 'hayate', '……是妖氣。被硬抽出來的那種。')], 颯('祈雨的陰陽師往巨杉山嶺走？那條路我熟。跟我來。')) },
+        { t: 'fn', map: 'Q_mountain_cedar', text: '巨杉山嶺：追上燒東西的人', run: (q, done) => SAY(Lx(nar('（霧裡有火光。幾個穿黑衣的人，正把籠子拆開，往火裡丟。）'), 颯('在燒東西！別讓他們燒完！')), () =>
           FIGHT('別讓他們燒完', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4, elite: '拆籠的道摩軍', eliteT: 'doma_spear_soldier', eliteSub: '把能燒的都燒了', eliteK: 4 }],
             () => SAY([颯('跑了幾個……往林子深處去了。那邊有一片平地。')], done))) },
         { t: 'gather', map: CAMP, text: '青苔石坡：搜廢營地', spots: [
@@ -458,7 +458,7 @@
   }
 
   /* ============================ r3.758.0　第六章追加（台詞稿 2026-12-14_2235_CH6_ADDON_SCRIPT_v1） ============================
-   * A c6_x_seki「關宿的路」：後日談・古約後，關宿掌櫃 → 朝霧杉林古道剿山賊（3 波＋精英）→ 松並木道摩軍殘黨 → 關宿吃飯
+   * A c6_x_seki「關宿的路」：後日談・古約後，關宿掌櫃 → 杉林古道剿山賊（3 波＋精英）→ 松並木道摩軍殘黨 → 關宿吃飯
    * B c6_x_trail「山崩前的籠車」：後日談後，太吉（兩岸城）→ 松並木三處 → 道摩軍收拾痕跡 → 太吉：往北霧很重的山谷（trail6）
    * E 須佐之男「大蛇從哪裡來」：搬進妖怪村就有；妖怪村裡他腳邊的名牌，第一次完整版（susa_abyss）、之後短版 */
   { const DN = id => Q.isDone(id), 掌 = t => say('innkeeper', t), 太 = t => say('takichi', t), 須 = t => say('susanoo', t);
@@ -471,7 +471,7 @@
       giver: { map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', pid: 'innkeeper', need: aft6, lines: Lx(掌('蒼真大人。山崩那次，多虧你們。'),
         掌('可是路一斷，山賊就跟著來了。趁亂在古道上搶旅人，搶完往杉林裡一躲。'), 掌('我開店幾十年，認得他們的落腳處。……這回，我帶路。'), 蒼('你不怕？'), 掌('怕。可是店開在路上，路不通，店也就沒了。')) },
       steps: [
-        { t: 'fn', map: 'Q_road_cedar', text: '朝霧杉林古道：剿山賊', run: (q, done) => SAY(Lx(nar('（杉林深處，山賊的營火還在燒。地上堆著搶來的行李。）'), 掌('那個包袱……是上個月住我店裡的老夫婦的。'), say('山賊', '關宿的老頭？帶個劍士來找死啊！')), () =>
+        { t: 'fn', map: 'Q_road_cedar', text: '杉林古道：剿山賊', run: (q, done) => SAY(Lx(nar('（杉林深處，山賊的營火還在燒。地上堆著搶來的行李。）'), 掌('那個包袱……是上個月住我店裡的老夫婦的。'), say('山賊', '關宿的老頭？帶個劍士來找死啊！')), () =>
           FIGHT('剿滅山賊', [band(5), band(6), Object.assign(band(5), { elite: '古道的山賊頭', eliteT: 'bandit_leader', eliteSub: '趁山崩搶旅人的', eliteK: 5 })], () => SAY([掌('（把老夫婦的包袱抱起來，拍掉上面的土）……回去以後，我寄還給他們。')], done))) },
         { t: 'fn', map: 'Q_road_pine', text: '東海道松林：回程', run: (q, done) => SAY(Lx(nar('（回程經過松林。路邊幾個穿黑衣的人，正蹲在土堆旁埋東西。）'), 雪('是火符！他們又要讓山崩！'), say('道摩軍兵', '……被看見了。')), () =>
           FIGHT('別讓他們埋符', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 4, elite: '埋符的道摩軍', eliteT: 'doma_ritualist', eliteSub: '又想讓山崩', eliteK: 4 }],
@@ -510,7 +510,7 @@
   }
 
   /* ============================ 第八章追加（r3.759.0）============================
-   * c8_x_cave「瀑布裏的岩屋」：後日談・宴盟後，紅葉茶屋酒醒的醉鬼 → 祕境・霧瀑祕谷找入口 → 岩屋（任務專用圖，底圖＝瀑布裏的岩屋）3 波＋封符術士
+   * c8_x_cave「瀑布後的山洞」：後日談・宴盟後，紅葉茶屋酒醒的醉鬼 → 祕境・霧中瀑布找入口 → 岩屋（任務專用圖，底圖＝瀑布後的山洞）3 波＋封符術士
    *   → 調查舊籠／舊木牌／新籠 → 老河童：以前「取一分，放」、這一兩年「取至盡」；吸乾的被帶去充滿迷霧的深谷（trail_cave、trail8）
    *   台詞依 2026-12-14_2325_CH8_ADDON_SCRIPT_v1。白丸不接「戴烏帽的」。
    */
@@ -519,45 +519,45 @@
     const FIGHT = (title, W, done) => (G.MEV && G.MEV.fight ? G.MEV.fight(title, W, done) : done());
     const XV = 'Q_XCAVE', XVB = 'X_HIDE2B', XA = 'E08_2';
     const goCave = () => G.STORY.later(20, () => { if (!SC.trans) SC.trans = { t: 0, to: XV, at: null }; });
-    Q.add({ id: 'c8_x_cave', ch: 8, title: '瀑布裏的岩屋', desc: '酒醒的醉鬼說，那晚在瀑布後面看見一排籠子。', reward: { exp: 460, gold: 340 },
-      giver: { map: 'W_R08_03', at: 'center', dx: 140, u: 'n_t_oni_veteran', name: '酒醒的醉鬼', pid: null, need: () => DN('c8_after'), lines: Lx(() => DN('c8_s2_a') ? [醉('（從屋頂上爬下來）……神社的劍士。上回那件事，丟臉。')] : [醉('（從屋頂上爬下來）……神社的劍士？'), 醉('前陣子我喝多了，在霧瀑祕谷裡亂晃。')],
-        醉('有件事，我一直以為是喝醉做的夢。'), 醉('那晚在祕谷裡亂走，走到瀑布後面。石頭裡有個洞，洞裡排著一列籠子。'), 醉('籠子裡關的，是我們山裡的東西。河童、狐、小天狗……一個個軟趴趴的，動都不動。'),
+    Q.add({ id: 'c8_x_cave', ch: 8, title: '瀑布後的山洞', desc: '酒醒的醉鬼說，那晚在瀑布後面看見一排籠子。', reward: { exp: 460, gold: 340 },
+      giver: { map: 'W_R08_03', at: 'center', dx: 140, u: 'n_t_oni_veteran', name: '酒醒的醉鬼', pid: null, need: () => DN('c8_after'), lines: Lx(() => DN('c8_s2_a') ? [醉('（從屋頂上爬下來）……神社的劍士。上回那件事，丟臉。')] : [醉('（從屋頂上爬下來）……神社的劍士？'), 醉('前陣子我喝多了，在霧中瀑布裡亂晃。')],
+        醉('有件事，我一直以為是喝醉做的夢。'), 醉('那晚在山谷裡亂走，走到瀑布後面。石頭裡有個洞，洞裡排著一列籠子。'), 醉('籠子裡關的，是我們山裡的東西。河童、狐、小天狗……一個個軟趴趴的，動都不動。'),
         醉('門口站著穿黑衣的。我腿一軟，就跑回來了。……酒醒以後，越想越不像夢。'), () => t6() ? [蒼('霧裡的瀑布聲……太吉說的就是這裡。')] : [雪('黑衣人……是道摩軍。')],
         () => inP('ibaraki') ? [茨('山裡的東西被關著，鬼族居然沒人知道。……走。')] : []) },
       steps: [
-        { t: 'look', map: XA, at: 'center', dx: 520, label: '石壁後的水聲', text: '霧瀑祕谷：找瀑布後面的入口', lines: Lx(nar('（霧很濃，水聲就在旁邊，卻看不到瀑布。）'), () => t6() ? [蒼('車痕一路往北，進了這片霧。')] : [],
+        { t: 'look', map: XA, at: 'center', dx: 520, label: '石壁後的水聲', text: '霧中瀑布：找瀑布後面的入口', lines: Lx(nar('（霧很濃，水聲就在旁邊，卻看不到瀑布。）'), () => t6() ? [蒼('車痕一路往北，進了這片霧。')] : [],
           雪('水聲是從石壁後面來的。'), nar('（蒼真撥開石壁上的藤，後面露出一道被水簾遮住的洞口。）'), () => inP('kuzuha') ? (tr() ? [葛('……那種涼。一路上沾在黑紙上、黑符上的，就是這個。')] : [葛('……好冷。不是水氣，是從洞裡飄出來的。')]) : [], act(goCave)) },
-        { t: 'fn', map: XV, text: '岩屋：擊退看守', run: (q, done) => SAY([nar('（岩屋裡點著冥火燈，沒有一點熱氣。燈後面，一排木籠子。）'), say('道摩軍兵', '誰！……這裡不准外人進！')], () =>
+        { t: 'fn', map: XV, text: '山洞：擊退看守', run: (q, done) => SAY([nar('（山洞裡點著冥火燈，沒有一點熱氣。燈後面，一排木籠子。）'), say('道摩軍兵', '誰！……這裡不准外人進！')], () =>
           /* r3.843.0：第二波以前先決定救人還是搶木牌，兩邊最後都救得到人 */
-          FIGHT('擊退岩屋的看守', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }], () => { const rest = L => SAY(L, () => FIGHT('擊退岩屋的看守', [{ t: ['doma_shield_soldier', 'doma_spear_soldier', 'doma_archer'], n: 6 },
+          FIGHT('擊退山洞的看守', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }], () => { const rest = L => SAY(L, () => FIGHT('擊退山洞的看守', [{ t: ['doma_shield_soldier', 'doma_spear_soldier', 'doma_archer'], n: 6 },
             { t: ['doma_shield_soldier', 'doma_archer'], n: 5, elite: '封符術士', eliteT: 'doma_ritualist', eliteSub: '玄朔大人的符，不准碰', eliteK: 4 }], () => SAY([雪('先開籠子。……他們還有氣。')], done))); let v = 0;
             G.DLG.start([say('道摩軍兵', '把木牌燒掉！籠子也別留！'), { choice: [{ label: '先開籠子', then: [act(() => { v = 1; })] }, { label: '先搶下木牌', then: [act(() => { v = 2; })] }] }], () => rest(v === 1 ? [河('……別管那些木頭了，我記得。每一塊寫什麼，我都記得。')] : [雪('籠子我來開！蒼真，別讓他們燒！')])); })) },
-        { t: 'gather', map: XV, text: '岩屋：調查籠子', spots: [
+        { t: 'gather', map: XV, text: '山洞：調查籠子', spots: [
           { at: [1380, 600], label: '最裡面的舊籠', lines: Lx(nar('（最裡面的幾個籠子是空的。繩子沒有被割斷，是一個結一個結解開的，捲好放在地上。）'), 雪('……解開的人，很細心。')) },
           { at: [980, 560], label: '石壁上的舊木牌', lines: Lx(nar('（牆上釘著一排褪色的木牌：「河童一，取一分，放。」「狐二，取一分，放。」最舊的幾十塊，全寫著「放」。）'), 蒼('只取一分，就放走。')) },
           { at: [520, 640], label: '新籠與新木牌', lines: Lx(nar('（靠門口的是新做的籠子，鎖頭也是新的。木牌上的字很新：「取至盡」「大人令：不足，再取。」）'), nar('（籠子裡的小狐趴在地上，連抬頭的力氣都沒有。）'),
             () => inP('shion') ? [汐('別急著抱起來。……先讓牠喘口氣。')] : [], 雪('……同一個地方，寫的字卻不一樣。')) }] },
-        { t: 'talk', map: XV, at: 'center', dx: 260, dy: -30, u: 'n_t_kappa_mentor', name: '老河童', pid: null, text: '岩屋：跟老河童說話', lines: Lx(nar('（角落的籠子裡，一隻很老的河童扶著木條站起來。）'),
+        { t: 'talk', map: XV, at: 'center', dx: 260, dy: -30, u: 'n_t_kappa_mentor', name: '老河童', pid: null, text: '山洞：跟老河童說話', lines: Lx(nar('（角落的籠子裡，一隻很老的河童扶著木條站起來。）'),
           河('……你們不是穿黑衣的。'), 蒼('來帶你們出去。'), 河('我被抓過兩次。第一次，是很多年前。'), 河('那時候，他們只吸一點，吸完就放我們回山。'), 河('有個戴烏帽的，話很少，每次都會替我們把繩子解開。'),
           河('最近，不一樣了。'), 河('大人說不夠，還要更多。吸一次不夠，就關著，再吸。'), 河('被吸乾的……就被帶走了。帶去一個充滿迷霧的深谷。'), 雪('深谷……在哪裡？'),
           河('不知道。霧太濃，被帶進去的，我再也沒見過。'), 雪('……以前會放走，現在卻吸到乾。'), 蒼('是同一個人下的令？'), 河('我只知道，木牌上寫的，都是「大人」。'),
           nar('（被放出來的妖怪互相扶著，一個一個走出瀑布。）'), 河('劍士，謝了。'), () => inP('ibaraki') ? [茨('道摩的帳，又多一筆。')] : [], flag('trail8'), flag('trail_cave')) }] });
-    /* 岩屋（任務專用圖：用祕境「瀑布裏的岩屋」的圖與可走範圍；不出一般怪；西邊出口回霧瀑祕谷 E08_2） */
+    /* 岩屋（任務專用圖：用祕境「瀑布後的山洞」的圖與可走範圍；不出一般怪；西邊出口回霧中瀑布 E08_2） */
     function regXV() { if (!G.D || !G.D.scenes) return false; const S = G.D.scenes, b = S[XVB]; if (!b || !S[XA]) return false; if (S[XV]) return true;
       const st = (b.start || [70, 560]).slice(), back = (S[XA].nodes && S[XA].nodes.center) || [836, 610];
-      S[XV] = Object.assign({}, b, { name: '瀑布裏的岩屋', nodes: Object.assign({}, b.nodes || {}), start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: (G.WORLD && G.WORLD.meta[XA] && G.WORLD.meta[XA].lv) || 64, spawn: null, foes: [],
+      S[XV] = Object.assign({}, b, { name: '瀑布後的山洞', nodes: Object.assign({}, b.nodes || {}), start: st, explore: 0, hidden: 0, quest: 1, safe: true, town: false, lv: (G.WORLD && G.WORLD.meta[XA] && G.WORLD.meta[XA].lv) || 64, spawn: null, foes: [],
         portals: [{ id: 'west', to: XA, line: [[24, st[1] - 70], [24, st[1] + 70]], arrival: back }] });
       if (G.WORLD) G.WORLD.meta[XV] = { ch: 8, quest: 1, safe: true, lv: S[XV].lv, spawn: [0, 0], foes: [], mats: [], region: 'wind' };
       const M = G.WALK && G.WALK.M; if (M && M[XVB]) { M[XV] = Object.assign({}, M[XVB], { portals: {} }); try { G.WALK.apply(XV); } catch (e) {} }
       if (G.EXPLORE && G.EXPLORE.IMG) G.EXPLORE.IMG[XV] = G.EXPLORE.IMG[XVB] || XVB;
       if (G.MAPFX && G.MAPFX.TAB && G.MAPFX.TAB[XVB]) G.MAPFX.TAB[XV] = G.MAPFX.TAB[XVB]; return true; }
     (function rg() { let ok = false; try { ok = regXV(); } catch (e) { ok = false; } if (!ok) setTimeout(rg, 300); })();
-    /* 霧瀑祕谷：找到入口以後（第 2 步起）可以再進岩屋；岩屋在還沒輪到時只是空洞 */
+    /* 霧中瀑布：找到入口以後（第 2 步起）可以再進山洞；山洞在還沒輪到時只是空洞 */
     (function hkXV() { if (!G.STORY || !G.STORY.onEnter || !G.HUB) return setTimeout(hkXV, 80); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
       G.STORY.later(45, () => { if (SC.id !== id || id !== XA) return; const s = (G.SAVE.data.qs || {}).c8_x_cave; if (!s || s.done || !(s.s >= 1)) return;
         const n = SC.def.nodes || {}, p = n.center || [836, 610]; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xcave_door');
         G.HUB.marks.push({ id: 'xcave_door', x: p[0] + 520, y: p[1] - 10, label: '水簾後的洞口', kind: 'look', main: false, run: () => { SC.trans = { t: 0, to: XV, at: null }; } }); });
-      if (id === XV && !(((G.SAVE.data.qs || {}).c8_x_cave || {}).s >= 1)) G.STORY.later(30, () => { if (SC.id === XV) SAY([nar('（岩屋裡空蕩蕩的，只剩水聲。）')]); });
+      if (id === XV && !(((G.SAVE.data.qs || {}).c8_x_cave || {}).s >= 1)) G.STORY.later(30, () => { if (SC.id === XV) SAY([nar('（山洞裡空蕩蕩的，只剩水聲。）')]); });
       return r; }; })();
   }
 

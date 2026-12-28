@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -73,13 +73,17 @@
   const WALLS = { sealed: [[742, 812, 884, 'h']], w6: [[652, 540, 680, 'v']], base: [[652, 540, 680, 'v']] };
   ['wall_miasma', 'fx_roof_fire_4f', 'fort_ours', 'camp_shelter', 'camp_bundles', 'camp_pot', 'camp_wounded'].forEach(k => G.ASSET && G.ASSET.img && setTimeout(() => load(k), 4000));
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); try { overlay(); } catch (e) { console.warn('hw', e); } };
-  function overlay() { const c = G.ctx, Z = SC.view().Z;
-    if (SC.id === ID && HW.ink > 0) { c.save(); c.globalAlpha = HW.ink; c.fillStyle = '#120a1c'; for (const [x0, y0, x1, y1] of CANAL) { const a = SC.toScreen(x0, y0), b = SC.toScreen(x1, y1); c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); } c.restore(); }
+  /* 妖氣牆：橫的一片、直的切成一段一段照遠近縮（鏡頭有遠近時，遠的那頭會窄、會往中間靠） */
+  const wallH = HW.wallH = (c, wm, x0, x1, y, h) => { const p = SC.toScreen(x0, y), q = SC.toScreen(x1, y), hh = h * SC.zAt(y); c.drawImage(wm, p.x, p.y - hh, q.x - p.x, hh); };
+  const wallV = HW.wallV = (c, wm, x, y0, y1, w, h) => { const P3 = SC.P3 && SC.P3.w > 0.002, N = P3 ? Math.max(2, Math.ceil((y1 - y0) / 24)) : 1, H9 = h + y1 - y0, iw = wm.naturalWidth || wm.width, ih = wm.naturalHeight || wm.height, a = SC.toScreen(x, y0), z0 = SC.zAt(y0);
+    c.drawImage(wm, 0, 0, iw, h / H9 * ih, a.x - w * z0 / 2, a.y - h * z0, w * z0, h * z0 + 0.5);
+    for (let i = 0; i < N; i++) { const ya = y0 + (y1 - y0) * i / N, yb = y0 + (y1 - y0) * (i + 1) / N, z = SC.zAt((ya + yb) / 2), p = SC.toScreen(x, ya), q = SC.toScreen(x, yb), dy = q.y - p.y; if (dy <= 0) continue; c.save(); c.transform(1, 0, (q.x - p.x) / dy, 1, p.x, p.y); c.drawImage(wm, 0, (h + ya - y0) / H9 * ih, iw, (yb - ya) / H9 * ih, -w * z / 2, 0, w * z, dy + 0.5); c.restore(); } };
+  function overlay() { const c = G.ctx;
+    if (SC.id === ID && HW.ink > 0) { c.save(); c.globalAlpha = HW.ink; c.fillStyle = '#120a1c'; for (const [x0, y0, x1, y1] of CANAL) { const N = 8, at = (x, i) => SC.toScreen(x, y0 + (y1 - y0) * i / N); c.beginPath(); for (let i = 0; i <= N; i++) { const p = at(x0, i); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } for (let i = N; i >= 0; i--) { const p = at(x1, i); c.lineTo(p.x, p.y); } c.closePath(); c.fill(); } c.restore(); }
     const fi = IMG('fx_roof_fire_4f'); if (SC.id === ID && HW.fire > 0 && fi) { const fr = Math.floor(G.t / 7) % 4, fw = fi.width / 4;
-      c.save(); c.globalAlpha = Math.min(1, HW.fire); for (const [x, y] of ROOF) { const p = SC.toScreen(x, y), s = 120 * Z; c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } c.restore(); }
+      c.save(); c.globalAlpha = Math.min(1, HW.fire); for (const [x, y] of ROOF) { const p = SC.toScreen(x, y), s = 120 * SC.zAt(y); c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } c.restore(); }
     const wm = IMG('wall_miasma'), wl = SC.id === ID && WALLS[HW.phase()]; if (wm && wl && !HW.sc) for (const [a, b, d, o] of wl) { c.save(); c.globalAlpha = 0.85 + 0.1 * Math.sin(G.t * 0.05);
-      if (o === 'h') { const p = SC.toScreen(a, b), q = SC.toScreen(d, b), h = 170 * Z; c.drawImage(wm, p.x, p.y - h, q.x - p.x, h); }
-      else { const p = SC.toScreen(a, b), q = SC.toScreen(a, d), w = 90 * Z; c.drawImage(wm, p.x - w / 2, p.y - 120 * Z, w, q.y - p.y + 120 * Z); }
+      if (o === 'h') wallH(c, wm, a, d, b, 170); else wallV(c, wm, a, b, d, 90, 120);
       c.restore(); }
     if (HW.dome > 0) { const g = c.createRadialGradient(G.LW / 2, G.LH * 0.7, G.LH * 0.2, G.LW / 2, G.LH * 0.5, G.LW * 0.7); g.addColorStop(0, 'rgba(60,20,80,0)'); g.addColorStop(1, `rgba(40,10,60,${0.55 * HW.dome})`); c.fillStyle = g; c.fillRect(0, 0, G.LW, G.LH); } }
 
@@ -819,11 +823,9 @@ try {
     if (id === 'T_yokai' && F().hw_reloc) G.STORY.later(5, () => { G.NPC = G.NPC.filter(n => !(n.anim && n.hx !== undefined && RESN.includes(n.name))); }); };   /* 妖怪村：搬走的頭目不在 */
   /* 黑影、天亮、妖氣牆（廣場四周） */
   const dw0 = G.drawWorld; G.drawWorld = function () { dw0.apply(this, arguments); if (SC.id !== ID) return; try { over(); } catch (x) { console.warn('hw8d', x); } };
-  function over() { const c = ctx, Z = SC.view().Z, wm = G.IMG.hw_wall_miasma;
+  function over() { const c = ctx, wm = G.IMG.hw_wall_miasma;
     if (W8.zone && wm) { c.save(); c.globalAlpha = 0.55 + 0.1 * Math.sin(G.t * 0.05);
-      const h = (x0, x1, y) => { const p = SC.toScreen(x0, y), q = SC.toScreen(x1, y), hh = 80 * Z; c.drawImage(wm, p.x, p.y - hh, q.x - p.x, hh); };
-      const v = (x, y0, y1) => { const p = SC.toScreen(x, y0), q = SC.toScreen(x, y1), w = 46 * Z; c.drawImage(wm, p.x - w / 2, p.y - 70 * Z, w, q.y - p.y + 70 * Z); };
-      v(ZR[0] - 10, 520, 660); v(ZR[2] + 10, 300, 660); h(ZR[0] - 10, ZR[2] + 10, ZR[3] + 22); c.restore(); }
+      HW.wallV(c, wm, ZR[0] - 10, 520, 660, 46, 70); HW.wallV(c, wm, ZR[2] + 10, 300, 660, 46, 70); HW.wallH(c, wm, ZR[0] - 10, ZR[2] + 10, ZR[3] + 22, 80); c.restore(); }
     for (const s of W8.shadows) { if (s.go) s.a = Math.max(0, s.a - 0.025); else s.a = Math.min(1, s.a + 0.03); if (s.n) s.n.shade = Math.max(0.001, s.a); }   /* 黑影本體由 20_npc 畫（真人剪影），這裡只管淡入淡出 */
     if (W8.dawn > 0) { W8.dawn = Math.min(1.6, W8.dawn + 0.004); const a = Math.max(0, Math.min(1, W8.dawn) * (W8.dawn > 1.2 ? (1.6 - W8.dawn) / 0.4 : 1)), g = c.createLinearGradient(0, 0, 0, G.LH);
       g.addColorStop(0, `rgba(255,190,120,${0.35 * a})`); g.addColorStop(1, 'rgba(255,220,170,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } }

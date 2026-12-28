@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 58_forge.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
  * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
  * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
@@ -159,7 +159,7 @@
   const A = 'hub_mountain', B = 'Q_field_seal_forest';
   /* r3.264.0：後山有自己的新底圖（a/m/hub_mountain.webp）與可走範圍，不再借用禁林的圖 */
   function merge() { const S = G.D.scenes, a = S[A], b = S[B], M = G.WALK && G.WALK.M; if (!a || !b || a._merged) return; a._merged = 1;
-    Object.assign(a, { name: '神社後山・封印禁林', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1180, 478] }) });
+    Object.assign(a, { name: '神社後山', outer: b.outer, obstacles: b.obstacles || [], start: [460, 880], nodes: Object.assign({}, b.nodes, { south_arrival: [460, 880], stone_stand: [1180, 478] }) });
     if (a.portals && a.portals[0]) a.portals[0].arrival = [460, 870];
     if (M && M[B] && !M[A]) { M[A] = Object.assign({}, M[B], { portals: {} }); G.WALK.apply(A); }
     const fix = o => { if (o && o.map === B) o.map = A; };
@@ -232,15 +232,15 @@
  * 可走範圍用外框多邊形＋障礙（房屋、河）；妖怪村西出口回兩岸城；兩岸城加「往妖怪村」互動點。古都兩張為任務地圖（無出口，任務結束返回）。 */
 (function () {
   const SCN = {
-    T_yokai: { name: '妖怪村・木靈谷', w: 1672, h: 941,
+    T_yokai: { name: '妖怪村', w: 1672, h: 941,
       outer: [[0, 560], [130, 540], [140, 330], [200, 270], [320, 250], [450, 270], [600, 330], [780, 345], [980, 315], [1250, 315], [1300, 345], [1150, 415], [1010, 455], [1080, 525], [1110, 600], [1150, 670], [1500, 690], [1672, 690], [1672, 745], [1450, 748], [1440, 772], [1110, 772], [1100, 748], [960, 760], [900, 830], [300, 830], [180, 720], [0, 700]],
       obstacles: [[[140, 300], [530, 300], [545, 512], [150, 518]], [[460, 640], [870, 640], [870, 830], [460, 830]], [[0, 700], [200, 700], [300, 830], [0, 830]]],
       nodes: { west_arrival: [90, 610], center: [760, 560], east_arrival: [1580, 718], plaza: [700, 470] }, start: [90, 610],
       portals: [{ id: 'west', to: 'hub_city', line: [[24, 565], [24, 695]], arrival: [90, 610] }],
       meta: { ch: 7, region: 'wind', town: true, safe: true } },
-    Q_kyoto_day: { name: '古都・晝之町', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
+    Q_kyoto_day: { name: '古都・白天', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
       nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'wind', quest: 1, safe: true } },
-    Q_kyoto_night: { name: '古都・夜之町', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
+    Q_kyoto_night: { name: '古都・夜晚', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
       nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'yomi', quest: 1, lv: 30, safe: true } } };
   function reg() { const S = G.D.scenes, WD = G.WORLD; for (const id in SCN) { if (S[id]) continue; const d = Object.assign({}, SCN[id]); const m = d.meta; delete d.meta; S[id] = Object.assign(d, m); if (WD && WD.meta) WD.meta[id] = m; }
     if (G.NPCD && G.NPCD.CAST && !G.NPCD.CAST.T_yokai) G.NPCD.CAST.T_yokai = { h: ['n_t_tengu_elder', 'n_t_kappa_mentor', 'n_kozueha'], s: [['n_sagitsune', 'curio_yokai'], ['n_hoan', 'med_yokai'], ['n_t_fox_elder', 'yg_yokai']], a: ['n_a_fox', 'n_a_tanuki', 'n_a_crow'] }; }

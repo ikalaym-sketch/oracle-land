@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.633.1  (2026-12-10)　天地一刀劍陣改用現有素材：插地劍＝obj_relic_blade、陣圈＝核心圖集符陣 fx_sigil_onmyo（地面層）
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 變更    : r3.77.0 擊退放大只套收招／技／秘傳／普攻，起手與連接招不放大（修正秘傳「天斷」第 2 段打不到、湊不出來）。
  *           r3.76.0 天地一刀的天裂降到 4.6 身高以內（原本在畫面外）。
  *           r3.75.0 暴力感：刀光掃過 3 格、殘留 26 格、更厚；秘傳／奧義落點加「衝擊格」（背景瞬間壓暗＋鏡頭推近＋重停頓）；擊退 ×1.5 並在地上拖出揚塵碎石；
@@ -246,7 +246,7 @@ try {
   /* 落日：赤紅大圓盤＋橫向雲帶（畫在人物後面） */
   function sun(x, y, R, life) { KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 12) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; const h = ctx.createRadialGradient(x, y, R * 0.7, x, y, R * 2.4); h.addColorStop(0, 'rgba(255,120,40,' + 0.5 * a + ')'); h.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = h; ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
       ctx.globalCompositeOperation = 'source-over'; const g = ctx.createLinearGradient(0, y - R, 0, y + R); g.addColorStop(0, 'rgba(255,214,130,' + a + ')'); g.addColorStop(0.55, 'rgba(250,120,50,' + a + ')'); g.addColorStop(1, 'rgba(190,40,25,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(14,8,10,' + 0.85 * a + ')'; for (const [dy, hh, w] of [[0.28, 0.05, 1.5], [0.5, 0.07, 1.25], [0.72, 0.09, 1.0]]) ctx.fillRect(x - R * w, y + R * dy, R * w * 2, R * hh); }); }
+      ctx.fillStyle = 'rgba(14,8,10,' + 0.85 * a + ')'; for (const [dy, hh, w] of [[0.28, 0.05, 1.5], [0.5, 0.07, 1.25], [0.72, 0.09, 1.0]]) ctx.fillRect(x - R * w, y + R * dy, R * w * 2, R * hh); }, undefined, () => H.y); }
   /* 岩柱：從地面竄出的尖岩（深色玄武岩＋赤金亮邊），之後碎掉 */
   function spike(x, y, h, life, lean) { const k = HH() * S(y), W = 0.42 * k * (0.8 + Math.random() * 0.4); lean = (lean || 0) * k;
     KF().add(life, 'o', (ctx, u) => { const g = KF().eo5(Math.min(1, u / 5)), a = Math.min(1, (life - u) / 8), Hh = h * k * g; if (Hh < 2) return; ctx.globalAlpha = a; const gr = ctx.createLinearGradient(x - W, 0, x + W, 0); gr.addColorStop(0, '#5a3a26'); gr.addColorStop(0.45, '#2a1a12'); gr.addColorStop(1, '#120b08'); ctx.fillStyle = gr;
@@ -302,7 +302,7 @@ try {
     E(() => KF().add(life, 'o', (ctx, u, q) => { const g = KF().eo5(Math.min(1, u / 8)), a = Math.min(1, u / 3) * (1 - KF().eo3(Math.max(0, (q - 0.5) / 0.5))), n = Math.max(2, Math.ceil(P.length * g)), C = KF().PAL.ember;
       ctx.globalCompositeOperation = 'screen'; for (let i = 0; i < n; i++) KF().spr(ctx, C.T.gm, P[i][0], P[i][1], k * 0.9, k * 0.9, 0.5 * a);
       ctx.globalCompositeOperation = 'source-over'; for (const [w, col, al] of [[0.09, C.deep, 0.8], [0.05, C.mid, 0.95], [0.018, C.lite, 1]]) { ctx.fillStyle = 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'; ctx.beginPath();
-        for (let i = 0; i < n; i++) ctx.lineTo(P[i][0] - w * k * (1 - i / n), P[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(P[i][0] + w * k * (1 - i / n), P[i][1]); ctx.closePath(); ctx.fill(); } })); }
+        for (let i = 0; i < n; i++) ctx.lineTo(P[i][0] - w * k * (1 - i / n), P[i][1]); for (let i = n - 1; i >= 0; i--) ctx.lineTo(P[i][0] + w * k * (1 - i / n), P[i][1]); ctx.closePath(); ctx.fill(); } }, undefined, y)); }
   /* r3.633.1：天地一刀 Lv5 劍陣：用現有素材——陣圈＝核心圖集的符陣（VX.sigil／fx_sigil_onmyo），插地劍＝物件圖 obj_relic_blade；殘留 5 秒，每 0.5 秒傷害陣內敵人 */
   let SWI = null; const swImg = () => { if (!SWI) { SWI = new Image(); SWI.src = 'a/p/objs/obj_relic_blade.webp?v=' + G.VER; } return SWI.complete && SWI.naturalWidth ? SWI : null; }; swImg();
   G.NDSF = function swordField(c, X) { const VX = G.VX, KFx = G.KF, y = c.y, k = KFx && KFx.K ? KFx.K(y) : G.HERO_H, mul = c.mul || 1, LIFE = 300, P = [];

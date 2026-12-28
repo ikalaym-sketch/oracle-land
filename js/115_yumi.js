@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
+ * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
- * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：選了斯特恩／蒙特外觀時，分身／剪影也用該外觀
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
  *                   爆裂矢＝神聖光爆（範圍 1.2H）；天弓箭更密、範圍 2.1H；
  *                   秘傳：破魔矢（天空裂光→巨光矢垂直落下→神社法陣原素材＋放射光紋＋金羽爆散→光羽如櫻花飄落，碰到敵人光球炸裂）、
@@ -309,23 +309,23 @@ try {
   /* 滿月：象牙白圓盤＋光暈＋淡淡的月海；get(u) 回傳 [x, y, R, alpha] */
   function moonDisc(get, life) { KF().add(life, 'g', (ctx, u) => { const [x, y, R, a] = get(u); if (a <= 0.01) return; const C = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, x, y, R * 5.2, R * 5.2, 0.5 * a); KF().spr(ctx, C.T.gm, x, y, R * 3.2, R * 3.2, 0.5 * a); ctx.globalCompositeOperation = 'source-over';
       const g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.25, R * 0.1, x, y, R); g.addColorStop(0, 'rgba(255,253,244,' + a + ')'); g.addColorStop(0.7, 'rgba(248,240,214,' + a + ')'); g.addColorStop(1, 'rgba(226,210,170,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }); }
+      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
   /* 月上的主角剪影（拉弓，朝下瞄準） */
   function moonHero(get, life, face) { const u0 = W.unit && W.unit(), tint = G.KT && G.KT.tintOf; if (!u0 || !tint) return;
     KF().add(life, 'g', (ctx, u) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u0, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(uu, fr, '20,16,34'); } catch (e) { return; }
-      const sc = R * 1.55 * (p2 ? p2.k : W.actK(H.act && H.act.name) / (u0.refH || 130)); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
+      const sc = R * 1.55 * (p2 ? p2.k : W.actK(H.act && H.act.name) / (u0.refH || 130)); ctx.save(); ctx.translate(x - face * R * 0.1, y + R * 0.62); ctx.scale(face, 1); ctx.rotate(0.42); ctx.globalAlpha = a; ctx.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }, undefined, () => H.y); }
   /* 天上射下來的光箭：dur 格飛到，之後光痕留幾格 */
   function skyArrow(x0, y0, x1, y1, dur, w, hold) { hold = hold || 6; KF().add(dur + hold, 'o', (ctx, u) => { const k = HH() * S(y1), q = Math.min(1, u / dur), e = q * q, hx = x0 + (x1 - x0) * e, hy = y0 + (y1 - y0) * e, a = u <= dur ? 1 : 1 - (u - dur) / hold, t0 = Math.max(0, e - (u <= dur ? 0.55 : 1)), tx = x0 + (x1 - x0) * t0, ty = y0 + (y1 - y0) * t0; ctx.lineCap = 'round';
       for (const [ww, col, al] of [[w * 2.2, ADK, 0.3], [w * 1.3, AGD, 0.9], [w * 0.45, AWH, 1]]) { const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'); ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, ww * k); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); }
-      if (u <= dur) { ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.holy.T.gl, hx, hy, k * w * 14, k * w * 14, 0.9); } }); }
+      if (u <= dur) { ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.holy.T.gl, hx, hy, k * w * 14, k * w * 14, 0.9); } }, undefined, y1); }
   /* 粉塵四散：一圈往外推開的塵霧＋碎石 */
   function dustRing(c, x, y, R) { Hy(() => { for (let w = 0; w < 2; w++) for (let i = 0; i < 10; i++) c.later(w * 5 + (i % 3), () => Hy(() => { const an = i / 10 * TAU + w * 0.3, r = R * (0.45 + w * 0.5) * c.hh; KF().puff(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.42, 1.8 + w * 0.9); })); KF().rocks && KF().rocks(x, y, 26, R * 1.0); KF().puff(x, y, 3.6); }); }
   /* 天光：從天頂往下灑的幾道光 */
   function godRays(x, y, life, Hk) { const C = KF().PAL.holy; KF().add(life, 'g', (ctx, u) => { const k = HH() * S(y), a = Math.min(1, u / 8) * Math.min(1, (life - u) / 12); ctx.globalCompositeOperation = 'screen';
-      for (let i = 0; i < 7; i++) { const an = (i - 3) * 0.17 + Math.sin(u * 0.03 + i) * 0.03, w = (0.2 + (i % 3) * 0.12) * k, L = Hk * k, tx = x, ty = y - L, bx = x + Math.sin(an) * L * 1.1; const g = ctx.createLinearGradient(tx, ty, bx, y); g.addColorStop(0, 'rgba(' + C.lite + ',' + (0.5 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + C.mid + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - w * 0.15, ty); ctx.lineTo(tx + w * 0.15, ty); ctx.lineTo(bx + w, y); ctx.lineTo(bx - w, y); ctx.closePath(); ctx.fill(); } }); }
+      for (let i = 0; i < 7; i++) { const an = (i - 3) * 0.17 + Math.sin(u * 0.03 + i) * 0.03, w = (0.2 + (i % 3) * 0.12) * k, L = Hk * k, tx = x, ty = y - L, bx = x + Math.sin(an) * L * 1.1; const g = ctx.createLinearGradient(tx, ty, bx, y); g.addColorStop(0, 'rgba(' + C.lite + ',' + (0.5 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + C.mid + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tx - w * 0.15, ty); ctx.lineTo(tx + w * 0.15, ty); ctx.lineTo(bx + w, y); ctx.lineTo(bx - w, y); ctx.closePath(); ctx.fill(); } }, undefined, y); }
   /* 天裂：天頂一道直立的光縫＋橫向光芒 */
-  function skyRift(x, y, life) { const C = KF().PAL.holy; KF().add(life, 'o', (ctx, u) => { const k = HH() * S(y), g = 1 - Math.pow(1 - Math.min(1, u / 6), 3), a = Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen';
-      KF().spr(ctx, C.T.gl, x, y, k * 5 * g, k * 0.5, 0.9 * a); KF().spr(ctx, C.T.gl, x, y, k * 0.5, k * 3.4 * g, a); KF().spr(ctx, C.T.gm, x, y, k * 3 * g, k * 3 * g, 0.5 * a); }); }
+  function skyRift(x, y, life, gy) { const C = KF().PAL.holy; KF().add(life, 'o', (ctx, u) => { const k = HH() * S(y), g = 1 - Math.pow(1 - Math.min(1, u / 6), 3), a = Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen';
+      KF().spr(ctx, C.T.gl, x, y, k * 5 * g, k * 0.5, 0.9 * a); KF().spr(ctx, C.T.gl, x, y, k * 0.5, k * 3.4 * g, a); KF().spr(ctx, C.T.gm, x, y, k * 3 * g, k * 3 * g, 0.5 * a); }, undefined, gy); }
   /* 天上的星光（箭射上去後亮起） */
   const twinkle = (c, x, y, n, sp) => { for (let i = 0; i < n; i++) c.later(i * 2, () => Hy(() => KF().glint(x + rnd(-sp, sp) * c.hh, y, rnd(4.6, 5.8), rnd(0.25, 0.5), 14))); };
   const DHB = Object.assign({}, DH);
@@ -335,7 +335,7 @@ try {
     DHB.m_hamaya(c, t, C);
     if (t === C.st[1] + 1) Hy(() => { const [mx, my] = muz(c); KF().charge(mx, c.y, (c.y - my) / k, Math.max(8, r3 - t), 22); KF().light(c.x, c.y, 1.6, r3 - t + 6, 0.5, 0.6); });
     if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 46); const [px, py] = m.p; shot(c, c.x, c.y, 2.8, 1.5, 9); hstop(3);
-      c.later(4, () => Hy(() => skyRift(px, py - 5.6 * k, 34)));
+      c.later(4, () => Hy(() => skyRift(px, py - 5.6 * k, 34, py)));
       c.later(8, () => { shot(c, px, py, 2.0, 2.05, 80); Hy(() => godRays(px, py, 46, 6.2)); });
       c.later(12, () => Hy(() => skyArrow(px, py - 6.4 * k, px, py, 8, 0.2, 12)));
       c.later(20, () => { VX.flash && VX.flash(2); hstop(7); shk(15); dustRing(c, px, py, 2.6); Hy(() => { KF().add(30, 'o', (ctx, u) => { const kk = HH() * S(py), a = 1 - u / 30, w = (0.5 + u * 0.03) * kk, Cc = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(px - w, 0, px + w, 0); g.addColorStop(0, 'rgba(' + Cc.mid + ',0)'); g.addColorStop(0.5, 'rgba(' + Cc.hot + ',' + (0.85 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + Cc.mid + ',0)'); ctx.fillStyle = g; ctx.fillRect(px - w, py - 7 * kk, w * 2, 7 * kk); }); }); }); } };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/221_warnfx.js
- * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.594.0  (2026-12-09)　預警統一：危險一律紅、安全一律藍；近戰圓由外往內填滿、飛行長條往目標消失、地面長條填滿、同人 3 個以上一線落點合成長條、扇形由中心往外；短於 0.3 秒不畫
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.363.0  (2026-12-01)　妖怪村頭目失控：其他頭目住民一起退場、送禮名牌收起、結束後村長與村民回來；頭目地面效果（河童淹水等）WebGL 時不再蓋住角色
- * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 說明    : A. 地面預警底色（圈、直線）：原本在 2D 層用路徑填色，WebGL 開啟後會蓋在角色身上。改成先在小畫布（約 1/2～1/3 解析度）
  *              把同色的形狀合成一塊（重疊不會越疊越深），再整張交給 WebGL 畫在地面層（角色之下）。WebGL 關閉時照舊直接畫。
  *           B. 一般敵人起手：原本身上一團紅色漸層氣焰（每隻每格建漸層），WebGL 時改成輪廓紅色邊緣光，越接近出手越亮，最後 3 格閃白。
@@ -130,7 +130,7 @@
     if (k === 'arc') { pt(a[0], a[1], a[2]); return; } if (k === 'ellipse') { pt(a[0], a[1], Math.max(a[2], a[3])); return; }
     const P = PTS[k]; if (P) { for (const i of P) pt(a[i], a[i + 1], k === 'arcTo' ? a[4] || 0 : 0); return; }
     if ((k === 'fill' || k === 'stroke') && a.length && typeof a[0] === 'object') bFull = true; }
-  const CC = [document.createElement('canvas'), document.createElement('canvas')]; let ccI = 0;
+  const CC = [document.createElement('canvas'), document.createElement('canvas')]; let ccI = 0; for (const c of [PC, OC].concat(CC, WCC)) c.__w = 1;   /* 地面座標的圖：蓋滿畫面時也要照地面變形（56_camera） */
   function pSync(ctx) { const m = ctx.getTransform(); if (PV) { const r = PV.k / PV.B.a; PG.setTransform(m.a * r, m.b * r, m.c * r, m.d * r, (m.e - PV.B.e) * r - PV.x * PV.k, (m.f - PV.B.f) * r - PV.y * PV.k); } else PG.setTransform(m.a * pf, m.b * pf, m.c * pf, m.d * pf, m.e * pf, m.f * pf); for (const k of ST) { const v = ctx[k]; if (PG[k] !== v) PG[k] = v; } const d = ctx.getLineDash(); if (d.length || PG.getLineDash().length) { PG.setLineDash(d); PG.lineDashOffset = ctx.lineDashOffset; } }
   function pFlush(ctx, di) { if (!pDirty) return; pDirty = false; const sv = { a: ctx.globalAlpha, o: ctx.globalCompositeOperation, f: ctx.filter, m: ctx.getTransform() };
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; if (PV) ctx.setTransform(PV.B);
@@ -147,7 +147,7 @@
     if (P3on()) { const V = G.SC.P3.vis(), B = G.SC.P3.B(), w = V[2] - V[0], h = V[3] - V[1], k = Math.min(B.a * pf, Math.sqrt(1100000 / (w * h))); PV = { x: V[0], y: V[1], k, B }; W = Math.ceil(w * k / 32) * 32; H = Math.ceil(h * k / 32) * 32; }
     if (PC.width !== W || PC.height !== H) { PC.width = W; PC.height = H; } else { PG.setTransform(1, 0, 0, 1, 0, 0); PG.clearRect(0, 0, W, H); } bRst();
     const own = {}, di = ctx.drawImage; for (const k of FWD) { own[k] = Object.prototype.hasOwnProperty.call(ctx, k) ? ctx[k] : undefined; const pk = PG[k]; if (typeof pk !== 'function') continue;
-      ctx[k] = function () { if (PV) { const m = ctx.getTransform(); if (G.SC.P3.rz || (!m.b && !m.c && !m.e && !m.f && m.a < PV.B.a * 0.99)) {   /* 整片染色（用畫面座標畫的）、已經換到某一排的東西：不再經過地面換算 */
+      ctx[k] = function () { if (PV) { const m = ctx.getTransform(); if (G.SC.P3.rz || (!m.b && !m.c && !m.e && !m.f && (m.a < PV.B.a * 0.99 || m.a === 1 || Math.abs(m.a * G.SC.P3.Z - PV.B.a) < 1e-4))) {   /* 整片染色（用畫面座標畫的）、已經換到某一排的東西：不再經過地面換算 */
             pFlush(ctx, di); const v = PV; PV = null; try { pSync(ctx); { const qx = PC.width / cv.width, qy = PC.height / cv.height; PG.setTransform(m.a * qx, m.b * qy, m.c * qx, m.d * qy, m.e * qx, m.f * qy); } if (/^(fill|stroke)/.test(k)) pDirty = true; bAdd(k, arguments); const r = pk.apply(PG, arguments); pFlush(ctx, di); return r; } finally { PV = v; } } }
         pSync(ctx); if (/^(fill|stroke)/.test(k)) pDirty = true; bAdd(k, arguments); return pk.apply(PG, arguments); }; }
     const ownDI = Object.prototype.hasOwnProperty.call(ctx, 'drawImage') ? ctx.drawImage : undefined; ctx.drawImage = function () { pFlush(ctx, di); return di.apply(ctx, arguments); };
