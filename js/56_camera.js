@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -18,7 +18,7 @@
 (function () {
   const SC = G.SC, H = G.H, TOWN = 0.82, TALK = 0.8, FIGHT_MAX = 1.3;
   const st = { vis: 0, lead: 0, leadY: 0 };
-  const mapK = () => SC.id === 'hub_city' ? 0.68 : /^(hub_|T_)/.test(SC.id || '') ? TOWN : 1;   /* r3.220.0：兩岸城人物縮小後，鏡頭再拉近一點 */
+  const mapK = () => SC.def && SC.def.visK ? SC.def.visK : SC.id === 'hub_city' ? 0.68 : /^(hub_|T_)/.test(SC.id || '') ? TOWN : 1;   /* 地圖資料的 visK：這張圖固定看遠一點（一直跑的地圖）；leadX：主角站在畫面偏左，前方多看一段 */   /* r3.220.0：兩岸城人物縮小後，鏡頭再拉近一點 */
   /* r3.206.0：鏡頭微調（設定 › 畫面 ›「鏡頭微調」五段）：在遠／中／近之上再乘一個倍率，−2＝再拉遠 20%… +2＝再拉近 20% */
   const ZK = [1.2, 1.1, 1, 0.9, 0.8]; G.ZOOMK = () => { const v = G.SAVE.data.zk; return ZK[v === undefined ? 2 : Math.max(0, Math.min(4, v))]; };
   /* ---------- 遠近鏡頭 ----------
@@ -31,7 +31,7 @@
    *   一般大小（高 941）的圖和兩張小圖（暴風海礁岩、冥界之門）都是 1，下面這張表另外指定；3000 寬的攻寨、合戰維持平面。地圖資料寫了 persp 的照地圖資料 */
   const PTOWN = {};   /* 要維持平面的地圖寫在這裡（代號: 0）。城鎮、村子已經拆成地面＋物件（48_occlude LAY），照遠近畫；兩岸城的夜間／戰火／重建、後山的夜間還沒拆，用的是一整張圖，自動維持平面 */
   /* 不是分層地圖、但要自己的遠近設定（室內：人比較大、地板比較短，用緩一點的） */
-  const PSET = P3.PSET = { hub_shrine_inner: { yt: 462, yb: 900, k: 1400, sq: 0.95 } };
+  const PSET = P3.PSET = { Q_yomi_run: { yt: 560, yb: 850, k: 350, sq: 0.8 }, hub_shrine_inner: { yt: 462, yb: 900, k: 1400, sq: 0.95 } };
   P3.mode = () => { const d = SC.def; if (!d) return 0; if (G.OCC && G.OCC.LAY && G.OCC.LAY[SC.id]) return G.OCC.on(SC.id) ? 1 : 0; const t = P3.TOWN[SC.id]; return t !== undefined ? t : d.persp !== undefined ? d.persp : SC.id === 'G15' || SC.id === 'G16' || Math.abs(d.h - 941) < 4 && d.w > 1600 && d.w < 1700 ? 1 : 0; }; P3.TOWN = PTOWN;
   const p3on = () => !!(P3.mode() && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c));
   const setMode = () => { P3.iso = P3.mode() === 2; const l = PSET[SC.id] || G.OCC && G.OCC.LAY && G.OCC.on(SC.id); P3.K = P3.iso ? 1 / 620 : 1 / (l ? l.k : 350); P3.sq = l ? l.sq : P3.SQ; };   /* 分層地圖有自己的遠近設定 */
@@ -65,7 +65,7 @@
     if (!F && G.mode === 'play' && H.act && H.act.mvx && H.act.mvx.hd) {   /* r3.176.0：各武器秘傳通用演出鏡頭——對準主角與附近敵人群的中間，有人被挑飛就往上帶 */
       const k = G.HERO_H * SC.depth(H.y); let n = 0, sx = 0, sy = 0, up = 0; for (const e of G.E || []) { if (e.st === 'dead' || e.delay > 0 || Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) > 6 * k) continue; n++; sx += e.x; sy += e.y; up = Math.max(up, e.lz || 0); }
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
-    const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
+    const x = F ? F.x : H.x + (st.lead + (d.leadX || 0)) * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
     const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;   /* r3.800.0：對話時鏡頭可往地圖下緣外多走一點（會被對話框蓋住），站在地圖最下面的人才不會躲在對話框後面 */
     if (P3.w > 0.002) { const L = P3.lim(ob); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(L[0], Math.min(L[1], y)) }; }   /* 遠近鏡頭：最下面、最上面都不露出圖外 */
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
@@ -121,7 +121,21 @@
     function topOf() { if (P3.iso) return 0; const d = SC.def, l = LY(); if (l) return l.yt; if (d._ptop === undefined) { if (G.D.scenes[SC.id] !== d) return SC.y0; const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }   /* 牆腳線：八成的地方從這裡開始是地面（取太高，房子底部會跟上半截分開動） */
     /* 每一直排最前面走得到的地方，取偏後面的（兩成），橋面短、路面長的圖才會從橋邊開始 */
     function botOf() { const d = SC.def, l = LY(); if (l) return l.yb; if (d._pbot === undefined) { if (G.D.scenes[SC.id] !== d) return SC.y1; const F = []; if (!P3.FRONT[SC.id]) for (let x = 10; x < d.w; x += 20) for (let y = SC.y1; y > SC.y0; y -= 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._pbot = P3.FRONT[SC.id] || (F.length ? F[Math.floor((F.length - 1) * 0.2)] : SC.y1); } return d._pbot; }
-    P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
+    /* 一直跑的地圖（def.loop）：幾張同樣大小、左右接得起來的圖輪流接下去，走到哪畫到哪；稜線後面是另一張遠景，捲得比較慢。
+     *   loop：{ w 一張多寬, seq:[圖的代號…] 從左到右, far 遠景的代號, fk 遠景捲多快（1＝跟路一樣） } */
+    const loopG = (O, sx, sy) => { const W1 = O.w, H9 = SC.def.h, Z = P3.Z, yt = P3.yt, s0 = P3.s(yt), z0 = Z * s0, Y0 = P3.Y(yt), L9 = G.LW, h = L9 / 2 + sx, q0 = ctx.imageSmoothingQuality, ok = i => i && i.complete !== false && i.naturalWidth > 0, F = G.IMG[O.far], R = []; ctx.imageSmoothingQuality = 'medium';
+      if (ok(F) && Y0 > 0) { const w = F.naturalWidth * z0, fh = F.naturalHeight * z0; let x = -(((P3.camx * O.fk * z0) % w) + w) % w + sx; for (; x < L9 + 20; x += w) if (x + w > -20) ctx.drawImage(F, x, Y0 - fh + sy, w + 0.7, fh); }
+      const gl = G.GLR && G.GLR.quadOk && ok(SC.img) && G.GLR.quadOk(SC.img), st = gl ? 6 : 3; let y = yt, Y = Y0; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); }
+      { let s = P3.s(y), c = P3.cx(s); R.push([y, Y, s, c]); while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < st && y2 < H9) { y2++; Y2 = P3.Y(y2); } y = y2; Y = Y2; s = P3.s(y); c = P3.cx(s); R.push([y, Y, s, c]); } }
+      const c0 = P3.cx(s0), hw = (L9 / 2 + 20) / z0, i0 = Math.floor((c0 - hw) / W1), i1 = Math.floor((c0 + hw) / W1), n = O.seq.length, T = ctx.getTransform(), ka = T.a, C = 8, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (let i = i0; i <= i1; i++) { let im = G.IMG[O.seq[((i % n) + n) % n]]; if (!ok(im)) im = SC.img; if (!ok(im)) continue; const k = im.naturalWidth / W1, X = i * W1;
+        if (Y0 > -14) { const m = Math.min(yt, (Y0 + 14) / z0); if (m > 0) ctx.drawImage(im, 0, (yt - m) * k, W1 * k, m * k, h + (X - c0) * z0, Y0 - m * z0 + sy, W1 * z0 + 0.6, m * z0 + (gl ? 0 : 0.7)); }
+        if (!gl) { for (let j = 0; j + 1 < R.length; j++) { const a = R[j], b = R[j + 1], s = P3.s((a[0] + b[0]) / 2), z = Z * s, x = h + (X - P3.cx(s)) * z; if (x < L9 && x + W1 * z > 0) ctx.drawImage(im, 0, a[0] * k, W1 * k, (b[0] - a[0]) * k, x, a[1] + sy, W1 * z + 0.6, b[1] - a[1] + 0.7); } continue; }
+        for (let j = 0; j + 1 < R.length; j++) { const a = R[j], b = R[j + 1], za = Z * a[2], zb = Z * b[2], ta = T.f + (a[1] + sy) * ka, tb = T.f + (b[1] + sy) * ka;
+          for (let q = 0; q < C; q++) { const m0 = X + W1 * q / C, m1 = X + W1 * (q + 1) / C, xa = h + (m0 - a[3]) * za, xb = h + (m1 - a[3]) * za, xc = h + (m0 - b[3]) * zb, xd = h + (m1 - b[3]) * zb; if (Math.min(xa, xc) > L9 || Math.max(xb, xd) < 0) continue;
+            P[0] = T.e + xa * ka; P[2] = T.e + xb * ka; P[4] = T.e + xc * ka; P[6] = T.e + xd * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = U[4] = W1 * k * q / C; U[2] = U[6] = W1 * k * (q + 1) / C; U[1] = U[3] = a[0] * k; U[5] = U[7] = b[0] * k; G.GLR.quad(im, P, U); } } }
+      ctx.imageSmoothingQuality = q0; };
+    P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; if (SC.def.loop) return loopG(SC.def.loop, sx, sy); const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
       /* 有 WebGL：一條一條的梯形，每條的上緣就是上一條的下緣（位置、寬度都接得上）；原本每條只有一個寬度，木板、石板的斜線會變成鋸齒 */
       if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) { const T = ctx.getTransform(), ka = T.a, C = 8, L9 = G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
- * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -80,7 +80,8 @@
     for (let i = 0; i < N; i++) { const ya = y0 + (y1 - y0) * i / N, yb = y0 + (y1 - y0) * (i + 1) / N, z = SC.zAt((ya + yb) / 2), p = SC.toScreen(x, ya), q = SC.toScreen(x, yb), dy = q.y - p.y; if (dy <= 0) continue; c.save(); c.transform(1, 0, (q.x - p.x) / dy, 1, p.x, p.y); c.drawImage(wm, 0, (h + ya - y0) / H9 * ih, iw, (yb - ya) / H9 * ih, -w * z / 2, 0, w * z, dy + 0.5); c.restore(); } };
   function overlay() { const c = G.ctx;
     if (SC.id === ID && HW.ink > 0) { c.save(); c.globalAlpha = HW.ink; c.fillStyle = '#120a1c'; for (const [x0, y0, x1, y1] of CANAL) { const N = 8, at = (x, i) => SC.toScreen(x, y0 + (y1 - y0) * i / N); c.beginPath(); for (let i = 0; i <= N; i++) { const p = at(x0, i); if (i) c.lineTo(p.x, p.y); else c.moveTo(p.x, p.y); } for (let i = N; i >= 0; i--) { const p = at(x1, i); c.lineTo(p.x, p.y); } c.closePath(); c.fill(); } c.restore(); }
-    const fi = IMG('fx_roof_fire_4f'); if (SC.id === ID && HW.fire > 0 && fi) { const fr = Math.floor(G.t / 7) % 4, fw = fi.width / 4;
+    const fi = IMG('fx_roof_fire_4f'); if (SC.id === ID && G.HUBV && G.HUBV.cur === 'war' && fi) { const fw = fi.width / 4; for (const [x, y, k] of [[378, 96, 86], [1190, 122, 92]]) { const p = SC.toScreen(x, y), s = k * SC.zAt(y), fr = Math.floor(G.t / 7 + x) % 4; c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } }   /* 戰場那張：王城裡兩處還在燒（圖上的火拿掉了，改用會動的） */
+    if (SC.id === ID && HW.fire > 0 && fi) { const fr = Math.floor(G.t / 7) % 4, fw = fi.width / 4;
       c.save(); c.globalAlpha = Math.min(1, HW.fire); for (const [x, y] of ROOF) { const p = SC.toScreen(x, y), s = 120 * SC.zAt(y); c.drawImage(fi, fr * fw, 0, fw, fi.height, p.x - s / 2, p.y - s * 0.85, s, s); } c.restore(); }
     const wm = IMG('wall_miasma'), wl = SC.id === ID && WALLS[HW.phase()]; if (wm && wl && !HW.sc) for (const [a, b, d, o] of wl) { c.save(); c.globalAlpha = 0.85 + 0.1 * Math.sin(G.t * 0.05);
       if (o === 'h') wallH(c, wm, a, d, b, 170); else wallV(c, wm, a, b, d, 90, 120);
@@ -150,7 +151,7 @@
   /* 過場前清場：任務標記、委託人、泡泡、夥伴閒聊都先收起來（只留劇情要用的人） */
   function quiet() { for (const m of Q.marks || []) if (m.n && AMB) AMB.remove(m.n); if (Q.marks) Q.marks.length = 0; if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q && m.id !== 'south' ? false : m.id === 'south');
     if (AMB) { AMB.bubs = []; AMB.chatT = 99999; } if (G.BANTER) { G.BANTER.cur = null; G.BANTER.cd = 99999; } }
-  function w1(q, done) { if (HW.sc) return; H.x = 760; H.y = 622; H.face = 1; quiet(); G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin.webp').then(i => { RUIN.img = i; }, () => 0);
+  function w1(q, done) { if (HW.sc) return; H.x = 760; H.y = 622; H.face = 1; quiet(); { const l = G.OCC.LAY.hub_city_ruin; Promise.all([G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin_g.webp'), l.im || G.ASSET.img('hub_city_ruin_l', 'a/m/hub_city_ruin_l.webp')]).then(([i, im]) => { i._lay = 1; l.im = im; RUIN.img = i; }, () => 0); }   /* 戰火的城也是地面＋物件兩張（48_occlude），一起載好才換 */
     Q.load(['yomigun', 'skel', 'shikome', 'yaribushi', 'ashiyumi', 'ashigun']); load('fx_roof_fire_4f');
     const sol = [], foes = [], run = [];
     HW.run([
@@ -182,7 +183,7 @@
       { say: () => [蒼('（衝進去砍倒赤鬼，回頭）孫六！夠了，撤！'), say('magoroku', '……（看了一眼倒在地上的部下）……哼。被死人逼退，傳出去要被笑一輩子。'), say('magoroku', '——全員，往西口撤！把傷兵扛走！一個都不准留！'),
           nar('（孫六最後一個退。轉身時，一隻黃泉軍的矛刺進了他的肩膀。冬馬把他拖走。）')] },
       { wait: 110, fn: () => { for (const e of sol) if (e.st !== 'dead') HW.go(e, 40, e.y, 2.6); for (const n of G.NPC.filter(o => o.amb && /孫六|冬馬|景綱/.test(o.name || ''))) HW.npcGo(n, 25, 615, 2.4, true); },
-        tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } if (t === 100 && RUIN.img) { SC.img = RUIN.img; if (G.MMAP) G.MMAP.id = null; G.flash = 10; } HW.dome = Math.min(1, t / 100); } },
+        tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } if (t === 100 && RUIN.img) { SC.img = RUIN.img; G.HUBV.cur = 'ruin'; if (G.MMAP) G.MMAP.id = null; G.flash = 10; } HW.dome = Math.min(1, t / 100); } },
       { say: () => [nar('（下方的木橋被黑水裡伸出的巨大手臂抓住，從中間折斷。）'), nar('（城的上空，紫黑色的霧慢慢合起來，像一隻倒扣的碗。）'), 雪('（在西口回頭）……城，被關起來了。'), 丸('小雪，走。現在回頭，什麼都救不了。'),
           ...P('shion', '汐音', '……河是城的血脈。現在流的，是毒。'), ...P('ibaraki', '茨木', '這不是鬼族會做的事。這股味道……是陰陽師的術。')] }
     ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; G.SAVE.markDirty(); done();

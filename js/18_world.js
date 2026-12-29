@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 18_world.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.665.0  (2026-12-11)　頭目契約：全部頭目（章節、副本、外傳、隱藏、小頭目、世界頭目、五條再戰、蘇爾特、霜巨人王、合戰大將、嵐丸殘影）血量改成『普通難度同等級標準主角持續普攻』小頭目 60／章節 180／外傳 300／隱藏 420 秒；攻擊改標準主角生命 10%×級別；頭目吃難度減傷；五條再戰等級＝主角等級×難度倍率；世界頭目拿掉 ×1.5
  * 舊版    : r3.455.0  (2026-12-01)　地圖→圖集清單（215 張地圖，測試程式逐張跑出）：進圖、走近出口先載，回收跳過
- * 舊版    : r3.360.0  (2026-12-01)　修正：名牌／對話文字被底框蓋住（場景文字改回 2D）；畫布清空也會更新 WebGL 貼圖；頭目失控結束、換地圖、場上無敵人 2 秒時清掉妖怪招式殘留；離開妖怪村時失控事件一併結束；預載下一張地圖的城鎮 NPC；NPC 圖集不再被記憶體回收、城鎮 NPC 保留上限 14→28
  * 變更    : r3.9.1 進場 3 秒後背景預先下載相鄰地圖與其妖怪所在的素材包；釋放地圖圖時一併釋放 blob 網址。
  * 變更    : r3.8.1 章節頭目地圖若有 P3 頭目（G.BOSS.MAP）改由 26_boss 生成，舊的放大妖怪只當後備。
  * 變更    : r3.5.1 記憶體：世界地圖圖只留最近 3 張、妖怪圖集只留最近 16 種（手機記憶體不足會讓圖閃爍）；載入地圖時顯示「地圖載入中」。
@@ -41,7 +41,7 @@
     if (d && WD.is(id) && !d._ready) {
       let T = this.trans; if (!T) T = this.trans = { t: 24, to: id, at: at, hold: true }; T.hold = true;
       const list = (d.foes || []).concat(d.boss ? [d.boss] : []);
-      Promise.all([G.ASSET.img(id, 'a/m/' + id + '.webp'), G.ASSET.enemies(list), G.OCC.load(id)]).then(() => { d._ready = true; G.SC._pin = !!(T && T.pin); let ok2; try { ok2 = enter0.call(G.SC, id, at); } finally { G.SC._pin = false; } if (ok2) WD.onEnter(id);   /* r3.168.0：載入完才進圖時也保留「進場靠上」 */ if (T) { T.hold = false; } })
+      Promise.all([G.ASSET.img(id, 'a/m/' + id + '.webp'), G.ASSET.enemies(list), G.OCC.load(id)].concat((d.more || []).map(k => G.ASSET.img(k, 'a/m/' + k + '.webp')))).then(() => { d._ready = true; G.SC._pin = !!(T && T.pin); let ok2; try { ok2 = enter0.call(G.SC, id, at); } finally { G.SC._pin = false; } if (ok2) WD.onEnter(id);   /* r3.168.0：載入完才進圖時也保留「進場靠上」 */ if (T) { T.hold = false; } })
         .catch(e => { if (T) T.hold = false; G.UI.toast('地圖載入失敗，請重試'); console.warn(e); });
       return true;
     }
@@ -57,7 +57,7 @@
   WD.mLRU = []; WD.eLRU = [];
   function trim(id, d) {
     if (WD.is(id)) { WD.mLRU = WD.mLRU.filter(k => k !== id).concat(id);
-      while (WD.mLRU.length > 3) { const k = WD.mLRU.shift(), im = G.IMG[k]; if (im) { G.PACK.drop(im); im.src = ''; delete G.IMG[k]; } G.OCC.free(k); if (G.D.scenes[k]) G.D.scenes[k]._ready = false; } }
+      while (WD.mLRU.length > 3) { const k = WD.mLRU.shift(), im = G.IMG[k]; if (im) { G.PACK.drop(im); im.src = ''; delete G.IMG[k]; } G.OCC.free(k); const q = G.D.scenes[k]; if (q) { q._ready = false; for (const m of q.more || []) { const i2 = G.IMG[m]; if (i2) { G.PACK.drop(i2); i2.src = ''; delete G.IMG[m]; } } } } }
     const use = (d.foes || []).concat(d.boss ? [d.boss] : []); WD.eLRU = WD.eLRU.filter(t => !use.includes(t)).concat(use);
     const keep = new Set((G.FOES_BOOT || []).concat(['akaoni'], use));   // 第一章開機預載的妖怪不釋放
     while (WD.eLRU.length > 16) { const t = WD.eLRU.shift(); if (!keep.has(t) && !G.E.some(e => e.type === t)) { G.ANIM.free('e_' + t); for (const k in WD.meta) { const s = G.D.scenes[k]; if (s && ((s.foes || []).includes(t) || s.boss === t)) s._ready = false; } } }   // 下次進場重新載入

@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 182_hill.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.306.2  (2026-12-01)　台詞改用人物編號（第三批）
  * 舊版    : r3.278.1  (2026-12-01)　用詞統一：守珠巫女→守珠者
@@ -26,7 +27,8 @@
   const img0 = G.ASSET.img.bind(G.ASSET);
   G.ASSET.img = function (k, src) { if (k !== ID) return img0(k, src); const s = night() ? 'n' : 'd', im = G.IMG[ID];
     if (im && im._st !== s) { G.PACK.drop(im); delete G.IMG[ID]; }
-    return img0(k, s === 'n' ? 'a/m/' + ID + '_night.webp' : 'a/m/' + ID + '.webp').then(i => { i._st = s; return i; }); };
+    G.HILLN.cur = s === 'n' ? 'n' : '';   /* 現在載的是哪一張（48 分層資料照這個選） */
+    return img0(k, s === 'n' ? 'a/m/' + ID + '_night_g.webp' : 'a/m/' + ID + '.webp').then(i => { i._st = s; if (s === 'n') i._lay = 1; return i; }); };
   const en0 = SC.enter; SC.enter = function (id, at) { if (id === ID) { const d = G.D.scenes[ID], im = G.IMG[ID]; if (d && d._ready && (!im || im._st !== (night() ? 'n' : 'd'))) d._ready = false; } return en0.call(this, id, at); };
   /* ---------- 封印石狀態 ---------- */
   function state() { const f = F(); if (f.endBreak) return 'end_break'; if (f.ending === 'true') return 'end_true'; if (f.ending === 'storm') return 'end_storm'; if (f.ending) return 's1';
