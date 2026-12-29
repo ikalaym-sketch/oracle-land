@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/313_hitfeel.js
- * 版本    : r3.718.0  (2026-12-13)　架勢接住時拿掉「擋」字印
+ * 版本    : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
+ * 舊版    : r3.718.0  (2026-12-13)　架勢接住時拿掉「擋」字印
  * 舊版    : r3.540.0  (2026-12-06)　取消插箭
  * 舊版    : r3.538.0  (2026-12-08)　新增：打擊回饋補強（Gemini 管線規劃書第四節）
  * 說明    : 1. 插箭：r3.540 取消（不再掛上）。
@@ -30,7 +31,7 @@
   let INK = null; (function ld() { if (!G.ASSET || !G.ASSET.img) return setTimeout(ld, 120); G.ASSET.img('ink_fx', 'a/ui/ink_fx.webp').then(im => { INK = im; }).catch(() => { }); })();
   function inkKill(e) { const x = e.x, y = e.y, k = K(y), rz = e.ratio || 1; if (G.VX.dim) G.VX.dim(14, 0.55);
     G.VX.custom((o, ctx) => { if (!INK) return; const q = o.t / o.life, a = (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85) * 0.9, s = k * rz * (1.1 + 0.5 * Math.min(1, o.t / 6));
-      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(x, y - k * rz * 0.5); ctx.rotate(o.r || (o.r = rnd(-0.5, 0.5))); ctx.drawImage(INK, 0, 0, 230, 209, -s, -s * 0.9, s * 2, s * 1.8); ctx.restore(); }, 34, 'g'); }
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(x, y - k * rz * 0.5); ctx.rotate(o.r || (o.r = rnd(-0.5, 0.5))); ctx.drawImage(INK, 0, 0, 230, 209, -s, -s * 0.9, s * 2, s * 1.8); ctx.restore(); }, 34, 'g', { up: y }); }
   function dullSpark(e) { const k = K(e.y), dir = Math.sign(H.x - e.x) || 1, x = e.x + dir * k * 0.25, y = e.y - (e.ratio || 1) * k * 0.55, SF = G.SLASHFX;
     if (SF && SF.RS && SF.ready && SF.ready()) { SF.RS('tp_B3', x, y, { f: dir, life: 170, s: 0.26, rot: rnd(0, 3), col: '#8e8a86', mode: 'source-over', a: 0.95 }); SF.RS('tp_E3', x, y + k * 0.05, { f: dir, life: 360, s: 0.18, mode: 'source-over', col: '#4a4642', a: 0.6 }); }
     if (G.VX.spark) G.VX.spark({ x, y: e.y, z: (e.ratio || 1) * k * 0.55, n: 5, spd: 3, g: 0.25, life: 12, col: '150,146,140' }); }

@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.861.0',
+  VER: 'r3.862.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -12724,7 +12724,7 @@ try{(function(){
   const P3 = SC.P3 = { w: 0, low: 0.29, rz: 0, K: 1 / 350, SQ: 0.8, VIS: [442, 340, 265] };
 
 
-  const PTOWN = { hub_shrine: 2, hub_mountain: 2, T_yokai: 2, T_yukimi: 2, T_akebi: 2, T_kayamori: 2, T_ashihomura: 2, hub_city: 2, T_kawagishi: 2 };
+  const PTOWN = { hub_shrine: 0, hub_mountain: 0, T_yokai: 0, T_yukimi: 0, T_akebi: 0, T_kayamori: 0, T_ashihomura: 0, hub_city: 0, T_kawagishi: 0, E02: 0, Q_field_seal_forest: 0, Q_reef_naval_base: 0, E02_2: 0, hub_shrine_inner: 0 };
   P3.mode = () => { const d = SC.def; if (!d) return 0; const t = P3.TOWN[SC.id]; return t !== undefined ? t : d.persp !== undefined ? d.persp : SC.id === 'G15' || SC.id === 'G16' || Math.abs(d.h - 941) < 4 && d.w > 1600 && d.w < 1700 ? 1 : 0; }; P3.TOWN = PTOWN;
   const p3on = () => !!(P3.mode() && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c));
   const setMode = () => { P3.iso = P3.mode() === 2; P3.K = P3.iso ? 1 / 620 : 1 / 350; };
@@ -12745,6 +12745,8 @@ try{(function(){
     return Math.min(b * FIGHT_MAX, Math.max(b, need)); }
   SC.zoom = function () { if (P3.rz) return P3.rz; const v = st.vis || baseVis(); return G.LH / (P3.w > 0.002 && P3.vmax && SC.def ? Math.min(v, P3.vmax()) : v); };
   const ct0 = SC.camTarget.bind(SC);
+
+  P3.lim = function (ob) { const Z = SC.zoom(), vh = G.LH / Z, lo = P3.hyMin(Z) - P3.low * vh; if (ob === undefined) ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0; return [lo, Math.max(lo, P3.hyMax(Z, ob) - P3.low * vh)]; };
   SC.camTarget = function () { const { vw, vh } = SC.view(), d = SC.def; if (!d) return ct0();
     let F = G.CAMFOCUS && G.t < G.CAMFOCUS.until && G.mode === 'play' ? G.CAMFOCUS : null;
     if (!F && G.mode === 'play' && H.act && H.act.mvx && H.act.mvx.hd) {
@@ -12752,7 +12754,7 @@ try{(function(){
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
     const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
     const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;
-    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = P3.iso ? (1 - Math.exp(-k * r / Z)) / k : r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(P3.hyMin(Z) - P3.low * vh, Math.min(d.h + ob - e - P3.low * vh, y)) }; }
+    if (P3.w > 0.002) { const L = P3.lim(ob); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(L[0], Math.min(L[1], y)) }; }
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
   const sn0 = SC.snapCam.bind(SC);
   SC.snapCam = function () { setMode(); P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
@@ -12763,7 +12765,8 @@ try{(function(){
       const moving = H.st === 'walk' && !(G.DLG && G.DLG.active()) && !(G.STORY && G.STORY.cut), ux = moving ? (H.ux !== undefined ? H.ux : H.face) : 0, uy = moving ? (H.uy || 0) : 0, k = H.run ? 0.18 : 0.1;
       const talk = G.DLG && G.DLG.active() ? 0.14 : 0;
       st.lead += (ux * k - st.lead) * 0.035; st.leadY += (uy * k * 0.5 + talk - st.leadY) * 0.035; }
-    sp0(); };
+    sp0();
+    if (SC.def && P3.w > 0.5 && SC.cam) { const L = P3.lim(); SC.cam.y = Math.max(L[0], Math.min(L[1], SC.cam.y)); } };
   G.CAM = st;
 
   { const ctx = G.ctx, own = Object.prototype.hasOwnProperty; let B = null, sX = 0, sY = 0, lay = null, dpr = 1;
@@ -12771,15 +12774,19 @@ try{(function(){
     P3.hy = () => SC.cam.y + P3.low * SC.view().vh;
 
 
-    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (Math.max(P3.Hy, P3.yt || 0) - Math.max(y, P3.yt || 0)));
+
+    P3.FRONT = { W_R01_03: 574, Q_gojo_bridge_duel: 551 };
+    const cl = y => { const t = P3.yt || 0; return P3.iso ? Math.max(y, t) : Math.min(Math.max(y, t), Math.max(t, botOf())); }, den = y => Math.max(0.18, 1 + P3.K * P3.w * (cl(P3.Hy) - cl(y)));
     P3.s = y => 1 / den(y);
-    P3.Y = y => { const yt = P3.yt || 0, g = Math.max(y, yt), h = Math.max(P3.Hy, yt), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
+    P3.Y = y => { const g = cl(y), h = cl(P3.Hy), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
 
-    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
+    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } P3.Hy = b; if (P3.Y(0) > 0.5 || P3.Y(SC.def.h) < G.LH - 0.5) { a = 0; b = SC.def.h; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(SC.def.h) > G.LH) a = c; else b = c; } b = a; }   } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
 
-    let VM = { k: '' }; P3.vmax = () => { const w = Math.round(P3.w * 50) / 50, k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(2) + '|' + w + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
-      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; return P3.Y(0) <= 0; };
-      let a = baseVis(), b = H9 * 3; if (ok(a)) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; } } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
+    let XM = { k: '' }; P3.hyMax = (Z, ob) => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K + '|' + Math.round(ob || 0); if (XM.k === k) return XM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h + (ob || 0); P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = H9; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) >= G.LH) a = c; else b = c; } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; XM = { k, v: a }; return a; };
+
+    let VM = { k: '' }; P3.vmax = () => { const k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(2) + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
+      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; if (P3.Y(0) > -4) return false; if (!P3.iso) { P3.Hy = Math.min(a, botOf()); if (P3.Y(0) > -4) return false; } return true; };
+      let a = 60, b = H9 * 3; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; }     [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
 
 
 
@@ -12798,6 +12805,8 @@ try{(function(){
     P3.scr = function (x, y, gy) { if (P3.rz) return { x: G.LW / 2 + (x - SC.cam.x) * P3.rz, y: G.LH / 2 + (y - SC.cam.y) * P3.rz }; prep(); const g = gy === undefined ? y : gy, s = P3.s(g), z = P3.Z * s; return { x: G.LW / 2 + (x - P3.cx(s)) * z, y: P3.Y(g) + (y - g) * z }; };
 
     function topOf() { if (P3.iso) return 0; const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }
+
+    function botOf() { const d = SC.def; if (d._pbot === undefined) { const F = []; if (!P3.FRONT[SC.id]) for (let x = 10; x < d.w; x += 20) for (let y = SC.y1; y > SC.y0; y -= 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._pbot = P3.FRONT[SC.id] || (F.length ? F[Math.floor((F.length - 1) * 0.2)] : SC.y1); } return d._pbot; }
     P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
 
@@ -20404,6 +20413,7 @@ try{(function(){
   function wgUpdate(top) { if (WG.id !== SC.id) wgInit(); if (Math.abs(top - WG.top) < GS / 2 && WG.mc) return; WG.top = top; const { cw, ch, walk, lastW, water } = WG;
     const r0 = Math.max(0, Math.floor(top / GS)); water.fill(0);
     for (let c = 0; c < cw; c++) { const lw = lastW[c]; for (let r = r0; r < ch; r++) { const i = r * cw + c; if (walk[i] || (lw >= 0 && r > lw)) water[i] = 1; } }
+    { let L = 0, R = cw - 1; while (L < cw && lastW[L] < 0) L++; while (R > L && lastW[R] < 0) R--; if (L < R) for (let r = r0; r < ch; r++) { for (let c = 0; c < L; c++) water[r * cw + c] = water[r * cw + L]; for (let c = R + 1; c < cw; c++) water[r * cw + c] = water[r * cw + R]; } }
     const mc = WG.mc || (WG.mc = document.createElement('canvas')); mc.width = cw; mc.height = ch; const g = mc.getContext('2d'), im = g.createImageData(cw, ch);
     for (let i = 0; i < water.length; i++) if (water[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
     const E = WG.edge = []; for (let c = 0; c < cw; c++) for (let r = r0; r < ch; r++) { const i = r * cw + c; if (water[i] && (r === 0 || !water[i - cw])) { E.push([c * GS + GS / 2, r * GS + 2, (c * 37) % 100]); break; } } }
@@ -20415,22 +20425,23 @@ try{(function(){
       for (let i = 0; i <= 12; i++) { const px = x + L * i / 12, py = y + Math.sin(i / 12 * Math.PI) * -a; i ? g.lineTo(px % 256, py) : g.moveTo(px % 256, py); } g.stroke(); } return (RP = c); }
   let OC = null; const SEAT_IM = new Image(); SEAT_IM.src = 'a/p/objs/obj_stage_edge.webp?v=' + G.VER;
   function tideDraw() { if (TIDE.man !== null) TIDE.man += Math.max(-TIDE.sp, Math.min(TIDE.sp, TIDE.to - TIDE.man)); if (!(TIDE.on || TIDE.man !== null) || WG.id !== SC.id && !SC.def) return; const lvl = lvlNow(), top = topY(lvl); wgUpdate(top); if (!WG.mc) return;
-    const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, ow = WG.cw * sc, oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
-    const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, 0, 0, ow, oh);
+    const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, PD = 17, ow = (WG.cw + PD * 2) * sc,
+      oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
+    const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, PD * sc, 0, WG.cw * sc, oh); g.imageSmoothingEnabled = false; g.drawImage(WG.mc, 0, 0, 1, WG.ch, 0, 0, PD * sc + 1, oh); g.drawImage(WG.mc, WG.cw - 1, 0, 1, WG.ch, (PD + WG.cw) * sc - 1, 0, PD * sc + 1, oh); g.imageSmoothingEnabled = true;
     g.globalCompositeOperation = 'source-in'; const ty = top / GS * sc, gr = g.createLinearGradient(0, ty, 0, oh); gr.addColorStop(0, 'rgba(120,195,225,' + (0.38 + 0.12 * lvl) + ')'); gr.addColorStop(0.35, 'rgba(60,140,195,' + (0.5 + 0.12 * lvl) + ')'); gr.addColorStop(1, 'rgba(25,80,140,' + (0.62 + 0.1 * lvl) + ')'); g.fillStyle = gr; g.fillRect(0, 0, ow, oh);
     if (!(G.AQ && G.AQ.lv >= 3)) { g.globalCompositeOperation = 'source-atop'; const rp = ripple(), s1 = 0.55;
       for (const [sp, al, k] of [[0.35, 0.45, 1], [-0.22, 0.3, 0.7]]) { g.globalAlpha = al; const pw = 256 * s1 * k, ph2 = 96 * s1 * k, ox = ((G.t * sp) % pw + pw) % pw; for (let y = Math.floor(ty / ph2) * ph2; y < oh; y += ph2) for (let x = -ox; x < ow; x += pw) g.drawImage(rp, x, y + Math.sin(G.t * 0.02 + y) * 1.5, pw, ph2); }
       g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 26; k++) { const x = ((k * 97 + Math.floor(G.t / 50) * 131) % ow), y = ty + ((k * 53 + Math.floor(G.t / 50) * 71) % Math.max(1, oh - ty)), a = Math.max(0, Math.sin((G.t + k * 23) * 0.09)); if (a > 0.6) { g.globalAlpha = (a - 0.6) * 2; g.fillRect(x, y, 1.2, 1.2); } } g.globalAlpha = 1; }
     g.globalCompositeOperation = 'source-over';
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, ow, oh, 0, 0, WG.cw * GS, Hh);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, ow, oh, -PD * GS, 0, (WG.cw + PD * 2) * GS, Hh);
 
     ctx.globalCompositeOperation = 'lighter'; for (const e of WG.edge) { const w = Math.sin(G.t * 0.045 + e[2]) , a = 0.16 + 0.12 * (w + 1) / 2, y = e[1] + w * 3; ctx.fillStyle = 'rgba(235,248,255,' + a + ')'; ctx.beginPath(); ctx.ellipse(e[0], y, GS * 0.9, 3.2, 0, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = 'source-over';
 
-    for (const p of TIDE.seat) { if (SEAT_IM.complete && SEAT_IM.naturalWidth) { const k = seatW(p) / SEAT_IM.naturalWidth, w = SEAT_IM.naturalWidth * k, h = SEAT_IM.naturalHeight * k; if (ph === 1 || ph === 2) { const gl = ctx.createRadialGradient(p[0], p[1], 4, p[0], p[1], w * 0.6); gl.addColorStop(0, 'rgba(255,225,140,.35)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.6, w * 0.22, 0, 0, 6.283); ctx.fill(); } ctx.drawImage(SEAT_IM, p[0] - w / 2, p[1] - h * 0.72, w, h); } }
+    for (const p of TIDE.seat) SC.row(p[1], () => { if (SEAT_IM.complete && SEAT_IM.naturalWidth) { const k = seatW(p) / SEAT_IM.naturalWidth, w = SEAT_IM.naturalWidth * k, h = SEAT_IM.naturalHeight * k; if (ph === 1 || ph === 2) { const gl = ctx.createRadialGradient(p[0], p[1], 4, p[0], p[1], w * 0.6); gl.addColorStop(0, 'rgba(255,225,140,.35)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.6, w * 0.22, 0, 0, 6.283); ctx.fill(); } ctx.drawImage(SEAT_IM, p[0] - w / 2, p[1] - h * 0.72, w, h); } });
 
-    const gf = TIDE.gift; if (gf && !wetAt(gf.x, gf.y)) { const a = 0.45 + 0.25 * Math.sin(G.t * 0.1), gl = ctx.createRadialGradient(gf.x, gf.y - 6, 2, gf.x, gf.y - 6, 34); gl.addColorStop(0, 'rgba(255,236,160,' + a + ')'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gf.x, gf.y - 6, 34, 0, 6.283); ctx.fill();
-      if (!(G.AFX && G.AFX.fr('x2_obj', 'obj_sea_chest', 0, gf.x, gf.y, { size: HH() * SC.depth(gf.y) * 0.4, by: 'w', anc: 'b' }))) { ctx.fillStyle = 'rgba(255,230,140,.9)'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 8, 6, 0, 6.283); ctx.fill(); } }
+    const gf = TIDE.gift; if (gf && !wetAt(gf.x, gf.y)) SC.row(gf.y, () => { const a = 0.45 + 0.25 * Math.sin(G.t * 0.1), gl = ctx.createRadialGradient(gf.x, gf.y - 6, 2, gf.x, gf.y - 6, 34); gl.addColorStop(0, 'rgba(255,236,160,' + a + ')'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gf.x, gf.y - 6, 34, 0, 6.283); ctx.fill();
+      if (!(G.AFX && G.AFX.fr('x2_obj', 'obj_sea_chest', 0, gf.x, gf.y, { size: HH() * SC.depth(gf.y) * 0.4, by: 'w', anc: 'b' }))) { ctx.fillStyle = 'rgba(255,230,140,.9)'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 8, 6, 0, 6.283); ctx.fill(); } });
     ctx.restore(); }
 
   function wade(x, y, k, mov) { if (!wetAt(x, y)) return; const s = SC.depth(y), rw = HH() * s * 0.3 * (k || 1), rh = rw * 0.26, lvl = lvlNow();
@@ -30979,4 +30990,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[432,"03_actors.js"],[1010,"04_ui.js"],[1241,"05_dialog.js"],[1440,"06_story_ch1.js"],[1852,"07_rpg.js"],[2014,"13_weapons.js"],[2117,"15_skill.js"],[2343,"08_menu.js"],[2406,"16_growth.js"],[2750,"14_cheat.js"],[2777,"17_menu2.js"],[2825,"18_world.js"],[2927,"19_ui8.js"],[2977,"10_banter.js"],[3110,"11_npclife.js"],[3174,"20_npcdata.js"],[3376,"20_npc.js"],[3609,"21_shop.js"],[3731,"22_event.js"],[4038,"23_warp.js"],[4113,"24_nav.js"],[4338,"25_walk.js"],[4403,"26_boss.js"],[5242,"27_boss_kappa.js"],[5427,"28_trial.js"],[5539,"29_boss_kyubi.js"],[5879,"30_boss_raiju.js"],[6070,"31_boss_oni.js"],[6253,"32_boss_orochi.js"],[6494,"33_boss_osakabe.js"],[6691,"34_boss_shuten.js"],[6846,"35_boss_tsuchigumo.js"],[7045,"36_boss_watatsumi.js"],[7199,"37_boss_izanami.js"],[7347,"38_boss_omagatsuhi.js"],[7576,"39_boss_ibaraki.js"],[7809,"40_boss_doma.js"],[7981,"41_boss_yoshitsune.js"],[8153,"42_boss_susanoo.js"],[8280,"43_boss_seimei.js"],[8425,"44_boss_ezo.js"],[8575,"45_boss_mini.js"],[8824,"46_boss_hidden.js"],[9038,"47_partner.js"],[9143,"48_occlude.js"],[9252,"49_party.js"],[9485,"50_party_kit.js"],[9779,"51_party_grow.js"],[9911,"52_hub.js"],[10221,"53_quest.js"],[10580,"54_story_a.js"],[11041,"54_story_b.js"],[11590,"54_story_c.js"],[12037,"55_wpn_v2.js"],[12696,"56_camera.js"],[12880,"57_mem.js"],[12924,"58_forge.js"],[13250,"59_stage.js"],[13397,"60_pkit2.js"],[13480,"61_qwave.js"],[13581,"62_doma.js"],[13634,"63_text.js"],[13791,"64_fix.js"],[13837,"65_maps.js"],[13938,"66_lines.js"],[14048,"67_cast.js"],[14212,"68_xue.js"],[14332,"69_items.js"],[14406,"70_ending.js"],[14468,"71_dungeon.js"],[14516,"72_testui.js"],[14911,"73_diff.js"],[15002,"74_endui.js"],[15112,"75_partyup.js"],[15192,"76_vfx.js"],[15392,"77_moves.js"],[15557,"78_mv_ranged.js"],[15597,"81_hiden.js"],[15641,"83_skills.js"],[15714,"84_fxkit.js"],[15817,"85_normal.js"],[15894,"86_fx2.js"],[15967,"87_story2.js"],[16264,"88_rune.js"],[16668,"89_obj.js"],[16796,"90_fix.js"],[16833,"91_pfx.js"],[16955,"92_lab.js"],[17556,"93_kassen.js"],[19237,"94_gojo.js"],[19422,"95_board.js"],[19564,"96_choice.js"],[19618,"97_partner5.js"],[19746,"98_explore.js"],[19882,"99_partner6.js"],[20065,"100_meibutsu.js"],[20224,"101_shop2.js"],[20315,"102_fstory.js"],[20477,"103_title.js"],[20544,"104_side.js"],[20886,"105_forge2.js"],[20978,"106_play.js"],[21047,"107_ux2.js"],[21144,"108_route.js"],[21248,"109_katana.js"],[21556,"110_katana_hiden.js"],[21725,"111_katana_fx.js"],[22014,"112_nodachi.js"],[22364,"113_naginata.js"],[22658,"115_yumi.js"],[23074,"116_yari_fx.js"],[23580,"117_teppo.js"],[24071,"118_progress.js"],[24129,"119_banter2.js"],[24189,"120_pfx2.js"],[24631,"122_bal.js"],[24792,"124_statui.js"],[24859,"125_scenefix.js"],[24932,"126_peak.js"],[25055,"127_forge3.js"],[25126,"128_bunshin.js"],[25166,"129_magatama.js"],[25652,"130_icons.js"],[25701,"131_foes.js"],[25907,"132_shieldfx.js"],[25962,"133_bal10.js"],[26011,"134_econ.js"],[26150,"136_fort.js"],[26263,"137_props.js"],[26355,"138_feather.js"],[26454,"139_foeai.js"],[26880,"140_events.js"],[26949,"141_wboss.js"],[27020,"142_yvent.js"],[27191,"143_yaff.js"],[27273,"144_rebirth.js"],[27406,"145_leon.js"],[27742,"146_bgm.js"],[27822,"147_hubview.js"],[27873,"148_link.js"],[27943,"149_main1.js"],[28301,"151_side1.js"],[28824,"154_doma.js"],[28907,"155_heroxue.js"],[29033,"157_hubwar.js"],[29888,"160_hwside.js"],[30020,"161_hud2.js"],[30149,"162_fx3.js"],[30213,"163_heart.js"],[30701,"167_pskill.js"],[30819,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[294,"02_scene.js"],[432,"03_actors.js"],[1010,"04_ui.js"],[1241,"05_dialog.js"],[1440,"06_story_ch1.js"],[1852,"07_rpg.js"],[2014,"13_weapons.js"],[2117,"15_skill.js"],[2343,"08_menu.js"],[2406,"16_growth.js"],[2750,"14_cheat.js"],[2777,"17_menu2.js"],[2825,"18_world.js"],[2927,"19_ui8.js"],[2977,"10_banter.js"],[3110,"11_npclife.js"],[3174,"20_npcdata.js"],[3376,"20_npc.js"],[3609,"21_shop.js"],[3731,"22_event.js"],[4038,"23_warp.js"],[4113,"24_nav.js"],[4338,"25_walk.js"],[4403,"26_boss.js"],[5242,"27_boss_kappa.js"],[5427,"28_trial.js"],[5539,"29_boss_kyubi.js"],[5879,"30_boss_raiju.js"],[6070,"31_boss_oni.js"],[6253,"32_boss_orochi.js"],[6494,"33_boss_osakabe.js"],[6691,"34_boss_shuten.js"],[6846,"35_boss_tsuchigumo.js"],[7045,"36_boss_watatsumi.js"],[7199,"37_boss_izanami.js"],[7347,"38_boss_omagatsuhi.js"],[7576,"39_boss_ibaraki.js"],[7809,"40_boss_doma.js"],[7981,"41_boss_yoshitsune.js"],[8153,"42_boss_susanoo.js"],[8280,"43_boss_seimei.js"],[8425,"44_boss_ezo.js"],[8575,"45_boss_mini.js"],[8824,"46_boss_hidden.js"],[9038,"47_partner.js"],[9143,"48_occlude.js"],[9252,"49_party.js"],[9485,"50_party_kit.js"],[9779,"51_party_grow.js"],[9911,"52_hub.js"],[10221,"53_quest.js"],[10580,"54_story_a.js"],[11041,"54_story_b.js"],[11590,"54_story_c.js"],[12037,"55_wpn_v2.js"],[12696,"56_camera.js"],[12889,"57_mem.js"],[12933,"58_forge.js"],[13259,"59_stage.js"],[13406,"60_pkit2.js"],[13489,"61_qwave.js"],[13590,"62_doma.js"],[13643,"63_text.js"],[13800,"64_fix.js"],[13846,"65_maps.js"],[13947,"66_lines.js"],[14057,"67_cast.js"],[14221,"68_xue.js"],[14341,"69_items.js"],[14415,"70_ending.js"],[14477,"71_dungeon.js"],[14525,"72_testui.js"],[14920,"73_diff.js"],[15011,"74_endui.js"],[15121,"75_partyup.js"],[15201,"76_vfx.js"],[15401,"77_moves.js"],[15566,"78_mv_ranged.js"],[15606,"81_hiden.js"],[15650,"83_skills.js"],[15723,"84_fxkit.js"],[15826,"85_normal.js"],[15903,"86_fx2.js"],[15976,"87_story2.js"],[16273,"88_rune.js"],[16677,"89_obj.js"],[16805,"90_fix.js"],[16842,"91_pfx.js"],[16964,"92_lab.js"],[17565,"93_kassen.js"],[19246,"94_gojo.js"],[19431,"95_board.js"],[19573,"96_choice.js"],[19627,"97_partner5.js"],[19755,"98_explore.js"],[19891,"99_partner6.js"],[20074,"100_meibutsu.js"],[20233,"101_shop2.js"],[20324,"102_fstory.js"],[20488,"103_title.js"],[20555,"104_side.js"],[20897,"105_forge2.js"],[20989,"106_play.js"],[21058,"107_ux2.js"],[21155,"108_route.js"],[21259,"109_katana.js"],[21567,"110_katana_hiden.js"],[21736,"111_katana_fx.js"],[22025,"112_nodachi.js"],[22375,"113_naginata.js"],[22669,"115_yumi.js"],[23085,"116_yari_fx.js"],[23591,"117_teppo.js"],[24082,"118_progress.js"],[24140,"119_banter2.js"],[24200,"120_pfx2.js"],[24642,"122_bal.js"],[24803,"124_statui.js"],[24870,"125_scenefix.js"],[24943,"126_peak.js"],[25066,"127_forge3.js"],[25137,"128_bunshin.js"],[25177,"129_magatama.js"],[25663,"130_icons.js"],[25712,"131_foes.js"],[25918,"132_shieldfx.js"],[25973,"133_bal10.js"],[26022,"134_econ.js"],[26161,"136_fort.js"],[26274,"137_props.js"],[26366,"138_feather.js"],[26465,"139_foeai.js"],[26891,"140_events.js"],[26960,"141_wboss.js"],[27031,"142_yvent.js"],[27202,"143_yaff.js"],[27284,"144_rebirth.js"],[27417,"145_leon.js"],[27753,"146_bgm.js"],[27833,"147_hubview.js"],[27884,"148_link.js"],[27954,"149_main1.js"],[28312,"151_side1.js"],[28835,"154_doma.js"],[28918,"155_heroxue.js"],[29044,"157_hubwar.js"],[29899,"160_hwside.js"],[30031,"161_hud2.js"],[30160,"162_fx3.js"],[30224,"163_heart.js"],[30712,"167_pskill.js"],[30830,"168_wfx.js"]];

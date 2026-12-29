@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 102_fstory.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 變更    : r3.62.0 新增。F 項目第一批：
  *           1. 寶珠碎片：每章一片。章節頭目打倒時結算——壞抉擇（頭目變強的那一邊）＝被道摩奪走；第 10 章獻給海神＝獻；其他＝守住。
  *              道摩軍世界事件沒打完就離開＝道摩多奪 1 片（最多 3 片）。角色頁顯示進度；被奪 4 片以上＝魔化路線。
@@ -90,6 +90,7 @@
   function wgUpdate(top) { if (WG.id !== SC.id) wgInit(); if (Math.abs(top - WG.top) < GS / 2 && WG.mc) return; WG.top = top; const { cw, ch, walk, lastW, water } = WG;
     const r0 = Math.max(0, Math.floor(top / GS)); water.fill(0);
     for (let c = 0; c < cw; c++) { const lw = lastW[c]; for (let r = r0; r < ch; r++) { const i = r * cw + c; if (walk[i] || (lw >= 0 && r > lw)) water[i] = 1; } }
+    { let L = 0, R = cw - 1; while (L < cw && lastW[L] < 0) L++; while (R > L && lastW[R] < 0) R--; if (L < R) for (let r = r0; r < ch; r++) { for (let c = 0; c < L; c++) water[r * cw + c] = water[r * cw + L]; for (let c = R + 1; c < cw; c++) water[r * cw + c] = water[r * cw + R]; } }   /* 圖的最左、最右那幾格走不到，水面照旁邊那一格補滿，邊上才不會留一條乾的 */
     const mc = WG.mc || (WG.mc = document.createElement('canvas')); mc.width = cw; mc.height = ch; const g = mc.getContext('2d'), im = g.createImageData(cw, ch);
     for (let i = 0; i < water.length; i++) if (water[i]) { im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0);
     const E = WG.edge = []; for (let c = 0; c < cw; c++) for (let r = r0; r < ch; r++) { const i = r * cw + c; if (water[i] && (r === 0 || !water[i - cw])) { E.push([c * GS + GS / 2, r * GS + 2, (c * 37) % 100]); break; } } }
@@ -101,22 +102,23 @@
       for (let i = 0; i <= 12; i++) { const px = x + L * i / 12, py = y + Math.sin(i / 12 * Math.PI) * -a; i ? g.lineTo(px % 256, py) : g.moveTo(px % 256, py); } g.stroke(); } return (RP = c); }
   let OC = null; const SEAT_IM = new Image(); SEAT_IM.src = 'a/p/objs/obj_stage_edge.webp?v=' + G.VER;
   function tideDraw() { if (TIDE.man !== null) TIDE.man += Math.max(-TIDE.sp, Math.min(TIDE.sp, TIDE.to - TIDE.man)); if (!(TIDE.on || TIDE.man !== null) || WG.id !== SC.id && !SC.def) return; const lvl = lvlNow(), top = topY(lvl); wgUpdate(top); if (!WG.mc) return;
-    const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, ow = WG.cw * sc, oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
-    const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, 0, 0, ow, oh);
+    const ph = tidePh(), W = SC.def.w, Hh = WG.ch * GS, sc = 2, PD = 17, ow = (WG.cw + PD * 2) * sc,   /* PD＝左右各多畫幾格：遠近鏡頭看得到圖外一點點，水面要跟著出去 */
+      oh = WG.ch * sc, oc = OC || (OC = document.createElement('canvas')); if (oc.width !== ow || oc.height !== oh) { oc.width = ow; oc.height = oh; }
+    const g = oc.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, ow, oh); g.imageSmoothingEnabled = true; g.drawImage(WG.mc, PD * sc, 0, WG.cw * sc, oh); g.imageSmoothingEnabled = false; g.drawImage(WG.mc, 0, 0, 1, WG.ch, 0, 0, PD * sc + 1, oh); g.drawImage(WG.mc, WG.cw - 1, 0, 1, WG.ch, (PD + WG.cw) * sc - 1, 0, PD * sc + 1, oh); g.imageSmoothingEnabled = true;
     g.globalCompositeOperation = 'source-in'; const ty = top / GS * sc, gr = g.createLinearGradient(0, ty, 0, oh); gr.addColorStop(0, 'rgba(120,195,225,' + (0.38 + 0.12 * lvl) + ')'); gr.addColorStop(0.35, 'rgba(60,140,195,' + (0.5 + 0.12 * lvl) + ')'); gr.addColorStop(1, 'rgba(25,80,140,' + (0.62 + 0.1 * lvl) + ')'); g.fillStyle = gr; g.fillRect(0, 0, ow, oh);
     if (!(G.AQ && G.AQ.lv >= 3)) { g.globalCompositeOperation = 'source-atop'; const rp = ripple(), s1 = 0.55;
       for (const [sp, al, k] of [[0.35, 0.45, 1], [-0.22, 0.3, 0.7]]) { g.globalAlpha = al; const pw = 256 * s1 * k, ph2 = 96 * s1 * k, ox = ((G.t * sp) % pw + pw) % pw; for (let y = Math.floor(ty / ph2) * ph2; y < oh; y += ph2) for (let x = -ox; x < ow; x += pw) g.drawImage(rp, x, y + Math.sin(G.t * 0.02 + y) * 1.5, pw, ph2); }
       g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 26; k++) { const x = ((k * 97 + Math.floor(G.t / 50) * 131) % ow), y = ty + ((k * 53 + Math.floor(G.t / 50) * 71) % Math.max(1, oh - ty)), a = Math.max(0, Math.sin((G.t + k * 23) * 0.09)); if (a > 0.6) { g.globalAlpha = (a - 0.6) * 2; g.fillRect(x, y, 1.2, 1.2); } } g.globalAlpha = 1; }
     g.globalCompositeOperation = 'source-over';
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, ow, oh, 0, 0, WG.cw * GS, Hh);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(oc, 0, 0, ow, oh, -PD * GS, 0, (WG.cw + PD * 2) * GS, Hh);
     /* 水邊浪花（柔光點，隨波前後） */
     ctx.globalCompositeOperation = 'lighter'; for (const e of WG.edge) { const w = Math.sin(G.t * 0.045 + e[2]) , a = 0.16 + 0.12 * (w + 1) / 2, y = e[1] + w * 3; ctx.fillStyle = 'rgba(235,248,255,' + a + ')'; ctx.beginPath(); ctx.ellipse(e[0], y, GS * 0.9, 3.2, 0, 0, 6.283); ctx.fill(); }
     ctx.globalCompositeOperation = 'source-over';
     /* 避潮台 */
-    for (const p of TIDE.seat) { if (SEAT_IM.complete && SEAT_IM.naturalWidth) { const k = seatW(p) / SEAT_IM.naturalWidth, w = SEAT_IM.naturalWidth * k, h = SEAT_IM.naturalHeight * k; if (ph === 1 || ph === 2) { const gl = ctx.createRadialGradient(p[0], p[1], 4, p[0], p[1], w * 0.6); gl.addColorStop(0, 'rgba(255,225,140,.35)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.6, w * 0.22, 0, 0, 6.283); ctx.fill(); } ctx.drawImage(SEAT_IM, p[0] - w / 2, p[1] - h * 0.72, w, h); } }
+    for (const p of TIDE.seat) SC.row(p[1], () => { if (SEAT_IM.complete && SEAT_IM.naturalWidth) { const k = seatW(p) / SEAT_IM.naturalWidth, w = SEAT_IM.naturalWidth * k, h = SEAT_IM.naturalHeight * k; if (ph === 1 || ph === 2) { const gl = ctx.createRadialGradient(p[0], p[1], 4, p[0], p[1], w * 0.6); gl.addColorStop(0, 'rgba(255,225,140,.35)'); gl.addColorStop(1, 'rgba(255,225,140,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p[0], p[1], w * 0.6, w * 0.22, 0, 0, 6.283); ctx.fill(); } ctx.drawImage(SEAT_IM, p[0] - w / 2, p[1] - h * 0.72, w, h); } });   /* 木台是立著的物件：整座用同一個比例畫，不跟著地面斜 */
     /* 退潮寶物：海箱＋光 */
-    const gf = TIDE.gift; if (gf && !wetAt(gf.x, gf.y)) { const a = 0.45 + 0.25 * Math.sin(G.t * 0.1), gl = ctx.createRadialGradient(gf.x, gf.y - 6, 2, gf.x, gf.y - 6, 34); gl.addColorStop(0, 'rgba(255,236,160,' + a + ')'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gf.x, gf.y - 6, 34, 0, 6.283); ctx.fill();
-      if (!(G.AFX && G.AFX.fr('x2_obj', 'obj_sea_chest', 0, gf.x, gf.y, { size: HH() * SC.depth(gf.y) * 0.4, by: 'w', anc: 'b' }))) { ctx.fillStyle = 'rgba(255,230,140,.9)'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 8, 6, 0, 6.283); ctx.fill(); } }
+    const gf = TIDE.gift; if (gf && !wetAt(gf.x, gf.y)) SC.row(gf.y, () => { const a = 0.45 + 0.25 * Math.sin(G.t * 0.1), gl = ctx.createRadialGradient(gf.x, gf.y - 6, 2, gf.x, gf.y - 6, 34); gl.addColorStop(0, 'rgba(255,236,160,' + a + ')'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gf.x, gf.y - 6, 34, 0, 6.283); ctx.fill();
+      if (!(G.AFX && G.AFX.fr('x2_obj', 'obj_sea_chest', 0, gf.x, gf.y, { size: HH() * SC.depth(gf.y) * 0.4, by: 'w', anc: 'b' }))) { ctx.fillStyle = 'rgba(255,230,140,.9)'; ctx.beginPath(); ctx.arc(gf.x, gf.y - 8, 6, 0, 6.283); ctx.fill(); } });
     ctx.restore(); }
   /* 人物站在水裡：腳邊一圈水面（蓋住腳）＋走動時水波 */
   function wade(x, y, k, mov) { if (!wetAt(x, y)) return; const s = SC.depth(y), rw = HH() * s * 0.3 * (k || 1), rh = rw * 0.26, lvl = lvlNow();

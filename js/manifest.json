@@ -5,7 +5,7 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.861.0",
+   "ver": "r3.862.0",
    "purpose": ""
   },
   {
@@ -411,7 +411,7 @@
    "f": "56_camera.js",
    "on": true,
    "area": "",
-   "ver": "r3.861.0",
+   "ver": "r3.862.0",
    "purpose": "只改 SC.zoom／SC.camTarget／SC.snapCam，並在 SC.step 每格平滑一次（不在 zoom() 內計算，避免每"
   },
   {
@@ -712,7 +712,7 @@
    "f": "102_fstory.js",
    "on": true,
    "area": "",
-   "ver": "r3.860.0",
+   "ver": "r3.862.0",
    "purpose": "新增。F 項目第一批："
   },
   {
@@ -2049,7 +2049,7 @@
    "f": "313_hitfeel.js",
    "on": true,
    "area": "",
-   "ver": "r3.822.0",
+   "ver": "r3.862.0",
    "purpose": "插箭：r3.540 取消（不再掛上）。"
   },
   {

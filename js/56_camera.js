@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * Version : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 舊版    : r3.800.1  (2026-12-18)　終章馬車／渡船：解鎖改看任務前置（支線墨家沒接也能去醉仙湖）；對話鏡頭可往地圖下緣外走，站最下面的人不躲在對話框後；一般對話也固定取景（講話的人在畫面外時，把這段對話的人和主角一起框進來）
- * 舊版    : r3.799.0  (2026-12-18)　CAMLOOK.z：劇情鏡頭可以拉得更遠
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -27,9 +27,9 @@
    *   w＝開啟程度（0＝原本的平面鏡頭）。這張圖有 persp 就從進圖第一格到離開都是 1：劇情、頭目戰也一樣，中途切換會像「平面突然變立體」。
    *   人、怪、物件用 row()＝換成「那一排的普通鏡頭」去畫；地上的圖、預警圈、特效用 layer() 在畫圖那一刻換算。 */
   const P3 = SC.P3 = { w: 0, low: 0.29, rz: 0, K: 1 / 350, SQ: 0.8, VIS: [442, 340, 265] };
-  /* 哪些地圖用哪一種：1＝側面看的圖（上面是立起來的背景、下面是地面）；2＝從上往下看的城鎮（整張都是地面，房子散在各處：遠的等比例縮小，不壓扁）；0＝平面。
+  /* 哪些地圖用哪一種：1＝側面看的圖（上面是立起來的背景、下面是地面）；2＝整張都是地面、遠的等比例縮小不壓扁（會讓畫在地圖上的房子變形，目前沒有地圖使用）；0＝平面。
    *   一般大小（高 941）的圖和兩張小圖（暴風海礁岩、冥界之門）都是 1，下面這張表另外指定；3000 寬的攻寨、合戰維持平面。地圖資料寫了 persp 的照地圖資料 */
-  const PTOWN = { hub_shrine: 2, hub_mountain: 2, T_yokai: 2, T_yukimi: 2, T_akebi: 2, T_kayamori: 2, T_ashihomura: 2, hub_city: 2, T_kawagishi: 2 };
+  const PTOWN = { hub_shrine: 0, hub_mountain: 0, T_yokai: 0, T_yukimi: 0, T_akebi: 0, T_kayamori: 0, T_ashihomura: 0, hub_city: 0, T_kawagishi: 0, E02: 0, Q_field_seal_forest: 0, Q_reef_naval_base: 0, E02_2: 0, hub_shrine_inner: 0 };   /* 城鎮、村子回到平面：房子是畫死在地圖裡的，整張圖往中間收，房子就跟著歪。後面三張的地面上畫著船桅、鳥居、營門，也一樣 */
   P3.mode = () => { const d = SC.def; if (!d) return 0; const t = P3.TOWN[SC.id]; return t !== undefined ? t : d.persp !== undefined ? d.persp : SC.id === 'G15' || SC.id === 'G16' || Math.abs(d.h - 941) < 4 && d.w > 1600 && d.w < 1700 ? 1 : 0; }; P3.TOWN = PTOWN;
   const p3on = () => !!(P3.mode() && !G.SAVE.data.flatcam && !(G.KASSEN && G.KASSEN.c));
   const setMode = () => { P3.iso = P3.mode() === 2; P3.K = P3.iso ? 1 / 620 : 1 / 350; };
@@ -50,6 +50,8 @@
     return Math.min(b * FIGHT_MAX, Math.max(b, need)); }
   SC.zoom = function () { if (P3.rz) return P3.rz; const v = st.vis || baseVis(); return G.LH / (P3.w > 0.002 && P3.vmax && SC.def ? Math.min(v, P3.vmax()) : v); };
   const ct0 = SC.camTarget.bind(SC);
+  /* 遠近鏡頭的中心最高、最低能到哪 */
+  P3.lim = function (ob) { const Z = SC.zoom(), vh = G.LH / Z, lo = P3.hyMin(Z) - P3.low * vh; if (ob === undefined) ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0; return [lo, Math.max(lo, P3.hyMax(Z, ob) - P3.low * vh)]; };
   SC.camTarget = function () { const { vw, vh } = SC.view(), d = SC.def; if (!d) return ct0();
     let F = G.CAMFOCUS && G.t < G.CAMFOCUS.until && G.mode === 'play' ? G.CAMFOCUS : null;   /* r3.173.0：演出鏡頭（秘傳） */
     if (!F && G.mode === 'play' && H.act && H.act.mvx && H.act.mvx.hd) {   /* r3.176.0：各武器秘傳通用演出鏡頭——對準主角與附近敵人群的中間，有人被挑飛就往上帶 */
@@ -57,7 +59,7 @@
       if (n) { const fx = H.x * 0.4 + sx / n * 0.6, fy = H.y * 0.4 + sy / n * 0.6 - 0.45 * k - Math.min(1.2 * k, up * 0.6); st.fx = st.fx === undefined ? fx : st.fx + (fx - st.fx) * 0.08; st.fy = st.fy === undefined ? fy : st.fy + (fy - st.fy) * 0.08; F = { x: st.fx, y: st.fy }; } } else if (!F) { st.fx = st.fy = undefined; }
     const x = F ? F.x : H.x + st.lead * vw, y = F ? F.y : H.y - 40 * (1 - P3.w) - P3.low * P3.w * vh + st.leadY * (1 - P3.w * 0.6) * vh;
     const ob = G.DLG && G.DLG.active() ? vh * 0.16 : 0;   /* r3.800.0：對話時鏡頭可往地圖下緣外多走一點（會被對話框蓋住），站在地圖最下面的人才不會躲在對話框後面 */
-    if (P3.w > 0.002) { const Z = SC.zoom(), r = (0.5 - P3.low) * G.LH, m = P3.m(Z), k = P3.K * P3.w, e = P3.iso ? (1 - Math.exp(-k * r / Z)) / k : r / (m + r * k); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(P3.hyMin(Z) - P3.low * vh, Math.min(d.h + ob - e - P3.low * vh, y)) }; }   /* 遠近鏡頭：最下面、最上面都不露出圖外 */
+    if (P3.w > 0.002) { const L = P3.lim(ob); return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: Math.max(L[0], Math.min(L[1], y)) }; }   /* 遠近鏡頭：最下面、最上面都不露出圖外 */
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, x)), y: vh >= d.h ? d.h / 2 + ob : Math.max(vh / 2, Math.min(d.h - vh / 2 + ob, y)) }; };
   const sn0 = SC.snapCam.bind(SC);
   SC.snapCam = function () { setMode(); P3.w = p3on() ? 1 : 0; P3.low = lowT(); st.vis = targetVis(); st.lead = 0; st.leadY = 0; sn0(); };
@@ -68,7 +70,8 @@
       const moving = H.st === 'walk' && !(G.DLG && G.DLG.active()) && !(G.STORY && G.STORY.cut), ux = moving ? (H.ux !== undefined ? H.ux : H.face) : 0, uy = moving ? (H.uy || 0) : 0, k = H.run ? 0.18 : 0.1;
       const talk = G.DLG && G.DLG.active() ? 0.14 : 0;   // 對話時鏡頭下移，讓主角落在對話框上方
       st.lead += (ux * k - st.lead) * 0.035; st.leadY += (uy * k * 0.5 + talk - st.leadY) * 0.035; }
-    sp0(); };
+    sp0();
+    if (SC.def && P3.w > 0.5 && SC.cam) { const L = P3.lim(); SC.cam.y = Math.max(L[0], Math.min(L[1], SC.cam.y)); } };   /* 鏡頭是慢慢移過去的，途中也不能露出圖外 */
   G.CAM = st;
   /* ---------- 遠近鏡頭的換算與繪製 ---------- */
   { const ctx = G.ctx, own = Object.prototype.hasOwnProperty; let B = null, sX = 0, sY = 0, lay = null, dpr = 1;
@@ -76,15 +79,19 @@
     P3.hy = () => SC.cam.y + P3.low * SC.view().vh;
     /* 牆腳線 P3.yt 以上是立起來的背景：整塊同一個縮放，站在那裡的人和物件也跟背景黏在一起 */
     /* 主角站到牆腳線裡面（後緣是斜的圖）時，從牆腳線開始算，主角不會被放大 */
-    const den = y => Math.max(0.18, 1 + P3.K * P3.w * (Math.max(P3.Hy, P3.yt || 0) - Math.max(y, P3.yt || 0)));
+    /* 前排線 botOf() 以下（最前面的欄杆、橋墩、屋頂、樹叢）也是立起來的：同一個縮放，不會跟著地面斜（r3.862.0）。FRONT＝欄杆比可走範圍高的圖，指定從欄杆頂開始 */
+    P3.FRONT = { W_R01_03: 574, Q_gojo_bridge_duel: 551 };
+    const cl = y => { const t = P3.yt || 0; return P3.iso ? Math.max(y, t) : Math.min(Math.max(y, t), Math.max(t, botOf())); }, den = y => Math.max(0.18, 1 + P3.K * P3.w * (cl(P3.Hy) - cl(y)));
     P3.s = y => 1 / den(y);
-    P3.Y = y => { const yt = P3.yt || 0, g = Math.max(y, yt), h = Math.max(P3.Hy, yt), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
+    P3.Y = y => { const g = cl(y), h = cl(P3.Hy), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
     /* 鏡頭最高能到哪：再上去，圖的最上緣就會露出來 */
-    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
+    let HM = { k: '' }; P3.hyMin = Z => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K; if (HM.k === k) return HM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt]; P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = SC.def.h; P3.Hy = a; if (P3.Y(0) > 0) { for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(0) > 0) a = c; else b = c; } P3.Hy = b; if (P3.Y(0) > 0.5 || P3.Y(SC.def.h) < G.LH - 0.5) { a = 0; b = SC.def.h; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(SC.def.h) > G.LH) a = c; else b = c; } b = a; } /* 圖比畫面矮、上下不能都貼齊時：下緣貼齊畫面（原本會整張圖被推到上面，下面露出一大片黑） */ } else b = 0; [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; HM = { k, v: b }; return b; };
+    /* 鏡頭最低能到哪：再下去，圖的最下緣（說話時可以多 ob）就會露出來 */
+    let XM = { k: '' }; P3.hyMax = (Z, ob) => { const k = SC.id + '|' + Z.toFixed(3) + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(3) + '|' + P3.K + '|' + Math.round(ob || 0); if (XM.k === k) return XM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h + (ob || 0); P3.Z = Z; P3.mm = P3.m(Z); P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf(); let a = 0, b = H9; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) >= G.LH) a = c; else b = c; } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; XM = { k, v: a }; return a; };
     /* 鏡頭最遠能拉到哪（r3.861.0）：再遠，整張圖的高度就填不滿畫面，上下會露出黑邊（秘傳拉遠鏡頭時）。先把圖的下緣貼齊畫面下緣，看上緣還在不在畫面外 */
-    let VM = { k: '' }; P3.vmax = () => { const w = Math.round(P3.w * 50) / 50, k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(2) + '|' + w + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
-      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; return P3.Y(0) <= 0; };
-      let a = baseVis(), b = H9 * 3; if (ok(a)) { for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; } } [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
+    let VM = { k: '' }; P3.vmax = () => { const k = SC.id + '|' + SC.def.h + '|' + P3.low.toFixed(3) + '|' + P3.w.toFixed(2) + '|' + P3.K + '|' + P3.iso + '|' + G.LH + '|' + G.LW; if (VM.k === k) return VM.v; const sv = [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt], H9 = SC.def.h; P3.hs = (0.5 + P3.low) * G.LH; P3.yt = topOf();
+      const ok = v => { P3.Z = G.LH / v; P3.mm = P3.m(P3.Z); let a = 0, b = H9; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; P3.Hy = c; if (P3.Y(H9) > G.LH) a = c; else b = c; } P3.Hy = a; if (P3.Y(0) > -4) return false; if (!P3.iso) { P3.Hy = Math.min(a, botOf()); if (P3.Y(0) > -4) return false; } return true; };   /* 留 4 點餘裕；主角站到前排線那裡，遠景縮得最小、上緣最容易露出來，也要看 */
+      let a = 60, b = H9 * 3; for (let i = 0; i < 18; i++) { const c = (a + b) / 2; if (ok(c)) a = c; else b = c; }   /* 從最近開始找：玩家自己把鏡頭調到最遠時，本來的距離就已經超過（迎賓大廳下面一大片黑就是這樣來的） */ [P3.Z, P3.mm, P3.Hy, P3.hs, P3.yt] = sv; VM = { k, v: a }; return a; };
     /* 每一排的左右中心：遠的那一排看得比較寬，走到地圖兩端時會超出圖外。
      *   停住不捲＝近的地面在動、遠的背景停著，像背景跟地面切開；照捲＝要在圖外接一段左右相反的圖，花紋對稱很明顯。
      *   做法：整張地圖從左到右，鏡頭跟著慢慢轉一點（走到左端時略往右看，走到右端時略往左看）。中心位置跟「1÷縮放」成正比，直的東西還是直的，每一排都一起捲，圖外只會露出 OUT 那一小份。
@@ -103,6 +110,8 @@
     P3.scr = function (x, y, gy) { if (P3.rz) return { x: G.LW / 2 + (x - SC.cam.x) * P3.rz, y: G.LH / 2 + (y - SC.cam.y) * P3.rz }; prep(); const g = gy === undefined ? y : gy, s = P3.s(g), z = P3.Z * s; return { x: G.LW / 2 + (x - P3.cx(s)) * z, y: P3.Y(g) + (y - g) * z }; };
     /* 可走範圍最上緣（含障礙）以上＝遠景，整塊同一個縮放；以下是地面，一排一排縮放 */
     function topOf() { if (P3.iso) return 0; const d = SC.def; if (d._ptop === undefined) { const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }   /* 牆腳線：八成的地方從這裡開始是地面（取太高，房子底部會跟上半截分開動） */
+    /* 每一直排最前面走得到的地方，取偏後面的（兩成），橋面短、路面長的圖才會從橋邊開始 */
+    function botOf() { const d = SC.def; if (d._pbot === undefined) { const F = []; if (!P3.FRONT[SC.id]) for (let x = 10; x < d.w; x += 20) for (let y = SC.y1; y > SC.y0; y -= 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._pbot = P3.FRONT[SC.id] || (F.length ? F[Math.floor((F.length - 1) * 0.2)] : SC.y1); } return d._pbot; }
     P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
       /* 有 WebGL：一條一條的梯形，每條的上緣就是上一條的下緣（位置、寬度都接得上）；原本每條只有一個寬度，木板、石板的斜線會變成鋸齒 */
