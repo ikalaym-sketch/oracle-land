@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 52_hub.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 變更    : r3.20.0 兩岸城加「往妖怪村」；r3.18.x 時雨整合（渡船／任務地點／副本合戰）、驛馬標記隱藏。
  * 變更    : r3.12.0 下一章開場要等上一章主線後日談（如回神社向小雪報告）結束才開演。
  * 變更    : r3.12.0 互動目標優先序修正：任務／章節點優先於路人閒聊與一般劇情點（原本路人先搶走，任務對話觸發不了）。
@@ -294,7 +294,7 @@
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }   /* r3.293.1：委託人會踱步，標記跟著人 */
     if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();   /* 天下爭霸合戰：店家、委託人的名牌和光圈不出現 */
-    const seenL = []; for (const m of HUB.marks) { if (m.hide) continue; if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
+    const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag) continue; /* noTag＝可以談，但頭上不掛名牌（跟在身邊的小雪） */ if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */
       if (SC.P3 && SC.P3.w > 0.5 && G.UI.near !== m) { const q = SC.toScreen(m.x, ly, m.y), hw = G.SUMI.wd('◇ ' + m.label, 12) / 2 + 12; if ((q.x - hw < 150 + (G.SAFE.l || 0) && q.y < 170 + (G.SAFE.t || 0)) || (q.x + hw > G.LW - 252 - (G.SAFE.r || 0) && q.y < 92 + (G.SAFE.t || 0))) continue; }   /* 遠近鏡頭：後排常在畫面上方，名牌壓到左右上角的面板時先不畫 */

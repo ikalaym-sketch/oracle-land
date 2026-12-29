@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 26_boss.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
- * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
  *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
  *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
  * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
@@ -381,7 +381,7 @@
   B.mz = (sh, e, o, P, pn) => { const M = G.MFX; if (!M || !M.bx) return false; const b = e && e.enc ? e : e ? null : TCUR || VCUR || null; let el = pn ? (ELN[pn] === undefined ? pn : ELN[pn]) : null;
     if (b) { if (pn === 'curse') { const q = elBase(b); if (NODK.has(q)) { el = q; P = null; } } return mx(sh, b, o, P, el || undefined); } if (!e || !(e.type ? M.mobOn(e.type) : M.mobOk)) return false; if (!el) el = pn === 'steel' ? 'steel' : 'beast'; if (P && P[2] && P[0][0] === '#') o.P = P3(P); o.el = el; o.mob = 1; return M.bx(sh, e, 1, o); };
   /* 舊零件直接畫的（頭目檔自己呼叫 T.part／T.inked）：同一格同一張圖疊好幾層的只畫一次 */
-  let P9T = -1, P9L = []; B.mpart = (n, x, y, w, o, P) => { const M = G.MFX, me = TCUR || VCUR; if (!me || !M || !me.enc || !M.rdy(me)) return false; if (P9T !== G.t) { P9T = G.t; P9L = []; } if (P9L.some(q => q[0] === n && Math.abs(q[1] - x) < 12 && Math.abs(q[2] - y) < 24)) return true; P9L.push([n, x, y]); o = o || {};
+  let P9T = -1, P9L = []; B.mpart = (n, x, y, w, o, P) => { const M = G.MFX, me = TCUR || VCUR; if (!me || !M || !me.enc || !M.rdy(me)) return false; if (P9T !== G.RN) { P9T = G.RN; P9L = []; } if (P9L.some(q => q[0] === n && Math.abs(q[1] - x) < 12 && Math.abs(q[2] - y) < 24)) return true; P9L.push([n, x, y]); o = o || {};
     if (!P) { const c = o.col || '#c9d3e4'; if (c[0] !== '#' || c.length !== 7) return false; const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), h = a => '#' + a.map(q => Math.max(0, Math.min(255, Math.round(q))).toString(16).padStart(2, '0')).join(''); if (Math.max(...v) < 90) { P9L.pop(); return true; } P = [c, h(v.map(q => q + (255 - q) * 0.75)), h(v.map(q => q * 0.2))]; }
     const life = o.life || 360; return mx('part', me, { n, x, y, w, d: { f: o.fl ? -1 : o.f || 1, rot: o.rot || 0, life, sy: o.sy || 1, a: Math.min(1, (o.a || 1) * 1.15), grow: o.grow, sx0: o.sx0, rise: o.rise, at: o.at, nb: 1 } }, P); };
   /* 頭目的飛行物：外面包一層這位頭目屬性的光尾（各頭目檔每格呼叫；e 出手的人、h 離地高度） */

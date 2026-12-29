@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 68_xue.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.561.0  (2026-12-08)　第一章小雪不跟隨（第二章開始才跟）；補上竹林舊社撿到燒焦紙的那一段
  * 舊版    : r3.472.0  (2026-12-01)　挑戰內容難度對齊：副本／合戰＝主角等級×難度倍率（1/1.2/1.5/2）、減傷照挑戰難度（不疊全域）；丘陵合戰＝主角有效等級×1.5（修羅級）；小雪轉身／跑步圖補回大小；薙刀／長槍／和弓／火槍跑步錨點對齊（不再前後跳）
- * 舊版    : r3.464.0  (2026-12-01)　第一章開頭：世界背景字幕→兩岸城歸來（衛兵／蓬庵／權六教學可跳過／笹音、冬馬傳聞，走近自動對話）→天黑回神社過夜→翌日接原序幕；新遊戲才套用
  * 變更    : r3.30.0 新增。小雪跟隨隊伍。
  *           ・第 1 章後日談完成後：章節地圖、任務地圖、兩岸城、副本都跟在隊伍最後面（沒有走路圖，用待機圖上下踏步）。不擋路、不被攻擊、不參戰。
  *           ・附近有敵人（或頭目戰）→ 退到主角身後離戰場遠的地方站著，頭上顯示小盾牌；打完再跟上。
@@ -59,7 +59,7 @@
     return ds0.call(this, list, done); };
   /* ---------- 章末：小雪走在旁邊，由她開口邀你一起回神社 ----------
    * 對象＝主線步驟標了 home:1（到神社接那段夜談），或章末封印檢查還沒做（直接去後山封印石）。
-   * 每章先開口一次；選「再等一下」以後，她頭上留著標記，找她說話再一起回去。自己走回神社也照樣接得上。 */
+   * 每章先開口一次；選「再等一下」以後，走到她旁邊按「談」再一起回去（頭上不掛名牌；有敵人時不能談）。自己走回神社也照樣接得上。 */
   const INV = { 2: '河的聲音，總算安靜下來了。……蒼真，我們回神社吧。有個名字，我想回去查。', 3: '……蒼真，我們回家吧。今天，我想早一點回去。', 4: '雷停了。……蒼真，陪我回神社好嗎？我有點累了。', 5: '大家都有火可以烤了，真好。……蒼真，我們也回神社吧。',
     6: '回神社吧，蒼真。今天聽到的……我想在家裡慢慢想。', 7: '封印石那邊，我想回去看看。蒼真，陪我一起去吧。', 8: '……蒼真，我們回神社，好不好？', 9: '蒼真，我們回家吧。有些話……我想在家裡說。', 10: '海安靜了。……可是後山那邊，我有點放不下。蒼真，我們去看看封印石。', 11: '門關上了。……蒼真，我們回家吧。' };
   const homeQ = () => { const qs = G.SAVE.data.qs || {}; for (const q of Q.L) { const s = q.main && qs[q.id], st = s && !s.done && q.steps[s.s]; if (st && st.home) return q; } return null; };
@@ -68,11 +68,11 @@
   function homeGo() { const q = homeQ(); if (!q) return G.XE.go(); G.HUB.travel(0, '兩個人一起走回神社。天色慢慢暗了下來……', null, 'hub_shrine'); }
   function homeAsk() { const c = homeC(); if (!homeOK(c)) return; X.o.face = Math.sign(H.x - X.o.x) || 1; H.face = -X.o.face;
     G.DLG.start([{ who: '小雪', text: INV[c] || INV[7] }, { choice: [{ label: '走吧', then: [{ do: () => G.STORY.later(6, homeGo) }] }, { label: '再等一下', then: [{ who: '小雪', text: '嗯。要回去的時候，跟我說一聲。' }] }] }]); }
-  let calm = 0, hm = null;
-  function home() { const c = homeC(), M = G.HUB.marks || []; if (!c || !X.o || /^hub_(shrine|mountain)$/.test(SC.id)) { calm = 0; if (hm) { G.HUB.marks = M.filter(m => m !== hm); hm = null; } return; }
-    if (!homeOK(c)) { calm = 0; return; } const k = 'hi_' + c; if (!F()[k]) { if (++calm < 5) return; calm = 0;   /* 事情講完、大約過 1.5 秒再開口；別的劇情在排隊時讓它先演 */
+  let calm = 0, hm = null; const drop = () => { calm = 0; if (!hm) return; G.HUB.marks = (G.HUB.marks || []).filter(m => m !== hm); if (G.UI.near === hm) G.UI.near = null; hm = null; };
+  function home() { const c = homeC(), M = G.HUB.marks || []; if (!c || !X.o || /^hub_(shrine|mountain)$/.test(SC.id)) return drop();
+    if (!homeOK(c)) { if (foeNear() || !X.o || X.o.hid || X.o.safe) drop(); else calm = 0; return; } const k = 'hi_' + c; if (!F()[k]) { if (++calm < 5) return; calm = 0;   /* 事情講完、大約過 1.5 秒再開口；別的劇情在排隊時讓它先演 */
       if (G.TURN && !G.TURN('xhome', { pr: () => 9, alive: () => !F()[k] && !!homeC(), go: () => { F()[k] = 1; G.SAVE.markDirty(); homeAsk(); } })) return; F()[k] = 1; G.SAVE.markDirty(); homeAsk(); return; }
-    if (!hm || hm.n !== X.o || !M.includes(hm)) { G.HUB.marks = M.filter(m => m !== hm && m.id !== 'xhome'); hm = { id: 'xhome', n: X.o, x: X.o.x, y: X.o.y, label: '小雪', kind: 'talk', main: true, run: homeAsk }; G.HUB.marks.push(hm); } hm.x = X.o.x; hm.y = X.o.y; }
+    if (!hm || hm.n !== X.o || !M.includes(hm)) { G.HUB.marks = M.filter(m => m !== hm && m.id !== 'xhome'); hm = { id: 'xhome', n: X.o, x: X.o.x, y: X.o.y, label: '小雪', kind: 'talk', main: true, noTag: 1, run: homeAsk }; G.HUB.marks.push(hm); } hm.x = X.o.x; hm.y = X.o.y; }
   /* 進神社：跟著來的小雪，從你旁邊走到她平常站的地方（原本一進門她就已經站在那裡） */
   let wi = null, wiT = 0; const wiPut = () => { const n = SC.id === 'hub_shrine' && G.NPC.find(k => k.npc === 'xue' && k.x > -900); if (n) { wiT = 0; n.x = H.x + 46; n.y = H.y + 8; n.face = -1; wi = n; } };
   function walkIn() { if (wiT > 0) { wiT--; wiPut(); } if (!wi) return; if (SC.id !== 'hub_shrine' || !G.NPC.includes(wi)) { wi = null; return; } if (G.DLG.active() || (G.STORY && G.STORY.cut) || SC.trans || homeC()) return;   /* 夜談、去後山之前，她就站在你旁邊 */ const dx = STAND[0] - wi.x, dy = STAND[1] - wi.y, d = Math.hypot(dx, dy);

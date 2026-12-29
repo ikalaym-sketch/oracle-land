@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
- * 舊版    : r3.803.0  (2026-12-18)　終章守結界重做、頭目全面強化、馬車解鎖修正、對話鏡頭
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -138,6 +138,16 @@
     P3.base = () => { B = ctx.getTransform(); dpr = B.a / P3.Z; }; P3.B = () => B; P3.lay = () => lay;
     /* 看得到的地面範圍 [左, 上, 右, 下]（世界座標；預警、地面圈用） */
     P3.vis = () => { const W = SC.def.w, H9 = SC.def.h; let y0 = topOf(); while (y0 < H9 && P3.Y(y0) < -8) y0 += 8; let y1 = P3.Hy; while (y1 < H9 && P3.Y(y1) < G.LH + 8) y1 += 8; y1 = Math.min(H9, y1); const s = P3.s(y0), c = P3.cx(s), hw = G.LW / (P3.Z * s) / 2 + 8; return [Math.max(0, c - hw), Math.max(0, y0 - 4), Math.min(W, c + hw), y1]; };
+    /* 立著的東西（分層地圖的房子、樹、欄杆）：每一段釘在自己的著地線上（at＝x → 著地的 y），不會跟地面滑開。
+     *   lie＝往後躺的比例：0 直直站著（樹、鳥居、燈籠），1 整個平貼地面；房子的屋頂往後斜，有一部分是深度，取中間值 */
+    P3.foot = (o, x, y, at, lie) => { const L = at(x); return y >= L ? L : L - lie * (L - y); };
+    P3.pin = function (x, y, g) { const s = P3.s(g), z = P3.Z * s; return [G.LW / 2 + (x - P3.cx(s)) * z, P3.Y(g) + (y - g) * z, z]; };
+    P3.stand = function (im, o, x0, x1, at, lie, bend) { /* 直切：著地線轉彎的地方才切，斜的那段再細分 */ const X = [x0], C = o[9]; if (bend) for (let i = 1, a = C[0]; i < C.length; a = C[i++]) { const n = Math.max(1, Math.ceil(Math.abs(C[i][1] - a[1]) / 32)); for (let j = 1; j <= n; j++) { const x = a[0] + (C[i][0] - a[0]) * j / n; if (x > x0 + 3 && x < x1 - 3) X.push(x); } } X.push(x1); const N = X.length - 1, R = lie > 0.3 ? Math.max(1, Math.ceil(o[3] / 36)) : lie ? Math.max(1, Math.ceil(o[3] / 110)) : 1, gl = G.GLR && G.GLR.quadOk && G.GLR.quadOk(im), P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
+      const V = X.map(x => { const c = []; for (let j = 0; j <= R; j++) { const y = o[5] + o[3] * j / R; c.push(P3.pin(o[4] + x, y, P3.foot(o, x, y, at, lie))); } return c; }), T = gl ? null : ctx.getTransform();
+      for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = V[i][j], b = V[i + 1][j], c = V[i][j + 1], d = V[i + 1][j + 1]; if (Math.max(b[0], d[0]) < -8 || Math.min(a[0], c[0]) > G.LW + 8 || Math.max(c[1], d[1]) < -8 || Math.min(a[1], b[1]) > G.LH + 8) continue; const u0 = o[0] + X[i], u1 = o[0] + X[i + 1], v0 = o[1] + o[3] * j / R, v1 = o[1] + o[3] * (j + 1) / R;
+        if (gl) { P[0] = dpr * (a[0] + sX); P[1] = dpr * (a[1] + sY); P[2] = dpr * (b[0] + sX); P[3] = dpr * (b[1] + sY); P[4] = dpr * (c[0] + sX); P[5] = dpr * (c[1] + sY); P[6] = dpr * (d[0] + sX); P[7] = dpr * (d[1] + sY); U[0] = U[4] = u0; U[2] = U[6] = u1; U[1] = U[3] = v0; U[5] = U[7] = v1; G.GLR.quad(im, P, U); }
+        else { /* 沒有 WebGL：用平行四邊形貼近 */ const w = u1 - u0, h = v1 - v0; ctx.setTransform(dpr * (b[0] - a[0]) / w, dpr * (b[1] - a[1]) / w, dpr * (c[0] - a[0]) / h, dpr * (c[1] - a[1]) / h, dpr * (a[0] + sX), dpr * (a[1] + sY)); ctx.drawImage(im, u0, v0, w, h, 0, 0, w + 0.6, h + 0.6); } }
+      if (T) ctx.setTransform(T); };
     P3.row = function (y0, fn) { if (P3.rz || !B) return fn(); const s = P3.s(y0), z = P3.Z * s, Y0 = P3.Y(y0), cx = P3.cx(s), cam = SC.cam; ctx.save(); ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (G.LW / 2 - cx * z + sX), dpr * (Y0 - y0 * z + sY)); P3.rz = z; SC.cam = { x: cx, y: y0 + (G.LH / 2 - Y0) / z };
       try { return fn(); } finally { P3.rz = 0; SC.cam = cam; ctx.restore(); } };
     /* layer('g'＝貼在地上／'o'＝立起來的)：畫每一筆之前，照那一筆的位置換到對的那一排。寫死座標的看圖的位置，先 translate 過去的看原點 */
