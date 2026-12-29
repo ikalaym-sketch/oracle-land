@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/344_dragon_story.js
- * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 版本    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.793.0  (2026-12-17)　台詞審視：改得更白話（夥伴心事、龍篇用字）；龍尾～龍頭進圖位置改到可走區中間（行旅直達 x300、相鄰圖進出 x150／1520，y 取走道中線）
- * 舊版    : r3.782.0  (2026-12-17)　行旅繪圖新增「外傳　守護之龍」（篇章完成後開，龍尾～龍頭）
  * 說明    : 一、地圖（交接 H02～H05，1672×941，可走範圍照交接 walkable_outline_px）
  *               HK_H02 龍尾 ↔ HK_H03 龍身・前段 ↔ HK_H04 龍身・後段 ↔ HK_H05 龍頭；海邊平原東邊沙灘（劇情二之後開）→ 龍尾。龍頭中央裂縫（往龍內部）第三批開。
  *               野外地圖：腐化人形＋龍篇妖怪；等級 100 起（主角更高就跟主角）。
@@ -243,19 +243,33 @@
     if (id === M4 && F().dr_m3) put('sh', 'n_hk_shirami', '白霙', 210, 600, 1, ['退路我守著。', '冰撐得住。……你別回頭。', '那個人有沒有好好吃飯？']);
     if (id === M5 && F().dr_m4 && !F().dr_m6) put('nu', 'n_hk_nurarihyon', '滑瓢', 980, 660, -1, ['下面很深。……準備好了再下去。', '牠在做惡夢。我聽得到。', '那兩個蛇，在等我們。']); }
 
+  /* r3.866.0：從龍頭的裂縫進去，先跑過一段往裡面走的路（一直跑的地圖，規則在 356）：身後的晶體一根一根長出來把路封死，心跳快就跑、慢就打 */
+  const CR = i => 'a/p/objs/run_crystal' + i + '.webp', CW = [150, 150, 170]; let hb = 0;
+  (G.RUNMAPS = G.RUNMAPS || {}).Q_run_drag = { name: '龍的體內・深處', dir: 1, from: M6, hpK: 0.8, atkK: 0.7, band: [530, 826], seq: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'e'], cam: { yt: 404, yb: 836, k: 420, sq: 0.8 }, units: ['x2_core'], lamps: [[70, 560, 7, 0.7]],
+    rk: [[CR(0), 140], [CR(1), 140], [CR(2), 150, 0.9]], rocks: [[1300, 610, 1], [1850, 790, 3], [2400, 700, 2], [2950, 600, 1], [3400, 800, 2], [5250, 640, 3], [5750, 790, 1], [6300, 600, 2], [6800, 730, 1], [7350, 800, 2], [7850, 620, 3], [9800, 770, 1], [10300, 620, 2], [10800, 710, 1], [11300, 800, 3], [11800, 600, 2], [12300, 730, 1]],
+    gates: [[4400, ['fuka_ashigaru', 'fuka_sohei', 'fuka_ashigaru', 'fuka_sohei']], [8900, ['kyokotsu', 'fuka_sohei', 'fuka_kaji', 'kyokotsu']]], cpt: [420, 3500, 4500, 8000, 9000],
+    chase: { cl: ['#2c0d12', '#3d141a', '#1c080c', '#4e1c20', '#140507'], ev: 11, amb: (T, x, y, g) => { const i = Math.random() * 3 | 0, n = T.prop(CR(i), x, y, { w: 4, base: 0.96, face: Math.random() < 0.5 ? 1 : -1 }); let t = 0; const f = T.every(() => { n.w = Math.min(CW[i], 4 + CW[i] * ++t / 9); if (t > (g ? 420 : 170)) { T.off(f); T.drop(n); } }); },
+      grab: (T, x, y, m, r) => { for (let i = 0; i < Math.min(4, m); i++) { const n = T.prop(CR(i % 3), x + (Math.random() - 0.5) * r * 2, y + (Math.random() - 0.5) * r * 0.6, { w: 4, base: 0.96 }); let t = 0; const f = T.every(() => { n.w = Math.min(110, 4 + 110 * ++t / 6); if (t > 46) { T.off(f); T.smoke(n.x, n.y, 0.8); T.drop(n); } }); } } },
+    wall: { act: 'smash', hw: 90, P: [0, 1, 2, 3, 4].map(i => [CR(i % 2), 150, 40 + i * 61, (i % 2) * 36, 0.96]), fx: (T, x, y0, y1) => { for (let i = 0; i < 4; i++) { const y = y0 + 20 + i * (y1 - y0) / 4; T.fx('x2_core', 'fx_debris', { x, y: y - K(y) * 0.4, size: K(y) * 2, by: 'w', tpf: 3, tint: '236,150,120' }); } } },
+    fall: { kind: 'rise', im: CR(0), w: 140, tint: '255,130,90', hit: (T, x, y, k) => T.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 1.7, by: 'w', tpf: 3, tint: '236,150,120' }) },
+    tick: (T, g) => { if (++hb >= (g ? 72 : 36)) { hb = 0; SC.shake = Math.max(SC.shake || 0, g ? 2 : 3); T.fx('x2_core', 'fx_crack_glow_l', { x: H.x + rnd(-260, 260), y: rnd(560, 810), size: K(700) * 2.6, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.6, tint: '255,120,80', add: 1 }); } },
+    mates: [{ id: 'nu', u: 'n_hk_nurarihyon', name: '滑瓢', bk: 90, dy: 14 }], fell: ['nu', '起來。這裡不是睡覺的地方。'], open: () => clean([nar('（裂縫裡面是一條往下的路。牆壁一亮、一暗，跟著心跳。）'), say('hk_nurarihyon', '……後面。'), nar('（身後的地上冒出一根一根的晶體，把回去的路封死了。）')]),
+    start: ['快跑！', '往右，心跳的方向'], shut: ['晶體封住了路', '打倒前面的敵人'], go: ['碎開了！', '心跳變快了，跑！'], bar: ['離深處還有 # 步', '擋路的還有 # 隻'],
+    talk: [[1800, ['ghost', '……痛……好痛……'], ['nu', '是那條龍。牠在說夢話。']], [6200, ['ghost', '……不要……再叫我了……'], ['nu', '有人一直在牠耳邊叫牠。']], [10400, ['nu', '心跳很近了。別停。']]] };
   /* ======================= 四、掛勾 ======================= */
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); gen++; for (const k in LIVE) delete LIVE[k]; BR.t = 0; BR.glow = 0; BR.frz = 0; HB.t = 0; HB.fl = 0; DS.cry = null; DS.wait = null; DS.drops.length = 0; DS.su = null; DS.pure = 0; if (DS.ally && DS.ally.map !== id) DS.ally = null;
     if (id === M5 && !F().dr_m4) SC.lock.crack = '岩縫還是閉著的'; if (id === M6 && !F().dr_m5) SC.lock.west = '回頭的路被肉壁擠住了'; if (id === M6 || id === M7) hcLoad();
     if (id === CO && !F().hk_s2) SC.lock.east = '浪還沒退，路還沒露出來';
     if (!MAPS[id]) return; obLoad();
+    if (id === M6 && F().dr_m4 && !F().dr_m5 && !F().dr_run) { G.QSTAGE.runTo('Q_run_drag', null, () => { F().dr_run = 1; G.SAVE.markDirty(); SC.trans = { t: 0, to: M6, at: [120, 660] }; }); SC.trans.t = 23; return; }   /* 畫面還是黑的時候就接過去 */
     G.STORY.later(40, () => { if (SC.id !== id || (G.HW && G.HW.sc)) return; const f = F();
       if (id === M2 && !f.dr_m1) s3(); else if (id === M3 && f.dr_m1 && !f.dr_m2) s4(); else if (id === M4 && f.dr_m2 && !f.dr_m3) s5(); else if (id === M5 && f.dr_m3 && !f.dr_m4) s6(); else if (id === M6 && f.dr_m4 && !f.dr_m5) s7(); else if (id === M7 && f.dr_m5 && !f.dr_m6) s8(); else stay();
       if (id === M6 && !f.dr_m5) SC.lock.east = '前面的肉壁在收縮';
       if ((id === M3 && !f.dr_m1) || (id === M4 && !f.dr_m2) || (id === M5 && !f.dr_m3)) { for (const p of SC.def.portals) if (p.id === 'east') SC.lock.east = '前面的岩鱗還在震動'; } }); };
   const ss0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { ss0(); try { mechStep(); if (DS.wait && DS.wait() && !(G.HW && G.HW.sc)) { const n = DS.next; DS.wait = null; n && n(); } } catch (x) { console.warn('dragon', x); } };
   (function hkD() { if (!G.drawLoot) return setTimeout(hkD, 60); const d0 = G.drawLoot; G.drawLoot = function () { try { drawGround(); } catch (x) {} return d0.apply(this, arguments); }; })();
-  DS.test = k => { const f = F(); f.gameClear = 1; f.hk_s0 = f.hk_s1 = f.hk_s2 = 1; const m = { tail: [M2, 0], front: [M3, 1], back: [M4, 2], head: [M5, 3], tunnel: [M6, 4], heart: [M7, 5], after: [CO, 6] }[k]; if (!m) return; for (let i = 1; i <= 6; i++) f['dr_m' + i] = i <= m[1] ? 1 : 0; if (k === 'after') f.dr_done = 0; G.SC.trans = { t: 0, to: m[0], at: [300, 660] }; };
+  DS.test = k => { const f = F(); f.gameClear = 1; f.hk_s0 = f.hk_s1 = f.hk_s2 = 1; const m = { tail: [M2, 0], front: [M3, 1], back: [M4, 2], head: [M5, 3], tunnel: [M6, 4], heart: [M7, 5], after: [CO, 6] }[k]; if (!m) return; for (let i = 1; i <= 6; i++) f['dr_m' + i] = i <= m[1] ? 1 : 0; if (k === 'after') f.dr_done = 0; f.dr_run = k === 'tunnel' ? 1 : 0; G.SC.trans = { t: 0, to: m[0], at: [300, 660] }; };
   DS.M = { M6, M7 };
   /* r3.782.0：行旅繪圖「守護之龍篇」（第 18 組）：篇章完成後，龍尾～龍頭走過的能直接去（龍內部、心室不列） */
   (function hn() { const HB = G.HUB; if (!HB || !HB.chName || !HB.maxCh || !HB.ids) return setTimeout(hn, 90);

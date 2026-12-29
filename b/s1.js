@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.865.0',
+  VER: 'r3.866.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -9291,6 +9291,10 @@ try{(function(){
     load(id) { const l = LAY[id], n = l && (l.id || id); swapL(id); return !l || l.im || (l.ok && !l.ok()) ? Promise.resolve() : G.ASSET.img(n + '_l', 'a/m/' + n + '_l.webp').then(im => { l.im = im; }); },
 
     free(id) { if (G.SC.id === id) return; for (const l of VAR[id] ? VAR[id]() : [LAY[id]]) if (l && LAY[G.SC.id] !== l) dropL(l, l.id || id); },
+
+    key(id) { const st = id === 'hub_city' ? G.HUBV && G.HUBV.state() : id === 'hub_mountain' ? G.HILLN && G.HILLN() && 'n' : ''; return LAY[id] ? (st && LAY[id + '_' + st] ? id + '_' + st : id) : ''; },
+    flat(id) { const k = this.key(id), l = k === id && VAR[id] ? VAR[id]()[0] : LAY[k], n = l.id || id, get = s => { const i = new Image(), u = 'a/m/' + n + s + '.webp'; return (G.PACK ? G.PACK.src(u).catch(() => u) : Promise.resolve(u)).then(v => new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = no; i.src = v; })); };
+      return Promise.all([get('_g'), get('_l')]).then(([a, b]) => { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'), q = a.width / 1672; g.drawImage(a, 0, 0); g.scale(q, q); for (const o of l.o) g.drawImage(b, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); return c; }); },
     paint(g, id) { const l = layOn(id); if (l) for (const o of l.o) g.drawImage(l.im, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); },
 
     FRONT,
@@ -11423,8 +11427,19 @@ try{(function(){
       { t: 'choice', _si: 0, map: 'W_R07_05', at: 'center', dx: -100, u: 'n_fumiya', name: '文也', pid: 'fumiya', key: 'c7_paper', text: '要燒掉紙閣，還是封印？', lines: [say('fumiya', '這裡的書……是全國最古老的。有些，連神社都沒有。'), say('kagetsuna', '可紙人也是從這裡出來的。不燒，牠們還會回來。'), ...雪('燒掉，書就沒了。封住，紙人可能還會再出來……')],
       opts: [{ label: '燒掉紙閣', v: 'burn', lines: [say('soma', '（火舌吞沒了千扇紙閣。紙人們發出尖叫，化成灰。）'), say('fumiya', '……書……'), say('kagetsuna', '城安全了。')] },
         { label: '封印紙閣，保留古籍', v: 'seal', lines: [...雪('（小雪在門上畫下封印。）', '……封好了。但封印不是永遠的。'), say('fumiya', '謝謝你們！我會好好研究這些書的！')] }] }] });
-  Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下渡口', desc: '紙閣的主人逃往渡口。', reward: { exp: 160 },
-    steps: [{ t: 'goto', map: 'W_R07_07', text: '前往月下渡口', lines: [say('soma', '（月光下的渡口，一個披著十二單衣的女人站在船頭。）'), say('osakabe', '我只是想讓人們安靜下來。紙做的人，不會吵，不會哭，不會死。'), say('osakabe', '道摩大人說，這就是太平。')] }] });
+
+  (G.RUNMAPS = G.RUNMAPS || {}).Q_run_ware = { name: '月下倉街', dir: 1, from: 'W_R07_05', band: [548, 826], seq: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'], cam: { yt: 478, yb: 836, k: 420, sq: 0.8 }, units: ['b_osakabe'],
+    rk: [['a/p/objs/run_crate.webp', 98], ['a/p/objs/run_bag.webp', 76]], rocks: [[1300, 610, 1], [1850, 780, 2], [2350, 690, 1], [2900, 590, 2], [3350, 790, 1], [5150, 640, 2], [5650, 780, 1], [6200, 600, 1], [6750, 720, 2], [7300, 800, 1], [7800, 620, 1], [9700, 760, 1], [10200, 620, 2], [10700, 700, 1], [11250, 800, 2], [11750, 610, 1], [12250, 720, 1]],
+    gates: [[4400, ['shikigami_doll', 'kinkasa', 'shikigami_doll', 'kinkasa']], [8900, ['shikigami_doll', 'kinkasa', 'shikigami_doll', 'kinkasa', 'shikigami_doll']]], cpt: [420, 3500, 4500, 8000, 9000],
+    lead: { name: '長壁姬', walk: 'osakabe_glide_right3q', idle: 'osakabe_fan_right3q', lost: ['追丟了', '再追一次'] },
+    wall: { act: 'smash', P: [0, 1, 2, 3, 4].map(i => ['a/p/objs/run_byobu.webp', 176, 34 + i * 58, (i % 2) * 30]), fx: (S, x, y0, y1) => { for (let i = 0; i < 4; i++) S.fx('b_osakabe', 'osakabe_paper_burst', { x, y: y0 + 30 + i * (y1 - y0) / 4, size: HHY(700) * 1.8, by: 'w', tpf: 4 }); } },
+    fall: { kind: 'fx', tint: '225,215,255', hit: (S, x, y, k) => { S.fx('b_osakabe', 'osakabe_paper_burst', { x, y: y - k * 0.3, size: k * 2.2, by: 'w', tpf: 4 }); S.fx('fx_foeorb', 'tal_hit', { x, y: y - k * 0.3, size: k * 1.4, by: 'w', tpf: 3 }); } },
+    fell: ['soma', '……還追得上。走！'], open: () => Lx(nar('（披著十二單衣的女人，從紙閣的後門跑了出去。）'), 蒼('站住！')),
+    start: ['追上去！', '往右，渡口的方向'], shut: ['屏風擋住了路', '打倒紙兵'], go: ['屏風倒了！', '快追！'], bar: ['她在前面 # 步', '擋路的紙兵還有 # 個'],
+    talk: [[1700, ['lead', '別過來。再過來，就把你們也折成紙。'], ['soma', '城裡的人，不是妳的紙！']], [6000, ['lead', '為什麼……還不停下來。'], ['soma', '還有人在等他們回家！']], [10200, ['lead', '船……船就在前面……']]],
+    close: () => Lx(nar('（她跳上船，回頭撒出一把紙。紙片落在碼頭上，其他的船全燒了起來。）'), 蒼('……船都沒了。')) };
+  Q.add({ id: 'c7_m4', ch: 7, main: true, after: 'c7_m3', title: '月下渡口', desc: '紙閣的主人逃往渡口。', reward: { exp: 160 }, mig: { v: 1, m: [0, 2] },
+    steps: [{ t: 'fn', _si: 'n0', map: 'W_R07_05', text: '追上逃走的長壁姬', run: (q, done) => G.QSTAGE.runTo('Q_run_ware', q, () => { done(); G.SC.trans = { t: 0, to: 'W_R07_06B', at: null }; }) }, { t: 'goto', _si: 0, map: 'W_R07_07', text: '前往月下渡口', lines: [say('soma', '（月光下的渡口，一個披著十二單衣的女人站在船頭。）'), say('osakabe', '我只是想讓人們安靜下來。紙做的人，不會吵，不會哭，不會死。'), say('osakabe', '道摩大人說，這就是太平。')] }] });
   Q.bossMod.W_R07_07 = () => C('c7_paper') === 'burn' ? { hp: 0.85, msg: '紙閣燒了，長壁姬的紙兵少了一半' } : null;
   Q.add({ id: 'c7_s_tanabata', ch: 7, title: '七夕的短籤', desc: '城裡在辦七夕祭。', reward: { gold: 200, exp: 200 },
     giver: { map: 'hub_city', at: 'center', dx: 120, dy: -50, u: 'n_hanasumi', name: '花澄', pid: 'hanasumi', need: () => D('c7_m1'), lines: [say('hanasumi', '城總算恢復了！今晚辦七夕祭！'), say('hanasumi', '幫我把短籤掛到竹子上好嗎？大家寫了好多願望。')] },
@@ -11991,62 +12006,19 @@ try{(function(){
       { t: 'talk', map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }] });
 
 
-
-  const RUN = 'Q_yomi_run', RUNL = 1672 * 12, RUNX = d => RUNL - d, RKW = [0, 168, 118],
-    ROCK = [[1250, 640, 1], [1800, 806, 2], [2350, 730, 1], [2900, 630, 1], [3300, 800, 2], [5000, 660, 1], [5500, 800, 1], [6000, 622, 2], [6350, 740, 1], [6900, 640, 1], [7350, 812, 1], [7900, 700, 2], [8250, 630, 1], [10000, 780, 1], [10450, 640, 1], [10950, 720, 1], [11500, 812, 2], [11900, 628, 1], [12350, 760, 1], [12900, 660, 1], [13350, 806, 1], [15300, 650, 1], [15750, 790, 1], [16200, 700, 2], [16650, 628, 1], [17100, 806, 1], [17600, 720, 1], [18050, 640, 2], [18500, 800, 1]],
-    GATE = [[4300, ['skel', 'skel', 'skel', 'skel']], [9300, ['shikome', 'shikome', 'shikome', 'skelred']], [14500, ['skelred', 'skelred', 'skel', 'skel', 'chionryo']]], CPT = [420, 3500, 4400, 8500, 9400, 13700, 14600],
-    VOICE = [[2000, '蒼真，等等我。我跑不動了。', '我在這裡。……那不是我。'], [6500, '蒼真大人！不要丟下我們！', '別回頭。那些聲音，沒有腳步聲。'], [11700, '看我一眼就好。一眼就好。', '看前面！'], [17900, '蒼真——！', '有光！就在前面！']];
-  { const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { const sq = n => RUN + (n === 'a' ? '' : '_' + n), m = { ch: 0, quest: 1, region: 'wind', town: false, lv: 90, spawn: null, mats: ['iron', 'bone', 'cloth', 'jade'], foes: ['skel', 'skelred', 'yomigun', 'shikome', 'chionryo'] };
-      if (!G.D.scenes[RUN]) { G.D.scenes[RUN] = Object.assign({ name: '逃出黃泉', w: RUNL, h: 941, outer: [[0, 582], [RUNL, 582], [RUNL, 846], [0, 846]], obstacles: ROCK.map(([d, y, k]) => { const a = RKW[k] * 0.44, P = []; for (let i = 0; i < 10; i++) P.push([Math.round(RUNX(d) + Math.cos(i * 0.6283) * a), Math.round(y - 8 + Math.sin(i * 0.6283) * 15)]); return P; }), nodes: { center: [RUNX(900), 700], east_arrival: [RUNX(420), 710] }, start: [RUNX(420), 710], portals: [], persp: 1, noBack: 1, visK: 1.28, leadX: 0.05,
-        loop: { w: 1672, seq: ['b', 'a', 'e', 'c', 'd', 'b', 'a', 'e', 'c', 'b', 'd', 'a'].map(sq), far: RUN + '_far', fk: 0.22 }, more: ['b', 'c', 'd', 'e', 'far'].map(sq) }, m); if (G.WORLD && G.WORLD.meta) G.WORLD.meta[RUN] = m; } return r; }); }
-  function run11(q, done) { SCENE(q, done, S => { const H = G.H, SC = G.SC, END = 360, went = () => RUNL - H.x, hp = () => H.hpMax || 100, w = { x: H.x + 620, hold: 0, back: 0 }, IM = [1, 2].map(i => 'a/p/objs/yomi_rock' + i + '.webp'); let fin = 0, vi = 0, rk = null, rc = 60, turn = 0, gi = 0, gate = null, down = 0; H.face = -1; S.z.hushB = 1;
-      G.ANIM.load('b_gd_hel').catch(() => {}); for (const [d, y, k] of ROCK) S.prop(IM[k - 1], RUNX(d), y, { w: RKW[k], base: k === 1 ? 0.94 : 0.9, face: d % 3 ? 1 : -1 });
-      const xn = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x + 80, y: H.y + 8, face: -1, walking: false, keep: 1, hold: true, _evc: 1, _qsKeep: 1, r: 0.96, un: { refH: 100 } }; S.z.props.push(xn); G.NPC.push(xn); const XN = { n: xn, q: [] }, GH = { on: 0, n: { npc: 'xue', name: '', x: 0, y: 640, face: 1, r: 0.8, un: { refH: 100 }, ghost: 1 }, q: [] };
-      const vel = () => 3.1 * (1 + (((G.RPG.S || {}).spd || 0) + (G.GROW ? G.GROW.spdBonus() : 0)) / 100), live = e => e.st !== 'dead' && e.hp > 0, hand = (x, y, k, dl) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: HHY(y) * k, by: 'w', anc: 'b', tpf: 5, delay: dl || 0 }), hands = (x, y, n, r) => { for (let i = 0; i < n; i++) hand(x + (Math.random() - 0.5) * r * 2, Math.min(842, Math.max(588, y + (Math.random() - 0.5) * r * 0.8)), 0.8 + Math.random() * 0.5, i * 4); };
-      const hurt = k => { if (H.hp > hp() * 0.12) try { G.hurtHero(Math.round(hp() * k), H.x + 50); } catch (x) {} SC.shake = Math.max(SC.shake || 0, 6); };
-
-      const CL = [['roll', '#1a1424', 690, 760, 0, 0.95], ['saddle', '#241a30', 610, 640, 50, 0.9], ['drift', '#120e1a', 780, 700, -40, 0.95], ['haze', '#2c2038', 540, 620, 20, 0.8], ['roll', '#0e0b15', 850, 820, -120, 1], ['saddle', '#17111f', 720, 700, -260, 1], ['drift', '#0e0b15', 600, 900, -330, 1]];
-      S.draw('o', c => { for (let i = 0; i < CL.length; i++) { const [n, col, y, W, dx, al] = CL[i], im = G.KF && G.KF.cloud(n, col); if (!im) continue; const h = Math.min(W * im.height / im.width * 1.5, 420), t = G.t * (gate ? 0.009 : 0.022) + i * 1.7, x = -150 + dx + Math.sin(t) * 26; c.save(); c.translate(w.x, 0); c.scale(-1, 1); for (let j = 0; j < 3; j++) { c.globalAlpha = al * (j ? 1 : 0.85); c.drawImage(im, x - W * (0.72 + j * 0.5), y - h * (0.62 + j * 0.05) + Math.cos(t * 1.3 + j) * 12, W, h); } c.restore(); } });
-      S.lamp([90, 690], 9, 0.95); S.lamp([20, 660], 5, 1); S.lamp([200, 760], 6, 0.5);
-      S.z.bar = () => (fin || G.DLG.active() ? null : gate && gate.on ? ['擋路的還有 ' + gate.L.filter(live).length + ' 隻', gate.L.filter(live).length / gate.n * 100, '#f0a060'] : ['離出口還有 ' + Math.max(0, Math.ceil((H.x - END) / 60)) + ' 步', Math.max(0, Math.min(100, (went() - 420) / (RUNL - END - 420) * 100)), w.x - H.x < 260 ? '#f07a5a' : '#9fd8ff']);
-
-      S.z.onDown = () => { if (down || fin) return; down = 1; const at = CPT.filter(d => d <= went() + 5).pop() || CPT[0], cx = RUNX(at); hands(H.x, H.y, 9, 60);
-        S.later(24, () => S.fade(() => { for (const e of G.E) if (e._qstg) S.off3(e); H.act = null; H.x = cx; H.y = 710; H.face = -1; H.st = 'idle'; H.hp = Math.round(hp() * 0.7); H.inv = 120; w.x = cx + 620; w.hold = w.back = 0; xn.x = cx + 80; xn.y = 720; gate = null; gi = GATE.filter(g => g[0] < at).length; vi = VOICE.filter(v => v[0] < at).length; if (rk && rk.n) S.drop(rk.n); rk = null; turn = 0; SC.snapCam && SC.snapCam(); }, () => { down = 0; S.bub(XN, '蒼真，起來！還能跑！', 160); }, '#0b0810')); };
-      const main = () => { if (fin || down) return; const v = vel(), edge = SC.view().vw * 0.5, gap = w.x - H.x; S.aim(200, 700);
-
-        if (w.back > 0) { w.back--; if (gap < edge + 200) w.x += 6; } else if (w.hold > 0) { w.hold--; w.x += 1.4; } else w.x -= gate ? (gap > edge + 320 ? 3 : 0.45) : v * (gap > edge + 40 ? 1.25 : gap > edge * 0.62 ? 1 : gap > 200 ? 0.95 : 0.9);
-        if (gap < 60 && !(w.hold > 0) && !(w.back > 0)) { w.hold = 100; hands(H.x, H.y, 6, 70); hurt(0.16); }
-        if (S.t % (gate ? 40 : 16) === 0) { const y = 600 + Math.random() * 230; hand(w.x - 10 - Math.random() * 60, y, 0.7 + Math.random() * 0.5); }
-
-        turn = H.st === 'walk' && H.face > 0 ? turn + 1 : Math.max(0, turn - 2); if (turn > 46 && !(gate && gate.on)) { turn = 0; hands(H.x, H.y, 7, 60); hurt(0.12); }
-        for (const e of G.E) { if (!e._qstg || !live(e) || e.ally) continue; if (e.x > w.x + 20) { S.off3(e); continue; } if (!e._r11) { e._r11 = e._ra = e._cr1 = 1; e.hp = e.hpMax = Math.max(1, Math.round(e.hpMax * (e.elite ? 0.05 : 0.11))); e.atk = Math.round(e.atk * 0.75); } }
-
-        if (!gate && GATE[gi] && went() > GATE[gi][0] - 780) { const [d, T] = GATE[gi], x = RUNX(d); gate = { x, L: [], n: T.length, on: 0, k: 0 }; w.back = 120; const g9 = gate; G.UI.banner('路被封住了', '打倒擋路的鬼'); G.AU && G.AU.sfx && G.AU.sfx('heavy'); S.mob(T.map((t, i) => ({ t, at: [x + 110 + (i % 3) * 80, 620 + i * 190 / Math.max(1, T.length - 1)] })), O => { if (gate !== g9) return O.forEach(e => S.off3(e)); g9.L = O; g9.n = O.length || 1; g9.on = 1; }); }
-        if (gate) { if (S.t % 5 === 0) { const i = gate.k++ % 8; hand(gate.x + (Math.random() - 0.5) * 34, 592 + i * 35, 1 + Math.random() * 0.35); } if (H.x < gate.x + 48) { H.x = gate.x + 48; } if (xn.x < gate.x + 60) xn.x = gate.x + 60;
-          if (gate.on && !gate.L.some(live)) { for (let i = 0; i < 6; i++) S.smoke(gate.x, 600 + i * 46, 1.1); gate = null; gi++; w.back = w.hold = 0; w.x = Math.min(w.x, H.x + edge + 90); rc = 90; SC.shake = 8; G.AU && G.AU.sfx && G.AU.sfx('heavy'); G.UI.banner('快跑！', '霧撲上來了'); } }
-        if (VOICE[vi] && went() > VOICE[vi][0]) { const [, a, b] = VOICE[vi++]; GH.on = 110; S.bub(GH, a, 95); S.later(100, () => S.bub(XN, b, 160)); }
-        if (GH.on > 0) { GH.on--; GH.n.x = Math.min(w.x - 70, H.x + edge * 0.4); }
-
-        { const tx = Math.min(H.x + 82, w.x - 190), ty = Math.max(600, Math.min(836, H.y + 12)), dx = tx - xn.x, dy = ty - xn.y, d = Math.hypot(dx, dy); if (d > (xn.walking ? 6 : 26)) { const s = Math.min(d, Math.max(2.4, Math.min(v * 1.6, d / 14))); xn.x += dx / d * s; xn.y += dy / d * s; xn.walking = true; if (Math.abs(dx) > 2) xn.face = Math.sign(dx); } else { xn.walking = false; } }
-
-        if (!rk) { if (!gate && went() > 1500 && H.x > END + 900 && --rc <= 0) { const T = 54, x = H.x - (H.st === 'walk' && H.face < 0 ? v * T * 0.92 : 0) + (Math.random() - 0.5) * 90, y = Math.min(836, Math.max(596, H.y + (Math.random() - 0.5) * 70)); rk = { x, y, t: T, n: null }; S.fx('x2_boss', 'fx_warn_circle', { x, y, size: HHY(y) * 1.9, by: 'w', sy: 0.45, tpf: 6, loop: 9, layer: 'g', a: 0.9, tint: '255,190,110' }); } }
-        else { rk.t--; if (rk.t === 20) rk.n = S.prop(IM[0], rk.x, rk.y, { w: 150, base: 0.9, bob: -620, rot: 0 }); if (rk.n) { const u = 1 - rk.t / 20; rk.n.bob = -620 * (1 - u * u); }
-          if (rk.t <= 0) { const { x, y } = rk, k = HHY(y); S.drop(rk.n); S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: '128,120,128' }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: '150,144,150' }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); SC.shake = Math.max(SC.shake || 0, 5); G.AU && G.AU.sfx && G.AU.sfx('heavy');
-            if (Math.hypot(H.x - x, (H.y - y) * 1.5) < k * 0.9) hurt(0.14); for (const e of G.E) if (live(e) && !e.ally && Math.hypot(e.x - x, (e.y - y) * 1.5) < k) try { G.damageOni(e, 1.6, true); } catch (x2) {} rk = null; rc = 60 + Math.random() * 60; } }
-        if (H.x < END) { fin = 1; S.fade(() => { for (const e of G.E) if (e._qstg) S.off3(e); }, () => done && done(), '#f3efe6', 1); } };
-      S.say(Lx(雪('……後面，有東西追來了。'), 丸('跑！')), () => { G.UI.banner('別回頭', '往左跑，跑到有光的地方'); S.every(main); }); }); }
-
-  const IZ11 = ['BG_R11_IZ01', 'W_R11_05'];
-  let runBack = null; Q.run11 = () => { if (G.SC.id !== RUN) runBack = G.SC.id; G.SC.trans = { t: 0, to: RUN, at: null }; };
-  const run11q = () => { const s = Q.active('c11_after') && G.SAVE.data.qs.c11_after; return !!(s && s.s === 1); };
-  { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
-      if (id === RUN) G.STORY.later(20, () => { if (G.SC.id === RUN && !run11q() && !(G.QSTAGE && G.QSTAGE.Z)) run11(null, () => { G.SC.trans = { t: 0, to: runBack || 'hub_shrine', at: null }; }); });
-      if (IZ11.includes(id) && run11q()) G.STORY.later(50, () => { if (G.SC.id === id && run11q() && !G.SC.trans && !G.DLG.active()) G.SC.trans = { t: 0, to: RUN, at: null }; });
-      return r; }; }
+  const RNS = G.RUNMAPS = G.RUNMAPS || {}, YR = n => 'a/p/objs/yomi_rock' + n + '.webp', deadOne = (S, x, y, k) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: HHY(y) * k, by: 'w', anc: 'b', tpf: 5 });
+  RNS.Q_yomi_run = { name: '逃出黃泉', dir: -1, from: 'BG_R11_IZ01', band: [582, 846], seq: ['b', 'a', 'e', 'c', 'd', 'b', 'a', 'e', 'c', 'b', 'd', 'a'], far: 1, units: ['b_gd_hel'], out: '#f3efe6', lamps: [[90, 690, 9, 0.95], [20, 660, 5, 1], [200, 760, 6, 0.5]],
+    rk: [[YR(1), 168], [YR(2), 118, 0.9]], rocks: [[1250, 640, 1], [1800, 806, 2], [2350, 730, 1], [2900, 630, 1], [3300, 800, 2], [5000, 660, 1], [5500, 800, 1], [6000, 622, 2], [6350, 740, 1], [6900, 640, 1], [7350, 812, 1], [7900, 700, 2], [8250, 630, 1], [10000, 780, 1], [10450, 640, 1], [10950, 720, 1], [11500, 812, 2], [11900, 628, 1], [12350, 760, 1], [12900, 660, 1], [13350, 806, 1], [15300, 650, 1], [15750, 790, 1], [16200, 700, 2], [16650, 628, 1], [17100, 806, 1], [17600, 720, 1], [18050, 640, 2], [18500, 800, 1]],
+    gates: [[4300, ['skel', 'skel', 'skel', 'skel']], [9300, ['shikome', 'shikome', 'shikome', 'skelred']], [14500, ['skelred', 'skelred', 'skel', 'skel', 'chionryo']]], cpt: [420, 3500, 4400, 8500, 9400, 13700, 14600],
+    chase: { cl: ['#1a1424', '#241a30', '#120e1a', '#2c2038', '#0e0b15'], amb: (S, x, y) => deadOne(S, x, y, 0.7 + Math.random() * 0.5), grab: (S, x, y, n, r) => G.QSTAGE.deadHands(S, x, y, n, r, [588, 842]) },
+    wall: { ev: 5, hand: (S, x, y) => deadOne(S, x, y, 1 + Math.random() * 0.35) }, fall: { kind: 'drop', im: YR(1), w: 150, hit: (...a) => G.QSTAGE.rockHit(['128,120,128', '150,144,150'])(...a) },
+    mates: [{ id: 'xue', npc: 'xue', name: '小雪', bk: 82, dy: 12 }], fell: ['xue', '蒼真，起來！還能跑！'], open: () => Lx(雪('……後面，有東西追來了。'), 丸('跑！')),
+    start: ['別回頭', '往左跑，跑到有光的地方'], shut: ['路被封住了', '打倒擋路的鬼'], go: ['快跑！', '霧撲上來了'], bar: ['離出口還有 # 步', '擋路的還有 # 隻'],
+    talk: [[2000, ['ghost', '蒼真，等等我。我跑不動了。'], ['xue', '我在這裡。……那不是我。']], [6500, ['ghost', '蒼真大人！不要丟下我們！'], ['xue', '別回頭。那些聲音，沒有腳步聲。']], [11700, ['ghost', '看我一眼就好。一眼就好。'], ['xue', '看前面！']], [17900, ['ghost', '蒼真——！'], ['xue', '有光！就在前面！']]] };
   Q.add({ id: 'c11_after', ch: 11, main: true, postBoss: true, silent: true, title: '後日談・黃泉', need: () => F().boss_W_R11_05, reward: { exp: 360 },
     steps: [{ t: 'cut', map: 'W_R11_05', lines: () => [say('izanami', '（藤蔓散去，女神的身影變得透明。）……謝謝。'), say('izanami', '孩子。我把我剩下的時間給你。'), say('izanami', '「器歸無」……那是我寫的。可是，我寫錯了。'), say('izanami', '我以為守珠者一定會被吞掉、被所有人忘記。……其實不必。'), say('izanami', '守珠者不必被吞掉。只要有人願意分擔——人也好，妖也好。'),
-      Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）'), say('izanami', '門要關了。照你們來的路，跑回去。'), say('izanami', '不管聽到誰的聲音，都別回頭。'), { do: () => G.STORY.later(12, () => { if (IZ11.includes(G.SC.id)) G.SC.trans = { t: 0, to: RUN, at: null }; }) }] },
-      { t: 'fn', _si: 'n1', map: RUN, text: '照原路跑出黃泉', run: (q, done) => run11(q, () => { done(); G.SC.trans = { t: 0, to: 'W_R11_01', at: G.D.scenes.W_R11_01.nodes.west_arrival.slice() }; }) },
+      Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）'), say('izanami', '門要關了。照你們來的路，跑回去。'), say('izanami', '不管聽到誰的聲音，都別回頭。')] },
+      { t: 'fn', _si: 'n1', map: 'W_R11_05', text: '照原路跑出黃泉', run: (q, done) => G.QSTAGE.runTo('Q_yomi_run', q, () => { done(); G.SC.trans = { t: 0, to: 'W_R11_01', at: G.D.scenes.W_R11_01.nodes.west_arrival.slice() }; }) },
       { t: 'cut', _si: 'n2', map: 'W_R11_01', lines: () => [...雪('……出來了。'), ...丸('手給我看。', '……嗯，看得見。')] }] });
 
 
@@ -14014,7 +13986,7 @@ try{(function(){
   const SOUTH = { rect: [748, 900, 880, 941], arr: [812, 860], mark: [892, 892], sign: [690, 298],     yk: [1600, 624] };
   const BM = { W_R03_07: 'W_R03_05', W_R07_07: 'R07_OSAKABE_TRIAL', W_R09_07: 'BG_R09_TS01', W_R11_05: 'BG_R11_IZ01' };
   const QMAP = { T_kayamori: 'W_R05_05' };
-  const QSTEP = [['c7_m4', 0, 'R07_OSAKABE_TRIAL'], ['c11_m4', 1, 'BG_R11_IZ01'], ['c11_after', 0, 'BG_R11_IZ01']];
+  const QSTEP = [['c7_m4', 1, 'R07_OSAKABE_TRIAL'], ['c11_m4', 1, 'BG_R11_IZ01'], ['c11_after', 0, 'BG_R11_IZ01'], ['c11_after', 1, 'BG_R11_IZ01']];
   const nm = id => (G.D.scenes[id] || {}).name || id;
 
   for (const q of Q.L) { if (q.giver && QMAP[q.giver.map]) q.giver.map = QMAP[q.giver.map]; for (const s of q.steps || []) if (QMAP[s.map]) s.map = QMAP[s.map]; }
@@ -14877,8 +14849,8 @@ try{(function(){
             ([n, fn, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, k, 'p' + id + n)); } } },
     { draw(u) { const S = G.D.scenes, WD = G.WORLD, grp = [['城鎮', Object.keys(S).filter(i => /^(hub_|T_)/.test(i))]];
         for (let c = 1; c <= 12; c++) grp.push(['第 ' + c + ' 章', HUB().ids(c).filter(i => S[i])]); grp.push(['外傳', Object.keys(S).filter(i => /^[GTEO]\d\d$/.test(i)).sort()]);    
-        grp.push(['副本', Object.keys(S).filter(i => /^D_/.test(i))], ['任務地圖', Object.keys(S).filter(i => S[i].quest && !/^(hub_|T_|D_)/.test(i))]);
-        u.head('試做'); u.grid([['一直跑的地圖（逃出黃泉）', () => { M.close(); G.DLG.list = null; G.QST.run11(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'test'));
+        grp.push(['副本', Object.keys(S).filter(i => /^D_/.test(i))], ['任務地圖', Object.keys(S).filter(i => S[i].quest && !(G.RUNMAPS || {})[i] && !/^(hub_|T_|D_)/.test(i))]);
+        u.head('一直跑的地圖'); u.grid(Object.keys(G.RUNMAPS || {}).map(k => [G.RUNMAPS[k].name, () => { M.close(); G.DLG.list = null; G.QSTAGE.runTry(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'test'));
         u.head('分組'); u.grid(grp.map((g, i) => [g[0], i]), u.cols === 3 ? 5 : 4, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.mg = i; }, T.mg === i ? 'on' : 'test'));
         u.head('傳送：' + grp[T.mg][0]); u.grid(grp[T.mg][1], u.cols, (id, bx, by, bw) => btn(bx, by, bw, u.RH, S[id].name || id, () => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; }, id === G.SC.id ? 'off' : 'test'));
         if (G.HUBV) { u.head('兩岸城外觀（目前：' + (G.HUBV.cur || '白天') + '）'); u.grid(G.HUBV.opts, u.cols === 3 ? 5 : 4, ([n, v], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.HUBV.set(v); if (G.SC.id !== 'hub_city') G.SC.trans = { t: 0, to: 'hub_city', at: null }; }, G.HUBV.force === v ? 'on' : 'test')); } } },    
@@ -21409,10 +21381,11 @@ try{(function(){
 
 
   const SKY = { Q_kyoto_day: 228, Q_kyoto_night: 226, W_R03_03: 178, W_R03_06: 106, W_R03_07: 64, W_R04_02: 154, W_R04_04: 104, W_R04_06: 206, W_R05_01: 162, W_R05_02: 170, W_R05_04: 156, W_R05_05: 236, W_R05_07: 62, W_R06_01: 166, W_R06_03: 218, W_R06_04: 130, W_R06_05: 144, W_R06_06: 152, W_R07_01: 194, W_R07_03: 194, W_R07_04: 196, W_R07_05: 216, W_R07_07: 220, W_R08_01: 182, W_R08_03: 182, W_R08_04: 184, W_R08_05: 166, W_R09_01: 148, W_R09_03: 150, W_R09_05: 154, W_R09_07: 206, W_R10_01: 60, W_R10_04: 106, W_R10_06B: 122, W_R12_01: 160, W_R12_02: 114, W_R12_02B: 102, W_R12_03: 176, W_R12_07: 172 };
-  function thumb(id) { const T = RT.th; if (T[id] !== undefined) return T[id]; T[id] = null;
-    const base = (G.EXPLORE && G.EXPLORE.EX[id] && G.EXPLORE.EX[id].b) || id, mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height), sk = (SKY[base] || 0) * img.height / 941;
+  function thumb(id0) { const T = RT.th, base = (G.EXPLORE && G.EXPLORE.EX[id0] && G.EXPLORE.EX[id0].b) || id0, lk = G.OCC && G.OCC.key ? G.OCC.key(base) : '', id = lk ? '=' + lk : id0; if (T[id] !== undefined) return T[id]; T[id] = null;
+    const mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height), sk = (SKY[base] || 0) * img.height / 941;
       if (sk) { const h = Math.min(img.height - sk, img.width * 150 / 320), w = h * 320 / 150; g.imageSmoothingQuality = 'high'; g.drawImage(img, (img.width - w) / 2, sk, w, h, 0, 0, 320, 150); T[id] = c; return; }
       g.drawImage(img, (320 - img.width * s) / 2, (150 - img.height * s) * 0.4, img.width * s, img.height * s); T[id] = c; };
+    if (lk) { G.OCC.flat(base).then(mk, () => { T[id] = false; }); return null; }
     if (G.IMG[id]) { mk(G.IMG[id]); return T[id]; }
     const tryL = ['a/m/' + base + '.webp', 'a/' + base + '.webp'];
     const go = k => { if (k >= tryL.length) { T[id] = false; return; } const i = new Image(); i.onload = () => mk(i); i.onerror = () => go(k + 1); (G.PACK ? G.PACK.src(tryL[k]) : Promise.resolve(tryL[k])).then(s => { i.src = s; }, () => go(k + 1)); };
@@ -28397,7 +28370,7 @@ try{(function(){
     if (e.pi >= e.P.length || Math.hypot(n.x - e.b[0], n.y - e.b[1]) < 20) { ES = null; n.walking = false; for (const o of G.E) if (o.esc && o.st !== 'dead') { o.hp = 0; o.st = 'dead'; }
       G.DLG.start([say('sohachi', '……到了。到了！'), say('sohachi', '（宗八扶著牆喘了好一會兒，才把船槳扛回肩上。）'), say('sohachi', '船就藏在前面的蘆葦裡。今晚月亮很亮，看得見水路。'),
         say('sohachi', '……我撐了一輩子的船，第一次有人為了我這種小人物拚命。'), say('xue', '宗八先生的船，是我們唯一的路呀。'), say('sohachi', '哈……說得也是。上船吧。這一趟，不收錢。')], () => { n.keep = 0; G.AMB.remove(n); e.done(); }); } }
-  { const q = Q.by.c7_m4; q.steps.unshift({ t: 'fn', map: EMAP, text: '在高倉巷護送渡船夫宗八', run: escort }); }
+  { const q = Q.by.c7_m4; q.steps.splice(1, 0, { t: 'fn', map: EMAP, text: '在高倉巷護送渡船夫宗八', run: escort }); }
   const dl0 = G.drawLoot; G.drawLoot = function (Z) { dl0.apply(this, arguments); const e = ES; if (!e || SC.id !== EMAP) return; const n = e.n, w = 64, y = n.y - (G.HERO_H || 90) * 1.35;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(n.x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = e.hp > 40 ? '#7fd38a' : '#e0664f'; ctx.fillRect(n.x - w / 2, y, w * Math.max(0, e.hp) / 100, 5); ctx.restore(); };
 
@@ -29458,7 +29431,19 @@ try{(function(){
    
   function quiet() { for (const m of Q.marks || []) if (m.n && AMB) AMB.remove(m.n); if (Q.marks) Q.marks.length = 0; if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q && m.id !== 'south' ? false : m.id === 'south');
     if (AMB) { AMB.bubs = []; AMB.chatT = 99999; } if (G.BANTER) { G.BANTER.cur = null; G.BANTER.cd = 99999; } }
-  function w1(q, done) { if (HW.sc) return; H.x = 760; H.y = 622; H.face = 1; quiet(); { const l = G.OCC.LAY.hub_city_ruin; Promise.all([G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin_g.webp'), l.im || G.ASSET.img('hub_city_ruin_l', 'a/m/hub_city_ruin_l.webp')]).then(([i, im]) => { i._lay = 1; l.im = im; RUIN.img = i; }, () => 0); }    
+   
+  const fleeRun = (q, done) => G.QSTAGE.runTo('Q_run_rice', q, () => { delete F().hw1_run; G.SAVE.markDirty(); done(); HUB.travel(0, '那一夜，兩岸城淪陷了。', [], 'hub_shrine'); }), deadUp = (S, x, y, k) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: G.HERO_H * SC.depth(y) * k, by: 'w', anc: 'b', tpf: 5 });
+  (G.RUNMAPS = G.RUNMAPS || {}).Q_run_rice = { name: '往神社的田埂路', dir: -1, from: 'hub_city', band: [584, 786], seq: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'], cam: { yt: 560, yb: 800, k: 420, sq: 0.8 }, units: ['b_gd_hel', 'fx_common'], lamps: [[60, 600, 6, 0.8], [200, 590, 3, 0.7]],
+    rk: [['a/p/objs/run_bag.webp', 74], ['a/p/objs/run_crate.webp', 96]], rocks: [[1300, 630, 1], [1850, 760, 2], [2400, 690, 1], [2950, 620, 2], [3400, 764, 1], [5200, 640, 1], [5700, 760, 2], [6250, 624, 1], [6750, 700, 1], [7300, 766, 1], [7800, 630, 2], [9700, 750, 1], [10200, 630, 1], [10700, 696, 2], [11250, 766, 1], [11750, 626, 1], [12250, 700, 1]],
+    gates: [[4400, ['skel', 'skel', 'shikome', 'skel']], [8900, ['skel', 'shikome', 'skel', 'shikome', 'skel']]], cpt: [420, 3500, 4600, 8000, 9100],
+    chase: { cl: ['#16131d', '#201a29', '#100d16', '#2a2233', '#0c0a11'], ev: 20, pack: { k: 1, L: [['yomigun', 40, 0], ['skel', 150, 30], ['shikome', 90, 120], ['yomigun', 190, 150], ['skel', 60, 230]] }, amb: (S, x, y) => deadUp(S, x, y, 0.7 + Math.random() * 0.4), grab: (S, x, y, n, r) => G.QSTAGE.deadHands(S, x, y, n, r, [588, 784]) },
+    wall: { act: 'push', hw: 130, P: [['a/p/objs/run_cart1.webp', 250, 40, 20], ['a/p/objs/run_crate.webp', 104, 86, -70], ['a/p/objs/run_cart2.webp', 230, 128, 0], ['a/p/objs/run_bag.webp', 78, 160, 84], ['a/p/objs/run_crate.webp', 108, 196, -30], ['a/p/objs/run_bag.webp', 80, 198, 66]] },
+    fall: { kind: 'fx', tint: '255,150,60', hit: (S, x, y, k) => { S.fx('fx_common', 'skill_fire_ground_a', { x, y, size: k * 2.4, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.fx('fx_common', 'skill_fire_ball_b', { x, y: y - k * 0.6, size: k * 1.7, by: 'w', tpf: 3, add: 1 }); } },
+    mates: [{ id: 'xue', npc: 'xue', name: '小雪', bk: 82, dy: 12 }, { id: 'ume', u: 'n_umeno', name: '梅乃', pid: 'umeno', bk: 138, dy: -26 }, { id: 'yuzu', u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', bk: 176, dy: 22 }], fell: ['xue', '蒼真！站起來，快到了！'],
+    open: () => [nar('（出了西口，梅乃拉著柚吉，落在逃難的人最後面。）'), say('umeno', '你們先走……我這把老骨頭，跑不動了。'), 蒼('婆婆，抓好柚吉。一起走。'), 雪('神社的燈還亮著。往那邊！')],
+    start: ['快跑！', '往左，神社的方向'], shut: ['丟下的貨車擋住了路', '打倒撲過來的亡者'], go: ['推開了！', '快跑！亡者追上來了'], bar: ['離神社還有 # 步', '撲過來的還有 # 隻'],
+    talk: [[1900, ['yuzu', '婆婆，後面那個人……沒有頭……'], ['ume', '別看！看前面的燈！']], [6200, ['ghost', '把燈……熄掉……把門……打開……'], ['xue', '不要聽。那已經不是城裡的人了。']], [10300, ['yuzu', '燈！我看到神社的燈了！'], ['xue', '再一下就到了！']]] };
+  function w1(q, done) { if (HW.sc) return; if (F().hw1_run) return fleeRun(q, done); H.x = 760; H.y = 622; H.face = 1; quiet(); { const l = G.OCC.LAY.hub_city_ruin; Promise.all([G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin_g.webp'), l.im || G.ASSET.img('hub_city_ruin_l', 'a/m/hub_city_ruin_l.webp')]).then(([i, im]) => { i._lay = 1; l.im = im; RUIN.img = i; }, () => 0); }    
     Q.load(['yomigun', 'skel', 'shikome', 'yaribushi', 'ashiyumi', 'ashigun']); load('fx_roof_fire_4f');
     const sol = [], foes = [], run = [];
     HW.run([
@@ -29493,8 +29478,7 @@ try{(function(){
         tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } if (t === 100 && RUIN.img) { SC.img = RUIN.img; G.HUBV.cur = 'ruin'; if (G.MMAP) G.MMAP.id = null; G.flash = 10; } HW.dome = Math.min(1, t / 100); } },
       { say: () => [nar('（下方的木橋被黑水裡伸出的巨大手臂抓住，從中間折斷。）'), nar('（城的上空，紫黑色的霧慢慢合起來，像一隻倒扣的碗。）'), 雪('（在西口回頭）……城，被關起來了。'), 丸('小雪，走。現在回頭，什麼都救不了。'),
           ...P('shion', '汐音', '……河是城的血脈。現在流的，是毒。'), ...P('ibaraki', '茨木', '這不是鬼族會做的事。這股味道……是陰陽師的術。')] }
-    ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; G.SAVE.markDirty(); done();
-      HUB.travel(0, '那一夜，兩岸城淪陷了。', [], 'hub_shrine'); }); }
+    ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; F().hw1_run = 1; G.SAVE.markDirty(); fleeRun(q, done); }); }
 
    
   const CAMP = () => { if (HW.props.some(n => n.hwimg === 'camp_shelter')) return; HW.prop('camp_shelter', 1400, 398, 520); HW.prop('camp_wounded', 1362, 432, 420); HW.prop('camp_wounded', 1432, 436, 420); HW.prop('camp_bundles', 1176, 770, 560); HW.prop('camp_pot', 1246, 796, 460); };    
@@ -31091,4 +31075,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("167_pskill.js："+(e&&e.message));console.error("167_pskill.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[295,"02_scene.js"],[433,"03_actors.js"],[1012,"04_ui.js"],[1243,"05_dialog.js"],[1442,"06_story_ch1.js"],[1854,"07_rpg.js"],[2016,"13_weapons.js"],[2119,"15_skill.js"],[2345,"08_menu.js"],[2408,"16_growth.js"],[2752,"14_cheat.js"],[2779,"17_menu2.js"],[2827,"18_world.js"],[2929,"19_ui8.js"],[2979,"10_banter.js"],[3112,"11_npclife.js"],[3176,"20_npcdata.js"],[3378,"20_npc.js"],[3611,"21_shop.js"],[3733,"22_event.js"],[4040,"23_warp.js"],[4115,"24_nav.js"],[4340,"25_walk.js"],[4405,"26_boss.js"],[5244,"27_boss_kappa.js"],[5429,"28_trial.js"],[5541,"29_boss_kyubi.js"],[5881,"30_boss_raiju.js"],[6072,"31_boss_oni.js"],[6255,"32_boss_orochi.js"],[6496,"33_boss_osakabe.js"],[6693,"34_boss_shuten.js"],[6848,"35_boss_tsuchigumo.js"],[7047,"36_boss_watatsumi.js"],[7201,"37_boss_izanami.js"],[7349,"38_boss_omagatsuhi.js"],[7578,"39_boss_ibaraki.js"],[7811,"40_boss_doma.js"],[7983,"41_boss_yoshitsune.js"],[8155,"42_boss_susanoo.js"],[8282,"43_boss_seimei.js"],[8427,"44_boss_ezo.js"],[8577,"45_boss_mini.js"],[8826,"46_boss_hidden.js"],[9040,"47_partner.js"],[9145,"48_occlude.js"],[9309,"49_party.js"],[9542,"50_party_kit.js"],[9836,"51_party_grow.js"],[9968,"52_hub.js"],[10278,"53_quest.js"],[10637,"54_story_a.js"],[11098,"54_story_b.js"],[11647,"54_story_c.js"],[12150,"55_wpn_v2.js"],[12809,"56_camera.js"],[13035,"57_mem.js"],[13079,"58_forge.js"],[13405,"59_stage.js"],[13552,"60_pkit2.js"],[13635,"61_qwave.js"],[13737,"62_doma.js"],[13790,"63_text.js"],[13947,"64_fix.js"],[13993,"65_maps.js"],[14094,"66_lines.js"],[14204,"67_cast.js"],[14368,"68_xue.js"],[14488,"69_items.js"],[14562,"70_ending.js"],[14624,"71_dungeon.js"],[14672,"72_testui.js"],[15068,"73_diff.js"],[15159,"74_endui.js"],[15269,"75_partyup.js"],[15349,"76_vfx.js"],[15549,"77_moves.js"],[15795,"78_mv_ranged.js"],[15835,"81_hiden.js"],[15879,"83_skills.js"],[15952,"84_fxkit.js"],[16055,"85_normal.js"],[16132,"86_fx2.js"],[16205,"87_story2.js"],[16502,"88_rune.js"],[16906,"89_obj.js"],[17034,"90_fix.js"],[17071,"91_pfx.js"],[17193,"92_lab.js"],[17794,"93_kassen.js"],[19475,"94_gojo.js"],[19660,"95_board.js"],[19802,"96_choice.js"],[19856,"97_partner5.js"],[19984,"98_explore.js"],[20120,"99_partner6.js"],[20303,"100_meibutsu.js"],[20462,"101_shop2.js"],[20553,"102_fstory.js"],[20717,"103_title.js"],[20784,"104_side.js"],[21126,"105_forge2.js"],[21218,"106_play.js"],[21287,"107_ux2.js"],[21384,"108_route.js"],[21488,"109_katana.js"],[21796,"110_katana_hiden.js"],[21973,"111_katana_fx.js"],[22264,"112_nodachi.js"],[22621,"113_naginata.js"],[22919,"115_yumi.js"],[23343,"116_yari_fx.js"],[23849,"117_teppo.js"],[24344,"118_progress.js"],[24402,"119_banter2.js"],[24462,"120_pfx2.js"],[24904,"122_bal.js"],[25065,"124_statui.js"],[25132,"125_scenefix.js"],[25205,"126_peak.js"],[25328,"127_forge3.js"],[25399,"128_bunshin.js"],[25439,"129_magatama.js"],[25925,"130_icons.js"],[25974,"131_foes.js"],[26180,"132_shieldfx.js"],[26235,"133_bal10.js"],[26284,"134_econ.js"],[26423,"136_fort.js"],[26536,"137_props.js"],[26628,"138_feather.js"],[26727,"139_foeai.js"],[27153,"140_events.js"],[27222,"141_wboss.js"],[27293,"142_yvent.js"],[27464,"143_yaff.js"],[27546,"144_rebirth.js"],[27679,"145_leon.js"],[28015,"146_bgm.js"],[28095,"147_hubview.js"],[28148,"148_link.js"],[28218,"149_main1.js"],[28576,"151_side1.js"],[29099,"154_doma.js"],[29182,"155_heroxue.js"],[29308,"157_hubwar.js"],[30164,"160_hwside.js"],[30296,"161_hud2.js"],[30425,"162_fx3.js"],[30489,"163_heart.js"],[30977,"167_pskill.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[245,"01_assets.js"],[295,"02_scene.js"],[433,"03_actors.js"],[1012,"04_ui.js"],[1243,"05_dialog.js"],[1442,"06_story_ch1.js"],[1854,"07_rpg.js"],[2016,"13_weapons.js"],[2119,"15_skill.js"],[2345,"08_menu.js"],[2408,"16_growth.js"],[2752,"14_cheat.js"],[2779,"17_menu2.js"],[2827,"18_world.js"],[2929,"19_ui8.js"],[2979,"10_banter.js"],[3112,"11_npclife.js"],[3176,"20_npcdata.js"],[3378,"20_npc.js"],[3611,"21_shop.js"],[3733,"22_event.js"],[4040,"23_warp.js"],[4115,"24_nav.js"],[4340,"25_walk.js"],[4405,"26_boss.js"],[5244,"27_boss_kappa.js"],[5429,"28_trial.js"],[5541,"29_boss_kyubi.js"],[5881,"30_boss_raiju.js"],[6072,"31_boss_oni.js"],[6255,"32_boss_orochi.js"],[6496,"33_boss_osakabe.js"],[6693,"34_boss_shuten.js"],[6848,"35_boss_tsuchigumo.js"],[7047,"36_boss_watatsumi.js"],[7201,"37_boss_izanami.js"],[7349,"38_boss_omagatsuhi.js"],[7578,"39_boss_ibaraki.js"],[7811,"40_boss_doma.js"],[7983,"41_boss_yoshitsune.js"],[8155,"42_boss_susanoo.js"],[8282,"43_boss_seimei.js"],[8427,"44_boss_ezo.js"],[8577,"45_boss_mini.js"],[8826,"46_boss_hidden.js"],[9040,"47_partner.js"],[9145,"48_occlude.js"],[9313,"49_party.js"],[9546,"50_party_kit.js"],[9840,"51_party_grow.js"],[9972,"52_hub.js"],[10282,"53_quest.js"],[10641,"54_story_a.js"],[11102,"54_story_b.js"],[11662,"54_story_c.js"],[12122,"55_wpn_v2.js"],[12781,"56_camera.js"],[13007,"57_mem.js"],[13051,"58_forge.js"],[13377,"59_stage.js"],[13524,"60_pkit2.js"],[13607,"61_qwave.js"],[13709,"62_doma.js"],[13762,"63_text.js"],[13919,"64_fix.js"],[13965,"65_maps.js"],[14066,"66_lines.js"],[14176,"67_cast.js"],[14340,"68_xue.js"],[14460,"69_items.js"],[14534,"70_ending.js"],[14596,"71_dungeon.js"],[14644,"72_testui.js"],[15040,"73_diff.js"],[15131,"74_endui.js"],[15241,"75_partyup.js"],[15321,"76_vfx.js"],[15521,"77_moves.js"],[15767,"78_mv_ranged.js"],[15807,"81_hiden.js"],[15851,"83_skills.js"],[15924,"84_fxkit.js"],[16027,"85_normal.js"],[16104,"86_fx2.js"],[16177,"87_story2.js"],[16474,"88_rune.js"],[16878,"89_obj.js"],[17006,"90_fix.js"],[17043,"91_pfx.js"],[17165,"92_lab.js"],[17766,"93_kassen.js"],[19447,"94_gojo.js"],[19632,"95_board.js"],[19774,"96_choice.js"],[19828,"97_partner5.js"],[19956,"98_explore.js"],[20092,"99_partner6.js"],[20275,"100_meibutsu.js"],[20434,"101_shop2.js"],[20525,"102_fstory.js"],[20689,"103_title.js"],[20756,"104_side.js"],[21098,"105_forge2.js"],[21190,"106_play.js"],[21259,"107_ux2.js"],[21356,"108_route.js"],[21461,"109_katana.js"],[21769,"110_katana_hiden.js"],[21946,"111_katana_fx.js"],[22237,"112_nodachi.js"],[22594,"113_naginata.js"],[22892,"115_yumi.js"],[23316,"116_yari_fx.js"],[23822,"117_teppo.js"],[24317,"118_progress.js"],[24375,"119_banter2.js"],[24435,"120_pfx2.js"],[24877,"122_bal.js"],[25038,"124_statui.js"],[25105,"125_scenefix.js"],[25178,"126_peak.js"],[25301,"127_forge3.js"],[25372,"128_bunshin.js"],[25412,"129_magatama.js"],[25898,"130_icons.js"],[25947,"131_foes.js"],[26153,"132_shieldfx.js"],[26208,"133_bal10.js"],[26257,"134_econ.js"],[26396,"136_fort.js"],[26509,"137_props.js"],[26601,"138_feather.js"],[26700,"139_foeai.js"],[27126,"140_events.js"],[27195,"141_wboss.js"],[27266,"142_yvent.js"],[27437,"143_yaff.js"],[27519,"144_rebirth.js"],[27652,"145_leon.js"],[27988,"146_bgm.js"],[28068,"147_hubview.js"],[28121,"148_link.js"],[28191,"149_main1.js"],[28549,"151_side1.js"],[29072,"154_doma.js"],[29155,"155_heroxue.js"],[29281,"157_hubwar.js"],[30148,"160_hwside.js"],[30280,"161_hud2.js"],[30409,"162_fx3.js"],[30473,"163_heart.js"],[30961,"167_pskill.js"]];

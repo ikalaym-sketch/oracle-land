@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_c.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
- * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 變更    : r3.11.1 神社「名冊」改稱「舊冊」（與第一章尋人告示區分）。
  * 變更    : r3.11.0 新增。第九～十二章主線、抉擇、支線、委託、結局分歧。
  *           頭目：第九章 土蜘蛛｜第十章 綿津見大神｜第十一章 伊邪那美｜第十二章 道摩（立約殿）→ 大禍津日神（終焉高台）。
@@ -343,64 +343,21 @@
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => D('c11_m1'), lines: [say('hoan', '黃泉的門開了，城裡多了很多……找不到路的人。'), say('hoan', '老夫治得了病，治不了這個。神社的人，拜託了。')] },
     steps: [{ t: 'kill', map: 'hub_city', at: 'center', n: 5, foes: ['onryo', 'aoonryo'], text: '淨化迷途的亡魂' },
       { t: 'talk', map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', text: '回報蓬庵', lines: [say('hoan', '……他們走了。'), say('hoan', '老夫看見一個孩子對我揮手。是三十年前沒救回來的那個。')] }] });
-  /* 逃出黃泉（一直跑的地圖）：打完伊邪那美，照原路往回跑，由右往左；來的時候走過的崖路，十二張圖接成一條，走到哪畫到哪。
-   * 一段快、一段慢：黑霧撲上來的時候只能跑（躲石頭、躲落石）；霧退下去的時候，路被地上的手封住，要把擋路的鬼打倒才過得去，霧還是會慢慢靠過來。
-   * 霧裡有人叫你的名字；往回走就有手抓住你。倒下不送回神社，從最近的一段重跑。以下的距離都是「離起點多遠」。 */
-  const RUN = 'Q_yomi_run', RUNL = 1672 * 12, RUNX = d => RUNL - d, RKW = [0, 168, 118],
-    ROCK = [[1250, 640, 1], [1800, 806, 2], [2350, 730, 1], [2900, 630, 1], [3300, 800, 2], [5000, 660, 1], [5500, 800, 1], [6000, 622, 2], [6350, 740, 1], [6900, 640, 1], [7350, 812, 1], [7900, 700, 2], [8250, 630, 1], [10000, 780, 1], [10450, 640, 1], [10950, 720, 1], [11500, 812, 2], [11900, 628, 1], [12350, 760, 1], [12900, 660, 1], [13350, 806, 1], [15300, 650, 1], [15750, 790, 1], [16200, 700, 2], [16650, 628, 1], [17100, 806, 1], [17600, 720, 1], [18050, 640, 2], [18500, 800, 1]],
-    GATE = [[4300, ['skel', 'skel', 'skel', 'skel']], [9300, ['shikome', 'shikome', 'shikome', 'skelred']], [14500, ['skelred', 'skelred', 'skel', 'skel', 'chionryo']]], CPT = [420, 3500, 4400, 8500, 9400, 13700, 14600],
-    VOICE = [[2000, '蒼真，等等我。我跑不動了。', '我在這裡。……那不是我。'], [6500, '蒼真大人！不要丟下我們！', '別回頭。那些聲音，沒有腳步聲。'], [11700, '看我一眼就好。一眼就好。', '看前面！'], [17900, '蒼真——！', '有光！就在前面！']];
-  { const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { const sq = n => RUN + (n === 'a' ? '' : '_' + n), m = { ch: 0, quest: 1, region: 'wind', town: false, lv: 90, spawn: null, mats: ['iron', 'bone', 'cloth', 'jade'], foes: ['skel', 'skelred', 'yomigun', 'shikome', 'chionryo'] };
-      if (!G.D.scenes[RUN]) { G.D.scenes[RUN] = Object.assign({ name: '逃出黃泉', w: RUNL, h: 941, outer: [[0, 582], [RUNL, 582], [RUNL, 846], [0, 846]], obstacles: ROCK.map(([d, y, k]) => { const a = RKW[k] * 0.44, P = []; for (let i = 0; i < 10; i++) P.push([Math.round(RUNX(d) + Math.cos(i * 0.6283) * a), Math.round(y - 8 + Math.sin(i * 0.6283) * 15)]); return P; }), nodes: { center: [RUNX(900), 700], east_arrival: [RUNX(420), 710] }, start: [RUNX(420), 710], portals: [], persp: 1, noBack: 1, visK: 1.28, leadX: 0.05,
-        loop: { w: 1672, seq: ['b', 'a', 'e', 'c', 'd', 'b', 'a', 'e', 'c', 'b', 'd', 'a'].map(sq), far: RUN + '_far', fk: 0.22 }, more: ['b', 'c', 'd', 'e', 'far'].map(sq) }, m); if (G.WORLD && G.WORLD.meta) G.WORLD.meta[RUN] = m; } return r; }); }
-  function run11(q, done) { SCENE(q, done, S => { const H = G.H, SC = G.SC, END = 360, went = () => RUNL - H.x, hp = () => H.hpMax || 100, w = { x: H.x + 620, hold: 0, back: 0 }, IM = [1, 2].map(i => 'a/p/objs/yomi_rock' + i + '.webp'); let fin = 0, vi = 0, rk = null, rc = 60, turn = 0, gi = 0, gate = null, down = 0; H.face = -1; S.z.hushB = 1;
-      G.ANIM.load('b_gd_hel').catch(() => {}); for (const [d, y, k] of ROCK) S.prop(IM[k - 1], RUNX(d), y, { w: RKW[k], base: k === 1 ? 0.94 : 0.9, face: d % 3 ? 1 : -1 });
-      const xn = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x + 80, y: H.y + 8, face: -1, walking: false, keep: 1, hold: true, _evc: 1, _qsKeep: 1, r: 0.96, un: { refH: 100 } }; S.z.props.push(xn); G.NPC.push(xn); const XN = { n: xn, q: [] }, GH = { on: 0, n: { npc: 'xue', name: '', x: 0, y: 640, face: 1, r: 0.8, un: { refH: 100 }, ghost: 1 }, q: [] };
-      const vel = () => 3.1 * (1 + (((G.RPG.S || {}).spd || 0) + (G.GROW ? G.GROW.spdBonus() : 0)) / 100), live = e => e.st !== 'dead' && e.hp > 0, hand = (x, y, k, dl) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: HHY(y) * k, by: 'w', anc: 'b', tpf: 5, delay: dl || 0 }), hands = (x, y, n, r) => { for (let i = 0; i < n; i++) hand(x + (Math.random() - 0.5) * r * 2, Math.min(842, Math.max(588, y + (Math.random() - 0.5) * r * 0.8)), 0.8 + Math.random() * 0.5, i * 4); };
-      const hurt = k => { if (H.hp > hp() * 0.12) try { G.hurtHero(Math.round(hp() * k), H.x + 50); } catch (x) {} SC.shake = Math.max(SC.shake || 0, 6); };
-      /* 追上來的黑霧：雲的圖染成墨色，一層一層疊，前緣一直翻 */
-      const CL = [['roll', '#1a1424', 690, 760, 0, 0.95], ['saddle', '#241a30', 610, 640, 50, 0.9], ['drift', '#120e1a', 780, 700, -40, 0.95], ['haze', '#2c2038', 540, 620, 20, 0.8], ['roll', '#0e0b15', 850, 820, -120, 1], ['saddle', '#17111f', 720, 700, -260, 1], ['drift', '#0e0b15', 600, 900, -330, 1]];
-      S.draw('o', c => { for (let i = 0; i < CL.length; i++) { const [n, col, y, W, dx, al] = CL[i], im = G.KF && G.KF.cloud(n, col); if (!im) continue; const h = Math.min(W * im.height / im.width * 1.5, 420), t = G.t * (gate ? 0.009 : 0.022) + i * 1.7, x = -150 + dx + Math.sin(t) * 26; c.save(); c.translate(w.x, 0); c.scale(-1, 1); for (let j = 0; j < 3; j++) { c.globalAlpha = al * (j ? 1 : 0.85); c.drawImage(im, x - W * (0.72 + j * 0.5), y - h * (0.62 + j * 0.05) + Math.cos(t * 1.3 + j) * 12, W, h); } c.restore(); } });
-      S.lamp([90, 690], 9, 0.95); S.lamp([20, 660], 5, 1); S.lamp([200, 760], 6, 0.5);
-      S.z.bar = () => (fin || G.DLG.active() ? null : gate && gate.on ? ['擋路的還有 ' + gate.L.filter(live).length + ' 隻', gate.L.filter(live).length / gate.n * 100, '#f0a060'] : ['離出口還有 ' + Math.max(0, Math.ceil((H.x - END) / 60)) + ' 步', Math.max(0, Math.min(100, (went() - 420) / (RUNL - END - 420) * 100)), w.x - H.x < 260 ? '#f07a5a' : '#9fd8ff']);
-      /* 倒下：從最近的一段重跑 */
-      S.z.onDown = () => { if (down || fin) return; down = 1; const at = CPT.filter(d => d <= went() + 5).pop() || CPT[0], cx = RUNX(at); hands(H.x, H.y, 9, 60);
-        S.later(24, () => S.fade(() => { for (const e of G.E) if (e._qstg) S.off3(e); H.act = null; H.x = cx; H.y = 710; H.face = -1; H.st = 'idle'; H.hp = Math.round(hp() * 0.7); H.inv = 120; w.x = cx + 620; w.hold = w.back = 0; xn.x = cx + 80; xn.y = 720; gate = null; gi = GATE.filter(g => g[0] < at).length; vi = VOICE.filter(v => v[0] < at).length; if (rk && rk.n) S.drop(rk.n); rk = null; turn = 0; SC.snapCam && SC.snapCam(); }, () => { down = 0; S.bub(XN, '蒼真，起來！還能跑！', 160); }, '#0b0810')); };
-      const main = () => { if (fin || down) return; const v = vel(), edge = SC.view().vw * 0.5, gap = w.x - H.x; S.aim(200, 700);
-        /* 霧：撲上來的時候緊貼在後面，停下來兩秒就被追到；封路的時候先退下去，再慢慢爬過來 */
-        if (w.back > 0) { w.back--; if (gap < edge + 200) w.x += 6; } else if (w.hold > 0) { w.hold--; w.x += 1.4; } else w.x -= gate ? (gap > edge + 320 ? 3 : 0.45) : v * (gap > edge + 40 ? 1.25 : gap > edge * 0.62 ? 1 : gap > 200 ? 0.95 : 0.9);
-        if (gap < 60 && !(w.hold > 0) && !(w.back > 0)) { w.hold = 100; hands(H.x, H.y, 6, 70); hurt(0.16); }
-        if (S.t % (gate ? 40 : 16) === 0) { const y = 600 + Math.random() * 230; hand(w.x - 10 - Math.random() * 60, y, 0.7 + Math.random() * 0.5); }
-        /* 往回走：手從地上伸出來 */
-        turn = H.st === 'walk' && H.face > 0 ? turn + 1 : Math.max(0, turn - 2); if (turn > 46 && !(gate && gate.on)) { turn = 0; hands(H.x, H.y, 7, 60); hurt(0.12); }
-        for (const e of G.E) { if (!e._qstg || !live(e) || e.ally) continue; if (e.x > w.x + 20) { S.off3(e); continue; } if (!e._r11) { e._r11 = e._ra = e._cr1 = 1; e.hp = e.hpMax = Math.max(1, Math.round(e.hpMax * (e.elite ? 0.05 : 0.11))); e.atk = Math.round(e.atk * 0.75); } }   /* 血少、骨頭人不會再爬起來；牠們叫來的同伴也一樣 */
-        /* 封路：一排手擋住整條路，打倒前面那一群才會縮回去 */
-        if (!gate && GATE[gi] && went() > GATE[gi][0] - 780) { const [d, T] = GATE[gi], x = RUNX(d); gate = { x, L: [], n: T.length, on: 0, k: 0 }; w.back = 120; const g9 = gate; G.UI.banner('路被封住了', '打倒擋路的鬼'); G.AU && G.AU.sfx && G.AU.sfx('heavy'); S.mob(T.map((t, i) => ({ t, at: [x + 110 + (i % 3) * 80, 620 + i * 190 / Math.max(1, T.length - 1)] })), O => { if (gate !== g9) return O.forEach(e => S.off3(e)); g9.L = O; g9.n = O.length || 1; g9.on = 1; }); }
-        if (gate) { if (S.t % 5 === 0) { const i = gate.k++ % 8; hand(gate.x + (Math.random() - 0.5) * 34, 592 + i * 35, 1 + Math.random() * 0.35); } if (H.x < gate.x + 48) { H.x = gate.x + 48; } if (xn.x < gate.x + 60) xn.x = gate.x + 60;
-          if (gate.on && !gate.L.some(live)) { for (let i = 0; i < 6; i++) S.smoke(gate.x, 600 + i * 46, 1.1); gate = null; gi++; w.back = w.hold = 0; w.x = Math.min(w.x, H.x + edge + 90); rc = 90; SC.shake = 8; G.AU && G.AU.sfx && G.AU.sfx('heavy'); G.UI.banner('快跑！', '霧撲上來了'); } }
-        if (VOICE[vi] && went() > VOICE[vi][0]) { const [, a, b] = VOICE[vi++]; GH.on = 110; S.bub(GH, a, 95); S.later(100, () => S.bub(XN, b, 160)); }
-        if (GH.on > 0) { GH.on--; GH.n.x = Math.min(w.x - 70, H.x + edge * 0.4); }   /* 聲音從後面跟著來 */
-        /* 小雪跟在旁邊跑，不會被霧追到 */
-        { const tx = Math.min(H.x + 82, w.x - 190), ty = Math.max(600, Math.min(836, H.y + 12)), dx = tx - xn.x, dy = ty - xn.y, d = Math.hypot(dx, dy); if (d > (xn.walking ? 6 : 26)) { const s = Math.min(d, Math.max(2.4, Math.min(v * 1.6, d / 14))); xn.x += dx / d * s; xn.y += dy / d * s; xn.walking = true; if (Math.abs(dx) > 2) xn.face = Math.sign(dx); } else { xn.walking = false; } }
-        /* 岩壁掉石頭（只在跑的時候）：地上先亮圈 */
-        if (!rk) { if (!gate && went() > 1500 && H.x > END + 900 && --rc <= 0) { const T = 54, x = H.x - (H.st === 'walk' && H.face < 0 ? v * T * 0.92 : 0) + (Math.random() - 0.5) * 90, y = Math.min(836, Math.max(596, H.y + (Math.random() - 0.5) * 70)); rk = { x, y, t: T, n: null }; S.fx('x2_boss', 'fx_warn_circle', { x, y, size: HHY(y) * 1.9, by: 'w', sy: 0.45, tpf: 6, loop: 9, layer: 'g', a: 0.9, tint: '255,190,110' }); } }
-        else { rk.t--; if (rk.t === 20) rk.n = S.prop(IM[0], rk.x, rk.y, { w: 150, base: 0.9, bob: -620, rot: 0 }); if (rk.n) { const u = 1 - rk.t / 20; rk.n.bob = -620 * (1 - u * u); }
-          if (rk.t <= 0) { const { x, y } = rk, k = HHY(y); S.drop(rk.n); S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: '128,120,128' }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: '150,144,150' }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); SC.shake = Math.max(SC.shake || 0, 5); G.AU && G.AU.sfx && G.AU.sfx('heavy');
-            if (Math.hypot(H.x - x, (H.y - y) * 1.5) < k * 0.9) hurt(0.14); for (const e of G.E) if (live(e) && !e.ally && Math.hypot(e.x - x, (e.y - y) * 1.5) < k) try { G.damageOni(e, 1.6, true); } catch (x2) {} rk = null; rc = 60 + Math.random() * 60; } }
-        if (H.x < END) { fin = 1; S.fade(() => { for (const e of G.E) if (e._qstg) S.off3(e); }, () => done && done(), '#f3efe6', 1); } };
-      S.say(Lx(雪('……後面，有東西追來了。'), 丸('跑！')), () => { G.UI.banner('別回頭', '往左跑，跑到有光的地方'); S.every(main); }); }); }
-  /* 測試頁：從任何地方直接試；跑完回到原本的地方 */
-  const IZ11 = ['BG_R11_IZ01', 'W_R11_05'];   /* 打伊邪那美的地方（65_maps 把舊的門前換成黃泉淨化之地） */
-  let runBack = null; Q.run11 = () => { if (G.SC.id !== RUN) runBack = G.SC.id; G.SC.trans = { t: 0, to: RUN, at: null }; };
-  const run11q = () => { const s = Q.active('c11_after') && G.SAVE.data.qs.c11_after; return !!(s && s.s === 1); };   /* 主線正走到這一步 */
-  { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments);
-      if (id === RUN) G.STORY.later(20, () => { if (G.SC.id === RUN && !run11q() && !(G.QSTAGE && G.QSTAGE.Z)) run11(null, () => { G.SC.trans = { t: 0, to: runBack || 'hub_shrine', at: null }; }); });
-      if (IZ11.includes(id) && run11q()) G.STORY.later(50, () => { if (G.SC.id === id && run11q() && !G.SC.trans && !G.DLG.active()) G.SC.trans = { t: 0, to: RUN, at: null }; });   /* 還沒開始跑就離開過：回到門前就接著跑 */
-      return r; }; }
+  /* 逃出黃泉（一直跑的地圖，規則在 356）：打完伊邪那美，照原路往回跑，由右往左；來的時候走過的崖路，十二張圖接成一條。
+   * 黑霧撲上來的時候只能跑；霧退下去的時候，路被地上的手封住。霧裡有人叫你的名字；往回走就有手抓住你。 */
+  const RNS = G.RUNMAPS = G.RUNMAPS || {}, YR = n => 'a/p/objs/yomi_rock' + n + '.webp', deadOne = (S, x, y, k) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: HHY(y) * k, by: 'w', anc: 'b', tpf: 5 });
+  RNS.Q_yomi_run = { name: '逃出黃泉', dir: -1, from: 'BG_R11_IZ01', band: [582, 846], seq: ['b', 'a', 'e', 'c', 'd', 'b', 'a', 'e', 'c', 'b', 'd', 'a'], far: 1, units: ['b_gd_hel'], out: '#f3efe6', lamps: [[90, 690, 9, 0.95], [20, 660, 5, 1], [200, 760, 6, 0.5]],
+    rk: [[YR(1), 168], [YR(2), 118, 0.9]], rocks: [[1250, 640, 1], [1800, 806, 2], [2350, 730, 1], [2900, 630, 1], [3300, 800, 2], [5000, 660, 1], [5500, 800, 1], [6000, 622, 2], [6350, 740, 1], [6900, 640, 1], [7350, 812, 1], [7900, 700, 2], [8250, 630, 1], [10000, 780, 1], [10450, 640, 1], [10950, 720, 1], [11500, 812, 2], [11900, 628, 1], [12350, 760, 1], [12900, 660, 1], [13350, 806, 1], [15300, 650, 1], [15750, 790, 1], [16200, 700, 2], [16650, 628, 1], [17100, 806, 1], [17600, 720, 1], [18050, 640, 2], [18500, 800, 1]],
+    gates: [[4300, ['skel', 'skel', 'skel', 'skel']], [9300, ['shikome', 'shikome', 'shikome', 'skelred']], [14500, ['skelred', 'skelred', 'skel', 'skel', 'chionryo']]], cpt: [420, 3500, 4400, 8500, 9400, 13700, 14600],
+    chase: { cl: ['#1a1424', '#241a30', '#120e1a', '#2c2038', '#0e0b15'], amb: (S, x, y) => deadOne(S, x, y, 0.7 + Math.random() * 0.5), grab: (S, x, y, n, r) => G.QSTAGE.deadHands(S, x, y, n, r, [588, 842]) },
+    wall: { ev: 5, hand: (S, x, y) => deadOne(S, x, y, 1 + Math.random() * 0.35) }, fall: { kind: 'drop', im: YR(1), w: 150, hit: (...a) => G.QSTAGE.rockHit(['128,120,128', '150,144,150'])(...a) },
+    mates: [{ id: 'xue', npc: 'xue', name: '小雪', bk: 82, dy: 12 }], fell: ['xue', '蒼真，起來！還能跑！'], open: () => Lx(雪('……後面，有東西追來了。'), 丸('跑！')),
+    start: ['別回頭', '往左跑，跑到有光的地方'], shut: ['路被封住了', '打倒擋路的鬼'], go: ['快跑！', '霧撲上來了'], bar: ['離出口還有 # 步', '擋路的還有 # 隻'],
+    talk: [[2000, ['ghost', '蒼真，等等我。我跑不動了。'], ['xue', '我在這裡。……那不是我。']], [6500, ['ghost', '蒼真大人！不要丟下我們！'], ['xue', '別回頭。那些聲音，沒有腳步聲。']], [11700, ['ghost', '看我一眼就好。一眼就好。'], ['xue', '看前面！']], [17900, ['ghost', '蒼真——！'], ['xue', '有光！就在前面！']]] };
   Q.add({ id: 'c11_after', ch: 11, main: true, postBoss: true, silent: true, title: '後日談・黃泉', need: () => F().boss_W_R11_05, reward: { exp: 360 },
     steps: [{ t: 'cut', map: 'W_R11_05', lines: () => [say('izanami', '（藤蔓散去，女神的身影變得透明。）……謝謝。'), say('izanami', '孩子。我把我剩下的時間給你。'), say('izanami', '「器歸無」……那是我寫的。可是，我寫錯了。'), say('izanami', '我以為守珠者一定會被吞掉、被所有人忘記。……其實不必。'), say('izanami', '守珠者不必被吞掉。只要有人願意分擔——人也好，妖也好。'),
-      Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）'), say('izanami', '門要關了。照你們來的路，跑回去。'), say('izanami', '不管聽到誰的聲音，都別回頭。'), { do: () => G.STORY.later(12, () => { if (IZ11.includes(G.SC.id)) G.SC.trans = { t: 0, to: RUN, at: null }; }) }] },
-      { t: 'fn', _si: 'n1', map: RUN, text: '照原路跑出黃泉', run: (q, done) => run11(q, () => { done(); G.SC.trans = { t: 0, to: 'W_R11_01', at: G.D.scenes.W_R11_01.nodes.west_arrival.slice() }; }) },
+      Q.bond() >= 2 ? say('izanami', '你身邊有很多妖怪的味道。……很好。') : say('izanami', '……你身邊，妖怪的味道太少了。'), ...雪('（小雪的手，不再透明了。）'), say('izanami', '門要關了。照你們來的路，跑回去。'), say('izanami', '不管聽到誰的聲音，都別回頭。')] },
+      { t: 'fn', _si: 'n1', map: 'W_R11_05', text: '照原路跑出黃泉', run: (q, done) => G.QSTAGE.runTo('Q_yomi_run', q, () => { done(); G.SC.trans = { t: 0, to: 'W_R11_01', at: G.D.scenes.W_R11_01.nodes.west_arrival.slice() }; }) },
       { t: 'cut', _si: 'n2', map: 'W_R11_01', lines: () => [...雪('……出來了。'), ...丸('手給我看。', '……嗯，看得見。')] }] });
 
   /* ======================= 第十二章　立約 ======================= */

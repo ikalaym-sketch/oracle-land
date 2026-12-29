@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -147,6 +147,10 @@
     load(id) { const l = LAY[id], n = l && (l.id || id); swapL(id); return !l || l.im || (l.ok && !l.ok()) ? Promise.resolve() : G.ASSET.img(n + '_l', 'a/m/' + n + '_l.webp').then(im => { l.im = im; }); },
     /* 離開很久的圖：物件圖也放掉（18_world trim） */
     free(id) { if (G.SC.id === id) return; for (const l of VAR[id] ? VAR[id]() : [LAY[id]]) if (l && LAY[G.SC.id] !== l) dropL(l, l.id || id); },
+    /* r3.866.0：縮圖用——地面＋物件合成一張（行旅繪圖、路線、驛站共用）；兩岸城、後山照現在的劇情取白天／夜間／戰火／重建。key(id)＝哪一個樣子（沒有分層＝空字串） */
+    key(id) { const st = id === 'hub_city' ? G.HUBV && G.HUBV.state() : id === 'hub_mountain' ? G.HILLN && G.HILLN() && 'n' : ''; return LAY[id] ? (st && LAY[id + '_' + st] ? id + '_' + st : id) : ''; },
+    flat(id) { const k = this.key(id), l = k === id && VAR[id] ? VAR[id]()[0] : LAY[k], n = l.id || id, get = s => { const i = new Image(), u = 'a/m/' + n + s + '.webp'; return (G.PACK ? G.PACK.src(u).catch(() => u) : Promise.resolve(u)).then(v => new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = no; i.src = v; })); };
+      return Promise.all([get('_g'), get('_l')]).then(([a, b]) => { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'), q = a.width / 1672; g.drawImage(a, 0, 0); g.scale(q, q); for (const o of l.o) g.drawImage(b, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); return c; }); },
     paint(g, id) { const l = layOn(id); if (l) for (const o of l.o) g.drawImage(l.im, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); },
     /* 把需要的遮擋物放進 drawWorld 的排序清單（只有正在變透明的才畫；沒人在後面時跟背景一樣，不用畫） */
     FRONT,

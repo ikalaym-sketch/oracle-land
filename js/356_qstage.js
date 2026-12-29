@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
- * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -624,7 +624,7 @@
     if (R && !R.fin && (R.o.guard || R.o.wave)) {} else if (R && !R.fin) bar(R.o.barLabel || '寶珠之力', R.prog, R.hitFx > 0 ? '#c890ff' : '#9fd8ff', R.o.marks || [25, 50, 75]); if (C) bar(C.o.barLabel || '隊伍安危', C.hp, C.hp < 40 ? '#f07a5a' : '#e3c27a'); }
   /* 現場戲自己處理倒下（z.onDown）：不算輸、不送回神社，由那場戲決定從哪裡重來 */
   (function hd() { if (!G.heroDown) return setTimeout(hd, 90); const h0 = G.heroDown; G.heroDown = function () { if (Z && Z.onDown && SC.id === Z.map) { H.hp = 1; H.inv = Math.max(H.inv || 0, 90); Z.onDown(); return true; } return h0.apply(this, arguments); }; })();
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { WQ = []; G.QST.tapQ = null; if (R && id !== R.o.map) ritEnd(true); if (C && id !== C.o.map) convEnd(true); if (K && id !== K.o.map) chaseEnd(true); if (Z) sceneEnd(); dOn = []; const r9 = en0.apply(this, arguments); G.STORY.later(4, () => { if (SC.id === id) try { decoOn(id); } catch (x) { console.warn('deco', x); } }); return r9; };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { WQ = []; G.QST.tapQ = null; if (R && id !== R.o.map) ritEnd(true); if (C && id !== C.o.map) convEnd(true); if (K && id !== K.o.map) chaseEnd(true); if (Z) sceneEnd(); dOn = []; const r9 = en0.apply(this, arguments); runIn(id); G.STORY.later(4, () => { if (SC.id === id) try { decoOn(id); } catch (x) { console.warn('deco', x); } }); return r9; };
 
   { const h0 = G.STAGEHERE; G.STAGEHERE = () => (h0 ? h0() : []).concat((Z && Z.map === SC.id && Z.here) || [], MATES.filter(m => m.has()).map(m => m.o.name)); }
   /* r3.849.0：這張圖正在演任務（含剛進圖、還沒開始的自訂步驟） */
@@ -634,5 +634,77 @@
   /* r3.854.0：現場戲在等主角走過去（S.near、S.lead）而畫面上沒有標記時，任務箭頭指向那裡 */
   const aim = q => { if (K && K.run.length && G.QST.AQ && G.QST.AQ().AR.some(r => r.q === q)) { const e = K.run.reduce((a, b) => (Math.hypot(b.x - H.x, b.y - H.y) < Math.hypot(a.x - H.x, a.y - H.y) ? b : a)); return [e.x, e.y, G.t]; }   /* 追人：指著最近的一個 */
     return Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40 ? Z.aim : null; };
-  G.QSTAGE = { manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  /* ===== r3.866.0：一直跑的地圖（共用） =====
+   * 各段的資料寫在自己的劇情檔：G.RUNMAPS[地圖代號] = { … }；這裡負責登記地圖、跑的規則、畫追上來的東西。
+   *   dir −1 往左跑、1 往右跑；seq 由左到右接哪幾張圖（'a'＝地圖代號那張，其他＝代號_字母）；band [上, 下] 路面範圍；以下距離都是「離起點多遠」
+   *   rocks [[距離, y, 第幾種]…]、rk [[圖, 寬, 貼地比例]…]；gates [[距離, [敵人…]]…]；cpt 倒下從哪裡重跑；talk [[距離, [誰, 話], [誰, 話]]…]（誰＝mates 的 id、ghost 背後的聲音、any 第一個夥伴、lead）
+   *   chase { cl 雲的顏色, pack 追兵, amb(S,x,y,gate) 前緣一直冒的東西, grab(S,x,y,n,r) 被追到 }；或 lead { name, walk, … } 前面有人在逃，拉太遠就追丟
+   *   wall { hand 每幾格冒一次 ｜ pet 敵人圖站一排 ｜ P [[圖, 寬, dy, dx, 貼地]…], open 打開以後換的圖, act:'push'｜'cut'｜'smash' }；fall { … } 只在跑的時候從天上掉（或地上長）下來的東西
+   * 一段快、一段慢：後面的東西撲上來就只能跑；路被封住的時候牠先退下去再慢慢靠近，打倒擋路的才過得去。倒下不送回神社，從最近的一段重跑。 */
+  const RUNS = () => G.RUNMAPS || {}, W1 = 1672; let RQ = null;
+  function runReg(id, o) { const D = o.dir, L = o.len = W1 * o.seq.length, [Y0, Y1] = o.band, X = o.X = d => (D < 0 ? L - d : d), sq = n => id + (n === 'a' ? '' : '_' + n), more = [...new Set(o.seq.filter(n => n !== 'a').concat(o.far ? ['far'] : []))].map(sq), ym = o.ym = Math.round((Y0 + Y1) / 2);
+    if (o.cam) SC.P3.PSET[id] = o.cam; if (G.D.scenes[id]) return; const m = { ch: 0, quest: 1, region: o.region || 'wind', town: false, lv: o.lv || 90, spawn: null, mats: ['iron', 'bone', 'cloth', 'jade'], foes: [...new Set(o.gates.flatMap(g => g[1]))] };
+    const obs = (o.rocks || []).map(([d, y, k]) => { const a = o.rk[k - 1][1] * 0.44, P = []; for (let i = 0; i < 10; i++) P.push([Math.round(X(d) + Math.cos(i * 0.6283) * a), Math.round(y - 8 + Math.sin(i * 0.6283) * 15)]); return P; }), st = [X(420), ym];
+    G.D.scenes[id] = Object.assign({ name: o.name, w: L, h: 941, outer: [[0, Y0], [L, Y0], [L, Y1], [0, Y1]], obstacles: obs, nodes: { center: [X(900), ym], [D < 0 ? 'east_arrival' : 'west_arrival']: st }, start: st, portals: [], persp: 1, noBack: 1, visK: o.visK || 1.28, leadX: 0.05, loop: Object.assign({ w: W1, seq: o.seq.map(sq) }, o.far ? { far: id + '_far', fk: 0.22 } : {}), more }, m); if (G.WORLD && G.WORLD.meta) G.WORLD.meta[id] = m; }
+  { const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { for (const id in RUNS()) runReg(id, RUNS()[id]); return r; }); }
+  const FOG = c => [['roll', c[0], 690, 760, 0, 0.95], ['saddle', c[1], 610, 640, 50, 0.9], ['drift', c[2], 780, 700, -40, 0.95], ['haze', c[3], 540, 620, 20, 0.8], ['roll', c[4], 850, 820, -120, 1], ['saddle', c[2], 720, 700, -260, 1], ['drift', c[4], 600, 900, -330, 1]];
+  function runGo(id, q, done) { const o = RUNS()[id], D = o.dir, L9 = o.len, X = o.X, EN = L9 - 360, [Y0, Y1] = o.band, ya = Y0 + 14, yb = Y1 - 10, CH = o.chase, LD = o.lead; scene({ q, done }, S => { const went = () => (D < 0 ? L9 - H.x : H.x), hp = () => H.hpMax || 100, w = { d: went() - 620, hold: 0, back: 0 }, rnd = () => ya + Math.random() * (yb - ya), bw = o.fall || null;
+      let fin = 0, vi = 0, rk = null, rc = 60, turn = 0, gi = 0, gate = null, down = 0, lost = 0; H.face = D; Z.hushB = 1; const live = e => e.st !== 'dead' && e.hp > 0, sfx = n => G.AU && G.AU.sfx && G.AU.sfx(n);
+      if (o.units) pre(o.units); if (o.sky) S.sky(o.sky); for (const [d, y, k] of o.rocks || []) { const [im, wd, bs] = o.rk[k - 1]; S.prop(im, X(d), y, { w: wd, base: bs || 0.94, face: d % 3 ? 1 : -1 }); }
+      const vel = () => 3.1 * (1 + (((G.RPG.S || {}).spd || 0) + (G.GROW ? G.GROW.spdBonus() : 0)) / 100), hurt = k => { if (H.hp > hp() * 0.12) try { G.hurtHero(Math.round(hp() * k), H.x - D * 50); } catch (x) {} SC.shake = Math.max(SC.shake || 0, 6); }, grab = (x, y, n, r) => CH && CH.grab && CH.grab(S, x, y, n, r);
+      /* 一起跑的人（最多三個）、背後的聲音、前面逃的人 */
+      const M = {}, body = p => ({ n: p, q: [] }); (o.mates || []).forEach((m, i) => { const x = H.x - D * m.bk, y = H.y + m.dy; if (m.npc) { const n = { npc: m.npc, name: m.name, pid: m.npc, x, y, face: D, walking: false, keep: 1, hold: true, _evc: 1, _qsKeep: 1, r: 0.96, un: { refH: 100 } }; Z.props.push(n); G.NPC.push(n); M[m.id] = body(n); } else M[m.id] = S.who(m.u, m.name, x, y, { face: D, pid: m.pid }); M[m.id].m = m; });
+      const GH = body({ npc: 'xue', name: '', x: 0, y: Y0 + 58, face: -D, r: 0.8, un: { refH: 100 }, ghost: 1 }), HB9 = body({ get x() { return H.x; }, get y() { return H.y; }, name: '蒼真', face: D, r: 0.96, un: { refH: 100 }, ghost: 1 }), PB = body(null); let gh = 0;
+      const ld = LD ? { d: went() + 430, h: S.star(LD.name, X(went() + 430), o.ym, { face: D }), far: 0 } : null; if (ld) S.here(LD.name);
+      const who = k => { if (k === 'ghost') { gh = 110; return GH; } if (k === 'soma') return HB9; if (k === 'lead') { const n = ld && ld.h.n; return n ? body({ get x() { return n.x; }, get y() { return n.y; }, name: LD.name, face: -D, r: 1, un: { refH: 100 }, ghost: 1 }) : null; } if (k !== 'any') return M[k]; const P = ((G.PARTY && G.PARTY.list) || []).find(p => p.st !== 'down'); if (!P) return HB9; PB.n = { get x() { return P.x; }, get y() { return P.y; }, name: '', face: D, r: 0.96, un: { refH: 100 }, ghost: 1 }; return PB; };
+      const sayB = (r, life) => { if (!r) return; const h = who(r[0]); if (h) S.bub(h, r[1], life); };
+      /* 追上來的東西：雲的圖染色，一層一層疊，前緣一直翻；追兵跑在雲的前面 */
+      if (CH) { const CL = FOG(CH.cl); S.draw('o', c => { for (let i = 0; i < CL.length; i++) { const [n, col, y, W, dx, al] = CL[i], im = G.KF && G.KF.cloud(n, col); if (!im) continue; const h = Math.min(W * im.height / im.width * 1.5, 420), t = G.t * (gate ? 0.009 : 0.022) + i * 1.7, x = -150 + dx + Math.sin(t) * 26; c.save(); c.translate(X(w.d), 0); c.scale(D, 1); for (let j = 0; j < 3; j++) { c.globalAlpha = al * (CH.al || 1) * (j ? 1 : 0.85); c.drawImage(im, x - W * (0.72 + j * 0.5), y - h * (0.62 + j * 0.05) + Math.cos(t * 1.3 + j) * 12, W, h); } c.restore(); } }); }
+      const pack = CH && CH.pack ? CH.pack.L.map(([t, dy, bk], i) => { const n = S.pet(t, X(w.d - bk), Y0 + dy, CH.pack.k || 1, { act: 'walk', st: 'walk', spdK: 1.5, face: D }); n._bk = bk; n._i = i; return n; }) : [];
+      for (const [x, y, r, a] of o.lamps || []) S.lamp([D < 0 ? x : L9 - x, y], r, a);
+      const [BT, BG] = o.bar; Z.bar = () => (fin || G.DLG.active() ? null : gate && gate.on ? [BG.replace('#', gate.L.filter(live).length), gate.L.filter(live).length / gate.n * 100, '#f0a060'] : [BT.replace('#', Math.max(0, Math.ceil((ld ? ld.d - went() : EN - went()) / 60))), Math.max(0, Math.min(100, (went() - 420) / (EN - 420) * 100)), (ld ? lost > 60 : went() - w.d < 260) ? '#f07a5a' : '#9fd8ff']);
+      /* 封路：東西要擋滿整條路，打倒前面那一群才讓開 */
+      const W9 = o.wall, hw9 = W9.hw || 48, wallUp = d => { const x = X(d); if (W9.pet) { const n = 5; return Array.from({ length: n }, (_, i) => S.pet(W9.pet, x + D * (i % 2) * 26, ya + 14 + i * (yb - ya - 18) / (n - 1), W9.k || 1, { act: 'idle', face: -D })); } return (W9.P || []).map(([im, wd, y, dx, bs]) => S.prop(im, x + D * (dx || 0), Y0 + y, { w: wd, base: bs || 0.94, face: D })); };
+      const wallDn = g => { const x = X(g.d); for (let i = 0; i < 5; i++) S.smoke(x, ya + 16 + i * (yb - ya) / 4.6, 1.1); if (W9.pet) for (const n of g.W) { n.lie = 1; n.act = 'death'; S.later(90, () => { let a = 1; const f = S.every(() => { a -= 1 / 40; n.a = Math.max(0, a); if (a <= 0) { S.off(f); S.drop(n); } }); }); }
+        else if (W9.act === 'push') g.W.forEach((n, i) => { const y1 = i < g.W.length / 2 ? Y0 - 6 - i * 8 : Y1 + 26 + i * 6; S.go(n, n.x + D * 130, y1, null, 5); });
+        else if (W9.act === 'cut') { S.cut(x, o.ym, 0.6); g.W.forEach((n, i) => { const im = W9.open; S.drop(n); if (im) { const m = S.prop(im, n.x, n.y, { w: n.w, base: n.base, face: n.face }); S.later(70, () => { S.smoke(m.x - 90, m.y, 1); S.smoke(m.x + 90, m.y, 1); S.drop(m); }); } }); } else for (const n of g.W) S.drop(n); W9.fx && W9.fx(S, x, ya, yb); };
+      /* 倒下（或追丟）：從最近的一段重跑 */
+      const again = (say9, mid0) => { if (down || fin) return; down = 1; const at = o.cpt.filter(d => d <= went() + 5).pop() || o.cpt[0]; mid0 && mid0();
+        S.later(24, () => S.fade(() => { for (const e of G.E) if (!e.ally) S.off3(e); if (gate) for (const n of gate.W) S.drop(n); H.act = null; H.x = X(at); H.y = o.ym; H.face = D; H.st = 'idle'; H.hp = Math.max(H.hp, Math.round(hp() * 0.7)); H.inv = 120; w.d = at - 620; w.hold = w.back = 0; for (const k in M) S.act(M[k], n => { n.x = X(at - M[k].m.bk); n.y = o.ym + M[k].m.dy; }); if (ld) { ld.d = at + 430; ld.far = 0; } gate = null; gi = o.gates.filter(g => g[0] < at).length; vi = o.talk.filter(v => v[0] < at).length; if (rk && rk.n) S.drop(rk.n); rk = null; turn = lost = 0; SC.snapCam && SC.snapCam(); }, () => { down = 0; sayB(say9, 160); }, '#0b0810')); };
+      Z.onDown = () => again(o.fell, () => grab(H.x, H.y, 9, 60));
+      const run = (k, tx, ty, v) => S.act(M[k], n => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy), on = d > (n._go ? 6 : 26); n._go = on; if (on) { const s = Math.min(d, Math.max(2.4, Math.min(v * 1.6, d / 14))); n.x += dx / d * s; n.y += dy / d * s; if (Math.abs(dx) > 2) n.face = Math.sign(dx) * (n.nat || 1); } if (n.npc) n.walking = on; else { n.st = on ? 'walk' : 'idle'; n.hold = !on; n.tx = tx; n.ty = ty; n.spd = 0; } });
+      const main = () => { if (fin || down) return; const v = vel(), edge = SC.view().vw * 0.5, me = went(), gap = me - w.d; S.aim(X(L9 - 200), o.ym); o.tick && o.tick(S, gate);
+        if (CH) { /* 撲上來的時候緊貼在後面，停下來兩秒就被追到；封路的時候先退下去，再慢慢爬過來 */
+          if (w.back > 0) { w.back--; if (gap < edge + 200) w.d -= 6; } else if (w.hold > 0) { w.hold--; w.d -= 1.4; } else w.d += gate ? (gap > edge + 320 ? 3 : 0.45) : v * (gap > edge + 40 ? 1.25 : gap > edge * 0.62 ? 1 : gap > 200 ? 0.95 : 0.9);
+          if (gap < 60 && !(w.hold > 0) && !(w.back > 0)) { w.hold = 100; grab(H.x, H.y, 6, 70); hurt(0.16); }
+          if (CH.amb && S.t % (gate ? 40 : CH.ev || 16) === 0) CH.amb(S, X(w.d - 10 - Math.random() * 60), rnd(), gate);
+          for (const n of pack) { n.x = X(w.d + 40 - n._bk + Math.sin(S.t * 0.05 + n._i * 2) * 16); n.face = D; n.act = gate ? 'idle' : 'walk'; n.st = n.act; } }
+        /* 往回跑 */
+        turn = H.st === 'walk' && H.face === -D ? turn + 1 : Math.max(0, turn - 2); if (CH && turn > 46 && !(gate && gate.on)) { turn = 0; grab(H.x, H.y, 7, 60); hurt(0.12); }
+        for (const e of G.E) { if (!live(e) || e.ally) continue; if (CH && (e.x - X(w.d)) * D < -20) { S.off3(e); continue; } if (!e._r11) { e._r11 = e._ra = e._cr1 = 1; e.hp = e.hpMax = Math.max(1, Math.round(e.hpMax * (e.elite ? 0.05 : 0.11) * (o.hpK || 1))); e.atk = Math.round(e.atk * 0.75 * (o.atkK || 1)); } }   /* 血少、不會再爬起來；牠們叫來的同伴也一樣 */
+        if (!gate && o.gates[gi] && me > o.gates[gi][0] - 780) { const [d, T] = o.gates[gi]; gate = { d, L: [], n: T.length, on: 0, k: 0, W: wallUp(d) }; w.back = 120; const g9 = gate; G.UI.banner(...o.shut); sfx('heavy'); S.mob(T.map((t, i) => ({ t, at: [X(d - hw9 - 62 - (i % 3) * 80), Y0 + 38 + i * (Y1 - Y0 - 74) / Math.max(1, T.length - 1)] })), O => { if (gate !== g9) return O.forEach(e => S.off3(e)); g9.L = O; g9.n = O.length || 1; g9.on = 1; }); }
+        if (gate) { if (W9.hand && S.t % W9.ev === 0) { const i = gate.k++ % 8; W9.hand(S, X(gate.d) + (Math.random() - 0.5) * 34, Y0 + 10 + i * (Y1 - Y0 - 20) / 7); } if (went() > gate.d - hw9) H.x = X(gate.d - hw9); for (const k in M) S.act(M[k], n => { if ((D < 0 ? L9 - n.x : n.x) > gate.d - hw9 - 12) n.x = X(gate.d - hw9 - 12); });
+          if (gate.on && !gate.L.some(live)) { const g = gate; gate = null; gi++; wallDn(g); w.back = w.hold = 0; w.d = Math.max(w.d, went() - edge - 90); rc = 90; lost = 0; SC.shake = 8; sfx('heavy'); G.UI.banner(...o.go); } }
+        if (o.talk[vi] && me > o.talk[vi][0]) { const [, a, b] = o.talk[vi++]; sayB(a, 95); if (b) S.later(100, () => sayB(b, 160)); }
+        if (gh > 0) { gh--; GH.n.x = X(Math.max(w.d + 70, went() - edge * 0.4)); }   /* 聲音從後面跟著來 */
+        for (const k in M) { const m = M[k].m; run(k, X(Math.max(went() - m.bk, w.d + 190)), Math.max(ya + 4, Math.min(yb, H.y + m.dy)), v); }   /* 一起跑的人不會被追到 */
+        /* 前面逃的人：被拉開太遠太久就追丟 */
+        if (ld) { const n = ld.h.n, far = ld.d - me; if (gate) ld.d += (gate.d + 210 - ld.d) * 0.04; else ld.d += v * (far < 250 ? 1.16 : far < 340 ? 1 : far < 480 ? 0.9 : 0.78); if (n) { const wk = !gate || Math.abs(gate.d + 210 - ld.d) > 30; n.x = X(ld.d); n.y = o.ym - 14 + Math.sin(S.t * 0.017) * 46; n.face = gate && !wk ? -D : D; if (n.u && !n._w9) { n._w9 = n.u.act[LD.walk]; n._i9 = n.u.act[LD.idle]; } n.clip = (wk ? n._w9 : n._i9) || n.clip; }
+          lost = !gate && me > 700 && far > edge + 330 ? lost + 1 : Math.max(0, lost - 3); if (lost > 240) { G.UI.banner(...LD.lost); again(o.fell); } }
+        /* 只在跑的時候：地上先亮圈，再掉下來（rise＝從地上長出來、leap＝撲過來、fx＝只有特效） */
+        if (bw && !rk) { if (!gate && me > 1500 && me < EN - 900 && --rc <= 0) { const T = 54, x = H.x + (H.st === 'walk' && H.face === D ? D * v * T * 0.92 : 0) + (Math.random() - 0.5) * 90, y = Math.min(yb, Math.max(ya, H.y + (Math.random() - 0.5) * 70)); rk = { x, y, t: T, n: null }; bw.warn && bw.warn(S, ld); S.fx('x2_boss', 'fx_warn_circle', { x, y, size: HH(y) * 1.9, by: 'w', sy: 0.45, tpf: 6, loop: 9, layer: 'g', a: 0.9, tint: bw.tint || '255,190,110' }); } }
+        else if (rk) { rk.t--; const u = 1 - rk.t / 20; if (rk.t === 20) { if (bw.kind === 'drop') rk.n = S.prop(bw.im, rk.x, rk.y, { w: bw.w, base: 0.9, bob: -620, rot: 0 }); if (bw.kind === 'leap') rk.n = S.pet(bw.pet, rk.x - D * 330, rk.y, bw.k || 1, { act: 'attack', st: 'walk', face: D }); if (bw.kind === 'rise') rk.n = S.prop(bw.im, rk.x, rk.y, { w: 6, base: 0.96 }); } if (rk.n && bw.kind === 'drop') rk.n.bob = -620 * (1 - u * u); if (rk.n && bw.kind === 'leap') { rk.n.x = rk.x - D * 330 * (1 - u); rk.n.z = Math.sin(u * Math.PI) * 130; }
+          if (rk.t <= 0) { const { x, y, n } = rk, k = HH(y); if (n && bw.kind === 'drop') S.drop(n); if (n && bw.kind === 'leap') { n.z = 0; n.act = 'walk'; S.off2(n, -D, null, 3); } if (n && bw.kind === 'rise') { let i = 0; const f = S.every(() => { n.w = Math.min(bw.w, 6 + bw.w * ++i / 7); if (i > 70) { S.off(f); S.smoke(n.x, n.y, 0.8); S.drop(n); } }); } bw.hit(S, x, y, k); SC.shake = Math.max(SC.shake || 0, 5); sfx('heavy');
+            if (Math.hypot(H.x - x, (H.y - y) * 1.5) < k * 0.9) hurt(0.14); for (const e of G.E) if (live(e) && !e.ally && Math.hypot(e.x - x, (e.y - y) * 1.5) < k) try { G.damageOni(e, 1.6, true); } catch (x2) {} rk = null; rc = 60 + Math.random() * 60; } }
+        if (went() > EN) { fin = 1; const out = () => S.fade(() => { for (const e of G.E) if (!e.ally) S.off3(e); }, () => done && done(), o.out || '#0b0810', 1); if (o.close) S.say(L9L(o.close), out); else out(); } };
+      const go = () => { G.UI.banner(...o.start); S.every(main); }, L0 = o.open ? L9L(o.open) : []; if (L0.length) S.say(L0, go); else go(); }); }
+  const L9L = v => G.QST.Lx(v)();
+  /* 從劇情進去：runTo(地圖, 任務, 跑完做什麼)；直接換到那張圖（測試頁）＝試跑，跑完回原本的地方 */
+  const runTo = (id, q, done) => { RQ = { id, q, done }; SC.trans = { t: 0, to: id, at: null }; }, runTry = id => { const from = RUNS()[SC.id] ? 'hub_shrine' : SC.id; runTo(id, null, () => { SC.trans = { t: 0, to: from, at: null }; }); };
+  const runIn = id => { if (!RUNS()[id]) { RQ = SC.trans && RQ && SC.trans.to === RQ.id ? RQ : null; return; } G.STORY.later(20, () => { if (SC.id !== id || Z) return; const r = RQ && RQ.id === id ? RQ : null, o = RUNS()[id]; RQ = null; if (r) return runGo(id, r.q, r.done); const s = o.from; SC.trans = { t: 0, to: s || 'hub_shrine', at: null }; }); };   /* 沒有交代從哪來（跑到一半關掉遊戲再開）：回到這段劇情的起點，會再接進來 */
+  /* 地上伸出來的死人手（黃泉的霧、黃泉軍用） */
+  const deadHands = (S, x, y, n, r, Y) => { for (let i = 0; i < n; i++) { const y1 = Math.min(Y[1], Math.max(Y[0], y + (Math.random() - 0.5) * r * 0.8)); S.fx('b_gd_hel', 'hel_fx_dead_hand', { x: x + (Math.random() - 0.5) * r * 2, y: y1, size: HH(y1) * (0.8 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 5, delay: i * 4 }); } };
+  const rockHit = c => (S, x, y, k) => { S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: c[0] }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: c[1] }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); };
+
+  G.QSTAGE = { runTo, runTry, deadHands, rockHit, manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 })();

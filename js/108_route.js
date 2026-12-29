@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 108_route.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 變更    : r3.66.0 新增。兩岸城城南告示牌改成「街道路程圖」畫面（原本是對話選項＋◆／✓ 符號、每頁 5 個）：
  *           ・左：12 章直式木札（可捲動），左側圓印寫章數，右側蓋章表示狀態——朱印「進行中」、墨印「平定」、未開放＝暗木札「未踏」。
  *           ・右：和紙面板——該章地圖縮圖、敵人等級、主線／支線進度、目前任務地點、兩個探索區（可直接出發）。
@@ -26,10 +26,11 @@
   /* 縮圖：載入一次、縮小後保存 */
   /* r3.831.0：這些地圖最上面有一段是補的天空（鏡頭看不到），縮圖從這個高度開始取 */
   const SKY = { Q_kyoto_day: 228, Q_kyoto_night: 226, W_R03_03: 178, W_R03_06: 106, W_R03_07: 64, W_R04_02: 154, W_R04_04: 104, W_R04_06: 206, W_R05_01: 162, W_R05_02: 170, W_R05_04: 156, W_R05_05: 236, W_R05_07: 62, W_R06_01: 166, W_R06_03: 218, W_R06_04: 130, W_R06_05: 144, W_R06_06: 152, W_R07_01: 194, W_R07_03: 194, W_R07_04: 196, W_R07_05: 216, W_R07_07: 220, W_R08_01: 182, W_R08_03: 182, W_R08_04: 184, W_R08_05: 166, W_R09_01: 148, W_R09_03: 150, W_R09_05: 154, W_R09_07: 206, W_R10_01: 60, W_R10_04: 106, W_R10_06B: 122, W_R12_01: 160, W_R12_02: 114, W_R12_02B: 102, W_R12_03: 176, W_R12_07: 172 };
-  function thumb(id) { const T = RT.th; if (T[id] !== undefined) return T[id]; T[id] = null;
-    const base = (G.EXPLORE && G.EXPLORE.EX[id] && G.EXPLORE.EX[id].b) || id, mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height), sk = (SKY[base] || 0) * img.height / 941;
+  function thumb(id0) { const T = RT.th, base = (G.EXPLORE && G.EXPLORE.EX[id0] && G.EXPLORE.EX[id0].b) || id0, lk = G.OCC && G.OCC.key ? G.OCC.key(base) : '', id = lk ? '=' + lk : id0; if (T[id] !== undefined) return T[id]; T[id] = null;
+    const mk = img => { const c = document.createElement('canvas'); c.width = 320; c.height = 150; const g = c.getContext('2d'), s = Math.max(320 / img.width, 150 / img.height), sk = (SKY[base] || 0) * img.height / 941;
       if (sk) { const h = Math.min(img.height - sk, img.width * 150 / 320), w = h * 320 / 150; g.imageSmoothingQuality = 'high'; g.drawImage(img, (img.width - w) / 2, sk, w, h, 0, 0, 320, 150); T[id] = c; return; }
       g.drawImage(img, (320 - img.width * s) / 2, (150 - img.height * s) * 0.4, img.width * s, img.height * s); T[id] = c; };
+    if (lk) { G.OCC.flat(base).then(mk, () => { T[id] = false; }); return null; }   /* 分層地圖：記憶體裡那張只有地面，要跟房子、樹合起來 */
     if (G.IMG[id]) { mk(G.IMG[id]); return T[id]; }
     const tryL = ['a/m/' + base + '.webp', 'a/' + base + '.webp'];
     const go = k => { if (k >= tryL.length) { T[id] = false; return; } const i = new Image(); i.onload = () => mk(i); i.onerror = () => go(k + 1); (G.PACK ? G.PACK.src(tryL[k]) : Promise.resolve(tryL[k])).then(s => { i.src = s; }, () => go(k + 1)); };

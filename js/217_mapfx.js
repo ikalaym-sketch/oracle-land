@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * 版本    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
- * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -43,7 +43,7 @@
     W_R10_02:'spray|0.3|overcast|ray|sand|W', W_R10_03:'spray|0.2|day|sun|sand|', W_R10_03B:'spray|0.2|day|sun|sand|', W_R10_04:'spray|0.18|day|sun|wood|',
     W_R10_05:'spray,mote|0.2|day|sun|sand|', W_R10_06:'spray,mote|0.25|night|none|sand|wh', W_R10_06B:'spray|0.25|night|none|stone|wh', W_R10_07:'spray,mote|0.2|dusk|none|water|w',
     W_R11_01:'wisp,ash|0.45|under|none|stone|h', W_R11_02:'ash,wisp|0.45|under|none|stone|', W_R11_03:'wisp,ash|0.45|under|none|stone|h', W_R11_04:'ash,wisp|0.5|under|none|stone|',
-    W_R11_05:'wisp,ash|0.5|under|none|stone|h', Q_yomi_run:'ash,wisp|0.5|under|none|stone|h', W_R11_06:'wisp,dust|0.3|cave|none|dirt|h', W_R11_07:'mote,leaf|0.25|day|ray|dirt|', W_R11_07B:'leaf,mote|0.2|dusk|none|dirt|',
+    W_R11_05:'wisp,ash|0.5|under|none|stone|h', Q_yomi_run:'ash,wisp|0.5|under|none|stone|h', Q_run_cave:'dust|0.5|cave|none|stone|h', Q_run_rice:'ember,ash|0.4|night|none|dirt|h', Q_run_drag:'ember|0.3|cave|none|stone|h', Q_run_ware:'mote|0.2|night|none|stone|h', Q_run_wood:'mote|0.2|night|none|dirt|h', W_R11_06:'wisp,dust|0.3|cave|none|dirt|h', W_R11_07:'mote,leaf|0.25|day|ray|dirt|', W_R11_07B:'leaf,mote|0.2|dusk|none|dirt|',
     W_R12_01:'mote,maple|0.25|night|none|stone|h', W_R12_02:'mote|0.08|warm|ray|wood|', W_R12_02B:'mote|0.1|interior|none|wood|h', W_R12_03:'mote,ash|0.25|night|none|stone|h',
     W_R12_04:'mote|0.1|interior|none|wood|h', W_R12_05:'ash,dust|0.3|night|none|stone|hW', W_R12_06:'ash,dust|0.35|night|none|stone|fhW', W_R12_07:'petal,mote|0.2|dawn|ray|stone|',
     W_R12_07B:'petal,mote|0.2|dawn|ray|stone|', A_HID_CHIGAESHI:'petal,dust|0.25|dusk|none|stone|', A_HID_ENNO:'mote,wisp|0.15|day|sun|sand|', A_HID_KATASHIRO:'mote,silk|0.08|warm|ray|wood|',

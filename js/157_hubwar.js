@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -151,7 +151,19 @@
   /* 過場前清場：任務標記、委託人、泡泡、夥伴閒聊都先收起來（只留劇情要用的人） */
   function quiet() { for (const m of Q.marks || []) if (m.n && AMB) AMB.remove(m.n); if (Q.marks) Q.marks.length = 0; if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q && m.id !== 'south' ? false : m.id === 'south');
     if (AMB) { AMB.bubs = []; AMB.chatT = 99999; } if (G.BANTER) { G.BANTER.cur = null; G.BANTER.cd = 99999; } }
-  function w1(q, done) { if (HW.sc) return; H.x = 760; H.y = 622; H.face = 1; quiet(); { const l = G.OCC.LAY.hub_city_ruin; Promise.all([G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin_g.webp'), l.im || G.ASSET.img('hub_city_ruin_l', 'a/m/hub_city_ruin_l.webp')]).then(([i, im]) => { i._lay = 1; l.im = im; RUIN.img = i; }, () => 0); }   /* 戰火的城也是地面＋物件兩張（48_occlude），一起載好才換 */
+  /* r3.866.0：出了西口，帶著落在後面的人往神社跑（一直跑的地圖，規則在 356）。跑到一半關掉遊戲，回來從這一段接著跑 */
+  const fleeRun = (q, done) => G.QSTAGE.runTo('Q_run_rice', q, () => { delete F().hw1_run; G.SAVE.markDirty(); done(); HUB.travel(0, '那一夜，兩岸城淪陷了。', [], 'hub_shrine'); }), deadUp = (S, x, y, k) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: G.HERO_H * SC.depth(y) * k, by: 'w', anc: 'b', tpf: 5 });
+  (G.RUNMAPS = G.RUNMAPS || {}).Q_run_rice = { name: '往神社的田埂路', dir: -1, from: 'hub_city', band: [584, 786], seq: ['a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'], cam: { yt: 560, yb: 800, k: 420, sq: 0.8 }, units: ['b_gd_hel', 'fx_common'], lamps: [[60, 600, 6, 0.8], [200, 590, 3, 0.7]],
+    rk: [['a/p/objs/run_bag.webp', 74], ['a/p/objs/run_crate.webp', 96]], rocks: [[1300, 630, 1], [1850, 760, 2], [2400, 690, 1], [2950, 620, 2], [3400, 764, 1], [5200, 640, 1], [5700, 760, 2], [6250, 624, 1], [6750, 700, 1], [7300, 766, 1], [7800, 630, 2], [9700, 750, 1], [10200, 630, 1], [10700, 696, 2], [11250, 766, 1], [11750, 626, 1], [12250, 700, 1]],
+    gates: [[4400, ['skel', 'skel', 'shikome', 'skel']], [8900, ['skel', 'shikome', 'skel', 'shikome', 'skel']]], cpt: [420, 3500, 4600, 8000, 9100],
+    chase: { cl: ['#16131d', '#201a29', '#100d16', '#2a2233', '#0c0a11'], ev: 20, pack: { k: 1, L: [['yomigun', 40, 0], ['skel', 150, 30], ['shikome', 90, 120], ['yomigun', 190, 150], ['skel', 60, 230]] }, amb: (S, x, y) => deadUp(S, x, y, 0.7 + Math.random() * 0.4), grab: (S, x, y, n, r) => G.QSTAGE.deadHands(S, x, y, n, r, [588, 784]) },
+    wall: { act: 'push', hw: 130, P: [['a/p/objs/run_cart1.webp', 250, 40, 20], ['a/p/objs/run_crate.webp', 104, 86, -70], ['a/p/objs/run_cart2.webp', 230, 128, 0], ['a/p/objs/run_bag.webp', 78, 160, 84], ['a/p/objs/run_crate.webp', 108, 196, -30], ['a/p/objs/run_bag.webp', 80, 198, 66]] },
+    fall: { kind: 'fx', tint: '255,150,60', hit: (S, x, y, k) => { S.fx('fx_common', 'skill_fire_ground_a', { x, y, size: k * 2.4, by: 'w', anc: 'b', tpf: 3, add: 1 }); S.fx('fx_common', 'skill_fire_ball_b', { x, y: y - k * 0.6, size: k * 1.7, by: 'w', tpf: 3, add: 1 }); } },
+    mates: [{ id: 'xue', npc: 'xue', name: '小雪', bk: 82, dy: 12 }, { id: 'ume', u: 'n_umeno', name: '梅乃', pid: 'umeno', bk: 138, dy: -26 }, { id: 'yuzu', u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', bk: 176, dy: 22 }], fell: ['xue', '蒼真！站起來，快到了！'],
+    open: () => [nar('（出了西口，梅乃拉著柚吉，落在逃難的人最後面。）'), say('umeno', '你們先走……我這把老骨頭，跑不動了。'), 蒼('婆婆，抓好柚吉。一起走。'), 雪('神社的燈還亮著。往那邊！')],
+    start: ['快跑！', '往左，神社的方向'], shut: ['丟下的貨車擋住了路', '打倒撲過來的亡者'], go: ['推開了！', '快跑！亡者追上來了'], bar: ['離神社還有 # 步', '撲過來的還有 # 隻'],
+    talk: [[1900, ['yuzu', '婆婆，後面那個人……沒有頭……'], ['ume', '別看！看前面的燈！']], [6200, ['ghost', '把燈……熄掉……把門……打開……'], ['xue', '不要聽。那已經不是城裡的人了。']], [10300, ['yuzu', '燈！我看到神社的燈了！'], ['xue', '再一下就到了！']]] };
+  function w1(q, done) { if (HW.sc) return; if (F().hw1_run) return fleeRun(q, done); H.x = 760; H.y = 622; H.face = 1; quiet(); { const l = G.OCC.LAY.hub_city_ruin; Promise.all([G.ASSET.img('hw_ruin', 'a/m/hub_city_ruin_g.webp'), l.im || G.ASSET.img('hub_city_ruin_l', 'a/m/hub_city_ruin_l.webp')]).then(([i, im]) => { i._lay = 1; l.im = im; RUIN.img = i; }, () => 0); }   /* 戰火的城也是地面＋物件兩張（48_occlude），一起載好才換 */
     Q.load(['yomigun', 'skel', 'shikome', 'yaribushi', 'ashiyumi', 'ashigun']); load('fx_roof_fire_4f');
     const sol = [], foes = [], run = [];
     HW.run([
@@ -186,8 +198,7 @@
         tick: t => { if (t === 60) { SC.shake = 12; HW.broke = 1; } if (t === 100 && RUIN.img) { SC.img = RUIN.img; G.HUBV.cur = 'ruin'; if (G.MMAP) G.MMAP.id = null; G.flash = 10; } HW.dome = Math.min(1, t / 100); } },
       { say: () => [nar('（下方的木橋被黑水裡伸出的巨大手臂抓住，從中間折斷。）'), nar('（城的上空，紫黑色的霧慢慢合起來，像一隻倒扣的碗。）'), 雪('（在西口回頭）……城，被關起來了。'), 丸('小雪，走。現在回頭，什麼都救不了。'),
           ...P('shion', '汐音', '……河是城的血脈。現在流的，是毒。'), ...P('ibaraki', '茨木', '這不是鬼族會做的事。這股味道……是陰陽師的術。')] }
-    ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; G.SAVE.markDirty(); done();
-      HUB.travel(0, '那一夜，兩岸城淪陷了。', [], 'hub_shrine'); }); }
+    ], () => { HW.clear(); HW.ink = 0; HW.fire = 0; HW.dome = 0; if (AMB) AMB.chatT = 400; if (G.BANTER) G.BANTER.cd = 600; F().hw1_seen = 1; F().hw1_run = 1; G.SAVE.markDirty(); fleeRun(q, done); }); }
 
   /* ======================= 七、W2　神社的燈火 ======================= */
   const CAMP = () => { if (HW.props.some(n => n.hwimg === 'camp_shelter')) return; HW.prop('camp_shelter', 1400, 398, 520); HW.prop('camp_wounded', 1362, 432, 420); HW.prop('camp_wounded', 1432, 436, 420); HW.prop('camp_bundles', 1176, 770, 560); HW.prop('camp_pot', 1246, 796, 460); };   /* r3.863.0：靠邊放，廣場中間留給人走（傷患在後殿前、鍋灶在水車小屋旁；帳篷在左下，189） */
