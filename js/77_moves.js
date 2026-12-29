@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 77_moves.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
- * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 變更    : r3.34.0 新增。招式（組合技）新引擎＋秘傳連技（規格 VFX_SPEC v2.1 第二、三節）。
  *           ・招式池：每把武器 12 招（沿用 12 個動作圖），分類 起／連／收／架；熟練度 1–11 逐招解鎖。
  *           ・招式依「招式設計」演出：時間軸（第幾格做什麼）＋程式特效（76_vfx），命中判定與特效同一份路徑，不看人物圖的武器位置。
@@ -82,7 +82,8 @@
   (function wait() { const SK = G.SKB; if (!SK || !G.heroStep || !G.heroStartAct) return setTimeout(wait, 20);
     const get0 = SK.get.bind(SK), st0 = SK.start.bind(SK), tk0 = SK.tick.bind(SK), ct0 = SK.counter.bind(SK);
     SK.get = (wid, id) => DEF(wid, id) ? true : get0(wid, id);
-    SK.start = function (a, s, lv) { const u = MV2.U[W.curId()] && MV2.U[W.curId()][s.id]; if (u && a.chainK === undefined) { begin(a, u, true); a.mvx.mul = a.mult || 1; a.mvx.lv = lv; return true; }   // 奧義重做（82_ult）
+    SK.start = function (a, s, lv) { const u = MV2.U[W.curId()] && MV2.U[W.curId()][s.id]; if (u && a.chainK === undefined) { begin(a, u, true); a.mvx.mul = a.mult || 1; a.mvx.lv = lv; a.mvx.cut = CUT[s.id]; const U0 = W.ult && W.ult(); a.mvx[U0 && U0.id === s.id ? 'ul' : 'sk'] = 1; if (G.SLASHFX && G.SLASHFX.pal) G.SLASHFX.pal(); return true; }   // 奧義重做（82_ult）
+      if (s.id === 'sakuramai' && a.chainK === undefined) { const r = st0(a, s, lv); bloom(a); return r; }
       const d = DEF(W.curId(), s.id); if (!d || a.chainK === undefined) return st0(a, s, lv); begin(a, d, false); return true; };
     SK.tick = function (a, mx, my) { if (a.mvx) return; return tk0(a, mx, my); };
     SK.counter = function (e) { const a = H.act; if (a && a.mvx && a.mvx.def.counter) { const c = ctxOf(a); try { a.mvx.def.counter(c, e); } catch (x) { console.warn(x); } if (a.bx) return true; G.hitstop = 8; SC.shake = 6; G.UI.toast('格擋反擊！'); return true; } return ct0(e); };
@@ -107,14 +108,77 @@
     a.mvx = { def: d, mul, fin, hiden, hit: 0 }; a.face0 = H.face; a.ev = []; a.T = d.T; a.c = { cx: [d.cx || d.T - 8, d.cx || d.T - 8] }; a.kind = d.kind || (hiden ? 'ult' : d.cat === '架' ? 'guard' : 'skill');
     if (!hiden) { if (prev && !prev.tEnd) prev.tEnd = G.playT; MV2.hist.push({ a, id: Object.keys(MV2.D[W.curId()]).find(k => MV2.D[W.curId()][k] === d), cat: d.cat, t0: G.playT, tEnd: G.playT + d.T, hit: 0 }); if (MV2.hist.length > 8) MV2.hist.shift(); }
     if (d.inv) H.inv = Math.max(H.inv, d.inv); }
+  /* ---------- 運鏡表（r3.863.0）：秘傳、奧義分三幕 ----------
+     op：前 op 格鏡頭推近主角（這之後才拉開，招式一開始排的鏡頭延到這時）；fin：最後一刀在第幾格——前 11 格推近目標、出刀那一格猛然拉遠到 z；dk：變暗（招式自己沒做的才填）；bt：身體動作（MX.beat 的格式）。
+     時間可寫 'r1'～'r3'（92 組合動作的三段出手格）加減格數 */
+  const CUT = MV2.CUT = {
+    k_tsubame: { op: 7, fin: 82, z: 1.7, up: 0.8, bt: [[9, 'rise0', 'rise', 'risen', 8], [24, 'up', 'cut', 'low', 9], [37, 'back', 'side', 'side', 7], [56, 'rise0', 'rise', 'risen', 9], [63, 'up', 'cut', 'low', 5], [82, 'she', 'shed', 'shed', 8]] },
+    k_issen: { op: 6, fin: 60, z: 1.45, bt: [[6, 'iai', 'lun', 'low', 5], [60, 'she', 'shed', 'shed', 14]] },
+    k_bunshin: { op: 10, fin: 76, z: 2, up: 1.9, fx: 1, bt: [[66, 'iai', 'lun', 'low', 50], [76, 'she', 'shed', 'shed', 5]] },
+    k_raimyaku: { op: 11, fin: 45, z: 2, up: 1.9, bt: [[16, 'rise0', 'rise', 'risen', 12], [45, 'up', 'cut', 'low', 20]] },
+    k_chidori: { op: 6, fin: 82, z: 1.5, up: 0.8, bt: [[7, 'iai', 'stab', 'stab', 6], [14, 'rise0', 'rise', 'risen', 4], [22, 'up', 'cut', 'low', 5], [32, 'rise0', 'rise', 'jr', 7], [42, 'jup', 'jc', 'jc', 6], [51, 'jc', 'jr', 'jr', 6], [60, 'turn', 'side', 'side', 6], [82, 'jup', 'cut', 'low', 18]] },
+    n_tendan: { op: 10, rel: [13, 30, 58], T: 98, fin: 'r3', z: 1.75, bt: [['r1', 'rise0', 'rise', 'risen', 11], ['r3', 'jup', 'cut', 'low', 36]] },
+    n_guruma: { op: 9, rel: [11, 30, 56], T: 92, fin: 'r3+12', z: 1.6, bt: [['r1', 'up', 'cut', 'low', 10], ['r2', 'back', 'side', 'turn', 12], ['r2+8', 'back', 'side', 'side', 5], ['r3', 'turn', 'side', 'turn', 9], ['r3+6', 'back', 'side', 'side', 4], ['r3+12', 'turn', 'side', 'side', 4]] },
+    n_dangaku: { op: 9, rel: [12, 22, 40], T: 110, fin: 'r3+32', z: 1.65, bt: [['r1', 'up', 'cut', 'low', 11], ['r3', 'rise0', 'rise', 'risen', 12], ['r3+32', 'up', 'cut', 'low', 20]] },
+    n_haou: { op: 9, rel: [12, 28, 62], T: 104, fin: 'r3', z: 1.85, bt: [['r1', 'back', 'side', 'side', 10], ['r2', 'rise0', 'rise', 'risen', 10], ['r3', 'jup', 'cut', 'low', 26]] },
+    n_yuuhi: { op: 9, rel: [12, 26, 56], T: 108, fin: 'r3', z: 1.6, bt: [['r1', 'rise0', 'rise', 'risen', 10], ['r3', 'sho', 'side', 'side', 28]] },
+    g_kuen: { op: 9, zf: 1.15, rel: [11, 28, 46], T: 112, fin: 'r3+64', z: 1.8, up: 1.3, bt: [['r1', 'turn', 'stand', 'risen', 10], ['r2', 'back', 'side', 'side', 9], ['r3', 'back', 'side', 'turn', 10], ['r3+12', 'back', 'side', 'side', 5], ['r3+24', 'turn', 'stand', 'turn', 5], ['r3+36', 'back', 'side', 'side', 5], ['r3+48', 'turn', 'stand', 'turn', 5], ['r3+64', 'up', 'cut', 'low', 12]] },
+    g_ranyou: { op: 9, rel: [12, 26, 42], T: 92, fin: 'r3+22', z: 1.6, bt: [['r1', 'back', 'side', 'side', 11], ['r2', 'rise0', 'rise', 'risen', 9], ['r3', 'back', 'side', 'side', 9], ['r3+22', 'up', 'cut', 'low', 14]] },
+    g_fuujin: { op: 9, rel: [12, 28, 56], T: 96, fin: 'r3', zf: 1.2, z: 1.9, up: 1.5, bt: [['r1', 'back', 'side', 'side', 11], ['r2', 'rise0', 'rise', 'risen', 9], ['r3', 'jup', 'cut', 'low', 24]] },
+    g_sougetsu: { op: 9, rel: [12, 26, 54], T: 100, fin: 'r3+26', z: 1.6, bt: [['r1', 'back', 'side', 'side', 11], ['r2', 'turn', 'stand', 'stand', 9], ['r3', 'up', 'cut', 'low', 14], ['r3+26', 'rise0', 'rise', 'risen', 14]] },
+    g_narukami: { op: 9, rel: [10, 24, 42], T: 100, fin: 'r3+26', z: 1.8, up: 1.4, bt: [['r2', 'back', 'side', 'side', 12], ['r3', 'turn', 'stand', 'turn', 10], ['r3+26', 'up', 'cut', 'low', 18]] },
+    y_hyakusen: { op: 9, rel: [11, 20, 62], T: 104, fin: 'r3', z: 1.9, bt: [['r1', 'pull', 'stab', 'stab2', 9], ...Array.from({ length: 13 }, (_, j) => ['r2+' + j * 3, 'pull', j % 2 ? 'stab2' : 'stab', 'stab2', 1]), ['r3', 'pull', 'stab', 'stab', 4]] },
+    y_shoryu: { op: 9, rel: [12, 26, 50], T: 100, fin: 'r3', z: 1.9, up: 1.7, bt: [['r1', 'rise0', 'rise', 'risen', 11], ['r2', 'pull', 'stab', 'stab2', 6], ['r2+4', 'pull', 'stab', 'stab2', 2], ['r3', 'up', 'cut', 'low', 16]] },
+    y_ryusei: { op: 9, rel: [11, 24, 50], T: 98, fin: 'r3', z: 1.9, bt: [['r1', 'pull', 'stab', 'stab2', 9], ['r2', 'pull', 'stab', 'stab2', 5], ['r3', 'pull', 'stab', 'stab', 20]] },
+    y_kaiten: { op: 9, rel: [12, 28, 54], T: 98, fin: 'r3+5', z: 1.8, bt: [['r1', 'back', 'side', 'turn', 11], ['r2', 'up', 'cut', 'low', 10], ['r3', 'back', 'side', 'turn', 14], ['r3+5', 'turn', 'side', 'side', 3]] },
+    y_bakuryu: { op: 9, rel: [12, 26, 50], T: 96, fin: 'r3', z: 1.7, bt: [['r1', 'pull', 'stab', 'stab2', 11], ['r2', 'pull', 'stab', 'pull', 7], ['r3', 'pull', 'stab', 'stab', 12]] },
+    ultimate_ryuga: { op: 4, dk: 0.84, fin: 64, z: 1.8, up: 1.3, z1: 0.95, bt: [[5, 'back', 'side', 'side', 4], [12, 'turn', 'stand', 'stand', 5], [19, 'back', 'side', 'side', 5], ...Array.from({ length: 9 }, (_, j) => [28 + j * 4, 'pull', j % 2 ? 'stab2' : 'stab', 'stab2', 2]), [64, 'pull', 'stab', 'stab', 3]] },
+    m_ryusei: { op: 9, fx: 1, pf: 1, pu: 1.4, zf: 1.05, fin: 'r3+14', z: 1.9, up: 1.5 },
+    m_amenoha: { op: 9, fin: 'r3', z: 2, up: 0.8 },
+    m_senba: { op: 6, tk: 0.8, fin: 'r3', z: 2, up: 1.5 },
+    m_hamaya: { op: 12, tk: 0.55, fx: 1, pf: 1, pu: 1.6, zf: 1.05, fin: 'r3+20', z: 1.9, up: 1.5 },
+    m_tsukikage: { op: 9, fx: 1, pf: 1, pu: 1.6, zf: 1.05, fin: 'r3+5', z: 1.8, up: 1.4 },
+    ultimate_tenkyu: { op: 14, dk: 0.9, z1: 1.9, u1: 1.6, fx: 1, pf: 1, pu: 1.2, zf: 1.1, fin: 168, z: 1.9, up: 1.5 },
+    t_karyu: { op: 11, z0: 0.55, tk: 0.55, fin: 'r3+60', zf: 0.85, z: 1.8 },
+    t_sandan: { op: 8, z0: 0.55, tk: 0.7 },
+    t_namari: { op: 10, z0: 0.55, tk: 0.7 },
+    t_raitou: { op: 9, z0: 0.55, tk: 0.6, fin: 'r3', z: 2, up: 0.8 },
+    t_horoku: { op: 7, z0: 0.55, tk: 0.65, fx: 1, fin: 'r3+34', zf: 1.1, z: 1.9 },
+    ultimate_hyakuren: { op: 22, z0: 0.58, z1: 1.45, dk: 0.86, fin: lv => lv >= 5 ? 34 + (lv >= 10 ? 7 : 5) * 26 : 39 + (lv >= 3 ? 3 : 2) * 26, zf: 0.8, z: 1.8 },
+    ultimate_daikufu: { op: 12, z1: 1.8, u1: 1.3 },
+    ultimate_tenchi: { op: 12, fin: 40, z: 1.9, up: 1.4, hold: 60, bt: [[38, 'up', 'cut', 'low', 36]] } };
+  /* 姿勢表：[職業服裝的 動作, 第幾格]、[初始服裝的 動作, 第幾格] */
+  MV2.POS = {
+    katana: { up: [['normal_3', 1], ['normal_3', 3]], jup: [['normal_3', 1], ['downward_finish', 5]], cut: [['downward_finish', 3], ['normal_3', 4]], low: [['downward_finish', 4], ['downward_finish', 8]], back: [['turning_sweep', 1], ['turning_sweep', 3]], side: [['turning_sweep', 3], ['turning_sweep', 6]], turn: [['turning_sweep', 2], ['turning_sweep', 7]], lun: [['iai_master', 4], ['iai_master', 7]],
+      rise0: [['rising_disrupt', 1], ['rising_disrupt', 2]], rise: [['rising_disrupt', 3], ['rising_disrupt', 5]], risen: [['rising_disrupt', 4], ['rising_disrupt', 6]], iai: [['issen_master', 2], ['iai_master', 4]], she: [['sheathe', 0], ['sheathe', 0]], shed: [['sheathe', 2], ['sheathe', 5]], stab: [['low_probe', 3], ['low_probe', 5]], jr: [['tsubame_master', 3], ['downward_finish', 3]], jc: [['tsubame_master', 4], ['downward_finish', 6]] },
+    nodachi: { up: [['combo_finisher_2', 1], ['skill_haousan_master', 8]], jup: [['falling_ridge', 2], ['falling_ridge', 6]], cut: [['falling_ridge', 3], ['special_break', 4]], low: [['falling_ridge', 4], ['falling_ridge', 8]], back: [['side_path', 1], ['back_turn', 3]], side: [['side_path', 3], ['back_turn', 6]], turn: [['back_turn', 1], ['back_turn', 8]],
+      rise0: [['dragging_line', 2], ['advancing_weight', 4]], rise: [['dragging_line', 3], ['advancing_weight', 8]], risen: [['dragging_line', 4], ['combo_finisher_4', 5]], sho: [['combo_finisher_3', 2], ['back_turn', 2]], stand: [['skill_daisharin_master', 3], ['back_turn', 5]] },
+    naginata: { up: [['around_diagonal', 2], ['combo_finisher_4', 5]], jup: [['sinking_leaf', 2], ['sinking_leaf', 6]], cut: [['sinking_leaf', 3], ['sinking_leaf', 7]], low: [['sinking_leaf', 4], ['sinking_leaf', 8]], back: [['skill_arashi_master', 0], ['fan_sweep', 3]], side: [['fan_sweep', 3], ['fan_sweep', 4]], turn: [['reverse_leaf', 1], ['combo_finisher_2', 5]],
+      rise0: [['low_leaf', 3], ['skill_arashi_master', 12]], rise: [['skill_arashi_master', 2], ['skill_arashi_master', 7]], risen: [['reverse_whirl', 3], ['reverse_whirl', 6]], sho: [['around_diagonal', 1], ['fan_sweep', 2]], stand: [['fan_sweep', 2], ['fan_sweep', 5]], dash: [['gliding_wing', 1], ['gliding_wing', 5]] },
+    yari: { up: [['skill_senso_master', 0], ['rising_point', 4]], jup: [['combo_finisher_2', 2], ['shaft_break', 4]], cut: [['rising_point', 1], ['shaft_break', 7]], low: [['ground_sweep', 3], ['shaft_break', 8]], back: [['special_return', 1], ['ground_sweep', 3]], side: [['long_pierce', 3], ['ground_sweep', 6]], turn: [['ultimate_ryuga_master', 6], ['ground_sweep', 5]],
+      rise0: [['skill_shoryu_master', 0], ['rising_point', 0]], rise: [['skill_shoryu_master', 2], ['rising_point', 4]], risen: [['skill_shoryu_master', 3], ['rising_point', 5]], pull: [['double_thrust', 1], ['focused_point', 1]], stab: [['long_pierce', 3], ['long_pierce', 4]], stab2: [['double_thrust', 2], ['double_thrust', 3]], stand: [['long_pierce', 1], ['long_pierce', 2]] } };
+  const at = (a, v) => { if (typeof v !== 'string') return v; const q = /^r(\d)([+-]\d+)?$/.exec(v), C = a._comp; return q && C && C.rel ? C.rel[q[1] - 1] + +(q[2] || 0) : 1e9; };
+  function cine(a, c, t) { const m = a.mvx, D = m.cut, k = c.hh; if (!D) return; if (t === 1) { m.op = D.op || 10; if (a._comp && (D.rel || D.tk)) { const C = a._comp, q = v => Math.max(1, Math.round(v * D.tk)); a._comp = Object.assign({}, C, D.tk ? { rel: C.rel.map(q), st: C.st.map(v => Math.round(v * D.tk)) } : { rel: D.rel }); a.T = D.tk ? q(a.T) : D.T; }   /* rel／T、tk（整段乘幾倍）：把中間空著的時間收短 */ G.CINE.to(() => [H.x + c.f * 0.15 * k, H.y - (H.hop || 0) - 0.62 * k], D.z0 || 0.6, 9, m.op + 40); if (D.dk) VX.dim(a.T + 8, D.dk); }
+    if (m.cf === undefined && (t > 1 || !D.rel)) { m.cf = D.fin === undefined ? 0 : typeof D.fin === 'function' ? D.fin(m.lv || 1) : at(a, D.fin); m.bt = D.bt && (typeof D.bt === 'function' ? D.bt(m.lv || 1) : D.bt).map(b => [at(a, b[0])].concat(b.slice(1))); }
+    const e = live(m.e) ? m.e : MX.tgt(c, 5, 1.6, 1), P = D.fx && Array.isArray(m.p) ? m.p : null, px = P ? P[0] : e ? e.x : c.x + c.f * 1.3 * k, py = P ? P[1] : e ? e.y : c.y;
+    if (t === m.op) { const q = m._cq; if (q) MX.cam(c, q[0], q[1], q[2], q[3], 8, q[5], 1); else MX.cam(c, (H.x + px) / 2, (H.y + py) / 2, D.u1 || 0.6, D.z1 || 1.15, 9, a.T, 1); m._cq = null; }
+    if (m.cf && t === m.cf - 12) { m.fc = [(H.x + px) / 2, (H.y + py) / 2, px, py]; if (t > m.op + 4) MX.cam(c, D.pf ? () => [px, py, D.pu || 0.8] : () => [H.x + (px - H.x) * ((H.hop || 0) > 0.4 * k ? 0.2 : 0.45), H.y, 0.6 + (H.hop || 0) / k], 0, 0, D.zf || 0.72, 7, 40, 1); }
+    if (m.cf && t === m.cf) { const F = m.fc || [(H.x + px) / 2, (H.y + py) / 2, px, py], E = live(m.e); MX.cam(c, D.fx ? (E || P ? px : F[2]) : E ? (H.x + px) / 2 : F[0] + c.f * 0.4 * k, D.fx ? (E || P ? py : F[3]) : F[1], D.up || 0.9, D.z || 1.55, 4, D.hold || 46, 1); }   /* D.fx＝對準目標，不取中間 */
+    if (m.bt) MX.beat(c, t, m.bt);
+    const hs = G.hitstop || 0; if (hs > (m._hs || 0) && hs >= 3) MX.punch(Math.min(0.13, hs * 0.009)); m._hs = hs; }
   /* 招式裡畫的特效一律套這把武器（和屬性）的色盤，漏指定也不會變成打刀的藍色 */
   const inPal = fn => G.KF && G.KF.mine ? G.KF.mine(fn) : fn();
-  function tick(a) { const m = a.mvx, c = ctxOf(a); try { if (m._lt - H.t > 1) m._lt = H.t - 1; inPal(() => { for (let t = m._lt === undefined ? Math.min(H.t, 1) : m._lt + 1; t <= H.t && H.act === a; t++) { m._lt = t; m.def.run(c, t); } }); }   /* 攻速會讓 H.t 一次走兩格（或退一格）：招式寫的是「第幾格出手」，跳過的那一格要補跑，退回去的不重跑（原本整段沒傷害，或一段打兩次） */ catch (x) { console.warn('mv2', x); if (a.mvx && a.mvx.def) a.mvx.def.run = () => {}; }
+  function tick(a) { const m = a.mvx, c = ctxOf(a); try { if (m._lt - H.t > 1) m._lt = H.t - 1; inPal(() => { for (let t = m._lt === undefined ? Math.min(H.t, 1) : m._lt + 1; t <= H.t && H.act === a; t++) { m._lt = t; m.def.run(c, t); cine(a, c, t); } }); }   /* 攻速會讓 H.t 一次走兩格（或退一格）：招式寫的是「第幾格出手」，跳過的那一格要補跑，退回去的不重跑（原本整段沒傷害，或一段打兩次） */ catch (x) { console.warn('mv2', x); if (a.mvx && a.mvx.def) a.mvx.def.run = () => {}; }
     const h = MV2.hist[MV2.hist.length - 1]; if (h && h.a === a && H.t >= a.T - 1) h.tEnd = G.playT; }
+  /* 奧義 櫻花亂舞（打法、花瓣不動）：r3.863.0 只補變暗、運鏡，收刀那一下所有花瓣一起散開 */
+  function bloom(a) { const T = a.T, f = G.H.face, k = () => HH() * S(H.y), at2 = (n, fn) => G.STORY.later(n, () => { if (H.act === a) fn(); }), hero = up => () => [H.x, H.y - up * k()]; a.cin = 1; VX.dimT = Math.max(VX.dimT, T + 26); VX.dimA = Math.max(VX.dimA, 0.84); G.CINE.to(hero(0.62), 0.6, 9, 40);
+    at2(11, () => G.CINE.to(hero(0.7), 1.35, 9, T)); at2(T - 22, () => G.CINE.to(hero(0.65), 0.72, 7, 40));
+    at2(T - 9, () => { G.CINE.to(hero(1.0), 1.7, 4, 60); G.hitstop = Math.max(G.hitstop || 0, 9); SC.shake = Math.max(SC.shake || 0, 9); const K0 = G.KT, x = H.x, y = H.y, kk = k(); if (!K0 || !K0.kts) return; K0.kts('U08', 0, 0, f, { at: [x, y - 0.7 * kk], pink: 1, sz: 3.8, hold: 14 }); K0.kts('S05', 0, 0, f, { at: [x, y - 0.4 * kk], pink: 1, sz: 4.4, hold: 10 });
+      for (let i = 0; i < 14; i++) { const an = i * 2.4, r = (0.9 + (i % 5) * 0.55) * kk; G.STORY.later(Math.floor(i / 3), () => K0.kts('U07', 0, 0, i % 2 ? 1 : -1, { at: [x + Math.cos(an) * r * 1.5, y - 0.8 * kk + Math.sin(an) * r * 0.55], pink: 1, sz: 1.3 + (i % 3) * 0.45, hold: 10 + (i % 4) * 5 })); } }); }
   /* ---------- 秘傳發動 ---------- */
   function startHiden(R) { const hd = (MV2.HD[R.wid] || []).find(x => x.id === R.id); H.hidenRdy = null; if (!hd) return;
     H.act = null; H.st = 'idle'; if (!G.heroStartAct(hd.clip, 'ult', { mult: 1 })) G.heroStartAct(W.cur().combo[0], 'ult', { mult: 1 });
-    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1) * hdProf() * ((MV2.HDB || {})[hd.id] || 1);   /* HDB＝秘傳校正（131） */
+    const a = H.act; a.chainK = R.k; begin(a, hd, true); a.mvx.hd = 1; a.mvx.cut = CUT[hd.id]; if (G.SLASHFX && G.SLASHFX.pal) G.SLASHFX.pal(); a.mvx.mul = (G.GROW ? G.GROW.mvMul() : 1) * hdProf() * ((MV2.HDB || {})[hd.id] || 1);   /* HDB＝秘傳校正（131） */
     H.inv = Math.max(H.inv, hd.T + 6); MV2.hist = [];
     if (R.test) { G.UI.banner('秘傳・' + hd.n, '（測試施放）'); return; }
     const d = rd(); d.hiden = d.hiden || {}; const first = !d.hiden[hd.id]; d.hiden[hd.id] = 1; if (first) { G.SAVE.markDirty(); G.UI.banner('秘傳・' + hd.n, '參悟了新的秘傳連技'); } else G.UI.banner('秘傳・' + hd.n, ''); }
@@ -143,6 +207,23 @@
     put(x, y) { if (SC.walkable(x, y)) { H.x = x; H.y = y; return true; } return false; },
     /* 直線招式：出手前第 1～n 格順勢對準前方最近敵人那一排（接在繞背、換步後面才不會射偏）；玩家往反方向推就不管 */
     line(c, t, n) { const m = c.a.mvx; if (t === 1) { const e = MX.tgt(c, 9, 1.3, 0.3); m.lnY = e && Math.abs(e.y - H.y) > 0.25 * c.hh && (G.IN.my || 0) * Math.sign(e.y - H.y) > -0.2 ? MX.okY(H.y, e.y - H.y) : undefined; } if (m.lnY !== undefined && t <= n) MX.lane(c, t, 1, n, m.lnY); },
+    /* ---------- 秘傳、奧義運鏡（r3.863.0）----------
+       cam(c, x, y, up, z, n, T)：鏡頭用 n 格移到 (x, y 往上 up 身高)，距離＝平常 × z（小於 1 靠近、大於 1 拉遠），停 T 格；n＝0 直接切過去；x 可給函式（每格回傳 [x, y, up]，跟著人或敵人）。
+       punch(p)：命中那一下鏡頭往前頂（0.1＝一成），馬上回彈。 */
+    cam(c, x, y, up, z, n, T, own) { const m = c.a.mvx, D = m.cut, t = m._lt || 0; if (D && !own) { if (t < (m.op || D.op || 10)) { m._cq = [x, y, up, z, undefined, T]; return; } if (m.cf && t >= m.cf - 13 && t <= m.cf + 1) return; }   /* 開場推近、收尾推近由運鏡表（CUT）統一做：這段時間招式自己排的鏡頭往後延或略過 */
+      G.CINE.to(typeof x === 'function' ? () => { const q = x(); return [q[0], q[1] - (q[2] || 0) * c.hh]; } : () => [x, y - (up || 0) * c.hh], z, n, T); },
+    punch(p) { G.CINE.p = Math.max(G.CINE.p, p); },
+    /* 身體姿勢（MV2.POS：每把武器一張表，第一欄＝職業服裝、第二欄＝初始服裝，兩種圖的格數不同） */
+    pose(c, p) { const u = W.unit(), Q = (MV2.POS[W.curId()] || {})[p]; if (!u || !u.act || !Q) return; const [n, i0] = /^w_/.test(u.key || '') ? Q[1] : Q[0], r = u.act[n]; if (!r || !r.f) return; const i = Math.min(r.f.length - 1, i0); let ms = 0; for (let j = 0; j < i; j++) ms += r.f[j][6]; c.clip(n, (ms + r.f[i][6] * 0.5) / Math.max(1, G.ANIM.dur(r) - 1)); },
+    /* 一刀配一組身體動作：L＝[出刀格, 舉刀姿勢, 砍下姿勢, 停住姿勢, 舉刀多久(格)]…依時間排。舉刀停住 → 2 格砍到底 → 停住，直到下一刀舉刀 */
+    beat(c, t, L) { if (!L) return false; let i = -1; while (i + 1 < L.length && t >= L[i + 1][0]) i++; const nx = L[i + 1], b = L[i], w = nx && (nx[4] || 9);
+      if (nx && t >= nx[0] - w) { const q = eo((t - nx[0] + w + 1) / w); MX.pose(c, nx[1]); c.body(-0.09 * q, 1 - 0.02 * q, 1 + 0.03 * q); return true; }
+      if (!b) return false; const d = t - b[0]; MX.pose(c, d < 2 ? b[2] : b[3]); const q = Math.max(0, 1 - d / 12); c.body(0.1 * q, 1 + 0.05 * q, 1 - 0.05 * q); return true; },
+    /* 一道兩頭收尖的長光：trail＝從 x0 到 x1（突進留下的刀痕、槍痕）；beam＝從手上往 ang 方向刺出 len 身高（ang 往上為負）。o.w 粗細、o.hold 停留毫秒、o.cy 離地幾個身高 */
+    trail(c, x0, x1, y, o) { const F = G.SLASHFX; if (!F || !F.free) return; F.free(Object.assign({ x: (x0 + x1) / 2, y, f: x1 >= x0 ? 1 : -1, a0: -2.75, a1: -0.4, sq: 0.06, rot: 0, r: Math.max(0.8, Math.abs(x1 - x0) / c.hh * 0.6), w: 0.34, wx: 1, cy: 0.42, dur: 3, trail: 2.6, hold: 320, back: 0, h0: 0.03, pk: 0.5, solo: 0, f0: 0.8, ngs: 'none' }, o || {})); },
+    beam(c, len, ang, o) { const F = G.SLASHFX, k = c.hh, a = ang || 0; if (!F || !F.free) return; o = Object.assign({ cy: 0.52 }, o || {}); F.free(Object.assign({ x: H.x + c.f * (0.25 + len * 0.5 * Math.cos(a)) * k, y: H.y, f: c.f, a0: -2.75, a1: -0.4, sq: 0.045, rot: a, r: len * 0.6, w: 0.3, wx: 1, dur: 2, trail: 2.6, hold: 80, back: 0, h0: 0.03, pk: 0.35, solo: 0, f0: 0.85, ngs: 'none' }, o, { cy: o.cy + (H.hop || 0) / k - Math.sin(a) * len * 0.5 })); },
+    /* 命中的份量：停頓、震動、鏡頭往前頂 */
+    blow(n, sh) { G.hitstop = Math.max(G.hitstop || 0, n); SC.shake = Math.max(SC.shake || 0, sh || 0); },
     from1: (f, n) => function (c, t) { if (t >= 1) { if (n) MX.line(c, t, n); f(c, t); } },   /* 按鍵出招的那一格 H.t＝0：招式從第 1 格開始算，避免還沒初始化就移動 */
     /* ---------- 近戰招式共用（306～309 用） ---------- */
     /* 這一招全長 T 格，第 cx 格起可接下一招；命中後最早第 kp 格才能接（動作不會只剩半套） */

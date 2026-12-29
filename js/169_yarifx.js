@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 169_yarifx.js
- * Version : r3.735.0  (2026-12-13)　手繪落雷素材打刀也預載
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.735.0  (2026-12-13)　手繪落雷素材打刀也預載
  * 舊版    : r3.237.0  (2026-11-28)　r3.237.0：長槍招式的電光全部改用普攻同一套手繪雷光（yr_bolt／yr_bolt2），程式電光只在圖集還沒載好時頂替
  * 舊版    : r3.229.0  (2026-11-28)　r3.229.0：貼地的特效改畫在地面層（'g'）；原本用的 'u' 圖層不存在，預兆圈、雷痕、吸引圈、電痕都沒畫出來
  * 舊版    : r3.228.0  (2026-11-28)　r3.228.0：新增。長槍四個技、四個特技重新設計（試作頁第三版定案＋不動構改成引雷）
@@ -109,10 +110,10 @@ G.YFX = (function () {
     /* 槍花繚亂：三下槍擺 → 停 → 連刺 → 停 → 收尾炸開。Lv3 連刺 6→10；Lv5 最後一刺穿透；Lv7 連刺途中落小雷；Lv10 收尾改成巨雷 */
     skill_senso(c, t) { const lv = LV(c), kk = K(c.y), n = 6 + (lv >= 3 ? 4 : 0), t1 = 28, te = t1 + n * 4 + 8;
       if (t === 1) { c.a.T = te + 22; gather(c.x + c.f * 0.4 * kk, c.y - 0.55 * kk, kk, 5, 0.7); }
-      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1]) => { if (t === tt) swing({ x: c.x, y: c.y, f: c.f, a0, a1, dur: 5, R: 1.7, cy: 0.55 }); if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
-      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
+      [[5, -0.6, 0.45], [12, 0.5, -0.55], [19, -0.6, 0.5]].forEach(([tt, a0, a1], i) => { if (t === tt) { swing({ x: c.x, y: c.y, f: c.f, a0: a0 * 1.5, a1: a1 * 1.5, dur: 5, R: 1.9 + i * 0.4, cy: 0.6, big: 1 + i * 0.35 }); spark(c.x + c.f * (1.2 + i * 0.3) * kk, c.y - 0.6 * kk, kk, 0.8 + i * 0.45, 0); shake(2 + i); }   /* r3.863.0：三次擺槍，雷越聚越粗 */ if (t === tt + 2) c.hit({ shape: 'sector', r: 2.0, arc: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
+      for (let i = 0; i < n; i++) if (t === t1 + i * 4) { const last = i === n - 1, far = last && lv >= 5; { const M = G.MV2.mx, L = last ? 5 : 2.2 + i * 0.12; for (let j = 0; j < (last ? 1 : 1 + Math.floor(i / 3)); j++) M.beam(c, L, last ? 0 : Math.sin(i * 1.9 + j * 2.1) * (0.1 + i * 0.02), { w: last ? 0.95 : 0.3 + i * 0.02, hold: last ? 420 : 60, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9 + j) * 0.12 }); if (last) { G.hitstop = Math.max(G.hitstop || 0, 9); shake(9); } }   /* 一束比一束密，最後一刺最長 */ c.thrust({ len: far ? 3.6 : 1.9, w: 0.22, ang: last ? 0 : Math.sin(i * 1.9) * 0.16, cy: last ? 0.55 : 0.55 + Math.cos(i * 1.9) * 0.08, hold: last ? 4 : 0, life: last ? 12 : 6, hf: 1, m: last ? 1.0 : 0.3, lv: last ? 'heavy' : 'light', big: last ? 1.3 : 0.9, shock: last ? 1 : 0 });
           if (lv >= 7 && i % 3 === 1) { const x = c.x + c.f * rnd(1.3, 2.2) * kk, y = c.y + rnd(-0.3, 0.3) * kk, th = strike(x, y, kk, { sc: 0.7, warn: 4 }); c.later(th, () => c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.2, lv: 'light', kind: 'pierce' })); } }
-      if (t === te) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) { const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
+      if (t === (lv >= 10 ? t1 + (n - 1) * 4 - 8 : te)) { const x = c.x + c.f * 2.0 * kk; if (lv >= 10) {   /* 巨雷跟最後一刺同時落下 */ const th = strike(x, c.y, kk, { sc: 1.7, warn: 8 }); c.later(th, () => c.hit({ shape: 'circle', x, y: c.y, r: 1.5, m: 1.0, lv: 'heavy', kind: 'pierce', launch: 50 })); } else spark(x, c.y - 0.55 * kk, kk, 1.2, 0); } },
     /* 挑月：聚電 → 上挑把敵人挑起 → 停 → 落雷劈在被挑起的敵人身上炸開。Lv3 追一記下刺；Lv5 再追前刺擊退；Lv7 兩側各多一雷；Lv10 落地處再劈巨雷 */
     skill_shoryu(c, t) { const lv = LV(c), kk = K(c.y), x = c.x + c.f * 1.5 * kk;
       if (t === 1) { c.a.T = 50 + (lv >= 3 ? 14 : 0) + (lv >= 5 ? 12 : 0) + (lv >= 10 ? 24 : 0); gather(c.x + c.f * 0.6 * kk, c.y - 0.2 * kk, kk, 11, 0.9); }

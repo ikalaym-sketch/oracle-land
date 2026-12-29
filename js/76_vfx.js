@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 76_vfx.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.653.0  (2026-12-11)　刀光驅動層不再被特效上限擠掉（野太刀火焰特效多時刀光整段消失）
- * 舊版    : r3.514.0  (2026-12-06)　擊倒精英 0.15 秒慢動作、斬痕隨機縮放
  * 變更    : r3.34.0 新增。程式繪製特效元件（規格 VFX_SPEC v2.1 第一節），全部以世界座標＋景深縮放繪製。
  *           元件：ribbon 刀幕／thrust 突刺／ring 衝擊環／crack 裂地／spark 火花／smoke 煙／glow 光暈／wind 風切／
  *                 bolt 雷／glyph 符陣／cut 斬痕（貼在敵人身上）／shard 碎片／beam 光柱／streak 速度線／dim 背景壓暗／ghost 殘影。
@@ -193,5 +193,5 @@
     const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments); if (VX.wf > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (VX.wf / 4) + ')'; ctx.fillRect(0, 0, G.LW, G.LH); } return r; };
     const sc0 = G.SC.enter ? G.SC.enter.bind(G.SC) : null; if (sc0) G.SC.enter = function () { VX.L = []; VX.P = []; VX.dimT = 0; if (G.SLASHFX && G.SLASHFX.wipe) G.SLASHFX.wipe(); return sc0.apply(this, arguments); }; })();
   /* 背景壓暗：在角色與特效之前蓋一層（秘傳用）—— 掛在 drawLoot 前面 */
-  (function wait2() { if (!G.drawLoot) return setTimeout(wait2, 20); const dl = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0 && VX.dimA > 0) { const cam = SC.cam || { x: 0, y: 0 }; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(8,6,12,' + (VX.dimA * Math.min(1, VX.dimT / 10)) + ')'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); } return dl.apply(this, arguments); }; })();
+  (function wait2() { if (!G.drawLoot) return setTimeout(wait2, 20); const dl = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0 && VX.dimA > 0) { const cam = SC.cam || { x: 0, y: 0 }; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(8,6,12,' + ((G.TK && G.TK.LIVE && G.TK.LIVE.on ? Math.min(0.3, VX.dimA) : VX.dimA) * Math.min(1, VX.dimT / 10)) + ')'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); } return dl.apply(this, arguments); }; })();
 })();

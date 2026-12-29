@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 310_yumi_rework.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.714.0  (2026-12-12)　戰鬥第一輪：天羽羽矢標記算成功、連段長蓄快蓄、鐵砲太早／太晚＋落點、野太刀推進接招收住、薙刀車輪圈界閃避
- * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  *           ・移除四個特技（移步回射、展弦封路、標位貫矢、凝神追點）。
  *           ・技：三連矢 → 破壞矢（蓄力一箭，飛過的地面依序炸裂）；追魂矢（蓄力擊退箭 → 後跳 → 多支追魂矢）；
  *                 爆裂矢補 Lv7／Lv10；天弓照舊。
@@ -47,7 +47,8 @@
     const shot = (c, o, si, dz) => { SF.rFire(c.a); return SF.rShot(c, si === 2 ? 'bigarrow' : 'arrow', Object.assign({ m: 1.0, spd: si === 2 ? 0.6 : 0.45, range: si === 2 ? 11 : 9, lv: si === 2 ? 'heavy' : 'mid' }, o), si || 0, dz); };
     const charge = c => SF.rCharge(c.a);
     const markE = (e, v) => { e.db = e.db || {}; e.db.mark = Math.max(e.db.mark || 0, v); e.db.markT = 360; KT.tag && KT.tag(e, '標記', '#ff8a7a'); };
-    const boom = (x, y, k, sc) => { SF.fxSpr('fx_burst', x, y - 0.35 * k, { life: 380, s: 0.55 * sc, mode: 'lighter', a: 0.95, ink: 0.45 }); NF.dust(x, y, k, 0.8 * sc); NF.chips(x, y, k, 0.8 * sc); shake(3); };
+    /* r3.863.0：爆炸用手繪爆炸圖（有屬性＝該屬性的光爆），白色那團縮小 */
+    const boom = (x, y, k, sc) => { const el = SF.curEl(), hot = (el === 'none' || el === 'fire') && G.GRFX; if (hot) G.GRFX.boom(x, y, k, sc * 0.95); else SF.burst(x, y - 0.4 * k, 1.5 * sc); SF.fxSpr('fx_burst', x, y - 0.35 * k, { life: hot ? 200 : 380, s: (hot ? 0.3 : 0.55) * sc, mode: 'lighter', a: hot ? 0.7 : 0.95, ink: hot ? 0 : 0.45 }); G.KF.mine(() => G.KF.light(x, y, 1.4 * sc, 18, 0.8, 0.5)); NF.dust(x, y, k, 0.8 * sc); NF.chips(x, y, k, 0.8 * sc); shake(3); };
 
     /* ================= 特技移除、說明 ================= */
     const clean = () => { const L = W.LIST.find(x => x.id === 'yumi'), B = W.BY.yumi;
@@ -69,14 +70,14 @@
         if (t === 2) charge(c); if (t !== 12) return;
         const ex = (x, y) => { const k = K(y); boom(x, y, k, R / 1.2); c.hit({ shape: 'circle', x, y, r: R, m: 1.8, lv: 'heavy', kind: 'blunt' });
           if (lv >= 5) for (let i = 0; i < 3; i++) c.later(6 + i * 4, () => { const xx = x + rnd(-1, 1) * k, yy = y + rnd(-0.4, 0.4) * k; boom(xx, yy, k, 0.55); c.hit({ shape: 'circle', x: xx, y: yy, r: R * 0.55, m: 0.5, lv: 'mid', kind: 'blunt' }); });
-          if (lv >= 10) c.later(16, () => { boom(x, y, k, R / 1.0); c.hit({ shape: 'circle', x, y, r: R, m: 1.2, lv: 'heavy', kind: 'blunt' }); }); };
+          if (lv >= 10) c.later(16, () => { stop(5); shake(6); boom(x, y, k, R / 0.8); c.hit({ shape: 'circle', x, y, r: R, m: 1.2, lv: 'heavy', kind: 'blunt' }); }); };
         let done = 0; shot(c, { m: 0.4, onHit: e => { if (!done) { done = 1; ex(e.x, e.y); } }, onEnd: q => { if (!done) { done = 1; ex(q.x, q.y); } } }, 1); },
       /* 破壞矢：蓄力 → 一箭，飛過的地面依序炸裂 */
       skill_sanrenya(c, t) { const lv = LVS(c), m = c.a.mvx, R = 0.8 * (lv >= 3 ? 1.3 : 1);
         if (t === 1) { c.a.T = 50; const r = unitAct('charge'); if (r) c.a.r = r; }
         if (t === 2 || t === 12) charge(c);
         if (t === 22) { const r = unitAct('release'); if (r) c.a.r = r; c.a.animMs = undefined;   /* r3.537：裂地改成野太刀同款——沿箭道一格一格往前裂開（地裂元件＋碎石＋揚塵） */
-          shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10 }, 2); stop(4); shake(3);
+          shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10 }, 2); stop(6); shake(5); const M = MV2.mx; for (let i = 0; i < 3; i++) c.later(i * 3, () => M.trail(c, H.x + c.f * (0.6 + i * 1.6) * c.hh, H.x + c.f * (3.4 + i * 1.6) * c.hh, H.y, { cy: 0.62, w: 0.42, sq: 0.03, hold: 170 }));   /* 箭後面拖一道長光尾 */
           const k = c.hh, x0 = H.x, y0 = H.y, f = c.f, n = 10, rows = lv >= 7 ? [-0.35, 0.35] : [0], sk = [];
           for (let i = 0; i < n; i++) c.later(2 + i * 2, () => { const x = x0 + f * (0.9 + i * 0.62) * k; for (const dy of rows) { const y = y0 + dy * k; if (!SC.walkable(x, y)) continue; NF.split(x, y, k, (0.75 + i * 0.06) * (lv >= 3 ? 1.3 : 1)); for (const e of c.hit({ shape: 'circle', x, y, r: R, m: 0.45, lv: 'mid', kind: 'blunt', skip: sk })) sk.push(e); } if (i % 2 === 0) shake(3);
               if (i === n - 1 && lv >= 10) { const ex = x, k2 = K(y0); NF.split(ex, y0, k2, 1.5); boom(ex, y0, k2, 1.8); c.hit({ shape: 'circle', x: ex, y: y0, r: 1.8, m: 1.6, lv: 'heavy', kind: 'blunt' }); stop(6); shake(7); } }); } },
@@ -88,8 +89,8 @@
         if (t === 26) { const r = unitAct('backstep'); if (r) c.a.r = r; }
         if (t > 26 && t <= 36) { c.move(-0.12, 0); c.inv(4); if (t % 2) c.ghost(8); }
         if (t === 40) { const r = unitAct('release'); if (r) c.a.r = r; charge(c); }
-        if (t === 46) { const T = nearN(c, n, 10); for (let i = 0; i < n; i++) { const tg = T.length ? T[i % T.length] : null; c.later(i * 2, () => shot(c, { m: 0.55, home: tg, turn: 0.16, ang: (i - (n - 1) / 2) * 0.12, spd: 0.4, range: 11, lv: 'mid',
-              onHit: e => { if (lv >= 5) markE(e, 20); if (lv >= 10) { boom(e.x, e.y, K(e.y), 0.6); c.hit({ shape: 'circle', x: e.x, y: e.y, r: 0.8, m: 0.4, lv: 'mid', kind: 'blunt' }); } } }, 0)); } } } };
+        if (t === 46) { const T = nearN(c, n, 10); for (let i = 0; i < n; i++) { const tg = T.length ? T[i % T.length] : null; c.later(i * 2, () => { const p = shot(c, { m: 0.55, home: tg, turn: 0.16, ang: (i - (n - 1) / 2) * 0.2, spd: 0.4, range: 11, lv: 'mid',
+              onHit: e => { if (lv >= 5) markE(e, 20); if (lv >= 10) { boom(e.x, e.y, K(e.y), 0.6); c.hit({ shape: 'circle', x: e.x, y: e.y, r: 0.8, m: 0.4, lv: 'mid', kind: 'blunt' }); } } }, 0); if (p) for (let j = 1; j < 60; j++) c.later(j, () => { if (!p.dead) G.KF.mine(() => { const kk = K(p.y); G.KF.glint(p.x, p.y, (p.z || 0) / kk, 0.24, 14); G.KF.motes(p.x, p.y, (p.z || 0) / kk, 1, { sp: 0.15, life: 20 }); }); }); }); } } } };   /* 每支拖一條光尾 */
 
     /* ================= 招式（12 招）：每招都帶身法；命中寬度用 hw 指定，箭的外形不變 ================= */
     const MX = MV2.mx, HW = [0.6, 0.6, 0.9], TAU = 6.2832, len = (c, T, cx, kp) => { c.a.T = T; if (c.a.c) c.a.c.cx = [cx, cx]; MX.keep(c, kp === undefined ? cx - 2 : kp); };

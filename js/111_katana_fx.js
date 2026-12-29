@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 111_katana_fx.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.249.0  (2026-11-28)　r3.249.0：秘傳／奧義的直線刀氣（一閃・朧的十字、月下分身的穿刺線等）改成普攻刀光
  * 舊版    : r3.235.0  (2026-11-28)　r3.235.0：打刀招式的突刺改走水突刺、不出冰晶
  * 舊版    : r3.232.0  (2026-11-28)　r3.232.0：招式的刀光改走 168_wfx 的新軌跡（秘傳不變）
- * 舊版    : r3.227.0  (2026-11-28)　r3.227.0：普攻的刀光、突刺光、命中碎光改走 168_wfx
  * 變更    : r3.79.0 槍色盤改白金；槍的突刺改由 116 槍影元件（KF.spear）畫。
  *           r3.78.0 和弓色盤 holy（金白偏暖）；箭命中＝十字星光＋金羽；和弓停頓表；修正：92_lab 每格把震動壓到 1～3（野太刀等的重震失效）→ 改由本模組分級、只做自然衰減。
  *           r3.77.0 槍色盤 lance（銀紫、槍尖金點）；突刺加槍尖金光與殘槍（連刺速度感）；貫穿時碎光從敵人背後噴出；速度線改光點；槍的停頓表（俐落短停頓）；槍的素材特效（大師突刺、震地）改程式元件。
@@ -282,5 +282,7 @@
         if (o.n === 'fx_tier_yari_master') { use(pn, () => stab({ x: o.x - (o.flip ? -1 : 1) * 1.6 * k, y: o.y, f: o.flip ? -1 : 1, len: 2.4, w: 0.2, cy: 0.55, dur: 3, life: 16, tip: 1, echo: 2 })); return null; }
         if (o.n === 'heavy_quake') { use(pn, () => { puff(o.x, o.y, 1.4); light(o.x, o.y, 1.4, 20, 0.5); }); return null; } } catch (x) { console.warn('kf spr', x); } } return sp0.apply(this, arguments); }; })();
   const fl0 = VX.flash; VX.flash = function (n) { if (WP() && H.act && !(H.act.mvx && H.act.mvx.hiden)) return; return fl0.apply(this, arguments); };   // 全螢幕白閃只留給秘傳
-  G.KF = { scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
+  /* 首頁的雲（a/home2）染成指定色調後給招式背景用；第一次叫才下載，還沒好先回 null */
+  const CLOUD = {}; function cloud(n, col) { const key = n + col, q = CLOUD[key]; if (q) return q.cv; const o = CLOUD[key] = { cv: null }, im = new Image(); im.onload = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); o.cv = c; }; im.src = 'a/home2/' + n + '.webp?v=' + G.VER; return null; }
+  G.KF = { cloud, scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
 })();

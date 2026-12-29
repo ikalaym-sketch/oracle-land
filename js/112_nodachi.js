@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 112_nodachi.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.739.0  (2026-12-13)　野太刀招式／技能／秘傳／奧義／分支刀光照交接外形（大車輪、鬼斬車、天斷保留原本），出刀時機與屬性畫法照原本；不放白色斬擊圖；斬鐵拿掉白線
  * 舊版    : r3.633.1  (2026-12-10)　天地一刀劍陣改用現有素材：插地劍＝obj_relic_blade、陣圈＝核心圖集符陣 fx_sigil_onmyo（地面層）
- * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 變更    : r3.77.0 擊退放大只套收招／技／秘傳／普攻，起手與連接招不放大（修正秘傳「天斷」第 2 段打不到、湊不出來）。
  *           r3.76.0 天地一刀的天裂降到 4.6 身高以內（原本在畫面外）。
  *           r3.75.0 暴力感：刀光掃過 3 格、殘留 26 格、更厚；秘傳／奧義落點加「衝擊格」（背景瞬間壓暗＋鏡頭推近＋重停頓）；擊退 ×1.5 並在地上拖出揚塵碎石；
@@ -139,7 +139,7 @@ try {
           c.later(30, go); if (lv >= 5) c.later(46, go); } } },
     special_leave: { n: '長刃離陣', kind: 'skill', T: 38, run(c, t) { const lv = LV(c), D = lv >= 3 ? 1.5 : 1.0; if (t === 6) { nd(c, { a0: -2.4, a1: 1.2, r: 1.5, w: 0.45, m: 1.4 }); c.a.mvx.p = [c.x, c.y]; } if (t > 9 && t <= 21) c.move(-0.12 * D, 0); if (t % 3 === 0 && t > 9 && t < 21) c.ghost(14);
         if (lv >= 5 && t === 24) { const [x, y] = c.a.mvx.p; VX.ring({ x, y, r1: 1.4, life: 16, col: '255,220,160', lw: 0.1 }); c.hit({ shape: 'circle', x, y, r: 1.2, m: 0.8, lv: 'heavy', kind: 'blunt', kb: 1.5 }); } } },
-    ultimate_tenchi: { n: '天地一刀', kind: 'ult', T: 90, run(c, t) { const lv = LV(c), k = c.hh, x = c.x + c.f * 1.6 * k;
+    ultimate_tenchi: { n: '天地一刀', kind: 'ult', T: 96, run(c, t) { const lv = LV(c), k = c.hh, x = c.x + c.f * 1.6 * k;
         if (t === 1) { MV2.intro(c, '255,200,120', 90); c.a.mvx.x = x; } const X = c.a.mvx.x;
         if (t === 6) { MV2.ghostAt(H.x, H.y, H.face, 20); VX.streak({ x: c.x, y: c.y, ang: -1.57, face: 1, len: 2.5, n: 8, life: 12, cy: 1.2, col: '255,240,210' }); }
         if (t === 14) VX.custom((o, ctx) => { const s = S(c.y), kk = HH() * s, a = Math.sin(Math.min(1, o.t / o.life) * 3.14); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,240,200,' + a + ')'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(X - 0.3 * kk, c.y - 7 * kk); for (let i = 1; i < 8; i++) ctx.lineTo(X + (i % 2 ? 0.25 : -0.25) * kk, c.y - (7 - i * 0.5) * kk); ctx.stroke(); ctx.restore(); }, 26, 'o');   // 天裂
@@ -204,49 +204,53 @@ try {
   const DH = {
     n_tendan(c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx;
       if (t === 2) E(() => KF().charge(c.x + c.f * 0.2 * k, c.y, 0.6, Math.max(6, r1 - 2), 14));
-      if (t === r1) { sm(c, { a0: 1.2, a1: -1.35, sq: 0.9, r: 1.45, w: 0.5 }); c.hit({ shape: 'line', len: 2.2, w: 0.5, m: 0.8, lv: 'mid', kind: 'cut', col: NC }); }
+      if (t === r1) { sm(c, { a0: 1.2, a1: -1.6, sq: 1, r: 2.0, w: 0.7, cy: 0.65 }); stop(4); shake(4); c.hit({ shape: 'line', len: 2.2, w: 0.5, m: 0.8, lv: 'mid', kind: 'cut', col: NC }); }
       if (t > r1 && t < r3) { const u = (t - r1) / (r3 - r1); if (t < r2) c.move(-0.03, 0); H.hop = Math.sin(u * Math.PI) * 0.7 * k; }
       if (t === Math.round((r1 + r3) / 2)) { m.tx = c.x + c.f * 1.2 * k; E(() => { KF().glint(m.tx, c.y, 3.2, 0.5, 18); KF().qi({ x: m.tx, y: c.y, z: 2.2, ang: Math.PI / 2, len: 2.4, w: 0.04, dur: 4, life: 14, motes: 0 }); }); }   // 預兆：目標上方先亮一道細光
-      if (t === r3) { H.hop = 0; const x = c.x + c.f * 1.2 * k; sm(c, { a0: -2.1, a1: 0.9, sq: 1, rot: 0.1, r: 2.3, w: 0.8, dur: 5, life: 24, tier: 2, cy: 0.9 });
+      if (t === r3) { H.hop = 0; const x = c.x + c.f * 1.2 * k; sm(c, { a0: -2.0, a1: 1.0, sq: 1.15, rot: 0.05, r: 3.4, w: 1.35, dur: 4, life: 34, tier: 2, cy: 1.35, hold: 420 });   /* r3.863.0：從天上一刀到底，刀光完整一彎 */
         smash(x, c.y, 2); c.later(2, () => E(() => { KF().crack(x, c.y, 2.2, 80, true); KF().rocks(x, c.y, 16, 2.4); KF().puff(x, c.y, 2); KF().embers(x, c.y, 0.2, 16, { up: 2.6, sp: 0.3, life: 40 }); KF().light(x, c.y, 2.2, 30, 0.7, 0.6); shake(8); }));
         c.hit({ shape: 'circle', x, y: c.y, r: 1.6, m: 3.0, lv: 'hiden', kind: 'cut', col: NC }); } },
     n_guruma(c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh;
-      if (t < r1) c.move(0.05, 0); if (t === r1) { sm(c, { a0: -2.0, a1: 0.9, sq: 0.45, r: 1.4, w: 0.5 }); hit(c, { m: 0.8 }); }
+      if (t < r1) c.move(0.05, 0); if (t === r1) { sm(c, { a0: -2.45, a1: 0.95, sq: 1, r: 1.9, w: 0.75, cy: 0.65 }); stop(5); shake(5); hit(c, { m: 0.8 }); }
       const ring = (R, w, dur) => sm(c, { a0: Math.PI, a1: -Math.PI * 1.04, sq: 0.36, r: R, w, dur, life: dur + 12, cy: 0.45, trail: 5.6, tier: 2 });
-      if (t === r2) { ring(1.5, 0.45, 7); c.hit({ shape: 'circle', r: 1.5, m: 1.0, lv: 'mid', kind: 'cut', col: NC }); }
+      if (t === r2) { ring(1.7, 0.55, 7); c.hit({ shape: 'circle', r: 1.5, m: 1.0, lv: 'mid', kind: 'cut', col: NC }); }
       if (t > r2 && t < r3 + 14 && t % 3 === 0) E(() => KF().embers(c.x, c.y, 0.4, 2, { rx: 1.2, up: 0.8, sp: 0.6, life: 24 }));
-      for (let i = 0; i < 3; i++) if (t === r3 + i * 6) { ring(1.6 + i * 0.22, 0.5 + i * 0.06, 6 - i * 1.5); c.hit({ shape: 'circle', r: 1.7, m: 0.9, lv: i === 2 ? 'hiden' : 'heavy', kind: 'cut', col: NC });
+      for (let i = 0; i < 3; i++) if (t === r3 + i * 6) { ring(1.9 + i * 0.6, 0.65 + i * 0.25, 6 - i); c.hit({ shape: 'circle', r: 1.7, m: 0.9, lv: i === 2 ? 'hiden' : 'heavy', kind: 'cut', col: NC });
         if (i === 2) { smash(c.x, c.y, 2); } if (i === 2) E(() => { KF().puff(c.x, c.y, 2.2); KF().light(c.x, c.y, 2.2, 26, 0.6, 0.5); KF().rocks(c.x, c.y, 8, 1.5); shake(7); }); } },
     n_dangaku(c, t, C) { const [r1, r2, r3] = C.rel, m = c.a.mvx, k = c.hh;
       if (t === r1) { const x = c.x + c.f * 0.6 * k; E(() => { KF().crack(x, c.y, 0.9, r3 - r1 + 30); KF().puff(x, c.y, 0.8); }); c.hit({ shape: 'circle', x, y: c.y, r: 1.0, m: 0.8, lv: 'mid', kind: 'blunt', col: NC }); }
-      if (t > r1 && t < r3) { c.move(0.04, 0); if (t % 5 === 0) { const x = c.x + c.f * 0.7 * k; (m.pts = m.pts || []).push([x, c.y]); E(() => { KF().crack(x, c.y, 0.55, r3 - t + 34); KF().embers(x, c.y, 0.05, 2, { up: 0.6 }); }); } }
+      if (t > r1 && t < r3) { c.move(0.068, 0); if (t % 3 === 0) { const x = c.x + c.f * 0.7 * k; (m.pts = m.pts || []).push([x, c.y]); E(() => { KF().crack(x, c.y, 0.55, r3 - t + 34); KF().embers(x, c.y, 0.05, 2, { up: 0.6 }); }); } }
       if (t === r3) { sm(c, { msk: 'M09', a0: -2.1, a1: 0.9, sq: 1, rot: 0.15, r: 1.7, w: 0.65, tier: 2 }); (m.pts || []).forEach(([x, y], i) => c.later(i * 2, () => { E(() => { KF().crack(x, y, 0.8, 40, true); KF().rocks(x, y, 3, 1.2); KF().embers(x, y, 0.1, 4, { up: 1.8 }); KF().light(x, y, 0.9, 16, 0.5); });
-          c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.7, lv: 'heavy', kind: 'blunt', col: NC }); })); smash(c.x, c.y, 1.5); } },
+          c.hit({ shape: 'circle', x, y, r: 0.7, m: 0.56, lv: 'heavy', kind: 'blunt', col: NC }); })); smash(c.x, c.y, 1.5); } },
     n_haou(c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh;
-      if (t === r1) { sm(c, { msk: 'M05', a0: -2.6, a1: 0.9, sq: 0.28, cy: 0.3, r: 1.6, w: 0.45 }); E(() => KF().puff(c.x + c.f * k, c.y, 0.8)); hit(c, { m: 0.8, r: 1.6 }).forEach(e => lift(e, 0.8)); }   // 擊浮
-      if (t > r1 && t < r2) c.move(0.05, 0); if (t === r2) { sm(c, { msk: 'A01', a0: -2.0, a1: 0.9, sq: 0.6, r: 1.45, w: 0.5 }); hit(c, { m: 0.8 }); }
+      if (t === r1) { sm(c, { a0: -2.7, a1: 1.0, sq: 0.3, cy: 0.35, r: 2.1, w: 0.7 }); stop(4); E(() => KF().puff(c.x + c.f * k, c.y, 0.8)); hit(c, { m: 0.8, r: 1.6 }).forEach(e => lift(e, 0.8)); }   // 擊浮
+      if (t > r1 && t < r2) c.move(0.05, 0); if (t === r2) { sm(c, { a0: 1.1, a1: -2.0, sq: 1, r: 2.1, w: 0.8, cy: 0.65 }); stop(5); hit(c, { m: 0.8 }).forEach(e => lift(e, 1.1)); }
+      if (t > r2 + 8 && t <= r3) { const u = (t - r2 - 8) / (r3 - r2 - 8); H.hop = t === r3 ? 0 : (u < 0.35 ? Math.sin(u / 0.35 * Math.PI / 2) : u < 0.85 ? 1 : 1 - Math.pow((u - 0.85) / 0.15, 2)) * 1.7 * k; }   /* r3.863.0：高高躍起，空中停住 */
       if (t === r2 + 1) E(() => KF().charge(c.x + c.f * 0.2 * k, c.y, 0.9, Math.max(6, r3 - r2 - 1), 20));
-      if (t === r3) { const x = c.x + c.f * 1.3 * k; sm(c, { msk: 'P07', a0: -2.1, a1: 0.85, sq: 1, rot: 0.2, r: 2.2, w: 0.8, dur: 5, life: 24, tier: 2, cy: 0.85 });
+      if (t === r3) { const x = c.x + c.f * 1.3 * k; sm(c, { a0: -2.1, a1: 1.05, sq: 1.1, r: 3.3, w: 1.75, dur: 4, life: 34, tier: 2, cy: 1.2, hold: 420 });
         smash(x, c.y, 2.5); c.later(2, () => E(() => { KF().crack(x, c.y, 2.4, 80, true); KF().rocks(x, c.y, 16, 2.4); for (let i = 0; i < 3; i++) c.later(i * 6, () => E(() => KF().puff(x, c.y, 1 + i * 0.6))); KF().light(x, c.y, 2.4, 30, 0.7, 0.5); shake(8); }));
         c.hit({ shape: 'circle', x, y: c.y, r: 1.8, m: 3.0, lv: 'hiden', kind: 'blunt', kb: 2, col: NC }); } },
     n_yuuhi(c, t, C) { const [r1, r2, r3] = C.rel, m = c.a.mvx, k = c.hh;
-      if (t < r1) c.move(0, (G.IN.my || 0.6) * 0.04); if (t === r1) sm(c, { msk: 'M02', a0: -2.0, a1: 0.9, sq: 0.5, r: 1.4, w: 0.45 });
+      if (t < r1) c.move(0, (G.IN.my || 0.6) * 0.04); if (t === r1) { sm(c, { a0: 1.1, a1: -2.0, sq: 1, r: 1.9, w: 0.7, cy: 0.6 }); stop(4); shake(3); }
       if (t === r2) { m.x0 = c.x; m.y0 = c.y; m.f = c.f; const life = r3 - r2 + 40;
         KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 10) * Math.min(1, (life - u) / 16); ctx.setTransform(1, 0, 0, 1, 0, 0); const W = ctx.canvas.width, Hh = ctx.canvas.height, g = ctx.createLinearGradient(0, 0, 0, Hh);   // 背景轉夕陽色（只染地面層，角色不染）
           g.addColorStop(0, 'rgba(255,120,50,' + (0.28 * a).toFixed(3) + ')'); g.addColorStop(0.6, 'rgba(200,80,40,' + (0.16 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(90,30,20,' + (0.12 * a).toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); });
         fuse(c.x, c.y, c.f, 5, r3 - r2 + 6); }
-      if (t === r3 && m.x0 !== undefined) { const { x0, y0, f } = m; sm(c, { msk: 'P09', a0: -0.5, a1: 0.4, sq: 0.3, r: 1.8, w: 0.45, dur: 3 });
-        E(() => { KF().qi({ x: x0 + f * 2.8 * k, y: y0, z: 0.55, ang: 0, len: 5.8, w: 0.3, dur: 4, life: 30, motes: 12 }); KF().light(x0 + f * 2.7 * k, y0, 3, 26, 0.6, 0.55); });   // 一刀橫斷：5.8 身高雙尖劍氣（中間厚 0.6 身高）
+      if (t === r3 && m.x0 !== undefined) { const { x0, y0, f } = m; G.SLASHFX.free({ x: x0 + f * 2.7 * k, y: y0, f, a0: -2.75, a1: -0.4, sq: 0.075, rot: 0, r: 5.4, w: 0.62, wx: 1, cy: 0.3, dur: 3, trail: 2.6, tier: 2, hold: 720, back: 0, h0: 0.03, pk: 0.5, solo: 0, f0: 0.85 });   /* r3.863.0：橫跨畫面、不斷開的一刀 */
+        E(() => { KF().light(x0 + f * 2.7 * k, y0, 3, 26, 0.6, 0.55); });   // 一刀橫斷：5.8 身高雙尖劍氣（中間厚 0.6 身高）
         for (let i = 0; i < 8; i++) c.later(i * 2, () => E(() => { const x = x0 + f * (0.6 + i * 0.6) * k; KF().burst(x, y0, 0.55, 1.5, rnd(0, TAU)); KF().embers(x, y0, 0.5, 3); }));
         c.hit({ shape: 'line', x: x0, y: y0, len: 5.2, w: 0.55, m: 3.0, lv: 'hiden', kind: 'cut', col: NC }); smash(x0, y0, 2); } }
   };
   /* ====================== r3.181.0 秘傳演出重做（機制、傷害照舊，外加演出層） ======================
    * 野太刀＝慢、重、一刀定生死：蓄力時畫面沉入黑暗、鏡頭推近；出刀瞬間拉遠＋強震，看到整片地面被劈開。主色赤金配黑。 */
-  const shot = (c, x, y, up, zoom, T) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + T }; G.CAMZOOM = { k: zoom, until: G.t + T }; };
-  /* 落日：赤紅大圓盤＋橫向雲帶（畫在人物後面） */
+  const shot = (c, x, y, up, zoom, T, n) => MV2.mx.cam(c, x, y, up, zoom, n === undefined ? 9 : n, T);   /* 運鏡共用 77_moves */
+  /* 晚霞：用首頁的雲（a/home2），染成夕陽色。[圖, 色調, 離圓心多高, 寬, 左右位置, 飄多快, 濃淡, 左右翻]（長度都以落日半徑為 1） */
+  const CLB = [['drift', '#ffb070', -0.5, 1.5, 0.75, 0.0014, 0.8, 0], ['haze', '#ff9a5c', -0.2, 1.7, -0.75, 0.0022, 0.9, 1], ['cirrus', '#f07a4c', 0.16, 3.7, 0.1, 0.0016, 0.95, 0], ['saddle', '#c9553c', 0.52, 2.1, -1.05, 0.0024, 0.95, 1], ['roll', '#b3473a', 0.62, 2.5, 0.85, 0.002, 1, 0], ['horizon', '#8f3434', 0.92, 5.6, 0, 0.0012, 1, 0]];
+  const dusk = () => { for (const [n, col] of CLB) KF().cloud(n, col); };
+  /* 落日：赤紅大圓盤＋晚霞薄雲（畫在人物後面） */
   function sun(x, y, R, life) { KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 12) * Math.min(1, (life - u) / 10); ctx.globalCompositeOperation = 'screen'; const h = ctx.createRadialGradient(x, y, R * 0.7, x, y, R * 2.4); h.addColorStop(0, 'rgba(255,120,40,' + 0.5 * a + ')'); h.addColorStop(1, 'rgba(200,40,10,0)'); ctx.fillStyle = h; ctx.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
       ctx.globalCompositeOperation = 'source-over'; const g = ctx.createLinearGradient(0, y - R, 0, y + R); g.addColorStop(0, 'rgba(255,214,130,' + a + ')'); g.addColorStop(0.55, 'rgba(250,120,50,' + a + ')'); g.addColorStop(1, 'rgba(190,40,25,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(14,8,10,' + 0.85 * a + ')'; for (const [dy, hh, w] of [[0.28, 0.05, 1.5], [0.5, 0.07, 1.25], [0.72, 0.09, 1.0]]) ctx.fillRect(x - R * w, y + R * dy, R * w * 2, R * hh); }, undefined, () => H.y); }
+      for (const [n, col, dy, w, dx, sp, al, fl] of CLB) { const c = KF().cloud(n, col); if (!c) continue; const W = w * R, Hh = W * c.height / c.width; ctx.save(); ctx.translate(x + (dx + u * sp) * R, y + dy * R); if (fl) ctx.scale(-1, 1); ctx.globalAlpha = al * a; ctx.drawImage(c, -W / 2, -Hh / 2, W, Hh); ctx.restore(); } }, undefined, () => H.y); }
   /* 岩柱：從地面竄出的尖岩（深色玄武岩＋赤金亮邊），之後碎掉 */
   function spike(x, y, h, life, lean) { const k = HH() * S(y), W = 0.42 * k * (0.8 + Math.random() * 0.4); lean = (lean || 0) * k;
     KF().add(life, 'o', (ctx, u) => { const g = KF().eo5(Math.min(1, u / 5)), a = Math.min(1, (life - u) / 8), Hh = h * k * g; if (Hh < 2) return; ctx.globalAlpha = a; const gr = ctx.createLinearGradient(x - W, 0, x + W, 0); gr.addColorStop(0, '#5a3a26'); gr.addColorStop(0.45, '#2a1a12'); gr.addColorStop(1, '#120b08'); ctx.fillStyle = gr;
@@ -260,42 +264,44 @@ try {
   DH.n_tendan = function (c, t, C) { const [r1, , r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
     if (init(c, T + 20, 0.92)) { shot(c, c.x + c.f * 0.8 * k, c.y, 0.8, 1.35, r1 + 4); }
     DH0.n_tendan(c, t, C);
-    if (t === r1 + 1) { shot(c, c.x + c.f * 0.6 * k, c.y, 2.6, 1.9, r3 - r1 - 2); sun(c.x + c.f * 0.9 * k, c.y - 3.6 * k, 1.35 * k, r3 - r1 + 26); }   /* 躍上高空：鏡頭抬高拉遠，背後一輪落日 */
-    if (t > r1 && t < r3) { const u = (t - r1) / (r3 - r1); H.hop = Math.sin(Math.min(1, u * 1.25) * Math.PI / 2) * 2.7 * k * (u > 0.86 ? (1 - u) / 0.14 : 1); if (u > 0.5 && u < 0.86 && t % 2 === 0) G.hitstop = Math.max(G.hitstop || 0, 2); }   /* 空中定格半拍，再急降 */
-    if (t === r3 - 3) shot(c, c.x + c.f * 2.4 * k, c.y, 0.5, 1.5, 44);
+    if (t === r1 + 5) { MV2.mx.cam(c, () => [c.x + c.f * 0.5 * k, c.y, 0.9 + (H.hop || 0) / k * 0.75], 0, 0, 1.45, 14, r3 - r1); sun(c.x + c.f * 0.9 * k, c.y - 2.5 * k, 1.35 * k, r3 - r1 + 26); }   /* 躍上高空：鏡頭抬高拉遠，背後一輪落日 */
+    if (t > r1 && t < r3) { const u = (t - r1) / (r3 - r1); H.hop = Math.sin(Math.min(1, u * 1.25) * Math.PI / 2) * 1.7 * k * (u > 0.86 ? (1 - u) / 0.14 : 1); if (u > 0.5 && u < 0.86 && t % 2 === 0) G.hitstop = Math.max(G.hitstop || 0, 2); }   /* 空中定格半拍，再急降 */
     if (t === r3) { rift(c, c.x + c.f * 1.2 * k, c.y, c.f, 6.5, 0.8); shake(12); } };
   DH.n_guruma = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, T = c.a.T;
-    if (init(c, T + 34, 0.9)) shot(c, c.x + c.f * 1.2 * k, c.y, 0.6, 1.45, T);
+    if (init(c, T + 34, 0.9)) MV2.mx.cam(c, () => [c.x + c.f * 0.5 * k, c.y, 0.6], 0, 0, 1.25, undefined, T);
     if (t < r1 && t % 2 === 0) E(() => KF().embers(c.x - c.f * 0.9 * k, c.y, 0.02, 2, { up: 0.8, sp: 0.5, life: 16 }));   /* 拖刀火星 */
     DH0.n_guruma(c, t, C);
-    if (t >= r2 && t < r3 + 12) { c.move(0.035, 0); G.CAMFOCUS = { x: c.x + c.f * 0.8 * k, y: c.y - 0.6 * k, until: G.t + 20 }; for (const e of G.E) if (e.st !== 'dead' && !e.boss && !e.bb) { const d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.5); if (d < 2.6 * k && d > 0.8 * k) { e.x += (c.x - e.x) * 0.07; e.y += (c.y - e.y) * 0.07; } } }   /* 一路往前推，把妖怪捲進來 */
+    if (t >= r2 && t < r3 + 12) { c.move(0.045, 0); for (const e of G.E) if (e.st !== 'dead' && !e.boss && !e.bb) { const d = Math.hypot(e.x - c.x, (e.y - c.y) * 1.5); if (d < 2.6 * k && d > 0.8 * k) { e.x += (c.x - e.x) * 0.07; e.y += (c.y - e.y) * 0.07; } } }   /* 一路往前推，把妖怪捲進來 */
     if (t === r2 + 8) { E(() => KF().smear({ x: c.x, y: c.y, f: -c.f, cy: 0.5, r: 1.75, sq: 0.36, a0: Math.PI, a1: -Math.PI * 1.04, w: 0.5, dur: 6, life: 20, trail: 5.6, tier: 2 })); c.hit({ shape: 'circle', r: 1.7, m: 0.6, lv: 'heavy', kind: 'cut', col: NC }); shake(4); }
-    if (t === r3 + 12) { shot(c, c.x, c.y, 0.5, 1.15, 30); for (const e of G.E) if (e.st !== 'dead' && !e.boss && Math.hypot(e.x - c.x, (e.y - c.y) * 1.5) < 2.2 * k) { const sd = e.x >= c.x ? 1 : -1; e.kb = sd * 0.62 * k / (e.ratio || 1); lift(e, 1.5); G.hitN(c.a, () => G.damageOni(e, 0.5 * c.mul, true)); e.kb = sd * 0.62 * k / (e.ratio || 1); } E(() => { KF().puff(c.x, c.y, 3); KF().rocks(c.x, c.y, 14, 2.4); }); shake(11); } };   /* 最後一圈：全部甩飛 */
+    if (t === r3 + 12) { for (const e of G.E) if (e.st !== 'dead' && !e.boss && Math.hypot(e.x - c.x, (e.y - c.y) * 1.5) < 2.2 * k) { const sd = e.x >= c.x ? 1 : -1; e.kb = sd * 0.62 * k / (e.ratio || 1); lift(e, 1.5); G.hitN(c.a, () => G.damageOni(e, 0.5 * c.mul, true)); e.kb = sd * 0.62 * k / (e.ratio || 1); } E(() => { KF().puff(c.x, c.y, 3); KF().rocks(c.x, c.y, 14, 2.4); }); shake(11); } };   /* 最後一圈：全部甩飛 */
   DH.n_dangaku = function (c, t, C) { const [r1, , r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
-    if (init(c, T + 30, 0.9)) shot(c, c.x + c.f * 1.6 * k, c.y, 0.7, 1.4, r3);
+    if (init(c, T + 30, 0.9)) shot(c, c.x + c.f * 1.2 * k, c.y, 0.7, 1.15, r3);
+    if (t === r1) { smash(c.x, c.y, 1); E(() => KF().rocks(c.x + c.f * 0.6 * k, c.y, 8, 1.8)); }
     DH0.n_dangaku(c, t, C);
-    if (t === r3) { shot(c, c.x + c.f * 2 * k, c.y, 1.5, 1.8, 46); const x0 = c.x + c.f * 0.9 * k, y = c.y, f = c.f;   /* 一排岩柱依序竄出，把妖怪頂上半空 */
-      for (let i = 0; i < 7; i++) c.later(i * 2, () => { const x = x0 + f * i * 0.75 * k, yy = y + (i % 2 ? 0.12 : -0.1) * k; spike(x, yy, 1.5 + (i % 3) * 0.5, 40 - i * 2, f * 0.15); E(() => { KF().rocks(x, yy, 4, 1.8); KF().embers(x, yy, 0.1, 3, { up: 2.2 }); }); shake(3);
+    if (t === r3) { shot(c, c.x + c.f * 2.2 * k, c.y, 1.1, 1.5, 46, 14); const x0 = c.x + c.f * 0.9 * k, y = c.y, f = c.f;   /* 一排岩柱依序竄出，把妖怪頂上半空 */
+      for (let i = 0; i < 7; i++) c.later(i * 3, () => { const x = x0 + f * i * 0.75 * k, yy = y + (i % 2 ? 0.12 : -0.1) * k; spike(x, yy, 0.9 + i * 0.38, 46 - i * 3, f * 0.15); E(() => { KF().rocks(x, yy, 4, 1.8); KF().embers(x, yy, 0.1, 3, { up: 2.2 }); }); shake(3);
         for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - x, (e.y - yy) * 1.5) < 0.8 * k) { lift(e, 1.5); KF().burst(e.x, e.y, 0.5, 1.5); } });
-      c.later(24, () => { shot(c, x0 + f * 2.4 * k, y, 0.9, 1.25, 30); E(() => KF().qi({ x: x0 + f * 2.4 * k, y, z: 1.0, ang: 0, len: 7.5, w: 0.28, dur: 2, life: 22, motes: 14 })); sm(c, { msk: 'P06', a0: -0.6, a1: 0.5, sq: 0.25, r: 2.2, w: 0.5, dur: 3, tier: 2 });   /* 橫斬：岩柱連妖怪一起斬斷 */
+      c.later(20, () => { const x1 = x0 + f * 2.9 * k; MV2.ghostAt && MV2.ghostAt(H.x, H.y, f, 14); for (let q = 1; q >= 0; q -= 0.1) if (SC.walkable(H.x + (x1 - H.x) * q, H.y)) { H.x += (x1 - H.x) * q; break; } });   /* 衝到最大那根岩柱前 */
+      c.later(32, () => { sm(c, { a0: -2.4, a1: 1.05, sq: 1.05, r: 3.2, w: 1.3, dur: 4, cy: 1.2, tier: 2, hold: 420 });   /* 橫斬：岩柱連妖怪一起斬斷 */
         for (const e of G.E) if (e.st !== 'dead' && Math.abs(e.y - y) < 0.9 * k && (e.x - x0) * f > -0.5 * k && (e.x - x0) * f < 6 * k) { G.hitN(c.a, () => G.damageOni(e, 2.0 * c.mul, true)); if (e.lz > 0) e.lzv = -14; } E(() => { for (let i = 0; i < 7; i++) KF().rocks(x0 + f * i * 0.75 * k, y, 5, 2.4); KF().puff(x0 + f * 2.4 * k, y, 3); }); shake(12); stop(14); }); } };
   DH.n_haou = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, T = c.a.T;
-    if (init(c, T + 20, 0.88)) shot(c, c.x + c.f * 1.2 * k, c.y, 0.6, 1.35, r1 + 2);
+    if (init(c, T + 20, 0.88)) shot(c, c.x + c.f * 1.2 * k, c.y, 0.6, 1.2, r1 + 8);
     DH0.n_haou(c, t, C);
-    if (t === r1) { shot(c, c.x + c.f * 1.2 * k, c.y, 0.6, 1.22, r2 - r1); shake(5); }   /* 三記越來越重：每一記鏡頭推近一點 */
-    if (t === r2) { shot(c, c.x + c.f * 1.2 * k, c.y, 0.55, 1.08, r3 - r2 - 1); VX.dim(r3 - r2 + 6, 0.97); shake(7); }   /* 第三記蓄力：畫面全黑只剩刀身發亮 */
+    if (t === r1) shake(5);   /* 三記越來越重：每一記鏡頭推近一點 */
+    if (t === r2) { VX.dim(r3 - r2 + 6, 0.97); shake(7); } if (t === r2 + 9) MV2.mx.cam(c, () => [c.x + c.f * 0.4 * k, c.y, 0.7 + (H.hop || 0) / k * 0.8], 0, 0, 1.0, 12, r3 - r2);   /* 第三記蓄力：畫面全黑只剩刀身發亮 */
     if (t > r2 && t < r3 && t % 2 === 0) E(() => KF().embers(c.x + c.f * 0.3 * k, c.y, 0.9, 2, { up: 1.4, sp: 0.2, life: 20 }));
-    if (t === r3) { shot(c, c.x + c.f * 1.3 * k, c.y, 0.9, 1.85, 46); const x = c.x + c.f * 1.3 * k, y = c.y;   /* 劈下：鏡頭猛然拉遠，衝擊波把整個畫面的塵土掀起 */
+    if (t === r3) { const x = c.x + c.f * 1.3 * k, y = c.y;   /* 劈下：鏡頭猛然拉遠，衝擊波把整個畫面的塵土掀起 */
+      for (let i = 0; i < 3; i++) c.later(i * 6, () => { G.WSK && G.GRFX && G.GRFX.dust(x, y, k, 1.2 + i * 0.7); shake(9 - i * 2); });   /* 落地裂三圈 */
       for (let i = 1; i <= 6; i++) c.later(i * 2, () => E(() => { for (const sd of [-1, 1]) { const px = x + sd * i * 0.75 * k; KF().puff(px, y, 1.6); KF().rocks(px, y, 3, 2); KF().embers(px, y, 0.2, 3, { up: 2.4 }); if (i % 2) KF().crack(px, y, 0.9, 60, true); } }));
       for (const e of G.E) if (e.st !== 'dead' && !e.boss && Math.hypot(e.x - x, (e.y - y) * 1.5) < 3.6 * k) lift(e, 0.9); shake(14); } };
   DH.n_yuuhi = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
     if (init(c, T + 30, 0.86)) shot(c, c.x + c.f * 2 * k, c.y, 0.8, 1.4, r2);
     DH0.n_yuuhi(c, t, C);
-    if (t === r2) { shot(c, c.x + c.f * 2.6 * k, c.y, 1.3, 1.75, r3 - r2 + 50); sun(c.x + c.f * 2.6 * k, c.y - 2.2 * k, 1.9 * k, r3 - r2 + 50); }   /* 夕陽沉在地平線上 */
+    if (t === r2) { shot(c, c.x + c.f * 1.6 * k, c.y, 1.0, 1.35, r3 - r2 + 50, 16); sun(c.x + c.f * 2.6 * k, c.y - 2.2 * k, 1.9 * k, r3 - r2 + 50); }   /* 夕陽沉在地平線上 */
     if (t > r2 && t < r3 && t % 3 === 0) G.hitstop = Math.max(G.hitstop || 0, 1);   /* 收刀靜止（慢動作） */
     if (t === r3 && m.x0 !== undefined) { const { x0, y0, f } = m, x1 = x0 + f * 5.6 * k;   /* 一瞬間出現在另一端，中間一條貫穿畫面的赤金線 */
       for (let i = 0; i <= 6; i++) MV2.ghostAt && MV2.ghostAt(x0 + (x1 - x0) * i / 6, y0, f, 8 + i * 3); if (SC.walkable(x1, y0)) { H.x = x1; H.y = y0; }
-      E(() => KF().qi({ x: x0 + f * 2.8 * k, y: y0, z: 0.55, ang: 0, len: 11, w: 0.1, dur: 1, life: 40, motes: 0 })); stop(16); shake(12);
+      stop(14); shake(12);
       c.later(22, () => { for (const e of G.E) if (e.st !== 'dead' && Math.abs(e.y - y0) < 0.9 * k && (e.x - x0) * f > 0 && (e.x - x0) * f < 6 * k) { E(() => KF().burst(e.x, e.y, 0.55 * (e.ratio || 1), 3, rnd(0, TAU))); G.hitN(c.a, () => G.damageOni(e, 0.8 * c.mul, true)); } shake(8); }); } };   /* 停半拍，線上的妖怪才被斬開 */
   /* ---------- 奧義：天地一刀（傷害、範圍、Lv 效果同原版） ---------- */
   function skyRift(X, y, life) { const k = HH() * S(y), P = []; for (let i = 0; i <= 9; i++) P.push([X + (i % 2 ? 0.22 : -0.22) * k * (1 - i / 12) + rnd(-0.06, 0.06) * k, y - (4.6 - i * 0.4) * k]);   // 天裂：天上由上往下撕開的發光裂口（漸細實心）
@@ -316,15 +322,16 @@ try {
       ctx.restore(); }, LIFE, 'o', { step: (o, tt) => { if (tt === 2 + 2 * 6 && KFx && KFx.rocks) for (const s of P) KFx.rocks(s.x, s.y, 2, 0.6);
         if (tt % 30 !== 15) return; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.delay > 0) continue; if (Math.abs(e.x - X) < 3.1 * k && Math.abs(e.y - y) < 0.7 * k) { G.damageOni(e, 0.3 * mul, false); VX.impact && VX.impact(e, 'light', 'cut'); } } } }); };
   DU.ultimate_tenchi = { run(c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx;
-      if (t === 1) { VX.dim(90, 0.9); m.x = c.x + c.f * 1.6 * k; shot(c, c.x + c.f * 1.2 * k, c.y, 1.9, 1.75, 34); sun(c.x + c.f * 1.6 * k, c.y - 4.2 * k, 1.1 * k, 60);   /* r3.181.0：蓄力時鏡頭抬高、天上一輪赤日，天裂從日輪劈下 */ E(() => { KF().charge(c.x + c.f * 0.2 * k, c.y, 0.7, 14, 22); KF().light(c.x, c.y, 1.2, 24, 0.4); }); }
+      if (t === 1) { VX.dim(90, 0.9); m.x = c.x + c.f * 1.6 * k; shot(c, c.x + c.f * 1.1 * k, c.y, 2.0, 1.6, 34); sun(c.x + c.f * 1.3 * k, c.y - 3.0 * k, 1.3 * k, 74);   /* r3.181.0：蓄力時鏡頭抬高、天上一輪赤日，天裂從日輪劈下 */ E(() => { KF().charge(c.x + c.f * 0.2 * k, c.y, 0.7, 14, 22); KF().light(c.x, c.y, 1.2, 24, 0.4); }); }
       const X = m.x; if (X === undefined) return;
       if (t === 6) { MV2.ghostAt && MV2.ghostAt(H.x, H.y, H.face, 20); E(() => KF().embers(c.x, c.y, 0.2, 10, { up: 3, sp: 0.2, life: 30 })); }
-      if (t === 14) skyRift(X, c.y, 30);
-      if (t === 30) sm(c, { msk: 'U03', x: X - c.f * 0.6 * k, a0: -1.8, a1: 0.7, sq: 1, r: 3.2, w: 1.0, cy: 2.6, dur: 3, life: 30, tier: 2 });
-      if (t === 32) shot(c, X, c.y, 0.6, 1.5, 50);
-      if (t === 34) { smash(X, c.y, 3); E(() => { KF().crack(X, c.y, 2.6, 90, true); KF().rocks(X, c.y, 18, 2.6); KF().puff(X, c.y, 2.4); KF().embers(X, c.y, 0.3, 18, { up: 3.2, sp: 0.3, life: 44 }); KF().light(X, c.y, 2.6, 34, 0.75, 0.8); });
+      if (t === 16) skyRift(X, c.y, 30);
+      if (t > 14 && t < 38 && t % 3 === 0) E(() => KF().embers(c.x, c.y, 1.3, 3, { up: 1.2, sp: 0.5, life: 22 }));   /* 舉刀過頭，刀身聚火 */
+      if (t === 37) G.SLASHFX.free({ x: X - c.f * 1.9 * k, y: c.y, f: c.f, a0: -1.75, a1: 0.95, sq: 1.5, rot: 0, r: 3.9, w: 1.9, cy: 1.7, dur: 4, tier: 2, hold: 620 });   /* r3.863.0：天上的裂口化成一道比畫面還高的刀光劈下 */
+      if (t === 40) { smash(X, c.y, 3); E(() => { KF().crack(X, c.y, 2.6, 90, true); KF().rocks(X, c.y, 18, 2.6); KF().puff(X, c.y, 2.4); KF().embers(X, c.y, 0.3, 18, { up: 3.2, sp: 0.3, life: 44 }); KF().light(X, c.y, 2.6, 34, 0.75, 0.8); });
         c.hit({ shape: 'circle', x: X, y: c.y, r: lv >= 3 ? 2.34 : 1.8, m: 1.6, lv: 'hiden', kind: 'cut', cutAng: -1.4 }); }
-      if (t === 46) { E(() => { KF().qi({ x: X, y: c.y, z: 0.3, ang: 0, len: 6.2, w: 0.26, dur: 4, life: 26, motes: 12 }); for (let i = 0; i < 6; i++) c.later(i * 2, () => E(() => { const x = X + (i - 2.5) * 0.9 * k; KF().crack(x, c.y, 0.8, 50, true); KF().rocks(x, c.y, 3, 1.4); KF().embers(x, c.y, 0.1, 3, { up: 1.6 }); })); });
+      if (t === 41) rift(c, X - c.f * 0.6 * k, c.y, c.f, 6.5, 0);   /* 地面整條裂開 */
+      if (t === 54) { G.SLASHFX.free({ x: X, y: c.y, f: c.f, a0: -2.75, a1: -0.4, sq: 0.06, r: 4.6, w: 0.5, wx: 1, cy: 0.1, dur: 3, trail: 2.6, tier: 2, hold: 420, back: 0, h0: 0.03, pk: 0.5, solo: 0, f0: 0.85 }); E(() => { for (let i = 0; i < 6; i++) c.later(i * 2, () => E(() => { const x = X + (i - 2.5) * 0.9 * k; KF().crack(x, c.y, 0.8, 50, true); KF().rocks(x, c.y, 3, 1.4); KF().embers(x, c.y, 0.1, 3, { up: 1.6 }); })); });
         c.hit({ shape: 'line', x: X - c.f * 3 * k * (lv >= 3 ? 1.3 : 1), y: c.y, len: lv >= 3 ? 7.8 : 6, w: lv >= 3 ? 0.78 : 0.6, m: 1.4, lv: 'hiden', kind: 'cut', cutAng: 0 }); smash(X, c.y, 2); if (lv >= 5) { G.BUFF.add('crit', 20, 300); if (G.NDSF) G.NDSF(c, X); } } } };
   /* ---------- 打擊感：擊退加大＋地面拖出揚塵；打倒時爆碎（野太刀限定） ---------- */
   const isNod = () => G.WPN.curId() === 'nodachi';
@@ -343,5 +350,5 @@ try {
     if (U) for (const k in DU) { const d = U[k]; if (d && d.run !== DU[k].run) d.run = DU[k].run; }
     if (L) for (const h of L) { const f = DH[h.id]; if (!f || h.run === WR[h.id]) continue; const base = h.run; BASE[h.id] = base;
       WR[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) f(c, t, C); else base.call(this, c, t); }; } }   // 第 1 格交給 92 設好組合動作（_comp）
-  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments); patch(); feel(); };
+  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments); patch(); feel(); if (isNod()) dusk(); };
 })();

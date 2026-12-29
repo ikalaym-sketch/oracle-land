@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 113_naginata.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.550.0  (2026-12-08)　JS整理⑥：薙刀招式/秘傳資料從79/81搬到113
- * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  * 變更    : r3.76.0 新增。薙刀「沉重感的大範圍」（青碧 gale 色盤，用 111 元件）。
  *           範圍：招式／技的判定與刀光半徑 ×1.15、直線長度 ×1.1（招式資料不改，出招時套用）。
  *           份量：刀光更厚、掃得慢、殘留久；每次揮掃沿刀弧在地面推開風壓塵霧＋葉片；大範圍收招與秘傳落點鏡頭微微拉遠。
@@ -108,7 +108,7 @@ try {
   const KF = () => G.KF, Gl = fn => G.KF.use('gale', fn), GC = '150,235,205', WR = 1.15, WL = 1.1;
   const shake = n => { SC.shake = Math.max(SC.shake || 0, n); }, stop = n => { G.hitstop = Math.max(G.hitstop || 0, n); };
   const wide = p => { if (G.CAM && G.CAM.vis) G.CAM.vis *= 1 + 0.04 * p; };   // 大範圍：鏡頭微微拉遠
-  const sweep = (c, o) => Gl(() => { const r = (o.r || 1.6) * WR; KF().smear(Object.assign({ x: c.x, y: c.y, f: c.f, cy: 0.5, sq: 0.4, rot: 0, a0: -2.8, a1: 1.4, w: 0.5, dur: 6, life: 26, tier: 2, trail: 3.2 }, o, { r })); KF().sweepDust(c.x, c.y, o.f || c.f, r * 0.95, o.a0 === undefined ? -2.8 : o.a0, o.a1 === undefined ? 1.4 : o.a1, 8, 1.2); KF().leaves(c.x + c.f * r * 0.5 * c.hh, c.y, 0.5, 8, { sp: 1.4, life: 44, rx: 0.8 }); });
+  const sweep = (c, o) => Gl(() => { const r = (o.r || 1.6) * WR * (c.a && c.a.mvx && c.a.mvx.hd ? 1.25 : 1); KF().smear(Object.assign({ x: c.x, y: c.y, f: c.f, cy: 0.5, sq: 0.4, rot: 0, a0: -2.8, a1: 1.4, w: 0.5, dur: 6, life: 26, tier: 2, trail: 3.2 }, o, { r })); KF().sweepDust(c.x, c.y, o.f || c.f, r * 0.95, o.a0 === undefined ? -2.8 : o.a0, o.a1 === undefined ? 1.4 : o.a1, 8, 1.2); KF().leaves(c.x + c.f * r * 0.5 * c.hh, c.y, 0.5, 8, { sp: 1.4, life: 44, rx: 0.8 }); });
   const gh = (c, o) => c.hit(Object.assign({ shape: 'sector', r: 1.6 * WR, arc: 2.8, m: 1.0, lv: 'mid', kind: 'cut', col: GC }, o)) || [];
   const near = (c, n, R) => G.E.filter(e => e.st !== 'dead' && e.delay <= 0 && Math.hypot(e.x - c.x, (e.y - c.y) * 1.5) < R * c.hh).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, n);
   /* ---------- 79 共用：落葉、燕形光 ---------- */
@@ -168,7 +168,7 @@ try {
   function vortex(c, life, R, tick) { const sk = [], v2 = G.SLASHFX && G.SLASHFX.v2 && G.SLASHFX.v2(); if (v2) G.SLASHFX.vortex({ follow: 1, life: life * 16.7, R });   /* v2：旋風的光環／葉片改成該屬性粒子 */
     if (!v2) Gl(() => KF().add(life, 'o', (ctx, u) => { const k = HH() * S(H.y), a = Math.min(1, u / 6) * Math.min(1, (life - u) / 10), C = KF().PAL.gale; ctx.globalCompositeOperation = 'screen';   // 旋風：跟著主角的多層柔光環＋葉片柱
       for (let j = 0; j < 4; j++) { const h = 0.2 + j * 0.45, rr = R * k * (0.75 + j * 0.12); for (let i = 0; i < 10; i++) { const an = u * (0.25 - j * 0.03) + i / 10 * TAU + j; KF().spr(ctx, C.T.gm, H.x + Math.cos(an) * rr, H.y - h * k + Math.sin(an) * rr * 0.3, k * 0.45, k * 0.3, 0.22 * a); } } }));
-    VX.custom(() => {}, life, 'o', { step: (o, tt) => { if (tt % 4 === 0 && !v2) Gl(() => KF().leaves(H.x, H.y, 0.2, 3, { sp: 1.8, rx: R * 0.8, rz: 0.2, life: 30 })); if (tt % 6 === 0) Gl(() => { for (let j = 0; j < 2; j++) KF().smear({ x: H.x, y: H.y, f: j ? 1 : -1, cy: 0.3 + j * 0.8, r: R * (0.85 + j * 0.25), sq: 0.32, a0: Math.PI, a1: -Math.PI, w: 0.36, dur: 6, life: 16, trail: 5, tier: 1, motes: 0 }); }); if (tick) tick(tt); } }); }
+    VX.custom(() => {}, life, 'o', { step: (o, tt) => { if (tt % 4 === 0 && !v2) Gl(() => KF().leaves(H.x, H.y, 0.2, 3, { sp: 1.8, rx: R * 0.8, rz: 0.2, life: 30 })); if (tt % 6 === 0) Gl(() => { for (let j = 0; j < 2; j++) KF().smear({ x: H.x, y: H.y, f: j ? 1 : -1, solo: 0, cy: 0.3 + j * 0.5 + tt / life * 1.5, r: R * (0.85 + j * 0.25 + tt / life * 0.5), sq: 0.32, a0: Math.PI, a1: -Math.PI, w: 0.36, dur: 6, life: 16, trail: 5, tier: 1, motes: 0 }); }); if (tick) tick(tt); } }); }
   const DH = {
     g_kuen(c, t, C) { const [r1, r2, r3] = C.rel;
       if (t < r1) c.move(-0.03, 0); if (t === r1) { MV2.swallow(c, 3); gh(c, { m: 0.6, r: 1.9 }); }
@@ -200,7 +200,7 @@ try {
   };
   /* ====================== r3.183.0 秘傳演出重做（機制、傷害照舊，外加演出層） ======================
    * 薙刀＝風、大範圍、連綿不斷：畫面沉入夜色，鏡頭拉遠，整個畫面被風和葉片捲進去。主色青碧。 */
-  const shot = (c, x, y, up, zoom, T) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + T }; G.CAMZOOM = { k: zoom, until: G.t + T }; };
+  const shot = (c, x, y, up, zoom, T, n) => MV2.mx.cam(c, x, y, up, zoom, n === undefined ? 9 : n, T);   /* 運鏡共用 77_moves */
   const lift = (e, h) => G.KT && G.KT.lift && G.KT.lift(e, h);
   const init = (c, T, dim) => { const m = c.a.mvx; if (m.cin) return false; m.cin = 1; VX.dim(T, dim); Gl(() => KF().light(c.x, c.y, 3.2, T, 0.3)); return true; };
   const foesAt = (x, y, R) => G.E.filter(e => e.st !== 'dead' && e.delay <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.5) < R);
@@ -234,29 +234,32 @@ try {
     KF().add(life, 'o', (ctx, u) => { const a = Math.min(1, u / 10) * Math.min(1, (life - u) / 10); ctx.setTransform(1, 0, 0, 1, 0, 0); const W = ctx.canvas.width, Hh = ctx.canvas.height, L = Hh * 0.022;
       for (const p of P) { const x = ((p[0] + u * 0.004 * p[2]) % 1) * W, y = ((p[1] + u * 0.011 * p[2]) % 1) * Hh, r = p[3] + u * 0.12 * p[2], fl = Math.abs(Math.cos(u * 0.15 + p[3])); ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(1, 0.25 + 0.75 * fl);
         ctx.fillStyle = 'rgba(' + (fl > 0.6 ? C.lite : C.mid) + ',' + (0.85 * a * p[2] / 1.4).toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(-L * p[2], 0); ctx.quadraticCurveTo(0, -L * 0.6 * p[2], L * p[2], 0); ctx.quadraticCurveTo(0, L * 0.6 * p[2], -L * p[2], 0); ctx.fill(); ctx.restore(); } }); }
-  /* 烏雲：畫面上緣壓下來的雲層 */
+  /* 烏雲：畫面上緣壓下來的雲層——首頁的雲（a/home2）上下翻過來、染成青黑色。[圖, 色調, 高度, 寬, 左右, 飄多快, 濃淡, 左右翻]（畫面比例） */
+  const STM = [['near', '#4a656c', 0, 1.2, 0.28, 0.0004, 1, 0], ['near', '#58777d', -0.04, 1.2, 0.8, 0.0006, 1, 1], ['roll', '#6f949b', 0.2, 0.4, 0.12, 0.0012, 0.75, 1], ['roll', '#7fa6ab', 0.17, 0.44, 0.72, 0.001, 0.75, 0]];
   function clouds(life) { KF().add(life, 'g', (ctx, u) => { const a = Math.min(1, u / 14) * Math.min(1, (life - u) / 12); ctx.setTransform(1, 0, 0, 1, 0, 0); const W = ctx.canvas.width, Hh = ctx.canvas.height, g = ctx.createLinearGradient(0, 0, 0, Hh * 0.55); g.addColorStop(0, 'rgba(60,84,96,' + 0.85 * a + ')'); g.addColorStop(0.6, 'rgba(30,52,60,' + 0.45 * a + ')'); g.addColorStop(1, 'rgba(20,40,48,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh * 0.55);
-      ctx.fillStyle = 'rgba(120,160,170,' + 0.16 * a + ')'; for (let i = 0; i < 9; i++) { const x = ((i * 0.137 + u * 0.0016) % 1.2 - 0.1) * W, y = Hh * (0.05 + (i % 4) * 0.055), r = Hh * (0.1 + (i % 3) * 0.04); ctx.beginPath(); ctx.ellipse(x, y, r * 2.2, r * 0.6, 0, 0, TAU); ctx.fill(); } }); }
+      for (const [n, col, y, w, x0, sp, al, fl] of STM) { const cv = KF().cloud(n, col); if (!cv) continue; const cw = w * W, ch = cw * cv.height / cv.width; ctx.save(); ctx.translate((x0 + u * sp) * W, (y - (1 - a) * 0.6) * Hh); ctx.scale(fl ? -1 : 1, -1); ctx.globalAlpha = al * Math.min(1, a * 3);   /* 進出場用滑的，不用淡（重疊處不會露出方框） */ ctx.drawImage(cv, -cw / 2, -ch / 2, cw, ch); ctx.restore(); } }); }
+  MV2.ngClouds = clouds;   /* 奧義大颶風也用 */
   const strike = (c, x, y, w) => Gl(() => { const k = c.hh; KF().bolt(x + rnd(-0.4, 0.4) * k, y - 6.5 * k, x, y - 0.2 * k, 18, w || 4, 2); KF().puff(x, y, 1); KF().light(x, y, 1.4, 18, 0.7, 0.6); });
   const DH0 = Object.assign({}, DH);
   DH.g_kuen = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
     if (init(c, T + 70, 0.9)) shot(c, c.x + c.f * 1.2 * k, c.y, 0.7, 1.45, r3);
     DH0.g_kuen(c, t, C);
+    if (t === r1) tornado(c.x + c.f * 1.2 * k, c.y, 2.6, 40);
     if (t === r2) for (const e of foesAt(c.x + c.f * 1.4 * k, c.y, 3 * k)) if (!e.boss && !e.bb) { e.x += (c.x + c.f * 1.3 * k - e.x) * 0.6; e.y += (c.y - e.y) * 0.6; }   /* 大扇掃把妖怪掃到一起 */
-    if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 68); { const ns = near(c, 4, 4.5); m.tx = ns.length ? ns.reduce((q, e) => q + e.x, 0) / ns.length : c.x + c.f * 1.2 * k; } shot(c, (m.tx + c.x) / 2, c.y, 2.2, 2.5, 74); tornado(m.tx, c.y, 5.6, 70); for (const e of foesAt(m.tx, c.y, 2.4 * k)) lift(e, 2.2);   /* 龍捲風升起，鏡頭拉遠抬高 */
+    if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 68); { const ns = near(c, 4, 4.5); m.tx = ns.length ? ns.reduce((q, e) => q + e.x, 0) / ns.length : c.x + c.f * 1.2 * k; } shot(c, (m.tx + c.x) / 2, c.y, 1.9, 2.0, 60, 14); tornado(m.tx, c.y, 5.2, 70); for (const e of foesAt(m.tx, c.y, 2.4 * k)) lift(e, 2.2);   /* 龍捲風升起，鏡頭拉遠抬高 */
       for (let i = 1; i <= 4; i++) c.later(i * 14, () => { for (const e of foesAt(m.tx, c.y, 2.6 * k)) { if (!e.boss && !e.bb) e.x += (m.tx - e.x) * 0.3; if (i < 4) lift(e, 2.0); G.damageOni(e, 0.35 * c.mul, false); } shake(4); });
-      c.later(64, () => { for (const e of foesAt(m.tx, c.y, 3 * k)) { if (e.lz > 0) e.lzv = -14; G.damageOni(e, 1.2 * c.mul, true); } Gl(() => { KF().puff(m.tx, c.y, 3); KF().leaves(m.tx, c.y, 0.6, 30, { sp: 3, life: 50, rx: 1.5 }); }); shake(11); stop(10); }); } };
+      c.later(64, () => { for (let j = 0; j < 3; j++) Gl(() => KF().smear({ x: m.tx, y: c.y, f: 1, cy: 0.4 + j * 0.7, r: 2.4 + j * 0.7, sq: 0.3, a0: Math.PI, a1: -Math.PI, w: 0.7, dur: 5, life: 20, tier: 2, solo: 0 })); for (const e of foesAt(m.tx, c.y, 3 * k)) { if (e.lz > 0) e.lzv = -14; G.damageOni(e, 1.2 * c.mul, true); } Gl(() => { KF().puff(m.tx, c.y, 3); KF().leaves(m.tx, c.y, 0.6, 30, { sp: 3, life: 50, rx: 1.5 }); }); shake(11); stop(10); }); } };
   DH.g_ranyou = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
     if (init(c, T + 30, 0.9)) { const e = near(c, 1, 5)[0]; m.px = e ? e.x : c.x + c.f * 1.4 * k; m.py = e ? e.y : c.y; shot(c, m.px, m.py, 0.9, 1.6, T + 20); Gl(() => leafRain(r3 + 8, 46)); }   /* 滿天落葉 */
     DH0.g_ranyou(c, t, C);
-    [r1, r2].forEach((r, i) => { if (t === r) Gl(() => { KF().qi({ x: c.x + c.f * 1.2 * k, y: c.y, z: 0.55, ang: (i ? 0.35 : -0.35) * c.f, len: 4.6, w: 0.1, dur: 2, life: 16, motes: 0 }); KF().leaves(c.x + c.f * 1.2 * k, c.y, 0.5, 14, { sp: 2.4, life: 30, rx: 1.6 }); }); });   /* 每一掃帶一道葉片風帶 */
-    if (t === r3) { shot(c, m.px, m.py, 0.7, 1.3, 40); c.later(8, () => leafBlades(m.px, m.py, 46, 4.6, 16)); c.later(22, () => { for (const e of foesAt(m.px, m.py, 2.2 * k)) { G.damageOni(e, 1.2 * c.mul, true); Gl(() => KF().burst(e.x, e.y, 0.55 * (e.ratio || 1), 2.4)); } Gl(() => { for (let i = 0; i < 4; i++) KF().qi({ x: m.px, y: m.py, z: 0.6, ang: i * Math.PI / 4, len: 4.4, w: 0.08, dur: 2, life: 14, motes: 2 }); KF().leaves(m.px, m.py, 0.6, 36, { sp: 3.2, life: 44, rx: 1.4 }); }); shake(9); stop(10); }); } };   /* 所有葉片變成刃，從四面八方射向妖怪 */
+    [r1, r2].forEach((r, i) => { if (t === r) Gl(() => { KF().qi({ x: c.x + c.f * 1.2 * k, y: c.y, z: 0.55, ang: (i ? 0.35 : -0.35) * c.f, len: 4.6, w: 0.1, dur: 2, life: 16, motes: 0 }); KF().leaves(c.x + c.f * 0.6 * k, c.y, 0.5, 26, { sp: 4.5, life: 34, rx: 0.8, ang: c.f > 0 ? (i ? -0.7 : 0.25) : Math.PI - (i ? -0.7 : 0.25), spread: 0.45 }); }); });   /* 葉片跟著每一刀的方向飛 */
+    if (t === r3) { c.later(8, () => leafBlades(m.px, m.py, 46, 4.6, 16)); c.later(22, () => { for (const e of foesAt(m.px, m.py, 2.2 * k)) { G.damageOni(e, 1.2 * c.mul, true); Gl(() => KF().burst(e.x, e.y, 0.55 * (e.ratio || 1), 2.4)); } for (let j = 0; j < 2; j++) Gl(() => KF().smear({ x: m.px - c.f * 0.4 * k, y: m.py, f: c.f, cy: 0.8, r: 3.0, sq: 1, a0: j ? 1.2 : -2.4, a1: j ? -1.8 : 1.0, w: 1.0, dur: 4, life: 26, tier: 2, solo: 0 })); Gl(() => { for (let i = 0; i < 4; i++) KF().qi({ x: m.px, y: m.py, z: 0.6, ang: i * Math.PI / 4, len: 4.4, w: 0.08, dur: 2, life: 14, motes: 2 }); KF().leaves(m.px, m.py, 0.6, 36, { sp: 3.2, life: 44, rx: 1.4 }); }); shake(9); stop(10); }); } };   /* 所有葉片變成刃，從四面八方射向妖怪 */
   DH.g_fuujin = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, T = c.a.T;
     if (init(c, T + 20, 0.9)) shot(c, c.x + c.f * 1.6 * k, c.y, 0.7, 1.4, r2);
     DH0.g_fuujin(c, t, C);
-    if (t === r2) { shot(c, c.x + c.f * 0.6 * k, c.y, 2.3, 1.95, r3 - r2 + 2); windGod(c, r3 - r2 + 22, 4.6); for (const e of foesAt(c.x + c.f * k, c.y, 2 * k)) lift(e, 1.8); }   /* 挑飛＋躍起：身後出現風神 */
-    if (t > r2 && t < r3) H.hop = Math.sin((t - r2) / (r3 - r2) * Math.PI * 0.5) * 2.2 * k * (t > r3 - 3 ? (r3 - t) / 3 : 1);
-    if (t === r3) { const x = c.x + c.f * 0.9 * k; shot(c, x, c.y, 0.9, 1.5, 40); Gl(() => { KF().qi({ x, y: c.y, z: 2.8, ang: Math.PI / 2, len: 6, w: 0.32, dur: 2, life: 20, motes: 10 }); for (let i = 1; i <= 5; i++) c.later(i * 2, () => Gl(() => { for (const sd of [-1, 1]) { KF().puff(x + sd * i * 0.7 * k, c.y, 1.4); KF().leaves(x + sd * i * 0.7 * k, c.y, 0.3, 5, { sp: 2, life: 34 }); } })); KF().crack && KF().crack(x, c.y, 2.2, 70, true); });
+    if (t === r2) { shot(c, c.x + c.f * 0.6 * k, c.y, 1.9, 1.7, r3 - r2 + 2, 12); windGod(c, r3 - r2 + 22, 4.6); for (const e of foesAt(c.x + c.f * k, c.y, 2 * k)) lift(e, 1.8); }   /* 挑飛＋躍起：身後出現風神 */
+    if (t > r2 && t < r3) H.hop = Math.sin((t - r2) / (r3 - r2) * Math.PI * 0.5) * 1.6 * k * (t > r3 - 3 ? (r3 - t) / 3 : 1);
+    if (t === r3) { const x = c.x + c.f * 0.9 * k; Gl(() => { KF().smear({ x: c.x - c.f * 1.2 * k, y: c.y, f: c.f, cy: 1.7, r: 4.0, sq: 1.25, a0: -1.9, a1: 1.0, w: 1.9, dur: 4, life: 40, tier: 2, solo: 0, hold: 460, ngs: 'none' }); for (let i = 1; i <= 5; i++) c.later(i * 2, () => Gl(() => { for (const sd of [-1, 1]) { KF().puff(x + sd * i * 0.7 * k, c.y, 1.4); KF().leaves(x + sd * i * 0.7 * k, c.y, 0.3, 5, { sp: 2, life: 34 }); } })); KF().crack && KF().crack(x, c.y, 2.2, 70, true); });
       for (const e of foesAt(x, c.y, 2.4 * k)) if (e.lz > 0) e.lzv = -14; shake(13); } };   /* 與風神同時劈下：從天到地的風壓 */
   DH.g_sougetsu = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, m = c.a.mvx, T = c.a.T;
     if (init(c, T + 50, 0.9)) { const e = near(c, 1, 5)[0]; m.px = e ? e.x : c.x + c.f * 1.5 * k; m.py = e ? e.y : c.y; shot(c, m.px, m.py, 1.0, 1.7, T + 50); }
@@ -264,7 +267,7 @@ try {
     if (t === r2) { const px = m.px, py = m.py, L = (T - r2) + 40, M = r3 - r2 + 26;   /* 左右各一輪弦月：停住 → 旋轉合攏 → 合成滿月炸開 */
       for (const sd of [-1, 1]) crescent(u => { const q = Math.min(1, Math.max(0, (u - 10) / (M - 10))), e = q * q, d = (2.9 - 2.5 * e) * k, a = u > M ? 0 : Math.min(1, u / 5); return [px + sd * d, py - 1.1 * k, 1.25 * k, (sd > 0 ? Math.PI : 0) + sd * u * (0.05 + 0.5 * e), a]; }, M + 2);
       for (let i = 1; i <= 3; i++) c.later(10 + i * Math.round((M - 10) / 4), () => { for (const e of foesAt(px, py, 2.8 * k)) { if (!e.boss && !e.bb) e.x += (px - e.x) * 0.35; G.damageOni(e, 0.4 * c.mul, false); Gl(() => KF().burst(e.x, e.y, 0.6, 1.2)); } shake(3); });
-      c.later(M, () => { shot(c, px, py, 1.0, 1.25, 30); Gl(() => { KF().add(22, 'o', (ctx, u, q) => { const R = 1.5 * k * (0.7 + 0.5 * KF().eo3(q)), a = 1 - q, g = ctx.createRadialGradient(px, py - 1.1 * k, R * 0.1, px, py - 1.1 * k, R); g.addColorStop(0, 'rgba(240,255,250,' + a + ')'); g.addColorStop(0.6, 'rgba(150,235,205,' + 0.9 * a + ')'); g.addColorStop(1, 'rgba(25,120,100,0)'); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py - 1.1 * k, R, 0, TAU); ctx.fill(); });
+      c.later(M, () => { Gl(() => { KF().add(22, 'o', (ctx, u, q) => { const R = 1.5 * k * (0.7 + 0.5 * KF().eo3(q)), a = 1 - q, g = ctx.createRadialGradient(px, py - 1.1 * k, R * 0.1, px, py - 1.1 * k, R); g.addColorStop(0, 'rgba(240,255,250,' + a + ')'); g.addColorStop(0.6, 'rgba(150,235,205,' + 0.9 * a + ')'); g.addColorStop(1, 'rgba(25,120,100,0)'); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py - 1.1 * k, R, 0, TAU); ctx.fill(); });
           for (let i = 0; i < 6; i++) KF().qi({ x: px, y: py, z: 1.1, ang: i * Math.PI / 6, len: 5, w: 0.09, dur: 2, life: 16, motes: 3 }); KF().puff(px, py, 3); KF().leaves(px, py, 1.1, 30, { sp: 3, life: 46 }); });
         for (const e of foesAt(px, py, 2.6 * k)) G.damageOni(e, 1.4 * c.mul, true); shake(12); stop(12); }); } };
   DH.g_narukami = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, T = c.a.T;
@@ -272,7 +275,8 @@ try {
     DH0.g_narukami(c, t, C);
     if (t > r1 && t < r2 && t % 5 === 0) Gl(() => KF().bolt(c.x + rnd(-3, 3) * k, c.y - 5.6 * k, c.x + rnd(-3, 3) * k, c.y - 4.2 * k, 6, 1.6, 1));   /* 雲裡的悶雷 */
     if (t === r2) for (let i = 0; i < 5; i++) c.later(i * 2, () => { const an = -1.2 + i * 0.6, x = c.x + Math.cos(an) * c.f * 2.1 * k, y = c.y + Math.sin(an) * 0.7 * k; strike(c, x, y, 3); for (const e of foesAt(x, y, 0.9 * k)) G.damageOni(e, 0.35 * c.mul, false); shake(3); });   /* 雷沿著刀光的弧線一路炸開 */
-    if (t === r3) c.later(8, () => { shot(c, c.x, c.y, 1.9, 1.95, 40); for (let i = 0; i < 9; i++) { const an = i * TAU / 9, x = c.x + Math.cos(an) * 2.5 * k, y = c.y + Math.sin(an) * 0.85 * k; strike(c, x, y, 5); } for (const e of foesAt(c.x, c.y, 3.2 * k)) { G.damageOni(e, 0.9 * c.mul, true); e.stun = Math.max(e.stun || 0, 30); } shake(14); stop(12); }); };   /* 一圈落雷同時打下 */
+    if (t === r3) for (let i = 0; i < 9; i++) c.later(4 + i * 2, () => { const an = i * TAU / 9 - 1.57, x = c.x + Math.cos(an) * 2.5 * k, y = c.y + Math.sin(an) * 0.85 * k; strike(c, x, y, 5); shake(4); });
+    if (t === r3) c.later(26, () => { for (let i = 0; i < 9; i++) { const an = i * TAU / 9, x = c.x + Math.cos(an) * 1.5 * k, y = c.y + Math.sin(an) * 0.5 * k; strike(c, x, y, 6); } Gl(() => KF().smear({ x: c.x, y: c.y, f: c.f, cy: 0.5, r: 3.2, sq: 0.3, a0: Math.PI, a1: -Math.PI, w: 0.9, dur: 5, life: 22, tier: 2, solo: 0 })); for (const e of foesAt(c.x, c.y, 3.2 * k)) { G.damageOni(e, 0.9 * c.mul, true); e.stun = Math.max(e.stun || 0, 30); } shake(14); stop(12); }); };   /* 一圈落雷同時打下 */
   /* 技能補特效：千鳥＝一群鳥形風刃往前飛散；旋風薙＝身周旋風與葉片；立架拒＝風牆加厚 */
   function fxSkills() { const U = MV2.U.naginata, D = MV2.D.naginata; if (!U) return;
     const add = (d, fn) => { if (!d || d.__fx3) return; const r0 = d.run; d.__fx3 = 1; d.run = function (c, t) { const r = r0.apply(this, arguments); try { fn(c, t); } catch (x) {} return r; }; };
@@ -287,5 +291,5 @@ try {
       WRP[h.id] = h.run = function (c, t) { if (t === 1) { base.call(this, c, 1); return; } const C = c.a._comp; if (C && C.rel) f(c, t, C); else base.call(this, c, t); }; } }
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments); patch(); try { fxSkills(); } catch (x) {} };
   /* r3.197.0：拿薙刀時先備好龍捲風的手繪素材（已載入不重讀） */
-  setInterval(() => { try { if (G.mode === 'play' && G.AFX && G.WPN && G.WPN.curId && G.WPN.curId() === 'naginata') G.AFX.pre(['b_susanoo']); } catch (x) {} }, 2000);
+  setInterval(() => { try { if (G.mode === 'play' && G.AFX && G.WPN && G.WPN.curId && G.WPN.curId() === 'naginata') { G.AFX.pre(['b_susanoo']); for (const [n, col] of STM) G.KF.cloud(n, col); } } catch (x) {} }, 2000);
 })();

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 309_nag_rework.js
- * Version : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.633.0  (2026-12-10)　奧義修正：鐵炮百連發說明改寫＋等級越高齊射輪數越多；天地一刀 Lv5 加殘留劍陣、暴擊改 +20%、Lv3 直線斬也 +30%；大颶風 Lv5 兩道龍捲錯開＋屬性粒子；櫻花雨、天穹萬矢光柱加強並帶屬性效果
  * 舊版    : r3.632.0  (2026-12-10)　屬性刀光 v2 正式啟用：火舌／浪／雷紋／雪結晶／落葉、潑墨、各武器尺寸表、長槍槍尖、弓鐵炮命中、秘傳月牙／旋渦／地裂屬性化
  * 舊版    : r3.604.0  (2026-12-09)　薙刀刀光重整：嵐繞敵連斬、旋風薙多層迴旋、連續斬擊一刀一刀、迴旋不在腳下、刀光加長
- * 舊版    : r3.531.0  (2026-12-06)　秘傳刀光：薙刀（月牙改新刀光元件、雷改直劈、龍捲改旋渦刀風）、長槍（紫色槍氣改新刺擊元件，只有奧義保留電光）、和弓（射出的箭改普攻弓元件、光色跟勾玉）；狐之舞／金戒指分身出手畫普攻刀光
  *           ・移除四個特技（環流回刃、雙向斷陣、引群開路、立架截飛）。
  *           ・奧義大颶風：改成立架的龍捲（更大），會追敵人、把附近敵人強力吸進中心，消失時把敵人往隨機方向擊飛。保留風的特效。
  *           ・技：嵐（普攻迴旋斬吸怪→高挑→落地裂地炸開，不能邊走邊轉）、千鳥（拿掉風）、燕舞（Lv10 真的挑起）、
@@ -71,17 +71,20 @@
         return sl; }; }
 
     /* ================= 技、奧義 ================= */
-    const LVS = c => c.a.mvx.lv || 1;
+    const LVS = c => c.a.mvx.lv || 1, MXX = MV2.mx;
+    /* 身體真的轉起來：正面橫掃 → 背身 → 收刀 → 舉刀，左右翻面輪流；q＝轉到第幾圈（小數） */
+    const whirl = (c, q, f0) => { const S0 = [['side', 1], ['turn', -1], ['stand', -1], ['back', 1]][Math.floor((q % 1) * 4)]; MXX.pose(c, S0[0]); H.face = f0 * S0[1]; c.body(0.06, 1.03, 0.97); };
     const UR = {
       /* 嵐：迴旋斬吸怪 → 高挑 → 落地裂地炸開（原地，不能移動） */
-      skill_arashi(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, R = (lv >= 3 ? 3.4 : 2.6) * k, n = lv >= 5 ? 2 : 1, tE = 8 + n * 16;
-        if (t === 1) { c.a.T = tE + 22; m.f0 = H.face; const r = unitAct('sweep'); if (r) c.a.r = r; }
-        if (t < tE) { if (t % 3 === 0) { H.face = -H.face; c.a.face0 = H.face; } for (const e of foes(H.x, H.y, R)) { if (Math.hypot(e.x - H.x, e.y - H.y) > 0.7 * k) drag(e, H.x + Math.sign(e.x - H.x || 1) * 0.6 * k, H.y, 0.13); } }
-        for (let i = 0; i < n; i++) if (t === 6 + i * 16) { spin(c, i === n - 1); c.hit({ shape: 'circle', r: 1.7, m: 0.8, lv: 'mid', kind: 'cut' }); shake(2); }
-        if (t === tE) { H.face = m.f0; c.a.face0 = m.f0; const hs = c.hit({ shape: 'circle', r: 1.9, m: 0.9, lv: 'heavy', kind: 'cut', stun: 60 }) || [], up = lv >= 7 ? 2.0 : 1.5, br = lv >= 7 ? 1.5 : 1.1;
-          for (const e of hs) KT.lift(e, up); FX('ng_E3', H.x, H.y - 0.8 * k, { life: 420, s: 0.5, mode: 'lighter', a: 0.9, ink: 0.4 }); stop(6); shake(4);
-          onLand(c, hs, e => { const x = e.x, y = e.y, kk = K(y); boom(x, y, kk, br); c.hit({ shape: 'circle', x, y, r: br, m: 1.0, lv: 'heavy', kind: 'blunt' });
-            if (lv >= 10) c.later(12, () => { boom(x, y, kk, br * 1.2); c.hit({ shape: 'circle', x, y, r: br * 1.2, m: 0.8, lv: 'heavy', kind: 'blunt' }); }); }, 150); } },
+      skill_arashi(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, R = (lv >= 3 ? 3.4 : 2.6) * k, n = lv >= 5 ? 2 : 1, tE = 12 + n * 16, q = lv >= 10 ? 1.0 : lv >= 7 ? 1.2 : lv >= 5 ? 1 : lv >= 3 ? 1.04 : 0.78;
+        if (t === 1) { c.a.T = tE + 26; m.f0 = c.f; }
+        if (t < tE - 6 && m.f0) whirl(c, t / 9, m.f0); else if (m.f0) { H.face = m.f0; MXX.beat(c, t, [[tE, 'rise0', 'rise', 'risen', 6]]); }
+        if (t < tE) { for (const e of foes(H.x, H.y, R)) { if (Math.hypot(e.x - H.x, e.y - H.y) > 0.7 * k) drag(e, H.x + Math.sign(e.x - H.x || 1) * 0.6 * k, H.y, 0.13); } }
+        for (let i = 0; i < n; i++) if (t === 6 + i * 16) { for (let j = 0; j < 3; j++) c.later(j * 4, () => sweep(c, { a0: PI, a1: -PI * 1.02, r: (2.7 + i * 0.3) * (1 - j * 0.24), sq: 0.36, cy: 0.5, w: 0.5, dur: 6, trail: 3.8, solo: 0 })); c.hit({ shape: 'circle', r: 1.7, m: 0.8 * q, lv: 'mid', kind: 'cut' }); shake(3); }   /* 三圈由外往內縮，看得出在吸 */
+        if (t === tE) { H.face = m.f0; c.a.face0 = m.f0; const hs = c.hit({ shape: 'circle', r: 1.9, m: 0.9 * q, lv: 'heavy', kind: 'cut', stun: 60 }) || [], up = lv >= 7 ? 2.0 : 1.5, br = lv >= 7 ? 1.5 : 1.1;
+          for (const e of hs) KT.lift(e, up); sweep(c, { a0: 1.3, a1: -1.7, sq: 1.05, r: 2.5 + lv * 0.05, w: 0.8, cy: 0.8, dur: 4, hold: 260 }); stop(7); shake(5);
+          m.l1 = []; m.l2 = []; onLand(c, hs, e => { const x = e.x, y = e.y, kk = K(y); boom(x, y, kk, br); m.l1.push(...(c.hit({ shape: 'circle', x, y, r: br, m: 1.0 * q, lv: 'heavy', kind: 'blunt', skip: m.l1 }) || []));   /* 敵人被吸在一起落地：每個人只吃一次裂地，不然人越多傷害越離譜 */
+            if (lv >= 10) c.later(12, () => { boom(x, y, kk, br * 1.2); m.l2.push(...(c.hit({ shape: 'circle', x, y, r: br * 1.2, m: 0.8 * q, lv: 'heavy', kind: 'blunt', skip: m.l2 }) || [])); }); }, 150); } },
       /* 千鳥：突進穿過 → 回身一掃；Lv3 折返、Lv5 斬痕裂開、Lv7 終點迴旋挑起、Lv10 三次 */
       skill_chidori(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, P = lv >= 10 ? 3 : lv >= 3 ? 2 : 1, per = 22, D = 3.2;
         if (t === 1) { c.a.T = P * per + 18 + (lv >= 7 ? 12 : 0); m.sk = []; }
@@ -108,14 +111,17 @@
           if (lv >= 10 && i === n2 - 1) { const x = H.x + H.face * 1.0 * k; boom(x, H.y, k, 1.3); c.hit({ shape: 'circle', x, y: H.y, r: 1.4, m: 1.0, lv: 'heavy', kind: 'blunt' }); } } },
       /* 奧義大颶風：龍捲追敵、強力吸入、消失時隨機方向擊飛（保留風） */
       ultimate_daikufu(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, nT = lv >= 5 ? 2 : 1, LIFE = lv >= 3 ? 210 : 160, sc = lv >= 3 ? 1.7 : 1.4, R = (lv >= 3 ? 3.8 : 3.0) * k;
-        if (t === 1) { c.a.T = 40; }
+        if (t === 1) { c.a.T = 66; m.f0 = c.f; G.VX.dim(LIFE + 26, 0.72); if (MV2.ngClouds) MV2.ngClouds(LIFE + 26); }
+        if (t < 40 && m.f0) whirl(c, t / 8, m.f0); else if (m.f0) { H.face = m.f0; MXX.beat(c, t, [[48, 'rise0', 'rise', 'risen', 8]]); }
+        [2, 12, 22].forEach((q, i) => { if (t === q) { sweep(c, { a0: PI, a1: -PI * 1.02, r: 1.9 + i * 0.7, cy: 0.35 + i * 0.35, w: 0.5 + i * 0.15, dur: 7, trail: 3.8, solo: 0 }); shake(2 + i); G.KF.use('gale', () => G.KF.leaves(H.x, H.y, 0.5, 12, { sp: 2.4, life: 40, rx: 1.4 })); } });
+        if (t === 48) { sweep(c, { a0: 1.3, a1: -1.8, sq: 1.1, r: 3.0, w: 1.1, cy: 1.0, dur: 4, hold: 300 }); shake(6); stop(6); }
         if (t !== 12) return; const P = [];
         for (let j = 0; j < nT; j++) { const p = [H.x + c.f * (1.4 + j * 1.8) * k, H.y + (nT > 1 ? (j ? 0.55 : -0.25) * k : 0)]; P.push(p); WS.N.tornado(0, 0, k, LIFE, sc, 0, { p, grow: V3() ? 1 : 0 }); if (SF.v2 && SF.v2()) SF.vortex({ pos: p, life: LIFE * 16.7, R: sc * 0.7 }); }   /* r3.633.0：兩道龍捲錯開；v2 龍捲帶該屬性粒子 */
         const tgt = j => { const L = G.E.filter(e => alive(e) && !(e.delay > 0)).sort((a, b) => Math.hypot(a.x - P[j][0], a.y - P[j][1]) - Math.hypot(b.x - P[j][0], b.y - P[j][1])); return L[j % Math.max(1, L.length)] || L[0]; };
         for (let i = 1; i <= LIFE; i++) c.later(i, () => { P.forEach((p, j) => { const e = tgt(j); if (e && i < LIFE - 10) { const sp = 0.035; p[0] += (e.x - p[0]) * sp; p[1] += (e.y - p[1]) * sp; }   /* 追敵 */
             for (const q of foes(p[0], p[1], R)) drag(q, p[0] + Math.cos(i * 0.2 + j) * 0.25 * k, p[1] + Math.sin(i * 0.2 + j) * 0.1 * k, 0.16);   /* 強力吸入中心 */
             if (i % 12 === 0) c.hit({ shape: 'circle', x: p[0], y: p[1], r: 1.3, m: 0.35, lv: 'light', kind: 'cut' }); });
-          if (i === LIFE) { shake(8); for (const p of P) for (const e of foes(p[0], p[1], R)) { const f = Math.random() < 0.5 ? -1 : 1; NF.fly(e, rnd(1.2, 1.8), rnd(2.4, 3.6), f); e.lzv = (e.lzv || 0); } for (const p of P) c.hit({ shape: 'circle', x: p[0], y: p[1], r: 1.8, m: 0.8, lv: 'heavy', kind: 'cut' }); } }); } };
+          if (i === LIFE) { shake(12); stop(8); for (const p of P) { SF.free({ big: 1, ngs: 'none', x: p[0] - c.f * 1.4 * k, y: p[1], f: c.f, a0: -1.8, a1: 1.0, sq: 1.45, rot: 0, r: 3.3 * sc / 1.4, w: 1.3 * sc / 1.4, cy: 1.6, dur: 4, solo: 0, hold: 380 }); NF.shockDust(p[0], p[1], k, 1.6 * sc); }   /* 最後一刀把龍捲劈開，敵人四散 */ for (const p of P) for (const e of foes(p[0], p[1], R)) { const f = Math.random() < 0.5 ? -1 : 1; NF.fly(e, rnd(1.2, 1.8), rnd(2.4, 3.6), f); e.lzv = (e.lzv || 0); } for (const p of P) c.hit({ shape: 'circle', x: p[0], y: p[1], r: 1.8, m: 0.8, lv: 'heavy', kind: 'cut' }); } }); } };
 
     /* ================= 招式 ================= */
     const MX = MV2.mx;
@@ -217,45 +223,40 @@ for (const id of ['wide_leaf', 'fan_sweep', 'around_diagonal', 'reverse_leaf', '
     const cut3 = (c, n, o) => sweep(c, Object.assign({ r: 1.75 }, SH3[n], o || {}));
     const ring3 = (c, o) => sweep(c, Object.assign({ a0: PI, a1: -PI * 1.02, r: 1.75, sq: 0.36, cy: 0.5, dur: 7, life: 20, trail: 3.8 }, o || {}));
     const UR3 = {
-      /* 嵐：繞著目標敵人一圈，每個位置面向敵人揮一刀（程式控制移動）；Lv1 3 刀、Lv3 4、Lv5 5、Lv7 6、Lv10 8；不挑起 */
-      skill_arashi(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, n = lv >= 10 ? 8 : lv >= 7 ? 6 : lv >= 5 ? 5 : lv >= 3 ? 4 : 3, g = 11;
-        if (t === 1) { c.a.T = 4 + n * g + 10; let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e) || e.delay > 0) continue; const d = Math.hypot(e.x - H.x, (e.y - H.y) * 2); if (d < 4.2 * k && d < bd) { bd = d; b = e; } }
-          m.tg = b; m.cx = b ? b.x : H.x + H.face * 1.3 * k; m.cy = b ? b.y : H.y; m.a0 = Math.atan2((H.y - m.cy) * 2.4, H.x - m.cx); const r = unitAct('sweep'); if (r) c.a.r = r; }
-        if (m.tg && alive(m.tg)) { m.cx = m.tg.x; m.cy = m.tg.y; }
-        for (let i = 0; i < n; i++) { const t0 = 4 + i * g;
-          if (t > t0 - 5 && t <= t0) { const a = m.a0 + i / n * 2 * PI, tx = m.cx + Math.cos(a) * 1.25 * k, ty = m.cy + Math.sin(a) * 0.42 * k, u = 1 / (t0 - t + 1), nx = H.x + (tx - H.x) * u, ny = H.y + (ty - H.y) * u; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } c.ghost(8); c.inv(4); }
-          if (t === t0) { H.face = Math.sign(m.cx - H.x) || H.face; c.a.face0 = H.face; const last = i === n - 1; cut3(c, i % 2 ? 'gyaku' : 'yoko', { r: 1.5, dur: 4 }); hitS(c, { r: 1.9, arc: 2.6, m: 0.7, lv: last ? 'heavy' : 'mid' }); if (last) { stop(5); shake(4); } else shake(1); } } },
       /* 千鳥：衝刺中橫斬兩刀 → 停下轉身（維持轉身） → 回頭再斬；Lv3 折返、Lv5 斬痕裂開、Lv7 終點迴旋挑起、Lv10 三次 */
       skill_chidori(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, P = lv >= 10 ? 3 : lv >= 3 ? 2 : 1, per = 26, D = 3.2;
         if (t === 1) { c.a.T = P * per + 18 + (lv >= 7 ? 12 : 0); m.sk = []; }
         for (let p = 0; p < P; p++) { const t0 = 2 + p * per;
-          if (t === t0) { m.x0 = H.x; m.sk = []; const r = unitAct('dash_attack'); if (r) c.a.r = r; }
-          if (t > t0 && t <= t0 + 8) { c.move(D / 8, 0); c.inv(4); c.ghost(8); for (const e of c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'cut', skip: m.sk }) || []) m.sk.push(e); }
-          if (t === t0 + 2) cut3(c, 'yoko', { r: 1.45, dur: 3 }); if (t === t0 + 6) cut3(c, 'gyaku', { r: 1.45, dur: 3 });
+          if (t === t0) { m.x0 = H.x; m.sk = []; }
+          if (t >= t0 && t < t0 + 10) { MXX.pose(c, 'dash'); c.body(0.14, 1.04, 0.96); } else if (t >= t0 + 10 && t < t0 + per && t < P * per) MXX.beat(c, t, [[t0 + 16, 'back', 'side', 'side', 6]]);
+          if (t > t0 && t <= t0 + 8) { c.move(D / 8, [0, 0.045, -0.045][p] || 0); c.inv(4); c.ghost(8); for (const e of c.hit({ shape: 'circle', r: 0.8, m: 0.6, lv: 'mid', kind: 'cut', skip: m.sk }) || []) m.sk.push(e); }
+          if (t === t0 + 2) cut3(c, 'yoko', { r: 1.7, dur: 3 }); if (t === t0 + 6) cut3(c, 'gyaku', { r: 1.7, dur: 3 }); if (t === t0 + 9) MXX.trail(c, m.x0 - c.f * 0.4 * k, H.x + c.f * 0.6 * k, H.y, { cy: 0.42 + p * 0.14, hold: 420 });   /* 每次突進留一道長掃痕 */
           if (t === t0 + 12) { H.face = -H.face; c.a.face0 = H.face; c.ghost(10); }   /* 停下轉身 */
-          if (t === t0 + 16) { cut3(c, 'yoko'); hitS(c, { r: 1.9, m: 0.9 }); shake(2);
+          if (t === t0 + 16) { cut3(c, 'yoko', { r: 2.0 + lv * 0.04, w: 0.6 }); hitS(c, { r: 1.9, m: 0.9 }); shake(2);
             if (lv >= 5) { const x0 = m.x0, x1 = H.x, y = H.y; for (let i = 0; i < 4; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / 4; FX('ng_E2', x, y - 0.5 * k, { life: 500, s: 0.35, mode: 'lighter', a: 0.9, ink: 0.4 }); c.later(18 + i * 3, () => { FX('ng_E3', x, y - 0.5 * k, { life: 360, s: 0.38, mode: 'lighter', a: 0.95, ink: 0.4 }); c.hit({ shape: 'circle', x, y, r: 0.8, m: 0.5, lv: 'mid', kind: 'cut' }); }); } } } }
-        if (lv >= 7 && t === P * per + 6) { const big = lv >= 10 ? 1.3 : 1; ring3(c, { r: 1.6 * big }); for (const e of c.hit({ shape: 'circle', r: 1.8 * big, m: 1.0, lv: 'heavy', kind: 'cut' }) || []) KT.lift(e, 1.2); shake(4); } },
+        if (lv >= 7 && t === P * per + 6) { const big = lv >= 10 ? 1.3 : 1; ring3(c, { r: 2.1 * big, w: 0.6 }); for (const e of c.hit({ shape: 'circle', r: 1.8 * big, m: 1.0, lv: 'heavy', kind: 'cut' }) || []) KT.lift(e, 1.2); shake(4); } },
       /* 燕舞：每刀換一種（橫、逆、上撩、下劈、袈裟），一刀一刀往前；Lv5 回氣；Lv10 收尾腰高迴旋挑起 */
-      skill_enbu(c, t) { const lv = LVS(c), n = 5 + (lv >= 3 ? 2 : 0) + (lv >= 7 ? 2 : 0), g = 9, SEQ = ['yoko', 'gyaku', 'up', 'down', 'kesa'];
+      skill_enbu(c, t) { const lv = LVS(c), n = 5 + (lv >= 3 ? 2 : 0) + (lv >= 7 ? 2 : 0), g = 9, SEQ = ['yoko', 'gyaku', 'up', 'down', 'kesa'], BP = { yoko: ['back', 'side', 'side'], gyaku: ['turn', 'stand', 'stand'], up: ['rise0', 'rise', 'risen'], down: ['up', 'cut', 'low'], kesa: ['up', 'cut', 'low'] }, m = c.a.mvx;
+        if (t === 1) { m.bt = []; for (let i = 0; i < n; i++) m.bt.push([6 + i * g].concat(BP[SEQ[i % 5]], 4)); if (lv >= 10) m.bt.push([6 + n * g + 6, 'back', 'side', 'side', 6]); } MXX.beat(c, t, m.bt);
         if (t === 1) c.a.T = 6 + n * g + (lv >= 10 ? 22 : 8);
         if (t < 6 + n * g) c.move(0.035, 0);
-        for (let i = 0; i < n; i++) if (t === 6 + i * g) { cut3(c, SEQ[i % 5], { r: 1.6 }); const hs = hitS(c, { r: 1.8, m: 0.55, lv: 'mid' }); if (lv >= 5 && hs.length) { const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 1); } shake(1); }
-        if (lv >= 10 && t === 6 + n * g + 6) { ring3(c, { r: 1.95 }); for (const e of c.hit({ shape: 'circle', r: 2.4, m: 1.2, lv: 'heavy', kind: 'cut' }) || []) KT.lift(e, 1.4); stop(6); shake(4); } },
+        for (let i = 0; i < n; i++) if (t === 6 + i * g) { cut3(c, SEQ[i % 5], { r: 1.55 + 0.75 * i / Math.max(1, n - 1), w: 0.42 + 0.3 * i / Math.max(1, n - 1) }); const hs = hitS(c, { r: 1.8, m: 0.55, lv: 'mid' }); if (lv >= 5 && hs.length) { const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 1); } shake(1); }
+        if (lv >= 10 && t === 6 + n * g + 6) { ring3(c, { r: 2.7, w: 0.8 }); sweep(c, { a0: 1.3, a1: -1.7, sq: 1.05, r: 2.4, w: 0.7, cy: 0.8, solo: 0 }); for (const e of c.hit({ shape: 'circle', r: 2.4, m: 1.2, lv: 'heavy', kind: 'cut' }) || []) KT.lift(e, 1.4); stop(6); shake(4); } },
       /* 旋風薙：迴旋兩圈（腰高最大；Lv3 加上方一道、Lv5 加下方一道，較小）→ 第二圈擊飛 → 追到敵人前面重劈 */
       skill_senpu(c, t) { const lv = LVS(c), k = c.hh, m = c.a.mvx, R = 1.8 * (lv >= 3 ? 1.3 : 1), tH = 44, n2 = lv >= 7 ? 2 : 1;
         const RG = [{ cy: 0.52, r: 1.85 }].concat(lv >= 3 ? [{ cy: 0.88, r: 1.2 }] : [], lv >= 5 ? [{ cy: 0.3, r: 1.4 }] : []);
-        if (t === 1) { c.a.T = tH + n2 * 12 + 14; m.fl = []; m.f0 = c.f; const r = unitAct('sweep'); if (r) c.a.r = r; }
+        if (t === 1) { c.a.T = tH + n2 * 12 + 14; m.fl = []; m.f0 = c.f; m.bt = [[tH, 'jup', 'cut', 'low', 13]]; if (n2 > 1) m.bt.push([tH + 12, 'up', 'cut', 'low', 8]); }
+        if (t < 30 && m.f0) whirl(c, t / 9, m.f0); else if (t >= 30) MXX.beat(c, t, m.bt); MXX.jump(c, t, 31, tH, 0.8);
         for (const t0 of [6, 20]) { RG.forEach((g, j) => { if (t === t0 + j * 2) ring3(c, { cy: g.cy, r: g.r * (t0 === 20 ? 1.08 : 1), w: j ? 0.3 : 0.42, solo: j ? 0 : 1 }); });
           if (t === t0 + 2) { const hs = c.hit({ shape: 'circle', r: R, m: 0.8, lv: 'heavy', kind: 'cut' }) || []; if (t0 === 20) for (const e of hs) { NF.fly(e, 1.0, 2.8, Math.sign(e.x - H.x) || c.f); m.fl.push(e); } shake(3); } }
-        if (t === 30) { let b = null, bd = 1e9; for (const e of m.fl) if (alive(e)) { const d = Math.abs(e.x - H.x) + ((e.x - H.x) * m.f0 < 0 ? 1e5 : 0); if (d < bd) { bd = d; b = e; } } m.tg = b; if (b) { H.face = Math.sign(b.x - H.x) || H.face; c.a.face0 = H.face; } const r = unitAct('slam'); if (r) c.a.r = r; }
+        if (t === 30) { let b = null, bd = 1e9; for (const e of m.fl) if (alive(e)) { const d = Math.abs(e.x - H.x) + ((e.x - H.x) * m.f0 < 0 ? 1e5 : 0); if (d < bd) { bd = d; b = e; } } m.tg = b; H.face = m.f0; if (b) H.face = Math.sign(b.x - H.x) || H.face; c.a.face0 = H.face; }
         if (t > 30 && t <= 38 && m.tg) { const e = m.tg, tx = e.x - H.face * 0.9 * k, u = 1 / (39 - t), nx = H.x + (tx - H.x) * u, ny = H.y + (e.y - H.y) * u; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } c.ghost(8); c.inv(4); }
-        for (let i = 0; i < n2; i++) if (t === tH + i * 12) { cut3(c, 'down'); const hs = hitS(c, { r: 1.8, arc: 2.2, m: 1.8, stun: lv >= 5 ? 60 : 0 }); stop(8); shake(6);
+        for (let i = 0; i < n2; i++) if (t === tH + i * 12) { cut3(c, 'down', { a0: -2.4, a1: 1.1, r: 2.3 + i * 0.35, w: 0.95 + i * 0.2, sq: 1, cy: 0.7, hold: 260 }); const hs = hitS(c, { r: 1.8, arc: 2.2, m: 1.8, stun: lv >= 5 ? 60 : 0 }); stop(8); shake(6);
           if (lv >= 10 && i === n2 - 1) { const x = H.x + H.face * 1.0 * k; boom(x, H.y, k, 1.3); c.hit({ shape: 'circle', x, y: H.y, r: 1.4, m: 1.0, lv: 'heavy', kind: 'blunt' }); } } } };
     const apply = () => { const D = MV2.D.naginata, U = MV2.U.naginata; if (D) { for (const id in RUN) if (D[id] && D[id].run !== RUN[id]) D[id].run = RUN[id];
         { const d = D.upright_deny; if (d && (d.counter || d.kind)) { delete d.counter; d.kind = undefined; } }   /* 燕迴蹴已改成攻擊招，不留架勢 */
         const h = D.wing_brace; if (h && h.run !== WB) { h.run = WB; h.counter = WBC; h.kind = 'guard'; } }
-      if (U) for (const id in UR) { const fn = (V3() && UR3[id]) || UR[id]; if (U[id] && U[id].run !== fn) { U[id].run = fn; if (U[id].counter) U[id].counter = null; } } };
+      if (U) for (const id in UR) { const fn = (id !== 'skill_arashi' && V3() && UR3[id]) || UR[id];   /* r3.863.0 嵐：改回說明寫的做法（吸進來 → 挑起 → 落地裂開） */ if (U[id] && U[id].run !== fn) { U[id].run = fn; if (U[id].counter) U[id].counter = null; } } };
     apply(); { const hs1 = G.heroStep; G.heroStep = function () { if (W.curId() === 'naginata') try { apply(); } catch (e) { } return hs1.apply(this, arguments); }; }
   }
   boot();

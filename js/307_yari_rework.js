@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 307_yari_rework.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
- * 舊版    : r3.741.0  (2026-12-14)　長槍刀光改交接外形（普攻／招式／秘傳／奧義）；刀光工具存 tools/slash
  *           ・移除四個特技（回身刺、不動構、一文字、車返）；舊存檔裝在技能欄的特技自動換成已學會的技。
  *           ・技：一番槍（拿掉落雷，敵人頂在槍尖一路推）、槍花繚亂（改成槍影連擊：時間／距離／多方向）、
  *                 挑月（挑起→橫劈擊飛）、針山 → 一文字（沿直線貫穿、路上依序炸開）。除了奧義都沒有雷。
@@ -45,7 +45,7 @@
     const unitAct = n => { const u = W.unit(); return u && u.act && u.act[n]; };
     /* ---------- 特效：直刺（探海長刺元件）、槍影連擊、橫掃（新刀光） ---------- */
     function stab(c, len, ang, big, o) { o = o || {}; const k = c.hh; SF.stab('ng_C1', H.x + c.f * 0.2 * k, H.y - (H.hop || 0) - (o.cy || 0.55) * k, c.f, len * k, ang || 0, { big: big || 1, life: 360, yr: o.yr }); }   /* r3.741.0 o.yr＝交接圖號（外形照長槍交接，畫法走原本刀光） */   /* r3.528.0：跟刀光同一套上色 */
-    function combo(c, len, ang) { const k = c.hh, y = H.y; SF.stab('yr_combo', H.x + c.f * Math.cos(ang) * 0.15 * k, y - 0.55 * k + Math.sin(ang) * 0.1 * k, c.f, len * k, ang + rnd(-0.06, 0.06), { yr: 'S02', sy: rnd(0.3, 0.42), life: 200, sx0: 0.35, fl: Math.random() < 0.5, noFx: Math.random() < 0.7 }); }
+    function combo(c, len, ang) { const k = c.hh, y = H.y; SF.stab('yr_combo', H.x + c.f * Math.cos(ang) * 0.15 * k, y - 0.55 * k + Math.sin(ang) * 0.1 * k, c.f, len * k, ang + rnd(-0.06, 0.06), { yr: 'S02', sy: rnd(0.3, 0.42), life: 200, sx0: 0.35, noFx: Math.random() < 0.7 }); }
     const sweep = (c, o) => SF.free(Object.assign({ x: H.x, y: H.y, f: c.f, cy: 0.5, sq: 0.36, rot: 0, r: 1.6, w: 0.36, dur: 5, life: 16, trail: 2.8, lv: 'heavy' }, o));
     const line = (c, o) => c.hit(Object.assign({ shape: 'line', len: 2.0, w: 0.4, m: 1.0, lv: 'mid', kind: 'pierce' }, o)) || [];
     const ST = c => KT.ST(c), S0 = c => { const m = c.a.mvx; if (m._s === undefined) m._s = Math.max(2, Math.min(ST(c), c.a.T - 3)); return m._s; };
@@ -65,41 +65,43 @@
         return sl; }; }
 
     /* ================= 技（G.YFX.RUN 由 116 每格掛上） ================= */
-    const R = YF.RUN, OLD_SENSO = R.skill_senso, LV = c => c.a.mvx.lv || 1;
+    const R = YF.RUN, OLD_SENSO = R.skill_senso, LV = c => c.a.mvx.lv || 1, MXX = MV2.mx;
     /* 奧義天沼矛：原本槍花繚亂的打法（電光不變）。Lv1＝原 Lv7、Lv3＝原 Lv10（收尾巨雷）、Lv5 傷害 +25% */
     R.ultimate_ryuga = function (c, t) { const m = c.a.mvx, L = m._ul || (m._ul = m.lv || 1); if (t <= 1 && L >= 5 && !m._mu) { m._mu = 1; c.mul *= 1.25; } m.lv = L >= 3 ? 10 : 7; try { return OLD_SENSO.call(this, c, t); } finally { m.lv = L; } };
     /* 一番槍：蓄勢 → 突進（撞到的敵人頂在槍尖一路推）→ 連刺 */
     R.skill_ryusei = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, n = 3 + (lv >= 3) + (lv >= 5) + (lv >= 10 ? 2 : 0), D = lv >= 3 ? 3.2 : 2.5, t0 = 12, t1 = t0 + 12, ts = t1 + 4;
-      if (t === 1) { c.a.T = ts + n * 7 + 18; m.sk = []; }
+      if (t === 1) { c.a.T = ts + n * 7 + 18; m.sk = []; m.bt = [[t0, 'pull', 'stab', 'stab', 11]]; for (let i = 0; i < n; i++) m.bt.push([ts + i * 7, 'pull', i % 2 ? 'stab2' : 'stab', 'stab2', i === n - 1 ? 6 : 4]); }
+      MXX.beat(c, t, m.bt); if (t >= t0 && t < t1 && (t - t0) % 4 === 0) { MXX.beam(c, 1.9, 0, { w: 0.55, hold: 60 }); NF.cone(H.x + c.f * 1.0 * k, H.y - 0.52 * k, k, c.f, 1.1, 0.5); }   /* 槍尖頂著一道錐形槍芒往前推 */
       if (t < t0 && t % 3 === 0) NF.dust(H.x - c.f * 0.2 * k, H.y, k, 0.35);
       if (t >= t0 && t < t1) { { let st = D / 12;   /* r3.832.0：推不動的（頭目、背後沒路）擋在前面 → 停在槍尖距離（0.95 個身高），不再衝到背後讓連刺落空 */
           for (const e of G.E) { if (!alive(e) || !(e.boss || e.bb || e._yrStop === c.a) || Math.abs(e.y - H.y) > k * 0.6) continue; const gap = (e.x - H.x) * c.f / k; if (gap > 0) st = Math.min(st, Math.max(0, gap - 0.95)); } if (st > 0) c.move(st, 0); } c.inv(4); if (t % 2) c.ghost(8); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.45);
         for (const e of c.hit({ shape: 'circle', x: H.x + c.f * 0.8 * k, y: H.y, r: 0.75, m: 0.6, lv: 'mid', kind: 'pierce', stun: 70, skip: m.sk })) m.sk.push(e);
         for (const e of m.sk) if (alive(e) && !e.boss && !e.bb) { const tx = H.x + c.f * (0.85 + 0.25 * (e.ratio || 1)) * k; if (SC.walkable(tx, e.y)) e.x = tx; else e._yrStop = c.a; e.y += (H.y - e.y) * 0.25; e.kb = 0; e.stun = Math.max(e.stun || 0, 40); }   /* 頂在槍尖一路推 */
         if (t === t0) stab(c, 1.3, 0, 1.1, { yr: 'S01' }); }
-      for (let i = 0; i < n; i++) if (t === ts + i * 7) { const last = i === n - 1, len = last && lv >= 10 ? 3.2 : 2.0, a = last ? 0 : Math.sin(i * 1.9) * 0.12; stab(c, len, a, last ? 1.4 : 1, last ? {} : { yr: 'S02' });
+      for (let i = 0; i < n; i++) if (t === ts + i * 7) { const last = i === n - 1, len = last && lv >= 10 ? 3.2 : 2.0, a = last ? 0 : Math.sin(i * 1.9) * 0.12; stab(c, len * 1.1, a, last ? 1.9 : 1.3, last ? {} : { yr: 'S02' }); MXX.beam(c, last ? len + 0.9 : len + 0.3, a, { w: last ? 0.62 : 0.36, hold: last ? 280 : 70 });
         const hs = line(c, { len, ang: a, m: last ? 1.2 : 0.5, lv: last ? 'heavy' : 'light', kb: last ? 2.4 : 0 }); if (last) { stop(6); shake(5); if (lv >= 7) for (const e of hs) NF.fly(e, 1.2, 2.6, c.f); } } };
     /* 槍花繚亂：槍影連擊（只打前方）。Lv3 時間 ×1.5、Lv5 距離 ×1.5、Lv7 前方扇形、Lv10 時間再 ×1.5＋扇形更密＋收尾重刺（r3.609.0） */
     R.skill_senso = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, Dn = lv >= 10 ? 144 : lv >= 3 ? 96 : 64, len = lv >= 5 ? 3.15 : 2.1;
       const dirs = lv >= 10 ? [0, -0.3, 0.15, -0.15, 0.3] : lv >= 7 ? [0, -0.22, 0.22] : [0], t0 = 8, te = t0 + Dn;
       if (t === 1) { c.a.T = te + (lv >= 10 ? 26 : 14); m.i = 0; const r = unitAct('double_thrust'); if (r) c.a.r = r; }
       if (t < te) c.a.animMs = 150 + ((t * TK * 2.4) % 420);   /* 連刺動作循環 */
-      if (t >= t0 && t < te && (t - t0) % 3 === 0) { const a = dirs[m.i++ % dirs.length]; combo(c, len, a); if ((t - t0) % 6 === 0) combo(c, len * 0.8, a + rnd(-0.12, 0.12));
+      if (t >= t0 && t < te && (t - t0) % 3 === 0) { const a = dirs[m.i++ % dirs.length]; const q = (t - t0) / Dn, sp = 0.05 + 0.24 * q; combo(c, len, a); for (let j = 0; j < (q > 0.5 ? 3 : 2); j++) combo(c, len * rnd(0.72, 1.02), a * (0.6 + 0.4 * q) + rnd(-sp, sp)); if ((t - t0) % 6 === 0) MXX.beam(c, len * rnd(0.9, 1.05), a + rnd(-sp, sp) * 0.6, { w: 0.2 + 0.12 * q, hold: 30, cy: 0.52 + rnd(-0.1, 0.1) });   /* 一大束槍影：由窄變寬、越刺越密 */
         line(c, { len, ang: a, w: 0.45, m: 0.16, lv: 'light' }); if ((t - t0) % 12 === 0) shake(1); }
-      if (lv >= 10 && t === te + 6) { c.a.animMs = undefined; stab(c, 4.2, 0, 1.5); line(c, { len: 4.2, m: 1.4, lv: 'heavy', kb: 2.6 }); stop(8); shake(6); } };
+      if (lv >= 10 && t === te + 6) { c.a.animMs = undefined; MXX.pose(c, 'stab'); stab(c, 4.4, 0, 2.1); MXX.beam(c, 4.8, 0, { w: 0.75, hold: 300 }); line(c, { len: 4.2, m: 1.4, lv: 'heavy', kb: 2.6 }); stop(8); shake(6); } };
     /* 挑月：上挑挑起 → 橫劈擊飛 */
     R.skill_shoryu = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, hi = lv >= 7, tw = lv >= 3 ? 34 : 26;
-      if (t === 1) c.a.T = tw + 24 + (lv >= 10 ? 18 : 0);
-      if (t === 10) sweep(c, { a0: 0.95, a1: -1.4, r: 1.7, sq: 0.9, rot: -0.2, w: 0.42, yrs: 'S06' });
+      if (t === 1) { c.a.T = tw + 24 + (lv >= 10 ? 18 : 0); m.bt = [[11, 'rise0', 'rise', 'risen', 10]]; if (lv >= 3) m.bt.push([22, 'pull', 'stab', 'stab2', 6]); m.bt.push([tw, 'back', 'side', 'side', 9]); if (lv >= 10) m.bt.push([tw + 16, 'pull', 'stab', 'stab', 10]); } MXX.beat(c, t, m.bt);
+      if (t === 11) sweep(c, { a0: 1.15, a1: -1.75, r: 2.3 + lv * 0.03, sq: 1.08, rot: 0, w: 0.72, cy: 0.8, dur: 4, hold: 240 });   /* 一道直立彎月 */
       if (t === 12) { m.up = c.hit({ shape: 'sector', r: 2.0, arc: 1.7, m: 1.1, lv: 'heavy', kind: 'cut', stun: 60 }) || []; for (const e of m.up) KT.lift && KT.lift(e, hi ? 1.6 : 1.1); G.SLASHFX.fxSpr('ng_E3', H.x + c.f * 1.1 * k, H.y - 0.7 * k, { life: 420, s: 0.42, mode: 'lighter', a: 0.9, ink: 0.4 }); shake(3); }
-      if (lv >= 3 && t === 22) { stab(c, 2.0, -0.55, 1.1, { yr: 'M06' }); line(c, { len: 2.0, ang: -0.55, m: 0.7, lv: 'mid' }); }
-      if (t === tw) { sweep(c, { a0: -2.7, a1: 1.05, r: lv >= 5 ? 2.2 : 1.75, sq: 0.36, w: 0.46, dur: 5, yrs: 'S07' }); stop(8); shake(6);
+      if (lv >= 3 && t === 22) { stab(c, 2.2, -0.55, 1.5, { yr: 'M06' }); MXX.beam(c, 2.5, -0.55, { w: 0.42, hold: 90 }); line(c, { len: 2.0, ang: -0.55, m: 0.7, lv: 'mid' }); }
+      if (t === tw) { sweep(c, { a0: -2.7, a1: 1.05, r: lv >= 5 ? 2.9 : 2.3, sq: 0.36, w: 0.8, dur: 4, hold: 240 }); stop(8); shake(6);
         for (const e of c.hit({ shape: 'sector', r: lv >= 5 ? 2.4 : 1.9, arc: 2.8, m: 1.3, lv: 'heavy', kind: 'cut' }) || []) NF.fly(e, hi ? 1.3 : 0.9, hi ? 3.2 : 2.4, c.f); }
-      if (lv >= 10 && t === tw + 16) { stab(c, 3.4, 0, 1.5); line(c, { len: 3.4, m: 1.0, lv: 'heavy' }); shake(4); } };
+      if (lv >= 10 && t === tw + 16) { stab(c, 3.6, 0, 1.9); MXX.beam(c, 4.0, 0, { w: 0.62, hold: 280 }); stop(5); line(c, { len: 3.4, m: 1.0, lv: 'heavy' }); shake(4); } };
     /* 一文字（取代針山）：瞄準線 → 沿直線貫穿 → 路上依序炸開 */
     R.skill_sorin = function (c, t) { const lv = LV(c), k = c.hh, m = c.a.mvx, D = 4 * (lv >= 3 ? 1.5 : 1);
-      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 14 : 0); m.sk = []; m.x0 = H.x; const r = unitAct('dash_attack'); if (r) c.a.r = r; const x0 = H.x, y = H.y - 0.55 * k, f = c.f;
+      if (t === 1) { c.a.T = 66 + (lv >= 10 ? 14 : 0); m.sk = []; m.x0 = H.x; const x0 = H.x, y = H.y - 0.55 * k, f = c.f;
         if (SF.yr && G.KTSLASH !== false && G.YRMESH !== false) SF.yr('S08', x0, y, f, (D + 1.2) * k, 0, { life: 240, dur: 8 }); else G.KF.add(14, 'o', (ctx, u) => { const g = Math.min(1, u / 9); ctx.strokeStyle = 'rgba(250,244,228,' + (u > 10 ? 1 - (u - 10) / 4 : 0.85) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + f * (D + 1.2) * k * g, y); ctx.stroke(); });   /* r3.741.0 一文字路徑預示：交接 S08（原本白線） */ }
+      MXX.beat(c, t, [[14, 'pull', 'stab', 'stab', 13], [40, 'stab2', 'stand', 'stand', 6]]); if (t === 26) { MXX.trail(c, m.x0 - c.f * 0.3 * k, H.x + c.f * 1.4 * k, H.y, { w: 0.5, cy: 0.5, hold: 560 }); stop(4); }   /* 一條橫跨全程的直線槍光，停一拍才炸 */
       if (t >= 14 && t <= 25) { c.move(D / 12, 0); c.inv(6); if (t % 2 === 0) c.ghost(10); if (t === 14) stab(c, 1.6, 0, 1.2, { yr: 'S01' }); if (t % 3 === 0) NF.dust(H.x - c.f * 0.3 * k, H.y, k, 0.4);
         for (const e of c.hit({ shape: 'circle', r: 0.8, m: 1.2, lv: 'mid', kind: 'pierce', skip: m.sk, slow: lv >= 5 ? 40 : 0, stun: 30 }) || []) m.sk.push(e); }
       if (t === 40) { const x1 = H.x, y0 = H.y, n = lv >= 3 ? 7 : 5; for (let i = 0; i < n; i++) { const x = m.x0 + (x1 - m.x0) * (i + 0.6) / n; c.later(i * 4, () => {

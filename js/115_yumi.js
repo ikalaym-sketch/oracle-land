@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
- * 舊版    : r3.535.0  (2026-12-06)　和弓/鐵炮不斜射、舊特效不再疊、鐵炮12招重做
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
  *                   爆裂矢＝神聖光爆（範圍 1.2H）；天弓箭更密、範圍 2.1H；
  *                   秘傳：破魔矢（天空裂光→巨光矢垂直落下→神社法陣原素材＋放射光紋＋金羽爆散→光羽如櫻花飄落，碰到敵人光球炸裂）、
@@ -60,13 +60,19 @@ try {
   const MV2 = G.MV2, VX = G.VX, H = G.H, SC = G.SC, W = G.WPN, HH = () => G.HERO_H, S = y => SC.depth(y); if (!MV2 || !VX) return;
   const TAU = 6.2832, rnd = (a, b) => a + Math.random() * (b - a), big = (c, o) => c.hit(Object.assign({ lv: 'hiden' }, o));
   /* ---------- 和弓・天穹萬矢：射箭上天 → 目標地面展開光法陣 → 4 秒箭雨（素材箭斜落插地）；Lv5：每一箭都是光柱 ---------- */
-  const tenkyu = { n: '天穹萬矢', T: 250, run(c, t) { const m = c.a.mvx, lv = m.lv || 1, k = c.hh;
-      if (t === 1) { MV2.intro(c, '255,225,150', 250); const e = MV2.near(c, 8); m.p = e ? [e.x, e.y] : [c.x + c.f * 3 * k, c.y]; }
+  const tenkyu = { n: '天穹萬矢', T: 192, run(c, t) { const m = c.a.mvx, lv = m.lv || 1, k = c.hh;
+      if (t === 1) { MV2.intro(c, '255,225,150', 192); const e = MV2.near(c, 8); m.p = e ? [e.x, e.y] : [c.x + c.f * 3 * k, c.y]; }
       if (t === 6) { c.muzzle(); c.shoot('bigarrow', { m: 0, ang: -1.3, spd: 0.9, range: 6, trail: 10, col: '255,230,160' }); }
-      if (t === 14) { const [px, py] = m.p; VX.sigil({ x: px, y: py, r: 3.2, big: 1, life: 236, a: 0.38 }); VX.sigil({ x: px, y: py, r: 1.4, kind: 'raiden', life: 236, a: 0.3 });
-        VX.custom((o, ctx) => { const a = Math.sin(Math.min(1, o.t / o.life) * 3.14); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height * 0.5); g.addColorStop(0, 'rgba(255,215,140,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(255,215,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height * 0.5); ctx.restore(); }, 230, 'o'); }
-      const n = lv >= 3 ? 72 : 48, T0 = 24, T1 = 240,   /* r3.530.0：落下的箭加倍 */ gap = Math.max(2, Math.floor((T1 - T0) / n));
-      if (t >= T0 && t < T1 && (t - T0) % gap === 0) { const [px, py] = m.p, es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - px, (e.y - py) * 1.6) < 3.2 * k), e = es.length && Math.random() < 0.65 ? es[Math.floor(Math.random() * es.length)] : null;
+      if (t === 14) { const [px, py] = m.p; VX.sigil({ x: px, y: py, r: 3.2, big: 1, life: 172, a: 0.38 }); VX.sigil({ x: px, y: py, r: 1.4, kind: 'raiden', life: 172, a: 0.3 });
+        VX.custom((o, ctx) => { const kk = HH() * S(py), g = Math.min(1, o.t / 16), a = g * Math.min(1, (o.life - o.t) / 20) * (0.8 + 0.2 * Math.sin(o.t * 0.12)); if (VX.draw2) for (const [r, ry] of [[3.4, 0.24], [2.0, 0.24]]) VX.draw2(ctx, 'fx_sigil_shrine', 0, px, py - 4.3 * kk, r * g, { sy: ry, a, add: 1, raw: 1 }); }, 168, 'o'); }   /* r3.863.0：天上展開光陣（原本整片灰幕拿掉） */
+      /* r3.863.0：三波箭雨，由遠到近、一波比一波密，最後一支巨箭（總箭數、總傷害不變：最後巨箭＝少掉的那 5 支） */
+      const n = (lv >= 3 ? 72 : 48) - 5, W3 = [[24, 0.26], [66, 0.33], [108, 0.41]]; let cnt = 0, wv = 0; W3.forEach(([w0, q], i) => { const N = i < 2 ? Math.round(n * q) : n - Math.round(n * 0.26) - Math.round(n * 0.33), u = t - w0, L = 34; if (u >= 0 && u < L) { cnt = Math.floor((u + 1) * N / L) - Math.floor(u * N / L); wv = i; } });
+      if (W3.some(q => q[0] === t)) { G.SC.shake = Math.max(G.SC.shake || 0, 5); c.muzzle(); }
+      /* 光箭鋪滿整片天空（只是畫面，判定在下面那幾支） */
+      W3.forEach(([w0], i) => { if (t >= w0 && t < w0 + 34 && MV2.skyArrow && m.p) for (let q = 0; q < 2 + i; q++) { const x = m.p[0] + (c.f * (1.8 - i * 1.4) + rnd(-3.4, 3.4)) * k, y = m.p[1] + rnd(-0.9, 0.9) * k; G.KF.use('holy', () => MV2.skyArrow(x + c.f * rnd(1.4, 2.2) * k, y - rnd(5.4, 6.8) * k, x, y, 7, 0.075, 7)); } });
+      if (t === 152 && MV2.skyArrow) { const [px, py] = m.p; G.KF.use('holy', () => MV2.skyArrow(px + c.f * 2.4 * k, py - 7 * k, px, py, 16, 0.42, 26)); }
+      if (t === 168) { const [px, py] = m.p; G.hitstop = Math.max(G.hitstop || 0, 11); G.SC.shake = Math.max(G.SC.shake || 0, 14); if (MV2.dustRing) MV2.dustRing(c, px, py, 2.8); G.KF.use('holy', () => { G.KF.crack(px, py, 2.8, 100, true); G.KF.burst(px, py, 0.4, 3.6); G.KF.light(px, py, 3.2, 34, 0.9, 0.6); }); big(c, { shape: 'circle', x: px, y: py, r: 2.6, m: (lv >= 5 ? 0.6 : 0.5) * 5, kind: 'arrow' }); }
+      for (let z = 0; z < cnt; z++) { const [px0, py] = m.p, px = px0 + c.f * (1.5 - wv * 1.5) * k * (Math.random() < 0.6 ? 1 : 0), es = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && Math.hypot(e.x - px, (e.y - py) * 1.6) < 3.2 * k), e = es.length && Math.random() < 0.65 ? es[Math.floor(Math.random() * es.length)] : null;
         const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 3 * k, [x, y] = e ? [e.x + rnd(-0.25, 0.25) * k, e.y] : [px + Math.cos(a) * r, py + Math.sin(a) * r * 0.4];
         if (SC.walkable(x, y)) MV2.fallArrow(c, x, y, { col: '255,230,160', h: rnd(4.5, 6), dx: -c.f * rnd(0.6, 1.1), life: 12, r: 0.75, m: lv >= 5 ? 0.6 : 0.5, pillar: lv >= 5 }); } } };
   MV2.U.yumi = { ultimate_tenkyu: tenkyu };
@@ -252,7 +258,8 @@ try {
     VX.custom = function (draw) { if (/160,205,255/.test(String(draw))) return {}; return vc.apply(this, arguments); };
     try { return base.call(this, c, t); } finally { c.shoot = sh; VX.custom = vc; } }; }
   /* 天弓：箭更密、範圍更大 */
-  function tenkyuMore(base) { return function (c, t) { const r = base.call(this, c, t), m = c.a.mvx; if (m.p && t > 24 && t < c.a.T - 12 && t % 8 === 4) { const a = rnd(0, TAU), rr = Math.sqrt(Math.random()) * 2.1 * c.hh; MV2.fallArrow(c, m.p[0] + Math.cos(a) * rr, m.p[1] + Math.sin(a) * rr * 0.4, { col: Y, h: rnd(4, 5.5), dx: -c.f * rnd(0.3, 0.7), life: 12, r: 0.7, m: 0.5 }); } return r; }; }
+  function tenkyuMore(base) { return function (c, t) { const r = base.call(this, c, t), m = c.a.mvx; if (m.p && t > 24 && t < c.a.T - 8) { const L = c.a.T - 34, q = (t - 25) % 36, last = t - 25 >= Math.floor(L / 36 - 1) * 36, N = last ? 3 : 2; if (q < 9 && MV2.skyArrow) for (let z = 0; z < N; z++) { const an = rnd(0, TAU), rr = Math.sqrt(Math.random()) * 2.2 * c.hh, x = m.p[0] + Math.cos(an) * rr, y = m.p[1] + Math.sin(an) * rr * 0.42; Hy(() => MV2.skyArrow(x + c.f * rnd(1.2, 2) * c.hh, y - rnd(4.6, 5.8) * c.hh, x, y, 7, last ? 0.085 : 0.065, 7)); } if (q === 0) SC.shake = Math.max(SC.shake || 0, last ? 5 : 3); }   /* r3.863.0：一波一波落下，每波都看得到箭身，最後一波最密（畫面用，判定照舊） */
+    if (m.p && t > 24 && t < c.a.T - 12 && t % 8 === 4) { const a = rnd(0, TAU), rr = Math.sqrt(Math.random()) * 2.1 * c.hh; MV2.fallArrow(c, m.p[0] + Math.cos(a) * rr, m.p[1] + Math.sin(a) * rr * 0.4, { col: Y, h: rnd(4, 5.5), dx: -c.f * rnd(0.3, 0.7), life: 12, r: 0.7, m: 0.5 }); } return r; }; }
   /* 爆裂矢 → 神聖光爆（範圍 1.2H，Lv3 1.55H；Lv5 再分裂三團小光爆） */
   function bakuretsu(c, t) { const lv = c.a.mvx.lv || 1, R = 1.2 * (lv >= 3 ? 1.3 : 1); if (t !== 12) return; string(c);
     arw(c, { m: 0.4, col: Y, onHit: e => { holyBoom(c, e.x, e.y, R, 1.8); if (lv >= 5) for (let i = 0; i < 3; i++) c.later(6 + i * 4, () => holyBoom(c, e.x + rnd(-1, 1) * c.hh, e.y + rnd(-0.4, 0.4) * c.hh, R * 0.55, 0.5)); return false; }, onEnd: q => holyBoom(c, q.x, q.y, R, 1.8) }); }
@@ -301,7 +308,7 @@ try {
   };
   Object.assign(DH, DH2);
   /* ====================== r3.190.0 秘傳演出層（暗場、運鏡、主視覺）；月影整招重做 ====================== */
-  const shot = (c, x, y, up, zoom, Tn) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + Tn }; G.CAMZOOM = { k: zoom, until: G.t + Tn }; };
+  const shot = (c, x, y, up, zoom, Tn, n) => MV2.mx.cam(c, x, y, up, zoom, n === undefined ? 9 : n, Tn);   /* 運鏡共用 77_moves */
   const cinit = (c, Tn, dim) => { const m = c.a.mvx; if (m.cin) return false; m.cin = 1; VX.dim(Tn, dim); return true; };
   const shk = n => { SC.shake = Math.max(SC.shake || 0, n); }, hstop = n => { G.hitstop = Math.max(G.hitstop || 0, n); };
   /* 主角暫時消失（月影） */
@@ -318,6 +325,7 @@ try {
   function skyArrow(x0, y0, x1, y1, dur, w, hold) { hold = hold || 6; KF().add(dur + hold, 'o', (ctx, u) => { const k = HH() * S(y1), q = Math.min(1, u / dur), e = q * q, hx = x0 + (x1 - x0) * e, hy = y0 + (y1 - y0) * e, a = u <= dur ? 1 : 1 - (u - dur) / hold, t0 = Math.max(0, e - (u <= dur ? 0.55 : 1)), tx = x0 + (x1 - x0) * t0, ty = y0 + (y1 - y0) * t0; ctx.lineCap = 'round';
       for (const [ww, col, al] of [[w * 2.2, ADK, 0.3], [w * 1.3, AGD, 0.9], [w * 0.45, AWH, 1]]) { const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',' + (al * a).toFixed(3) + ')'); ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, ww * k); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke(); }
       if (u <= dur) { ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, KF().PAL.holy.T.gl, hx, hy, k * w * 14, k * w * 14, 0.9); } }, undefined, y1); }
+  MV2.skyArrow = skyArrow; MV2.dustRing = dustRing;   /* 奧義天穹萬矢也用 */
   /* 粉塵四散：一圈往外推開的塵霧＋碎石 */
   function dustRing(c, x, y, R) { Hy(() => { for (let w = 0; w < 2; w++) for (let i = 0; i < 10; i++) c.later(w * 5 + (i % 3), () => Hy(() => { const an = i / 10 * TAU + w * 0.3, r = R * (0.45 + w * 0.5) * c.hh; KF().puff(x + Math.cos(an) * r, y + Math.sin(an) * r * 0.42, 1.8 + w * 0.9); })); KF().rocks && KF().rocks(x, y, 26, R * 1.0); KF().puff(x, y, 3.6); }); }
   /* 天光：從天頂往下灑的幾道光 */
@@ -338,7 +346,7 @@ try {
       c.later(4, () => Hy(() => skyRift(px, py - 5.6 * k, 34, py)));
       c.later(8, () => { shot(c, px, py, 2.0, 2.05, 80); Hy(() => godRays(px, py, 46, 6.2)); });
       c.later(12, () => Hy(() => skyArrow(px, py - 6.4 * k, px, py, 8, 0.2, 12)));
-      c.later(20, () => { VX.flash && VX.flash(2); hstop(7); shk(15); dustRing(c, px, py, 2.6); Hy(() => { KF().add(30, 'o', (ctx, u) => { const kk = HH() * S(py), a = 1 - u / 30, w = (0.5 + u * 0.03) * kk, Cc = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(px - w, 0, px + w, 0); g.addColorStop(0, 'rgba(' + Cc.mid + ',0)'); g.addColorStop(0.5, 'rgba(' + Cc.hot + ',' + (0.85 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + Cc.mid + ',0)'); ctx.fillStyle = g; ctx.fillRect(px - w, py - 7 * kk, w * 2, 7 * kk); }); }); }); } };
+      c.later(20, () => { hstop(7); shk(15); dustRing(c, px, py, 2.6); Hy(() => { KF().add(30, 'o', (ctx, u) => { const kk = HH() * S(py), a = 1 - u / 30, w = (0.5 + u * 0.03) * kk, Cc = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; const g = ctx.createLinearGradient(px - w, 0, px + w, 0); g.addColorStop(0, 'rgba(' + Cc.mid + ',0)'); g.addColorStop(0.5, 'rgba(' + Cc.hot + ',' + (0.85 * a).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + Cc.mid + ',0)'); ctx.fillStyle = g; ctx.fillRect(px - w, py - 7 * kk, w * 2, 7 * kk); }); }); }); } };
   /* 流星群：鏡頭拉遠上抬，每一箭射上去天上就亮起星光 → 斜落的流星光痕鋪滿落點 → 最後一顆大流星砸下，地裂、粉塵 */
   DH.m_ryusei = function (c, t, C) { const [r1, r2, r3] = C.rel, m = c.a.mvx, k = c.hh, Tn = c.a.T;
     DHB.m_ryusei(c, t, C);
@@ -347,7 +355,7 @@ try {
     if (t === r1 || t === r1 + 5 || t === r2 || t === r3) twinkle(c, px, py, 5, 2.4);
     if (t > r1 + 8 && t < r3 + 8 && t % 2 === 0) { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * 2.4 * k, x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 0.4; Hy(() => skyArrow(x + c.f * rnd(1.6, 2.6) * k, y - rnd(5, 6.4) * k, x, y, 6, 0.045, 5)); }
     if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 34); c.later(7, () => Hy(() => skyArrow(px + c.f * 2.6 * k, py - 6.6 * k, px, py, 7, 0.22, 10)));
-      c.later(14, () => { VX.flash && VX.flash(2); hstop(6); shk(14); dustRing(c, px, py, 2.4); Hy(() => KF().crack(px, py, 2.4, 80, true)); }); } };
+      c.later(14, () => { hstop(6); shk(14); dustRing(c, px, py, 2.4); Hy(() => KF().crack(px, py, 2.4, 80, true)); }); } };
   /* 天羽羽矢：鎖定 → 鏡頭橫向拉到最遠 → 巨光矢貫穿整個畫面，沿線留下一道光帶 */
   DH.m_amenoha = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, Tn = c.a.T;
     if (cinit(c, Tn + 40, 0.9)) shot(c, c.x + c.f * 1.8 * k, c.y, 0.8, 1.4, r3 - 6);
@@ -374,7 +382,7 @@ try {
     if (t > V && H._hid && G.t < H._hid && G.FX.length) G.FX = G.FX.filter(f => f.k !== 'ghost');   /* 消失期間不留殘影 */
     if (t === r3 - 5) Hy(() => KF().glint(px, py, MH - 0.1, 0.6, 10));   /* 箭尖寒光 */
     if (t === r3) { const kk = HH() * S(py); hstop(3); Hy(() => skyArrow(px, py - (MH - 0.2) * kk, px, py, 5, 0.24, 16));
-      c.later(5, () => { VX.flash && VX.flash(2); hstop(8); shk(16); Hy(() => { KF().crack(px, py, 3.6, 120, true); KF().burst(px, py, 0.3, 3.8); KF().light(px, py, 2.8, 30, 0.7, 0.4); }); dustRing(c, px, py, 3.4);
+      c.later(5, () => { hstop(8); shk(16); Hy(() => { KF().crack(px, py, 3.6, 120, true); KF().burst(px, py, 0.3, 3.8); KF().light(px, py, 2.8, 30, 0.7, 0.4); }); dustRing(c, px, py, 3.4);
         const hs = c.hit({ shape: 'circle', x: px, y: py, r: 2.6, m: 2.6, lv: 'hiden', kind: 'arrow', def: 30 }) || []; for (const e of hs) if (G.KT && G.KT.lift) G.KT.lift(e, 1.2); m.hit = 1;
         for (let i = 1; i <= 3; i++) c.later(i * 7, () => { c.hit({ shape: 'circle', x: px, y: py, r: 2.8, m: 0.4, lv: 'mid', kind: 'arrow' }); Hy(() => { KF().rocks && KF().rocks(px + rnd(-1.4, 1.4) * k, py, 6, 1.2); }); shk(5); }); });   /* 餘震 */
       c.later(30, () => Hy(() => { KF().glint(c.x, c.y, 0.6, 0.5, 12); KF().leaves(c.x, c.y, 0.6, 6, { sp: 1.2, life: 30 }); })); } };   /* 現身 */

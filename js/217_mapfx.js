@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 版本    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
- * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -109,7 +109,7 @@
   if (AX.E && AX.E.leaf) AX.E.petal = Object.assign({}, AX.E.leaf, { n: 14, make(p, init) { AX.E.leaf.make(p, init); p.img = pick(petals()); p.s *= 0.85; p.vy *= 0.75; } });
   /* ---------- 3. 色調：[混合, 顏色, 濃度, 暗角] ---------- */
   /* r3.340.0：色調改成一張快取圖（色調＋暗角合成、1/4 解析度、一般疊色），每格只貼 1 次；[色, 濃度, 暗角] */
-  const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32],
+  const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32], night2: ['70,84,140', 0.46, 0.34],   /* night2＝白天的圖當成天黑用（神社收容） */
     cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16], rainy: ['92,108,132', 0.4, 0.3],
     snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
     interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12],
@@ -133,7 +133,7 @@
       g.globalCompositeOperation = 'destination-in'; const gy = g.createLinearGradient(0, 0, 0, h); gy.addColorStop(0, 'rgba(0,0,0,1)'); gy.addColorStop(0.7, 'rgba(0,0,0,.35)'); gy.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gy; g.fillRect(0, 0, w, h); })); }
   /* ---------- 4. 地面材質：[顏色, 揚塵量] ---------- */
   const GROUND = { dirt: ['190,152,108', 1], stone: ['172,166,157', 0.55], sand: ['220,200,160', 1.2], snow: ['244,246,250', 1.2], wood: ['206,188,152', 0.35], mud: ['112,94,72', 0.7], water: ['220,235,245', 0], grass: ['170,160,110', 0.5] };
-  const W = () => G.LW, Hh = () => G.LH;
+  const W = () => G.LW, Hh = () => G.LH, KEEP = { yakou: 1, night2: 1 };   /* 劇情需要的夜色：天候關掉、最低畫質也要畫 */
   function puff(x, y, n, big, dir) { const c = MF.cur; if (!c) return; const gd = GROUND[c.ground] || GROUND.dirt, k = (G.FXK || 1) * lvl();
     if (c.wet) { if (MF.rings.length < 30) MF.rings.push({ x, y, t: 0, L: big ? 32 : 24, r: big ? 34 : 20, d: Array.from({ length: big ? 5 : 2 }, () => [rnd(-1.6, 1.6) + (dir || 0) * 0.8, rnd(-3.2, -1.6)]) }); if (c.ground === 'water' || c.ground === 'mud') return; }
     const m = Math.round(n * gd[1] * Math.max(0.5, k)); for (let i = 0; i < m && MF.puffs.length < 70; i++) MF.puffs.push({ x: x + rnd(-6, 6), y: y + rnd(-2, 2), vx: ((dir || 0) * rnd(0.3, 1.2) + rnd(-0.5, 0.5)) * (big ? 1.6 : 1), vy: rnd(-0.45, -0.1), s: rnd(9, 15) * (big ? 1.6 : 1), t: 0, L: rnd(28, 44) * (big ? 1.3 : 1), col: gd[0], a: c.ground === 'snow' ? 0.7 : 0.55 }); }
@@ -150,7 +150,7 @@
   function lamps9(ctx, w, h, t, Z) { if (!MF.lamps) return; const L = MF.lamps(); if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; for (const q of L) { const k = SC.depth(q.y) * SC.zAt(q.y), p = SC.toScreen(q.x, q.y), r = q.r * k * (1 + 0.05 * Math.sin(t * 0.11 + q.x)); if (p.x < -r || p.x > w + r || p.y < -r || p.y > h + r) continue; const g = AX.glow(q.c); ctx.globalAlpha = q.a; ctx.drawImage(g, p.x - r, p.y - r * 0.42, r * 2, r * 0.84); ctx.globalAlpha = q.a * 0.8; const v = r * 0.5; ctx.drawImage(g, p.x - v, p.y - G.HERO_H * q.h * k - v, v * 2, v * 2); } ctx.restore(); }
   function draw() { const c = MF.cur, ok = c && SC.id === MF.sid; if (MF.nt && MF.nt === SC.id && (!ok || lvl() <= 0)) { const w = W(), h = Hh(), c9 = G.ctx; c9.save(); c9.globalAlpha = MF.nk || 1; c9.drawImage(toneTex('story', w, h), 0, 0, w, h); c9.restore(); lamps9(c9, w, h, G.t || 0, SC.view().Z); return; }   /* 劇情夜晚：沒有登記天候的圖（終章）、天候關掉也要暗下來 */
     if (!ok) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
-    if (c.tone === 'yakou' && (lvl() <= 0 || AQ.lv >= 3)) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) return; }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
+    if (KEEP[c.tone] && (lvl() <= 0 || (AQ.lv >= 3 && c.tone === 'yakou'))) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) { lamps9(ctx, w, h, t, Z); return; } }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
     if (lvl() <= 0) return;
     /* 地面：塵、水圈（世界座標換畫面） */
     if (MF.puffs.length || MF.rings.length) { const gw = AX.glow; for (const p of MF.puffs) { const k = SC.depth(p.y), q = SC.toScreen(p.x, p.y), s = p.s * (1 + p.t / p.L * 1.4) * k * SC.zAt(p.y), a = p.a * Math.min(1, p.t / 4) * (1 - p.t / p.L);
@@ -161,7 +161,7 @@
       ctx.globalAlpha = 1; }
     /* 色調＋暗角 */
     const tn = MF.nt === SC.id ? 'story' : c.tone;   /* r3.786.0：劇情夜晚優先（低畫質也畫，只有一層） */
-    if ((AQ.lv < 3 || tn === 'story') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' && MF.nk || 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
+    if ((AQ.lv < 3 || tn === 'story' || tn === 'night2') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' && MF.nk || 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
     /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0) {
     if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */

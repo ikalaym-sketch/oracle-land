@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -72,6 +72,7 @@
     if (id === 'E01' && F().vp_island && F().ol_stone_seen) { const b = (SC.def.nodes || {}).boulder || [1120, 710], n = F().ol_gate ? 6 : Math.min(6, F().ol_put || 0), rx = HH() * 1.55, ry = HH() * 0.5;
       for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; put(mk(i < n ? 'obj_holy_stone_slot_on' : 'obj_holy_stone_slot', b[0] + Math.cos(a) * rx, b[1] - 8 + Math.sin(a) * ry)); } }   /* r3.659.0：巨石周圍 12 個神石凹槽，拿到幾顆亮幾個 */
     if (festOn()) { for (const [k, x, y] of FEST) put(mk(k, x, y)); TORO.forEach(([x, y], i) => put(mk('obj_fest_toro', x, y, { _toro: [x, y, i * 2.1] }))); }
+    if (id === 'hub_shrine' && refugeNow()) for (const x of [132, 236, 340, 444]) put(mk('obj_tent_umeno', x, 822));
     if (id === 'W_R03_04') for (const [k, x, y] of GUEST) put(mk(k, x, y));
     if (id === 'W_R04_03' && (act('c4_m1') || (st('c4_m1') && st('c4_m1').done && !st('c4_m2')))) put(mk('obj_mine_stretcher', 430, 560));
     if (id === 'W_R06_02' && act('pt_enno')) { const d = SC.def || {}, p = (d.nodes || {}).west_arrival || d.start || [150, 600]; put(mk('obj_bento_box', p[0] + 150, p[1] + 20)); }
@@ -90,7 +91,7 @@
       const g = 1 - Math.pow(1 - Math.min(1, u / 0.35), 3), sz = Math.min(G.LW, G.LH) * 0.42 * f.s * (0.25 + 0.75 * g);
       c.globalAlpha = u < 0.35 ? 0.6 + 0.4 * g : Math.max(0, 1 - (u - 0.35) / 0.65); c.drawImage(im, f.x - sz / 2, f.y - sz / 2 + u * u * sz * 0.12, sz, sz); }
     c.restore(); }
-  const key = () => { const c = c7(); return (festOn() ? 'F' : '') + (SC.id === 'E01' ? (F().ol_stone_seen ? 1 : 0) + '.' + (F().ol_put || 0) + '.' + (F().ol_gate ? 1 : 0) : '') + SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
+  const key = () => { const c = c7(); return (festOn() ? 'F' : '') + (SC.id === 'hub_shrine' && refugeNow() ? 'R' : '') + (SC.id === 'E01' ? (F().ol_stone_seen ? 1 : 0) + '.' + (F().ol_put || 0) + '.' + (F().ol_gate ? 1 : 0) : '') + SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY);
     G.STORY.onEnter = function (id) { try { if (id === 'hub_shrine') maskSet(refugeNow()); } catch (e) {} const r = en0(id); gk = ''; G.STORY.later(6, () => { try { gk = key(); build(); refuge(); npcs(); } catch (e) { console.warn('mapart', e); } }); return r; };
     const tick = () => { if (++tk % 20) return; try { const k = key(); if (k !== gk) { gk = k; build(); } for (const n of DEC) if (!G.NPC.includes(n)) G.NPC.push(n); if (tk % 40 === 0) npcs(); } catch (e) {} };
@@ -102,13 +103,14 @@
     for (const qid in POS) for (const s of by[qid].steps) for (const sp of s.spots || []) { const p = POS[qid][sp.label]; if (p) { sp.at = p; delete sp.dx; delete sp.dy; } } })();
 
   /* ---------- 5. 神社收容版 ---------- */
-  let RF = null, rfOn = 0;
+  let RM = null, RT = null; const RFBOX = [[84, 772, 470, 826], [1322, 360, 1472, 440], [1140, 740, 1286, 800]];
   const refugeNow = () => { const H = G.HW; if (!H || !H.phase) return false; const p = H.phase(); return (p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle') && !!(Q() && Q().isDone && Q().isDone('hw1')); };
-  const maskSet = on => { const M = G.WALK && G.WALK.M, d = SC.def; if (!M || !d || SC.id !== 'hub_shrine') return; const k = on && M.hub_shrine_refuge ? M.hub_shrine_refuge : M.hub_shrine; if (k) d.mask = k; };   /* 收容版：帳篷、登記桌、醫護區、物資不可走 */
-  function refuge() { rfOn = 0; maskSet(false); if (SC.id !== 'hub_shrine' || !refugeNow()) return; maskSet(true);
-    const go = im => { if (SC.id !== 'hub_shrine') return; SC.img = im; rfOn = 1; if (G.MMAP) G.MMAP.id = null; };
-    if (RF) return go(RF); G.ASSET.img('hub_shrine_refuge', 'a/hub_shrine_refuge.webp').then(im => { RF = im; go(im); }).catch(() => {}); }
-  const dN2 = G.drawNpc; G.drawNpc = function (n) { if (rfOn && n && n.hwimg && /^camp_/.test(n.hwimg)) return; return dN2.apply(this, arguments); };   /* 收容區已畫在底圖上 */
+  const maskSet = on => { const M = G.WALK && G.WALK.M, d = SC.def; if (!M || !d || SC.id !== 'hub_shrine') return; if (on && !RM && M.hub_shrine) { const a = M.hub_shrine; RM = Object.assign({}, a, { m: a.m.slice() }); for (const [x0, y0, x1, y1] of RFBOX) for (let j = y0 / a.s | 0; j <= (y1 / a.s | 0); j++) for (let i = x0 / a.s | 0; i <= (x1 / a.s | 0); i++) RM.m[j * a.w + i] = 0; RM.d = G.WALK.dist(RM.m, a.w, a.h); }
+    const k = on ? RM : M.hub_shrine; if (k) d.mask = k; };   /* 收容版：帳篷、傷患區、鍋灶不可走 */
+  /* r3.863.0：不再換成另一張底圖（那張的房子是畫死的）：用白天拆好的神社，天色調暗，帳篷用現有的物件圖擺（build），鍋灶、傷患在 157 CAMP */
+  const LMP = () => SC.id !== 'hub_shrine' ? [] : [[1246, 788, 120], [1384, 392, 95], [184, 812, 90], [392, 812, 90], [559, 772, 75], [1050, 772, 75], [838, 340, 120]].map(([x, y, r]) => ({ x, y, r, h: 0.8, a: 0.5, c: '255,176,92' }));   /* 鍋灶、棚子、帳篷、石燈籠、本殿的燈 */
+  function tone(on) { const MF = G.MAPFX; if (!MF || !MF.TAB) return; if (on && !RT) { RT = MF.TAB.hub_shrine; MF.TAB.hub_shrine = 'mote|0.14|night2|none|stone|'; MF.lamps = LMP; } else if (!on && RT) { MF.TAB.hub_shrine = RT; RT = null; if (MF.lamps === LMP) MF.lamps = null; } else return; if (G.AMBX) G.AMBX.sid = null; }
+  function refuge() { const on = refugeNow(); tone(on); maskSet(false); if (SC.id === 'hub_shrine' && on) maskSet(true); }
 
   /* ---------- 6. 阿澄、阿吉 ---------- */
   const NPCS = [

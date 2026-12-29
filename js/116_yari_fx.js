@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 116_yari_fx.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
+ * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
  * 舊版    : r3.554.0  (2026-12-08)　長槍：技能名稱統一為一文字（針山已不用）
- * 舊版    : r3.551.0  (2026-12-08)　JS整理⑦：長槍招式/秘傳/技能/奧義資料從79/81/82/83搬到116
  * 變更    : r3.80.0 長槍全部招式／技／特技／奧義／秘傳改用槍頭槍氣＋槍擺（重新命名）：身法 12 式、技 4、特技 4、奧義天沼矛、秘傳 5（蜻蛉切／日本號／御手杵／十文字／人間無骨）。
  *                   新元件：flyQi 飛行槍氣（可帶槍柄）、heldQi 衝刺跟手槍氣、riseTip 地面竄出槍頭、wings 蜻蛉翅、cross 十字、guardFan 槍陣、pullQi 拉回；swing 加 sq（水平迴旋）且殘光只留一段（不畫整圈橢圓）。
  *           r3.79.3 普攻改：短刺／長刺／上挑（槍擺由下往上）／三連刺（三道槍頭槍氣快速連出）；槍頭槍氣加流線（刃肩往後流出的細氣）。
@@ -305,7 +305,7 @@ try {
   ];
   /* ==================== r3.80.0 招式／技／特技／奧義／秘傳 全部重做 ==================== */
   const LV = c => c.a.mvx.lv || 1, mk = c => { c.a.mvx.hit = 1; MV2.onHit(c.a); };
-  const T = (c, o) => c.thrust(Object.assign({ len: 1.9, w: 0.22, cy: 0.55, ext: 2, life: 10, hf: 1 }, o));
+  const T = (c, o) => { const q = Object.assign({ len: 1.9, w: 0.22, cy: 0.55, ext: 2, life: 10, hf: 1 }, o); if (c.a.mvx && c.a.mvx.hd) MV2.mx.beam(c, q.len * 1.25, q.ang || 0, { w: 0.27 * (q.big || 1), hold: 60 + (q.hold || 0) * 30, cy: q.cy }); return c.thrust(q); };   /* 秘傳的每一刺都帶一道長槍光 */
   const SW = (c, o) => swing(Object.assign({ x: c.x, y: c.y, f: c.f, cy: 0.55, R: 1.75, dur: 4 }, o));
   const SH = (c, o) => c.hit(Object.assign({ shape: 'sector', r: 2.0, arc: 1.3, lv: 'mid', kind: 'cut' }, o));
   const dust = (c, d, p) => KF().use('lance', () => KF().puff(c.x - c.f * (d || 0.2) * c.hh, c.y, p || 0.35, 22));
@@ -411,7 +411,7 @@ try {
   /* ====================== r3.185.0 秘傳演出層（判定照舊，外加暗場、運鏡、主視覺） ======================
    * 長槍＝直線、穿透、速度：畫面沉入夜色，一條貫穿畫面的槍線當主視覺；鏡頭先貼近、出手瞬間橫向拉開。 */
   const SCN = G.SC, HHk = () => G.HERO_H;
-  const shot = (c, x, y, up, zoom, Tn) => { G.CAMFOCUS = { x, y: y - up * c.hh, until: G.t + Tn }; G.CAMZOOM = { k: zoom, until: G.t + Tn }; };
+  const shot = (c, x, y, up, zoom, Tn, n) => MV2.mx.cam(c, x, y, up, zoom, n === undefined ? 9 : n, Tn);   /* 運鏡共用 77_moves */
   const cinit = (c, Tn, dim) => { const m = c.a.mvx; if (m.cin) return false; m.cin = 1; VX.dim(Tn, dim); KF().use('lance', () => KF().light(c.x, c.y, 3, Tn, 0.25)); return true; };
   const liftE = (e, h) => G.KT && G.KT.lift && G.KT.lift(e, h);
   const foesAt = (x, y, R) => G.E.filter(e => e.st !== 'dead' && e.delay <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.5) < R);
@@ -444,10 +444,10 @@ try {
     if (cinit(c, Tn + 44, 0.9)) shot(c, c.x + f * 1.2 * k, c.y, 0.7, 1.35, r1);
     HY0.y_shoryu(c, t, C);
     if (t === r1) { shot(c, c.x + f * 1.2 * k, c.y, 1.7, 1.6, r3 - r1); for (const e of foesAt(c.x + f * 1.2 * k, c.y, 2.2 * k)) liftE(e, 2.0); }
-    if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 34); const x = c.x + f * 1.2 * k, y = c.y; shot(c, x, y, 2.5, 2.1, 44); skyBeam(x, y, 0.5, 34); hstop(4);
-      for (let i = 0; i < 9; i++) { const dx = (i - 4) * 0.42 * k, s = 3.4 - Math.abs(i - 4) * 0.5; riseTip(x + dx, y + ((i % 2) - 0.5) * 0.16 * k, Math.abs(i - 4) * 2, s); }
+    if (t === r3) { c.a.T = Math.max(c.a.T, r3 + 34); const x = c.x + f * 1.2 * k, y = c.y; hstop(4);
+      for (let i = 0; i < 15; i++) { const j = i - 7, s = 4.2 - Math.abs(j) * 0.34; riseTip(x + j * 0.36 * k, y + ((i % 3) - 1) * 0.14 * k, Math.abs(j) * 2, s); }   /* r3.863.0：拿掉白光柱，換成一整排金槍從地上往天穿出 */
       for (const e of foesAt(x, y, 2.4 * k)) liftE(e, 3.2);
-      c.later(8, () => { for (const e of foesAt(x, y, 2.6 * k)) G.damageOni(e, 0.9 * c.mul, true); shk(12); KF().use('lance', () => { KF().puff(x, y, 2.4); KF().rocks && KF().rocks(x, y, 12, 2.2); }); }); } };
+      c.later(8, () => { for (const e of foesAt(x, y, 3 * k)) G.damageOni(e, c.mul, true); shk(12); KF().use('lance', () => { KF().puff(x, y, 2.4); KF().rocks && KF().rocks(x, y, 12, 2.2); }); }); } };
   /* 御手杵：長驅（速度線）→ 蓄力，鏡頭橫向拉到最遠 → 投出巨槍，把一路上的妖怪串起來帶到盡頭炸開 */
   HY3.y_ryusei.f = function (c, t, C) { const [r1, r2, r3] = C.rel, k = c.hh, f = c.f, Tn = c.a.T;
     if (cinit(c, Tn + 40, 0.9)) { shot(c, c.x + f * 2.2 * k, c.y, 0.6, 1.4, r2); speedLines(r1 + 4, f, 26); }
