@@ -38,6 +38,7 @@ print('改到的 JS：', len(files))
 PY
 python3 tools/check_far.py || { echo '發佈前檢查失敗：分兩個倉庫的素材（未提交）'; exit 1; }
 python3 tools/gen_index.py
+python3 tools/mkuifont.py check || { echo '發佈前檢查失敗：介面字型少了字（未提交）'; exit 1; }
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
 node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
 # 「誰站在哪裡、誰收走誰」的規則有改：一定要先整份任務重演、逐句比對過（結果存在 tools/play_base.json.gz），不然不給發佈

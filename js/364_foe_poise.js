@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/364_foe_poise.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.873.0  (2026-12-30)　打怪卡頓修正：大圖背景解碼、分段上傳，腳底陰影不再重讀原圖，精英金邊改顯示卡染色；草木、布簾的動拿掉，只留水面；介面字型放進遊戲
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.814.0  (2026-12-20)　天下爭霸 F 期（情報、結局、經濟平衡、援兵、交涉、對話場景、城內生活）；UI 檢查工具與按鈕固定寬；終章頭目戰對話不再重播；守護之龍進圖位置；盟友移速／出手頻率、頭目精英擊退震飛夥伴盟友；本體對話選項固定寬、掉落名牌不重疊；常駐人物對話範圍
  * 舊版    : r3.812.0  (2026-12-19)　終章：等名額繞圈、包抄、遠程放箭都改看目前目標（盟友），不再一律衝主角；精英震開：夥伴、盟友貼身也觸發，範圍內一起震飛
@@ -114,14 +115,11 @@
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (MEL && srcX !== undefined && Math.sign(srcX - H.x) === -(H.face || 1)) { atk *= 1.25; ST.bk++; } return hh0.call(this, atk, srcX); };
   (function hk() { if (!G.heroStep) return setTimeout(hk, 60); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { swing(); } catch (_) {} return r; }; })();
 
-  /* ---------- 輪廓：霸體金色、震開預兆紅色（剪影染色，快取） ---------- */
-  const TC = new Map();
-  function tint(w, col, P) { const key = col + P; let m = TC.get(w); if (!m) { if (TC.size > 160) TC.clear(); TC.set(w, m = {}); } if (m[key]) return m[key];   /* 一次做好「上下左右各偏 P 的染色剪影」（P＝原圖像素），之後每格只畫 1 次 */
-    const c = document.createElement('canvas'); c.width = w.width + P * 2; c.height = w.height + P * 2; const x = c.getContext('2d');
-    for (const [dx, dy] of [[0, P], [P * 2, P], [P, 0], [P, P * 2], [P * 0.3, P * 0.3], [P * 1.7, P * 1.7], [P * 0.3, P * 1.7], [P * 1.7, P * 0.3]]) x.drawImage(w, dx, dy); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return (m[key] = c); }
-  function rim(e, col, a) { const f3 = e._fx3; if (!f3 || !A || !A.white) return; const [u, fr, sc0] = f3, sc = sc0 * (fr[8] || 1); const w = A.white(u, fr); if (!w || w.width < 2) return; const ctx = G.ctx, k = fr[2] * sc / w.width, P = Math.max(1, Math.min(12, Math.round(2.5 / k))), t = tint(w, col, P), Ps = P * k;   /* 螢幕上約 2.5px */
-    ctx.save(); ctx.globalAlpha = a * (e.alpha === undefined ? 1 : e.alpha); if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(t, e.x - fr[4] * sc - Ps, e.y - fr[5] * sc - Ps, fr[2] * sc + Ps * 2, fr[3] * sc + Ps * 2); ctx.restore(); }
+  /* ---------- 輪廓：霸體金色、震開預兆紅色 ---------- */
+  function rim(e, col, a) { const f3 = e._fx3; if (!f3 || !A || !A.white) return; const [u, fr, sc0] = f3, sc = sc0 * (fr[8] || 1); const im = u.imgs[fr[7] || 0], R = G.GLR; if (!im) return; const ctx = G.ctx, P = 2.4 / (G.SC.zAt ? G.SC.zAt(e.y) || 1 : 1), X = e.x - fr[4] * sc, Y = e.y - fr[5] * sc, W = fr[2] * sc, H9 = fr[3] * sc;   /* 螢幕上約 2.5px */
+    /* 往八個方向各偏一點、整片染色（顯示卡直接染，不必每一格動作做一張剪影再上傳） */
+    ctx.save(); ctx.globalAlpha = a * 0.42 * (e.alpha === undefined ? 1 : e.alpha); if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
+    for (let i = 0; i < 8; i++) { const dx = Math.cos(i * 0.785) * P, dy = Math.sin(i * 0.785) * P; if (!R || !R.tint || !R.tint(im, col, X + dx, Y + dy, W, H9, fr)) { if (i === 0) { ctx.globalAlpha *= 1.6; const w = A.white(u, fr); if (w && w.width > 2) ctx.drawImage(w, X - P, Y - P, W + P * 2, H9 + P * 2); } break; } } ctx.restore(); }
   (function hd() { if (!G.drawOni) return setTimeout(hd, 60); const dr0 = G.drawOni; G.drawOni = function (e) { try { if (OKF(e) && e.st !== 'dead') {
         if (e._pushT > G.t) rim(e, '#ff4a3a', 0.55 + 0.35 * Math.sin(G.t * 0.8));
         else if (intact(e) || e._saT > G.t || (ARMC(e._fc) && !e.elite && e.st === 'atk')) rim(e, '#ffd36a', e.elite ? 0.5 : 0.4); } } catch (_) {}
