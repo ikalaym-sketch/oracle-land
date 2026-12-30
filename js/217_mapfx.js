@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.873.0  (2026-12-30)　打怪卡頓修正：大圖背景解碼、分段上傳，腳底陰影不再重讀原圖，精英金邊改顯示卡染色；草木、布簾的動拿掉，只留水面；介面字型放進遊戲
+ * 版本    : r3.874.0  (2026-12-30)　換天氣（晴陰雨霧、雪地大風雪、沙漠風沙、打雷）；粒子全部換成手繪圖、分前後層、會落地；葉子各四款、每片大小明暗不同；同種妖怪每隻大小明暗差一點
+ * 舊版    : r3.873.0  (2026-12-30)　打怪卡頓修正：大圖背景解碼、分段上傳，腳底陰影不再重讀原圖，精英金邊改顯示卡染色；草木、布簾的動拿掉，只留水面；介面字型放進遊戲
  * 舊版    : r3.872.0  (2026-12-30)　水面不再出現白斑、樹葉和草隨風擺動；蒼真六把武器去背全部重修；景綱換新圖
  * 舊版    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
  * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
  * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
- * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -159,7 +159,7 @@
   let tk9 = 0, lk9 = false;
   MF.tick = () => { const d = G.SAVE && G.SAVE.data, id = SC.id; if (!d || !id || !PRO() || !FREE()) return; if (tk9++ % 30 === 0) lk9 = !!(G.NIGHT && G.NIGHT.main && G.NIGHT.main(id)); const B = G.BOSS && G.BOSS.enc;
     if ((B && !B.done) || MF.nt === id || MF.sn === id || MF.at || MF.sa || MF.hold || (G.QSTAGE && G.QSTAGE.Z) || (G.QWAVE && G.QWAVE.on) || (G.XE && G.XE.busy())) return;
-    let m = MF.clk(); if (lk9 && m >= 8 && m < 10.9) return; const n0 = MF.nightAt(m); m += 1 / 3600; if (m >= 20) m -= 20; d.clk = m; const n1 = MF.nightAt(m); if (n1 !== n0) { AX.sid = null; G.SAVE.markDirty(); } else if (tk9 % 1800 === 0) G.SAVE.markDirty();
+    wxMove(); let m = MF.clk(); if (lk9 && m >= 8 && m < 10.9) return; const n0 = MF.nightAt(m); m += 1 / 3600; if (m >= 20) m -= 20; d.clk = m; const n1 = MF.nightAt(m); if (n1 !== n0) { AX.sid = null; G.SAVE.markDirty(); } else if (tk9 % 1800 === 0) G.SAVE.markDirty();
     /* 兩岸城、後山有自己的夜景圖：天黑、天亮時淡接過去，店家、夜攤一起換 */
     if (n1 !== !!(d.tod | 0) && tk9 % 30 === 0 && /^hub_(city|mountain)$/.test(id) && !G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train)) { d.tod = n1 ? 1 : 0; AX.sid = null; SC.trans = { t: 0, to: id, at: [G.H.x, G.H.y], fn: () => 0 }; G.STORY.later(26, () => { if (G.UI.place) G.UI.place.t = 0; }); if (id === 'hub_city') G.STORY.later(40, () => G.UI.banner(n1 ? '入夜了' : '天亮了', n1 ? '店家打烊了' : '店家開門了')); } };
   /* 換地圖：店家、路人照現在的時刻 */
@@ -179,10 +179,23 @@
       for (const { v, s } of LQ.l) { const p = s.f(v[0], v[1]); LO.push({ X: p[0], Y: p[1], r: v[2] * p[2], x: v[0], g: s.g, R: v[2], I: v[3] * (v[4] ? 1 + 0.07 * Math.sin(t * 0.21 + v[0]) + 0.04 * Math.sin(t * 0.57 + v[1]) : 1 + 0.03 * Math.sin(t * 0.09 + v[0]) + 0.02 * Math.sin(t * 0.23 + v[1])), c: v[4] ? FLM : null }); } }
     if (MF.lamps && MF.dn()) for (const q of MF.lamps()) { const k = SC.depth(q.y), p = SC.toScreen(q.x, q.y - G.HERO_H * q.h * k, q.y), c = String(q.c).split(',').map(v => Math.pow(v / 255, 1.6) * 2.7), R = q.r * k * 1.5; LO.push({ X: p.x, Y: p.y, r: R * SC.zAt(q.y), x: q.x, g: q.y, R, I: Math.min(1.1, q.a * 1.5), c }); }
     return LO; };
-  AX.pick = function (id) { const c = parse(id); if (c && MF.rainAt === id) { c.parts = ['rain']; c.fog = 0.28; c.wet = true; c.light = 'none'; if (MF.hold !== id) c.tone = 'rainy'; } if (c && MF.isNight() && OUTT.test(c.tone) && !MF.isN(id)) { c.light = 'none'; if (!/snow|storm|rainy/.test(c.tone) && c.parts[0] !== 'rain') c.parts = [c.parts.find(p => p !== 'dust' && p !== 'mote') || 'mote', 'fly']; }   /* 晚上：沒有日光、光束，多螢火蟲 */ MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
-    if (!c) return null; AX.wk = c.wind ? 2.2 : 1;
+  /* ---------- 換天氣 ----------
+   * 同一張圖的天氣會變：晴 '' → 陰 c → 雨 r／霧 f → 陰 → 晴，只影響畫面。存在 SAVE.data.wx＝[哪一種, 還剩幾分鐘, 有沒有打雷]，跟日夜一起走（MF.tick），換地圖不會變。
+   * 雪地：雨＝大風雪、霧＝雪霧；沙漠：雨＝風沙；洞裡、屋裡、本來就下雨或打雷的圖、頭目戰和劇情寫明天色的時候不套用。 */
+  const WXN = { '': [['c', 0.72], ['f', 0.28]], c: [['r', 0.62], ['', 0.38]], r: [['c', 0.45], ['', 0.35], ['f', 0.2]], f: [['', 0.7], ['c', 0.3]] }, WXT = { '': [5, 9], c: [1.4, 2.6], r: [2.6, 4.6], f: [2.4, 3.8] };
+  const WXS = { '': { su: 1, am: [1, 1, 1], sh: 1 }, c: { su: 0.6, am: [0.94, 0.98, 1.02], sh: 0.4, tn: 'overcast', ta: 0.8 }, r: { su: 0.3, am: [0.78, 0.86, 0.96], sh: 0.14, tn: 'rainy', ta: 0.8 }, f: { su: 0.62, am: [1, 1.04, 1.08], sh: 0.26, tn: 'overcast', ta: 1 }, R: { su: 0.32, am: [0.78, 0.85, 0.95], sh: 0.12, tn: 'rainy', ta: 0.4 }, S: { su: 0.7, am: [1.02, 0.95, 0.84], sh: 0.4, tn: 'sandy', ta: 1 } }, WL = { su: 1, am: [1, 1, 1], sh: 1, id: '', tn: '', ta: 0 };
+  const NOWX = /^(CAMP_|WAR_|BG_|Q_run|N_EX|X_HIDE|HK_)/, SANDY = /^SZ(22|23|24)$/; let wx7 = '', wxId = '';
+  MF.wxAt = id => { const d = G.SAVE && G.SAVE.data, c = parse(id); if (!d || !c || d.amb === 0 || !PRO() || !FREE() || !MF.can(id) || NOWX.test(id) || (SC.id === id && SC.def && SC.def.loop) || MF.rainAt === id || MF.hold === id || MF.nt === id || MF.sn === id || (MF.at && MF.at.id === id) || (MF.sa && MF.sa.id === id) || c.parts.includes('rain') || /storm|swamp|sky/.test(c.tone) || (id === 'hub_city' && G.HUBV && /ruin/.test(G.HUBV.cur || ''))) return ''; const B = G.BOSS && G.BOSS.enc; if ((B && !B.done) || (G.QSTAGE && G.QSTAGE.Z) || (G.QWAVE && G.QWAVE.on) || (G.XE && G.XE.busy()) || lk9) return id === wxId && MF.wxNow !== undefined ? wx7 : '';   /* 打頭目、演任務的時候不變天：開始前下雨就一直下雨；進圖時就在演的＝晴 */ const w = MF.wxT !== undefined ? MF.wxT : (d.wx && d.wx[0]) || ''; if (!w) return ''; return c.parts.includes('snow') || c.ground === 'snow' ? (w === 'r' ? 'R' : w) : SANDY.test(id) ? (w === 'r' ? 'S' : w === 'f' ? '' : w) : w; };
+  const wxStep = () => { const id = SC.id; if (!id) return; const w = MF.wxAt(id); wxId = id; if (w !== wx7 || MF.wxNow === undefined) { wx7 = w; MF.wxNow = w; } };
+  /* 光慢慢變（約 3 秒），換地圖直接到位 */
+  MF.wxL = () => { const id = SC.id, T = WXS[MF.wxNow || ''] || WXS[''], k = WL.id !== id ? 1 : 0.02; WL.id = id; if (WL.f !== G.t) { WL.f = G.t; WL.su += (T.su - WL.su) * k; WL.sh += (T.sh - WL.sh) * k; for (let i = 0; i < 3; i++) WL.am[i] += (T.am[i] - WL.am[i]) * k; if (WL.tn !== (T.tn || '')) { WL.ta -= k * 1.4; if (WL.ta <= 0 || k === 1) { WL.tn = T.tn || ''; WL.ta = 0; } } if (WL.tn && WL.tn === T.tn) WL.ta += (T.ta - WL.ta) * k; } return WL; };   /* tn、ta＝整片天色（TONE）和濃淡 */
+  const wxMove = () => { const d = G.SAVE.data; if (!d.wx) d.wx = ['', rnd(3, 6), 0]; d.wx[1] -= 1 / 3600; if (d.wx[1] > 0) return; const L = WXN[d.wx[0]] || WXN['']; let r = Math.random(), k = L[0][0]; for (const [a, p] of L) { if (r < p) { k = a; break; } r -= p; } d.wx = [k, rnd(...WXT[k]), k === 'r' && Math.random() < 0.3 ? 1 : 0]; G.SAVE.markDirty(); };
+  /* 天氣 → 粒子：[種類, 霧, 各種類的倍率] */
+  const wxParts = (c, w) => { const m = {}; c.wx = w; if (w === 'r') { const k = c.parts.filter(p => /leaf|maple|petal/.test(p)); c.parts = ['rain'].concat(k.slice(0, 1)); m[k[0]] = 0.5; c.fog = Math.max(c.fog, 0.24); c.wet = true; c.light = 'none'; if (G.SAVE.data.wx && G.SAVE.data.wx[2]) { c.flash = true; m.rain = 1.25; } } else if (w === 'f') { c.fog = Math.max(0.5, c.fog + 0.22); c.light = 'none'; for (const p of c.parts) m[p] = 0.6; } else if (w === 'c') { c.fog += 0.03; c.light = 'none'; for (const p of c.parts) if (p === 'mote') m[p] = 0.5; else if (/leaf|maple|petal/.test(p)) m[p] = 1.3; c.wind = c.wind || 0.6; } else if (w === 'R') { c.parts = ['snow']; m.snow = 1.9; c.fog = Math.max(0.46, c.fog); c.wind = 1.8; c.light = 'none'; } else if (w === 'S') { c.parts = ['sand', 'dust']; c.fog = Math.max(0.3, c.fog); c.wind = 1.6; c.light = 'none'; } return m; };
+  AX.pick = function (id) { let wm = null; const c = parse(id); if (c && MF.rainAt === id) { c.parts = ['rain']; c.fog = 0.28; c.wet = true; c.light = 'none'; if (MF.hold !== id) c.tone = 'rainy'; } if (c && MF.isNight() && OUTT.test(c.tone) && !MF.isN(id)) { c.light = 'none'; if (!/snow|storm|rainy/.test(c.tone) && c.parts[0] !== 'rain') c.parts = [c.parts.find(p => p !== 'dust' && p !== 'mote') || 'mote', 'fly']; }   /* 晚上：沒有日光、光束，多螢火蟲 */ if (c) { const w = MF.wxAt(id); if (w) wm = wxParts(c, w); } MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
+    if (!c) return null; AX.wk = c.wind === true ? 2.2 : c.wind ? 1 + c.wind : 1;
     if (c.light === 'dapple') for (let i = 0; i < 11; i++) MF.dap.push({ x: rnd(0, 1200), y: rnd(0.5, 0.95), w: rnd(34, 86), ph: rnd(0, 6.28), sp: rnd(0.6, 1.4) });
-    return [c.parts, c.fog]; };
+    return [c.parts, c.fog, wm]; };
   /* ---------- 會動的背景（r3.871.0） ----------
    * a/m/marks.json：每張圖標好的窗 w、燈 l、水 a［種類, 流向 x, 流向 y, 多邊形］、樹和布 s［種類, 固定在上 t／下 b, 多邊形］（s 不拿來晃圖，只給落葉找樹在哪裡），座標＝地圖座標。
    * 有水的圖，進圖時照 a 畫成一張小圖（寬 418）：範圍、流向 x、流向 y、流速（煙也走這裡），219 畫地面時照它把水推著走。沒水的圖什麼都不做。 */
@@ -198,19 +211,13 @@
       for (const [kd, fx, fy, p] of m.a) { g.fillStyle = g.strokeStyle = `rgb(${Math.round(fx * 127 + 128)},${Math.round(fy * 127 + 128)},${SPD[kd] || 64})`; poly(p, 9); } d = grab(); for (let i = 0, j = 0; i < N; i++, j += 4) { A[j] = cl((M[i] - 0.45) * 2.2) * 255; A[j + 1] = d[j]; A[j + 2] = d[j + 1]; A[j + 3] = d[j + 2]; }
     return { k, A, w, h, W, H, v: ++anV }; }
   /* 現在這張圖的動態資料；沒標＝null */
-  MF.animOf = () => { const id = SC.id, m = MF.marks(id); if (!MK || !SC.def || SC.def.loop || !SC.img || !SC.img.width) return null; if (AN && AN.k === id) return AN; if (!m || !m.a) AN = { k: id, none: 1 }; else { const t0 = performance.now(); try { AN = animBuild(m, id); AN.ms = performance.now() - t0; } catch (x) { console.warn('anim', x); AN = { k: id, none: 1 }; } } return AN; };   /* 圖換了（白天／晚上、毀壞／重建）版面一樣，不重算 */
-  /* ---------- 2. 花瓣 ---------- */
+  MF.animOf = () => { const id = SC.id, m = MF.marks(id); if (!MK || !SC.def || SC.def.loop || !SC.img || !SC.img.width) return null; if (AN && AN.k === id) return AN; if (!m || !m.a) AN = { k: id, none: 1 }; else { const t0 = performance.now(); try { AN = animBuild(m, id); AN.ms = performance.now() - t0; } catch (x) { console.warn('anim', x); AN = { k: id, none: 1 }; } } AN.id = id; MF.animNow = AN; return AN; };   /* 圖換了（白天／晚上、毀壞／重建）版面一樣，不重算 */
   const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
-  let PET = null;
-  function petals() { if (PET) return PET; PET = ['#f6c9d6', '#f9dbe4', '#eeb4c6', '#fbe8ee', '#f3bccd'].map(col => mk(18, 20, (g, w, h) => { g.translate(w / 2, h / 2); const s = 7.5;
-      g.beginPath(); g.moveTo(0, s * 1.15); g.bezierCurveTo(s * 1.1, s * 0.4, s * 0.9, -s * 0.9, s * 0.22, -s * 1.1); g.lineTo(0, -s * 0.78); g.lineTo(-s * 0.22, -s * 1.1); g.bezierCurveTo(-s * 0.9, -s * 0.9, -s * 1.1, s * 0.4, 0, s * 1.15); g.closePath();
-      const gr = g.createLinearGradient(0, s, 0, -s); gr.addColorStop(0, '#fff4f6'); gr.addColorStop(1, col); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(214,130,160,.45)'; g.lineWidth = 0.6; g.stroke(); })); return PET; }
-  if (AX.E && AX.E.leaf) AX.E.petal = Object.assign({}, AX.E.leaf, { n: 14, make(p, init) { AX.E.leaf.make(p, init); p.img = pick(petals()); p.s *= 0.85; p.vy *= 0.75; } });
   /* ---------- 3. 色調：[混合, 顏色, 濃度, 暗角] ---------- */
   /* r3.340.0：色調改成一張快取圖（色調＋暗角合成、1/4 解析度、一般疊色），每格只貼 1 次；[色, 濃度, 暗角] */
   const TONE = { day: [null, 0, 0.1], warm: ['255,190,130', 0.2, 0.12], dusk: ['255,178,130', 0.18, 0.26], night: ['96,110,165', 0.2, 0.32], night2: ['70,84,140', 0.46, 0.34],   /* night2＝白天的圖當成天黑用（神社收容） */
     cave: ['104,104,130', 0.15, 0.4], under: ['115,78,140', 0.16, 0.4], storm: ['112,128,160', 0.2, 0.3], overcast: ['178,186,194', 0.14, 0.16], rainy: ['92,108,132', 0.4, 0.3],
-    snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
+    sandy: ['222,178,112', 0.3, 0.16], snow: [null, 0, 0.1], sky: [null, 0, 0.08], swamp: ['128,160,112', 0.16, 0.28], violet: ['140,114,178', 0.16, 0.32],
     interior: ['196,148,100', 0.12, 0.32], cool: ['146,162,186', 0.12, 0.18], dawn: ['255,200,175', 0.2, 0.12],
     yakou: ['18,30,92', 0.6, 0.6], story: ['18,28,84', 0.68, 0.62] };   /* r3.786.0：story＝劇情夜晚（白天的圖在夜晚劇情時壓暗） */   /* r3.745.0：百鬼夜行之夜（白天的村子壓成深夜） */
   let TC = null, tcK = '';
@@ -238,7 +245,7 @@
     const m = Math.round(n * gd[1] * Math.max(0.5, k)); for (let i = 0; i < m && MF.puffs.length < 70; i++) MF.puffs.push({ x: x + rnd(-6, 6), y: y + rnd(-2, 2), vx: ((dir || 0) * rnd(0.3, 1.2) + rnd(-0.5, 0.5)) * (big ? 1.6 : 1), vy: rnd(-0.45, -0.1), s: rnd(9, 15) * (big ? 1.6 : 1), t: 0, L: rnd(28, 44) * (big ? 1.3 : 1), col: gd[0], a: c.ground === 'snow' ? 0.7 : 0.55 }); }
   MF.puff = puff;
   /* ---------- 每格更新 ---------- */
-  function step() { const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const H = G.H;
+  function step() { wxStep(); const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const H = G.H;
     if (H && H.x !== undefined) { if (MF.hx === null) { MF.hx = H.x; MF.hy = H.y; } const d = Math.hypot(H.x - MF.hx, H.y - MF.hy); if (d < 30) MF.acc += d; MF.hx = H.x; MF.hy = H.y;
       const gap = H.run ? 24 : 32; if (MF.acc > gap) { MF.acc = 0; puff(H.x - (H.face || 1) * 4, H.y, H.run ? 3 : 2, false, -(H.face || 1)); }
       if (d > 1.6 && d < 30) MF.mvN = Math.min(60, (MF.mvN || 0) + 1); else if (d < 0.4 && MF.mvN) { if (MF.mvN > 16) puff(H.x + (H.face || 1) * 7, H.y + 1, 5, false, (H.face || 1) * 1.5); MF.mvN = 0; } }   /* 跑一段突然停住：腳前揚一小撮塵 */
@@ -263,6 +270,7 @@
     /* 色調＋暗角 */
     const tn = dn ? 'story' : c.tone;   /* r3.786.0：劇情夜晚優先（低畫質也畫，只有一層） */
     if (!hn && (AQ.lv < 3 || tn === 'story' || tn === 'night2') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' ? ka : 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
+    { const X = MF.wxL(); if (X.tn && X.ta > 0.01 && AQ.lv < 3 && !(TONE[tn] && TONE[tn][0] && !hn && tn !== 'warm' && tn !== 'dawn')) { ctx.save(); ctx.globalAlpha = X.ta * (hn ? 0.45 : 1); ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(X.tn, w, h), 0, 0, w, h); ctx.restore(); } }   /* 下雨、陰天、風沙的天色，慢慢淡入 */
     /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0 && !dn && !(G.GLR && G.GLR.hd && G.GLR.hd.on)) {
     if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
