@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
+ * 版本    : r3.872.0  (2026-12-30)　水面不再出現白斑、樹葉和草隨風擺動；蒼真六把武器去背全部重修；景綱換新圖
+ * 舊版    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
  * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
  * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -173,12 +173,14 @@
   /* 會動的地圖（217 animBuild 的兩張小圖）：畫地圖、房子樹木時，水照流向推著走（兩個相位輪流淡入，看不出重來），樹、草、布照根部固定的方向晃，人走過的草往兩旁倒 */
   let ANF = 'uniform sampler2D mA;uniform sampler2D mB;uniform sampler2D nZ;uniform vec4 mG;uniform vec2 mS;uniform vec2 mL;uniform vec4 tw;uniform vec3 wk[6];vec4 txl(vec2 q){'; for (let k = 0; k < NT - 1; k++) ANF += (k ? 'else ' : '') + 'if(vi<' + k + '.5)return textureLod(t' + k + ',q,0.0);'; ANF += 'return textureLod(t' + (NT - 1) + ',q,0.0);}' +
     'vec4 mp(vec2 u){bool ob=vk.w<-4.5;vec2 s=ob?mL:mG.xz;vec2 m=u*s+(ob?vk.rg:mG.yw);vec4 a=textureLod(mA,m,0.0),b=textureLod(mB,m,0.0);float T=tw.x,sw=ob?b.a*vk.b:b.r;vec2 d=vec2(0.0);if(sw<0.005&&(ob||a.r<0.01))return tx(u);' +
-    'if(sw>=0.005){float ph=b.g*6.28;d.x=sw*9.0*(sin(T*1.15+ph+m.x*17.0)*0.42+sin(T*2.05+ph*1.7+m.x*39.0+m.y*8.0)*0.26+tw.y);d+=(textureLod(nZ,m*vec2(9.0,6.0)+vec2(T*0.045,T*0.03),0.0).rg-0.5)*sw*9.0*tw.z;' +
+    'if(sw>=0.005){float ph=b.g*6.28;vec2 P=m*mS;float gu=smoothstep(0.36,0.62,textureLod(nZ,vec2(P.x*0.0007-T*0.035,P.y*0.0005+0.37),0.0).r),wv=sin(P.x*0.021-T*2.1+ph*0.6+P.y*0.006);' +
+    /* 風：一陣一陣由左往右掃過（gu＝陣風、wv＝草浪），葉尖自己再抖（fl）；彎下去時略往下壓 */
+    'float fl=sin(P.x*0.17+T*4.6+ph)*0.6+sin(P.x*0.31-T*3.3+P.y*0.09)*0.4;d.x=sw*((wv*0.62+0.28)*(0.62+0.66*gu)*15.0+fl*(0.5+gu)*2.6+tw.y*5.0)*tw.z;d.y=-abs(d.x)*0.14;' +
     'float gr=b.b*step(0.01,sw+b.r);if(gr>0.01)for(int i=0;i<6;i++){vec2 q=m*mS-wk[i].xy;q.y*=1.7;float r=wk[i].z;if(r>0.0){float e=exp(-dot(q,q)/(r*r));d+=vec2(sign(q.x)*-7.0,3.0)*e*gr;}}}' +
     'if(ob)return tx(u+d/mS/s);' +
     'float w=a.r;vec2 f=a.gb*2.0-1.0;float v=a.a,sm=1.0-step(0.15,v),L=sm>0.5?12.0:mix(9.0,30.0,smoothstep(0.35,0.95,v)),sp=sm>0.5?0.22:mix(0.16,0.95,v*v),R=sm>0.5?3.0:mix(2.4,1.2,v);float p1=fract(T*sp),p2=fract(p1+0.5);' +
-    'vec2 n=textureLod(nZ,m*vec2(5.0,8.0)+vec2(T*0.021,-T*0.016),0.0).rg-0.5;vec2 e1=-f*(p1-0.5)*L+n*R*2.0,e2=-f*(p2-0.5)*L-n*R*2.0;vec4 c=tx(u+(d+e1*w)/mS/s);if(w<0.01)return c;' +
-    'c=mix(c,txl(u+(d+e2*w)/mS/s),abs(p1*2.0-1.0));if(sm<0.5){float g=textureLod(nZ,m*vec2(13.0,27.0)+vec2(T*0.030+f.x*T*0.02,-T*0.017),0.0).r*textureLod(nZ,m*vec2(19.0,33.0)-vec2(T*0.024,T*0.013),0.0).g;float lu=dot(c.rgb,vec3(0.33));c.rgb+=vec3(1.0,0.97,0.88)*smoothstep(0.3,0.5,g)*(0.12+0.5*lu)*w*(1.0-0.6*smoothstep(0.7,0.95,v))*tw.w;}return c;}';
+    'vec2 n=textureLod(nZ,m*vec2(5.0,8.0)+vec2(T*0.021,-T*0.016),0.0).rg-0.5;vec2 e1=-f*(p1-0.5)*L+n*R*2.0,e2=-f*(p2-0.5)*L-n*R*2.0;if(sm>0.5)return tx(u+(d+n*vec2(7.0,2.4)*w)/mS/s);vec4 c=tx(u+(d+e1*w)/mS/s);if(w<0.01)return c;' +
+    'c=mix(c,txl(u+(d+e2*w)/mS/s),abs(p1*2.0-1.0));if(sm<0.5){vec2 Q=m*mS;float g=textureLod(nZ,Q*vec2(0.0052,0.019)+vec2(T*0.017+f.x*T*0.02,-T*0.011),0.0).r+textureLod(nZ,Q*vec2(0.0091,0.031)-vec2(T*0.013,T*0.008),0.0).g-1.0;float lu=dot(c.rgb,vec3(0.33));c.rgb*=1.0+clamp(g,-0.22,0.22)*0.75*smoothstep(0.12,0.5,lu)*w*(1.0-0.6*smoothstep(0.7,0.95,v));}return c;}';
   let ANT = null, ANU = null; const WKB = new Float32Array(18);
   function animBegin() { HD.an = null; { const n0 = noiseTex(); for (let u = 0; u < 11; u++) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, n0); } gl.activeTexture(gl.TEXTURE0); }   /* 上一個畫面收尾時這幾個位置放的是畫布本身的圖，不換掉就會「邊讀邊寫」整張畫不出來 */ const M = G.MAPFX, D = G.SAVE && G.SAVE.data; if (!M || !M.animOf || (G.AQ && G.AQ.lv >= 2) || (D && D.amb === 0) || HD.noAn) return; const A = M.animOf(); if (!A || A.none) return; const p = UH.p; if (!ANU || ANU.p !== p) { ANU = { p }; for (const k of ['mA', 'mB', 'nZ', 'mG', 'mS', 'mL', 'tw', 'wk']) ANU[k] = gl.getUniformLocation(p, k); }
     if (!ANT || ANT.c !== gl) { ANT = { c: gl, v: -1, a: null, b: null }; } if (ANT.v !== A.v) { for (const k of ['a', 'b']) { if (!ANT[k]) ANT[k] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ANT[k]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, A.w, A.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, k === 'a' ? A.A : A.B); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); for (const [x, y] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, x, y); } ANT.v = A.v; }
