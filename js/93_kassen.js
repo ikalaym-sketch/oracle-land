@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * Version : r3.875.0  (2026-12-31)　所有地圖屋簷滴水、室內不再下雨；攻寨守軍看到人就動；道場升段改成只看任務（新增 8 件）、第一次見面重做、劍豪來訪有事做；稱呼修正；怪物分配、第 5 章鬼王加大；河岸町小路
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
- * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -1174,7 +1174,7 @@
         else { const bs = from === 'base', x = bs ? 130 + i * 46 : F.dx + j * 74; e = born(k, t, x, 1290 + R() * 90 + (k === 'arc' ? 60 : 0)); if (!e) return; enter(e, [[x, k === 'arc' ? 1110 : 990 + R() * 90]], wait, 2.6); if (bs) e.role = 'base'; }
       }); }
     /* 列隊等著的人：我方有人進到寨子裡、靠近了，馬上動手，不會呆站著；人數從第三波扣掉 */
-    const near9 = () => { if (!F.alm || !FIGHT() || !open()) return; const A = [H].concat((G.PARTY && G.PARTY.list) || [], F.sol.filter(s => !s.off)).filter(o => sideOf(F, o) > 0); if (!A.length) return;
+    const near9 = () => { if (!FIGHT()) return; const A = [H].concat((G.PARTY && G.PARTY.list) || [], F.sol.filter(s => !s.off)).filter(o => sideOf(F, o) > 0); if (!A.length) return; if (!F.alm) alarm();   /* 只看有沒有人進到裡面，不看門破了沒 */
       for (const g of ['a', 'b', 'c']) for (const p of F.pets[g].slice()) if (A.some(o => Math.hypot(o.x - p.x, (o.y - p.y) * 1.3) < 340)) { F.pets[g].splice(F.pets[g].indexOf(p), 1); S.drop(p); if (D.mask) maskFall(p, 1); const e = foe(p.pet.type, p.x, p.y); if (e) { e.wv = 3; F.early = (F.early || 0) + 1; } }
       /* 主角走到頭目面前：前四波還沒來齊，他就喊人（下一波馬上來）；第四波來了一陣子以後，他自己動手 */
       if (F.boss0 && F.ph === 'in' && !G.DLG.active() && Math.hypot(H.x - F.boss0.x, (H.y - F.boss0.y) * 1.3) < 230) { if (F.w >= 4) { if (!F.q.length && F.t - F.wt > 600) bossGo(); return; } if (F.shw !== F.w && !F.q.length && !F.due) { F.shw = F.w; fbub(F.boss0, D.boss.sh || '上！都給我上！', 200); begin(F.w + 1); } } };
@@ -1233,8 +1233,8 @@
           const f = S.every(() => { if (++t === 16) { elx('drop_dust', x, y, 28); SC.shake = Math.max(SC.shake || 0, 5); if (Math.hypot(H.x - x, (H.y - y) * 1.6) < 46 && !(H.inv > 0)) G.hurtHero(Math.round(H.hpMax * 0.07), x); for (const q of F.sol) if (!q.off && Math.hypot(q.x - x, (q.y - y) * 1.6) < 46) G.MALLY.hurt(q, q.hpMax * 0.3); } if (t > 50 && (n.a -= 0.04) <= 0) { S.off(f); S.drop(n); } }); }); }); }
     /* 門從裡面打開（第一波衝出來）；人都出來就關上。主角趁這時候跑進去，門就關不上了 */
     const gOpen = stay => { if (gate.hp <= 0) return; gate.open = 1; if (stay) gate.stay = 1; if (gate.poly) free(gate); if (F.wo && F.wo.p9 === gate) { if (stay) dropO(); else F.wo.delay = 9; } if (F.wx && F.wx.p9 === gate) dropX(); gate.jit = 6; elx('drop_dust', LX(gate.yc), gate.yc, 26); };
-    const gStep = () => { if (!gate.open || gate.stay) return; const inG = o => pAt(F, o.y) === gate && Math.abs(o.x - LX(o.y)) < 120; if (F.q.some(g => g.from === 'gate') || F.t - (F.gT || 0) < 240 || F.foes.some(e => alive(e) && e._ent && e.wv === 1) && F.t - F.gT < 900) return;
-      if (sideOf(F, H) > 0) { gOpen(1); return F.ph === 'go' && entered(); }   /* 主角已經跑進去了：門關不上 */
+    const gStep = () => { if (!gate.open || gate.stay) return; const inG = o => pAt(F, o.y) === gate && Math.abs(o.x - LX(o.y)) < 120; if (sideOf(F, H) > 0) { gOpen(1); return F.ph === 'go' && entered(); }   /* 主角一跑進去，裡面的人馬上知道，門也關不上了 */
+      if (F.q.some(g => g.from === 'gate') || F.t - (F.gT || 0) < 240 || F.foes.some(e => alive(e) && e._ent && e.wv === 1) && F.t - F.gT < 900) return;
       for (const o of [H].concat(F.foes.filter(alive), F.sol, (G.PARTY && G.PARTY.list) || [])) if (inG(o)) { o.x = LX(o.y) - gate.hl - 24; o._cs = 0; o._cp = null; } for (const e of F.foes) if (alive(e) && e.wv === 1) e._ent = null; gate.open = 0; block(gate); gate.jit = 10; elx('drop_dust', LX(gate.yc), gate.yc, 26); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
     const begin = n => { F.w = n; F.due = 0; F.wt = F.t; const N = F.night, W = (D.wv || WVS)[N ? 1 : 0][n - 1], pre = !N && W.some(g => /down|base|sea/.test(g[0])) ? 110 : 0; F.dx = Math.max(720, Math.min(sideOf(F, H) > 0 ? LX(1100) - 260 : 1180, (sideOf(F, H) > 0 ? 1100 : H.x + 60)));
       W.forEach(([from, k, o], i) => { const at = F.t + i * 300 + (/down|base|sea/.test(from) ? pre : 0); F.q.push({ from, n: k + (D.plus && i === 2 ? D.plus(F) : 0), o, w: n, at }); F.wt = Math.max(F.wt, at); if (!N && /down|base/.test(from)) dust(from === 'base' ? 130 : F.dx - 200, from === 'base' ? 460 : F.dx + 200, at - 110 > F.t ? at - 110 - F.t : 1); });

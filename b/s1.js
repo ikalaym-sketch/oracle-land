@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.874.0',
+  VER: 'r3.875.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -6216,7 +6216,7 @@ try{(function(){
     if (k > T + 6 + S(m.i >= m.n ? 0.45 : 0.2)) { if (m.i >= m.n) return true; m.t0 = m.t; e.face = sgn(H.x - e.x); play(e, 'sweep'); }
     return false; }
    
-  function rush(e, m) { if (m.t === 1) { play(e, 'walk', true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * 3.2, Math.max(0, d - HH() * 1.2)); m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; }
+  function rush(e, m) { if (m.t === 1) { play(e, 'walk', true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * 3.2, Math.max(0, d - HH() * 1.6)); m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; }
     if (m.t < S(0.25)) return false; const q = Math.min(1, (m.t - S(0.25)) / 10), Y = G.YSK && G.YSK.ELFX;
     const nx = m.sx + (m.tx - m.sx) * q, ny = m.sy + (m.ty - m.sy) * q; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; }
     if (m.t % 3 === 0 && Y && Y.T) Y.T.pt('wind_dust', e.x, e.y, HH() * SC.depth(e.y), 2, { sp: 3 });
@@ -6239,7 +6239,7 @@ try{(function(){
           if (!m.caught && Math.abs(H.x - m.hx) < HH() * 0.5 && Math.abs(H.y - m.hy) < 22) { m.caught = 1; m.ct = m.t; if (hit(e, 0.8)) G.UI.toast('被鐵鍊拉過去了！'); } return false; }
         const hold = S(m.caught ? 0.5 : 0.45), k = Math.min(1, (m.t - T - c) / hold);
         m.hx += (e.x + e.face * HH() * 0.6 - m.hx) * 0.2; m.hy += (e.y - m.hy) * 0.2; e.enc.v.hook = k < 1 ? { e, x: m.hx, y: m.hy } : null;
-        if (m.caught && k < 1) { const tx = e.x + e.face * HH() * 1.1; if (SC.walkable(H.x + (tx - H.x) * 0.2, H.y + (e.y - H.y) * 0.2)) { H.x += (tx - H.x) * 0.2; H.y += (e.y - H.y) * 0.2; } }
+        if (m.caught && k < 1) { const tx = e.x + e.face * HH() * 1.5; if (SC.walkable(H.x + (tx - H.x) * 0.2, H.y + (e.y - H.y) * 0.2)) { H.x += (tx - H.x) * 0.2; H.y += (e.y - H.y) * 0.2; } }
         if (k >= 1 && !m.endT) m.endT = m.t;
         return m.endT && m.t > m.endT + S(0.35); },
       stop(e) { e.enc.v.hook = null; } },
@@ -6318,14 +6318,14 @@ try{(function(){
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     for (const f of v.falls) if (f.t < 0) { const fr = u.act[N + '_' + f.kind].f[0], k = Math.max(0, -f.t) / 30, s = sc(e) * 0.8; A.draw(u, fr, f.x, f.y - HH() * 4 * Math.min(1, k) + (f.kind === 'falling_boulder' ? 0 : fr[3] * s), s, false, k > 1.4 ? 0 : 1); }
     for (const p of v.pots) { const q = p.t / p.life, x = p.sx + (p.tx - p.sx) * q, y = p.sy + (p.ty - p.sy) * q - Math.sin(q * Math.PI) * HH() * 1.4; A.draw(u, u.act[N + '_fire_pot'].f[0], x, y - HH() * 0.3, sc(e) * 0.45, false, 1); }
-    if (v.hook) { const h = v.hook, e2 = h.e, hx0 = e2.x + e2.face * HH() * 0.45, hy0 = e2.y - HH() * 0.75, seg = u.act[N + '_chain_segment'].f[0], L = Math.hypot(h.x - hx0, h.y - HH() * 0.5 - hy0);
+    if (v.hook) { const h = v.hook, e2 = h.e, hx0 = e2.x + e2.face * HH() * 0.3 * e2.size, hy0 = e2.y - HH() * 0.5 * e2.size, seg = u.act[N + '_chain_segment'].f[0], L = Math.hypot(h.x - hx0, h.y - HH() * 0.5 - hy0);
       ctx.save(); ctx.translate(hx0, hy0); ctx.rotate(Math.atan2(h.y - HH() * 0.5 - hy0, h.x - hx0)); const sh = seg[3] * sc(e) * 0.4; ctx.drawImage(u.imgs[seg[7]], seg[0], seg[1], seg[2], seg[3], 0, -sh / 2, L, sh); ctx.restore();
       A.draw(u, u.act[N + '_hook'].f[0], h.x, h.y - HH() * 0.3, sc(e) * 0.45, e2.face < 0, 1); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.reg('oni', { fxK: { sweep_wake: 1.6, ground_impact: 1.3 },    
     name: '鬼王', pid: 'oniou', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
-    actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 1.5, moves: [] }], mv: MV, director, drawUnder, drawOver,
+    actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 2.2, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); e.clubHp = e.hpMax * 0.12; enc.v = { ph: 1, cd: {}, falls: [], debris: [], pots: [], fires: [], minions: [], hook: null, warn: 0, hy: null, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v; for (const k of v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.falls = []; v.pots = []; v.fires = []; v.hook = null; v.warn = 0; },
     onDamage(e, d) { const v = e.enc.v; if (v.hy) v.hy.dmg += d;
@@ -9387,7 +9387,7 @@ try{(function(){
       for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
 
     spot(cx, cy) { const id = G.SC.id, l = layOn(id), P3 = G.SC.P3; if (l && l.im && l.q) { const m = maskOf(l); let b = -1; l.o.forEach((o, i) => { if (cx < o[4] || cy < o[5] || cx >= o[4] + o[2] || cy >= o[5] + o[3] || (b >= 0 && l.o[b][6] > o[6])) return; if (m.a[((o[1] + cy - o[5]) >> 2) * m.w + ((o[0] + cx - o[4]) >> 2)] > 100) b = i; });
-        if (b >= 0) { const o = l.o[b], q = l.q[b]; return { g: o[6], f: (x, y) => P3 && P3.w > 0.002 ? P3.pin(x, y, P3.foot(o, x - o[4], y, q.ft, q.lie)) : scr0(x, y) }; } }
+        if (b >= 0) { const o = l.o[b], q = l.q[b]; return { o, g: o[6], y: q.at(cx), f: (x, y) => P3 && P3.w > 0.002 ? P3.pin(x, y, P3.foot(o, x - o[4], y, q.ft, q.lie)) : scr0(x, y) }; } }
       return { g: Math.max(cy, (P3 && P3.w > 0.002 && P3.yt) || 0), f: scr0 }; },
 
     NEAR: { W_R01_01: [[292, 540, 150, 90], [680, 540, 130, 85], [1078, 530, 170, 100]], W_R01_02: [[430, 325, 300, 120], [1350, 320, 190, 125]], W_R01_04: [[706, 505, 130, 90]], W_R01_05: [[500, 230, 140, 90]], W_R01_05B: [[480, 365, 200, 120]],
@@ -19079,7 +19079,7 @@ try{(function(){
         else { const bs = from === 'base', x = bs ? 130 + i * 46 : F.dx + j * 74; e = born(k, t, x, 1290 + R() * 90 + (k === 'arc' ? 60 : 0)); if (!e) return; enter(e, [[x, k === 'arc' ? 1110 : 990 + R() * 90]], wait, 2.6); if (bs) e.role = 'base'; }
       }); }
      
-    const near9 = () => { if (!F.alm || !FIGHT() || !open()) return; const A = [H].concat((G.PARTY && G.PARTY.list) || [], F.sol.filter(s => !s.off)).filter(o => sideOf(F, o) > 0); if (!A.length) return;
+    const near9 = () => { if (!FIGHT()) return; const A = [H].concat((G.PARTY && G.PARTY.list) || [], F.sol.filter(s => !s.off)).filter(o => sideOf(F, o) > 0); if (!A.length) return; if (!F.alm) alarm();    
       for (const g of ['a', 'b', 'c']) for (const p of F.pets[g].slice()) if (A.some(o => Math.hypot(o.x - p.x, (o.y - p.y) * 1.3) < 340)) { F.pets[g].splice(F.pets[g].indexOf(p), 1); S.drop(p); if (D.mask) maskFall(p, 1); const e = foe(p.pet.type, p.x, p.y); if (e) { e.wv = 3; F.early = (F.early || 0) + 1; } }
        
       if (F.boss0 && F.ph === 'in' && !G.DLG.active() && Math.hypot(H.x - F.boss0.x, (H.y - F.boss0.y) * 1.3) < 230) { if (F.w >= 4) { if (!F.q.length && F.t - F.wt > 600) bossGo(); return; } if (F.shw !== F.w && !F.q.length && !F.due) { F.shw = F.w; fbub(F.boss0, D.boss.sh || '上！都給我上！', 200); begin(F.w + 1); } } };
@@ -19138,8 +19138,8 @@ try{(function(){
           const f = S.every(() => { if (++t === 16) { elx('drop_dust', x, y, 28); SC.shake = Math.max(SC.shake || 0, 5); if (Math.hypot(H.x - x, (H.y - y) * 1.6) < 46 && !(H.inv > 0)) G.hurtHero(Math.round(H.hpMax * 0.07), x); for (const q of F.sol) if (!q.off && Math.hypot(q.x - x, (q.y - y) * 1.6) < 46) G.MALLY.hurt(q, q.hpMax * 0.3); } if (t > 50 && (n.a -= 0.04) <= 0) { S.off(f); S.drop(n); } }); }); }); }
      
     const gOpen = stay => { if (gate.hp <= 0) return; gate.open = 1; if (stay) gate.stay = 1; if (gate.poly) free(gate); if (F.wo && F.wo.p9 === gate) { if (stay) dropO(); else F.wo.delay = 9; } if (F.wx && F.wx.p9 === gate) dropX(); gate.jit = 6; elx('drop_dust', LX(gate.yc), gate.yc, 26); };
-    const gStep = () => { if (!gate.open || gate.stay) return; const inG = o => pAt(F, o.y) === gate && Math.abs(o.x - LX(o.y)) < 120; if (F.q.some(g => g.from === 'gate') || F.t - (F.gT || 0) < 240 || F.foes.some(e => alive(e) && e._ent && e.wv === 1) && F.t - F.gT < 900) return;
-      if (sideOf(F, H) > 0) { gOpen(1); return F.ph === 'go' && entered(); }    
+    const gStep = () => { if (!gate.open || gate.stay) return; const inG = o => pAt(F, o.y) === gate && Math.abs(o.x - LX(o.y)) < 120; if (sideOf(F, H) > 0) { gOpen(1); return F.ph === 'go' && entered(); }    
+      if (F.q.some(g => g.from === 'gate') || F.t - (F.gT || 0) < 240 || F.foes.some(e => alive(e) && e._ent && e.wv === 1) && F.t - F.gT < 900) return;
       for (const o of [H].concat(F.foes.filter(alive), F.sol, (G.PARTY && G.PARTY.list) || [])) if (inG(o)) { o.x = LX(o.y) - gate.hl - 24; o._cs = 0; o._cp = null; } for (const e of F.foes) if (alive(e) && e.wv === 1) e._ent = null; gate.open = 0; block(gate); gate.jit = 10; elx('drop_dust', LX(gate.yc), gate.yc, 26); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
     const begin = n => { F.w = n; F.due = 0; F.wt = F.t; const N = F.night, W = (D.wv || WVS)[N ? 1 : 0][n - 1], pre = !N && W.some(g => /down|base|sea/.test(g[0])) ? 110 : 0; F.dx = Math.max(720, Math.min(sideOf(F, H) > 0 ? LX(1100) - 260 : 1180, (sideOf(F, H) > 0 ? 1100 : H.x + 60)));
       W.forEach(([from, k, o], i) => { const at = F.t + i * 300 + (/down|base|sea/.test(from) ? pre : 0); F.q.push({ from, n: k + (D.plus && i === 2 ? D.plus(F) : 0), o, w: n, at }); F.wt = Math.max(F.wt, at); if (!N && /down|base/.test(from)) dust(from === 'base' ? 130 : F.dx - 200, from === 'base' ? 460 : F.dx + 200, at - 110 > F.t ? at - 110 - F.t : 1); });
@@ -26897,21 +26897,21 @@ try{(function(){
   const RECL = { bandit_knife: 'assault', rokuro: 'spirit', nobushi: 'assault', kumohei: 'assault', isoonna: 'spirit', shikome: 'assault', hihi: 'assault', yamauba: 'spirit', kodama: 'swarm' };
   
 
-  const SETS = {
+  const SETS = {    
     1: ['a karakasa chochin tesso', 'a kogumo gaki onichochin', 'a hitotsume onichochin gaki', 'a kodama kogumo kitsunebi', 'a kinkasa akachochin tesso',    
-      'b bamboo yamauba kogumo', 'b baketanuki tesso tsurube_otoshi', 'b yamawaro kitsunebi_ao hitotsume', 'b kodama bamboo akakappa', 'b biwa_bokuboku kinkasa onichochin', 'b kitsunebi kitsunebi_ao tesso',
-      'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara kyokotsu setotaisho', 'd fuka_kikori kyocho fuka_kaji'],
-    2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f akachochin', 'kyokotsu setotaisho karakasa', 'd fuka_ryoshi fuka_ashigaru kyocho'],
-    3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku kyokotsu kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],
-    4: ['enemy_raiju muraiju naruikazuchi', 'kanakuma yamawaro fushiikazuchi', 'h bandit_axe sanzoku bandit_archer', 'nopperabo nopperabo_f hitotsume', 'nue sakuikazuchi wakaikazuchi', 'ippon_datara setotaisho onichochin', 'd yoko_tora fuka_kaji fuka_sohei'],
-    5: ['kasha onichochin yoioni', 'hitotsume rokuro futakuchi_onna', 'tesso sunakake_baba kioni', 'wanyudo kasha akachochin', 'kyokotsu biwa_bokuboku maikubi', 'd fuka_kaji fuka_ashigaru kyocho'],
-    6: ['komaishi nurikabe shikigami', 'h kagemiko kuroonmyo sohei', 'ittan satori yuki_doji', 'inugami gashadokuro aoonryo', 'itsumade inugami satori', 'setotaisho biwa_bokuboku ittan', 'd fuka_sohei yoko_tora fuka_ashigaru'],
-    7: ['kinkasa ittan kudagitsune', 'h kunoichi ninja kageshinobi', 'h kageyumi akashinobi kunoichi', 'hone_onna oboroguruma aoonryo', 'hannya kudagitsune hone_onna', 'kyokotsu setotaisho kinkasa', 'd fuka_ashigaru fuka_kaji fuka_ryoshi'],
-    8: ['h bandit_archer bandit_leader sanzoku', 'h nobushi yaribushi ashigun', 'h sohei yaribushi nobushi', 'domeki tsurube_otoshi konaki_jiji', 'gashadokuro fuhai hone_onna', 'ippon_datara maikubi kyokotsu', 'd fuka_sohei fuka_kikori yoko_tora'],
-    9: ['jorogumo kumohei kogumo', 'kijo ubume onryo', 'nure_onna omukade kumohei', 'akahannya aoonryo kijo', 'bamboo omukade kogumo', 'biwa_bokuboku maikubi hone_onna', 'd fuka_kikori yoko_tora kyocho'],
-    10: ['umibozu isoonna enemy_ningyo', 'wani aokappa tenaga_ashinaga', 'mizuchi oogama nure_onna', 'ushioni isoonna wani', 'maikubi kyokotsu enemy_ningyo', 'd fuka_ryoshi fuka_ashigaru maikubi'],
+      'b bamboo yamauba kogumo', 'b baketanuki tesso tsurube_otoshi', 'b yamawaro kitsunebi_ao hitotsume', 'b kodama bamboo akakappa', 'b rokuro kinkasa onichochin', 'b kitsunebi kitsunebi_ao tesso',
+      'c akaoni kioni midorioni', 'c hihi yamauba yamawaro', 'c kurooni onihei gaki', 'c tsurube_otoshi bamboo amanojaku', 'c ippon_datara baketanuki shirooni', 'd fuka_kikori kyocho fuka_kaji'],
+    2: ['aokappa akakappa nozuchi', 'banditanuki chadanuki hitotsume', 'h sanzoku bandit_knife bandit_archer', 'nopperabo nopperabo_f chochin', 'konaki_jiji karakasa baku', 'd fuka_ryoshi fuka_ashigaru kyocho'],
+    3: ['kitsunebi kitsunebi_ao yokyubi', 'kijo onryo shikigami', 'nekomata mikoshi_nyudo kudagitsune', 'nekomata futakuchi_onna akachochin', 'biwa_bokuboku baketanuki kitsunebi_ao', 'd yoko_tora fuka_kikori kyocho'],
+    4: ['enemy_raiju muraiju naruikazuchi', 'kanakuma yamawaro fushiikazuchi', 'h bandit_axe sanzoku bandit_archer', 'nopperabo nopperabo_f amanojaku', 'nue sakuikazuchi wakaikazuchi', 'ippon_datara yamauba onichochin', 'oikazuchi kuroikazuchi muraiju', 'hoikazuchi tsuchiikazuchi enemy_raiju', 'd yoko_tora fuka_kaji fuka_sohei'],
+    5: ['kasha onichochin yoioni', 'hitotsume rokuro futakuchi_onna', 'tesso sunakake_baba kioni', 'wanyudo kasha akachochin', 'shirooni akaoni midorioni', 'd fuka_kaji fuka_ashigaru kyocho'],
+    6: ['komaishi nurikabe shikigami', 'h kagemiko kuroonmyo sohei', 'yukionna yuki_doji satori', 'enemy_karasu tengu aotengu', 'itsumade inugami ittan', 'mikoshi_nyudo satori inugami', 'd fuka_sohei yoko_tora fuka_ashigaru'],
+    7: ['kinkasa ittan kudagitsune', 'h kunoichi ninja kageshinobi', 'h kageyumi akashinobi kunoichi', 'hone_onna oboroguruma aoonryo', 'hannya hone_onna shikigami', 'domeki rokuro kinkasa', 'd fuka_ashigaru fuka_kaji fuka_ryoshi'],
+    8: ['h bandit_archer bandit_leader sanzoku', 'h nobushi yaribushi ashigun', 'h sohei yaribushi nobushi', 'domeki tsurube_otoshi konaki_jiji', 'gashadokuro fuhai hone_onna', 'hihi yamawaro kyokotsu', 'yoioni shirooni onihei', 'd fuka_sohei fuka_kikori yoko_tora'],
+    9: ['jorogumo kumohei kogumo', 'kijo ubume onryo', 'nure_onna omukade kumohei', 'akahannya aoonryo kijo', 'bamboo omukade kogumo', 'biwa_bokuboku nekomata sunakake_baba', 'd fuka_kikori yoko_tora kyocho'],
+    10: ['umibozu isoonna enemy_ningyo', 'wani aokappa tenaga_ashinaga', 'mizuchi oogama nure_onna', 'ushioni isoonna wani', 'maikubi akakappa enemy_ningyo', 'd fuka_ryoshi fuka_ashigaru maikubi'],
     11: ['skel skelgun skelred', 'yomigun shikome chionryo', 'aoandon gaki aoonryo', 'fuhai gashadokuro skel', 'itsumade shikome gaki', 'kyokotsu hone_onna aoandon', 'd fuka_ashigaru fuka_sohei yomigun'],
-    12: ['h doma_spear_soldier doma_shield_soldier doma_archer', 'h doma_ritualist doma_spear_soldier kuroonmyo', 'h kagemusha taisho doma_archer', 'baku kudagitsune onimiko', 'setotaisho wanyudo biwa_bokuboku', 'd fuka_sohei fuka_ashigaru yoko_tora'] };
+    12: ['h doma_spear_soldier doma_shield_soldier doma_archer', 'h doma_ritualist doma_spear_soldier kuroonmyo', 'h kagemusha taisho doma_archer', 'baku kudagitsune onimiko', 'akahannya wanyudo biwa_bokuboku', 'kintengu shirokarasu karasugun', 'd fuka_sohei fuka_ashigaru yoko_tora'] };
   for (const c in SETS) SETS[c] = SETS[c].map(l => { const w = l.split(' '), f = w[0].length === 1 ? w.shift() : ''; return { f, t: w }; });
   const chM = id => { const m = /^(?:W_R|E)(\d\d)_/.exec(id || ''); return m ? +m[1] : 0; }, TIER = { W_R01_02: 'a', W_R01_03: 'a', W_R01_04: 'b' };
   function setsOf(id) { const c = chM(id), D = G.D.scenes[id] || {}, tr = c === 1 ? (TIER[id] || (/^E/.test(id) ? 'b' : 'c')) : ''; return (SETS[c] || []).filter(q => q.t.every(t => G.ENEMY_IDX[t]) && !(q.f === 'h' && D.hidden) && (q.f === 'd' || c !== 1 || q.f === tr)); }

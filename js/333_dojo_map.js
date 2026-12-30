@@ -1,16 +1,16 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 版本    : r3.875.0  (2026-12-31)　所有地圖屋簷滴水、室內不再下雨；攻寨守軍看到人就動；道場升段改成只看任務（新增 8 件）、第一次見面重做、劍豪來訪有事做；稱呼修正；怪物分配、第 5 章鬼王加大；河岸町小路
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.797.0  (2026-12-18)　切磋給職業經驗；升段後老師稽古（招式各 +1 級）
- * 舊版    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
  *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
  *           三、事件（全部只看 rpg.dojo，不受測試頁「跳劇情」影響；只有測試頁「道場」區塊會改段位）：
- *               ・第 1 章第 2 張地圖（W_R01_02）：未入門且還沒遇過 → 弟子正在打 1 隻妖怪；打倒後對話（期間不生怪），選擇後恢復生怪。
+ *               ・第 1 章第 2 張地圖（W_R01_02）：未入門且還沒遇過 → 三個弟子正在打 6 隻妖怪（主角走近再來 4 隻）；打完才對話（期間不生怪），選擇後恢復生怪。
  *               ・入門：鬼塚帶到道場 → 玄齋 → 對新八（入門測試）→ 傳授・入門。
  *               ・傳授（r3.850.0，LESSON）：入門與每次升段後，師父示範、主角當場做出來；中斷或要重看找玄齋。
  *               ・升段試合：找堅田申請；推薦條件（第三、四批任務／劍豪完成前，暫以主角等級代替：初段 15、二段 30、三段 45、四段 60、五段 75；免許皆傳＝劍豪 8 位＋第 11 章）。
@@ -37,9 +37,9 @@
     chizuru: ['打中就馬上按下一招，別等！', '先挑起來，再往下砸！', '招式可以接成一串，三個鍵輪著按看看。'],
     onizuka: ['第二下按住不放——看，招變了吧？', '停一下再按，也會變！', '蓄力的時候不要怕，撐住！'],
     katada: ['奧義條滿了就放，別存著。', '等我出完招再放，才打得到。', '技能有冷卻，按完記得換招式接。'],
-    shinpachi: ['師兄說，被打之前先閃！', '舉刀架住，再還手！', '被包圍的時候，先往旁邊跑！'],
+    shinpachi: ['鬼塚師兄說，被打之前先閃！', '舉刀架住，再還手！', '被包圍的時候，先往旁邊跑！'],
     gensai: ['慢了。', '眼睛不要看刀，看肩膀。', '……就是這樣。'] };
-  const OPEN = { onizuka: '來啊！今天我一定贏！', chizuru: '請指教。', katada: '把你上次的壞習慣改掉了沒有？', shinpachi: '師兄！我想到一招新的！', gensai: '來。' };
+  const OPEN = { onizuka: '來啊！今天我一定贏！', chizuru: '請指教。', katada: '把你上次的壞習慣改掉了沒有？', shinpachi: '蒼真哥！我想到一招新的！', gensai: '來。' };
   const END = { onizuka: '再來一場！……不了，我腳在抖。', chizuru: '謝謝指教。下次我會贏。', katada: '還行。明天繼續。', shinpachi: '我有沒有進步？有吧？有吧！', gensai: '嗯。' };
 
   /* 玄齋的敵人圖（同一張圖集，動作改名對應敵人 idle／walk／attack／hit／death） */
@@ -73,82 +73,109 @@
   function regrid(id) { const d = G.D && G.D.scenes && G.D.scenes[id], src = SCN[id], W = G.WALK; if (!d || !src || !W || !W.M) return; d.outer = JSON.parse(JSON.stringify(src.outer)); d.portals = JSON.parse(JSON.stringify(src.portals)); d.nodes = Object.assign({}, src.nodes);   /* r3.732.0：每次進館都照本檔外框重建可走格（舊快取外框只到地板中段） */
     const s = 4, w = Math.ceil(d.w / s), h = Math.ceil(d.h / s), m = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inPoly(x * s + 2, y * s + 2, d.outer)) m[y * w + x] = 1;
     const k = { w, h, s, m, portals: {} }; k.d = W.dist(k.m, k.w, k.h); W.M[id] = k; try { W.apply(id); } catch (x) {} if (SC.id === id) { SC.def = d; try { SC.y0 = Math.min(...d.outer.map(p => p[1])); SC.y1 = Math.max(...d.outer.map(p => p[1])); } catch (x) {} } }
-  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; if (id === DM || id === DY) regrid(id); for (const k in live) delete live[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); gen++; if (id === DM || id === DY) regrid(id); for (const k in live) delete live[k]; for (const k in DJ.GST) delete DJ.GST[k]; GR = []; GRK = ''; GRI = Math.random() < 0.5 ? 0 : 1; for (const k in LF) delete LF[k]; if (id === DM) G.STORY.later(30, cast); if (id === CH1) G.STORY.later(40, ch1); };
 
-  /* ---------- 二之二、道場生活（r3.726.0）：弟子練習、師範代巡場、師範偶爾下座走動 ----------
-   * AMB.step 之後接手動作與位置（ms 自己累加，不被 idle 重設）；主角靠近或對話中就停下面向主角；切磋隱藏中不管。
-   * 站位用 LIFE 表（換新本館圖後只改這裡的座標）。 */
-  const LIFE = {
-    chizuru: { at: [1000, 460], face: -1, mode: 'suburi' },
-    onizuka: { at: [600, 520], face: 1, mode: 'pairA' },
-    shinpachi: { at: [740, 520], face: -1, mode: 'pairB' },
-    katada: { mode: 'patrol', pts: [[700, 640], [900, 560], [540, 610], [860, 420]] },
-    gensai: { mode: 'master', seat: [1115, 266], step: [1115, 330], pts: [[960, 430], [760, 620], [900, 540]] } };
-  const TALK = {
-    katada: ['腰再低一點。', '刀不要只用手揮。', '呼吸跟著刀走。', '新八，腳！', '鬼塚，太用力了。', '千鶴，好。再來一百下。'],
-    gensai: ['……', '嗯。', '慢了。', '眼睛看肩膀。'],
-    onizuka: ['喝！', '再來！'], shinpachi: ['痛……再一次！', '師兄，慢一點……'], chizuru: ['……九十八、九十九。'] };
+  /* ---------- 二之二、道場生活（r3.875.0 重做）----------
+   * 每個人都有事做，不再站著等：分成一組一組（單練、對打、教學、下棋、喝茶、打木樁），每組有自己的位置，彼此錯開。
+   * 劍豪來訪（340 把人放進 DJ.GST）→ 一定找道場的人一起做事；兩位同時在＝各在一邊，或兩位自己對打。沒有客人＝堅田對鬼塚、千鶴帶新八，過一陣子換組。
+   * 一組的內容＝一串動作 gen() → [{ a:{ 誰:動作 }, n:幾格（或看誰的動作長度）, hit:誰打中, say:[誰, 話] }…]，做完再產生下一輪。
+   * 主角走近其中一人：那一組停下來，那個人轉過來看主角；走開就接著做。切磋隱藏中不管；傳授中由 LS.c 指揮。 */
+  const TALK = { katada: ['腰再低一點。', '刀不要只用手揮。', '呼吸跟著刀走。', '不要停。'], gensai: ['……', '嗯。', '慢了。', '眼睛看肩膀。'] };
+  const LIFE = { katada: { pts: [[760, 760], [1000, 700], [560, 700], [880, 420]] }, gensai: { seat: [1115, 266], step: [1115, 330], pts: [[960, 430], [760, 700], [900, 540]] } };
+  const GST = DJ.GST = {};   /* 劍豪代號 → 人（340 放） */
+  let GR = [], GRT = 0, GRI = 0, GRK = '';
+  const who9 = k => { const n = live[k] || GST[k]; return n && n !== 1 && G.NPC.includes(n) ? n : null; };
+  const SD = [], one = a => { const L = a.filter(x => !SD.includes(Array.isArray(x) ? x[1] : x)), v = (L.length ? L : a)[Math.floor(Math.random() * (L.length || a.length))], s9 = Array.isArray(v) ? v[1] : v; if (/[^a-z_0-9]/.test(s9)) { SD.push(s9); if (SD.length > 14) SD.shift(); } return v; }, mv3 = k => { const n = who9(k), A = ['atk1', 'atk2', 'atk3'].filter(a => n && hasA(n, a)); return one(A.length ? A : ['idle']); };
+  /* 對打：輪流出手，對方架住；偶爾打中；打幾回合互相行禮、喘口氣。sp＝各自的拿手招 */
+  const duo = (a, b, sp, L) => () => { const S9 = []; let at = Math.random() < 0.5 ? a : b; for (let i = 0; i < 5; i++) { const df = at === a ? b : a, m = sp[at] && i % 3 === 2 ? sp[at] : mv3(at), ok = Math.random() < 0.2; S9.push({ a: {}, n: 26 + Math.random() * 30 }, { a: { [at]: m, [df]: ok ? '>hurt' : 'guard' }, n: at, hit: at, say: i % 2 === 0 && Math.random() < 0.4 ? one(L) : null }); if (Math.random() < 0.7) at = df; } S9.push({ a: {}, n: 40 }, { a: { [a]: 'bow', [b]: 'bow' }, n: a }, { a: {}, n: 110 }); return S9; };
+  /* 教學：師父做一次 → 學的人跟著做 → 師父講一句 */
+  const teach = (a, b, mv, L) => () => { const S9 = []; for (const m of mv) S9.push({ a: { [a]: m }, n: a }, { a: {}, n: 24 }, { a: { [b]: mv3(b) }, n: b }, { a: { [a]: 'talk' }, n: 80, say: Math.random() < 0.6 ? one(L) : null }); S9.push({ a: {}, n: 60 }); return S9; };
+  const solo = (k, L) => () => { const S9 = []; for (let i = 0; i < 7; i++) S9.push({ a: { [k]: ['atk1', 'atk2', 'atk3'][i % 3] }, n: k }); S9.push({ a: {}, n: 90 + Math.random() * 90, say: Math.random() < 0.4 ? one(L) : null }); return S9; };
+  const PROP = n => 'a/p/objs/obj_' + n + '.webp';
+  /* 劍豪各自的事：回傳 { 用到誰, 位置, 動作 } 或 null（要的人不在） */
+  const VIS = {
+    hayashizaki: () => who9('chizuru') && { pos: { hayashizaki: [450, 610, 1], chizuru: [595, 610, -1] }, gen: teach('hayashizaki', 'chizuru', ['iai_draw', 'iai_draw', 'dash_iai'], [['hayashizaki', '先吐氣，再拔。'], ['hayashizaki', '手不要急，它自己會快。'], ['chizuru', '……再一次。'], ['hayashizaki', '收刀也要慢慢來。'], ['chizuru', '慢了半拍。'], ['hayashizaki', '你比我當年快。'], ['hayashizaki', '拔出來之前，先想好要不要拔。']]) },
+    bokuden: () => who9('gensai') && { pos: { gensai: [1130, 440, 1], bokuden: [1290, 440, -1] }, prop: [['medicine_tray', 1210, 446, 0.5]], gen: () => [{ a: { gensai: 'seiza', bokuden: 'talk' }, n: 120, say: ['bokuden', one(['你泡的茶，還是一樣苦。', '那個大個子，力氣用太多了。', '你這裡，比以前熱鬧。'])] }, { a: { gensai: 'seiza' }, n: 150 }, { a: { gensai: 'seiza' }, n: 130, say: ['gensai', one(['……你每次都喝完。', '嗯。', '吵。……不過，還好。'])] }, { a: { gensai: 'seiza', bokuden: 'wait' }, n: 220 }] },
+    ittosai: () => who9('katada') && { pos: { katada: [770, 660, 1], ittosai: [915, 660, -1] }, gen: duo('katada', 'ittosai', { ittosai: 'kiriotoshi', katada: 'skill' }, [['ittosai', '好。再來。'], ['katada', '……領教。'], ['ittosai', '你的刀很直。人也是。'], ['katada', '還沒完。'], ['ittosai', '典膳要是看到，會想跟你打。'], ['katada', '剛才那一刀，我沒看清楚。']]) },
+    togo: () => { let n = 300 + Math.floor(Math.random() * 60); return { pos: Object.assign({ togo: [470, 640, 1] }, who9('shinpachi') ? { shinpachi: [660, 700, -1] } : {}), prop: [['tategi_worn', 566, 642, 0.42]], gen: () => { const S9 = []; for (let i = 0; i < 6; i++) { n++; S9.push({ a: { togo: i % 3 === 2 ? 'tonbo' : 'idle' }, n: 24 }, { a: { togo: i % 3 === 2 ? 'unpyo' : mv3('togo') }, n: 'togo', post: 1, say: who9('shinpachi') && i % 2 ? ['shinpachi', num(n) + '！'] : null }); } if (who9('shinpachi') && Math.random() < 0.35) { n = 0; S9.push({ a: {}, n: 90, say: ['shinpachi', '三百……我剛剛數到哪了？'] }, { a: { togo: 'talk' }, n: 90, say: ['togo', '……重來。'] }, { a: {}, n: 90, say: ['shinpachi', '欸——！'] }); } else S9.push({ a: {}, n: 100 }); return S9; } }; },
+    sekishusai: () => who9('shinpachi') && { pos: { shinpachi: [450, 740, 1], sekishusai: [585, 740, -1] }, gen: () => [{ a: {}, n: 40, say: ['shinpachi', one(['看招——！', '這次一定打得到！', '我、我來了喔！'])] }, { a: { shinpachi: one(['atk1', 'atk2']), sekishusai: 'muto' }, n: 'sekishusai', hit: 'shinpachi' }, { a: { shinpachi: 'hurt' }, n: 'shinpachi', say: ['shinpachi', one(['咦？我的刀呢！', '又被拿走了……'])] }, { a: { sekishusai: 'talk' }, n: 110, say: ['sekishusai', one(['在我手上。', '別急。慢慢來，再一次。', '你剛才，先看了我的手。'])] }, { a: { shinpachi: 'bow', sekishusai: 'bow' }, n: 'shinpachi' }, { a: {}, n: 90 }] },
+    kojiro: () => (who9('musashi') && !GST.musashi._rest ? { pos: { musashi: [1090, 690, 1], kojiro: [1245, 690, -1] }, gen: duo('musashi', 'kojiro', { kojiro: 'tsubame', musashi: 'nito_x' }, [['kojiro', '今天總算沒有遲到。'], ['musashi', '……我先到的。'], ['kojiro', '再來。還沒分出來。']]) } : who9('onizuka') && { pos: { onizuka: [1090, 690, 1], kojiro: [1245, 690, -1] }, gen: duo('onizuka', 'kojiro', { kojiro: 'tsubame', onizuka: 'skill' }, [['onizuka', '我的刀也很長！'], ['kojiro', '長，不是這樣用的。'], ['onizuka', '再來！'], ['kojiro', '……力氣倒是不小。']]) }),
+    musashi: () => (GST.musashi._rest ? { pos: { musashi: [1450, 620, -1] }, gen: () => [{ a: { musashi: 'paint' }, n: 420, say: Math.random() < 0.5 ? ['musashi', one(['……別動。快畫好了。', '……鬼塚，再揮一次。', '……'])] : null }] } : { pos: { musashi: [1450, 620, -1] }, gen: solo('musashi', [['musashi', '……']]) }),
+    nobutsuna: () => who9('gensai') && { pos: { gensai: [1130, 440, 1], nobutsuna: [1290, 440, -1] }, prop: [['go_board', 1210, 450, 0.72]], gen: () => [{ a: { gensai: 'seiza', nobutsuna: 'kneel@7' }, n: 200, say: ['nobutsuna', one(['這一步，你想很久了喔。', '不用急。茶還是熱的。'])] }, { a: { gensai: 'seiza', nobutsuna: 'kneel@7' }, n: 170, say: ['gensai', '……還沒想好。'] }, { a: { gensai: 'seiza', nobutsuna: 'kneel@8' }, n: 100 }, { a: { gensai: 'seiza', nobutsuna: 'kneel@7' }, n: 190, say: Math.random() < 0.4 ? ['nobutsuna', '你又輸了。'] : null }, { a: { gensai: 'seiza', nobutsuna: 'kneel@7' }, n: 170, say: Math.random() < 0.6 ? ['gensai', '……再來一盤。'] : null }] } };
+  const num = n => { const D = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'], h = Math.floor(n / 100), t9 = Math.floor(n / 10) % 10, o = n % 10; return (h ? D[h] + '百' : '') + (t9 ? D[t9] + '十' : h && o ? '零' : '') + D[o]; };
+  /* 沒有客人：兩種分組輪流；看的位置（客人找不到伴）：站在旁邊看，講一句 */
+  const watch = (k, x, y, f) => ({ pos: { [k]: [x, y, f] }, gen: () => [{ a: {}, n: 260 }, { a: { [k]: 'talk' }, n: 70 }, { a: {}, n: 200 }] });
+  function plan() { const used = {}, out = [], add = g => { if (!g) return false; if (Object.keys(g.pos).some(k => used[k] || !who9(k))) return false; for (const k in g.pos) used[k] = 1; g.m = Object.keys(g.pos); g.S = null; g.i = 0; g.t = 0; out.push(g); return true; };
+    const V9 = Object.keys(GST).filter(who9); let w = 0; for (const id of V9.sort((a, b) => (a === 'kojiro' ? -1 : b === 'kojiro' ? 1 : 0))) if (!used[id] && !add(VIS[id] && VIS[id]())) add(watch(id, 1400 - w++ * 160, 760, -1));
+    const fr = k => who9(k) && !used[k];
+    if (GRI % 2 === 0 && fr('katada') && fr('onizuka')) add({ pos: { katada: [770, 660, 1], onizuka: [915, 660, -1] }, gen: duo('katada', 'onizuka', { katada: 'skill', onizuka: 'skill' }, [['katada', '太用力了。'], ['onizuka', '哈！再來！'], ['katada', '腰，再低。'], ['onizuka', '是！'], ['katada', '你昨天也是這樣輸的。'], ['onizuka', '剛才那下有碰到吧！'], ['katada', '呼吸亂了。'], ['onizuka', '我還沒餓，可以再打！']]) });
+    if (GRI % 2 && fr('onizuka') && fr('shinpachi')) add({ pos: { onizuka: [770, 660, 1], shinpachi: [905, 660, -1] }, gen: duo('onizuka', 'shinpachi', { onizuka: 'skill', shinpachi: 'skill' }, [['shinpachi', '鬼塚師兄，慢一點……'], ['onizuka', '擋得好！'], ['shinpachi', '痛……再一次！'], ['onizuka', '眼睛不要閉起來！'], ['shinpachi', '我、我有擋到！'], ['onizuka', '這次換你打我！']]) });
+    if (fr('chizuru') && fr('shinpachi')) add({ pos: { chizuru: [595, 600, -1], shinpachi: [445, 620, 1] }, gen: teach('chizuru', 'shinpachi', ['atk1', 'atk2', 'atk3'], [['chizuru', '看腳，不要看刀。'], ['shinpachi', '一、二……啊，反了！'], ['chizuru', '再慢一點。'], ['shinpachi', '這樣嗎？'], ['chizuru', '……有比昨天好。'], ['shinpachi', '真的嗎！'], ['chizuru', '肩膀不要用力。'], ['shinpachi', '千鶴師姐，再做一次給我看！']]) });
+    const ALN = { chizuru: [500, 540, -1], onizuka: [1060, 560, 1], shinpachi: [640, 780, 1] }, AT = { chizuru: [['chizuru', '……九十八、九十九。']], onizuka: [['onizuka', '喝！'], ['onizuka', '還有一百下！']], shinpachi: [['shinpachi', '四十一、四十二……'], ['shinpachi', '手好痠……']] };
+    for (const k in ALN) if (fr(k)) add({ pos: { [k]: ALN[k] }, gen: solo(k, AT[k]) });
+    GR = out; GRT = 2400 + Math.random() * 1200; GRK = keyG(); }
+  const keyG = () => Object.keys(CAST).filter(who9).join() + '|' + Object.keys(GST).filter(who9).join();
   const LF = {}, rp = a => a[Math.floor(Math.random() * a.length)];
   const hasA = (n, a) => !!(n.un && n.un.act && n.un.act[a]), durA = (n, a) => { const r = n.un && n.un.act && n.un.act[a]; return r ? r.f.reduce((t, f) => t + (f[6] || 100), 0) : 600; };
-  function setA(n, a, loop) { const L = LF[n.djc]; if (!hasA(n, a)) a = hasA(n, 'idle') ? 'idle' : a; if (L.a !== a) { L.a = a; L.ms = 0; L.loop = !!loop; } }
+  function setA(n, a, loop) { const L = LF[n.djc]; L.fz = undefined; if (!hasA(n, a)) a = hasA(n, 'idle') ? 'idle' : a; if (L.a !== a) { L.a = a; L.ms = 0; L.loop = !!loop; } }
   function walkTo(n, L, x, y, sp) { const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 3) { n.x = x; n.y = y; return true; }
     const v = Math.min(d, sp * S(n.y)); n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 2) n.face = Math.sign(dx); setA(n, 'walk', 1); return false; }
   function say1(n, k, p) { if (Math.random() < p && G.AMB.bubble) G.AMB.bubble(n, rp(TALK[k]), 120); }
-  function lifeStep() { if (SC.id !== DM || G.mode !== 'play') return;
-    for (const k in LIFE) { const n = live[k]; if (!n || n === 1 || !G.NPC.includes(n)) continue; if (n._djHide) { n.alpha = 0; continue; }   /* 正在跟主角比試的人：場邊的那一個一直藏著（原本會慢慢淡入，同一個人站兩個） */
-      const C0 = LIFE[k], L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 }), T9 = LS.on && LS.home && LS.i >= 0;   /* 傳授中：由 LS.c 指揮 */
-      if (!L.init) { L.init = 1; if (C0.at) { n.x = C0.at[0]; n.y = C0.at[1]; n.px = n.x; n.py = n.y; n.face = C0.face; } }
-      L.ms += 16.7; L.t--; if (T9) lsNpc(k, n, L); else {
-      const near = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 70, busy = G.DLG && G.DLG.active();
-      if ((near || busy) && L.ph !== 'seat') { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, 'idle', 1); L.t = Math.max(L.t, 40); }
-      else if (C0.mode === 'suburi') {   /* 素振り：一二三段 → 喘口氣 */
-        if (L.ph === 'rest') { setA(n, 'idle', 1); if (L.t <= 0) { L.ph = 0; L.i = 0; } }
-        else { const a = ['atk1', 'atk2', 'atk3'][L.i % 3]; setA(n, a); if (L.ms >= durA(n, a)) { L.i++; L.a = ''; if (L.i >= 6 + Math.floor(Math.random() * 4)) { L.ph = 'rest'; L.t = 90 + Math.random() * 120; say1(n, k, 0.25); } } }
-        n.face = C0.face; }
-      else if (C0.mode === 'pairA' || C0.mode === 'pairB') {   /* 對打：鬼塚打、新八擋；偶爾換手；新八偶爾被打中 */
-        const P = LF.pair || (LF.pair = { t: 0, atk: 'onizuka', n: 0, hit: 0 }), me = C0.mode === 'pairA' ? 'onizuka' : 'shinpachi';
-        if (me === 'onizuka') { P.t++; if (P.t > 150) { P.t = 0; P.n++; P.hit = Math.random() < 0.3; if (P.n % 4 === 0) P.atk = P.atk === 'onizuka' ? 'shinpachi' : 'onizuka'; } }
-        n.face = C0.face; const ph = P.t;
-        if (ph < 40) setA(n, 'idle', 1);
-        else if (P.atk === me) { const a = me === 'onizuka' && P.n % 3 === 2 ? 'skill' : ['atk1', 'atk2'][P.n % 2]; if (ph < 40 + durA(n, a) / 16.7) setA(n, a); else setA(n, 'idle', 1); if (ph === 60) say1(n, k, 0.15); }
-        else { if (P.hit && ph >= 58 && ph < 58 + durA(n, 'hurt') / 16.7) setA(n, 'hurt'); else if (ph >= 44 && ph < 110) setA(n, 'guard', 1); else setA(n, 'idle', 1); } }
-      else if (C0.mode === 'patrol') {   /* 師範代：走到下一點 → 看著弟子講一句 → 下一點 */
-        if (L.ph === 'stop') { const tg = ['chizuru', 'onizuka', 'shinpachi'].map(q => live[q]).filter(q => q && q !== 1).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x))[0]; if (tg && Math.abs(tg.x - n.x) > 6) n.face = Math.sign(tg.x - n.x);
-          setA(n, L.t > 90 ? 'talk' : 'idle', 1); if (L.t <= 0) { L.ph = 0; L.i = (L.i + 1) % C0.pts.length; } }
-        else { const q = C0.pts[L.i]; if (walkTo(n, L, q[0], q[1], 0.55)) { L.ph = 'stop'; L.t = 200 + Math.random() * 160; say1(n, k, 0.6); } } }
-      else if (C0.mode === 'master') {   /* 師範：正坐 → 起身 → 下座走一圈看弟子 → 回座 */
-        if (!L.ph) { n.x = C0.seat[0]; n.y = C0.seat[1]; L.ph = 'seat'; L.t = 1500 + Math.random() * 1500; }
-        if (L.ph === 'seat') { if (near || busy) { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); } else n.face = -1; setA(n, 'seiza', 1); if (L.t <= 0 && !busy && !near) { L.ph = 'up'; L.a = ''; } }
-        else if (L.ph === 'up') { setA(n, 'stand'); if (L.ms >= durA(n, 'stand')) { L.ph = 'go'; L.i = 0; L.path = [C0.step].concat(C0.pts.slice().sort(() => Math.random() - 0.5).slice(0, 2)); } }
-        else if (L.ph === 'go') { const q = L.path[L.i]; if (walkTo(n, L, q[0], q[1], 0.4)) { if (L.i === 0) L.i++; else { L.ph = 'watch'; L.t = 160 + Math.random() * 120; say1(n, k, 0.4); } } }
-        else if (L.ph === 'watch') { setA(n, 'idle', 1); n.face = n.x > 700 ? -1 : 1; if (L.t <= 0) { L.i++; L.ph = L.i < L.path.length ? 'go' : 'back'; } }
-        else if (L.ph === 'back') { const q = L.bi ? C0.seat : C0.step; if (walkTo(n, L, q[0], q[1], 0.4)) { if (!L.bi) L.bi = 1; else { L.bi = 0; L.ph = 'sit'; L.a = ''; } } }
-        else if (L.ph === 'sit') { setA(n, 'stand'); L.rev = 1; if (L.ms >= durA(n, 'stand')) { L.rev = 0; L.ph = 'seat'; L.t = 2400 + Math.random() * 2400; } } } }
-      /* 套用：動畫時間自己算（反向播起身＝坐下） */
-      const rec = n.un && n.un.act && n.un.act[L.a]; if (rec) { const T = durA(n, L.a); let m = L.loop || rec.loop ? L.ms % T : Math.min(L.ms, T - 1); if (L.rev) m = T - 1 - m; n.act = L.a; n.ms = m; }
-      n.st = 'idle'; n.lockAct = null; } }
+  const sayG = (k, s9) => { const n = who9(k); if (n && G.AMB.bubble) { G.AMB.bubs = (G.AMB.bubs || []).filter(b => b.n !== n); G.AMB.bubble(n, s9, 130); } };
+  function spark(a, b) { if (!a || !b || !G.QSTAGE) return; const k = HH() * S(a.y); G.QSTAGE.play('x2_core', 'fx_hit_blunt', { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) - k * 0.55, size: k * 0.42, by: 'h', tpf: 2, a: 0.8 }); }
+  /* 一組：全部走到位才開始；主角站在誰旁邊，那一組就停 */
+  function grpStep(g) { const M = g.m.map(who9), sc = G.QSTAGE && G.QSTAGE.Z && G.QSTAGE.Z.map === DM; if (M.some(n => !n || n._djHide) || sc) { for (const k of g.m) { const n = who9(k); if (n && !n._djHide) setA(n, 'idle', 1); } return; }
+    let ok = 1, stop = 0; g.m.forEach((k, i) => { const n = M[i], L = LF[k], [x, y, f] = g.pos[k]; if (Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 74 && Math.hypot(n.x - x, n.y - y) < 40) { stop = 1; if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, hasA(n, 'idle') && !n._rest ? 'idle' : 'paint', 1); return; }
+      if (Math.hypot(n.x - x, n.y - y) > 3) { ok = 0; if (n._rest) { n.x = x; n.y = y; } else walkTo(n, L, x, y, 1.5); } else n.face = f; });
+    if (stop) { g.m.forEach((k, i) => { if (Math.hypot(H.x - M[i].x, (H.y - M[i].y) * 1.5) >= 74) setA(M[i], g.sit && g.sit[k] || 'idle', 1); }); g.i = 0; g.S = null; g.t = 40; return; } if (!ok) { g.m.forEach((k, i) => { const [x, y] = g.pos[k]; if (Math.hypot(M[i].x - x, M[i].y - y) <= 3) setA(M[i], 'idle', 1); }); return; }
+    if (g.t > 0) { g.t--; if (g.t > 0) return; g.i++; } if (!g.S || g.i >= g.S.length) { g.S = g.gen(); g.i = 0; } const s = g.S[g.i]; g.m.forEach((k, i) => { let a = s.a[k] || 'idle'; const n = M[i]; if (a[0] === '>') { const a1 = a.slice(1); setA(n, 'idle', 1); G.STORY.later(20, () => { if (g.S && g.S[g.i] === s && who9(k)) setA(n, a1); }); return; } LF[k].a = ''; LF[k].fz = undefined; if (a.includes('@')) { const [a1, f] = a.split('@'); setA(n, a1); LF[k].fz = +f; return; } setA(n, a, a === 'idle' || a === 'seiza' || a === 'guard' || a === 'paint' || a === 'talk' || a === 'wait' ? 1 : 0); });
+    g.t = Math.max(6, Math.round(typeof s.n === 'string' ? durA(who9(s.n), LF[s.n].a) / 16.7 : s.n)); if (s.say && s.say[1]) sayG(s.say[0], s.say[1]);
+    if (s.hit && g.m.length > 1) { const [a, b] = M; G.STORY.later(Math.round(g.t * 0.48), () => { if (GR.includes(g) && SC.id === DM) spark(a, b); }); }
+    if (s.post && g.prop) { const p = g.PN && g.PN[0]; G.STORY.later(Math.round(g.t * 0.5), () => { if (!p || SC.id !== DM) return; p.jit = 3; spark(M[0], { x: p.x + 40, y: p.y }); G.STORY.later(9, () => { p.jit = 0; }); }); } }
+  /* 組裡用的東西（棋盤、茶盤、木樁）：跟著這一組出現、收掉 */
+  let PRP = []; function props9() { const want = []; for (const g of GR) { if (!g.prop) continue; if (!g.PN) g.PN = g.prop.map(([n, x, y, wk]) => { const src = PROP(n), k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); return { qsimg: k, x, y, wk, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1, _djp: 1 }; }); want.push(...g.PN); } G.NPC = G.NPC.filter(n => !n._djp || want.includes(n)); for (const p of want) if (!G.NPC.includes(p)) G.NPC.push(p); PRP = want; }
+  function lifeStep() { if (SC.id !== DM || G.mode !== 'play') return; const Z9 = LS.on && LS.home && LS.i >= 0;
+    for (const k of Object.keys(CAST).concat(Object.keys(GST))) { const n = who9(k); if (!n) continue; n.djc = k; if (n._djHide) { n.alpha = 0; continue; }   /* 正在跟主角比試的人：場邊的那一個一直藏著（原本會慢慢淡入，同一個人站兩個） */ const L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 }); L.ms += 16.7; L.t--; }
+    if (Z9) { for (const k in CAST) { const n = who9(k); if (n && !n._djHide) lsNpc(k, n, LF[k]); } }
+    else if (G.E.some(e => !e.ally && !e._dj && !e._djL && !e._djk && e.st !== 'dead' && e.hp > 0)) {   /* 有人打進道場（鐵藏夜襲）：大家停下練習，拿刀對著最近的敵人 */
+      for (const k of Object.keys(CAST).concat(Object.keys(GST))) { const n = who9(k); if (!n || n._djHide || n._rest) continue; let b = null, bd = 1e9; for (const e of G.E) { if (e.ally || e.st === 'dead' || !(e.hp > 0)) continue; const d = Math.hypot(e.x - n.x, e.y - n.y); if (d < bd) { bd = d; b = e; } } if (b) n.face = b.x < n.x ? -1 : 1; if (LF[k].a !== 'guard') setA(n, 'guard', 1); } GRK = ''; }
+    else { if (keyG() !== GRK) plan(); else if (--GRT <= 0 && !(G.DLG && G.DLG.active())) { GRI++; plan(); } if (G.t % 15 === 0) props9(); for (const g of GR) grpStep(g);
+      const inG = k => GR.some(g => g.m.includes(k)), kt = who9('katada'), gs = who9('gensai'); if (kt && !kt._djHide && !inG('katada')) patrol(kt, LF.katada); if (gs && !gs._djHide && !inG('gensai')) master(gs, LF.gensai); }
+    /* 套用：動畫時間自己算（反向播起身＝坐下） */
+    for (const k of Object.keys(CAST).concat(Object.keys(GST))) { const n = who9(k), L = LF[k]; if (!n || !L || n._djHide) continue; const rec = n.un && n.un.act && n.un.act[L.a]; if (rec) { const T = durA(n, L.a); let m = L.loop || rec.loop ? L.ms % T : Math.min(L.ms, T - 1); if (L.rev) m = T - 1 - m; if (L.fz !== undefined) m = rec.f.slice(0, L.fz).reduce((s9, f) => s9 + (f[6] || 100), 0) + 4;   /* 停在某一格（下棋的跪姿） */ n.act = L.a; n.ms = m; } n.st = 'idle'; n.lockAct = null; } }
+  const nearH = n => Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 70;
+  /* 師範代：走到下一點 → 看著弟子講一句 → 下一點 */
+  function patrol(n, L) { const P9 = LIFE.katada.pts; if (nearH(n) || G.DLG.active()) { if (nearH(n) && Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, 'idle', 1); L.t = Math.max(L.t, 40); return; }
+    if (L.ph === 'stop') { const tg = ['chizuru', 'onizuka', 'shinpachi'].map(who9).filter(Boolean).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x))[0]; if (tg && Math.abs(tg.x - n.x) > 6) n.face = Math.sign(tg.x - n.x); setA(n, L.t > 90 ? 'talk' : 'idle', 1); if (L.t <= 0) { L.ph = 0; L.i = (L.i + 1) % P9.length; } }
+    else { const q = P9[L.i % P9.length]; if (walkTo(n, L, q[0], q[1], 0.55)) { L.ph = 'stop'; L.t = 200 + Math.random() * 160; say1(n, 'katada', 0.6); } } }
+  /* 師範：正坐 → 起身 → 下座走一圈看弟子 → 回座 */
+  function master(n, L) { const C0 = LIFE.gensai, near = nearH(n), busy = G.DLG && G.DLG.active(); if (L.ph && !/^(seat|up|go|watch|back|sit)$/.test(L.ph)) L.ph = 0; if (!L.ph) { if (Math.hypot(n.x - C0.seat[0], n.y - C0.seat[1]) > 8 && L.sat) { L.ph = 'back'; L.bi = 0; } else { n.x = C0.seat[0]; n.y = C0.seat[1]; L.ph = 'seat'; L.sat = 1; L.t = 1500 + Math.random() * 1500; } }
+    if ((near || busy) && L.ph !== 'seat') { if (near && Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); setA(n, 'idle', 1); L.t = Math.max(L.t, 40); return; }
+    if (L.ph === 'seat') { if (near || busy) { if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x); } else n.face = -1; setA(n, 'seiza', 1); if (L.t <= 0 && !busy && !near) { L.ph = 'up'; L.a = ''; } }
+    else if (L.ph === 'up') { setA(n, 'stand'); if (L.ms >= durA(n, 'stand')) { L.ph = 'go'; L.i = 0; L.path = [C0.step].concat(C0.pts.slice().sort(() => Math.random() - 0.5).slice(0, 2)); } }
+    else if (L.ph === 'go') { const q = L.path[L.i]; if (walkTo(n, L, q[0], q[1], 0.4)) { if (L.i === 0) L.i++; else { L.ph = 'watch'; L.t = 160 + Math.random() * 120; say1(n, 'gensai', 0.4); } } }
+    else if (L.ph === 'watch') { setA(n, 'idle', 1); n.face = n.x > 700 ? -1 : 1; if (L.t <= 0) { L.i++; L.ph = L.i < L.path.length ? 'go' : 'back'; } }
+    else if (L.ph === 'back') { const q = L.bi ? C0.seat : C0.step; if (walkTo(n, L, q[0], q[1], 0.4)) { if (!L.bi) L.bi = 1; else { L.bi = 0; L.ph = 'sit'; L.a = ''; } } }
+    else if (L.ph === 'sit') { setA(n, 'stand'); L.rev = 1; if (L.ms >= durA(n, 'stand')) { L.rev = 0; L.ph = 'seat'; L.t = 2400 + Math.random() * 2400; } } }
   { const as0 = G.AMB.step; G.AMB.step = function () { as0.apply(this, arguments); try { lifeStep(); } catch (x) { console.warn('dojo life', x); } }; }
   /* 稽古掛札：在本館畫出看板（95_board 的 G.SIGN 會依深度排序畫） */
   { const dm1 = G.STORY.drawMarks.bind(G.STORY); G.STORY.drawMarks = function () { if (SC.id === DM && G.SIGN && st().on && st().r >= 0) { const m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'djbd'); if (m) { const B = G.DOJO.board && G.DOJO.board.BD(), fresh = B && B.offer && B.offer.some(o => !o.acc && !o.done); G.SIGN(m.x, m.y, 1.5, fresh ? 1.9 : 0); m.lh = 1.62; } } return dm1.apply(this, arguments); }; }
 
   /* ---------- 三、對話 ---------- */
-  const REQ = [0, 15, 30, 45, 60, 75];   /* 推薦條件暫代：主角等級（第三、四批任務／劍豪完成後換成正式條件） */
-  function canRank() { const r = st().r; if (r < 0 || r >= 6) return [false, '']; if (DJ.req) return DJ.req(r);   /* 334 接手：任務＋劍豪推薦條件 */ const lv = G.RPG.d().lv || 1;
-    if (r === 5) { const k = Object.keys(st().kw || {}).filter(id => /^(hayashizaki|bokuden|ittosai|togo|sekishusai|kojiro|musashi|nobutsuna)$/.test(id)).length, ch = G.HUB && G.HUB.cur ? G.HUB.cur() : 1; return [k >= 8 && ch >= 12, '八位劍豪都要過手，眼前這場大亂也得先平定。']; }
-    return [lv >= REQ[r + 1], '再多練一陣子。']; }
+  function canRank() { const r = st().r; return r < 0 || r >= 6 || !DJ.req ? [false, '現在沒有事要交代你。'] : DJ.req(r); }   /* 條件與堅田說的話都在 334 */
   DJ.uncast = k => { const n = live[k]; if (n && n !== 1 && G.AMB) G.AMB.remove(n); delete live[k]; };   /* r3.752.0：接下同行任務後，那位弟子馬上離開道場 */
   function talk(k) { if (LS.on || DU.on) return; const o = st(), r = o.r; { const af = r >= 0 && DJ.after && DJ.after(k); if (af) return G.DLG.start(af, () => G.STORY.later(1, () => talk(k))); }   /* r3.752.0：後日談 */
     if (r < 0) { if (k === 'onizuka') return G.DLG.start([say('鬼塚', '喔！你來了！要入門的話，我帶你去見師範！'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: [say('鬼塚', '想通了再來找我！')] }] }]);
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
     const L = DJ.qOpts ? DJ.qOpts(k) : [];   /* 334：委託／回報 */
-    if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : '還不夠。' + why)])))] }); }
+    if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : why)])))] }); }
     if (k === 'gensai' && G.CMB2 && G.CMB2.lesson) L.push({ label: '稽古・普攻的三條路', then: [say('玄齋', '普攻不是只有一條路。連點、壓住、停半拍——三種按法，三種刀。'), say('玄齋', '不用對手。對著空氣出刀就好。'),
       act(() => G.STORY.later(1, () => G.CMB2.lesson(() => { G.SAVE.data.flags.dj_brLesson = 1; G.SAVE.markDirty(); G.DLG.start([say('玄齋', '……三條路都走過了。'), say('玄齋', '壓住的，重；停一下的，快。看場面選。')]); })))] });   /* r3.715.0 */
     if (k === 'gensai') { const T = DJ.RANKN.slice(0, r + 1).map((t, i) => i).filter(i => LESSON[i]), nx = T.find(i => !o.ls[i]); if (nx !== undefined) L.unshift({ label: '接著學・' + DJ.RANKN[nx], then: [act(() => G.STORY.later(1, () => lesson(nx)))] }); else if (T.length) L.push({ label: '再教我一次', then: [say('玄齋', '……想從哪裡開始？'), { choice: T.slice().reverse().map(i => ({ label: DJ.RANKN[i], then: [act(() => G.STORY.later(1, () => lesson(i)))] })) }] });   /* r3.850.0：師父的傳授（中斷的接著學、學過的可以重看） */
       L.push({ label: '心得', then: [act(() => G.STORY.later(1, openKG))] }); L.push({ label: '劍豪再戰', then: [act(() => G.STORY.later(1, () => DJ.rpage ? DJ.rpage() : G.DLG.start(DJ.rematch ? DJ.rematch() : [say('玄齋', '……還沒有你能請來的人。先去外面走走吧。')])))] });   /* r3.752.0：改開再戰頁 */   /* 336 接手 */ }
     if (k !== 'gensai' || r >= 5) L.push({ label: '切磋', then: [act(() => G.STORY.later(1, () => spar(k)))] });
     L.push({ label: '離開', then: [] });
-    G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '師兄！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '師兄！'), { choice: L }]); }
+    G.DLG.start([say(id(k), k === 'gensai' ? '……什麼事。' : k === 'katada' ? '稽古不能停。有什麼事？' : k === 'onizuka' ? '蒼真！今天也來打一場嗎！' : k === 'chizuru' ? '……有事嗎？' : '蒼真哥！'), { choice: L }]); }
   const id = k => k === 'gensai' ? '玄齋' : CAST[k].n;
   function openKG() { try { const M = G.MENU; M.show(); M.goto('修練'); const n = M.OPTS['修練'].list().length; M.sel.tcat = n - 1; } catch (x) {} }
 
@@ -159,14 +186,14 @@
       act(() => duel([{ k: 'shinpachi', lv: -3, h: 0.5, a: 0.6 }], won => won ? G.DLG.start([say('新八', '哇啊……我連碰都碰不到……'), say('玄齋', '你剛才有好幾次可以直接打倒他，你都收手了。為什麼？'), say('蒼真', '他是小孩。'),
         say('玄齋', '……那就好。刀很快的人很多，知道什麼時候不用砍的人很少。'), say('玄齋', '今天起，你是玄武館的人。先從最基本的學起。'),
         act(() => { const o = st(); o.on = 1; o.r = Math.max(o.r, 0); o.met = 1; G.SAVE.markDirty(); G.RPG.recalc && G.RPG.recalc(); G.UI.banner('玄武館　入門', ''); }),
-        say('堅田', '我是師範代堅田。之後的稽古由我負責。偷懶的話，我會讓你知道。'), say('新八', '師兄，你剛才好強！之後教我好不好？')], () => G.STORY.later(50, () => lesson(0))) : G.DLG.start([say('玄齋', '……再來一次。')]), '入門測試')) ]); }
+        say('堅田', '我是師範代堅田。之後的稽古由我負責。偷懶的話，我會讓你知道。'), say('新八', '蒼真哥，你剛才好強！之後教我好不好？')], () => G.STORY.later(50, () => lesson(0))) : G.DLG.start([say('玄齋', '……再來一次。')]), '入門測試')) ]); }
 
   /* ---------- 升段試合 ---------- */
   const RK = [
     { f: [{ k: 'chizuru', h: 0.8, a: 0.8 }], pre: [say('堅田', '你最近出去辦了不少事。師範說可以讓你試初段了。'), say('千鶴', '對手是我。不要以為我是女的就會讓你。')],
       post: [say('千鶴', '……哼。比之前像樣多了。'), say('玄齋', '初段。從今天起，你可以陪新八練習了。'), say('新八', '真的嗎！')] },
     { f: [{ k: 'onizuka', h: 1.0, a: 1.0 }], pre: [say('鬼塚', '終於輪到我了！我等這天很久了！'), say('堅田', '鬼塚，不准用全力把地板打穿。上次修了三天。')], post: [say('鬼塚', '哈哈哈！好痛！可是好爽快！'), say('玄齋', '二段。')] },
-    { f: [{ k: 'katada', h: 1.2, a: 1.1 }], pre: [say('堅田', '我不會手下留情。你要是輸了，下個月的掃除全歸你。'), say('新八', '師兄加油！地板很大喔！')], post: [say('堅田', '……可以。三段，名副其實。')] },
+    { f: [{ k: 'katada', h: 1.2, a: 1.1 }], pre: [say('堅田', '我不會手下留情。你要是輸了，下個月的掃除全歸你。'), say('新八', '蒼真哥加油！地板很大喔！')], post: [say('堅田', '……可以。三段，名副其實。')] },
     { f: [{ k: 'katada', h: 0.9, a: 1.0 }, { k: 'onizuka', h: 0.9, a: 1.0 }], pre: [say('玄齋', '四段，兩個一起上。'), say('鬼塚', '欸？師範，這樣不公平吧——對他不公平！'), say('玄齋', '真正的戰場，沒有人會排隊等你。'), say('堅田', '鬼塚，左邊。'), say('鬼塚', '好！')],
       post: [say('鬼塚', '兩個打一個，還輸了……'), say('堅田', '這種事不用說出來。'), say('玄齋', '四段。')] },
     { f: [{ k: 'gensai', lv: 6, t: 'ch', h: 0.7, a: 1.0 }], pre: [say('玄齋', '今天我來。'), say('千鶴', '（小聲）師範已經五年沒有親自下場了……'), say('玄齋', '我只用七成。你要是連七成都接不住，就回去再練。')],
@@ -174,7 +201,7 @@
     { f: [{ k: 'gensai', lv: 12, t: 'ch', h: 1.0, a: 1.2 }], pre: [say('玄齋', '今天，我用全力。'), say('千鶴', '師範……'), say('玄齋', '蒼真。你第一次來的時候，我問你那把刀是誰的。你說是家裡傳下來的。'),
       say('玄齋', '我年輕的時候，跟著師父去過一次環谷神社。那裡的老神主給我們看過一把刀的刀路圖。'), say('玄齋', '說是三百年前，守在神社的一個劍士留下來的。'), say('玄齋', '你揮刀的方式，跟那張圖一模一樣。'),
       say('玄齋', '我不知道那個劍士是誰。可是我知道，他的刀，是守人的刀。'), say('玄齋', '來。讓我看看，你守得住什麼。')],
-      post: [say('玄齋', '……我輸了。'), say('玄齋', '蒼真。免許皆傳。'), say('玄齋', '從今天起，你可以教別人了。'), say('新八', '師兄！第一個徒弟是我！'), say('鬼塚', '喂！我先來的！'), say('千鶴', '……恭喜。'),
+      post: [say('玄齋', '……我輸了。'), say('玄齋', '蒼真。免許皆傳。'), say('玄齋', '從今天起，你可以教別人了。'), say('新八', '蒼真哥！第一個徒弟是我！'), say('鬼塚', '喂！我先來的！'), say('千鶴', '……恭喜。'),
         say('堅田', '掃除的事，我會幫你跟新八說，以後他負責。'), say('新八', '欸——！')], note: '可以轉職劍聖' }];
   const guest = () => { if (!(G.QSTAGE && G.QSTAGE.Z)) return false; G.DLG.start([say('堅田', '先等一下。有客人。')]); return true; };   /* 陌生人來訪的那段還在演：演完再開始 */
   function rankUp() { const o = st(), r = o.r, R = RK[r]; if (!R || guest()) return;
@@ -194,14 +221,14 @@
     () => [['say', [say('玄齋', '剛才那一場，你一直盯著新八的刀。'), say('蒼真', '不看刀，怎麼擋？'), say('玄齋', '只盯著刀，旁邊飛來的東西就看不到了。新八，籃子拿來。'), say('新八', '來了！早上剛買的桃子！'), say('鬼塚', '喂！那是我的點心！'),
         say('玄齋', '新八會把桃子打過去。你一邊揮刀，一邊把它打下來。'), say('玄齋', '不要等飛到眼前才動。手先動，它自己會撞上來。')]],
       ['eye', 3],
-      ['say', [say('新八', '三顆都打到了！師兄好厲害！'), say('玄齋', '這叫心眼。箭也好，石頭也好，只要你正在出手，身體就會自己把它打掉。'), say('玄齋', '現在的你，十次大概只中一次。練久了，就每次都會。'), say('鬼塚', '……我的桃子，全變成兩半了。'), say('千鶴', '撿起來洗一洗，還是能吃。'),
+      ['say', [say('新八', '三顆都打到了！蒼真哥好厲害！'), say('玄齋', '這叫心眼。箭也好，石頭也好，只要你正在出手，身體就會自己把它打掉。'), say('玄齋', '現在的你，十次大概只中一次。練久了，就每次都會。'), say('鬼塚', '……我的桃子，全變成兩半了。'), say('千鶴', '撿起來洗一洗，還是能吃。'),
         say('千鶴', '換我。你第一下很好，可是打完就停了。'), say('蒼真', '要接著打？'), say('千鶴', '不只手要接，腳也要跟著走。看好。')]],
       ['demo', 'chizuru', ['atk2', 'atk3']],
       ['say', [say('千鶴', q2(mvR(0)) + '。這兩招，都是接在第一下後面的。'), say('千鶴', '換你。對著我來，不用客氣。')]],
       ['mv', 'chizuru', mvR(0)],
       ['say', [say('千鶴', '……還行。腳再快一點。'), say('千鶴', '第一下打中了，就馬上接。別給對方站穩的時間。'), say('堅田', '還有一招，「' + skR(0).n + '」。這招用完要喘口氣，才能再用。看準了再出。')]],
       ['sk', 'katada'],
-      ['say', [say('堅田', '可以。明天天亮以前，來掃地。'), say('新八', '師兄，掃地要比太陽早喔！')]]],
+      ['say', [say('堅田', '可以。明天天亮以前，來掃地。'), say('新八', '蒼真哥，掃地要比太陽早喔！')]]],
     /* 初段：收尾、技 2 */
     () => [['say', [say('堅田', '先讓我看看，千鶴教你的有沒有忘記。「' + MVN(mvR(0)[0]) + '」，做一次。')]],
       ['mv', 'katada', mvR(0).slice(0, 1)],
@@ -213,9 +240,9 @@
       ['sk', 'katada'],
       ['say', [say('堅田', '記住了就去練。新八，你也來。'), say('新八', '我、我只是在看而已啊……')]]],
     /* 二段：連段、技 3 */
-    () => [['say', [say('鬼塚', '師兄！二段了！今天換我教！'), say('堅田', '先把收尾做一次給他看。')]],
+    () => [['say', [say('鬼塚', '蒼真！二段了！今天換我教！'), say('堅田', '先把收尾做一次給他看。')]],
       ['mv', 'onizuka', mvR(1).slice(0, 1)],
-      ['say', [say('鬼塚', '哇，好重！那我就不客氣了！'), ...sam('堅田', '收尾之後，你沒有馬上鬆掉。很好，那一刻最容易挨打。'), say('鬼塚', '師兄，你知道力氣為什麼會跑掉嗎？因為腳沒踩！要用整個腳掌踩下去！'), say('堅田', '……鬼塚，地板。'), say('鬼塚', '我很小力了啦！看好，我踩兩次！')]],
+      ['say', [say('鬼塚', '哇，好重！那我就不客氣了！'), ...sam('堅田', '收尾之後，你沒有馬上鬆掉。很好，那一刻最容易挨打。'), say('鬼塚', '蒼真，你知道力氣為什麼會跑掉嗎？因為腳沒踩！要用整個腳掌踩下去！'), say('堅田', '……鬼塚，地板。'), say('鬼塚', '我很小力了啦！看好，我踩兩次！')]],
       ['demo', 'onizuka', ['atk2', 'skill']],
       ['say', [say('鬼塚', q2(mvR(2)) + '！一邊走一邊打，停下來就輸了！'), say('鬼塚', '來！往我這裡打！')]],
       ['mv', 'onizuka', mvR(2)],
@@ -230,7 +257,7 @@
       ['demo', 'katada', ['skill', 'atk3']],
       ['say', [say('堅田', q2(mvR(3)) + '。來。')]],
       ['mv', 'katada', mvR(3)],
-      ['say', [say('新八', '師兄，我幫你數！還有兩百九十九次！'), say('堅田', '最後一招，「' + skR(3).n + '」。')]],
+      ['say', [say('新八', '蒼真哥，我幫你數！還有兩百九十九次！'), say('堅田', '最後一招，「' + skR(3).n + '」。')]],
       ['sk', 'katada'],
       ['say', [say('堅田', '我能教你的招式，到這裡就全部了。'), say('蒼真', '謝謝。'), say('堅田', '……剩下的，去問師範。掃除還是你的。')]]],
     /* 四段：無刀取、架勢 */
@@ -239,7 +266,7 @@
       ['say', [say('堅田', '……手都麻了。'), say('玄齋', '這就是無刀取。'), say('玄齋', '不要每一刀都想這樣接。接完一次，自己的手也會麻，要緩一下。'), say('千鶴', '師範教了你怎麼迎上去。我教你另一半，什麼時候該等。'), ...sam('千鶴', '你閃得很準。我一出手，你就不在那裡了。閃開之後那一下，最容易打中。'),
         say('千鶴', '「' + MVN(mvR(4)[0]) + '」。架好，等我出手。')]],
       ['mv', 'chizuru', mvR(4)],
-      ['say', [say('千鶴', '……被你彈開了。我居然沒發現，你是在等我。'), say('千鶴', '對方比你急的時候，就用這個。'), say('新八', '一個教往前，一個教別動……師兄，你不會搞混嗎？'), say('蒼真', '會。所以要練。')]]],
+      ['say', [say('千鶴', '……被你彈開了。我居然沒發現，你是在等我。'), say('千鶴', '對方比你急的時候，就用這個。'), say('新八', '一個教往前，一個教別動……蒼真哥，你不會搞混嗎？'), say('蒼真', '會。所以要練。')]]],
     /* 五段：奧義 */
     () => [['say', [say('玄齋', '我先出一刀。你接給我看。')]],
       ['muto', 'gensai', 1],
@@ -249,11 +276,11 @@
       ['back', 'gensai'],
       ['say', [say('鬼塚', '師範往後退了……我第一次看到！'), say('玄齋', '……我沒看到你吸氣。'), say('玄齋', '「' + skR(5).n + '」。這一招，以後就是你的了。'), say('玄齋', '氣沒有攢滿的時候，別勉強。勉強出來的，傷不了人。')]]],
     /* 免許皆傳：教新八 */
-    () => [['say', [say('玄齋', '我沒有東西可以教你了。'), say('玄齋', '所以最後一課，換你教。新八，過來。'), say('新八', '欸！師兄要教我了嗎！'), say('蒼真', '……我不會教人。'), say('玄齋', '做給他看就好。'), say('鬼塚', '我來當靶子！'), say('蒼真', '新八，看好。我做一下，你跟著做一下。')]],
+    () => [['say', [say('玄齋', '我沒有東西可以教你了。'), say('玄齋', '所以最後一課，換你教。新八，過來。'), say('新八', '欸！蒼真哥要教我了嗎！'), say('蒼真', '……我不會教人。'), say('玄齋', '做給他看就好。'), say('鬼塚', '我來當靶子！'), say('蒼真', '新八，看好。我做一下，你跟著做一下。')]],
       ['copy', 'onizuka', 0],
       ['say', [say('新八', '最後那一下，腳會打結……'), say('蒼真', '腳。用整個腳掌踩下去。'), say('鬼塚', '那是我教的！'), say('蒼真', '再一次。')]],
       ['copy', 'onizuka', 1],
-      ['say', [say('新八', '我會了！師範，您看到了嗎！'), say('玄齋', '看到了。'), say('玄齋', '蒼真。你剛才教他的，是鬼塚教你的。鬼塚的，是我教的。'), say('玄齋', '我的，是我師父教的。就這樣一個傳一個，傳到你手上。'), say('玄齋', '以後要傳給誰，你自己決定。'), say('蒼真', '……謝謝師範。'), say('新八', '師兄，明天也要教我喔！')]]]];
+      ['say', [say('新八', '我會了！師範，您看到了嗎！'), say('玄齋', '看到了。'), say('玄齋', '蒼真。你剛才教他的，是鬼塚教你的。鬼塚的，是我教的。'), say('玄齋', '我的，是我師父教的。就這樣一個傳一個，傳到你手上。'), say('玄齋', '以後要傳給誰，你自己決定。'), say('蒼真', '……謝謝師範。'), say('新八', '蒼真哥，明天也要教我喔！')]]]];
   DJ.LESSON = LESSON;
   const HL = { chizuru: ['腳跟上。', '再來。', '別停。'], onizuka: ['來啊！', '往我這裡打！', '踩下去！'], katada: ['別發呆。', '再一次。', '手不要停。'], gensai: ['……來。', '不急。'], shinpachi: ['下一顆！', '看這顆！', '嘿！'] };
   const NPCx = k => { const n = live[k]; return n && n !== 1 && G.NPC.includes(n) ? n : null; }, LK = () => HH() * S(H.y), cueLS = k => { try { G.CMB2 && G.CMB2.cue && G.CMB2.cue(k); } catch (x) {} };
@@ -371,25 +398,32 @@
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (LS.on || LS.fd) try { lsDraw(); } catch (x) {}
     try { for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.overPt(b.e, HH() * S(b.e.y) * 1.15); G.SUMI.bub(Math.min(p.x, G.LW * 0.62), G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() });   /* 不壓到小地圖 */ } } catch (x) {} return r; }; })();
 
-  /* ---------- 第 1 章：村裡的弟子 ---------- */
-  /* 有劇情怪還活著就先等（不動主線戰鬥），清空後才開始；結束後恢復原本的生怪狀態 */
+  /* ---------- 第 1 章：村裡的弟子（r3.875.0 重做） ----------
+   * 一進圖，三個人已經在打：6 隻小妖怪圍上來，鬼塚擋最前面、千鶴補位、新八守著身後的村民；主角走近（或打到剩兩隻）再來 4 隻，一起打完才說話。
+   * 三個人是 334 的隊伍（DJ.crewOn），真的會打倒妖怪；誰打倒幾隻有記，千鶴會照實說。
+   * 有劇情怪還活著就先等（不動主線戰鬥）；結束後恢復原本的生怪狀態。 */
   let a0 = null;
-  function ch1() { const o = st(); if (SC.id !== CH1 || o.r >= 0 || o.met) { a0 = null; return; }
+  function ch1() { const o = st(); if (SC.id !== CH1 || o.r >= 0 || o.met) { a0 = null; return; } if (!DJ.crewOn) return G.STORY.later(60, ch1);
     if (a0 === null) { a0 = SC.auto; SC.auto = false; if (a0) G.E = G.E.filter(e => e.ally); }   /* 一般生怪的圖：清掉雜兵直接開始；劇情控制的圖：停生怪、等劇情戰打完 */
-    if (G.DLG.active() || G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0)) return G.STORY.later(60, ch1);
-    { const k = HH() * S(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3, H.y, 'open', 200)) || [H.x + H.face * k * 3, H.y], cx = q[0], cy = q[1], ppl = []; const T = [['onizuka', -0.9, -0.3], ['chizuru', -0.6, 0.5], ['shinpachi', -1.5, 0.2]];
-      T.forEach(([c, dx, dy]) => G.AMB.add(CAST[c].npc, cx + dx * k, cy + dy * k, { name: CAST[c].n, hold: 1, onTalk: () => {} }).then(n => { if (n) { n.face = 1; if (CAST[c].fs !== 1) n.r = (n.r || 1) * CAST[c].fs; ppl.push(n); } }).catch(() => {}));
-      G.AMB.add('n_sakubei', cx - k * 1.25, cy - k * 0.45, { name: '村民', hold: 1, noMerge: 1, own: 1, onTalk: () => {} }).then(n => { if (n) { n.face = 1; ppl.push(n); } }).catch(() => {});   /* 請他們來的村民 */
-      const e = G.spawnOni(cx + k * 0.6, cy, 0, SC.def.lv || 1); if (!e) { SC.auto = a0; a0 = null; return; } e._djCh1 = 1; e.noDrop = 0;
-      G.UI.toast('前方有人在跟妖怪打鬥！');
-      const wait = () => { if (SC.id !== CH1) { a0 = null; for (const n of ppl) G.AMB.remove(n); return; } if (G.E.includes(e) && e.st !== 'dead' && e.hp > 0) return G.STORY.later(20, wait);
-        G.DLG.start([say('村民', '就是山那邊，晚上一直有怪聲……'), say('鬼塚', '放心！我們就是聽說這邊有妖怪，才特地從兩岸城趕過來的！'), say('千鶴', '……是師範叫我們來的。你別講得好像是自己要來。'),
-          say('新八', '啊！是那個在山裡打妖怪的劍士！'), say('鬼塚', '喔？就是你？我是兩岸城玄武館的鬼塚。這是千鶴，那個小不點是新八。'), say('新八', '我不是小不點！'), say('千鶴', '你的刀，是誰教的？'),
+    if (G.DLG.active() || (G.QSTAGE && G.QSTAGE.Z) || G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0)) return G.STORY.later(60, ch1);
+    const T4 = ['karakasa', 'chochin', 'kogumo', 'gaki']; G.ASSET.enemies(T4).catch(() => {}).then(() => { if (SC.id !== CH1 || o.met) { a0 = null; return; }
+      const k = HH() * S(H.y), d = H.x < SC.def.w / 2 ? 1 : -1, q = (SC.snap && SC.snap(H.x + d * k * 3.4, H.y, 'open', 200)) || [H.x + d * k * 3.4, H.y], cx = q[0], cy = q[1], P = (a, b) => (SC.snap && SC.snap(cx + d * a * k, cy + b * k, 'walk', 160)) || [cx + d * a * k, cy + b * k];
+      const h1 = P(0.3, 0), h2 = P(-0.3, -0.6), h3 = P(-0.9, 0.35), v = P(-1.5, -0.15), C = DJ.crewOn([['onizuka', h1[0], h1[1], { home: h1, hf: d, dmg: 0.9, pct: 0.1, leash: k * 6 }], ['chizuru', h2[0], h2[1], { home: h2, hf: d, dmg: 0.9, pct: 0.1, leash: k * 6 }], ['shinpachi', h3[0], h3[1], { home: h3, hf: d, dmg: 0.7, pct: 0.08, leash: k * 2.4 }]]), [on, , sh] = C.L; let man = null, L = [], n = 0, w2 = 0, end = 0;
+      G.AMB.add('n_sakubei', v[0], v[1], { name: '村民', hold: 1, noMerge: 1, own: 1, onTalk: () => {} }).then(m => { if (!m) return; if (SC.id !== CH1) return G.AMB.remove(m); m.face = d; man = m; }).catch(() => {});   /* 請他們來的村民 */
+      const spawn = m => { for (let i = 0; i < m; i++) { const p = P(1.7 + (i % 3) * 0.75, (i % 2 ? 1 : -1) * (0.15 + (i >> 1) * 0.3)), e = G.spawnOni(p[0], p[1], 6 + i * 5, SC.def.lv || 1, T4[(n + i) % T4.length]); if (e) { e._djCh1 = 1; e._flee = DJ.onto(C.L[i % 3]); L.push(e); } } n += m; }, alive9 = () => L.filter(e => G.E.includes(e) && e.st !== 'dead' && e.hp > 0);
+      spawn(6); DJ.say2(on, '來啊！全部一起上！'); G.STORY.later(70, () => DJ.say2(sh, '大、大叔，躲在我後面！'));
+      const wait = () => { if (SC.id !== CH1) { a0 = null; C.off(); if (man) G.AMB.remove(man); return; } if (G.DLG.active()) return G.STORY.later(20, wait); const E = alive9(), by = Math.hypot(H.x - cx, (H.y - cy) * 1.4) < k * 2.8;
+        if (by) E.forEach((e, i) => { if (i % 2) e._flee = null; });   /* 主角到了：一半的妖怪轉過來找他 */
+        if (!w2 && (by || E.length <= 2)) { w2 = 1; spawn(4); DJ.say2(on, '還有！喂，那邊的！手有空就來幫忙！'); return G.STORY.later(30, wait); }
+        if (E.length || !w2) return G.STORY.later(15, wait); if (end++) return;
+        const mine = Math.max(0, n - C.L.reduce((s, a) => s + (a.n || 0), 0));
+        G.STORY.later(24, () => DJ.lineUp([[C.L[0], 1.5, 0.05], [C.L[1], 2.3, -0.35], [C.L[2], 1.15, 0.55]].concat(man ? [[man, 3.1, 0.1]] : []), H.x < cx ? 1 : -1, () => G.DLG.start([say('鬼塚', '呼——！打完了！喂，剛才謝啦！')].concat(mine ? [say('千鶴', '他打倒了' + DJ.cnt(mine) + '隻。我有數。')] : [say('千鶴', '……你就站在那邊，看到我們打完？'), say('蒼真', '你們打得很好。'), say('鬼塚', '哈哈哈！這個人我喜歡！')], [say('村民', '得救了……晚上一直聽到山那邊有怪聲，就是這些東西。'), say('鬼塚', '放心！我們就是聽說這邊有妖怪，才特地從兩岸城趕過來的！'), say('千鶴', '……是師範叫我們來的。你別講得好像是自己要來。'),
+          say('新八', '啊！你是那個在山裡打妖怪的劍士！'), say('鬼塚', '喔？就是你？我是兩岸城玄武館的鬼塚。這是千鶴，那個小不點是新八。'), say('新八', '我不是小不點！'), say('千鶴', '你的刀，是誰教的？'),
           say('蒼真', '沒人教。自己揮出來的。'), say('千鶴', '……難怪。力氣很夠，可是浪費了一半。'), say('鬼塚', '千鶴說話就是這樣，別在意。不過說真的——要不要來我們道場看看？'), say('鬼塚', '師範很兇，但是很厲害。你要是學會了，打妖怪會輕鬆很多。'),
           { choice: [{ label: '好，我去看看', then: [say('新八', '太好了！那我們一起回去！'), say('千鶴', '河岸町左邊那間掛著注連繩的大屋子就是。先說好，師範不是誰都收的。'), act(() => { o.met = 1; G.SAVE.markDirty(); G.STORY.later(30, entry); })] },
             { label: '現在沒空', then: [say('鬼塚', '沒關係，想通了就到兩岸城的玄武館找我們。'), act(() => { o.met = 1; G.SAVE.markDirty(); })] }] },
-          act(() => { SC.auto = a0; a0 = null; SC.respawnT = 0; G.STORY.later(200, () => { for (const n of ppl) G.AMB.remove(n); }); })]); };
-      G.STORY.later(30, wait); } }
+          act(() => { SC.auto = a0; a0 = null; SC.respawnT = 0; G.STORY.later(200, () => { C.off(); if (man) G.AMB.remove(man); }); })])))); };
+      G.STORY.later(30, wait); }); }
 
   /* ---------- 測試頁：全武器技能／奧義學到（開關，存在 rpg.dojo.tall；開著時所有技能視為已開放、至少 Lv1，關掉就回到原本） ---------- */
   (function hkW() { const W = G.WPN; if (!W || !W.unlocked) return setTimeout(hkW, 200); if (W._djT) return; W._djT = 1;

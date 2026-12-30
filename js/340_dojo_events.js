@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/340_dojo_events.js
- * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 版本    : r3.875.0  (2026-12-31)　所有地圖屋簷滴水、室內不再下雨；攻寨守軍看到人就動；道場升段改成只看任務（新增 8 件）、第一次見面重做、劍豪來訪有事做；稱呼修正；怪物分配、第 5 章鬼王加大；河岸町小路
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 舊版    : r3.748.0  (2026-12-14)　赤糸威大鎧反彈改紅光回擊、測試頁重整 8 頁、素材總表＋14 張素材圖、任務頁頁籤合併
- * 舊版    : r3.744.0  (2026-12-14)　劍豪與道場戰鬥照頭目契約：劍豪決鬥約 270 秒、合戰劍豪約 90 秒、切磋／升段逐段變難、踢館者、踉蹌門檻改時間制
  * 說明    : 一、踢館：三段以後；每天（真實日期）3～5 次；進本館時、距離上次超過 3 分鐘才會來。
  *               來者隨機：浪人流派頭、吉岡門人、小野善鬼（打完一刀齋故事後才會來，用敵方劍豪決鬥）。先由鬼塚出戰落敗，再由主角接手（單挑）。
  *               勝：錢＋妖玉；敗：沒有懲罰（主角留 1 血）。
@@ -32,7 +32,7 @@
   const WHO = [{ n: '浪人流派頭', open: '我們是天流的！聽說玄武館很有名，來請教一下！', type: 'nobushi' }, { n: '吉岡門人', open: '吉岡一門，前來討教！', type: 'bushi' }];
   function kickStart() { const o = st(), k = kick(); if (o.r < 3 || k.n >= k.max || Date.now() - k.last < 180000 || busy()) return false; if (Math.random() > 0.6) return false;
     k.n++; k.last = Date.now(); G.SAVE.markDirty(); const zen = won('ittosai') && Math.random() < 0.3, w = zen ? null : pick(WHO);
-    const L = [nar('（門口傳來大聲的叫喊。）'), zen ? say('小野善鬼', Q.isDone('kga_ittosai') ? '小野善鬼！今天沒有流派，就我一個人！' : '一刀流在這裡！有誰敢來？') : say(w.n, w.open), say('鬼塚', '我先上！'), nar('（鬼塚衝了出去。幾招之後，被打倒在地上。）'), say('鬼塚', '……可惡，好強……師兄，拜託你了。')];
+    const L = [nar('（門口傳來大聲的叫喊。）'), zen ? say('小野善鬼', Q.isDone('kga_ittosai') ? '小野善鬼！今天沒有流派，就我一個人！' : '一刀流在這裡！有誰敢來？') : say(w.n, w.open), say('鬼塚', '我先上！'), nar('（鬼塚衝了出去。幾招之後，被打倒在地上。）'), say('鬼塚', '……可惡，好強……蒼真，拜託你了。')];
     G.STORY.later(60, () => busy() ? (k.n--, k.last = 0) : G.DLG.start(L, () => { H.x = 700; H.y = 680; H.face = 1;
       if (zen) KD.start('zenki', { di: 2, open: Q.isDone('kga_ittosai') ? '這是我自己的刀。來，試試看！' : '瓶割刀在我手上！我才是一刀流！', onWin: () => { KD.won && KD.won('zenki'); DJ.win('zenki', 2); winLines('小野善鬼'); }, onLose: loseLines });
       else duel(w); }));
@@ -54,12 +54,14 @@
     musashi: [nar('（宮本武藏在角落一個人吃飯糰。）'), say('宮本武藏', '……要吃嗎？')], nobutsuna: [nar('（上泉信綱和玄齋在下棋。）'), say('上泉信綱', '你又輸了。'), say('玄齋', '……再來一盤。')] };
   const guests = [];
   /* r3.842.0：打贏之後，下一次進道場一定來；之後每三次來一位，不會連續同一位（原本 35%，常常一直沒看到）
-   * r3.846.0：後續故事還沒做的，照章節順序先排一位在 [980, 560] 等（每次都在）；輪流的那位改站 [1190, 690]。走過去＝三個選項（下面第五節 menu） */
-  const clear = () => { for (const n of guests.splice(0)) try { G.AMB.remove(n); } catch (x) {} };
-  function put(id, at) { G.AMB.add(KD.NPCK[id], at[0], at[1], { name: KD.NAME[id], hold: 1, onTalk: () => {} }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n.face = -1; n.onTalk = () => KD.AF ? KD.AF.menu(id, n) : G.DLG.start(VISIT[id]); guests.push(n); }).catch(() => {}); }
-  function visit() { if (SC.id !== DM || busy() || (G.QSTAGE && G.QSTAGE.Z)) return; const AF = KD.AF; if (AF && AF.stranger()) return; const first = AF ? AF.pend()[0] : null, L = MAIN8.filter(k => won(k) && k !== first && !(AF && Q.active(AF.qid(k)))), o = st(), V = o.vis = o.vis || { seen: {}, n: 0, last: '' };
-    if (first) { V.seen[first] = 1; put(first, [980, 560]); } if (!L.length) return; const fresh = L.filter(k => !V.seen[k]);
-    if (!fresh.length && ++V.n < 3) { G.SAVE.markDirty(); return; } const R = fresh.length ? fresh : L.length > 1 ? L.filter(k => k !== V.last) : L, id = pick(R); V.n = 0; V.last = id; V.seen[id] = 1; G.SAVE.markDirty(); put(id, first ? [1190, 690] : [980, 560]); }
+   * r3.846.0：後續故事還沒做的，照章節順序先來一位等（每次都在）。走過去＝選項（下面第五節 menu）
+   * r3.875.0：同時最多兩位；一來就找道場的人做事（333 的 VIS：教拔刀、喝茶、對打、打木樁、空手接刀、下棋、畫畫），站的位置跟著那件事走，不再排在右邊。武藏一個人來＝在角落畫畫；小次郎也在＝兩個人對打 */
+  const clear = () => { for (const n of guests.splice(0)) try { G.AMB.remove(n); } catch (x) {} for (const k in DJ.GST) delete DJ.GST[k]; };
+  function put(id, rest) { const x0 = Math.random() < 0.5 ? 836 : 220, y0 = x0 === 836 ? 800 : 430; G.AMB.add(rest ? 'n_kg_musashi_rest' : KD.NPCK[id], x0, y0, { name: KD.NAME[id], hold: 1, pace: 0, onTalk: () => {} }).then(n => { if (!n) return; if (SC.id !== DM) { G.AMB.remove(n); return; } n._rest = rest ? 1 : 0; n.onTalk = () => KD.AF ? KD.AF.menu(id, n) : G.DLG.start(VISIT[id]); guests.push(n); DJ.GST[id] = n; }).catch(() => {}); }
+  function visit() { if (SC.id !== DM || busy() || (G.QSTAGE && G.QSTAGE.Z)) return; const AF = KD.AF; if (AF && AF.stranger()) return; const first = AF ? AF.pend()[0] : null, L = MAIN8.filter(k => won(k) && k !== first && !(AF && Q.active(AF.qid(k)))), o = st(), V = o.vis = o.vis || { seen: {}, n: 0, last: '' }, come = [];
+    if (first) { V.seen[first] = 1; come.push(first); }
+    if (L.length) { const fresh = L.filter(k => !V.seen[k]); if (!fresh.length && ++V.n < 3) G.SAVE.markDirty(); else { const R = fresh.length ? fresh : L.length > 1 ? L.filter(k => k !== V.last) : L, id = pick(R); V.n = 0; V.last = id; V.seen[id] = 1; G.SAVE.markDirty(); come.push(id); } }
+    for (const id of come) put(id, id === 'musashi' && !come.includes('kojiro')); }
 
   /* ======================= 三、鐵藏夜襲 ======================= */
   const HELP = { hayashizaki: '聽到聲音就來了。', bokuden: '我老了，只能顧門口。', ittosai: '善鬼在不在？不在啊。那就砍這些。', togo: '喝啊啊啊——！', sekishusai: '不殺人的話，就交給我。這些不是人，交給你們。', kojiro: '鐵藏，你欠我的保鏢錢還沒給。', musashi: '……我剛好路過。', nobutsuna: '玄齋，我來看棋。' };
@@ -114,7 +116,7 @@
     try { u.grid([['踢館：馬上來一次', () => { const o = st(); o.r = Math.max(3, o.r); o.on = 1; const kk = kick(); kk.n = 0; kk.last = 0; G.MENU.close(); if (SC.id === DM) { const r0 = Math.random; Math.random = () => 0; try { kickStart(); } finally { Math.random = r0; } } else G.HUB.travel(0, '', [], DM); }],
       ['鐵藏夜襲：重置', () => { st().yashu = 0; G.SAVE.markDirty(); G.UI.toast('下次進本館（M3 完成後）會觸發'); }], ['奪回支援：重置對話', () => { F().dj_hw7 = 0; F().dj_gate = 0; G.SAVE.markDirty(); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } catch (x) {}
     return r; }; I.page._dev = 1; I.page._ek = 1; I.page._kgg = 1; I.page._kg = 1; I.page._dj4 = 1; I.page._dj3 = 1; I.page._dj2 = 1; I.page._dj = 1; })();
-  KD.ev = { kickStart, yashu, visit, hw7, KK, VISIT, clear };
+  KD.ev = { kickStart, yashu, visit, hw7, KK, VISIT, clear, put };
 })();
 
 /* ======================= 五、來訪的三個選項、八段後續故事 G.KENGO.AF（r3.846.0） =======================
@@ -229,14 +231,14 @@
 
   /* ======================= 東郷重位〈早上的叫聲〉 ======================= */
   story('togo', '早上的叫聲', '炭里的坡上，每天天還沒亮就有可怕的叫聲。大家不敢出門挑炭。',
-    [重('……明天，我回薩摩。'), 新('那個，師兄……炭里的人來說，每天天還沒亮，坡上就有很可怕的叫聲。大家都不敢出門挑炭。'), nar('（新八看了東郷重位一眼。東郷重位看著牆壁。）'), 蒼('……是你吧。'), 重('……是。'), 重('可是昨天，我只喊了一次。他們說聽到三次。')], [
+    [重('……明天，我回薩摩。'), 新('那個，蒼真哥……炭里的人來說，每天天還沒亮，坡上就有很可怕的叫聲。大家都不敢出門挑炭。'), nar('（新八看了東郷重位一眼。東郷重位看著牆壁。）'), 蒼('……是你吧。'), 重('……是。'), 重('可是昨天，我只喊了一次。他們說聽到三次。')], [
       scn('W_R05_06', '去工匠坡，找出那些叫聲', S => { pre('amanojaku', 'n_dj_onizuka'); const 天 = W('天邪鬼'), h = fol(S, 'togo'); S.here('天邪鬼'); sky(S, { night: 0.35 });
         const P = [[250, 640], [836, 566], [1420, 640]].sort((a, b) => Math.abs(a[0] - H.x) - Math.abs(b[0] - H.x)), E = [{ p: P[0], t: '喝啊啊啊啊——啊——啊——' }, { p: P[1], t: '喝、喝啊……咳咳咳！' }, { p: P[2], t: '喝啊啊啊——嘻。' }];
         S.prop(OBJ('lumber_stack'), E[1].p[0], E[1].p[1] + 12, { wk: 1.1 }); const oz = S.who('n_dj_onizuka', '鬼塚', E[1].p[0] + 8, E[1].p[1] - 14, { face: -1 }), C = E[2].p, coal = [[-62, 0, 0], [0, 1, 0], [62, 0, 0], [-31, 2, 24], [31, 2, 24], [0, 3, 48]].map(([a, b, z]) => S.prop(OBJ('iron_heap'), C[0] + a, C[1] + b, { wk: 0.8, bob: -z })); let oni = 0, left = [0, 1, 2]; void coal;
         S.hush(true); S.later(16, () => S.say([nar('（天剛亮。坡上三個地方，傳來叫聲。）')])); let bt = 0; const bf = S.every(() => { if (bt++ % 130 === 40) { const L = left; if (!L.length) return; const e = E[L[Math.floor(bt / 130) % L.length]]; bub(e.p[0], e.p[1] - 30, e.t, 120); } });
         const mk = (i, f) => S.pt('e' + i, E[i].p[0] + (i === 1 ? -50 : i === 2 ? -Math.sign(C[0] - 836) * 80 : 0), E[i].p[1] + 26, '叫聲', () => { S.rm('e' + i); left = left.filter(x => x !== i); f(); }, { obj: null });
         mk(0, () => S.say([nar('（對面的山壁，把聲音彈了回來。）'), 重('……是山。')])); mk(1, () => meet()); mk(2, () => { S.off(bf); S.rm('e0'); S.rm('e1'); fake(); });
-        function meet(cb) { oni = 1; S.act(oz, n => { n.x = E[1].p[0] - 66; n.y = E[1].p[1] + 30; n.face = H.x < n.x ? -1 : 1; }); S.later(4, () => S.say([塚('哇！師兄？！我、我只是想學那一聲……')], () => { S.follow(oz, true); cb && cb(); })); }
+        function meet(cb) { oni = 1; S.act(oz, n => { n.x = E[1].p[0] - 66; n.y = E[1].p[1] + 30; n.face = H.x < n.x ? -1 : 1; }); S.later(4, () => S.say([塚('哇！蒼真？！我、我只是想學那一聲……')], () => { S.follow(oz, true); cb && cb(); })); }
         function fake() { const L = [0, 1, 2, 3].map(i => { const n = foe(S, 'amanojaku', C[0] + [-70, 74, -28, 40][i], C[1] + [24, 20, 34, 40][i], { face: H.x < C[0] ? -1 : 1, hop: 2 }); S.smoke(n.x, n.y, 1); return n; }); S.cam(C[0], C[1] - 60); S.later(26, () => S.say([天('嘻嘻！這個叫聲好用！一喊，大家就把炭丟著跑掉！'), 重('那是我的。'), 天('（學他）那是我的！嘻嘻！')], () => { S.cam(); L.forEach(S.drop); const back = allies(S, [K1(h, 'togo')]); S.follow(oz, false);
           S.fight('天邪鬼', [{ t: ['amanojaku'], n: 5 }, { t: ['amanojaku'], n: 6 }], () => { const [h2] = back(), dx = H.x < C[0] ? -1 : 1, b = S.pet('amanojaku', C[0], C[1] + 6, kOf('amanojaku', 1.55), { face: dx, z: 66 }), s3 = [0, 1, 2].map(i => foe(S, 'amanojaku', C[0] + [-86, 90, 60][i], C[1] + [20, 26, -14][i], { face: dx })); const go2 = () => { S.cam(C[0] + dx * 60, C[1] - 60); to(S, h2, C[0] + dx * 170, C[1] + 34, () => S.face(h2, -dx), 2.4); S.follow(oz, false); S.walk(oz, C[0] + dx * 226, C[1] + 58, () => S.face(oz, -dx), 2.6); S.later(60, () => S.ask([nar('（最後一隻最大的天邪鬼，站在搶來的炭堆上面。）'), 天('再喊啊！你喊什麼，我就學什麼！')], [['鬼塚，你來喊', [], 1], ['東郷，交給你', [], 2]], v => { pick9('togo', v);
               const roll = () => { skyTo({ night: 0 }); b.act = 'hit'; let t = 0; const f = S.every(() => { t++; b.rot = (b.rot || 0) + 0.24; b.z = Math.max(0, (b.z || 0) - 2.2); b.x -= dx * -1.6; b.y += 0.5; for (const n of s3) { n.rot = (n.rot || 0) - 0.2; n.x -= dx * 1.2; } if (t > 46) { S.off(f); for (const n of [b, ...s3]) { S.smoke(n.x, n.y, 1); S.drop(n); } S.later(40, () => tail(h2)); } }); };
@@ -300,7 +302,7 @@
         const CR = [['n_t_human_townswoman', 566, 566, '孩子的娘'], ['n_t_human_carrier', 600, 612, ''], ['n_p_heihachi', 632, 560, ''], ['n_t_human_elder', 668, 604, '']].map(([u, x, y, n]) => S.who(u, n, x, y, { face: -1 })); let sw9 = null;
         come(S, D[0] + 60, 580, 3.4, () => { S.cam(D[0] + 60, 540); S.walk(sh, 640, 660, () => S.face(sh, -1), 2.2); to(S, h, 610, 650, () => S.face(h, -1)); S.say([nar('（糧倉門口圍滿了人。裡面傳出孩子的哭聲。）'), say('裡面的男人', '不要過來！誰帶刀進來，我就動手！', FP)], () => ask1()); });
         const ask1 = () => S.ask([nar('（要怎麼進去？）')], [['踢開門衝進去', [], 1], ['帶著刀，慢慢走進去', [], 2], ['把刀交給上泉信綱', [], 3]], v => { if (v === 1) { SC.shake = 4; return S.say([nar('（門才動了一下，孩子哭得更大聲。）'), 信('（搖頭）你比他快。可是孩子離他比較近。')], ask1); } if (v === 2) return S.say([say('裡面的男人', '刀！我看到刀了！退後！', FP), 信('回來。再想一次。')], ask1);
-            sw9 = carry(S, h, OBJ('long_sword'), 0.18, 0.2, 0.18); S.later(14, () => S.say([信('（接過刀）……嗯。那你要帶什麼進去？')], () => S.walk(sh, 560, 610, () => S.say([新('（跑過來）師兄！飯糰！早上剩的！')], () => S.say([nar('（蒼真空著手，拿著兩個飯糰，走進糧倉。）')], inside)), 3))); });
+            sw9 = carry(S, h, OBJ('long_sword'), 0.18, 0.2, 0.18); S.later(14, () => S.say([信('（接過刀）……嗯。那你要帶什麼進去？')], () => S.walk(sh, 560, 610, () => S.say([新('（跑過來）蒼真哥！飯糰！早上剩的！')], () => S.say([nar('（蒼真空著手，拿著兩個飯糰，走進糧倉。）')], inside)), 3))); });
         function inside() { let man = null, kid = null, on1 = null; const I = [];
           S.onEnd(() => { QS.dim = 0; }); black(S, () => { SKY.vig = 0.85; QS.dim = 1; for (const n of CR.concat([h, sh])) S.act(n, q => { q._x9 = q.x; q.x = -3000; }); if (sw9) sw9.off = 1, sw9.x = -3000; I.push(S.prop(OBJ('carrier_rice'), 1180, 540, { wk: 1.15 }), S.prop(OBJ('carrier_rice'), 1560, 548, { wk: 1.2 }), S.prop(OBJ('carrier_rice'), 1130, 610, { wk: 1.2 }), S.prop(OBJ('straw_heap'), 1590, 620, { wk: 1.0 })); man = S.who('n_p_gohei', '男人', 1452, 552, { pid: FP, face: -1 }); kid = S.who('n_yuzukichi', '孩子', 1426, 564, { face: -1 }); on1 = S.prop(OBJ('relic_blade'), 1432, 558, { wk: 0.12, rot: 1.2, base: 0.5, bob: -46 }); stand(S, 1290, 576, 1); S.cam(1390, 505); }, () => S.say([蒼('我沒帶刀。孩子餓了吧。這個給他。'), say('男人', '……放在地上！退後！', FP), 蒼('這個是你的。你也很久沒吃了。')], () => { const o = [S.prop('a/ic2/gift_onigiri.webp', 1356, 578, { wk: 0.34 }), S.prop('a/ic2/gift_onigiri.webp', 1388, 586, { wk: 0.34 })];
             S.later(30, () => { on1.x += 36; on1.bob = -26; S.act(kid, n => { n.x -= 26; }); S.say([nar('（男人看著飯糰。他慢慢伸出手。刀，離開了孩子的脖子。）')], () => S.ask([nar('（他的手在抖。）')], [['抓住他的手', [], 1], ['等他吃完', [], 2]], v => { pick9('nobutsuna', v); if (v === 1) { stand(S, 1402, 576, 1); drop9(S, on1, 1482, 572, 1.5); SC.shake = 2; } S.later(20, () => { if (v === 2) { o[1].gone = 1; S.drop(o[1]); drop9(S, on1, 1362, 562, 1.5); }
@@ -312,10 +314,10 @@
           for (const k in seat) { const q = seat[k]; EX[k] = k === 'nobutsuna' ? no2 : S.who(UN[k], KN[k], q[0], q[1], { face: q[2] }); S.act(EX[k], n => { n.x = q[0]; n.y = q[1]; n.face = q[2]; }); freeze(S, EX[k], 'bow', 0); S.prop(OBJ('banquet_guest_table'), q[0] + q[2] * 16, q[1] + 6, { wk: 1.0 }); } S.prop(OBJ('banquet_guest_table'), 1060, 674, { wk: 1.0 });
           { const mid = fin9('musashi'); S.pet(MR, mid ? 836 : 1190, mid ? 612 : 700, 1, { act: 'idle', face: mid ? 1 : -1 }); S.here('宮本武藏'); }
           if (fin9('ittosai')) { EX.tz = S.who(UT, '神子上典膳', 790, 548, { face: -1 }); EX.zk = S.who(UZ, '小野善鬼', 836, 846, { face: 1 }); } const PL9 = { '嶽山玄齋': [1076, 668, -1], '堅田': [500, 540, 1], '鬼塚': [656, 516, 1], '千鶴': [1016, 516, -1], '新八': [866, 540, 1] }; for (const k in PL9) { const n = find(k); if (n) { n.x = PL9[k][0]; n.y = PL9[k][1]; n.face = PL9[k][2]; } } stand(S, 836, 706); S.cam(836, 620); }
-        function talk() { const F9 = k => fin9(k), A9 = [F9('hayashizaki') ? 甚('阿直也想來。我叫他先把刀收好。') : 甚('恭喜。'), F9('bokuden') ? 卜('我坐那個浪人的船來的。這次他沒有停。') : 卜('玄齋，茶還是太苦。'), 刀('喂！酒呢？')], L = [].concat(F9('togo') ? [新('東郷先生，你不是只吃一碗嗎？'), 重('……今天例外。')] : [nar('（東郷重位已經在吃第二碗。）')], F9('sekishusai') ? [石('這是那個村子的米。村長叫我帶來的。')] : [石('信綱先生，好久不見。')], [次('武藏，那是我的。')], F9('kojiro') ? [武('……上面沒寫名字。')] : [], [nar(F9('musashi') ? '（宮本武藏坐在大家中間。）' : '（宮本武藏坐在最角落。）'), 新('師兄！飯不夠了！'), 堅('……我去煮。'), 塚('堅田師兄會煮飯？！'), 千('（小聲）不要吃。'), 玄('這間道場，三十年沒有這麼吵了。'), 信('吵一點好。')]), last = () => S.say(L, () => { S.cam(); black(S, () => { S.clear(); S.end(); }, () => {}); }); S.say(A9, () => { if (!F9('ittosai')) return last(); S.say([典('師父，這裡是道場。')], () => { S.cam(836, 800); S.later(40, () => S.say([善('（站在門口）……我只是路過。')], () => { S.cam(836, 620); S.later(40, last); })); }); }); } })], { auto: 1 });
+        function talk() { const F9 = k => fin9(k), A9 = [F9('hayashizaki') ? 甚('阿直也想來。我叫他先把刀收好。') : 甚('恭喜。'), F9('bokuden') ? 卜('我坐那個浪人的船來的。這次他沒有停。') : 卜('玄齋，茶還是太苦。'), 刀('喂！酒呢？')], L = [].concat(F9('togo') ? [新('東郷先生，你不是只吃一碗嗎？'), 重('……今天例外。')] : [nar('（東郷重位已經在吃第二碗。）')], F9('sekishusai') ? [石('這是那個村子的米。村長叫我帶來的。')] : [石('信綱先生，好久不見。')], [次('武藏，那是我的。')], F9('kojiro') ? [武('……上面沒寫名字。')] : [], [nar(F9('musashi') ? '（宮本武藏坐在大家中間。）' : '（宮本武藏坐在最角落。）'), 新('蒼真哥！飯不夠了！'), 堅('……我去煮。'), 塚('堅田師兄會煮飯？！'), 千('（小聲）不要吃。'), 玄('這間道場，三十年沒有這麼吵了。'), 信('吵一點好。')]), last = () => S.say(L, () => { S.cam(); black(S, () => { S.clear(); S.end(); }, () => {}); }); S.say(A9, () => { if (!F9('ittosai')) return last(); S.say([典('師父，這裡是道場。')], () => { S.cam(836, 800); S.later(40, () => S.say([善('（站在門口）……我只是路過。')], () => { S.cam(836, 620); S.later(40, last); })); }); }); } })], { auto: 1 });
   const SHI = OBJ('fukuro_shinai');   /* 刀架連袋竹刀一整件，寬 0.7 人高 */
   /* 免許皆傳以後，下一次走進本館 */
-  function menkyo() { if (!st().on || st().r < 6 || fin9('nobutsuna') || on9('nobutsuna') || !won('nobutsuna') || G.DLG.active()) return false; QS.scene({ q: { id: 'kg_menkyo', title: '', steps: [] }, map: DM, quiet: false }, S => { S.here('村民', '玄齋', '新八', '鬼塚'); const n = S.who(UN.nobutsuna, KN.nobutsuna, 900, 640, { face: -1 }); void n; const v = S.who('n_t_human_carrier', '村民', 700, 846, { face: 1 }); S.act(v, q => { q.x = -3000; }); S.cam(836, 690); S.later(50, () => S.say([nar('（玄武館門口擺了一排鞋子，比平常多很多。）'), 新('師兄！你快進來！'), 信('我說過，你免許皆傳那天，我會再來。'), 玄('……先生早上就到了。在門口站了一個時辰，不讓我叫你。')], () => { S.act(v, q => { q.x = 760; q.y = 846; }); S.walk(v, 780, 700, () => S.say([nar('（外面有人跑了進來。）'), say('村民', '拜託！來個人！有個男的抓著孩子，躲在糧倉裡！'), 塚('我去！'), 信('（按住鬼塚的肩膀）……蒼真，你去。我在旁邊看。')], () => { S.cam(); S.end(); Q.start(qid('nobutsuna')); G.UI.toast('接下任務：' + Q.by[qid('nobutsuna')].title); }), 2.6); })); }); return true; }
+  function menkyo() { if (!st().on || st().r < 6 || fin9('nobutsuna') || on9('nobutsuna') || !won('nobutsuna') || G.DLG.active()) return false; QS.scene({ q: { id: 'kg_menkyo', title: '', steps: [] }, map: DM, quiet: false }, S => { S.here('村民', '玄齋', '新八', '鬼塚'); const n = S.who(UN.nobutsuna, KN.nobutsuna, 900, 640, { face: -1 }); void n; const v = S.who('n_t_human_carrier', '村民', 700, 846, { face: 1 }); S.act(v, q => { q.x = -3000; }); S.cam(836, 690); S.later(50, () => S.say([nar('（玄武館門口擺了一排鞋子，比平常多很多。）'), 新('蒼真哥！你快進來！'), 信('我說過，你免許皆傳那天，我會再來。'), 玄('……先生早上就到了。在門口站了一個時辰，不讓我叫你。')], () => { S.act(v, q => { q.x = 760; q.y = 846; }); S.walk(v, 780, 700, () => S.say([nar('（外面有人跑了進來。）'), say('村民', '拜託！來個人！有個男的抓著孩子，躲在糧倉裡！'), 塚('我去！'), 信('（按住鬼塚的肩膀）……蒼真，你去。我在旁邊看。')], () => { S.cam(); S.end(); Q.start(qid('nobutsuna')); G.UI.toast('接下任務：' + Q.by[qid('nobutsuna')].title); }), 2.6); })); }); return true; }
 
   /* ======================= 來訪：三個選項 ======================= */
   const EAT = { hayashizaki: [甚('（把刀放在右手邊）放右邊，就是今天不打的意思。')], bokuden: [卜('吃太快的人，出手也快。……你看鬼塚。'), 塚('（嘴裡塞滿）嗯？')], ittosai: [刀('酒呢？'), 千('道場沒有酒。'), 刀('……我要走了。（沒有走）')], togo: [重('……一碗就好。沒有第二碗。'), 新('跟他的劍一樣耶。')], sekishusai: [石('新八，慢慢吃。沒有人會搶你的刀，也沒有人會搶你的飯。')], kojiro: [nar('（佐佐木小次郎夾走最遠的那塊魚。）'), 新('你的筷子也太長了吧！'), 次('是你們的太短。')], musashi: [新('武藏先生，你可以坐過來一點。'), 武('……（移動了一點點）')], nobutsuna: [信('玄齋以前，一餐吃五碗。'), 玄('……先生，弟子們在聽。')] };
@@ -347,6 +349,6 @@
   Q.more && Q.more.push(() => { const o = []; if (SC.id === 'W_R08_04' && fin9('musashi')) o.push(['kgpic', 1212, 636, '武藏的畫', '（角落有一行小字：「飯很好吃。」）']); if (SC.id === DM && ks('nobutsuna').gift && !on9('nobutsuna')) o.push(['kgshi', 1000, 318, '袋竹刀', '（是那把包著皮的袋竹刀。握把的地方，已經磨得發亮。）']);
     return o.map(([id, x, y, label, t]) => ({ id, _rs: 1, x, y, label, kind: 'look', objk: null, run: () => { if (!G.DLG.active()) G.DLG.start([nar(t)]); } })); });
   /* 弟子聽過就改口一次（334 DJ.after 先問這裡） */
-  KD.after1 = k => { const s = strg(); if (k === 'onizuka' && fin9('togo') && !s.oz) { s.oz = 1; dirty(); return [塚('喝啊啊——咳！……師兄，我今天撐到第二聲了！')]; } return null; };
+  KD.after1 = k => { const s = strg(); if (k === 'onizuka' && fin9('togo') && !s.oz) { s.oz = 1; dirty(); return [塚('喝啊啊——咳！……蒼真，我今天撐到第二聲了！')]; } return null; };
   KD.AF = { T, pend, menu, begin, menkyo, stranger, strg, fin9, qid };
 })();

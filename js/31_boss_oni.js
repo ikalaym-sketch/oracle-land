@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 31_boss_oni.js
- * Version : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
+ * Version : r3.875.0  (2026-12-31)　所有地圖屋簷滴水、室內不再下雨；攻寨守軍看到人就動；道場升段改成只看任務（新增 8 件）、第一次見面重做、劍豪來訪有事做；稱呼修正；怪物分配、第 5 章鬼王加大；河岸町小路
+ * 舊版    : r3.619  (2026-12-10)　頭目特效第五批：白九尾、綿津見、大禍津日、雷獸王、鬼王；所有頭目普攻特效加強
  * 舊版    : r3.582.0  (2026-12-09)　原招特效大小逐一對照判定範圍放大（fxK）
  * 舊版    : r3.579.0  (2026-12-09)　樣本：普攻（金棒短揮 1～3 下、無地面警示）、衝刺步近身、爆發（快快停重）、重砸新版地裂＋中心震飛、依難度喘息
  * 舊版    : r3.365.0  (2026-12-01)　各頭目地面標記與預警改柔光：扇形預警由內往外填滿＋最後 0.2 秒脈動；安全區／火盆／木樁標記亮圈＋文字；毒霧、火場、結界改柔邊；受擊白橢圓改柔光
  * 舊版    : r3.307.4  (2026-12-01)　劇情點、任務人物改用人物編號綁定
- * 舊版    : r3.10.0  (2026-11-13)
  * 變更    : r3.10.0 主角參照改為 G.BTGT（頭目依仇恨鎖定主角或夥伴；範圍招兩者都會判定）。
  * 變更    : r3.8.9 宣告 foes（召喚小怪圖集隨頭目預載，避免叫不出來）。
  * 變更    : r3.8.6 新增。第五章頭目「鬼王」（第五章頭目地圖 W_R05_07），P3 原圖（面向右）。
@@ -61,7 +61,7 @@
     if (k > T + 6 + S(m.i >= m.n ? 0.45 : 0.2)) { if (m.i >= m.n) return true; m.t0 = m.t; e.face = sgn(H.x - e.x); play(e, 'sweep'); }
     return false; }
   /* 衝刺步：0.25 秒蓄步 → 直衝到主角身前（約 3 身高），帶揚塵殘影，接普攻 */
-  function rush(e, m) { if (m.t === 1) { play(e, 'walk', true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * 3.2, Math.max(0, d - HH() * 1.2)); m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; }
+  function rush(e, m) { if (m.t === 1) { play(e, 'walk', true); e.face = sgn(H.x - e.x); m.sx = e.x; m.sy = e.y; const d = Math.hypot(H.x - e.x, H.y - e.y), L = Math.min(HH() * 3.2, Math.max(0, d - HH() * 1.6)); m.tx = e.x + (H.x - e.x) / (d || 1) * L; m.ty = e.y + (H.y - e.y) / (d || 1) * L * 0.8; }
     if (m.t < S(0.25)) return false; const q = Math.min(1, (m.t - S(0.25)) / 10), Y = G.YSK && G.YSK.ELFX;
     const nx = m.sx + (m.tx - m.sx) * q, ny = m.sy + (m.ty - m.sy) * q; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; }
     if (m.t % 3 === 0 && Y && Y.T) Y.T.pt('wind_dust', e.x, e.y, HH() * SC.depth(e.y), 2, { sp: 3 });
@@ -84,7 +84,7 @@
           if (!m.caught && Math.abs(H.x - m.hx) < HH() * 0.5 && Math.abs(H.y - m.hy) < 22) { m.caught = 1; m.ct = m.t; if (hit(e, 0.8)) G.UI.toast('被鐵鍊拉過去了！'); } return false; }
         const hold = S(m.caught ? 0.5 : 0.45), k = Math.min(1, (m.t - T - c) / hold);
         m.hx += (e.x + e.face * HH() * 0.6 - m.hx) * 0.2; m.hy += (e.y - m.hy) * 0.2; e.enc.v.hook = k < 1 ? { e, x: m.hx, y: m.hy } : null;
-        if (m.caught && k < 1) { const tx = e.x + e.face * HH() * 1.1; if (SC.walkable(H.x + (tx - H.x) * 0.2, H.y + (e.y - H.y) * 0.2)) { H.x += (tx - H.x) * 0.2; H.y += (e.y - H.y) * 0.2; } }
+        if (m.caught && k < 1) { const tx = e.x + e.face * HH() * 1.5; if (SC.walkable(H.x + (tx - H.x) * 0.2, H.y + (e.y - H.y) * 0.2)) { H.x += (tx - H.x) * 0.2; H.y += (e.y - H.y) * 0.2; } }
         if (k >= 1 && !m.endT) m.endT = m.t;
         return m.endT && m.t > m.endT + S(0.35); },
       stop(e) { e.enc.v.hook = null; } },
@@ -163,14 +163,14 @@
   function drawOver(enc) { const v = enc.v, u = U(), e = R(enc); if (!u || !e) return;
     for (const f of v.falls) if (f.t < 0) { const fr = u.act[N + '_' + f.kind].f[0], k = Math.max(0, -f.t) / 30, s = sc(e) * 0.8; A.draw(u, fr, f.x, f.y - HH() * 4 * Math.min(1, k) + (f.kind === 'falling_boulder' ? 0 : fr[3] * s), s, false, k > 1.4 ? 0 : 1); }
     for (const p of v.pots) { const q = p.t / p.life, x = p.sx + (p.tx - p.sx) * q, y = p.sy + (p.ty - p.sy) * q - Math.sin(q * Math.PI) * HH() * 1.4; A.draw(u, u.act[N + '_fire_pot'].f[0], x, y - HH() * 0.3, sc(e) * 0.45, false, 1); }
-    if (v.hook) { const h = v.hook, e2 = h.e, hx0 = e2.x + e2.face * HH() * 0.45, hy0 = e2.y - HH() * 0.75, seg = u.act[N + '_chain_segment'].f[0], L = Math.hypot(h.x - hx0, h.y - HH() * 0.5 - hy0);
+    if (v.hook) { const h = v.hook, e2 = h.e, hx0 = e2.x + e2.face * HH() * 0.3 * e2.size, hy0 = e2.y - HH() * 0.5 * e2.size, seg = u.act[N + '_chain_segment'].f[0], L = Math.hypot(h.x - hx0, h.y - HH() * 0.5 - hy0);
       ctx.save(); ctx.translate(hx0, hy0); ctx.rotate(Math.atan2(h.y - HH() * 0.5 - hy0, h.x - hx0)); const sh = seg[3] * sc(e) * 0.4; ctx.drawImage(u.imgs[seg[7]], seg[0], seg[1], seg[2], seg[3], 0, -sh / 2, L, sh); ctx.restore();
       A.draw(u, u.act[N + '_hook'].f[0], h.x, h.y - HH() * 0.3, sc(e) * 0.45, e2.face < 0, 1); }
     if (e.open > 0 && e.st !== 'dead') G.txt('破綻！', e.x, e.y - HH() * e.size * 1.15, 12, '#ffd76a', 'center'); }
 
   B.reg('oni', { fxK: { sweep_wake: 1.6, ground_impact: 1.3 },   /* r3.582.0：原招特效逐一比對判定範圍後放大 */
     name: '鬼王', pid: 'oniou', sub: '鬼巢之主', unit: 'b_oni', foes: ['kioni', 'midorioni', 'kurooni'], hpK: 12, atkK: 1.6, nat: 1, dir: 'right3q', brk: 'club_broken', map: ['W_R05_07'],
-    actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 1.5, moves: [] }], mv: MV, director, drawUnder, drawOver,
+    actors: [{ id: N, name: '鬼王', pid: 'oniou', size: 2.2, moves: [] }], mv: MV, director, drawUnder, drawOver,
     init(enc) { const e = R(enc); e.clubHp = e.hpMax * 0.12; enc.v = { ph: 1, cd: {}, falls: [], debris: [], pots: [], fires: [], minions: [], hook: null, warn: 0, hy: null, t: 0 }; enc.cd = S(1.2); },
     finish(enc) { const v = enc.v; for (const k of v.minions) if (k.st !== 'dead') { k.st = 'dead'; k.t = 0; } v.falls = []; v.pots = []; v.fires = []; v.hook = null; v.warn = 0; },
     onDamage(e, d) { const v = e.enc.v; if (v.hy) v.hy.dmg += d;
