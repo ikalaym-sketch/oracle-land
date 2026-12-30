@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 09_main.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
  * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
- * 舊版    : r3.831.0  (2026-12-23)　首頁全新（213 WebGL 分層）：選單、確認、進入轉場都交給 G.HOME；四個入口各有轉場；旅程回憶關掉後接回首頁
  * 變更    : r3.10.0 主迴圈加入夥伴出戰（G.PARTY.step）。
  * 變更    : r3.9.1 主迴圈加入劇情過場（G.STORY.cutStep）：過場中不處理玩家輸入、妖怪與出口。
  * 變更    : r3.5.1 修正：開局／讀檔先等目前武器圖集載入才進場（原本存檔武器≠打刀時，從頭開始主角不見且不能動）。
@@ -47,7 +47,7 @@
     const h = 36, gap = 10, w = 170, x = G.LW * .695 - w / 2, y0 = G.LH * .62 - (h + gap) * L.length / 2; titleB = L.map((b, i) => Object.assign(b, { x, y: y0 + i * (h + gap), w, h })); }
   G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); sel = hasSave ? '繼續旅程' : '開始旅程'; G.MENU.open = false; G.DLG.list = null; conf = null; layoutTitle(); };
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
-    const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
+    const run = () => { G.mode = 'play'; G.playT = 0; if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
     if (G.ANIM.get('w_' + wid)) run(); else { G.mode = 'load'; G.ANIM.useWeapon(wid).then(run, e => { console.warn(e); run(); }); } }
   function fresh() { if (hasSave && G.SAVE.backup) G.SAVE.backup(); G.SAVE.newGame(); const d = G.SAVE.data, sc = d && G.D.scenes[d.scene] ? d.scene : 'hub_shrine'; G.SC.def = G.D.scenes[sc]; begin(sc, sc !== 'hub_shrine' && d.x ? [d.x, d.y] : null); }   /* r3.755.0：新遊戲直接進存檔起點（序幕＝城裡）；原本先進神社再自動換到城裡＝畫面先亮一下又被墨蓋掉 */   /* r3.265.0：覆寫前先把舊存檔備份一份（shinyu_remake_save_bak） */
   /* r3.265.0：從頭開始的確認框——列出這份存檔的章節、等級；「保留進度」回標題、「覆寫並開始」才寫入 */
@@ -71,7 +71,7 @@
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }   // 過場：暫停玩家輸入
     if (G.hitstop > 0) { if (G.CMB2 && G.CMB2.capStop) G.CMB2.capStop(); G.hitstop--; return; }
     if (G.slowT > 0) { G.slowT--; if (G.slowT % 2) { G.SC.step(); return; } }   /* r3.329.0：慢動作（一閃、清場、頭目擊破）——每兩格跑一格 */
-    if (G.flash > 0) G.flash--;
+    if (G.flash > 0) G.flash--; if (G.MAPFX && G.MAPFX.tick) G.MAPFX.tick();   /* 一天的時間往前走（217） */
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { const TL = G.TK.LIVE, g = (k, f) => { try { f(); } catch (e) { TL.err(k, e); } };   /* r3.825：天下爭霸合戰——每一段各自防錯：某個敵人、夥伴的更新出錯，不會讓全軍停住；錯誤記下來顯示在畫面角落 */
       g('主角', () => G.heroStep()); for (const e of G.E) { G.CURFOE = e; try { G.oniStep(e); } catch (x) { TL.err('敵人 ' + (e.name || e.t || e.type || ''), x); } } G.CURFOE = null;
       G.E = G.E.filter(e => e.alpha > 0); if (G.PARTY) g('夥伴', () => G.PARTY.step()); g('劇情', () => G.STORY.step()); g('合戰', () => G.NPCLIFE.step()); g('掉落', () => G.lootStep()); g('傳送點', () => G.SC.checkPortals()); g('鏡頭', () => G.SC.step()); g('特效', () => G.fxStep()); return; }   /* r3.826：補回 r3.825 漏掉的 lootStep／SC.step／fxStep（漏了會：特效凍住、地圖武將不動、鏡頭不跟） */

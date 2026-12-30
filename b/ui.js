@@ -1419,7 +1419,7 @@ try{(function(){
     const h = 36, gap = 10, w = 170, x = G.LW * .695 - w / 2, y0 = G.LH * .62 - (h + gap) * L.length / 2; titleB = L.map((b, i) => Object.assign(b, { x, y: y0 + i * (h + gap), w, h })); }
   G.toTitle = function () { G.mode = 'title'; hasSave = G.SAVE.has(); sel = hasSave ? '繼續旅程' : '開始旅程'; G.MENU.open = false; G.DLG.list = null; conf = null; layoutTitle(); };
   function begin(id, at) { const H = G.H; G.RPG.init(); H.hp = Math.min(H.hpMax, G.SAVE.data.hp || H.hpMax); H.dashCd = 0; H.cd = {}; H.act = null; H.inv = 0;
-    const run = () => { G.mode = 'play'; G.playT = 0; G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
+    const run = () => { G.mode = 'play'; G.playT = 0; if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); G.SC.enter(id, at); }, wid = G.RPG.d().weapon || 'katana';
     if (G.ANIM.get('w_' + wid)) run(); else { G.mode = 'load'; G.ANIM.useWeapon(wid).then(run, e => { console.warn(e); run(); }); } }
   function fresh() { if (hasSave && G.SAVE.backup) G.SAVE.backup(); G.SAVE.newGame(); const d = G.SAVE.data, sc = d && G.D.scenes[d.scene] ? d.scene : 'hub_shrine'; G.SC.def = G.D.scenes[sc]; begin(sc, sc !== 'hub_shrine' && d.x ? [d.x, d.y] : null); }
 
@@ -1443,7 +1443,7 @@ try{(function(){
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }
     if (G.hitstop > 0) { if (G.CMB2 && G.CMB2.capStop) G.CMB2.capStop(); G.hitstop--; return; }
     if (G.slowT > 0) { G.slowT--; if (G.slowT % 2) { G.SC.step(); return; } }
-    if (G.flash > 0) G.flash--;
+    if (G.flash > 0) G.flash--; if (G.MAPFX && G.MAPFX.tick) G.MAPFX.tick();
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { const TL = G.TK.LIVE, g = (k, f) => { try { f(); } catch (e) { TL.err(k, e); } };
       g('主角', () => G.heroStep()); for (const e of G.E) { G.CURFOE = e; try { G.oniStep(e); } catch (x) { TL.err('敵人 ' + (e.name || e.t || e.type || ''), x); } } G.CURFOE = null;
       G.E = G.E.filter(e => e.alpha > 0); if (G.PARTY) g('夥伴', () => G.PARTY.step()); g('劇情', () => G.STORY.step()); g('合戰', () => G.NPCLIFE.step()); g('掉落', () => G.lootStep()); g('傳送點', () => G.SC.checkPortals()); g('鏡頭', () => G.SC.step()); g('特效', () => G.fxStep()); return; }

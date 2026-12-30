@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 02_scene.js
- * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 變更    : r3.10.1 出口加頭目戰鎖（G.EV.bossLock）。
  * 變更    : r3.5.1 修正：地圖圖還沒載入時不呼叫 drawImage（原本讀舊檔進世界地圖時每格報錯、畫面全黑）。
  * 變更    : r3.0.0 各戰鬥場景加妖怪名單 foes（開機預載，生怪時隨機挑選，赤鬼保底）；出口提示之外不變。
@@ -94,7 +94,7 @@ G.SC = {
     }
   },
   step() {
-    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.NIGHT) G.NIGHT.arrive(T.to); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
+    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.NIGHT) G.NIGHT.arrive(T.to); if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
     if (this.shake > 0) this.shake *= 0.86;
     if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === (townish(this.id, this.def) ? RESPAWN_TOWN : RESPAWN_T)) { this.autoSpawn(); if (G.t - (this._toastT || -1e9) > 1800) { this._toastT = G.t; G.UI.toast('妖氣又聚集起來了'); } } }
     else if (this.auto && !this.trans && !G.DLG.active()) this.refillStep();
@@ -124,7 +124,9 @@ G.SC = {
   /* 固定寫法：畫在某個人／物的頭上（名牌、泡泡、驚嘆號都用這個，不要自己算）。
    *  o＝主人（要有 x、y，y＝腳站的地方）；top＝要畫的高度（世界座標的 y）；fn(Z)＝以那一點當 (0,0)、用螢幕大小畫。
    *  遠近鏡頭一律照主人站的那一排換算；原本各自 translate 過去，鏡頭只能猜附近誰最像，主角、夥伴靠近時就跑掉 */
-  over(o, top, fn) { this.row(o.y, () => { const Z = this.zoom(), c = G.ctx; c.save(); c.translate(o.x, top); c.scale(1 / Z, 1 / Z); try { fn(Z); } finally { c.restore(); } }); },
+  /* 頭上的名牌、記號：對話時慢慢收起來（keep＝泡泡，不收） */
+  tagA: 1, ovq: null,   /* ovq＝先記著，跟人和東西一起照前後排（03 drawWorld）：名牌不會被後面的告示牌蓋掉半張 */
+  over(o, top, fn, keep) { if (!keep && this.tagA < 0.03) return; if (this.ovq) { this.ovq.push([o, top, fn, keep]); return; } this.row(o.y, () => { const Z = this.zoom(), c = G.ctx, R = G.GLR && G.GLR.lab ? G.GLR : null, q = R && R.lab(1); c.save(); c.translate(o.x, top); c.scale(1 / Z, 1 / Z); if (!keep) c.globalAlpha *= this.tagA; try { fn(Z); } finally { c.restore(); if (R) R.labEnd(q); } }); },
   /* 同一件事，要螢幕座標時用這個：主人頭上 up（世界單位）那一點在螢幕哪裡 */
   overPt(o, up) { return this.toScreen(o.x, o.y - (up || 0), o.y); },
   layer(k, fn) { return this.P3 && this.P3.w > 0.002 ? this.P3.layer(k, fn) : fn(); },

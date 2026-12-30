@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.869.0',
+  VER: 'r3.870.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -214,7 +214,7 @@ try{(function(){
     dur(rec) { if (!rec.tot) A.frameAt(rec, 0); return rec.tot; },
 
     draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0] && !A.isFx(u, fr)) A.draw(u, f0, x, y, sc, flip, alpha); } return; }     if (fr[8]) sc *= fr[8];
-      { const q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr)) for (const s of G.GLR.shv(q)) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.globalAlpha = s[2]; ctx.translate(x, gy); ctx.transform(1, 0, s[0], s[1], 0, 0); ctx.translate(-x, -gy); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
+      { const q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr)) { G.GLR.foot(im, fr, x, y, sc, flip, q, alpha); for (const s of G.GLR.shv(q)) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.globalAlpha = s[2]; ctx.translate(x, gy); ctx.transform(1, 0, s[0], s[1], 0, 0); ctx.translate(-x, -gy); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); } }
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
@@ -389,7 +389,7 @@ G.SC = {
     }
   },
   step() {
-    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.NIGHT) G.NIGHT.arrive(T.to); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
+    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.NIGHT) G.NIGHT.arrive(T.to); if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
     if (this.shake > 0) this.shake *= 0.86;
     if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === (townish(this.id, this.def) ? RESPAWN_TOWN : RESPAWN_T)) { this.autoSpawn(); if (G.t - (this._toastT || -1e9) > 1800) { this._toastT = G.t; G.UI.toast('妖氣又聚集起來了'); } } }
     else if (this.auto && !this.trans && !G.DLG.active()) this.refillStep();
@@ -419,7 +419,9 @@ G.SC = {
 
 
 
-  over(o, top, fn) { this.row(o.y, () => { const Z = this.zoom(), c = G.ctx; c.save(); c.translate(o.x, top); c.scale(1 / Z, 1 / Z); try { fn(Z); } finally { c.restore(); } }); },
+
+  tagA: 1, ovq: null,
+  over(o, top, fn, keep) { if (!keep && this.tagA < 0.03) return; if (this.ovq) { this.ovq.push([o, top, fn, keep]); return; } this.row(o.y, () => { const Z = this.zoom(), c = G.ctx, R = G.GLR && G.GLR.lab ? G.GLR : null, q = R && R.lab(1); c.save(); c.translate(o.x, top); c.scale(1 / Z, 1 / Z); if (!keep) c.globalAlpha *= this.tagA; try { fn(Z); } finally { c.restore(); if (R) R.labEnd(q); } }); },
 
   overPt(o, up) { return this.toScreen(o.x, o.y - (up || 0), o.y); },
   layer(k, fn) { return this.P3 && this.P3.w > 0.002 ? this.P3.layer(k, fn) : fn(); },
@@ -992,7 +994,7 @@ G.ONI_RATIO = 1.38;
   };
 
    
-  function sprite(img, f, x, y, sc, flip, alpha) {
+  function sprite(img, f, x, y, sc, flip, alpha) { { const q = G.GLR && G.GLR.cast; if (q) G.GLR.foot(img, f, x, y, sc, flip, q, alpha); }    
     const [sx, sy, w, h, px, py] = f; ctx.save(); if (alpha !== undefined) ctx.globalAlpha = alpha;
     if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(img, sx, sy, w, h, x - px * sc, y - py * sc, w * sc, h * sc); ctx.restore();
@@ -1000,16 +1002,16 @@ G.ONI_RATIO = 1.38;
   function shadow(x, y, w) { if (G.shE) return G.shE(ctx, x, y, w, w * 0.32); ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); }    
   const L = [];
   G.RN = 0;    
-  G.drawWorld = function () { G.RN++;
-    const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD && G.OCC && G.OCC.cast) { G.OCC.near(); G.OCC.cast(); }    
+  G.drawWorld = function () { G.RN++; SC.ovq = []; { const t = (G.DLG.list && G.DLG.active()) || (G.VX && G.VX.dimT > 0 && G.VX.dimA > 0.6) ? 0 : 1; SC.tagA += (t - SC.tagA) * 0.16; if (Math.abs(t - SC.tagA) < 0.02) SC.tagA = t; }    
+    const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD) HD.dimSt(); if (HD && G.OCC && G.OCC.cast) { G.OCC.near(); G.OCC.cast(); }    
     if (HD) HD.zset(H.y, 3); SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); }); if (HD) HD.zset(null);
-    L.length = 0; L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });    
+    L.length = 0; { const q = SC.ovq; SC.ovq = null; for (const v of q) L.push({ y: v[0].y + 1.5, lb: v }); }     L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });    
     { const cull = G.TK && G.TK.LIVE && G.TK.LIVE.on, V0 = cull ? G.SC.view() : null, cx0 = G.SC.cam.x, cy0 = G.SC.cam.y; for (const e of G.E) if (e.delay <= 0 && (!cull || e.boss || e.bb || (Math.abs(e.x - cx0) < V0.vw / 2 + 220 && Math.abs(e.y - cy0) < V0.vh / 2 + 320))) L.push({ y: e.y, e }); }    
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);    
-    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc));   else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);     HD.cast = w && !w.fly && !w.noSh ? w : null; } if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
-    if (HD) { HD.cast = null; HD.zset(H.y, 2); }
+    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc));   else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);     HD.cast = w && !w.fly && !w.noSh ? w : null; HD.dim(w); } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
+    if (HD) { HD.cast = null; HD.dim(null); HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
   };
@@ -1159,7 +1161,10 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       if (!dim) { ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, 0, 6.283); ctx.stroke();
         ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, -1.5708, -1.5708 + 6.283 * (1 - cd)); ctx.stroke(); ctx.lineCap = 'butt'; } }
     const ft = CDF[k] !== undefined ? G.t - CDF[k] : 99; if (ft < 18) { const a = 1 - ft / 18; ctx.strokeStyle = `rgba(255,236,170,${a})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 2 + ft * 0.5, 0, 6.283); ctx.stroke(); } }
-  function round(b, k, big, cd, sub, glow, dim, ic) { const on = [...ptr.values()].includes(k); if (dim) cd = Math.max(cd, 0.0001);
+   
+  let QK = 1, QT = -999; function quiet() { const d = G.SC.def || {}, A = G.H.act, L = G.TK && G.TK.LIVE && G.TK.LIVE.on; if ([...ptr.values()].some(k => k && k !== 'atk' && UI.B[k]) || (A && A.kind)) QT = G.t; const calm = (d.safe || d.town) && !L && !(G.TRAIN && G.TRAIN.on) && !(G.CAMP && G.CAMP.on) && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train); QK += ((calm && G.t - QT > 180 ? 0.45 : 1) - QK) * (calm ? 0.06 : 0.3); if (QK > 0.99) QK = 1; }
+  function round(b, k, big, cd, sub, glow, dim, ic) { if (k === 'atk' || QK >= 1) return round0(b, k, big, cd, sub, glow, dim, ic); const g = ctx.globalAlpha; ctx.globalAlpha = g * QK; try { return round0(b, k, big, cd, sub, glow, dim, ic); } finally { ctx.globalAlpha = g; } }
+  function round0(b, k, big, cd, sub, glow, dim, ic) { const on = [...ptr.values()].includes(k); if (dim) cd = Math.max(cd, 0.0001);
     ctx.fillStyle = on ? 'rgba(120,40,30,.75)' : 'rgba(18,12,14,.55)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill();
     ctx.strokeStyle = glow ? `rgba(255,190,215,${0.6 + 0.4 * Math.sin(G.t * 0.2)})` : 'rgba(227,194,122,.85)'; ctx.lineWidth = big || glow ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 3, 0, 6.283); ctx.stroke();
     if (ic && (G.drawIcon || typeof ic === 'function')) { ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, 6.283); ctx.clip(); const okI = typeof ic === 'function' ? ic(b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95) : G.drawIcon(ic, b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95);
@@ -1206,14 +1211,14 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const W = G.WPN, wp = W.cur(), sl = W.slots(), n2 = t => t ? t.slice(0, 2) : '';
     const cdOf = (k, tot) => tot ? Math.min(1, (H.cd[k] || 0) / tot) : 0;
     const pz = G.TK && G.TK.KZ && G.TK.KZ.pos;    
-    if (!hidB()) {
+    if (!hidB()) { quiet();
     if (!pz) { const an = actNear(); B.atk.label = an ? (an.kind === 'look' ? '查' : '談') : G.BEAST && G.BEAST.on() ? '爪' : '斬'; round(B.atk, 'atk', true, 0, '', !!an);
       if (an) { const lab = (an.kind === 'look' ? '調查・' : '談・') + an.label, hw = Math.min(230, G.SUMI.wd(lab, 13)) / 2 + 20, fk = G.FEATHER && G.FEATHER.has() ? B.feather : B.potion; G.SUMI.tag(Math.min(G.LW / 2, fk.x - fk.r - 4 - hw), G.LH - 28 - G.SAFE.b, lab, { z: 13, max: 230, col: C.gold }); } }    
     const bst = (G.BEAST && G.BEAST.on()) || !!pz; if (pz) G.TK.KZ.drawBtns(B, round); else if (bst) G.BEAST.drawBtns(B, round);    
     const T4 = !bst && W.tk4 && W.tk4(); if (T4) ['c1', 'c2', 'c3', 'skA'].forEach(k => { const s = T4[k] && wp.SK[T4[k]]; if (s) round(B[k], k, false, cdOf(s.id, W.cd(s) * 60), n2(s.n), false, false, 'mv:' + s.id); });    
     if (!bst && !T4) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);    
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok || !qok, mv && 'mv:' + mv.id);
-      const b = B[k]; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } });    
+      const b = B[k]; ctx.globalAlpha = QK; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; });    
     if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; B[k].label = B8[b.id] || B[k].label;     round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd1 || b.cd) : 0, b ? b.n : ''); });
     if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
     if (G.ESK && !bst && !T4) G.ESK.draw(B.es, round);    
@@ -1235,7 +1240,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       const fs = G.FS(), SU = G.SUMI, lo = SU.low(), y = Math.max(G.LH * 0.3, lo ? lo + 32 * fs : 0), t2 = UI.ban.sub, w = Math.min(G.LW - 24, Math.max(SU.wd(UI.ban.text, 20), t2 ? SU.wd(t2, 12) : 0) + 130), h = (t2 ? 64 : 42) * fs;
       bT = y - 21 * fs; bB = bT + h; SU.both(G.LW / 2 - w / 2, bT, w, h, 56); SU.fit(UI.ban.text, G.LW / 2, y + 1, w - 90, 20, '#FFF0D0', 'center'); if (t2) SU.fit(t2, G.LW / 2, y + 26 * fs, w - 90, 12, C.gold, 'center'); ctx.globalAlpha = 1; } }
     if (tkl) UI.place = null;    
-    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (bF || G.SUMI.low() ? 0 : 1);    
+    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (bF || G.SUMI.low() || (G.VX && G.VX.dimT > 0 && G.VX.dimA > 0.6) ? 0 : 1);    
       const pw2 = G.SUMI.wd(UI.place.text, 14) / 2 + 40, hh = 15 * G.FS(); let py = y0 + 48 * G.FS(); if (!tkl && G.LW / 2 - pw2 < PR + 6) py = Math.max(py, G.SUMI.top + 20); if (bB && py + hh > bT && py - hh < bB) py = bB + hh; G.SUMI.tag(G.LW / 2, py, UI.place.text, { z: 14 }); ctx.globalAlpha = 1; }
     G.BANTER.draw(); UI.drawToast();
   };
@@ -3131,6 +3136,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const ctx = G.ctx, F = () => G.SAVE.data.flags;
@@ -3175,7 +3181,7 @@ try{(function(){
     draw(Z) {
       const b = L.bub; if (!b || !L.cur) return; const n = b.n, d = G.D.npc[n.npc], s = G.SC.depth(n.y), top = n.y - G.HERO_H * d.ratio * s - 8;
       const a = Math.min(1, L.cur.t / 8, (L.cur.life - L.cur.t) / 10);
-      G.SC.over(n, top, () => G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top, n.y).y }));
+      G.SC.over(n, top, () => G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top, n.y).y }), 1);
     },
     reset() { L.cur = null; L.bub = null; L.wait = 240; }
   };
@@ -3480,15 +3486,16 @@ try{(function(){
     closed: id => NT.on() && !!CLOSE[G.SHOP.type(id)],
 
     ok: () => !!(F().prologue && MX() && MX().can && MX().can(SC.id)) && !(G.INTRO && G.INTRO.active()) && !G.STORY.cut && !(G.TK && G.TK.LIVE && G.TK.LIVE.on),
-    word: () => MX().tod() ? '休息到早上' : '休息到晚上',
-    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().tod() ? 0 : 1; const H = G.H;
+    word: () => MX().isNight() ? '休息到早上' : '休息到晚上',
+    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().isNight() ? 0 : 1; const H = G.H;
       SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
     ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
     shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: '今天打烊了，明天早上再來吧。' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
 
-    arrive(id) { const M = MX(); if (!M || !M.tod || !M.tod()) return; const Q = G.QST; if (!Q) return; const q = Q.L.find(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); }); if (!q) return; M.setTod(0, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); },
+    main(id) { const M = MX(), Q = G.QST; return !!(M && M.stepN && Q && Q.L.some(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); })); },
+    arrive(id) { const M = MX(); if (!M || !M.clk || !F().prologue || !M.can(id) || !NT.main(id)) return; const m = M.clk(); if (m >= 9.6 && m < 19.6) { M.setTod(0, 1, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); } else if (m > 8 && m < 9.6) M.setTod(0, 1, 8); else if (m >= 19.6) M.setTod(0, 1, 0.9); },
 
-    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!NT.on() || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
+    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!(NT.on() || (M.isNight() && M.can(SC.id))) || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
         G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
 
   function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
@@ -3646,7 +3653,7 @@ try{(function(){
   const ld0 = G.NPCLIFE.draw; AM.drawBubs = Z => { for (const b of AM.bubs) drawBub(b, Z); }; G.NPCLIFE.draw = function (Z) { ld0(Z); if (!(G.MAPFX && G.MAPFX.nt && G.MAPFX.nt === SC.id)) AM.drawBubs(Z); };
   function drawBub(b, Z) { const n = b.n, s = SC.depth(n.y), sc = G.HERO_H * n.r * s / n.un.refH, top = n.y - (n.fly ? n.fly * s : 0) - n.un.refH * sc - (n.shop ? 22 : 8);
     const a = Math.min(1, b.t / 8, (b.life - b.t) / 10);
-    SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }); }
+    SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }, 1); }
 
   let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
@@ -4320,8 +4327,10 @@ try{(function(){
       const avoid = [[G.H.x, G.H.y]].concat(d.portals.map(p => { const q = exitPt(p); return [q.x, q.y]; })); const q = stoneSpot(d, id, avoid); if (q) saveStone(u, 'save_shrine_' + rg + '_idle', q[0], q[1]); }); };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (N.list.length && !G.NPC.includes(N.list[0])) G.NPC.push(...N.list.filter(o => !G.NPC.includes(o))); };
   const dn0 = G.drawNpc;
-  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.save && G.OBJIMG) { const id = SC.id || '', pk = /^O\d/.test(id) ? 'obj_pray_greek' : /^E\d/.test(id) && !/無名之島/.test((G.D.scenes[id] || {}).name || '') ? 'obj_pray_west' : null; if (pk) { G.OBJIMG(n, pk); if (n._top) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07); ctx.fillStyle = `rgba(255,230,160,${a})`; ctx.beginPath(); ctx.arc(n.x, n._top + 8, 3 + a * 2, 0, 6.283); ctx.fill(); } return; } }     if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;     const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
-    if (n.save && hh) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07), y = n.y - hh * 0.92; ctx.fillStyle = `rgba(255,230,160,${a})`; ctx.beginPath(); ctx.arc(n.x, y, 3 + a * 2, 0, 6.283); ctx.fill(); } };
+   
+  const glim = (x, y, a) => { if (!G.AMBX || !G.AMBX.glow) return; const r = 11 + a * 8; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.drawImage(G.AMBX.glow('255,226,150'), x - r, y - r, r * 2, r * 2); ctx.restore(); };
+  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.save && G.OBJIMG) { const id = SC.id || '', pk = /^O\d/.test(id) ? 'obj_pray_greek' : /^E\d/.test(id) && !/無名之島/.test((G.D.scenes[id] || {}).name || '') ? 'obj_pray_west' : null; if (pk) { G.OBJIMG(n, pk); if (n._top) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07); glim(n.x, n._top + 8, a); } return; } }     if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;     const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
+    if (n.save && hh) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07), y = n.y - hh * 0.92; glim(n.x, y, a); } };
   const st0 = G.STORY.step.bind(G.STORY);
   G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 44 * G.SC.depth(G.H.y), pick = null;
     for (const o of N.list) { if (o.broken || o.deco) continue; const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; pick = o; } }
@@ -9386,9 +9395,9 @@ try{(function(){
     near() { const L = this.NEAR[G.SC.id], P3 = G.SC.P3; if (!L || !(P3 && P3.w > 0.002)) return; if (!this.nm) { const m = this.nm = document.createElement('canvas'); m.width = m.height = 64; const q = m.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.62, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const c = G.ctx, t = c.getTransform(), k = G.cv.width / G.LW, g = this.nm; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       for (const [x, y, w, h] of L) { const a = P3.scr(x, y), z = P3.Z * P3.s(y), W = w * 1.3 * z, H = h * 1.3 * z; if (a.x + W < 0 || a.x - W > G.LW || a.y + H < 0 || a.y - H > G.LH) continue; G.GLR.depth(y, 0.62, () => c.drawImage(g, a.x - W, a.y - H, W * 2, H * 2)); } c.restore(); c.setTransform(t); },
 
-    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0], night = R.hd.pre && (R.hd.pre.nt || R.hd.pre.gl > 0);
-      R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const V = R.skyV(o[4]), top = Math.max(1, o[6] - o[5]), cut = Math.min(1, 62 / (top * V[1])); if (night && R.hd.ls.some(L => L.s !== 'fx' && Math.abs(L.x - o[4] - o[2] / 2) < o[2] / 2 + L.R * 0.6 && L.g > o[6] - 40 && L.g < o[6] + 90)) continue;     const lx = V[0] * cut, ly = V[1] * cut, s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * lx) * s); P[i + 1] = d * (A.y + h * ly * s); }
-        if (Math.max(P[0], P[2], P[4], P[6]) < 0 || Math.min(P[0], P[2], P[4], P[6]) > G.cv.width || Math.min(P[1], P[5]) > G.cv.height || Math.max(P[1], P[5]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } }); },
+    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0], night = R.moonOn(), c0 = G.ctx.globalAlpha, sa = R.skyA(); if (sa < 0.03) return;
+      R.shade(() => { G.ctx.globalAlpha = c0 * sa; for (const o of l.o) { if (o[3] < 60) continue; const V = R.skyV(o[4]), top = Math.max(1, o[6] - o[5]), cut = Math.min(1, 62 / (top * V[1])); if (night && R.hd.ls.some(L => L.s !== 'fx' && Math.abs(L.x - o[4] - o[2] / 2) < o[2] / 2 + L.R * 0.6 && L.g > o[6] - 40 && L.g < o[6] + 90)) continue;     const lx = V[0] * cut, ly = V[1] * cut, s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * lx) * s); P[i + 1] = d * (A.y + h * ly * s); }
+        if (Math.max(P[0], P[2], P[4], P[6]) < 0 || Math.min(P[0], P[2], P[4], P[6]) > G.cv.width || Math.min(P[1], P[5]) > G.cv.height || Math.max(P[1], P[5]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } G.ctx.globalAlpha = c0; }); },
     draw(o) { if (o.fn) return o.fn(); const c = G.ctx, img = G.SC.img;
 
       if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.__w = 1; cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
@@ -13602,7 +13611,9 @@ try{(function(){
     return st0.call(this, list, function () { const r = done && done.apply(this, arguments); G.STORY.later(150, () => { if (!G.DLG.list && !G.DLG.active()) for (const o of ST.on.slice()) if (!o.boss) leave(o); });     return r; }); };
 
   const GO = /^[^，。沒]{0,16}(散去|消失|不見了|離去|離開了|走遠了?|飛走|退去|散了)/; let bye = [];
-  function onLine() { const D = G.DLG, L = D.list && D.list[D.i]; if (!L || L === curL) return; curL = L; for (const o of bye) if (ST.on.includes(o)) leave(o); bye = []; if (L.text && !L.who) for (const o of ST.on) { const i = L.text.indexOf(o.name); if (i >= 0 && GO.test(L.text.slice(i + o.name.length).replace(/^[^，]{0,4}化成[^，]*，/, ''))) bye.push(o); } let w = L.text && L.who; if (L.text && !L.who) for (let i = D.i + 1; i < D.list.length; i++) { const q = D.list[i]; if (!q || q.choice) break; if (q.text && q.who) { if (L.text.includes(q.who) || i === D.i + 1) w = q.who; break; } if (q.text) break; }
+
+  const turn = () => { const sp = SC.speaker && SC.speaker(); if (!sp || !(sp.x > -900)) return; const f = o => { if (o !== sp && Math.abs(sp.x - o.x) > 16 && Math.abs(sp.x - o.x) < 700) o.face = sp.x < o.x ? -1 : 1; }; for (const m of (G.PARTY && G.PARTY.list) || []) if (m.st !== 'down' && m.x > -900) f(m); for (const o of ST.on) if (o.a && !o.boss && o.a.x > -900 && o.a.st !== 'walk' && !o.a.lock) f(o.a); if (!G.STORY.cut && !(G.QSTAGE && G.QSTAGE.Z) && !G.H.act) f(G.H); };
+  function onLine() { const D = G.DLG, L = D.list && D.list[D.i]; if (!L || L === curL) return; curL = L; if (L.who) turn(); for (const o of bye) if (ST.on.includes(o)) leave(o); bye = []; if (L.text && !L.who) for (const o of ST.on) { const i = L.text.indexOf(o.name); if (i >= 0 && GO.test(L.text.slice(i + o.name.length).replace(/^[^，]{0,4}化成[^，]*，/, ''))) bye.push(o); } let w = L.text && L.who; if (L.text && !L.who) for (let i = D.i + 1; i < D.list.length; i++) { const q = D.list[i]; if (!q || q.choice) break; if (q.text && q.who) { if (L.text.includes(q.who) || i === D.i + 1) w = q.who; break; } if (q.text) break; }
     if (!w) return; ensure(w, 1); if (ST.trio && TRIO.includes(w)) TRIO.forEach(n => ensure(n, 1)); }
 
   const isHe = (e, n) => { if ([e.name, e.elite].some(k => k && same(k, n))) return true; const k9 = n9(n); if (k9 && (k9 === 'e_' + e.type || (k9 === e.unit && e.enc && e.enc.units.length === 1))) return true;     const B = G.BOSS && G.BOSS.enc; return !!(B && B.units && B.units.includes(e) && String(B.name || (G.BOSS.DEF[B.id] || {}).name || '').split(/[・（(]/).some(x => same(x.trim(), n))); }, n9 = n => { const f = (G.CAST && G.CAST.unit(n)) || find(n); return (f && f.key && f.key()) || ''; };
@@ -14924,7 +14935,7 @@ try{(function(){
   const OLD = [
     { draw(u) {
         { const v = G.GLR && G.GLR.hdSet ? G.GLR.hdSet() : 0, ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k));
-          u.head('白天、晚上'); const td = G.MAPFX.tod() ? 1 : 0; u.grid([['照地圖原本', 0], ['晚上', 1]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.MAPFX.setTod(k); }, td === k ? 'on' : 'test', 'td' + k)); }
+          const M9 = G.MAPFX, m9 = M9.clk(); u.head('時間　第 ' + (m9 | 0) + ' 分（20 分一輪）'); u.grid([['清晨', 0.5], ['中午', 5], ['黃昏', 9.2], ['入夜', 11.5], ['半夜', 15], ['天快亮', 19.2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M9.setTod(M9.nightAt(k), 0, k); }, Math.abs(m9 - k) < 0.4 ? 'on' : 'test', 'td' + k)); }
         u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
@@ -15630,7 +15641,8 @@ try{(function(){
     fn(o) { if (o.draw) o.draw(o, ctx); }
   };
   VX.custom = (draw, life, l, extra) => push(Object.assign({ k: 'fn', l: l || 'o', draw, life }, extra || {}));
-  function drawLayer(l) { for (const o of VX.L) if (o.l === l && o.t >= o.d && DR[o.k]) { const tt = o.t; o.t = tt - o.d; try { if (o.up !== undefined && G.SC.row) G.SC.row(typeof o.up === 'function' ? o.up() : o.up, () => DR[o.k](o)); else DR[o.k](o);   } catch (x) { o.t = o.life + o.d; console.warn('vx', o.k, x); } o.t = tt; } }
+
+  function drawLayer(l) { const R = l === 'g' && G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (R) R.noLit(1); for (const o of VX.L) if (o.l === l && o.t >= o.d && DR[o.k]) { const tt = o.t; o.t = tt - o.d; if (R) R.zset(o.up === undefined ? H.y : typeof o.up === 'function' ? o.up() : o.up, 2); try { if (o.up !== undefined && G.SC.row) G.SC.row(typeof o.up === 'function' ? o.up() : o.up, () => DR[o.k](o)); else DR[o.k](o);   } catch (x) { o.t = o.life + o.d; console.warn('vx', o.k, x); } o.t = tt; } if (R) { R.zset(H.y, 3); R.noLit(0); } }
 
   (function wait() { if (!(G.drawFx && G.drawLoot && G.fxStep)) return setTimeout(wait, 20);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { if (VX.dimT > 0) {   } drawLayer('g'); return dl0.apply(this, arguments); };
@@ -17117,7 +17129,7 @@ try{(function(){
     if (!im.complete || !im.naturalWidth) { if (n.objd && /hearth|stove|灶/.test(k)) { ctx.save(); ctx.fillStyle = 'rgba(60,44,34,.85)'; const s = HH() * S(n.y) * 0.5; G.rr(n.x - s * 0.6, n.y - s, s * 1.2, s, 4); ctx.fill(); ctx.restore(); } return; }
     const hg = n.m && n.m.hang, sc = HH() * S(n.y) / 256 * (hg ? hg[1] : 1), w = im.naturalWidth * sc, h = im.naturalHeight * sc, up = hg ? hg[0] : 0;
     ctx.save(); n._top = n.y - h - up; n._otop = 1;
-    ctx.globalAlpha = Math.min(1, n.t / 15); ctx.drawImage(im, n.x - w / 2, n.y - h - up, w, h); ctx.restore(); }
+    ctx.globalAlpha = Math.min(1, n.t / 15); if (!up && G.GLR && G.GLR.cast === n) G.GLR.foot(im, [0, 0, im.naturalWidth, im.naturalHeight, im.naturalWidth / 2, im.naturalHeight], n.x, n.y, sc, false, n, 0.7 * ctx.globalAlpha);     ctx.drawImage(im, n.x - w / 2, n.y - h - up, w, h); ctx.restore(); }
   const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.objd) return dN.apply(this, arguments); if (/^img:/.test(n.objd)) { n.t++; return drawImg(n); } if (/^pr:/.test(n.objd)) { n.t++; return drawPr(n); } if (!VX.draw2) return; n.t++;
     const R = VX.frames2 && VX.frames2(n.objd) ? 1 : 0; if (!R) return; const u = G.ANIM.get('x2_obj'), f = u && u.fx[n.objd] && u.fx[n.objd].f[0], mx = f ? Math.max(f[2], f[3]) / (u.pph || 160) : 0.3, k = Math.max(1, 0.34 / mx);
     if (f) { n._top = n.y - f[3] * k * HH() * S(n.y) / (u.pph || 160); n._otop = 1; }
@@ -22021,10 +22033,8 @@ try{(function(){
               ctx.save(); ctx.globalCompositeOperation = 'screen';
               const h = ctx.createRadialGradient(mx, my, R * 0.8, mx, my, R * 2.6); h.addColorStop(0, 'rgba(150,185,255,' + 0.5 * a * fl + ')'); h.addColorStop(0.4, 'rgba(70,110,220,' + 0.22 * a + ')'); h.addColorStop(1, 'rgba(40,70,180,0)'); ctx.fillStyle = h; ctx.fillRect(mx - R * 2.6, my - R * 2.6, R * 5.2, R * 5.2);
               ctx.globalCompositeOperation = 'source-over';
-              const g = ctx.createRadialGradient(mx - R * 0.3, my - R * 0.3, R * 0.05, mx, my, R); g.addColorStop(0, 'rgba(255,253,240,' + a + ')'); g.addColorStop(0.6, 'rgba(238,236,222,' + a + ')'); g.addColorStop(0.92, 'rgba(196,208,236,' + a + ')'); g.addColorStop(1, 'rgba(150,175,235,' + 0.9 * a + ')');
-              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, R, 0, TAU); ctx.fill();
-              ctx.fillStyle = 'rgba(150,160,190,' + 0.22 * a + ')'; for (const [dx, dy, r] of [[-0.35, 0.05, 0.22], [0.2, -0.3, 0.15], [0.12, 0.38, 0.13], [0.48, 0.12, 0.09], [-0.1, -0.5, 0.08]]) { ctx.beginPath(); ctx.arc(mx + dx * R, my + dy * R, r * R, 0, TAU); ctx.fill(); }
-              ctx.globalCompositeOperation = 'screen'; ctx.strokeStyle = 'rgba(190,215,255,' + 0.1 * a + ')'; ctx.lineWidth = 2; for (let i = 0; i < 12; i++) { const an = i * TAU / 12 + o.t * 0.004; ctx.beginPath(); ctx.moveTo(mx + Math.cos(an) * R * 1.12, my + Math.sin(an) * R * 1.12); ctx.lineTo(mx + Math.cos(an) * R * (1.7 + 0.3 * (i % 3)), my + Math.sin(an) * R * (1.7 + 0.3 * (i % 3))); ctx.stroke(); }
+              const im = KF().moonIm(); if (im) { ctx.globalAlpha = a; ctx.drawImage(im, mx - R, my - R, R * 2, R * 2); ctx.globalAlpha = 1; }
+              else { ctx.fillStyle = 'rgba(248,244,230,' + a + ')'; ctx.beginPath(); ctx.arc(mx, my, R, 0, TAU); ctx.fill(); }
               if (cut) { const q = Math.min(1, (o.t - 76) / 4), L = R * 1.5 * q; ctx.globalCompositeOperation = 'source-over'; ctx.translate(mx, my); ctx.rotate(-0.42 * c.f); ctx.fillStyle = 'rgba(8,10,28,' + 0.9 * a + ')'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -R * 0.07, L, 0); ctx.quadraticCurveTo(0, R * 0.07, -L, 0); ctx.fill();
                 ctx.fillStyle = 'rgba(' + BL.lite + ',' + a + ')'; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -R * 0.02, L, 0); ctx.quadraticCurveTo(0, R * 0.02, -L, 0); ctx.fill(); }
               ctx.restore(); }, TB, 'g', { up: py }); }
@@ -22141,6 +22151,8 @@ try{(function(){
   let clk = 0, lt = 0;
   const now = () => { const t = G.t || 0; if (t !== lt) { const d = t - lt; lt = t; if (G.hitstop > 0 && d > 0 && d < 10 && !(G.KF && G.KF.noRT)) clk += 0.35 * d; } return clk; };
   (function hook() { if (!G.fxStep) return setTimeout(hook, 20); const fs0 = G.fxStep; G.fxStep = function () { clk += 1; const s0 = SC.shake || 0, r = fs0.apply(this, arguments); if (G.KF && G.KF.WP && G.KF.WP() && s0 > (SC.shake || 0)) SC.shake = s0 * 0.86; return r; }; })();
+
+  let MOON = null; const moonIm = () => { if (!MOON) { MOON = new Image(); MOON.src = 'a/ui/moon_full.webp?v=' + G.VER; } return MOON.complete && MOON.naturalWidth ? MOON : null; }; setTimeout(moonIm, 9000);
   function add(life, layer, draw, step, up) { const b = now(); return VX.custom((o, ctx) => { const u = now() - b; if (u < 0 || u > life) return; ctx.save(); try { draw(ctx, u, u / life); } finally { ctx.restore(); } }, Math.ceil(life) + 1, layer || 'o', step || up !== undefined ? Object.assign(step ? { step } : {}, up !== undefined ? { up } : {}) : undefined); }
   const K = y => HH() * S(y);
 
@@ -22365,7 +22377,7 @@ try{(function(){
   const fl0 = VX.flash; VX.flash = function (n) { if (WP() && H.act && !(H.act.mvx && H.act.mvx.hiden)) return; return fl0.apply(this, arguments); };
 
   const CLOUD = {}; function cloud(n, col) { const key = n + col, q = CLOUD[key]; if (q) return q.cv; const o = CLOUD[key] = { cv: null }, im = new Image(); im.onload = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = im.width; c.height = im.height; g.drawImage(im, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); o.cv = c; }; im.src = 'a/home2/' + n + '.webp?v=' + G.VER; return null; }
-  G.KF = { cloud, scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
+  G.KF = { moonIm, cloud, scar, X3, tick: v => { clk += v; }, BL, T, PAL, mkT, use, mine, crack, rocks, embers, leaves, sweepDust, WP, spr, add, now, smear, qi, stab, burst, light, motes, puff, mist, charge, aura, frost, bolt, glint, moonShape, eo3, eo5, K };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("111_katana_fx.js："+(e&&e.message));console.error("111_katana_fx.js",e)}
@@ -23342,8 +23354,7 @@ try {
   (function hide() { if (!G.drawHero) return setTimeout(hide, 50); const d0 = G.drawHero; G.drawHero = function () { if (H._hid && G.t < H._hid) return; return d0.apply(this, arguments); }; })();
 
   function moonDisc(get, life) { KF().add(life, 'g', (ctx, u) => { const [x, y, R, a] = get(u); if (a <= 0.01) return; const C = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, x, y, R * 5.2, R * 5.2, 0.5 * a); KF().spr(ctx, C.T.gm, x, y, R * 3.2, R * 3.2, 0.5 * a); ctx.globalCompositeOperation = 'source-over';
-      const g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.25, R * 0.1, x, y, R); g.addColorStop(0, 'rgba(255,253,244,' + a + ')'); g.addColorStop(0.7, 'rgba(248,240,214,' + a + ')'); g.addColorStop(1, 'rgba(226,210,170,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
+      const im = KF().moonIm(); if (im) { ctx.globalAlpha = a; ctx.drawImage(im, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; } else { ctx.fillStyle = 'rgba(248,242,222,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
 
   function moonHero(get, life, face) { const u0 = W.unit && W.unit(), tint = G.KT && G.KT.tintOf; if (!u0 || !tint) return;
     KF().add(life, 'g', (ctx, u) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u0, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(uu, fr, '20,16,34'); } catch (e) { return; }
@@ -31382,4 +31393,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[440,"03_actors.js"],[1020,"04_ui.js"],[1251,"05_dialog.js"],[1450,"06_story_ch1.js"],[1862,"07_rpg.js"],[2024,"13_weapons.js"],[2127,"15_skill.js"],[2353,"08_menu.js"],[2416,"16_growth.js"],[2760,"14_cheat.js"],[2787,"17_menu2.js"],[2835,"18_world.js"],[2939,"19_ui8.js"],[2989,"10_banter.js"],[3122,"11_npclife.js"],[3186,"20_npcdata.js"],[3388,"20_npc.js"],[3659,"21_shop.js"],[3807,"22_event.js"],[4114,"23_warp.js"],[4189,"24_nav.js"],[4414,"25_walk.js"],[4479,"26_boss.js"],[5318,"27_boss_kappa.js"],[5503,"28_trial.js"],[5615,"29_boss_kyubi.js"],[5955,"30_boss_raiju.js"],[6146,"31_boss_oni.js"],[6329,"32_boss_orochi.js"],[6570,"33_boss_osakabe.js"],[6767,"34_boss_shuten.js"],[6922,"35_boss_tsuchigumo.js"],[7121,"36_boss_watatsumi.js"],[7275,"37_boss_izanami.js"],[7423,"38_boss_omagatsuhi.js"],[7652,"39_boss_ibaraki.js"],[7885,"40_boss_doma.js"],[8057,"41_boss_yoshitsune.js"],[8229,"42_boss_susanoo.js"],[8356,"43_boss_seimei.js"],[8501,"44_boss_ezo.js"],[8651,"45_boss_mini.js"],[8900,"46_boss_hidden.js"],[9114,"47_partner.js"],[9219,"48_occlude.js"],[9402,"49_party.js"],[9635,"50_party_kit.js"],[9929,"51_party_grow.js"],[10061,"52_hub.js"],[10371,"53_quest.js"],[10746,"54_story_a.js"],[11207,"54_story_b.js"],[11767,"54_story_c.js"],[12227,"55_wpn_v2.js"],[12886,"56_camera.js"],[13116,"57_mem.js"],[13160,"58_forge.js"],[13486,"59_stage.js"],[13641,"60_pkit2.js"],[13724,"61_qwave.js"],[13826,"62_doma.js"],[13879,"63_text.js"],[14036,"64_fix.js"],[14082,"65_maps.js"],[14183,"66_lines.js"],[14293,"67_cast.js"],[14463,"68_xue.js"],[14583,"69_items.js"],[14657,"70_ending.js"],[14719,"71_dungeon.js"],[14767,"72_testui.js"],[15166,"73_diff.js"],[15257,"74_endui.js"],[15367,"75_partyup.js"],[15447,"76_vfx.js"],[15647,"77_moves.js"],[15893,"78_mv_ranged.js"],[15933,"81_hiden.js"],[15977,"83_skills.js"],[16050,"84_fxkit.js"],[16153,"85_normal.js"],[16230,"86_fx2.js"],[16303,"87_story2.js"],[16600,"88_rune.js"],[17004,"89_obj.js"],[17132,"90_fix.js"],[17169,"91_pfx.js"],[17291,"92_lab.js"],[17892,"93_kassen.js"],[19573,"94_gojo.js"],[19758,"95_board.js"],[19900,"96_choice.js"],[19954,"97_partner5.js"],[20082,"98_explore.js"],[20218,"99_partner6.js"],[20402,"100_meibutsu.js"],[20561,"101_shop2.js"],[20661,"102_fstory.js"],[20825,"103_title.js"],[20892,"104_side.js"],[21234,"105_forge2.js"],[21326,"106_play.js"],[21395,"107_ux2.js"],[21492,"108_route.js"],[21597,"109_katana.js"],[21905,"110_katana_hiden.js"],[22082,"111_katana_fx.js"],[22373,"112_nodachi.js"],[22730,"113_naginata.js"],[23028,"115_yumi.js"],[23452,"116_yari_fx.js"],[23958,"117_teppo.js"],[24453,"118_progress.js"],[24511,"119_banter2.js"],[24571,"120_pfx2.js"],[25013,"122_bal.js"],[25174,"124_statui.js"],[25241,"125_scenefix.js"],[25314,"126_peak.js"],[25437,"127_forge3.js"],[25508,"128_bunshin.js"],[25549,"129_magatama.js"],[26035,"130_icons.js"],[26084,"131_foes.js"],[26290,"132_shieldfx.js"],[26345,"133_bal10.js"],[26394,"134_econ.js"],[26533,"136_fort.js"],[26646,"137_props.js"],[26739,"138_feather.js"],[26838,"139_foeai.js"],[27264,"140_events.js"],[27333,"141_wboss.js"],[27404,"142_yvent.js"],[27575,"143_yaff.js"],[27657,"144_rebirth.js"],[27790,"145_leon.js"],[28126,"146_bgm.js"],[28206,"147_hubview.js"],[28264,"148_link.js"],[28334,"149_main1.js"],[28692,"151_side1.js"],[29215,"154_doma.js"],[29298,"155_heroxue.js"],[29424,"157_hubwar.js"],[30291,"160_hwside.js"],[30423,"161_hud2.js"],[30552,"162_fx3.js"],[30616,"163_heart.js"],[31104,"167_pskill.js"],[31222,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[442,"03_actors.js"],[1022,"04_ui.js"],[1256,"05_dialog.js"],[1455,"06_story_ch1.js"],[1867,"07_rpg.js"],[2029,"13_weapons.js"],[2132,"15_skill.js"],[2358,"08_menu.js"],[2421,"16_growth.js"],[2765,"14_cheat.js"],[2792,"17_menu2.js"],[2840,"18_world.js"],[2944,"19_ui8.js"],[2994,"10_banter.js"],[3127,"11_npclife.js"],[3192,"20_npcdata.js"],[3394,"20_npc.js"],[3666,"21_shop.js"],[3814,"22_event.js"],[4121,"23_warp.js"],[4196,"24_nav.js"],[4423,"25_walk.js"],[4488,"26_boss.js"],[5327,"27_boss_kappa.js"],[5512,"28_trial.js"],[5624,"29_boss_kyubi.js"],[5964,"30_boss_raiju.js"],[6155,"31_boss_oni.js"],[6338,"32_boss_orochi.js"],[6579,"33_boss_osakabe.js"],[6776,"34_boss_shuten.js"],[6931,"35_boss_tsuchigumo.js"],[7130,"36_boss_watatsumi.js"],[7284,"37_boss_izanami.js"],[7432,"38_boss_omagatsuhi.js"],[7661,"39_boss_ibaraki.js"],[7894,"40_boss_doma.js"],[8066,"41_boss_yoshitsune.js"],[8238,"42_boss_susanoo.js"],[8365,"43_boss_seimei.js"],[8510,"44_boss_ezo.js"],[8660,"45_boss_mini.js"],[8909,"46_boss_hidden.js"],[9123,"47_partner.js"],[9228,"48_occlude.js"],[9411,"49_party.js"],[9644,"50_party_kit.js"],[9938,"51_party_grow.js"],[10070,"52_hub.js"],[10380,"53_quest.js"],[10755,"54_story_a.js"],[11216,"54_story_b.js"],[11776,"54_story_c.js"],[12236,"55_wpn_v2.js"],[12895,"56_camera.js"],[13125,"57_mem.js"],[13169,"58_forge.js"],[13495,"59_stage.js"],[13652,"60_pkit2.js"],[13735,"61_qwave.js"],[13837,"62_doma.js"],[13890,"63_text.js"],[14047,"64_fix.js"],[14093,"65_maps.js"],[14194,"66_lines.js"],[14304,"67_cast.js"],[14474,"68_xue.js"],[14594,"69_items.js"],[14668,"70_ending.js"],[14730,"71_dungeon.js"],[14778,"72_testui.js"],[15177,"73_diff.js"],[15268,"74_endui.js"],[15378,"75_partyup.js"],[15458,"76_vfx.js"],[15659,"77_moves.js"],[15905,"78_mv_ranged.js"],[15945,"81_hiden.js"],[15989,"83_skills.js"],[16062,"84_fxkit.js"],[16165,"85_normal.js"],[16242,"86_fx2.js"],[16315,"87_story2.js"],[16612,"88_rune.js"],[17016,"89_obj.js"],[17144,"90_fix.js"],[17181,"91_pfx.js"],[17303,"92_lab.js"],[17904,"93_kassen.js"],[19585,"94_gojo.js"],[19770,"95_board.js"],[19912,"96_choice.js"],[19966,"97_partner5.js"],[20094,"98_explore.js"],[20230,"99_partner6.js"],[20414,"100_meibutsu.js"],[20573,"101_shop2.js"],[20673,"102_fstory.js"],[20837,"103_title.js"],[20904,"104_side.js"],[21246,"105_forge2.js"],[21338,"106_play.js"],[21407,"107_ux2.js"],[21504,"108_route.js"],[21609,"109_katana.js"],[21917,"110_katana_hiden.js"],[22092,"111_katana_fx.js"],[22385,"112_nodachi.js"],[22742,"113_naginata.js"],[23040,"115_yumi.js"],[23463,"116_yari_fx.js"],[23969,"117_teppo.js"],[24464,"118_progress.js"],[24522,"119_banter2.js"],[24582,"120_pfx2.js"],[25024,"122_bal.js"],[25185,"124_statui.js"],[25252,"125_scenefix.js"],[25325,"126_peak.js"],[25448,"127_forge3.js"],[25519,"128_bunshin.js"],[25560,"129_magatama.js"],[26046,"130_icons.js"],[26095,"131_foes.js"],[26301,"132_shieldfx.js"],[26356,"133_bal10.js"],[26405,"134_econ.js"],[26544,"136_fort.js"],[26657,"137_props.js"],[26750,"138_feather.js"],[26849,"139_foeai.js"],[27275,"140_events.js"],[27344,"141_wboss.js"],[27415,"142_yvent.js"],[27586,"143_yaff.js"],[27668,"144_rebirth.js"],[27801,"145_leon.js"],[28137,"146_bgm.js"],[28217,"147_hubview.js"],[28275,"148_link.js"],[28345,"149_main1.js"],[28703,"151_side1.js"],[29226,"154_doma.js"],[29309,"155_heroxue.js"],[29435,"157_hubwar.js"],[30302,"160_hwside.js"],[30434,"161_hud2.js"],[30563,"162_fx3.js"],[30627,"163_heart.js"],[31115,"167_pskill.js"],[31233,"168_wfx.js"]];

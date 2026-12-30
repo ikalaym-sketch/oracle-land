@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 版本    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -121,27 +121,50 @@
   function parse(id) { const s = TAB[id]; if (!s) return null; const [p, f, t, l, g, o] = s.split('|');
     return { parts: p.split(','), fog: +f, tone: t, light: l, ground: g, wet: o.includes('w') || g === 'water', wind: o.includes('W'), flash: o.includes('f'), hero: o.includes('h') }; }
   MF.conf = parse;
+  /* 屋裡的圖（表上沒寫 interior 的）：不起霧、不飄葉子。寫 interior 的本來就沒有 */
+  const IND = new Set(['T_dojo', 'G11', 'E06', 'W_R09_02', 'W_R09_05', 'A_TRIAL_YATA', 'A_HID_KATASHIRO']); MF.indoor = id => { if (IND.has(id)) return true; const c = MF.sid === id ? MF.cur : parse(id); return !!c && c.tone === 'interior'; };
   /* 背景畫得到太陽或月亮的圖：在整張圖寬的幾分之幾（0＝最左）。影子從那裡往外倒；沒寫的＝光從背景左上方照下來（219 skyV） */
   MF.SUN = { A_HID_CHIGAESHI: 0.9, A_TRIAL_KUSANAGI: 0.99, E01: 0.03, E02: 0.02, E03: 0.68, E04: 0.85, E05: 0.33, G03: 0.11, G04: 0.07, G06: 0.06, G09: 0.05, G13: 0.41, HK_H02: 0.15, HK_H03: 0.1, N_EX01: 0.02, N_EX08: 0.02, N_EX12: 0.03, O01: 0.07, O03: 0.2, O04: 0.02, Q_gojo_bridge_duel: 0.5, Q_night_rice: 0.33, Q_night_susuki: 0.72, R07_OSAKABE_TRIAL: 0.69, SZ03: 0.89, SZ07: 0.04, SZ15: 0.11, SZ25: 0.71, SZ29: 0.36, SZ30: 0.78, SZ32: 0.9, T02: 0.04, T05: 0.12, T_ashihomura: 0.03, T_hk_coast: 0.66, WAR_MOON: 0.32, W_R01_02: 0.04, W_R01_03: 0.04, W_R01_04: 0.04, W_R01_06: 0.88, W_R02_01: 0.04, W_R02_02: 0.04, W_R02_04: 0.04, W_R02_05: 0.04, W_R02_06: 0.04, W_R03_01: 0.63, W_R03_02: 0.07, W_R03_05: 0.74, W_R03_06: 0.82, W_R03_07: 0.39, W_R05_02: 0.33, W_R05_06: 0.13, W_R06_05: 0.08, W_R06_07: 0.67, W_R07_05: 0.76, W_R07_07: 0.87, W_R08_02: 0.09, W_R08_04: 0.06, W_R08_06: 0.84, W_R08_07: 0.66, W_R09_06: 0.86, W_R09_06B: 0.01, W_R10_02: 0.57, W_R10_06: 0.77, W_R10_06B: 0.14, W_R10_07: 0.46, W_R11_07: 0.89, W_R11_07B: 0.91, W_R12_01: 0.82, W_R12_03: 0.22, W_R12_05: 0.85, W_R12_06: 0.9, W_R12_07: 0.76, W_R12_07B: 0.9, X_HIDE1A: 0.23, X_HIDE1B: 0.62, X_HIDE2A: 0.02 };
-  /* 白天轉晚上（r3.868.0）。todN(圖)＝現在是晚上、這張圖可以轉；dn()＝這一格要不要轉（晚上，或劇情寫明是夜裡 nt）。顏色、月光、燈光在 219 立體模型感那一步算；不支援的手機用舊的整片壓暗 */
+  /* 白天轉晚上（r3.868.0）。dark()＝這一格多暗；dn()＝要不要轉（晚上，或劇情寫明是夜裡 nt）。顏色、月光、燈光在 219 立體模型感那一步算；不支援的手機用舊的整片壓暗 */
   const OUTT = /^(day|warm|dusk|dawn|overcast|cool|snow|sky|swamp|storm|rainy)$/;
   MF.isN = id => { const c = MF.sid === id ? MF.cur : parse(id); return /night|_n$/i.test(id) || !!(c && /night|yakou|cave|under/.test(c.tone || '')) || (id === 'hub_mountain' && !!G.HILLN && G.HILLN.cur === 'n') || (id === 'hub_city' && !!G.HUBV && G.HUBV.cur === 'night'); };
-  MF.tod = () => !!(G.SAVE && G.SAVE.data && (G.SAVE.data.tod | 0) === 1) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 天下爭霸的合戰不受劇情模式的早晚影響 */
-  MF.todN = id => { if (!MF.tod()) return false; const c = parse(id); return !!(c && OUTT.test(c.tone)) && !MF.isN(id); };
+  /* 一天（r3.870.0）：20 分鐘一輪，前 10 分白天、後 10 分夜晚，存在 SAVE.data.clk（第幾分鐘）。光、影子照 clk 即時變；店家、路人、有夜景圖的城照 SAVE.data.tod（1＝晚上），換地圖時才更新。天下爭霸的合戰、攻寨不受影響 */
+  const FREE = () => !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && !(G.CAMP && G.CAMP.on), PRO = () => !!(G.SAVE && G.SAVE.data && G.SAVE.data.flags && G.SAVE.data.flags.prologue);
+  MF.tod = () => !!(G.SAVE && G.SAVE.data && (G.SAVE.data.tod | 0) === 1) && FREE();
+  MF.clk = () => { const d = G.SAVE.data; if (!(d.clk >= 0 && d.clk < 20)) d.clk = d.tod ? 12 : 3; return d.clk; };
+  MF.nightAt = m => m >= 10.9 && m < 19.1; MF.isNight = () => PRO() && FREE() && MF.nightAt(MF.clk());
+  /* 每個時刻的光：[分, 夜色 0～1, 亮處的光 r g b, 暗處的光 r g b]，中間慢慢過去 */
+  const CYK = [[0, 0.42, 0.7, 0.58, 0.44, 0.33, 0.38, 0.53], [0.9, 0, 0.78, 0.65, 0.45, 0.35, 0.4, 0.54], [2.2, 0, 0.84, 0.71, 0.48, 0.36, 0.42, 0.55], [6.8, 0, 0.84, 0.71, 0.48, 0.36, 0.42, 0.55], [8.4, 0, 0.88, 0.68, 0.4, 0.34, 0.39, 0.52], [9.3, 0.12, 0.79, 0.61, 0.3, 0.29, 0.36, 0.48], [10.2, 0.62, 0.48, 0.42, 0.31, 0.25, 0.32, 0.49], [11, 1, 0.3, 0.27, 0.3, 0.27, 0.31, 0.5], [19, 1, 0.3, 0.27, 0.3, 0.27, 0.31, 0.5], [20, 0.42, 0.7, 0.58, 0.44, 0.33, 0.38, 0.53]], CYO = { m: -1, n: 0, su: [0, 0, 0], am: [0, 0, 0], u: 0, a: 1, moon: false };
+  /* → n 夜色、su／am 光色、u 太陽（月亮）在天上的位置（0 左～1 右）、a 影子濃淡（剛升起、快落下時淡掉，太陽換成月亮時影子才不會跳）、moon 現在是月光 */
+  MF.cyc = m => { const O = CYO; if (m === O.m) return O; O.m = m; let i = 0; while (i < CYK.length - 2 && CYK[i + 1][0] <= m) i++; const A = CYK[i], B = CYK[i + 1], q = (m - A[0]) / (B[0] - A[0]), g = j => A[j] + (B[j] - A[j]) * q; O.n = g(1); for (let j = 0; j < 3; j++) { O.su[j] = g(2 + j); O.am[j] = g(5 + j); }
+    O.moon = m >= 10.3 && m < 19.7; O.u = O.moon ? (m - 10.3) / 9.4 : (m >= 19.7 ? m - 19.7 : m + 0.3) / 10.6; O.a = Math.min(1, Math.min(O.u, 1 - O.u) * 14); return O; };
+  /* 這一格照第幾分鐘算光：劇情寫明的時刻（nt／sn 夜裡，at／sa 清晨、傍晚…）先；這張圖沒有早晚（洞裡、屋裡、本來就是夜景）＝undefined */
+  MF.now = () => { const id = SC.id; if (!id || !PRO() || !FREE()) return undefined; const c = MF.sid === id ? MF.cur : parse(id); if (!c || !OUTT.test(c.tone) || MF.isN(id)) return undefined; return MF.nt === id || MF.sn === id ? 13 : MF.at && MF.at.id === id ? MF.at.m : MF.sa && MF.sa.id === id ? MF.sa.m : MF.clk(); };
+  /* 現在多暗（0 白天～1 夜裡） */
+  MF.dark = () => { const id = SC.id; if (!id) return 0; if ((MF.nt === id || MF.sn === id) && !MF.isN(id)) return MF.nt === id && MF.nk ? 0.65 + 0.35 * MF.nk : 1; const m = MF.now(); return m === undefined ? 0 : MF.cyc(m).n; };
+  /* 時間往前走（09 G.step 每格叫一次；對話、劇情、選單、換場時不會叫到）。頭目戰、任務演出、劇情指定時刻的時候停；這張圖有主線要演＝停在下午，不會天黑 */
+  let tk9 = 0, lk9 = false;
+  MF.tick = () => { const d = G.SAVE && G.SAVE.data, id = SC.id; if (!d || !id || !PRO() || !FREE()) return; if (tk9++ % 30 === 0) lk9 = !!(G.NIGHT && G.NIGHT.main && G.NIGHT.main(id)); const B = G.BOSS && G.BOSS.enc;
+    if ((B && !B.done) || MF.nt === id || MF.sn === id || MF.at || MF.sa || MF.hold || (G.QSTAGE && G.QSTAGE.Z) || (G.QWAVE && G.QWAVE.on) || (G.XE && G.XE.busy())) return;
+    let m = MF.clk(); if (lk9 && m >= 8 && m < 10.9) return; const n0 = MF.nightAt(m); m += 1 / 3600; if (m >= 20) m -= 20; d.clk = m; const n1 = MF.nightAt(m); if (n1 !== n0) { AX.sid = null; G.SAVE.markDirty(); } else if (tk9 % 1800 === 0) G.SAVE.markDirty();
+    /* 兩岸城、後山有自己的夜景圖：天黑、天亮時淡接過去，店家、夜攤一起換 */
+    if (n1 !== !!(d.tod | 0) && tk9 % 30 === 0 && /^hub_(city|mountain)$/.test(id) && !G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train)) { d.tod = n1 ? 1 : 0; AX.sid = null; SC.trans = { t: 0, to: id, at: [G.H.x, G.H.y], fn: () => 0 }; G.STORY.later(26, () => { if (G.UI.place) G.UI.place.t = 0; }); if (id === 'hub_city') G.STORY.later(40, () => G.UI.banner(n1 ? '入夜了' : '天亮了', n1 ? '店家打烊了' : '店家開門了')); } };
+  /* 換地圖：店家、路人照現在的時刻 */
+  MF.latch = () => { const d = G.SAVE && G.SAVE.data; if (d && PRO() && FREE()) { const v = MF.nightAt(MF.clk()) ? 1 : 0; if ((d.tod | 0) !== v) { d.tod = v; G.SAVE.markDirty(); } } };
   /* sn＝手上這一步任務寫明是夜裡，而且就在這張圖：走進來就是晚上（不用等對話開始） */
-  MF.dn = () => { const id = SC.id; return !!id && (((MF.nt === id || MF.sn === id) && !MF.isN(id)) || MF.todN(id)); };
+  MF.dn = () => MF.dark() > 0.02;
   MF.can = id => { const c = parse(id); return /^hub_(city|mountain)$/.test(id) || !!(c && OUTT.test(c.tone) && !/night|_n$/i.test(id)); };   /* 這張圖有沒有早晚之分（洞裡、屋裡、本來就是夜景的沒有） */
-  /* 換白天／晚上：有夜景圖的（兩岸城、後山）重新進一次圖，其他的直接變 */
-  MF.setTod = (v, q) => { G.SAVE.data.tod = v ? 1 : 0; G.SAVE.markDirty(); AX.sid = null; if (!q && SC.id && !SC.trans) SC.trans = { t: 0, to: SC.id, at: [G.H.x, G.H.y], fn: () => 0 }; };   /* 重新進場：店家、路人照早晚重排（q＝呼叫的人自己會換場） */
+  /* 直接跳到早上／晚上（休息、主線）；m＝指定第幾分鐘 */
+  MF.setTod = (v, q, m) => { const d = G.SAVE.data; if (m !== undefined) d.clk = m; else if (MF.nightAt(MF.clk()) !== !!v || !d.tod !== !v) d.clk = v ? 11.2 : 1; d.tod = v ? 1 : 0; G.SAVE.markDirty(); AX.sid = null; if (!q && SC.id && !SC.trans) SC.trans = { t: 0, to: SC.id, at: [G.H.x, G.H.y], fn: () => 0 }; };   /* 重新進場：店家、路人照早晚重排（q＝呼叫的人自己會換場） */
   /* 這一格的燈和窗在畫面哪裡 */
   const LO = [], FLM = [2.9, 1.18, 0.3]; let LQ = { k: '' }; const lkey = () => { const id = SC.id, v = id === 'hub_city' ? G.HUBV && G.HUBV.cur : id === 'hub_mountain' ? G.HILLN && G.HILLN.cur : ''; return id + (v ? '_' + v : ''); };
   const lampSet = () => { const k = lkey(), D = LAMP[k]; return D && (D.n || MF.dn() || (G.GLR && G.GLR.hd && G.GLR.hd.ntk > 0.02)) ? D : null; };
-  MF.lampNow = () => { LO.length = 0; const D = lampSet(), O = G.OCC, t = G.t || 0; if (D && O && O.spot) { const l = O.on(SC.id), st = G.NIGHT ? G.NIGHT.stalls(SC.id) : [], k = lkey() + (l && l.q ? 1 : 0) + st.length + (SC.img && SC.img.src || ''); if (LQ.k !== k) LQ = { k, w: (D.w || []).map(v => { const s = v.length > 5, q = s ? v.slice(0, 8) : [v[0], v[1], v[2], v[1], v[0], v[3], v[2], v[3]]; return { q, I: v[s ? 8 : 4] || 1, s: O.spot((q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4) }; }), l: D.l.map(v => ({ v, s: O.spot(v[0], v[1]) })).concat((D.p || []).map(p => [p[0], p[1], 250, 0.95]).concat(st.map(s => [s[5], s[6], 230, 1])).map(p => ({ v: [p[0], p[1] - 70, p[2], p[3]], s: { g: p[1], f: (x, y) => { const a = SC.toScreen(x, y, p[1]); return [a.x, a.y, SC.zAt(p[1])]; } } }))) };
+  MF.lampNow = () => { LO.length = 0; const D = lampSet(), O = G.OCC, t = G.t || 0; if (D && O && O.spot) { const l = O.on(SC.id), st = G.NIGHT ? G.NIGHT.stalls(SC.id) : [], k = lkey() + (l && l.q ? 1 : 0) + st.length + (SC.img && SC.img.src || ''); if (LQ.k !== k) LQ = { k, w: (D.w || []).map(v => { const s = v.length > 5, q = s ? v.slice(0, 8) : [v[0], v[1], v[2], v[1], v[0], v[3], v[2], v[3]]; return { q, I: v[s ? 8 : 4] || 1, s: O.spot((q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4) }; }), l: D.l.map(v => ({ v, s: O.spot(v[0], v[1]) })).concat((D.p || []).map((p, i, A) => [p[0], p[1], A.length > 6 ? 210 : 250, A.length > 6 ? 0.55 : 0.95]).concat(st.map(s => [s[5], s[6], 230, 1])).map(p => ({ v: [p[0], p[1] - 70, p[2], p[3]], s: { g: p[1], f: (x, y) => { const a = SC.toScreen(x, y, p[1]); return [a.x, a.y, SC.zAt(p[1])]; } } }))) };
       for (const w of LQ.w) { const a = w.s.f(w.q[0], w.q[1]), b = w.s.f(w.q[2], w.q[3]), c = w.s.f(w.q[4], w.q[5]), d = w.s.f(w.q[6], w.q[7]); LO.push({ q: [a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]], g: w.s.g, I: w.I }); }
-      for (const { v, s } of LQ.l) { const p = s.f(v[0], v[1]); LO.push({ X: p[0], Y: p[1], r: v[2] * p[2], x: v[0], g: s.g, R: v[2], I: v[3] * (v[4] ? 1 + 0.07 * Math.sin(t * 0.21 + v[0]) + 0.04 * Math.sin(t * 0.57 + v[1]) : 1 + 0.02 * Math.sin(t * 0.09 + v[0])), c: v[4] ? FLM : null }); } }
+      for (const { v, s } of LQ.l) { const p = s.f(v[0], v[1]); LO.push({ X: p[0], Y: p[1], r: v[2] * p[2], x: v[0], g: s.g, R: v[2], I: v[3] * (v[4] ? 1 + 0.07 * Math.sin(t * 0.21 + v[0]) + 0.04 * Math.sin(t * 0.57 + v[1]) : 1 + 0.03 * Math.sin(t * 0.09 + v[0]) + 0.02 * Math.sin(t * 0.23 + v[1])), c: v[4] ? FLM : null }); } }
     if (MF.lamps && MF.dn()) for (const q of MF.lamps()) { const k = SC.depth(q.y), p = SC.toScreen(q.x, q.y - G.HERO_H * q.h * k, q.y), c = String(q.c).split(',').map(v => Math.pow(v / 255, 1.6) * 2.7), R = q.r * k * 1.5; LO.push({ X: p.x, Y: p.y, r: R * SC.zAt(q.y), x: q.x, g: q.y, R, I: Math.min(1.1, q.a * 1.5), c }); }
     return LO; };
-  AX.pick = function (id) { const c = parse(id); if (c && MF.rainAt === id) { c.parts = ['rain']; c.fog = 0.28; c.wet = true; c.light = 'none'; if (MF.hold !== id) c.tone = 'rainy'; } if (c && MF.tod() && OUTT.test(c.tone) && !MF.isN(id)) { c.light = 'none'; if (!/snow|storm|rainy/.test(c.tone) && c.parts[0] !== 'rain') c.parts = [c.parts.find(p => p !== 'dust' && p !== 'mote') || 'mote', 'fly']; }   /* 晚上：沒有日光、光束，多螢火蟲 */ MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
+  AX.pick = function (id) { const c = parse(id); if (c && MF.rainAt === id) { c.parts = ['rain']; c.fog = 0.28; c.wet = true; c.light = 'none'; if (MF.hold !== id) c.tone = 'rainy'; } if (c && MF.isNight() && OUTT.test(c.tone) && !MF.isN(id)) { c.light = 'none'; if (!/snow|storm|rainy/.test(c.tone) && c.parts[0] !== 'rain') c.parts = [c.parts.find(p => p !== 'dust' && p !== 'mote') || 'mote', 'fly']; }   /* 晚上：沒有日光、光束，多螢火蟲 */ MF.cur = c; MF.sid = id; MF.puffs = []; MF.rings = []; MF.hx = null; MF.flT = rnd(200, 500); MF.fl = 0; MF.dap = [];
     if (!c) return null; AX.wk = c.wind ? 2.2 : 1;
     if (c.light === 'dapple') for (let i = 0; i < 11; i++) MF.dap.push({ x: rnd(0, 1200), y: rnd(0.5, 0.95), w: rnd(34, 86), ph: rnd(0, 6.28), sp: rnd(0.6, 1.4) });
     return [c.parts, c.fog]; };
@@ -192,9 +215,9 @@
     if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }
   /* ---------- 畫 ---------- */
   /* 晚上的火盆、火把（93 攻寨）：地上一圈暖光＋火本身的亮光 */
-  function lamps9(ctx, w, h, t, Z) { let L = MF.lamps ? MF.lamps() : []; if (MF.dn() && !hdn()) { const D = lampSet(); if (D) L = L.concat(D.l.map(v => ({ x: v[0], y: G.OCC && G.OCC.spot ? G.OCC.spot(v[0], v[1]).g : v[1], r: v[2] * 0.7, h: 0.5, a: 0.4 * v[3], c: '255,176,92' }))); } if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; for (const q of L) { const k = SC.depth(q.y) * SC.zAt(q.y), p = SC.toScreen(q.x, q.y), r = q.r * k * (1 + 0.05 * Math.sin(t * 0.11 + q.x)); if (p.x < -r || p.x > w + r || p.y < -r || p.y > h + r) continue; const g = AX.glow(q.c); ctx.globalAlpha = q.a; ctx.drawImage(g, p.x - r, p.y - r * 0.42, r * 2, r * 0.84); ctx.globalAlpha = q.a * 0.8; const v = r * 0.5; ctx.drawImage(g, p.x - v, p.y - G.HERO_H * q.h * k - v, v * 2, v * 2); } ctx.restore(); }
+  function lamps9(ctx, w, h, t, Z) { let L = MF.lamps ? MF.lamps() : []; if (MF.dn() && !hdn()) { const D = lampSet(); if (D) L = L.concat(D.l.map(v => ({ x: v[0], y: G.OCC && G.OCC.spot ? G.OCC.spot(v[0], v[1]).g : v[1], r: v[2] * 0.7, h: 0.5, a: 0.4 * v[3] * MF.dark(), c: '255,176,92' }))); } if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; for (const q of L) { const k = SC.depth(q.y) * SC.zAt(q.y), p = SC.toScreen(q.x, q.y), r = q.r * k * (1 + 0.05 * Math.sin(t * 0.11 + q.x)); if (p.x < -r || p.x > w + r || p.y < -r || p.y > h + r) continue; const g = AX.glow(q.c); ctx.globalAlpha = q.a; ctx.drawImage(g, p.x - r, p.y - r * 0.42, r * 2, r * 0.84); ctx.globalAlpha = q.a * 0.8; const v = r * 0.5; ctx.drawImage(g, p.x - v, p.y - G.HERO_H * q.h * k - v, v * 2, v * 2); } ctx.restore(); }
   const hdn = () => { const R = G.GLR && G.GLR.hd; return !!(R && R.on && R.ntk > 0); };   /* 這一格的夜色由 219 算 */
-  function draw() { const c = MF.cur, ok = c && SC.id === MF.sid, dn = MF.dn(), hn = dn && hdn(); if (dn && !hn && (!ok || lvl() <= 0)) { const w = W(), h = Hh(), c9 = G.ctx; c9.save(); c9.globalAlpha = MF.nk || 1; c9.drawImage(toneTex('story', w, h), 0, 0, w, h); c9.restore(); lamps9(c9, w, h, G.t || 0, SC.view().Z); return; }   /* 劇情夜晚：沒有登記天候的圖（終章）、天候關掉也要暗下來 */
+  function draw() { const c = MF.cur, ok = c && SC.id === MF.sid, dk = MF.dark(), dn = dk > 0.02, hn = dn && hdn(), ka = MF.nt === SC.id && MF.nk || dk; if (dn && !hn && (!ok || lvl() <= 0)) { const w = W(), h = Hh(), c9 = G.ctx; c9.save(); c9.globalAlpha = ka; c9.drawImage(toneTex('story', w, h), 0, 0, w, h); c9.restore(); lamps9(c9, w, h, G.t || 0, SC.view().Z); return; }   /* 劇情夜晚：沒有登記天候的圖（終章）、天候關掉也要暗下來 */
     if (!ok) return; const ctx = G.ctx, w = W(), h = Hh(), t = G.t || 0, V = SC.view(), Z = V.Z;
     if (KEEP[c.tone] && (lvl() <= 0 || (AQ.lv >= 3 && c.tone === 'yakou'))) { ctx.save(); ctx.globalAlpha = 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(c.tone, w, h), 0, 0, w, h); ctx.restore(); if (lvl() <= 0) { lamps9(ctx, w, h, t, Z); return; } }   /* r3.745.0：百鬼夜行的夜色是劇情需要，天候關掉／最低畫質也要畫 */
     if (lvl() <= 0) return;
@@ -207,9 +230,9 @@
       ctx.globalAlpha = 1; }
     /* 色調＋暗角 */
     const tn = dn ? 'story' : c.tone;   /* r3.786.0：劇情夜晚優先（低畫質也畫，只有一層） */
-    if (!hn && (AQ.lv < 3 || tn === 'story' || tn === 'night2') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' && MF.nk || 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
+    if (!hn && (AQ.lv < 3 || tn === 'story' || tn === 'night2') && TONE[tn] && TONE[tn][0]) { ctx.save();   /* 白天／雪／高空不畫（只有很淡的暗角，省一層全螢幕） */ ctx.globalAlpha = tn === 'story' ? ka : 1; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(toneTex(tn, w, h), 0, 0, w, h); ctx.restore(); }
     /* 光（自動畫質 1 級起關掉日光／光束／光斑） */
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0 && !dn) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingQuality = 'low'; if (AQ.lv === 0 && !dn && !(G.GLR && G.GLR.hd && G.GLR.hd.on)) {
     if (c.light === 'sun' || c.light === 'ray') { const r = w * 0.36, g = AX.glow('255,232,180'); ctx.globalAlpha = 0.16 + 0.02 * Math.sin(t * 0.01); ctx.drawImage(g, -r * 0.7, -r * 0.8, r * 2, r * 1.6); }   /* 日光只畫左上角（面積約原本 40%） */
     if (c.light === 'ray') { const R = ray(); for (let i = 0; i < 5; i++) { const x0 = w * (0.08 + i * 0.19) + Math.sin(t * 0.004 + i * 1.7) * 18, a = 0.08 + 0.05 * Math.sin(t * 0.007 + i * 2.3);
         ctx.save(); ctx.translate(x0, -20); ctx.rotate(-0.42); ctx.globalAlpha = Math.max(0.015, a); ctx.drawImage(R, -(22 + i * 7 % 18), 0, 44 + i * 9 % 30, h * 1.35); ctx.restore(); } }
@@ -236,15 +259,18 @@
   /* r3.786.0：劇情夜晚。對話開頭的旁白寫「夜裡／深夜／夜深了／入夜…」，而這張圖本身是白天 → 對話期間（含對話後接著打的那一場）整張圖壓成夜色；
      對話結束、該場的敵人清完（或離開這張圖）就恢復。夢境、回憶不算。已經是夜晚的圖（夜間底圖、夜色調）不重複處理。 */
   { const NIGHT = /^（[^）]{0,10}(夜裡|深夜|夜深|入夜|夜晚|晚上|今晚|夜風|夜空|月下|十五的夜|古都的夜|隔天夜裡)/, NOT = /夢|回憶|想起|那年|以前|小時候|（夜巡之酒/;
+    /* 旁白開頭寫「傍晚／黃昏」「天亮／清晨」「白天／中午」→ 那段對話照那個時刻的光（MF.at）；任務步驟寫的 → 站到那張圖就是（MF.sa） */
+    const AT = [[/傍晚|黃昏|日落|夕陽/, 9.1], [/天快亮|天亮前/, 19.9], [/天亮|天剛亮|清晨|早上|日出/, 0.9], [/白天|中午|正午|午後|太陽/, 4]], atOf = t => { t = String(t || '').replace(/諸神黃昏/g, ''); for (const [re, m] of AT) if (re.test(t)) return m; return null; };
+    const listAt = L => { if (!Array.isArray(L)) return null; for (let i = 0; i < Math.min(3, L.length); i++) { const l = L[i], t = l && typeof l.text === 'string' && !l.who ? l.text : ''; if (!t || t[0] !== '（' || NOT.test(t.slice(0, 14))) continue; const m = atOf(t.slice(0, 13)); if (m !== null) return m; } return null; };
     const isNightMap = id => MF.isN(id) || (id === 'hub_mountain' && G.XE && G.XE.pend && G.XE.pend());
     const nightList = L => { if (!Array.isArray(L)) return false; for (let i = 0; i < Math.min(3, L.length); i++) { const l = L[i]; const t = l && typeof l.text === 'string' ? l.text : ''; if (!t || (l.who && l.who !== '')) continue; if (NIGHT.test(t) && !NOT.test(t.slice(0, 14))) return true; } return false; };
     /* 任務這一步本身寫明是夜裡（例：「入夜後，去看看小雪」），旁白沒寫也算 */
     const nightStep = () => { try { const g = G.QST && G.QST.guide && G.QST.guide(); return !!(g && /入夜|夜裡|深夜|夜深|今晚|夜晚/.test((g.text || '').replace(/古都・夜晚/g, ''))); } catch (x) { return false; } };
-    { const RE = /入夜|夜裡|深夜|夜深|今晚|夜晚|半夜|月夜|守夜|宵禁/; MF.snFor = id => { try { const Q = G.QST, q = Q && Q.pinned && Q.pinned(), s = q && (G.SAVE.data.qs || {})[q.id], t = s && !s.done && q.steps[s.s]; return !!(t && t.map === id && MF.stepN(t)); } catch (x) { return false; } }; MF.stepN = st => !!(st && RE.test(String(st.text || '').replace(/古都・夜晚/g, ''))); let n9 = 0; const f = () => { const S = G.STORY; if (!S || !S.step) return setTimeout(f, 80); const s0 = S.step.bind(S); S.step = function () { s0(); if (++n9 % 20) return; MF.sn = MF.snFor(SC.id) && !isNightMap(SC.id) ? SC.id : null; }; }; f(); }
-    let base = null, idle = 0;
+    { const RE = /入夜|夜裡|深夜|夜深|今晚|夜晚|半夜|月夜|守夜|宵禁/; MF.snFor = id => { try { const Q = G.QST, q = Q && Q.pinned && Q.pinned(), s = q && (G.SAVE.data.qs || {})[q.id], t = s && !s.done && q.steps[s.s]; return !!(t && t.map === id && MF.stepN(t)); } catch (x) { return false; } }; MF.stepN = st => !!(st && RE.test(String(st.text || '').replace(/古都・夜晚/g, ''))); let n9 = 0; const f = () => { const S = G.STORY; if (!S || !S.step) return setTimeout(f, 80); const s0 = S.step.bind(S); S.step = function () { s0(); if (++n9 % 20) return; const id = SC.id; MF.sn = MF.snFor(id) && !isNightMap(id) ? id : null; MF.sa = null; if (!MF.sn) try { const Q = G.QST, q = Q && Q.pinned && Q.pinned(), s = q && (G.SAVE.data.qs || {})[q.id], t = s && !s.done && q.steps[s.s], m = t && t.map === id ? atOf(t.text) : null; if (m !== null) MF.sa = { id, m }; } catch (x) {} }; }; f(); }
+    let base = null, idle = 0, ai = 0;
     (function hk() { const D = G.DLG; if (!D || !D.start || !G.STORY || !G.STORY.step) return setTimeout(hk, 80);
-      const st0 = D.start.bind(D); D.start = function (L) { try { if (!MF.nt && (nightList(L) || nightStep()) && !isNightMap(SC.id)) { MF.nt = SC.id; base = new Set(G.E); idle = 0; } } catch (x) {} return st0.apply(this, arguments); };
-      const sp0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sp0(); if (!MF.nt) return; if (MF.nt !== SC.id) { MF.nt = null; base = null; return; } if (MF.hold === SC.id) { idle = 0; return; }   /* r3.847.0：hold＝整段任務都是夜裡（356 S.sky） */
+      const st0 = D.start.bind(D); D.start = function (L) { try { const m9 = listAt(L); if (m9 !== null && MF.hold !== SC.id && !isNightMap(SC.id)) { MF.nt = null; MF.at = { id: SC.id, m: m9 }; ai = 0; } else if (!MF.nt && (nightList(L) || nightStep()) && !isNightMap(SC.id)) { MF.nt = SC.id; base = new Set(G.E); idle = 0; MF.at = null; } } catch (x) {} return st0.apply(this, arguments); };
+      const sp0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sp0(); if (MF.at) { if (MF.at.id !== SC.id) MF.at = null; else if (G.DLG.list || G.STORY.cut || SC.trans) ai = 0; else if (++ai > 90) MF.at = null; } if (!MF.nt) return; if (MF.nt !== SC.id) { MF.nt = null; base = null; return; } if (MF.hold === SC.id) { idle = 0; return; }   /* r3.847.0：hold＝整段任務都是夜裡（356 S.sky） */
         const fight = G.E.some(e => !base.has(e) && !e.ally && e.st !== 'dead' && e.hp > 0) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.QWAVE && G.QWAVE.on);
         if (G.DLG.list || G.STORY.cut || SC.trans || fight) { idle = 0; return; } if (++idle > 90) { MF.nt = null; base = null; } }; })();
     /* r3.847.0：任務現場的天色：night 夜裡、rain 下雨（null＝恢復這張圖原本的） */

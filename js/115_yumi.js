@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 115_yumi.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名；秘傳的黑幕、月亮、落日、光柱不再被壓扁或錯位，鏡頭拉遠不再露出黑邊
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.562.0  (2026-12-08)　JS整理⑬：刪除 32 支檔裡宣告了卻沒人用的 59 個小函式
- * 舊版    : r3.547.0  (2026-12-08)　JS整理③：和弓招式/秘傳/技能/奧義資料從78/81/82/83搬到115
  * 變更    : r3.81.0 神聖大範圍清怪：追魂矢 Lv1/3/5 = 1/3/5 支（扇形散開再各追一隻，追蹤箭留轉彎軌跡）；凝神追點剩餘箭數改金羽浮在頭上；
  *                   爆裂矢＝神聖光爆（範圍 1.2H）；天弓箭更密、範圍 2.1H；
  *                   秘傳：破魔矢（天空裂光→巨光矢垂直落下→神社法陣原素材＋放射光紋＋金羽爆散→光羽如櫻花飄落，碰到敵人光球炸裂）、
@@ -315,8 +315,7 @@ try {
   (function hide() { if (!G.drawHero) return setTimeout(hide, 50); const d0 = G.drawHero; G.drawHero = function () { if (H._hid && G.t < H._hid) return; return d0.apply(this, arguments); }; })();
   /* 滿月：象牙白圓盤＋光暈＋淡淡的月海；get(u) 回傳 [x, y, R, alpha] */
   function moonDisc(get, life) { KF().add(life, 'g', (ctx, u) => { const [x, y, R, a] = get(u); if (a <= 0.01) return; const C = KF().PAL.holy; ctx.globalCompositeOperation = 'screen'; KF().spr(ctx, C.T.gl, x, y, R * 5.2, R * 5.2, 0.5 * a); KF().spr(ctx, C.T.gm, x, y, R * 3.2, R * 3.2, 0.5 * a); ctx.globalCompositeOperation = 'source-over';
-      const g = ctx.createRadialGradient(x - R * 0.25, y - R * 0.25, R * 0.1, x, y, R); g.addColorStop(0, 'rgba(255,253,244,' + a + ')'); g.addColorStop(0.7, 'rgba(248,240,214,' + a + ')'); g.addColorStop(1, 'rgba(226,210,170,' + a + ')'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(190,172,130,' + (0.16 * a).toFixed(3) + ')'; for (const [ox, oy, rx, ry] of [[-0.3, -0.2, 0.26, 0.18], [0.28, 0.1, 0.2, 0.26], [-0.05, 0.42, 0.3, 0.14], [0.36, -0.42, 0.12, 0.1]]) { ctx.beginPath(); ctx.ellipse(x + ox * R, y + oy * R, rx * R, ry * R, 0.4, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
+      const im = KF().moonIm(); if (im) { ctx.globalAlpha = a; ctx.drawImage(im, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; } else { ctx.fillStyle = 'rgba(248,242,222,' + a + ')'; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); } }, undefined, () => H.y); }
   /* 月上的主角剪影（拉弓，朝下瞄準） */
   function moonHero(get, life, face) { const u0 = W.unit && W.unit(), tint = G.KT && G.KT.tintOf; if (!u0 || !tint) return;
     KF().add(life, 'g', (ctx, u) => { const p2 = G.SKIN2 && G.SKIN2.pose(), uu = p2 ? p2.u : u0, fr = p2 ? p2.fr : G.heroFrame && G.heroFrame(); if (!fr) return; const [x, y, R, a] = get(u); if (a <= 0.01) return; let im; try { im = tint(uu, fr, '20,16,34'); } catch (e) { return; }

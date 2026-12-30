@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/215_ambient.js
- * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 版本    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.697.1  (2026-12-12)　開機時選單還沒建好會報錯（偶發）→ 先確認選單存在
  * 舊版    : r3.639.0  (2026-12-10)　效能：戰鬥共用圖集與圖示／狀態圖集進地圖先載並常駐；預警層、地面層只裁有畫範圍上傳；霧帶每 3 格重畫
  * 舊版    : r3.352.0  (2026-12-01)　WebGL 第二步：雨絲／塵點／水滴改小貼圖（天候全部走 WebGL）、水墨連擊字改畫在 WebGL 層、WebGL 開啟時自動畫質門檻放寬（30ms 持續 2.5 秒才降）、手機開局全開（不支援 WebGL 才從 1 級起）
- * 舊版    : r3.340.0  (2026-12-01)　合戰改版＋全遊戲減負：分批出兵（3/4/5 隻、死光即出否則 10 秒、場上上限 26）、範圍命中合併效果、左下面板五頁（建兵令略升）、建築資訊小卡（轉向）、建造時鏡頭拉遠、兵糧所改救護所；霧帶低解析合成、色調快取、自動畫質、可走判定快取
  * 說明    : 1. 造型（開場先畫成小圖快取，之後每格只貼圖）：
  *              落葉 4 種葉形×4 色（有葉脈、亮邊）、紅葉 5 裂／7 裂×4 色、落灰 6 種碎片（部分帶餘燼紅邊）、
  *              雪 3 種（細點、柔光圓、六角小晶）、鬼火 3 色火焰（白芯漸層）、光點／火星／螢火各自的光暈。
@@ -109,6 +109,11 @@
         if (p.x < -20) p.x = W() + 10; if (p.x > W() + 20) p.x = -10; if (p.y < 10 || p.y > Hh() - 10) p.hd = -p.hd; return false; },
       draw(c, p) { const b = p.bl === 'steady' ? 0.8 : p.bl === 'breath' ? Math.max(0, Math.sin(p.ph * 2)) : (Math.sin(p.ph * 2) > 0.7 || Math.sin(p.ph * 2 + 0.9) > 0.85 ? 1 : 0.08); const g = glow(p.col), s = 12 * p.z;
         for (let i = 0; i < p.tr.length; i += 2) { c.globalAlpha = b * 0.12 * (i + 2) / p.tr.length; c.drawImage(g, p.tr[i] - s * 0.3, p.tr[i + 1] - s * 0.3, s * 0.6, s * 0.6); } c.globalAlpha = b; c.drawImage(g, p.x - s / 2, p.y - s / 2, s, s); }, add: 1 } };
+  /* 鏡頭前面的浮塵：幾顆又大又糊的光點，慢慢飄過。只在戶外、立體模型感開著時有；打鬥時收掉。白天暖色、晚上偏藍 */
+  E.near = { n: 5, wind: 0.5, make(p, init) { p.z = rnd(1.9, 2.6); p.s = rnd(38, 92); p.x = rnd(-40, W() + 40); p.y = rnd(Hh() * 0.18, Hh() * 0.98); p.vx = rnd(-0.22, 0.1); p.vy = rnd(-0.12, 0.05); p.a = rnd(0.05, 0.1); if (!init) p.fd = 0; else p.fd = 60; },
+    step(p, wd) { p.ph += 0.008; p.fd++; p.x += p.vx + wd * p.z * 0.4; p.y += p.vy + Math.sin(p.ph) * 0.08; return p.y < -60 || p.y > Hh() + 60; },
+    draw(c, p) { const R = G.GLR && G.GLR.hd; if (!R || !R.on || !(R.pl > 0) || !(AX.calm > 0.02)) return; const n = R.ntk || 0; c.globalAlpha = p.a * AX.calm * Math.min(1, p.fd / 60) * (0.7 + 0.3 * Math.sin(p.ph * 1.7)) * (1 - 0.35 * n); c.drawImage(glow(n > 0.5 ? '150,182,235' : '255,232,190'), p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }, add: 1 };
+  AX.calm = 1;
   AX.E = E;   /* r3.338.0 217_mapfx 加 petal */
   E.maple = Object.assign({}, E.leaf, { n: 20, make(p, init) { E.leaf.make(p, init, true); } });
   /* 地圖設定（同 r3.329.0） */
@@ -121,15 +126,15 @@
   function confOf(id) { if (MAP[id]) return MAP[id]; for (const [re, c] of PRE) if (re.test(id)) return c; const m = G.WORLD && G.WORLD.meta && G.WORLD.meta[id], ch = (m && m.ch) || (/^W_R(\d\d)/.exec(id) || [])[1]; return CH[+ch] || [['dust'], 0.15]; }
   function newP(name, init) { const T = E[name], p = { name, T, z: rnd(0.55, 1.45), ph: rnd(0, 6.28), x: rnd(-20, W() + 20), y: rnd(-20, Hh() + 20), kx: 0, ky: 0 }; T.make(p, init); return p; }
   let lastLv = -1;
-  function setup(id) { AX.sid = id; AX.wk = 1; const c = (AX.pick && AX.pick(id)) || confOf(id); AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl() * (AX.aqK || 1); lastLv = lvl();   /* r3.340.0：自動畫質（217）乘數 */ AX.gust = null; AX.wind = 0; AX.splash = [];
-    for (const name of c[0]) { const T = E[name]; if (!T) continue; const n = Math.round(T.n * k); for (let i = 0; i < n; i++) AX.list.push(newP(name, true)); } AX.list.sort((a, b) => a.z - b.z); }
+  function setup(id) { AX.sid = id; AX.wk = 1; const c = ((AX.pick && AX.pick(id)) || confOf(id)).slice(); if (G.MAPFX && G.MAPFX.indoor && G.MAPFX.indoor(id)) { c[0] = c[0].filter(q => !/leaf|maple|petal/.test(q)); if (!c[0].length) c[0] = ['dust']; c[1] = 0; } AX.conf = c; AX.fog = c[1]; AX.list = []; const k = (G.FXK || 1) * lvl() * (AX.aqK || 1); lastLv = lvl();   /* r3.340.0：自動畫質（217）乘數 */ AX.gust = null; AX.wind = 0; AX.splash = [];
+    for (const name of c[0]) { const T = E[name]; if (!T) continue; const n = Math.round(T.n * k); for (let i = 0; i < n; i++) AX.list.push(newP(name, true)); } if (G.MAPFX && G.MAPFX.can && G.MAPFX.can(id) && !c[0].some(q => /rain|snow|ash/.test(q)) && k >= 0.9) for (let i = 0; i < E.near.n; i++) AX.list.push(newP('near', true)); AX.list.sort((a, b) => a.z - b.z); }
   /* 雨的地面水花（圈＋彈起的小水珠） */
   function splash(x, y) { if (AX.splash.length < 24) AX.splash.push({ x, y, t: 0, d: [rnd(-1.2, -0.3), rnd(0.3, 1.2)].map(v => [v, rnd(-2.2, -1.2)]) }); }
   /* 陣風：每 9～16 秒一次 */
   function windStep() { const g = AX.gust; if (!g) { if (Math.random() < (AX.wk || 1) / 700) AX.gust = { t: 0, pow: rnd(1.4, 2.6) * (AX.wk > 1 ? 1.4 : 1) * (Math.random() < 0.5 ? -1 : -0.6) }; AX.wind = AX.wind * 0.98 - (AX.wk > 1 ? 0.012 : 0); return; }
     g.t++; const q = g.t < 90 ? g.t / 90 : g.t < 210 ? 1 : Math.max(0, 1 - (g.t - 210) / 150); AX.wind = g.pow * q; if (g.t > 360) AX.gust = null; }
   let lcx = null, lcy = null;
-  function step() { const id = SC.id; if (id !== AX.sid || lvl() !== lastLv) { setup(id); lcx = null; } if (!AX.list.length && !AX.fog) return; windStep();
+  function step() { const id = SC.id; if (id !== AX.sid || lvl() !== lastLv) { setup(id); lcx = null; } if (!AX.list.length && !AX.fog) return; { const R = G.GLR && G.GLR.hd; AX.calm += ((R && R.nr ? 0 : 1) - AX.calm) * 0.05; } windStep();
     const Z = SC.view().Z, cx = SC.cam.x, cy = SC.cam.y, dcx = lcx === null ? 0 : (cx - lcx) * Z, dcy = lcy === null ? 0 : (cy - lcy) * Z; lcx = cx; lcy = cy;
     for (let i = 0; i < AX.list.length; i++) { const p = AX.list[i], T = p.T; p.x += p.kx - dcx * p.z * 0.9; p.y += p.ky - dcy * p.z * 0.9; p.kx *= 0.9; p.ky *= 0.9;
       const out = T.step(p, AX.wind * T.wind); if (p.once && out) { AX.list.splice(i--, 1); continue; } if (out || p.x < -90 || p.x > W() + 90 || p.y < -90 || p.y > Hh() + 90) { const n = newP(p.name, false); if (!T.respawn && p.x > W() + 90) { n.x = -rnd(5, 40); n.y = rnd(0, Hh()); } AX.list[i] = n; } }

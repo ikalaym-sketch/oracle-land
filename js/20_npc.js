@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -77,7 +77,7 @@
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);   /* r3.30.0：先加進來的任務 NPC 不再重複放進 G.NPC（同一人畫兩次） */
   }
   /* ======================= 夜晚（r3.868.0） =======================
-   * 早晚記在 SAVE.data.tod（1＝晚上），只有「休息」和任務會改（217 MF.setTod）。晚上進城鎮：
+   * 時間 20 分鐘一輪（217 MF.tick）；店家、路人照 SAVE.data.tod（1＝晚上），換地圖時才更新。休息、主線可以直接跳（217 MF.setTod）。晚上進城鎮：
    *  1. 藥舖、茶食、鍛冶、雜貨、珍品、妖玉打烊：老闆不在、店名牌也收掉。傳送役照常。
    *  2. 路人留一半，孩子、雞、鳥、蝴蝶不出來；手上任務要找的人、可以接的委託人一定在。
    *  3. 夜攤：NT.AT 寫哪張圖、站哪裡、幾時開（貨在 21_shop，攤子的圖由 189_mapart 擺）。
@@ -93,15 +93,16 @@
     closed: id => NT.on() && !!CLOSE[G.SHOP.type(id)],
     /* 能不能在這裡休息：有早晚之分的圖、不在劇情裡、附近沒有敵人 */
     ok: () => !!(F().prologue && MX() && MX().can && MX().can(SC.id)) && !(G.INTRO && G.INTRO.active()) && !G.STORY.cut && !(G.TK && G.TK.LIVE && G.TK.LIVE.on),
-    word: () => MX().tod() ? '休息到早上' : '休息到晚上',
-    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().tod() ? 0 : 1; const H = G.H;
+    word: () => MX().isNight() ? '休息到早上' : '休息到晚上',
+    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().isNight() ? 0 : 1; const H = G.H;
       SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
     ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
     shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: '今天打烊了，明天早上再來吧。' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
     /* 走進另一張圖：那裡有自己會演的主線（或整張野外的主線）→ 天亮；城裡要點人才開始的，留給 wrap 問 */
-    arrive(id) { const M = MX(); if (!M || !M.tod || !M.tod()) return; const Q = G.QST; if (!Q) return; const q = Q.L.find(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); }); if (!q) return; M.setTod(0, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); },
+    main(id) { const M = MX(), Q = G.QST; return !!(M && M.stepN && Q && Q.L.some(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); })); },
+    arrive(id) { const M = MX(); if (!M || !M.clk || !F().prologue || !M.can(id) || !NT.main(id)) return; const m = M.clk(); if (m >= 9.6 && m < 19.6) { M.setTod(0, 1, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); } else if (m > 8 && m < 9.6) M.setTod(0, 1, 8); else if (m >= 19.6) M.setTod(0, 1, 0.9); },
     /* 晚上點主線的人：先問要不要休息到早上（53 build 之後套上） */
-    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!NT.on() || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
+    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!(NT.on() || (M.isNight() && M.can(SC.id))) || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
         G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
   /* 這張圖現在有任務要找的人（名字） */
   function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
@@ -259,7 +260,7 @@
   const ld0 = G.NPCLIFE.draw; AM.drawBubs = Z => { for (const b of AM.bubs) drawBub(b, Z); }; G.NPCLIFE.draw = function (Z) { ld0(Z); if (!(G.MAPFX && G.MAPFX.nt && G.MAPFX.nt === SC.id)) AM.drawBubs(Z); };   /* 劇情夜晚：泡泡改在夜色之後畫（217），字才看得清楚 */
   function drawBub(b, Z) { const n = b.n, s = SC.depth(n.y), sc = G.HERO_H * n.r * s / n.un.refH, top = n.y - (n.fly ? n.fly * s : 0) - n.un.refH * sc - (n.shop ? 22 : 8);
     const a = Math.min(1, b.t / 8, (b.life - b.t) / 10);
-    SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }); }   /* 頭上有名牌：泡泡放在名牌上面 */
+    SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }, 1); }   /* 頭上有名牌：泡泡放在名牌上面 */
   /* r3.265.0：記下每個 NPC 這一幀實際畫出的頭頂（n._top），名牌／任務記號依它往上放——弁慶、須佐之男等大型角色的名牌原本固定一個人高，會掉到腰下、腳邊 */
   let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };

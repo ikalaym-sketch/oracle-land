@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 04_ui.js
- * Version : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 變更    : r3.10.0 點擊先判斷夥伴頭像（49_party）。
  * 變更    : r3.6.0 主線指引箭頭在右側時不低於畫面 36%（避免壓到技能鍵）。
  * 變更    : r3.4.0 右上「選單」下方加「藥」快捷鍵（21_shop）。
@@ -140,7 +140,10 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       if (!dim) { ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, 0, 6.283); ctx.stroke();
         ctx.strokeStyle = '#f3d98a'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 1, -1.5708, -1.5708 + 6.283 * (1 - cd)); ctx.stroke(); ctx.lineCap = 'butt'; } }
     const ft = CDF[k] !== undefined ? G.t - CDF[k] : 99; if (ft < 18) { const a = 1 - ft / 18; ctx.strokeStyle = `rgba(255,236,170,${a})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 2 + ft * 0.5, 0, 6.283); ctx.stroke(); } }
-  function round(b, k, big, cd, sub, glow, dim, ic) { const on = [...ptr.values()].includes(k); if (dim) cd = Math.max(cd, 0.0001);
+  /* 城裡、安全區沒有敵人時，招式鍵淡一點，畫面才看得清楚；按任何一顆、出招就亮回來（斬／談、藥、羽毛不變） */
+  let QK = 1, QT = -999; function quiet() { const d = G.SC.def || {}, A = G.H.act, L = G.TK && G.TK.LIVE && G.TK.LIVE.on; if ([...ptr.values()].some(k => k && k !== 'atk' && UI.B[k]) || (A && A.kind)) QT = G.t; const calm = (d.safe || d.town) && !L && !(G.TRAIN && G.TRAIN.on) && !(G.CAMP && G.CAMP.on) && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train); QK += ((calm && G.t - QT > 180 ? 0.45 : 1) - QK) * (calm ? 0.06 : 0.3); if (QK > 0.99) QK = 1; }
+  function round(b, k, big, cd, sub, glow, dim, ic) { if (k === 'atk' || QK >= 1) return round0(b, k, big, cd, sub, glow, dim, ic); const g = ctx.globalAlpha; ctx.globalAlpha = g * QK; try { return round0(b, k, big, cd, sub, glow, dim, ic); } finally { ctx.globalAlpha = g; } }
+  function round0(b, k, big, cd, sub, glow, dim, ic) { const on = [...ptr.values()].includes(k); if (dim) cd = Math.max(cd, 0.0001);
     ctx.fillStyle = on ? 'rgba(120,40,30,.75)' : 'rgba(18,12,14,.55)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.283); ctx.fill();
     ctx.strokeStyle = glow ? `rgba(255,190,215,${0.6 + 0.4 * Math.sin(G.t * 0.2)})` : 'rgba(227,194,122,.85)'; ctx.lineWidth = big || glow ? 2.2 : 1.5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 3, 0, 6.283); ctx.stroke();
     if (ic && (G.drawIcon || typeof ic === 'function')) { ctx.save(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, 0, 6.283); ctx.clip(); const okI = typeof ic === 'function' ? ic(b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95) : G.drawIcon(ic, b.x - b.r + 4, b.y - b.r + 4, (b.r - 4) * 2, dim ? 0.35 : 0.95);
@@ -187,14 +190,14 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const W = G.WPN, wp = W.cur(), sl = W.slots(), n2 = t => t ? t.slice(0, 2) : '';
     const cdOf = (k, tot) => tot ? Math.min(1, (H.cd[k] || 0) / tot) : 0;
     const pz = G.TK && G.TK.KZ && G.TK.KZ.pos;   /* 天下爭霸：操作別的武將中 */
-    if (!hidB()) {
+    if (!hidB()) { quiet();
     if (!pz) { const an = actNear(); B.atk.label = an ? (an.kind === 'look' ? '查' : '談') : G.BEAST && G.BEAST.on() ? '爪' : '斬'; round(B.atk, 'atk', true, 0, '', !!an);
       if (an) { const lab = (an.kind === 'look' ? '調查・' : '談・') + an.label, hw = Math.min(230, G.SUMI.wd(lab, 13)) / 2 + 20, fk = G.FEATHER && G.FEATHER.has() ? B.feather : B.potion; G.SUMI.tag(Math.min(G.LW / 2, fk.x - fk.r - 4 - hw), G.LH - 28 - G.SAFE.b, lab, { z: 13, max: 230, col: C.gold }); } }   /* 畫面下方正中；窄螢幕往左讓開藥、羽鍵 */
     const bst = (G.BEAST && G.BEAST.on()) || !!pz; if (pz) G.TK.KZ.drawBtns(B, round); else if (bst) G.BEAST.drawBtns(B, round);   /* r3.406.0：魔獸化中招式鍵換成吐息／翼風／俯衝 */
     const T4 = !bst && W.tk4 && W.tk4(); if (T4) ['c1', 'c2', 'c3', 'skA'].forEach(k => { const s = T4[k] && wp.SK[T4[k]]; if (s) round(B[k], k, false, cdOf(s.id, W.cd(s) * 60), n2(s.n), false, false, 'mv:' + s.id); });   /* 天下爭霸：武器原本的 4 個技能 */
     if (!bst && !T4) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);   /* r3.804.0：氣不夠＝按鍵變灰 */
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok || !qok, mv && 'mv:' + mv.id);
-      const b = B[k]; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } });   // 3 點＝3 段，亮點＝下一段
+      const b = B[k]; ctx.globalAlpha = QK; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; });   // 3 點＝3 段，亮點＝下一段
     if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; B[k].label = B8[b.id] || B[k].label;   /* r3.848.0：身法鍵的大字跟著裝的系 */ round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd1 || b.cd) : 0, b ? b.n : ''); });
     if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
     if (G.ESK && !bst && !T4) G.ESK.draw(B.es, round);   /* r3.403.0：裝備技鍵 */
@@ -216,7 +219,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
       const fs = G.FS(), SU = G.SUMI, lo = SU.low(), y = Math.max(G.LH * 0.3, lo ? lo + 32 * fs : 0), t2 = UI.ban.sub, w = Math.min(G.LW - 24, Math.max(SU.wd(UI.ban.text, 20), t2 ? SU.wd(t2, 12) : 0) + 130), h = (t2 ? 64 : 42) * fs;
       bT = y - 21 * fs; bB = bT + h; SU.both(G.LW / 2 - w / 2, bT, w, h, 56); SU.fit(UI.ban.text, G.LW / 2, y + 1, w - 90, 20, '#FFF0D0', 'center'); if (t2) SU.fit(t2, G.LW / 2, y + 26 * fs, w - 90, 12, C.gold, 'center'); ctx.globalAlpha = 1; } }
     if (tkl) UI.place = null;   /* 天下爭霸合戰：不出地名 */
-    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (bF || G.SUMI.low() ? 0 : 1);   /* 合戰、戰鬥中有橫幅：不疊地名（右上小地圖有） */
+    if (UI.place && UI.place.t > 0) { UI.place.t--; const a = Math.min(1, UI.place.t / 20, (150 - UI.place.t) / 20); ctx.globalAlpha = Math.max(0, a) * (bF || G.SUMI.low() || (G.VX && G.VX.dimT > 0 && G.VX.dimA > 0.6) ? 0 : 1);   /* 合戰、戰鬥中有橫幅：不疊地名（右上小地圖有） */
       const pw2 = G.SUMI.wd(UI.place.text, 14) / 2 + 40, hh = 15 * G.FS(); let py = y0 + 48 * G.FS(); if (!tkl && G.LW / 2 - pw2 < PR + 6) py = Math.max(py, G.SUMI.top + 20); if (bB && py + hh > bT && py - hh < bB) py = bB + hh; G.SUMI.tag(G.LW / 2, py, UI.place.text, { z: 14 }); ctx.globalAlpha = 1; }
     G.BANTER.draw(); UI.drawToast();
   };

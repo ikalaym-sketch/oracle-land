@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 189_mapart.js
- * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
- * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
  * 內容    : ・調查點換正式物件（G.OBJX，依地圖＋標籤）；不在地上的物件往上抬（鳥居護符、屋簷紙人）。
  *           ・第 7 章紙人：還沒燒的載體上貼紙人；燒掉的地方留載體＋灰燼。
  *           ・擺設（不能調查）：狐宴廳客席、礦坑口擔架、押運橋便當盒。
@@ -72,7 +72,7 @@
     if (id === 'E01' && F().vp_island && F().ol_stone_seen) { const b = (SC.def.nodes || {}).boulder || [1120, 710], n = F().ol_gate ? 6 : Math.min(6, F().ol_put || 0), rx = HH() * 1.55, ry = HH() * 0.5;
       for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * Math.PI / 3; put(mk(i < n ? 'obj_holy_stone_slot_on' : 'obj_holy_stone_slot', b[0] + Math.cos(a) * rx, b[1] - 8 + Math.sin(a) * ry)); } }   /* r3.659.0：巨石周圍 12 個神石凹槽，拿到幾顆亮幾個 */
     if (festOn()) { for (const [k, x, y] of FEST) put(mk(k, x, y)); TORO.forEach(([x, y], i) => put(mk('obj_fest_toro', x, y, { _toro: [x, y, i * 2.1] }))); }
-    { const M = G.MAPFX, v9 = id === 'hub_city' && G.HUBV ? G.HUBV.state() : '', L = M && M.LAMP[v9 ? id + '_' + v9 : id]; if (L && L.p && M.dn()) for (const [x, y] of L.p) put(mk('obj_lantern_pole_on', x, y)); }   /* 沒有紙窗的村子，晚上路邊擺燈籠柱（217 LAMP） */
+    { const M = G.MAPFX, v9 = id === 'hub_city' && G.HUBV ? G.HUBV.state() : '', L = M && M.LAMP[v9 ? id + '_' + v9 : id]; if (L && L.p) for (const [x, y] of L.p) put(mk(M.dark() > 0.3 ? 'obj_lantern_pole_on' : 'obj_lantern_pole_off', x, y)); }   /* 沒有紙窗的村子，路邊擺燈籠柱：白天沒點、天黑點上（217 LAMP） */
     if (G.NIGHT) for (const s of G.NIGHT.stalls(id)) { put(mk(s[4], s[5], s[6])); if (!/_on$/.test(s[4])) put(mk('obj_lantern_pole_on', s[5] + (s[5] > s[2] ? 62 : -62), s[6] - 6)); }   /* 夜攤（20 NT.AT）；烤魚攤的圖沒有燈，旁邊立一根燈籠柱 */
     if (id === 'hub_shrine' && refugeNow()) for (const x of [132, 236, 340, 444]) put(mk('obj_tent_umeno', x, 822));
     if (id === 'W_R03_04') for (const [k, x, y] of GUEST) put(mk(k, x, y));
@@ -93,7 +93,7 @@
       const g = 1 - Math.pow(1 - Math.min(1, u / 0.35), 3), sz = Math.min(G.LW, G.LH) * 0.42 * f.s * (0.25 + 0.75 * g);
       c.globalAlpha = u < 0.35 ? 0.6 + 0.4 * g : Math.max(0, 1 - (u - 0.35) / 0.65); c.drawImage(im, f.x - sz / 2, f.y - sz / 2 + u * u * sz * 0.12, sz, sz); }
     c.restore(); }
-  const key = () => { const c = c7(); return (festOn() ? 'F' : '') + (G.MAPFX && G.MAPFX.dn() ? 'N' : '') + (SC.id === 'hub_shrine' && refugeNow() ? 'R' : '') + (SC.id === 'E01' ? (F().ol_stone_seen ? 1 : 0) + '.' + (F().ol_put || 0) + '.' + (F().ol_gate ? 1 : 0) : '') + SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
+  const key = () => { const c = c7(); return (festOn() ? 'F' : '') + (G.MAPFX && G.MAPFX.dark() > 0.3 ? 'N' : '') + (SC.id === 'hub_shrine' && refugeNow() ? 'R' : '') + (SC.id === 'E01' ? (F().ol_stone_seen ? 1 : 0) + '.' + (F().ol_put || 0) + '.' + (F().ol_gate ? 1 : 0) : '') + SC.id + '|' + (c ? c.s.got || 0 : '-') + '|' + (act('c4_m1') ? 1 : 0) + (act('pt_enno') ? 1 : 0); };
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return setTimeout(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY);
     G.STORY.onEnter = function (id) { try { if (id === 'hub_shrine') maskSet(refugeNow()); } catch (e) {} const r = en0(id); gk = ''; G.STORY.later(6, () => { try { gk = key(); build(); refuge(); npcs(); } catch (e) { console.warn('mapart', e); } }); return r; };
     const tick = () => { if (++tk % 20) return; try { const k = key(); if (k !== gk) { gk = k; build(); } for (const n of DEC) if (!G.NPC.includes(n)) G.NPC.push(n); if (tk % 40 === 0) npcs(); } catch (e) {} };
