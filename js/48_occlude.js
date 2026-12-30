@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -123,6 +123,7 @@
       q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
     /* 主角真的走到高的東西後面、身體被擋住，那一件才變半透明（夥伴、居民被擋住不算，不然站在旁邊房子也會變透明） */
     l.o.forEach((o, i) => { const q = l.q[i]; let t = q.t; if (!t || !(G.t + i & 3)) { t = 1; if (o[7] && H0.y < q.at(H0.x) - 4) { const k = G.HERO_H * G.SC.depth(H0.y); if (hit(o, q, k * 0.45, k) || hit(o, q, k * 0.75, k)) t = 0.5; } q.t = t; }   /* 每 4 格看一次就夠 */ q.al += (t - q.al) * 0.14; if (t === 1 && q.al > 0.985) q.al = 1; for (const s of q.s) L.push(s); }); }
+  const scr0 = (x, y) => { const p = G.SC.toScreen(x, y); return [p.x, p.y, G.SC.zAt(y)]; };
   const boxOf = o => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; };
   for (const id in FRONT) for (const o of FRONT[id]) { boxOf(o); o.al = 1; }
   for (const id in D) for (const o of D[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -156,6 +157,16 @@
     FRONT,
     add(L) { const ly = layOn(G.SC.id); if (ly) return layAdd(L, ly); const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
       for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
+    /* 圖上的一點（燈、窗）現在在畫面哪裡：在哪一件立著的東西上就跟著那一件，不然跟著地面或背景。回傳 { f(x, y)→[畫面 X, 畫面 Y, 倍率], g 著地的 y } */
+    spot(cx, cy) { const id = G.SC.id, l = layOn(id), P3 = G.SC.P3; if (l && l.im && l.q) { const m = maskOf(l); let b = -1; l.o.forEach((o, i) => { if (cx < o[4] || cy < o[5] || cx >= o[4] + o[2] || cy >= o[5] + o[3] || (b >= 0 && l.o[b][6] > o[6])) return; if (m.a[((o[1] + cy - o[5]) >> 2) * m.w + ((o[0] + cx - o[4]) >> 2)] > 100) b = i; });
+        if (b >= 0) { const o = l.o[b], q = l.q[b]; return { g: o[6], f: (x, y) => P3 && P3.w > 0.002 ? P3.pin(x, y, P3.foot(o, x - o[4], y, q.ft, q.lie)) : scr0(x, y) }; } }
+      return { g: Math.max(cy, (P3 && P3.w > 0.002 && P3.yt) || 0), f: scr0 }; },
+    /* 沒拆開的圖：後面的房子跟遠山是同一張，會一起糊掉。把房子那一塊標成近一點（邊緣慢慢淡出），房子清楚、遠山照樣糊。[中心 x, 中心 y, 半寬, 半高] */
+    NEAR: { W_R01_01: [[292, 540, 150, 90], [680, 540, 130, 85], [1078, 530, 170, 100]], W_R01_02: [[430, 325, 300, 120], [1350, 320, 190, 125]], W_R01_04: [[706, 505, 130, 90]], W_R01_05: [[500, 230, 140, 90]], W_R01_05B: [[480, 365, 200, 120]],
+      T_higashimura: [[140, 460, 160, 100], [445, 410, 160, 160], [690, 430, 130, 120], [830, 390, 110, 160], [990, 440, 150, 110], [1300, 420, 140, 130], [1540, 430, 180, 120]],
+      W_R05_01: [[190, 515, 200, 95], [445, 505, 160, 105], [640, 515, 110, 90], [910, 505, 230, 110], [1250, 500, 160, 105], [1520, 495, 200, 115]], W_R05_02: [[320, 420, 380, 150], [1100, 450, 180, 120], [1340, 435, 150, 130], [1550, 450, 160, 110]], W_R05_05: [[160, 535, 150, 105], [500, 535, 270, 105], [830, 530, 300, 110], [1160, 530, 280, 110], [1510, 540, 150, 95]] },
+    near() { const L = this.NEAR[G.SC.id], P3 = G.SC.P3; if (!L || !(P3 && P3.w > 0.002)) return; if (!this.nm) { const m = this.nm = document.createElement('canvas'); m.width = m.height = 64; const q = m.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.62, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const c = G.ctx, t = c.getTransform(), k = G.cv.width / G.LW, g = this.nm; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      for (const [x, y, w, h] of L) { const a = P3.scr(x, y), z = P3.Z * P3.s(y), W = w * 1.3 * z, H = h * 1.3 * z; if (a.x + W < 0 || a.x - W > G.LW || a.y + H < 0 || a.y - H > G.LH) continue; G.GLR.depth(y, 0.62, () => c.drawImage(g, a.x - W, a.y - H, W * 2, H * 2)); } c.restore(); c.setTransform(t); },
     /* 立體模型感（219）：分層地圖的房子、樹，外形壓扁往右後方斜過去，當成照在地上的影子 */
     cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
       R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * 0.45) * s); P[i + 1] = d * (A.y - h * 0.26 * s); }

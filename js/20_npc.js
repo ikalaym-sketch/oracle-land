@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npc.js
- * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
- * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
  * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
  * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
@@ -47,6 +47,7 @@
     else if (!d.safe && (d.ch || /^W_R01/.test(id))) { const ch = d.ch || 1, pool = D.FIELD[ch] || [], n = Math.floor(Math.random() * 4);   // 野外：0～3 隻動物＋偶爾一位旅人
       for (let i = 0; i < n && pool.length; i++) want.push([pool[Math.floor(Math.random() * pool.length)], null]);
       if (ch <= 9 && Math.random() < 0.3) want.push([D.TRAVELER[Math.floor(Math.random() * D.TRAVELER.length)], null]); }
+    if (cast) nightCast(id, want);
     const units = [...new Set(want.map(w => w[0]).filter(u => AM.idx[u]))]; if (!units.length) return;
     AM.used = AM.used.filter(u => !units.includes(u)).concat(units);
     while (AM.used.length > 28) {   /* r3.360.0：14→28，來回走不會一直重載 */ const u = AM.used.shift(); if (A.U[u] && !units.includes(u)) A.free(u); }
@@ -67,14 +68,54 @@
   function spawnAll(id, want) {
     const rs = seeded(id), rr = Math.random, taken = [[G.H.x, G.H.y]], PL = G.PLACE && G.PLACE[id]; let zi = 0;
     for (const [u, shop] of want) { const I = AM.idx[u], un = A.get(u); if (!I || !un) continue;
-      let p = null, zone = null;
-      if (PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
+      let p = null, zone = null; if (shop && NT.pos[shop]) p = SC.snap(NT.pos[shop][0], NT.pos[shop][1], 'walk', 60);
+      if (!p && PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
       else if (PL && !shop) { const ak = u.replace('n_a_', ''), Z = I.an ? (PL.azones && (PL.azones[ak] || PL.azones.default)) || PL.zones : PL.zones; if (Z && Z.length) { zone = Z[(zi++) % Z.length]; p = inZone(zone, taken); } }
       if (u === 'n_t_human_clerk' && id === 'hub_city') { const c = (SC.def.nodes || {}).center; if (c) p = [100, 652]; }   // r3.128.3：時雨站在西邊神社傳點下方   // r3.41.1：時雨直接站在渡口（原本先出現在店位、再被搬到渡口，看起來像閃一下就不見）
       if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; taken.push(p);
       const n = mk(u, p, shop); if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);   /* r3.30.0：先加進來的任務 NPC 不再重複放進 G.NPC（同一人畫兩次） */
   }
+  /* ======================= 夜晚（r3.868.0） =======================
+   * 早晚記在 SAVE.data.tod（1＝晚上），只有「休息」和任務會改（217 MF.setTod）。晚上進城鎮：
+   *  1. 藥舖、茶食、鍛冶、雜貨、珍品、妖玉打烊：老闆不在，門口掛「打烊」，點了會問要不要休息到早上。傳送役照常。
+   *  2. 路人留一半，孩子、雞、鳥、蝴蝶不出來；手上任務要找的人、可以接的委託人一定在。
+   *  3. 夜攤：NT.AT 寫哪張圖、站哪裡、幾時開（貨在 21_shop，攤子的圖由 189_mapart 擺）。
+   * 主線預設白天：走進有主線的野外就天亮；城裡的主線人物點下去會先問要不要休息到早上。寫明夜裡的步驟不管。 */
+  const CLOSE = { med: 1, tea: 1, smith: 1, goods: 1, curio: 1, yg: 1 }, MX = () => G.MAPFX, qs = () => G.SAVE.data.qs || {};
+  const NT = G.NIGHT = { pos: {}, doors: [],
+    AT: { hub_city: [['n_sagitsune', 'nsuna', 286, 650, 'obj_fest_shooting_stall_on', 338, 655, () => !!F().ch2], ['n_oni_uncle', 'nfish', 554, 652, 'obj_fest_fish', 610, 658, () => G.QST && G.QST.isDone('c8_s_market')], ['n_t_kappa_mentor', 'nyokai', 1010, 656, 'obj_fest_mask_stall_on', 956, 662, () => !!F().ch3]],
+      T_yokai: [['n_oni_uncle', 'nfish', 604, 502, 'obj_fest_fish', 660, 508, () => !!F().ch6], ['n_t_kappa_mentor', 'nyokai', 954, 502, 'obj_fest_mask_stall_on', 900, 508, () => !!F().ch3]] },
+    /* 平常的晚上（夜市、祭典照原本的人） */
+    on: () => { const M = MX(); return !!(M && M.tod && M.tod() && M.can(SC.id)) && !(SC.id === 'hub_city' && G.HUBV && G.HUBV.fest && G.HUBV.fest()); },
+    /* 今晚這張圖有哪些夜攤；兩岸城打仗、重建時不開 */
+    stalls: id => !NT.on() || (id === 'hub_city' && G.HUBV && /^(ruin|war|rebuild)$/.test(G.HUBV.state() || '')) ? [] : (NT.AT[id] || []).filter(s => s[7]()),
+    closed: id => NT.on() && !!CLOSE[G.SHOP.type(id)],
+    /* 能不能在這裡休息：有早晚之分的圖、不在劇情裡、附近沒有敵人 */
+    ok: () => !!(F().prologue && MX() && MX().can && MX().can(SC.id)) && !(G.INTRO && G.INTRO.active()) && !G.STORY.cut && !(G.TK && G.TK.LIVE && G.TK.LIVE.on),
+    word: () => MX().tod() ? '休息到早上' : '休息到晚上',
+    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().tod() ? 0 : 1; const H = G.H;
+      SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
+    ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
+    shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: n && n.name ? '今天打烊了，明天早上再來吧。' : '（門關著，今天已經打烊了。）' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
+    /* 走進另一張圖：那裡有自己會演的主線（或整張野外的主線）→ 天亮；城裡要點人才開始的，留給 wrap 問 */
+    arrive(id) { const M = MX(); if (!M || !M.tod || !M.tod()) return; const Q = G.QST; if (!Q) return; const q = Q.L.find(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); }); if (!q) return; M.setTod(0, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); },
+    /* 晚上點主線的人：先問要不要休息到早上（53 build 之後套上） */
+    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!NT.on() || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
+        G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
+  /* 這張圖現在有任務要找的人（名字） */
+  function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
+  function nightCast(id, want) { NT.pos = {}; NT.doors = []; if (!NT.on()) return; const need = needed(id), same = G.CAST ? G.CAST.same : (a, b) => a === b, nm = u => (D.UNIT[u] || [u])[0], wanted = u => { const pid = G.ID && G.ID.NM[nm(u)]; return need.some(n => n === pid || same(n, nm(u))); }, out = [], hum = [], ST = NT.stalls(id), R9 = seeded(id + '夜'), PL = G.PLACE && G.PLACE[id];
+    for (const w of want) { const [u, s] = w, role = (D.UNIT[u] || [])[1]; if (ST.some(q => q[0] === u)) continue;   /* 晚上擺攤的人，白天的位子空著 */
+      if (s) { if (!CLOSE[G.SHOP.type(s)]) { out.push(w); continue; } if (PL && PL.shops && PL.shops[s]) { let [x, y] = PL.shops[s], y2 = y; while (y - y2 < 110 && SC.walkable(x, y2 - 4)) y2 -= 4; NT.doors.push({ s, x, y: y - y2 < 110 ? y2 + 4 : y }); }   /* 往上找到牆邊 */ if (wanted(u)) { out.push([u, null]); } continue; }
+      if (AM.idx[u] && AM.idx[u].an) { if (/_(cat|dog|tanuki|fox|packhorse|deer)$/.test(u)) out.push(w); continue; }
+      if (wanted(u)) out.push(w); else if (role !== 'child') hum.push([w, role === 'guard' ? 1 : R9()]); }
+    hum.sort((a, b) => b[1] - a[1]); for (const h of hum.slice(0, Math.ceil(hum.length / 2))) out.push(h[0]);
+    for (const [u, k, x, y] of ST) { const s = k + '_' + id; NT.pos[s] = [x, y]; out.push([u, s]); }
+    want.length = 0; want.push(...out); }
+  /* 打烊的店門口：地上的記號由 52 HUB.marks 畫；換任務時記號會重建，不見了就補回 */
+  let dtk = 0; function doorStep() { const HB = G.HUB; if (!NT.doors.length || ++dtk % 15 || !HB || !HB.marks) return; if (!NT.on()) { HB.marks = HB.marks.filter(m => !/^ntd:/.test(m.id || '')); NT.doors = []; return; }
+    for (const d of NT.doors) if (!HB.marks.some(m => m.id === 'ntd:' + d.s)) HB.marks.push({ id: 'ntd:' + d.s, x: d.x, y: d.y, label: D.SHOPN[G.SHOP.type(d.s)] + '・打烊', kind: 'look', main: false, run: () => NT.shut(null) }); }
   function mk(u, p, shop) { const I = AM.idx[u], un = A.get(u);
       const meta = D.UNIT[u] || [I.n], role = meta[1] || null;
       const n = { amb: 1, u, un, name: meta[0], role, an: I.an, r: I.r, shop, x: p[0], y: p[1], hx: p[0], hy: p[1], face: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: 30 + Math.random() * 200,
@@ -175,11 +216,11 @@
     return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s });
   }
   /* r3.166.0：店家對話統一——先聊一句（台詞或招呼），選項＝店的功能／其他（委託）／再聊聊／離開；再聊聊後回到同一組選項 */
-  const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出陣・合戰', yg: '交換妖玉', peddler: '看看貨' };
+  const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出陣・合戰', yg: '交換妖玉', peddler: '看看貨', nsuna: '看看夜攤的貨', nfish: '買烤魚', nyokai: '拿素材來換' };
   function shopChat(n) { const ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', hi = D.SHOPHI[ty], L = talkLines(n);
-    if (hi && (L.length === 1 && /點點頭/.test(L[0].text) || Math.random() < 0.35)) return [{ who: n.name, text: hi[Math.floor(Math.random() * hi.length)] }]; return L; }
+    if (hi && (/^n(suna|fish|yokai)$/.test(ty) || L.length === 1 && /點點頭/.test(L[0].text) || Math.random() < 0.35)) return [{ who: n.name, text: hi[Math.floor(Math.random() * hi.length)] }]; return L; }
   G.SHOPTALK = function (n, o) { o = o || {}; const later = f => [{ do: () => G.STORY.later(2, f) }], ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', chat = o.chat || (() => shopChat(n));
-    const acts = o.acts || (ty ? [{ label: ACT[ty] || '看看商品', run: () => ty === 'warp' && G.WARP ? G.WARP.open(n) : G.SHOP.open(n.shop, n) }] : []);
+    const acts = o.acts || (ty ? [{ label: ACT[ty] || '看看商品', run: () => ty === 'warp' && G.WARP ? G.WARP.open(n) : G.SHOP.open(n.shop, n) }].concat(ty === 'tea' && !NT.on() && NT.ok() ? [{ label: '坐到天黑', run: () => NT.go(1) }] : []) : []);
     const menu = () => ({ choice: acts.map(a => ({ label: a.label, then: later(a.run) })).concat(o.extra || [], [{ label: '再聊聊', then: later(() => G.DLG.start(chat().concat([menu()]), o.done)) }, { label: '離開', then: [] }]) });
     G.DLG.start((o.open || chat()).concat([menu()]), o.done); };
   G.SHOPTALK.ACT = ACT;
@@ -199,7 +240,7 @@
   G.STORY.step = function () { st0(); if (G.UI.near || !AM.list.length) return; let best = 44 * G.SC.depth(G.H.y), pick = null;   /* r3.277.1：對話範圍縮小、跟著景深（城裡人變小，範圍也變小） */
     for (const n of AM.list) { if (n.alpha < 0.5 || n.shade || n.noAct) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.shop && G.SHOP ? pick.name + '（' + D.SHOPN[G.SHOP.type(pick.shop)] + '）' : pick.name, kind: pick.an ? 'look' : 'talk', run: () => interact(pick), amb: pick }; };
-  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (!G.MENU.open) AM.step(); };
+  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); doorStep(); if (!G.MENU.open) AM.step(); };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); AM.enter(id); };
   /* ---------- 繪製 ---------- */

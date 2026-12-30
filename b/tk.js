@@ -6981,7 +6981,7 @@ try{(function(){
     function slim(n) { const old = PG[n], set = new Set(NEED[n]), g = { im: null, ok: 0, u: G.t, k: 1, sub: new Map(), set }, url = 'a/tk/fx_' + n + '.webp' + v9(), live = () => NEED[n] && (PG[n] === g || PG[n] === old); if (old) old.nx = g; else PG[n] = g;
       const bl = fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }); bl.catch(() => 0);    
       const q9 = SQN++ % SQ.length; SQ[q9] = SQ[q9].then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
-        const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; return i; }, () => c); })
+        const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; i.__hs = 1; i.complete = true; i.naturalWidth = i.width; i.naturalHeight = i.height; return i; }, () => c); })    
         .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); })).catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
      
     const pos = (n, g, F, im) => { if (!g.sub) return [F[1], F[2]]; const q = g.sub.get(F); if (q) return q; if (!g.nx && !K.c) { ST.re++; addIm(im); slim(n); } return null; };
@@ -7024,7 +7024,7 @@ try{(function(){
         st(a, b, ax); };
       dr(); if (r.gl) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= r.gl; dr(); } ctx.restore(); }
     const draw = lay => { if (!J || !L.length) return; for (const r of L) if (r.lay === lay) one(r); };
-    const sorted = Q => { if (!J) return; for (const r of L) if (r.lay === 's' && r.t >= 0) Q.push({ y: r.y + (r.zy || 0), oc: { fn: () => one(r) } }); };
+    const sorted = Q => { if (!J) return; for (const r of L) if (r.lay === 's' && r.t >= 0) Q.push({ y: r.y + (r.zy || 0), fx: 1, oc: { fn: () => one(r) } }); };
     const clear = () => { L.length = 0; };
      
     const KH = y => HH() * SC.depth(y), bodyK = s => KH(s.y) * (s.bb ? Math.max(1, Math.min(2.1, (s.size || 1) * 0.95)) : s.fitH ? Math.max(1, Math.min(2, s.fitH / 1.25)) : s === H ? 1 : Math.max(1, Math.min(1.8, s._tkR || 1)));

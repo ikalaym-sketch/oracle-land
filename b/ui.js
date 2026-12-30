@@ -1044,6 +1044,7 @@ try{(function(){
 
 
 
+
 'use strict';
 
 (function () {
@@ -1057,15 +1058,15 @@ try{(function(){
   const icon = (r, x, y, s) => { if (!G.drawIcon || !G.drawIcon(r.it ? itemIcon(r.it) : r.ic, x, y, s)) IP.txt((r.n || '').slice(0, 1), x + s / 2, y + s / 2 + 1, s * .5 / G.FS(), C.gold, 'center', 900); };
   const lockd = q => q.sold || /🔒/.test(q.n || ''), clean = n => String(n || '').replace(/^［.］/, '').replace(/^【[^】]*】/, '').replace(/\s*🔒/, '');
 
-  function buy(a, w) { const z = a.z, rows = SU.list(w.t, M.shop), { lw, rx, rw, hy } = IP.cols(a), cur0 = SU.CUR(w.t), top = IP.head(w.t === 'tea' ? '今天的茶食' : '貨架', a.x, hy, lw, rows.length ? rows.length + ' 樣' : '');
+  function buy(a, w) { const X8 = S.XS && S.XS[w.t], z = a.z, rows = SU.list(w.t, M.shop), { lw, rx, rw, hy } = IP.cols(a), cur0 = SU.CUR(w.t), top = IP.head(w.t === 'tea' ? '今天的茶食' : '貨架', a.x, hy, lw, rows.length ? rows.length + ' 樣' : '');
     if (!rows.length) { IP.txt('今天沒有貨了，明天再來', a.x + a.w / 2, a.y + a.h * .54, 16, C.sub, 'center'); return; } S.sel = Math.min(Math.max(0, +S.sel || 0), rows.length - 1); const r = rows[S.sel], cur = r.cur || cur0, have = SU.haveOf(cur), Q = R().QUAL;
-    IP.list('inkshop', a.x, top, lw, a.bot - top - 14 * z, rows.map(q => ({ n: clean(q.n), icon: (x, y, s) => icon(q, x, y, s), ring: q.it ? Q[q.it.q].c : null, tag: q.sold ? '售完' : /🔒/.test(q.n || '') ? '未開放' : num(q.p), tagc: lockd(q) ? C.dim : SU.haveOf(q.cur || cur0) >= q.p ? '#7A5420' : C.red, dim: lockd(q) })), S.sel, i => { S.sel = i; S.qty = 1; });
-    const verb = w.t === 'yg' || (S.XS && S.XS[w.t]) ? '兌換' : '購入';
+    IP.list('inkshop', a.x, top, lw, a.bot - top - 14 * z, rows.map(q => ({ n: clean(q.n), icon: (x, y, s) => icon(q, x, y, s), ring: q.it ? Q[q.it.q].c : null, tag: q.sold ? '售完' : /🔒/.test(q.n || '') ? '未開放' : (q.cur && X8 && X8.day ? q.cur + ' ' : '') + num(q.p), tagc: lockd(q) ? C.dim : SU.haveOf(q.cur || cur0) >= q.p ? '#7A5420' : C.red, dim: lockd(q) })), S.sel, i => { S.sel = i; S.qty = 1; });
+    const verb = w.t === 'yg' || (X8 && (!X8.day || (r.cur && r.cur !== '錢'))) ? '兌換' : '購入';
     if (r.it) { const c = IP.forge.cols(a), x = c.rx, wd = c.rw; IP.midPic(a, lw, x, (px, py, s) => icon(r, px, py, s)); IP.item(a, x, wd, r.it, R().d().eq[R().TPL[r.it.t].slot], c.by); IP.btns(x, c.by, wd, [[r.sold ? '售完' : verb + '　' + num(r.p) + ' ' + cur, r.sold ? null : () => r.buy(), !r.sold && have >= r.p ? 'main' : 'off']]); return; }
     IP.midPic(a, lw, rx, (px, py, s) => icon(r, px, py, s));
-    const bh = IP.BH(), by = a.bot - bh - 4 * z, room = r.max !== undefined && r.have !== undefined ? r.max - r.have : 99, mx = r.multi ? Math.max(1, Math.min(99, room, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mx, S.qty || 1)); const q = r.multi ? S.qty : 1, pay = r.p * q, nR = (r.have !== undefined ? 1 : 0) + (r.multi ? 4 : 2);
+    const bh = IP.BH(), by = a.bot - bh - 4 * z, room = r.lim !== undefined ? r.lim : r.max !== undefined && r.have !== undefined ? r.max - r.have : 99, mx = r.multi ? Math.max(1, Math.min(99, room, Math.floor(have / Math.max(1, r.p)))) : 1; S.qty = Math.max(1, Math.min(mx, S.qty || 1)); const q = r.multi ? S.qty : 1, pay = r.p * q, nR = (r.have !== undefined || r.lim !== undefined ? 1 : 0) + (r.multi ? 4 : 2);
     const kd = (String(r.n).match(/^［(.)］/) || [])[1]; let y = IP.name(clean(r.n), rx, a.y + 48 * z, rw, r.sold ? '售完' : kd || null, 21) + 1 * z; const dl = 13 * 1.45 * G.FS(), rh = Math.min(IP.rh() + z, (by - y - dl - 9 * z) / nR), dh = Math.max(1, Math.floor((by - y - nR * rh - 7 * z) / dl)); y = IP.para(r.d || r.sub || '', rx, y, rw, 13, C.sub, 13 * 1.45, 700, dh) + 4 * z;
-    if (r.have !== undefined) y = IP.row('持有', r.have + (r.max ? '／' + r.max : ''), rx, y, rw, rh); y = IP.row(r.multi ? '單價' : verb === '購入' ? '售價' : '需要', num(r.p) + ' ' + cur, rx, y, rw, rh);
+    if (r.lim !== undefined) y = IP.row('剩下', r.lim ? r.lim + ' 份' : '沒有了', rx, y, rw, rh); else if (r.have !== undefined) y = IP.row('持有', r.have + (r.max ? '／' + r.max : ''), rx, y, rw, rh); y = IP.row(r.multi ? '單價' : verb === '購入' ? '售價' : '需要', num(r.p) + ' ' + cur, rx, y, rw, rh);
     if (r.multi) { IP.txt('數量', rx, y + rh / 2 + 1, 13, C.sub); const s = Math.min(rh - 3, 25 * z), cy = y + rh / 2, xR = rx + rw - s / 2, xL = xR - s - 40 * z, b = (x, t, on, f) => { ctx.fillStyle = on ? '#2B211A' : 'rgba(110,74,48,.3)'; ctx.beginPath(); ctx.arc(x, cy, s / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.cream; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(x - s * .22, cy); ctx.lineTo(x + s * .22, cy); if (t) { ctx.moveTo(x, cy - s * .22); ctx.lineTo(x, cy + s * .22); } ctx.stroke(); if (on) M.hits.push({ x: x - 21 * z, y: cy - 19 * z, w: 42 * z, h: 38 * z, f }); };
       b(xL, 0, q > 1, () => { S.qty = Math.max(1, S.qty - 1); }); IP.txt(String(q), (xL + xR) / 2, cy + 1, 16, C.ink, 'center', 900); b(xR, 1, q < mx, () => { S.qty = Math.min(mx, S.qty + 1); });
       if (mx > 2 && q < mx) { const x = xL - s / 2 - 12 * z; IP.txt('最多', x, cy + 1, 13, C.red, 'right', 900); const tw = IP.wid('最多', 13, 900); M.hits.push({ x: x - tw - 8 * z, y: cy - 18 * z, w: tw + 14 * z, h: 36 * z, f: () => { S.qty = mx; } }); } IP.line(rx, y + rh - .5, rw); y += rh; y = IP.row('要付', num(pay) + ' ' + cur, rx, y, rw, rh, have >= pay ? C.ink : C.red); }
@@ -1080,8 +1081,8 @@ try{(function(){
     const bw = Math.min(rw, 180 * z); IP.btn(rx + (rw - bw) / 2, by, bw, IP.BH(), n >= 10 ? '已達最高等級' : '升級店舖', n >= 10 ? null : () => { if (!u.ok) return G.UI.toast(d.gold < u.c.g ? '錢不夠（需要 ' + num(u.c.g) + '）' : '素材不夠（五種各 ' + u.c.m.iron + '）'); G.FORGE.upShop(w.t); }, u.ok ? 'main' : 'off'); }
 
 
-  IP.shop = { get icon() { const w = where(); return w.fn ? (w.t === 'smith' ? 'equip' : 'study') : 'shop'; }, get title() { const w = where(); return w.fn ? SU.WS[w.t] || w.k : NM[w.t] || (S.XS && S.XS[w.t] && S.npc && S.npc.name) || G.NPCD.SHOPN[w.t] || '店舖'; }, get pine() { const w = where(); return !(w.fn || w.k === '賣出'); },
-    get host() { const t = ty(); if (!(S.XS && S.XS[t]) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, n = S.npc || {}, k = K && ((n.name && K(n.name)) || (n.pid && K('#' + n.pid))); return k ? String(k).replace(/^bust_/, '') : null; },
+  IP.shop = { get icon() { const w = where(); return w.fn ? (w.t === 'smith' ? 'equip' : 'study') : 'shop'; }, get title() { const w = where(); return w.fn ? SU.WS[w.t] || w.k : NM[w.t] || (S.XS && S.XS[w.t] && !S.XS[w.t].day && S.npc && S.npc.name) || G.NPCD.SHOPN[w.t] || '店舖'; }, get pine() { const w = where(); return !(w.fn || w.k === '賣出'); },
+    get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, n = S.npc || {}, k = K && ((n.name && K(n.name)) || (n.pid && K('#' + n.pid))); return k ? String(k).replace(/^bust_/, '') : null; },
     tabs() { const w = where(); if (w.fn) return w.fns.map(n => ({ t: n, on: n === w.k, f: () => go(w.xb + w.xt.indexOf(n)) })); const L = [{ t: '購買', on: S.tab === 0, f: () => go(0) }]; if (w.xb === 2) L.push({ t: '賣出', on: S.tab === 1, f: () => go(1) });
       if (w.fns.length) L.push({ t: SU.WS[w.t] || w.fns[0], on: false, f: () => go(w.xb + w.xt.indexOf(w.fns[0])) }); if (w.xt.includes('升級')) L.push({ t: '升級', on: w.k === '升級', f: () => go(w.xb + w.xt.indexOf('升級')) }); return L.length > 1 ? L : []; },
     link() { const w = where(); return w.fn ? { t: NM[w.t] || '店舖', f: () => go(0) } : null; }, stat() { const w = where(); return w.fn ? null : [SU.CUR(w.t), num(SU.haveOf(SU.CUR(w.t)))]; },
@@ -1515,4 +1516,4 @@ try{(function(){
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[417,"441_ink_menu.js"],[1009,"440_ink_shop.js"],[1372,"09_main.js"]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[417,"441_ink_menu.js"],[1009,"440_ink_shop.js"],[1373,"09_main.js"]];

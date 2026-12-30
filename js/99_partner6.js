@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 99_partner6.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
  * 舊版    : r3.688.0  (2026-12-12)　傷害跳字整理：普攻同一隻敵人 0.3 秒內的一般傷害合成一個數字（會心、最後一擊照舊單獨跳）；夥伴補血數字縮小、放到被補者側邊，1 秒內同一人補同一人合成一個數字
  * 舊版    : r3.596.0  (2026-12-09)　修正：汐音補血改補血量最低者、拿掉綠線；白丸結界跟著主角；大型怪特效與招式範圍依體型；頭目也送回地圖中間；任務地圖戰鬥中不能返回；跳章誤觸結局旗標（城變重建期）；拿掉頭目硬邊影子；夥伴走跑大小校正；遠處妖怪會察覺並尋路過來；妖怪改以距離選目標
  * 舊版    : r3.293.4  (2026-12-01)　役小角的前鬼、後鬼只在戰鬥時現身（附近有敵人），敵人清光 3 秒後收回；對話、過場不出現
- * 舊版    : r3.213.0  (2026-11-28)　r3.213.0：役小角的前鬼後鬼換地圖時直接出現在身邊
  * 變更    : r3.59.0 新增。夥伴第二批強化：
  *           1. 裝備詞條：冷卻縮減（招式冷卻，上限 40%）、吸血（傷害量回自己）、移動速度 對夥伴生效（原本只有攻防血暴擊）。
  *           2. 夥伴版靈紋：夥伴裝備上的靈紋，命中類效果減半——落雷、燃燒、冰凍、感電、破甲；風刃／斬月／震地改成重擊時在目標處追加一擊。
@@ -118,8 +118,9 @@
     for (const o of L) { const y = o.y - HH() * S(o.y) * (o === H ? 1.18 : (PY.DEF[o.id] ? PY.DEF[o.id].ratio * 1.18 : 1.18)) - 12, a = 0.6 + 0.3 * Math.sin(G.t * 0.12);
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#3fbf5a'; ctx.beginPath(); ctx.arc(o.x, y, 7, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(o.x - 4, y - 1.2, 8, 2.4); ctx.fillRect(o.x - 1.2, y - 4, 2.4, 8); ctx.restore(); }
     for (const o of [H].concat(PY.list)) if (o.healGlow > 0) { o.healGlow--; const a = o.healGlow / 24, hh = HH() * S(o.y) * (o === H ? 1 : (PY.DEF[o.id] || { ratio: 1 }).ratio);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, o.y, 0, o.y - hh * 1.2); g.addColorStop(0, 'rgba(120,255,150,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(120,255,150,0)');
-      ctx.fillStyle = g; ctx.fillRect(o.x - hh * 0.3, o.y - hh * 1.2, hh * 0.6, hh * 1.2); ctx.restore(); } }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * a; ctx.drawImage(HGL || healSpr(), o.x - hh * 0.5, o.y - hh * 1.25, hh, hh * 1.4); ctx.restore(); } }
+  /* 回血時身上的綠光：四邊都淡出（原本是一塊方形，晚上看得到直邊） */
+  let HGL = null; function healSpr() { const c = HGL = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), g = q.createRadialGradient(32, 40, 0, 32, 40, 30); g.addColorStop(0, 'rgba(120,255,150,1)'); g.addColorStop(0.45, 'rgba(120,255,150,.5)'); g.addColorStop(1, 'rgba(120,255,150,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); return c; }
   /* ======================= 4. 事件外層（放在 97_partner5 之後） ======================= */
   const run2 = G.PEV.run.bind(G.PEV);
   G.PEV.run = function (P, ev, c) {

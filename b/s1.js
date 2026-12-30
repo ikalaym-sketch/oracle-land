@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.867.0',
+  VER: 'r3.868.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -214,7 +214,7 @@ try{(function(){
     dur(rec) { if (!rec.tot) A.frameAt(rec, 0); return rec.tot; },
 
     draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0] && !A.isFx(u, fr)) A.draw(u, f0, x, y, sc, flip, alpha); } return; }     if (fr[8]) sc *= fr[8];
-      { const q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr)) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.translate(x, gy); ctx.transform(1, 0, -0.55, 0.3, 0, 0); ctx.translate(-x, -gy); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
+      { const q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr)) for (const s of G.GLR.shv(q)) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.globalAlpha = s[2]; ctx.translate(x, gy); ctx.transform(1, 0, s[0], s[1], 0, 0); ctx.translate(-x, -gy); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); }
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },
@@ -389,7 +389,7 @@ G.SC = {
     }
   },
   step() {
-    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
+    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.NIGHT) G.NIGHT.arrive(T.to); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
     if (this.shake > 0) this.shake *= 0.86;
     if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === (townish(this.id, this.def) ? RESPAWN_TOWN : RESPAWN_T)) { this.autoSpawn(); if (G.t - (this._toastT || -1e9) > 1800) { this._toastT = G.t; G.UI.toast('妖氣又聚集起來了'); } } }
     else if (this.auto && !this.trans && !G.DLG.active()) this.refillStep();
@@ -1001,15 +1001,15 @@ G.ONI_RATIO = 1.38;
   const L = [];
   G.RN = 0;    
   G.drawWorld = function () { G.RN++;
-    const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD && G.OCC && G.OCC.cast) G.OCC.cast();    
-    SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); });
+    const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD && G.OCC && G.OCC.cast) { G.OCC.near(); G.OCC.cast(); }    
+    if (HD) HD.zset(H.y, 3); SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); }); if (HD) HD.zset(null);
     L.length = 0; L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });    
     { const cull = G.TK && G.TK.LIVE && G.TK.LIVE.on, V0 = cull ? G.SC.view() : null, cx0 = G.SC.cam.x, cy0 = G.SC.cam.y; for (const e of G.E) if (e.delay <= 0 && (!cull || e.boss || e.bb || (Math.abs(e.x - cx0) < V0.vw / 2 + 220 && Math.abs(e.y - cy0) < V0.vh / 2 + 320))) L.push({ y: e.y, e }); }    
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);    
-    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc));   else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, w || o.sfb ? 1 : 0); HD.cast = w && !w.fly && !w.noSh ? w : null; } if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
-    if (HD) { HD.cast = null; HD.zset(H.y, 1); }
+    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc));   else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);     HD.cast = w && !w.fly && !w.noSh ? w : null; } if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });    
+    if (HD) { HD.cast = null; HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
   };
@@ -1716,7 +1716,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
           { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: 'xue', text: '蒼真。……今天也平安回來了呢。' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
           { id: 'gen', pid: 'gen', calm: () => F().gen, node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
           { id: 'archive', node: 'archive_stand', dx: -40, label: '尋人告示', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.archive, () => { F().archive = true; }) },
-          { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.hall, () => { G.H.hp = G.H.hpMax; }) }
+          { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => { const N9 = G.NIGHT, L = N9 && N9.ok() ? T.hall.map(l => N9.on() ? Object.assign({}, l, { text: l.text.replace('晨風', '夜風') }) : l).concat([{ choice: [N9.ch(), { label: '離開', then: [] }] }]) : T.hall; G.DLG.start(L, () => { G.H.hp = G.H.hpMax; }); } }
         ];
       },
       obj() { return F().matsu ? '' : '穿過鳥居，前往兩岸城'; },
@@ -2744,7 +2744,7 @@ try{(function(){
     const seg = (n, opts, cur, set) => ({ n, opts, cur, set }), cyc = (n, v, f, ic) => ({ n, v, f, ic });
     const SCR = [seg('視角', G.ZOOMS.map(z => z.n), G.ZI(), i => G.setZI(i)), seg('鏡頭微調', ['更遠', '遠', '標準', '近', '更近'], D.zk === undefined ? 2 : D.zk, i => { D.zk = i; dirty(); }), seg('字體大小', ['小', '中', '大'], D.font, i => { D.font = i; dirty(); G.UI.layout(); }),
       ...(G.DEV === 'phone' ? [] : [seg('介面大小', ['小', '標準', '大'], D.uis === undefined ? 1 : D.uis, i => { D.uis = i; dirty(); G.resize(); })]),
-      seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),     seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
+      seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), ...(G.GLR && G.GLR.hdSet && !G.GLR.hdNo() ? [seg('立體模型感', ['關', '淡', '標準'], [0, 2, 1][G.GLR.hdSet()], i => { D.hd2 = [0, 2, 1][i]; dirty(); })] : []), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),     seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|角色圖片|顯示卡|圖形加速/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }
@@ -3212,7 +3212,7 @@ G.NPCD = {
     n_stall_vendor: ['茶食攤', 'merchant'], n_handcart_porter: ['拉車的太助', 'porter'], n_p_iwakura: ['岩藏', 'smith'], n_p_kinu: ['阿絹', 'woman'], n_p_gohei: ['五平', 'farmer'],
     n_p_otoku: ['阿德婆婆', 'elder'], n_p_sayuri: ['小百合', 'woman'], n_p_heihachi: ['平八', 'worker'], n_t_human_townswoman: ['城裡的婦人', 'woman'], n_okon: ['染布的阿紺', 'woman'], n_farm_wife: ['平八的娘', 'woman'], n_village_woman: ['阿鈴', 'woman'], n_oharu: ['阿春', 'woman'], n_oni_keeper: ['權太', 'elder'], n_kotaro: ['小太郎', 'child'], n_koroku: ['小六', 'worker'], n_mohei: ['茂兵衛爺', 'elder'], n_t_human_elder: ['老婆婆', 'elder'], n_old_man: ['老人', 'elder'], n_vendor_human: ['攤販', 'merchant'], n_yatsuo: ['織娘・八絃', 'woman'], n_shiomaru: ['潮丸', 'worker'],
     n_hanbei: ['半兵衛', 'merchant'], n_kappa_child: ['小河童', 'child'], n_weaver_girl: ['織娘之女', 'child'], n_village_chief: ['村長', 'elder'],
-    n_t_human_guard: ['巡檢孫六', 'guard'], n_t_human_carrier: ['挑夫太吉', 'porter'], n_t_fox_elder: ['狐族長者', 'fox'], n_t_kappa_mentor: ['河童長者', 'kappa'], n_t_tengu_elder: ['天狗長者', 'tengu'],
+    n_oni_uncle: ['鬼族大叔', 'oni'], n_t_human_guard: ['巡檢孫六', 'guard'], n_t_human_carrier: ['挑夫太吉', 'porter'], n_t_fox_elder: ['狐族長者', 'fox'], n_t_kappa_mentor: ['河童長者', 'kappa'], n_t_tengu_elder: ['天狗長者', 'tengu'],
     n_t_oni_veteran: ['鬼鍛冶權六', 'smith'], n_t_human_clerk: ['時雨', 'clerk'],
     n_a_cat: ['貓'], n_a_dog: ['狗'], n_a_hen: ['母雞'], n_a_chick: ['小雞'], n_a_rooster: ['公雞'], n_a_sparrow: ['麻雀'], n_a_crow: ['烏鴉'], n_a_deer: ['鹿'], n_a_rabbit: ['兔子'],
     n_a_fox: ['狐狸'], n_a_tanuki: ['狸貓'], n_a_macaque: ['猴子'], n_a_pheasant: ['雉雞'], n_a_cow: ['牛'], n_a_packhorse: ['馱馬'], n_a_butterfly: ['蝴蝶'], n_a_dragonfly: ['蜻蜓']
@@ -3373,13 +3373,14 @@ G.NPCD = {
       { p: [13, 13], l: [[0, '你要回去了嗎？'], [1, '嗯，田還在等我。'], [0, '……路上小心。有空回來看看。']] }]
   },
 
-  SHOPN: { med: '藥舖', tea: '茶食攤', smith: '鍛冶舖', goods: '雜貨舖', curio: '珍品', warp: '渡口', yg: '妖玉交換', peddler: '行商' },
+  SHOPN: { med: '藥舖', tea: '茶食攤', smith: '鍛冶舖', goods: '雜貨舖', curio: '珍品', warp: '渡口', yg: '妖玉交換', peddler: '行商', nsuna: '砂狐夜攤', nfish: '烤魚攤', nyokai: '妖怪雜貨' },
   SHOPHI: { med: ['傷藥、回氣丸都有，出門在外，多帶幾帖。', '別等到倒下才想起我。'], tea: ['來碗熱茶、吃串糰子，力氣就回來了。', '剛烤好的，還熱著。'],
     smith: ['要刀要甲，看看再說。', '貨是好貨，價錢也是好價錢。'], goods: ['鐵砂、靈布、勾玉原石，打造用的都在這。', '背包不夠大？我這有好袋子。'],
     curio: ['呵呵，這些可是千里迢迢弄來的寶貝。', '一天只出這幾件，錯過就沒了。'],
     warp: ['副本、合戰，想去哪裡？我送你一程。難度越高，妖怪越強，寶物也越好。', '要去打仗嗎？記得先把藥帶夠。'],
     yg: ['妖玉？呵呵，那可是好東西。拿來，老身跟你換點稀奇的。', '哪裡出了事，你去幫個忙，常常撿得到妖玉。'],
-    peddler: ['走過路過別錯過！我這些貨，城裡可買不到。', '我只在這裡待一會兒，要買就趁現在。'] }
+    peddler: ['走過路過別錯過！我這些貨，城裡可買不到。', '我只在這裡待一會兒，要買就趁現在。'],
+    nsuna: ['白天不方便擺的，晚上才拿出來。', '今晚就這幾件，賣完就沒了。'], nfish: ['烤、烤魚……剛烤好的。小心燙。', '今天的魚，是河童幫我抓的。'], nyokai: ['錢？河底不收那個。拿妖怪身上的東西來換。', '妖骨、靈布、鐵砂，老夫都收。'] }
 };
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("20_npcdata.js："+(e&&e.message));console.error("20_npcdata.js",e)}
@@ -3433,6 +3434,7 @@ try{(function(){
     else if (!d.safe && (d.ch || /^W_R01/.test(id))) { const ch = d.ch || 1, pool = D.FIELD[ch] || [], n = Math.floor(Math.random() * 4);
       for (let i = 0; i < n && pool.length; i++) want.push([pool[Math.floor(Math.random() * pool.length)], null]);
       if (ch <= 9 && Math.random() < 0.3) want.push([D.TRAVELER[Math.floor(Math.random() * D.TRAVELER.length)], null]); }
+    if (cast) nightCast(id, want);
     const units = [...new Set(want.map(w => w[0]).filter(u => AM.idx[u]))]; if (!units.length) return;
     AM.used = AM.used.filter(u => !units.includes(u)).concat(units);
     while (AM.used.length > 28) {     const u = AM.used.shift(); if (A.U[u] && !units.includes(u)) A.free(u); }
@@ -3453,14 +3455,54 @@ try{(function(){
   function spawnAll(id, want) {
     const rs = seeded(id), rr = Math.random, taken = [[G.H.x, G.H.y]], PL = G.PLACE && G.PLACE[id]; let zi = 0;
     for (const [u, shop] of want) { const I = AM.idx[u], un = A.get(u); if (!I || !un) continue;
-      let p = null, zone = null;
-      if (PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
+      let p = null, zone = null; if (shop && NT.pos[shop]) p = SC.snap(NT.pos[shop][0], NT.pos[shop][1], 'walk', 60);
+      if (!p && PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
       else if (PL && !shop) { const ak = u.replace('n_a_', ''), Z = I.an ? (PL.azones && (PL.azones[ak] || PL.azones.default)) || PL.zones : PL.zones; if (Z && Z.length) { zone = Z[(zi++) % Z.length]; p = inZone(zone, taken); } }
       if (u === 'n_t_human_clerk' && id === 'hub_city') { const c = (SC.def.nodes || {}).center; if (c) p = [100, 652]; }
       if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; taken.push(p);
       const n = mk(u, p, shop); if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);
   }
+
+
+
+
+
+
+  const CLOSE = { med: 1, tea: 1, smith: 1, goods: 1, curio: 1, yg: 1 }, MX = () => G.MAPFX, qs = () => G.SAVE.data.qs || {};
+  const NT = G.NIGHT = { pos: {}, doors: [],
+    AT: { hub_city: [['n_sagitsune', 'nsuna', 286, 650, 'obj_fest_shooting_stall_on', 338, 655, () => !!F().ch2], ['n_oni_uncle', 'nfish', 554, 652, 'obj_fest_fish', 610, 658, () => G.QST && G.QST.isDone('c8_s_market')], ['n_t_kappa_mentor', 'nyokai', 1010, 656, 'obj_fest_mask_stall_on', 956, 662, () => !!F().ch3]],
+      T_yokai: [['n_oni_uncle', 'nfish', 604, 502, 'obj_fest_fish', 660, 508, () => !!F().ch6], ['n_t_kappa_mentor', 'nyokai', 954, 502, 'obj_fest_mask_stall_on', 900, 508, () => !!F().ch3]] },
+
+    on: () => { const M = MX(); return !!(M && M.tod && M.tod() && M.can(SC.id)) && !(SC.id === 'hub_city' && G.HUBV && G.HUBV.fest && G.HUBV.fest()); },
+
+    stalls: id => !NT.on() || (id === 'hub_city' && G.HUBV && /^(ruin|war|rebuild)$/.test(G.HUBV.state() || '')) ? [] : (NT.AT[id] || []).filter(s => s[7]()),
+    closed: id => NT.on() && !!CLOSE[G.SHOP.type(id)],
+
+    ok: () => !!(F().prologue && MX() && MX().can && MX().can(SC.id)) && !(G.INTRO && G.INTRO.active()) && !G.STORY.cut && !(G.TK && G.TK.LIVE && G.TK.LIVE.on),
+    word: () => MX().tod() ? '休息到早上' : '休息到晚上',
+    go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().tod() ? 0 : 1; const H = G.H;
+      SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
+    ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
+    shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: n && n.name ? '今天打烊了，明天早上再來吧。' : '（門關著，今天已經打烊了。）' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
+
+    arrive(id) { const M = MX(); if (!M || !M.tod || !M.tod()) return; const Q = G.QST; if (!Q) return; const q = Q.L.find(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); }); if (!q) return; M.setTod(0, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); },
+
+    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!NT.on() || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
+        G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
+
+  function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
+  function nightCast(id, want) { NT.pos = {}; NT.doors = []; if (!NT.on()) return; const need = needed(id), same = G.CAST ? G.CAST.same : (a, b) => a === b, nm = u => (D.UNIT[u] || [u])[0], wanted = u => { const pid = G.ID && G.ID.NM[nm(u)]; return need.some(n => n === pid || same(n, nm(u))); }, out = [], hum = [], ST = NT.stalls(id), R9 = seeded(id + '夜'), PL = G.PLACE && G.PLACE[id];
+    for (const w of want) { const [u, s] = w, role = (D.UNIT[u] || [])[1]; if (ST.some(q => q[0] === u)) continue;
+      if (s) { if (!CLOSE[G.SHOP.type(s)]) { out.push(w); continue; } if (PL && PL.shops && PL.shops[s]) { let [x, y] = PL.shops[s], y2 = y; while (y - y2 < 110 && SC.walkable(x, y2 - 4)) y2 -= 4; NT.doors.push({ s, x, y: y - y2 < 110 ? y2 + 4 : y }); }     if (wanted(u)) { out.push([u, null]); } continue; }
+      if (AM.idx[u] && AM.idx[u].an) { if (/_(cat|dog|tanuki|fox|packhorse|deer)$/.test(u)) out.push(w); continue; }
+      if (wanted(u)) out.push(w); else if (role !== 'child') hum.push([w, role === 'guard' ? 1 : R9()]); }
+    hum.sort((a, b) => b[1] - a[1]); for (const h of hum.slice(0, Math.ceil(hum.length / 2))) out.push(h[0]);
+    for (const [u, k, x, y] of ST) { const s = k + '_' + id; NT.pos[s] = [x, y]; out.push([u, s]); }
+    want.length = 0; want.push(...out); }
+
+  let dtk = 0; function doorStep() { const HB = G.HUB; if (!NT.doors.length || ++dtk % 15 || !HB || !HB.marks) return; if (!NT.on()) { HB.marks = HB.marks.filter(m => !/^ntd:/.test(m.id || '')); NT.doors = []; return; }
+    for (const d of NT.doors) if (!HB.marks.some(m => m.id === 'ntd:' + d.s)) HB.marks.push({ id: 'ntd:' + d.s, x: d.x, y: d.y, label: D.SHOPN[G.SHOP.type(d.s)] + '・打烊', kind: 'look', main: false, run: () => NT.shut(null) }); }
   function mk(u, p, shop) { const I = AM.idx[u], un = A.get(u);
       const meta = D.UNIT[u] || [I.n], role = meta[1] || null;
       const n = { amb: 1, u, un, name: meta[0], role, an: I.an, r: I.r, shop, x: p[0], y: p[1], hx: p[0], hy: p[1], face: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: 30 + Math.random() * 200,
@@ -3561,11 +3603,11 @@ try{(function(){
     return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s });
   }
 
-  const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出陣・合戰', yg: '交換妖玉', peddler: '看看貨' };
+  const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出陣・合戰', yg: '交換妖玉', peddler: '看看貨', nsuna: '看看夜攤的貨', nfish: '買烤魚', nyokai: '拿素材來換' };
   function shopChat(n) { const ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', hi = D.SHOPHI[ty], L = talkLines(n);
-    if (hi && (L.length === 1 && /點點頭/.test(L[0].text) || Math.random() < 0.35)) return [{ who: n.name, text: hi[Math.floor(Math.random() * hi.length)] }]; return L; }
+    if (hi && (/^n(suna|fish|yokai)$/.test(ty) || L.length === 1 && /點點頭/.test(L[0].text) || Math.random() < 0.35)) return [{ who: n.name, text: hi[Math.floor(Math.random() * hi.length)] }]; return L; }
   G.SHOPTALK = function (n, o) { o = o || {}; const later = f => [{ do: () => G.STORY.later(2, f) }], ty = n.shop && G.SHOP ? G.SHOP.type(n.shop) : '', chat = o.chat || (() => shopChat(n));
-    const acts = o.acts || (ty ? [{ label: ACT[ty] || '看看商品', run: () => ty === 'warp' && G.WARP ? G.WARP.open(n) : G.SHOP.open(n.shop, n) }] : []);
+    const acts = o.acts || (ty ? [{ label: ACT[ty] || '看看商品', run: () => ty === 'warp' && G.WARP ? G.WARP.open(n) : G.SHOP.open(n.shop, n) }].concat(ty === 'tea' && !NT.on() && NT.ok() ? [{ label: '坐到天黑', run: () => NT.go(1) }] : []) : []);
     const menu = () => ({ choice: acts.map(a => ({ label: a.label, then: later(a.run) })).concat(o.extra || [], [{ label: '再聊聊', then: later(() => G.DLG.start(chat().concat([menu()]), o.done)) }, { label: '離開', then: [] }]) });
     G.DLG.start((o.open || chat()).concat([menu()]), o.done); };
   G.SHOPTALK.ACT = ACT;
@@ -3585,7 +3627,7 @@ try{(function(){
   G.STORY.step = function () { st0(); if (G.UI.near || !AM.list.length) return; let best = 44 * G.SC.depth(G.H.y), pick = null;
     for (const n of AM.list) { if (n.alpha < 0.5 || n.shade || n.noAct) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.shop && G.SHOP ? pick.name + '（' + D.SHOPN[G.SHOP.type(pick.shop)] + '）' : pick.name, kind: pick.an ? 'look' : 'talk', run: () => interact(pick), amb: pick }; };
-  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (!G.MENU.open) AM.step(); };
+  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); doorStep(); if (!G.MENU.open) AM.step(); };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); AM.enter(id); };
 
@@ -3655,7 +3697,8 @@ try{(function(){
   const S = G.SHOP = { cur: null, npc: null, tab: 0, sel: 0,
     type: id => id.split('_')[0],
     cons() { const d = rd(); return d.cons || (d.cons = { herb: 0, herb2: 0 }); },
-    open(id, npc) { S.cur = id; S.npc = npc; S.tab = 0; S.sel = 0; S.pop = 0; M.shop = id; M.scroll.shopL = 0; M.show(); },
+    open(id, npc) { if (G.NIGHT && G.NIGHT.closed(id)) return G.NIGHT.shut(npc);
+      S.cur = id; S.npc = npc; S.tab = 0; S.sel = 0; S.pop = 0; M.shop = id; M.scroll.shopL = 0; M.show(); },
 
     stock(id) { const d = rd(), day = new Date().toDateString(), p = P(); d.shop = d.shop || {}; let s = d.shop[id];
       const ty = S.type(id); if (!['smith', 'curio', 'peddler', 'yg'].includes(ty)) return null;
@@ -3678,8 +3721,9 @@ try{(function(){
   const price = (it, ty) => ty === 'yg' ? (it.q >= 4 ? 30 : 10) : Math.max(1, Math.round(R().value(it) * (ty === 'curio' ? 10 : ty === 'peddler' ? 10 : 9) * (QPM[it.q] || 1) * (it.uq ? 20 : 1) * (S.disc ? S.disc(ty) : 1)));
   const CUR = ty => (S.XS && S.XS[ty] && S.XS[ty].cur) || (ty === 'yg' ? '妖玉' : '錢');
 
-  const XK = { '妖玉': 'yg', '英靈之證': 'eiyu', '神諭石': 'olk', '獵魔徽章': 'vpk' }, haveOf = cur => (rd()[XK[cur] || 'gold'] || 0), buyOnly = ty => ty === 'tea' || ty === 'yg' || !!(S.XS && S.XS[ty]);
-  function pay(g, cur) { const d = rd(), k = XK[cur] || 'gold'; if ((d[k] || 0) < g) { G.UI.toast(cur + '不夠（需要 ' + g + '）'); return false; } d[k] -= g; G.SAVE.markDirty(); return true; }
+  const XK = { '妖玉': 'yg', '英靈之證': 'eiyu', '神諭石': 'olk', '獵魔徽章': 'vpk' }, XM = { '鐵砂': 'iron', '妖骨': 'bone', '靈布': 'cloth', '勾玉原石': 'jade', '鬼火炭': 'ember' },
+    haveOf = cur => XM[cur] ? (rd().mats[XM[cur]] || 0) : (rd()[XK[cur] || 'gold'] || 0), buyOnly = ty => ty === 'tea' || ty === 'yg' || !!(S.XS && S.XS[ty]);
+  function pay(g, cur) { const d0 = rd(), d = XM[cur] ? d0.mats : d0, k = XM[cur] || XK[cur] || 'gold'; if ((d[k] || 0) < g) { G.UI.toast(cur + '不夠（需要 ' + g + '）'); return false; } d[k] -= g; G.SAVE.markDirty(); return true; }
 
   S.quick = function () { const c = S.cons(), H = G.H; if (H.hp >= H.hpMax) { G.UI.toast('生命是滿的'); return; }
     if (S.qcd > 0) return; const big = c.herb2 > 0 && (H.hp < H.hpMax * 0.35 || !c.herb), k = big ? 'herb2' : c.herb > 0 ? 'herb' : null;
@@ -3709,11 +3753,35 @@ try{(function(){
   M.draw = function () { if (!M.shop) return draw0(); G.INKP.frame(G.INKP.shop); };
 
 
-  function list(ty, id) { const d = rd(), c = S.cons();
+  const medRows = mul => { const d = rd(), c = S.cons(); return MED.map(m => { const p = Math.round(m.p() * mul); return { n: m.n, d: m.d, ic: m.ic, p, have: m.k === 'qi' ? undefined : c[m.k] || 0, max: 20, multi: m.k !== 'qi', sub: m.k === 'qi' ? '立即服用' : '持有 ' + (c[m.k] || 0),
+      buy: (k = 1) => { if (m.k === 'qi') { if (!pay(p)) return; d.qi = Math.min(100, (d.qi || 0) + 40); G.UI.toast('「氣」+40'); return; }
+        k = Math.min(k, 20 - (c[m.k] || 0)); if (k <= 0) { G.UI.toast('最多帶 20 個'); return; } if (!pay(p * k)) return; c[m.k] = (c[m.k] || 0) + k; G.UI.toast('買了 ' + m.n + ' ×' + k); } }; }); };
+
+
+  const NSIX = 6 * 3600 * 1000, NTWO = { g_omamori: 1500, g_buun: 900, g_whet: 900, g_incense: 600, jx_charm: 2500 };
+  function nst() { const d = rd(); let s = d.nst; if (!s || Date.now() - s.at > NSIX || Date.now() < s.at) { const r = G.SHOP2.rollGear, K = Object.keys(NTWO), two = []; while (two.length < 2) { const k = K[Math.floor(Math.random() * K.length)]; if (!two.includes(k)) two.push(k); }
+      s = d.nst = { at: Date.now(), n: {}, it: [r(3, d.lv + 2, { set: 1 }), Math.random() < 0.3 ? r(4, d.lv + 2) : null], two }; G.SAVE.markDirty(); } return s; }
+  const lim = (s, k, max) => Math.max(0, max - (s.n[k] || 0)), used = (s, k, n) => { s.n[k] = (s.n[k] || 0) + n; G.SAVE.markDirty(); };
+  const gems = n => { const M = G.MAGA; if (!M || !M.rollGem || !M.data) return; const m = M.data(); for (let i = 0; i < n; i++) m.un.push(M.rollGem(Math.max(1, rd().lv))); G.SAVE.markDirty(); };
+
+  const limRow = (s, k, max, o) => { const left = lim(s, k, max); return Object.assign(o, { sold: left <= 0, lim: left, multi: max > 1 && left > 0, buy: (n = 1) => { n = Math.min(n, lim(s, k, max)); if (n <= 0 || !pay(o.p * n, o.cur)) return; used(s, k, n); o.get(n); } }); };
+  const IT0 = id => (G.ITEMS && G.ITEMS.IT[id]) || {}, give = (id, k) => n => { G.ITEMS.add(id, n * (k || 1)); G.UI.toast('得到' + IT0(id).n + ' ×' + n * (k || 1)); };
+  S.XS = Object.assign(S.XS || {}, {
+    nsuna: { cur: '錢', day: 1, rows() { const s = nst(), d = rd(), q = 0.6 + 0.1 * P(); return medRows(1.2).concat(s.it.map((it, i) => { if (!it) return null; const p = Math.round(price(it, 'curio') * 0.9), sold = lim(s, 'it' + i, 1) <= 0; return { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p, sold,
+          buy: () => { if (sold) return; if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(p)) return; used(s, 'it' + i, 1); R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } }; }).filter(Boolean),
+        G.MAGA && G.MAGA.rollGem ? [limRow(s, 'gem', 2, { n: '未淨化勾玉 ×5', d: '白天拿去珍品屋，砂狐會鑑定', ic: 'item_material_radiance', p: 1500 + 200 * P(), get: n => { gems(5 * n); G.UI.toast('未淨化勾玉 +' + 5 * n); } })] : [],
+        s.two.filter(id => IT0(id).n).map(id => limRow(s, id, 2, { n: IT0(id).n, d: IT0(id).d, ic: IT0(id).ic, p: Math.round(NTWO[id] * q / 10) * 10, get: give(id) }))); } },
+    nfish: { cur: '錢', day: 1, rows: () => S.fishList(pay) },
+    nyokai: { cur: '妖骨', day: 1, rows() { const s = nst(), d = rd(), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} }), free = o => Object.assign(o, { multi: true, buy: (n = 1) => { if (pay(o.p * n, o.cur)) o.get(n); } });
+        return [limRow(s, 'yg', 5, { n: '妖玉', d: '換裝備、換貨都用得到', ic: 'item_key_jade_water', cur: '妖骨', p: 45, get: n => { d.yg = (d.yg || 0) + n; G.UI.toast('妖玉 +' + n); } }),
+          G.MAGA && G.MAGA.rollGem ? limRow(s, 'gem2', 2, { n: '未淨化勾玉 ×3', d: '白天拿去珍品屋，砂狐會鑑定', ic: 'item_material_radiance', cur: '靈布', p: 40, get: n => { gems(3 * n); G.UI.toast('未淨化勾玉 +' + 3 * n); } }) : null,
+          limRow(s, 'stone', 1, { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance', cur: '妖骨', p: 300, get: n => { ks.stone = (ks.stone || 0) + n; G.UI.toast('靈紋石 +' + n); } }),
+          limRow(s, 'oma', 2, { n: IT0('g_omamori').n, d: IT0('g_omamori').d, ic: IT0('g_omamori').ic, cur: '靈布', p: 40, get: give('g_omamori') }),
+          free({ n: IT0('g_buun').n, d: IT0('g_buun').d, ic: IT0('g_buun').ic, cur: '妖骨', p: 25, get: give('g_buun') }), free({ n: IT0('g_incense').n, d: IT0('g_incense').d, ic: IT0('g_incense').ic, cur: '靈布', p: 20, get: give('g_incense') }),
+          free({ n: R().MATS.ember.n + ' ×5', d: '強化、打造', ic: MATIC.ember, cur: '鐵砂', p: 10, get: n => { d.mats.ember = (d.mats.ember || 0) + 5 * n; G.UI.toast(R().MATS.ember.n + ' +' + 5 * n); } })].filter(r => r && r.n); } } });
+  function list(ty, id) { const d = rd();
     if (S.XS && S.XS[ty]) return S.XS[ty].rows(pay);
-    if (ty === 'med') return MED.map(m => ({ n: m.n, d: m.d, ic: m.ic, p: m.p(), have: m.k === 'qi' ? undefined : c[m.k] || 0, max: 20, multi: m.k !== 'qi', sub: m.k === 'qi' ? '立即服用' : '持有 ' + (c[m.k] || 0),
-      buy: (k = 1) => { if (m.k === 'qi') { if (!pay(m.p())) return; d.qi = Math.min(100, (d.qi || 0) + 40); G.UI.toast('「氣」+40'); return; }
-        k = Math.min(k, 20 - (c[m.k] || 0)); if (k <= 0) { G.UI.toast('最多帶 20 個'); return; } if (!pay(m.p() * k)) return; c[m.k] = (c[m.k] || 0) + k; G.UI.toast('買了 ' + m.n + ' ×' + k); } }));
+    if (ty === 'med') return medRows(1);
     if (ty === 'tea' && S.teaList) return S.teaList(pay);
     if (ty === 'tea') return FOOD.map(f => ({ n: f.n, d: f.d + '（當場吃，效果不疊加，重買會重新計時）', ic: f.ic, p: f.p(), sub: f.d,
       buy: () => { if (!pay(f.p())) return; G.BUFF.add(f.b[0], f.b[1], BUFT, 'tea:food'); (d.food = d.food || {})[f.k] = [f.b[0], f.b[1], Date.now() + BUFT * 1000 / 60]; G.UI.toast('吃了' + f.n + '：' + f.d); } }));
@@ -4206,7 +4274,7 @@ try{(function(){
   const homeHere = () => !!(G.HUB && G.HUB.stoneHere && G.HUB.stoneHere(SC.id));
   function saveStone(u, k, x, y) { if (G.D.scenes[SC.id] && G.D.scenes[SC.id].noSave) return; if (SC.id === 'hub_city') return;         add({ nav: 1, u, k, x, y, save: 1, get label() { return homeHere() ? '祈願・歸城' : '祈願'; },
     run: () => { if (!homeHere()) { pray(); G.DLG.start([{ who: '', text: PRAY }]); return; }
-      G.DLG.start([{ choice: [{ label: '祈願', then: [{ do: pray }, { who: '', text: PRAY }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCityAt ? G.HUB.goCityAt('shrine') : G.HUB.goCity() }] }].concat(G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
+      G.DLG.start([{ choice: [{ label: '祈願', then: [{ do: pray }, { who: '', text: PRAY }] }, { label: '回兩岸城', then: [{ do: () => G.HUB.goCityAt ? G.HUB.goCityAt('shrine') : G.HUB.goCity() }] }].concat(G.NIGHT && G.NIGHT.ok() ? [G.NIGHT.ch()] : [], G.FORGE ? G.FORGE.stoneCh() : [], [{ label: '離開', then: [] }]) }]); } }); }
    
    
    
@@ -9276,6 +9344,7 @@ try{(function(){
       q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
 
     l.o.forEach((o, i) => { const q = l.q[i]; let t = q.t; if (!t || !(G.t + i & 3)) { t = 1; if (o[7] && H0.y < q.at(H0.x) - 4) { const k = G.HERO_H * G.SC.depth(H0.y); if (hit(o, q, k * 0.45, k) || hit(o, q, k * 0.75, k)) t = 0.5; } q.t = t; }     q.al += (t - q.al) * 0.14; if (t === 1 && q.al > 0.985) q.al = 1; for (const s of q.s) L.push(s); }); }
+  const scr0 = (x, y) => { const p = G.SC.toScreen(x, y); return [p.x, p.y, G.SC.zAt(y)]; };
   const boxOf = o => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } o.x0 = x0; o.y0 = y0; o.x1 = x1; o.y1 = y1; };
   for (const id in FRONT) for (const o of FRONT[id]) { boxOf(o); o.al = 1; }
   for (const id in D) for (const o of D[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -9309,6 +9378,16 @@ try{(function(){
     FRONT,
     add(L) { const ly = layOn(G.SC.id); if (ly) return layAdd(L, ly); const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
       for (const g of a) { const t = !off && P.some(p => p && behind(g, p)) ? 0.5 : 0; g.al = Math.abs(t - g.al) < 0.02 ? t : g.al + (t - g.al) * 0.14; if (g.al > 0.02) for (const o of g.m) { o.al = g.al; L.push({ y: g.b, oc: o }); } } },
+
+    spot(cx, cy) { const id = G.SC.id, l = layOn(id), P3 = G.SC.P3; if (l && l.im && l.q) { const m = maskOf(l); let b = -1; l.o.forEach((o, i) => { if (cx < o[4] || cy < o[5] || cx >= o[4] + o[2] || cy >= o[5] + o[3] || (b >= 0 && l.o[b][6] > o[6])) return; if (m.a[((o[1] + cy - o[5]) >> 2) * m.w + ((o[0] + cx - o[4]) >> 2)] > 100) b = i; });
+        if (b >= 0) { const o = l.o[b], q = l.q[b]; return { g: o[6], f: (x, y) => P3 && P3.w > 0.002 ? P3.pin(x, y, P3.foot(o, x - o[4], y, q.ft, q.lie)) : scr0(x, y) }; } }
+      return { g: Math.max(cy, (P3 && P3.w > 0.002 && P3.yt) || 0), f: scr0 }; },
+
+    NEAR: { W_R01_01: [[292, 540, 150, 90], [680, 540, 130, 85], [1078, 530, 170, 100]], W_R01_02: [[430, 325, 300, 120], [1350, 320, 190, 125]], W_R01_04: [[706, 505, 130, 90]], W_R01_05: [[500, 230, 140, 90]], W_R01_05B: [[480, 365, 200, 120]],
+      T_higashimura: [[140, 460, 160, 100], [445, 410, 160, 160], [690, 430, 130, 120], [830, 390, 110, 160], [990, 440, 150, 110], [1300, 420, 140, 130], [1540, 430, 180, 120]],
+      W_R05_01: [[190, 515, 200, 95], [445, 505, 160, 105], [640, 515, 110, 90], [910, 505, 230, 110], [1250, 500, 160, 105], [1520, 495, 200, 115]], W_R05_02: [[320, 420, 380, 150], [1100, 450, 180, 120], [1340, 435, 150, 130], [1550, 450, 160, 110]], W_R05_05: [[160, 535, 150, 105], [500, 535, 270, 105], [830, 530, 300, 110], [1160, 530, 280, 110], [1510, 540, 150, 95]] },
+    near() { const L = this.NEAR[G.SC.id], P3 = G.SC.P3; if (!L || !(P3 && P3.w > 0.002)) return; if (!this.nm) { const m = this.nm = document.createElement('canvas'); m.width = m.height = 64; const q = m.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.62, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const c = G.ctx, t = c.getTransform(), k = G.cv.width / G.LW, g = this.nm; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      for (const [x, y, w, h] of L) { const a = P3.scr(x, y), z = P3.Z * P3.s(y), W = w * 1.3 * z, H = h * 1.3 * z; if (a.x + W < 0 || a.x - W > G.LW || a.y + H < 0 || a.y - H > G.LH) continue; G.GLR.depth(y, 0.62, () => c.drawImage(g, a.x - W, a.y - H, W * 2, H * 2)); } c.restore(); c.setTransform(t); },
 
     cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
       R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * 0.45) * s); P[i + 1] = d * (A.y - h * 0.26 * s); }
@@ -10479,7 +10558,7 @@ try{(function(){
    
   function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
   Q.load = types => { const ok = (G.ENEMY_IDX ? types.filter(t => G.ENEMY_IDX[t]) : types); return ok.length && G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(ok) : Promise.resolve(); };
-  function build() { building = true; again = false; try { build0(); } finally { building = false; } if (again) build(); }
+  function build() { building = true; again = false; try { build0(); if (G.NIGHT) G.NIGHT.wrap(Q.marks); } finally { building = false; } if (again) build(); }
   function build0() {
     OLDS = []; for (const m of Q.marks) { if (m.n) Q._was = { name: m.n.name, x: m.n.x, y: m.n.y, face: m.n.face, t: G.t }; if (/:esc$/.test(m.id || '')) offN(m.n); else { if (m._an) OLDP.push(m._an); OLDS.push(...[m.st].concat(m.sts || []).filter(Boolean)); OLDP.push(...(m.ns || [])); } m._an = null; m.dead = 1; } Q.marks = []; if (Q.hold && Q.hold.step.map !== SC.id) Q.hold = null;    
     const id = SC.id;
@@ -14843,7 +14922,8 @@ try{(function(){
   (function hkO() { if (!M.OPTS) return setTimeout(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const OLD = [
     { draw(u) {
-        { const v = (G.SAVE.data.hd2 | 0), ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感（試做）' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k)); }
+        { const v = G.GLR && G.GLR.hdSet ? G.GLR.hdSet() : 0, ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k));
+          u.head('白天、晚上'); const td = G.MAPFX.tod() ? 1 : 0; u.grid([['照地圖原本', 0], ['晚上', 1]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.MAPFX.setTod(k); }, td === k ? 'on' : 'test', 'td' + k)); }
         u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
@@ -20254,8 +20334,9 @@ try{(function(){
     for (const o of L) { const y = o.y - HH() * S(o.y) * (o === H ? 1.18 : (PY.DEF[o.id] ? PY.DEF[o.id].ratio * 1.18 : 1.18)) - 12, a = 0.6 + 0.3 * Math.sin(G.t * 0.12);
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#3fbf5a'; ctx.beginPath(); ctx.arc(o.x, y, 7, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(o.x - 4, y - 1.2, 8, 2.4); ctx.fillRect(o.x - 1.2, y - 4, 2.4, 8); ctx.restore(); }
     for (const o of [H].concat(PY.list)) if (o.healGlow > 0) { o.healGlow--; const a = o.healGlow / 24, hh = HH() * S(o.y) * (o === H ? 1 : (PY.DEF[o.id] || { ratio: 1 }).ratio);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, o.y, 0, o.y - hh * 1.2); g.addColorStop(0, 'rgba(120,255,150,' + 0.35 * a + ')'); g.addColorStop(1, 'rgba(120,255,150,0)');
-      ctx.fillStyle = g; ctx.fillRect(o.x - hh * 0.3, o.y - hh * 1.2, hh * 0.6, hh * 1.2); ctx.restore(); } }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * a; ctx.drawImage(HGL || healSpr(), o.x - hh * 0.5, o.y - hh * 1.25, hh, hh * 1.4); ctx.restore(); } }
+   
+  let HGL = null; function healSpr() { const c = HGL = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), g = q.createRadialGradient(32, 40, 0, 32, 40, 30); g.addColorStop(0, 'rgba(120,255,150,1)'); g.addColorStop(0.45, 'rgba(120,255,150,.5)'); g.addColorStop(1, 'rgba(120,255,150,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); return c; }
    
   const run2 = G.PEV.run.bind(G.PEV);
   G.PEV.run = function (P, ev, c) {
@@ -20520,7 +20601,14 @@ try{(function(){
     { k: 'daifuku', c: 'food', n: '大福', b: 'armorP', v: 8, b2: 'dr', v2: 4, u: '防禦 +{v}%、受到傷害 −{v2}%', ic: 'ic_tea_daifuku', L: 6 },
     { k: 'umekobu', c: 'drink', n: '梅昆布茶', b: 'cdr', v: 6, b2: 'critD', v2: 10, u: '冷卻時間 −{v}%、會心傷害 +{v2}%', ic: 'ic_tea_umekobu', L: 6 },
     { k: 'konpeito', c: 'food', n: '金平糖', b: 'gold', v: 15, b2: 'exp', v2: 10, u: '金錢 +{v}%、經驗 +{v2}%', ic: 'ic_tea_konpeito', L: 8 },
-    { k: 'ujikintoki', c: 'drink', n: '宇治金時', b: 'atk', v: 5, b2: 'cdr', v2: 5, b3: 'crit', v3: 5, b4: 'dr', v4: 5, u: '攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%', ic: 'ic_tea_ujikintoki', L: 10 } ];
+    { k: 'ujikintoki', c: 'drink', n: '宇治金時', b: 'atk', v: 5, b2: 'cdr', v2: 5, b3: 'crit', v3: 5, b4: 'dr', v4: 5, u: '攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%', ic: 'ic_tea_ujikintoki', L: 10 },
+
+    { k: 'y_ayu', nt: 1, c: 'food', n: '鹽烤香魚', b: 'atk', v: 12, b2: 'crit', v2: 4, u: '攻擊 +{v}%、會心率 +{v2}%', ic: 'ic_yatai_fish', L: 1 },
+    { k: 'y_saba', nt: 1, c: 'food', n: '味噌烤鯖魚', b: 'armorP', v: 12, b2: 'dr', v2: 6, u: '防禦 +{v}%、受到傷害 −{v2}%', ic: 'ic_yatai_fish', L: 1 },
+    { k: 'y_ika', nt: 1, c: 'food', n: '醬烤魷魚', b: 'aspd', v: 10, b2: 'mspd', v2: 8, u: '攻速 +{v}%、移動速度 +{v2}%', ic: 'ic_yatai_fish', L: 1 },
+    { k: 'y_unagi', nt: 1, c: 'food', n: '蒲燒鰻魚', b: 'ls', v: 4, b2: 'regen', v2: 2, u: '吸血 +{v}%、每 5 秒回復生命 {v2}%', ic: 'ic_yatai_fish', L: 1 },
+    { k: 'y_hone', nt: 1, c: 'drink', n: '魚骨酒', b: 'cdr', v: 10, b2: 'critD', v2: 15, u: '冷卻時間 −{v}%、會心傷害 +{v2}%', ic: 'gift_daiginjo', L: 1 },
+    { k: 'y_jiru', nt: 1, c: 'drink', n: '鬼族辣魚湯', b: 'atk', v: 7, b2: 'crit', v2: 5, b3: 'cdr', v3: 5, u: '攻擊 +{v}%、會心率 +{v2}%、冷卻時間 −{v3}%', ic: 'ic_tea_kuzuyu', L: 1 } ];
   const EX = f => [[f.b, f.v, ''], [f.b2, f.v2, '2'], [f.b3, f.v3, '3'], [f.b4, f.v4, '4']].filter(q => q[0]);
   const effK = () => 1 + 0.06 * (lv('tea') - 1), val = f => Math.round(f.v * effK() * 10) / 10, vx = (f, v) => Math.round(v * effK() * 10) / 10, txt = f => f.u.replace('{v}', val(f)).replace('{h}', Math.round(val(f) * 0.6)).replace('{v2}', vx(f, f.v2 || 0)).replace('{v3}', vx(f, f.v3 || 0)).replace('{v4}', vx(f, f.v4 || 0));
   const mins = () => Math.round(10 * (1 + 0.2 * (lv('tea') - 1)));
@@ -20529,8 +20617,10 @@ try{(function(){
     for (const o of TEA) if (o.c === f.c && d.food[o.k]) { for (const [b, , sx] of EX(o)) G.BUFF.drop(b, 'tea:' + f.c + sx); delete d.food[o.k]; }
     const v = val(f), T0 = Math.round(BUFT * (1 + 0.2 * (lv('tea') - 1))); for (const [b, v0, sx] of EX(f)) G.BUFF.add(b, sx ? vx(f, v0) : v, T0, 'tea:' + f.c + sx);     d.food[f.k] = [f.b, v, Date.now() + BUFT * 1000 / 60 * (1 + 0.2 * (lv('tea') - 1))]; G.SAVE.markDirty(); G.UI.toast('吃了' + f.n + '：' + txt(f)); }
   S.teaList = pay => { const L = lv('tea'), d = rd(); const cur = c => { const o = TEA.find(t => t.c === c && d.food && d.food[t.k] && d.food[t.k][2] > Date.now()); return o ? o.n : '無'; };
-    return TEA.map(f => { const open = L >= f.L, have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（' + mins() + ' 分鐘）' : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) + '・持有 ' + have() : '茶食攤 Lv' + f.L + ' 開放', multi: open,
+    return TEA.filter(f => !f.nt).map(f => { const open = L >= f.L, have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（' + mins() + ' 分鐘）' : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) + '・持有 ' + have() : '茶食攤 Lv' + f.L + ' 開放', multi: open,
       buy: (n = 1) => { if (!open) return G.UI.toast('茶食攤升到 Lv' + f.L + ' 才有'); n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(price(f) * n)) return; if (G.ITEMS && G.ITEMS.add) { G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n); } else eat(f); } }; }); };
+  S.fishList = pay => TEA.filter(f => f.nt).map(f => { const p = Math.round((26 + 7 * P()) * 2.5), have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: txt(f) + '（' + mins() + ' 分鐘）', ic: f.ic, p, sub: '持有 ' + have(), multi: true,
+      buy: (n = 1) => { n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n); } }; });
 
   const ge0 = R.gainExp.bind(R); R.gainExp = function (n) { const b = G.BUFF ? G.BUFF.get('exp') : 0; return ge0(b ? Math.round(n * (1 + b / 100)) : n); };
   const ok0 = R.onKill; R.onKill = function (e) { const b = G.BUFF ? G.BUFF.get('gold') : 0, Sx = R.S; if (!b || !Sx) return ok0.apply(this, arguments);
@@ -20562,7 +20652,7 @@ try{(function(){
       { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
     if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
     return rows; };
-  G.SHOP2 = { TEA, genCurio, eat, txt, mins, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };
+  G.SHOP2 = { TEA, rollGear: roll, genCurio, eat, txt, mins, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("101_shop2.js："+(e&&e.message));console.error("101_shop2.js",e)}
@@ -28124,6 +28214,7 @@ try{(function(){
 
 
 
+
 (function () {
   const ID = 'hub_city', F = () => (G.SAVE.data && G.SAVE.data.flags) || {};
   const V = G.HUBV = { force: null, cur: null,
@@ -28132,7 +28223,11 @@ try{(function(){
       if (f.end || f.ending) return 'rebuild';
       if (f.ch11) return 'ruin';
       if (f.fest_night || f.ch8_market_night) return 'night';
-      return ''; },
+      return V.dark() ? 'night' : ''; },
+
+    dark: () => !!(G.MAPFX && (G.MAPFX.tod() || (G.MAPFX.snFor && G.MAPFX.snFor(ID)))),
+
+    fest() { const f = F(); return V.force != null ? V.force === 'night' : !(f.end || f.ending || f.ch11) && !!(f.fest_night || f.ch8_market_night); },
 
     set(s) { V.force = s; if (G.SC.id === ID) G.SC.trans = { t: 0, to: ID, at: [G.H.x, G.H.y] }; } };
 
@@ -31284,4 +31379,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[440,"03_actors.js"],[1020,"04_ui.js"],[1251,"05_dialog.js"],[1450,"06_story_ch1.js"],[1862,"07_rpg.js"],[2024,"13_weapons.js"],[2127,"15_skill.js"],[2353,"08_menu.js"],[2416,"16_growth.js"],[2760,"14_cheat.js"],[2787,"17_menu2.js"],[2835,"18_world.js"],[2939,"19_ui8.js"],[2989,"10_banter.js"],[3122,"11_npclife.js"],[3186,"20_npcdata.js"],[3387,"20_npc.js"],[3620,"21_shop.js"],[3742,"22_event.js"],[4049,"23_warp.js"],[4124,"24_nav.js"],[4349,"25_walk.js"],[4414,"26_boss.js"],[5253,"27_boss_kappa.js"],[5438,"28_trial.js"],[5550,"29_boss_kyubi.js"],[5890,"30_boss_raiju.js"],[6081,"31_boss_oni.js"],[6264,"32_boss_orochi.js"],[6505,"33_boss_osakabe.js"],[6702,"34_boss_shuten.js"],[6857,"35_boss_tsuchigumo.js"],[7056,"36_boss_watatsumi.js"],[7210,"37_boss_izanami.js"],[7358,"38_boss_omagatsuhi.js"],[7587,"39_boss_ibaraki.js"],[7820,"40_boss_doma.js"],[7992,"41_boss_yoshitsune.js"],[8164,"42_boss_susanoo.js"],[8291,"43_boss_seimei.js"],[8436,"44_boss_ezo.js"],[8586,"45_boss_mini.js"],[8835,"46_boss_hidden.js"],[9049,"47_partner.js"],[9154,"48_occlude.js"],[9326,"49_party.js"],[9559,"50_party_kit.js"],[9853,"51_party_grow.js"],[9985,"52_hub.js"],[10295,"53_quest.js"],[10670,"54_story_a.js"],[11131,"54_story_b.js"],[11691,"54_story_c.js"],[12151,"55_wpn_v2.js"],[12810,"56_camera.js"],[13036,"57_mem.js"],[13080,"58_forge.js"],[13406,"59_stage.js"],[13561,"60_pkit2.js"],[13644,"61_qwave.js"],[13746,"62_doma.js"],[13799,"63_text.js"],[13956,"64_fix.js"],[14002,"65_maps.js"],[14103,"66_lines.js"],[14213,"67_cast.js"],[14383,"68_xue.js"],[14503,"69_items.js"],[14577,"70_ending.js"],[14639,"71_dungeon.js"],[14687,"72_testui.js"],[15085,"73_diff.js"],[15176,"74_endui.js"],[15286,"75_partyup.js"],[15366,"76_vfx.js"],[15566,"77_moves.js"],[15812,"78_mv_ranged.js"],[15852,"81_hiden.js"],[15896,"83_skills.js"],[15969,"84_fxkit.js"],[16072,"85_normal.js"],[16149,"86_fx2.js"],[16222,"87_story2.js"],[16519,"88_rune.js"],[16923,"89_obj.js"],[17051,"90_fix.js"],[17088,"91_pfx.js"],[17210,"92_lab.js"],[17811,"93_kassen.js"],[19492,"94_gojo.js"],[19677,"95_board.js"],[19819,"96_choice.js"],[19873,"97_partner5.js"],[20001,"98_explore.js"],[20137,"99_partner6.js"],[20320,"100_meibutsu.js"],[20479,"101_shop2.js"],[20570,"102_fstory.js"],[20734,"103_title.js"],[20801,"104_side.js"],[21143,"105_forge2.js"],[21235,"106_play.js"],[21304,"107_ux2.js"],[21401,"108_route.js"],[21506,"109_katana.js"],[21814,"110_katana_hiden.js"],[21991,"111_katana_fx.js"],[22282,"112_nodachi.js"],[22639,"113_naginata.js"],[22937,"115_yumi.js"],[23361,"116_yari_fx.js"],[23867,"117_teppo.js"],[24362,"118_progress.js"],[24420,"119_banter2.js"],[24480,"120_pfx2.js"],[24922,"122_bal.js"],[25083,"124_statui.js"],[25150,"125_scenefix.js"],[25223,"126_peak.js"],[25346,"127_forge3.js"],[25417,"128_bunshin.js"],[25457,"129_magatama.js"],[25943,"130_icons.js"],[25992,"131_foes.js"],[26198,"132_shieldfx.js"],[26253,"133_bal10.js"],[26302,"134_econ.js"],[26441,"136_fort.js"],[26554,"137_props.js"],[26646,"138_feather.js"],[26745,"139_foeai.js"],[27171,"140_events.js"],[27240,"141_wboss.js"],[27311,"142_yvent.js"],[27482,"143_yaff.js"],[27564,"144_rebirth.js"],[27697,"145_leon.js"],[28033,"146_bgm.js"],[28113,"147_hubview.js"],[28166,"148_link.js"],[28236,"149_main1.js"],[28594,"151_side1.js"],[29117,"154_doma.js"],[29200,"155_heroxue.js"],[29326,"157_hubwar.js"],[30193,"160_hwside.js"],[30325,"161_hud2.js"],[30454,"162_fx3.js"],[30518,"163_heart.js"],[31006,"167_pskill.js"],[31124,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[440,"03_actors.js"],[1020,"04_ui.js"],[1251,"05_dialog.js"],[1450,"06_story_ch1.js"],[1862,"07_rpg.js"],[2024,"13_weapons.js"],[2127,"15_skill.js"],[2353,"08_menu.js"],[2416,"16_growth.js"],[2760,"14_cheat.js"],[2787,"17_menu2.js"],[2835,"18_world.js"],[2939,"19_ui8.js"],[2989,"10_banter.js"],[3122,"11_npclife.js"],[3186,"20_npcdata.js"],[3388,"20_npc.js"],[3662,"21_shop.js"],[3810,"22_event.js"],[4117,"23_warp.js"],[4192,"24_nav.js"],[4417,"25_walk.js"],[4482,"26_boss.js"],[5321,"27_boss_kappa.js"],[5506,"28_trial.js"],[5618,"29_boss_kyubi.js"],[5958,"30_boss_raiju.js"],[6149,"31_boss_oni.js"],[6332,"32_boss_orochi.js"],[6573,"33_boss_osakabe.js"],[6770,"34_boss_shuten.js"],[6925,"35_boss_tsuchigumo.js"],[7124,"36_boss_watatsumi.js"],[7278,"37_boss_izanami.js"],[7426,"38_boss_omagatsuhi.js"],[7655,"39_boss_ibaraki.js"],[7888,"40_boss_doma.js"],[8060,"41_boss_yoshitsune.js"],[8232,"42_boss_susanoo.js"],[8359,"43_boss_seimei.js"],[8504,"44_boss_ezo.js"],[8654,"45_boss_mini.js"],[8903,"46_boss_hidden.js"],[9117,"47_partner.js"],[9222,"48_occlude.js"],[9405,"49_party.js"],[9638,"50_party_kit.js"],[9932,"51_party_grow.js"],[10064,"52_hub.js"],[10374,"53_quest.js"],[10749,"54_story_a.js"],[11210,"54_story_b.js"],[11770,"54_story_c.js"],[12230,"55_wpn_v2.js"],[12889,"56_camera.js"],[13115,"57_mem.js"],[13159,"58_forge.js"],[13485,"59_stage.js"],[13640,"60_pkit2.js"],[13723,"61_qwave.js"],[13825,"62_doma.js"],[13878,"63_text.js"],[14035,"64_fix.js"],[14081,"65_maps.js"],[14182,"66_lines.js"],[14292,"67_cast.js"],[14462,"68_xue.js"],[14582,"69_items.js"],[14656,"70_ending.js"],[14718,"71_dungeon.js"],[14766,"72_testui.js"],[15165,"73_diff.js"],[15256,"74_endui.js"],[15366,"75_partyup.js"],[15446,"76_vfx.js"],[15646,"77_moves.js"],[15892,"78_mv_ranged.js"],[15932,"81_hiden.js"],[15976,"83_skills.js"],[16049,"84_fxkit.js"],[16152,"85_normal.js"],[16229,"86_fx2.js"],[16302,"87_story2.js"],[16599,"88_rune.js"],[17003,"89_obj.js"],[17131,"90_fix.js"],[17168,"91_pfx.js"],[17290,"92_lab.js"],[17891,"93_kassen.js"],[19572,"94_gojo.js"],[19757,"95_board.js"],[19899,"96_choice.js"],[19953,"97_partner5.js"],[20081,"98_explore.js"],[20217,"99_partner6.js"],[20401,"100_meibutsu.js"],[20560,"101_shop2.js"],[20660,"102_fstory.js"],[20824,"103_title.js"],[20891,"104_side.js"],[21233,"105_forge2.js"],[21325,"106_play.js"],[21394,"107_ux2.js"],[21491,"108_route.js"],[21596,"109_katana.js"],[21904,"110_katana_hiden.js"],[22081,"111_katana_fx.js"],[22372,"112_nodachi.js"],[22729,"113_naginata.js"],[23027,"115_yumi.js"],[23451,"116_yari_fx.js"],[23957,"117_teppo.js"],[24452,"118_progress.js"],[24510,"119_banter2.js"],[24570,"120_pfx2.js"],[25012,"122_bal.js"],[25173,"124_statui.js"],[25240,"125_scenefix.js"],[25313,"126_peak.js"],[25436,"127_forge3.js"],[25507,"128_bunshin.js"],[25547,"129_magatama.js"],[26033,"130_icons.js"],[26082,"131_foes.js"],[26288,"132_shieldfx.js"],[26343,"133_bal10.js"],[26392,"134_econ.js"],[26531,"136_fort.js"],[26644,"137_props.js"],[26736,"138_feather.js"],[26835,"139_foeai.js"],[27261,"140_events.js"],[27330,"141_wboss.js"],[27401,"142_yvent.js"],[27572,"143_yaff.js"],[27654,"144_rebirth.js"],[27787,"145_leon.js"],[28123,"146_bgm.js"],[28203,"147_hubview.js"],[28261,"148_link.js"],[28331,"149_main1.js"],[28689,"151_side1.js"],[29212,"154_doma.js"],[29295,"155_heroxue.js"],[29421,"157_hubwar.js"],[30288,"160_hwside.js"],[30420,"161_hud2.js"],[30549,"162_fx3.js"],[30613,"163_heart.js"],[31101,"167_pskill.js"],[31219,"168_wfx.js"]];

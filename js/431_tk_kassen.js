@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 431_tk_kassen.js（天下爭霸合戰：複製自 93_kassen.js）
- * Version : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
+ * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * 舊版    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
  * 舊版    : r3.852.0  (2026-12-26)　攻寨城牆整段都打得到、潛入有破口和方向提示、葛葉等夥伴跑步大小、天下爭霸點城牆看耐久與瞄準箭頭
  * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
  * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
@@ -1054,7 +1054,7 @@
     function slim(n) { const old = PG[n], set = new Set(NEED[n]), g = { im: null, ok: 0, u: G.t, k: 1, sub: new Map(), set }, url = 'a/tk/fx_' + n + '.webp' + v9(), live = () => NEED[n] && (PG[n] === g || PG[n] === old); if (old) old.nx = g; else PG[n] = g;
       const bl = fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }); bl.catch(() => 0);   /* 下載同時進行，解圖才排隊 */
       const q9 = SQN++ % SQ.length; SQ[q9] = SQ[q9].then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
-        const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; return i; }, () => c); })
+        const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; i.__hs = 1; i.complete = true; i.naturalWidth = i.width; i.naturalHeight = i.height; return i; }, () => c); })   /* __hs：讓 219 知道這是可以走 WebGL 的圖；沒標的會退到最上層的 2D 畫布，前後順序和光影都不對 */
         .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); })).catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
     /* 這一格在圖上的位置；小圖裡沒有這張（少見）→ 加進清單，做好以前先不畫 */
     const pos = (n, g, F, im) => { if (!g.sub) return [F[1], F[2]]; const q = g.sub.get(F); if (q) return q; if (!g.nx && !K.c) { ST.re++; addIm(im); slim(n); } return null; };
@@ -1097,7 +1097,7 @@
         st(a, b, ax); };
       dr(); if (r.gl) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= r.gl; dr(); } ctx.restore(); }
     const draw = lay => { if (!J || !L.length) return; for (const r of L) if (r.lay === lay) one(r); };
-    const sorted = Q => { if (!J) return; for (const r of L) if (r.lay === 's' && r.t >= 0) Q.push({ y: r.y + (r.zy || 0), oc: { fn: () => one(r) } }); };
+    const sorted = Q => { if (!J) return; for (const r of L) if (r.lay === 's' && r.t >= 0) Q.push({ y: r.y + (r.zy || 0), fx: 1, oc: { fn: () => one(r) } }); };
     const clear = () => { L.length = 0; };
     /* ================= 共用：身形、範圍、出招環境 ================= */
     const KH = y => HH() * SC.depth(y), bodyK = s => KH(s.y) * (s.bb ? Math.max(1, Math.min(2.1, (s.size || 1) * 0.95)) : s.fitH ? Math.max(1, Math.min(2, s.fitH / 1.25)) : s === H ? 1 : Math.max(1, Math.min(1.8, s._tkR || 1)));
