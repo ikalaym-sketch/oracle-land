@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/217_mapfx.js
- * 版本    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * 版本    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
+ * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
  * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
- * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 說明    : 1. 表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。
  *              選項：w 地面濕（腳步、打擊改水花）、W 強風（陣風多、常態往左吹）、f 遠雷閃光、h 主角身邊補光（暗圖）。
  *           2. 粒子：接到 215 的 setup（AX.pick），另加「花瓣」一種（櫻色，借落葉動態）。
@@ -22,6 +22,19 @@
   const lvl = () => { const D = G.SAVE && G.SAVE.data; const v = D && D.amb !== undefined ? D.amb : 2; return [0, 0.5, 1, 1.5][v] || 0; };
   /* ---------- 1. 逐張地圖表（199 個場景 id；同一張底圖的場景設定相同；編號 M001～M164 依底圖，見專案文件 MAP_FX_TABLE_v2） ---------- */
   const TAB = {
+    /* 外傳、龍篇、終章、雪見、道場庭院（r3.871.0 補登記：原本沒寫＝不會有早晚）。古木內部、寶庫、奧丁大廳、道場是明亮的屋內，妖界外圍、迷霧谷是另一個世界，不分早晚，不寫 */
+    E01:'leaf,mote|0.1|day|sun|sand|', E02:'leaf,mote|0.1|day|sun|stone|', E03:'leaf,wisp|0.2|night|none|dirt|h', E04:'mote,fly|0.28|night|none|dirt|h', E05:'mote|0.18|night|none|stone|h', E06:'mote|0.05|interior|none|stone|h',
+    O01:'leaf,mote|0.1|dusk|sun|stone|', O02:'leaf,dust|0.18|overcast|none|stone|', O03:'ash,ember|0.18|dusk|none|dirt|', O04:'mote|0.05|sky|sun|stone|', O05:'dust,mote|0.05|sky|sun|sand|', G15:'spray,mote|0.25|storm|none|stone|W',
+    G16:'wisp,ash|0.28|under|none|stone|h', HK_H02:'ash,mote|0.18|dusk|none|dirt|W', HK_H03:'ash,mote|0.18|dusk|none|dirt|W', HK_H04:'ash,mote|0.18|dusk|none|dirt|W', HK_H05:'ash,mote|0.18|dusk|none|dirt|W', HK_H06:'ash,mote|0.2|cave|none|dirt|h',
+    HK_H07:'ash,mote|0.2|cave|none|dirt|h', T_yukimi:'petal,mote|0.1|day|sun|dirt|', T_dojo_yard:'leaf,mote|0.1|day|sun|dirt|', SZ01:'leaf,dust|0.08|day|sun|stone|', SZ02:'spray|0.25|overcast|none|stone|W', SZ03:'leaf,mote|0.1|dusk|sun|dirt|',
+    SZ04:'leaf,dust|0.1|day|sun|stone|', SZ05:'leaf,dust|0.08|day|sun|stone|', SZ06:'leaf,mote|0.15|day|sun|dirt|', SZ07:'ash,dust|0.15|dusk|none|dirt|', SZ08:'mote,dust|0.15|cave|none|dirt|h', SZ09:'wisp,mote|0.2|cave|none|stone|h',
+    SZ10:'mote|0.08|interior|none|stone|h', SZ11:'mote|0.1|snow|sun|snow|', SZ12:'mote|0.12|snow|sun|snow|', SZ13:'mote,ember|0.15|cave|none|stone|h', SZ14:'leaf,mote|0.1|day|sun|dirt|', SZ15:'leaf,mote|0.2|day|ray|dirt|',
+    SZ17:'dust|0.1|day|sun|dirt|', SZ18:'leaf,mote|0.2|day|sun|stone|', SZ19:'mote|0.05|interior|none|stone|h', SZ20:'petal,mote|0.1|day|sun|stone|', SZ22:'dust,leaf|0.1|day|sun|dirt|', SZ23:'dust|0.15|day|sun|sand|W',
+    SZ24:'dust|0.15|day|sun|sand|W', SZ25:'leaf,mote|0.08|day|sun|dirt|', SZ26:'dust,leaf|0.15|warm|sun|dirt|', SZ27:'leaf,mote|0.15|day|sun|dirt|', SZ28:'leaf,mote|0.1|day|sun|dirt|', SZ29:'fly,mote|0.2|night|none|stone|h',
+    SZ31:'mote,ember|0.08|interior|none|stone|h', SZ33:'dust,leaf|0.12|overcast|none|dirt|W', SZ34:'leaf,mote|0.1|day|sun|dirt|', SZ35:'ash,dust|0.2|storm|none|dirt|W', SZ35b:'maple,ash|0.18|dusk|none|dirt|', SZ36:'mote,dust|0.05|day|sun|dirt|',
+    SZ37:'mote|0.2|overcast|none|snow|W', SZ38:'petal,mote|0.08|day|sun|stone|', SZ39:'ash,ember|0.2|dusk|none|stone|', SZ40:'leaf,mote|0.1|day|sun|dirt|', SZ41:'mote,dust|0.08|interior|none|stone|h', SZ42:'mote,ember|0.08|interior|none|stone|h',
+    SZ43:'mote,wisp|0.08|interior|none|stone|h', SZ44:'mote|0.1|night|none|stone|h', SZ45:'mote|0.18|cool|none|sand|', SZ46:'mote,wisp|0.08|interior|none|stone|h', SZ47:'mote|0.1|night|none|stone|h', SZ48:'mote|0.08|interior|none|stone|h',
+    SZ49:'mote|0.06|interior|none|wood|h', SZ50:'mote|0.06|interior|none|wood|h', SZ51:'ash,ember|0.12|dusk|none|dirt|', SZ52:'wisp|0.15|under|none|stone|h',
     hub_city:'dust,mote|0.08|day|sun|stone|', hub_mountain:'maple,mote|0.2|warm|dapple|dirt|', hub_shrine:'maple,mote|0.12|warm|sun|stone|', hub_shrine_inner:'mote|0.05|interior|none|wood|h',
     W_R01_01:'leaf,mote|0.15|day|sun|dirt|', T_hk_coast:'spray,mote|0.2|night|none|sand|h', T_hk_coast_day:'spray,mote|0.15|dawn|ray|sand|', W_R01_02:'leaf,mote|0.15|day|ray|dirt|', W_R01_03:'leaf,mote|0.25|day|ray|dirt|', W_R01_04:'leaf,mote|0.25|day|ray|dirt|',
     W_R01_05:'dust,leaf|0.3|overcast|none|stone|W', W_R01_05B:'dust,leaf|0.3|overcast|none|stone|W', W_R01_06:'mote,fly|0.18|dusk|none|sand|', W_R01_07:'leaf,dust|0.15|day|sun|sand|W',
@@ -122,12 +135,12 @@
     return { parts: p.split(','), fog: +f, tone: t, light: l, ground: g, wet: o.includes('w') || g === 'water', wind: o.includes('W'), flash: o.includes('f'), hero: o.includes('h') }; }
   MF.conf = parse;
   /* 屋裡的圖（表上沒寫 interior 的）：不起霧、不飄葉子。寫 interior 的本來就沒有 */
-  const IND = new Set(['T_dojo', 'G11', 'E06', 'W_R09_02', 'W_R09_05', 'A_TRIAL_YATA', 'A_HID_KATASHIRO']); MF.indoor = id => { if (IND.has(id)) return true; const c = MF.sid === id ? MF.cur : parse(id); return !!c && c.tone === 'interior'; };
+  const IND = new Set(['T_dojo', 'SZ16', 'SZ21', 'G11', 'E06', 'W_R09_02', 'W_R09_05', 'A_TRIAL_YATA', 'A_HID_KATASHIRO']); MF.indoor = id => { if (IND.has(id)) return true; const c = MF.sid === id ? MF.cur : parse(id); return !!c && c.tone === 'interior'; };
   /* 背景畫得到太陽或月亮的圖：在整張圖寬的幾分之幾（0＝最左）。影子從那裡往外倒；沒寫的＝光從背景左上方照下來（219 skyV） */
   MF.SUN = { A_HID_CHIGAESHI: 0.9, A_TRIAL_KUSANAGI: 0.99, E01: 0.03, E02: 0.02, E03: 0.68, E04: 0.85, E05: 0.33, G03: 0.11, G04: 0.07, G06: 0.06, G09: 0.05, G13: 0.41, HK_H02: 0.15, HK_H03: 0.1, N_EX01: 0.02, N_EX08: 0.02, N_EX12: 0.03, O01: 0.07, O03: 0.2, O04: 0.02, Q_gojo_bridge_duel: 0.5, Q_night_rice: 0.33, Q_night_susuki: 0.72, R07_OSAKABE_TRIAL: 0.69, SZ03: 0.89, SZ07: 0.04, SZ15: 0.11, SZ25: 0.71, SZ29: 0.36, SZ30: 0.78, SZ32: 0.9, T02: 0.04, T05: 0.12, T_ashihomura: 0.03, T_hk_coast: 0.66, WAR_MOON: 0.32, W_R01_02: 0.04, W_R01_03: 0.04, W_R01_04: 0.04, W_R01_06: 0.88, W_R02_01: 0.04, W_R02_02: 0.04, W_R02_04: 0.04, W_R02_05: 0.04, W_R02_06: 0.04, W_R03_01: 0.63, W_R03_02: 0.07, W_R03_05: 0.74, W_R03_06: 0.82, W_R03_07: 0.39, W_R05_02: 0.33, W_R05_06: 0.13, W_R06_05: 0.08, W_R06_07: 0.67, W_R07_05: 0.76, W_R07_07: 0.87, W_R08_02: 0.09, W_R08_04: 0.06, W_R08_06: 0.84, W_R08_07: 0.66, W_R09_06: 0.86, W_R09_06B: 0.01, W_R10_02: 0.57, W_R10_06: 0.77, W_R10_06B: 0.14, W_R10_07: 0.46, W_R11_07: 0.89, W_R11_07B: 0.91, W_R12_01: 0.82, W_R12_03: 0.22, W_R12_05: 0.85, W_R12_06: 0.9, W_R12_07: 0.76, W_R12_07B: 0.9, X_HIDE1A: 0.23, X_HIDE1B: 0.62, X_HIDE2A: 0.02 };
   /* 白天轉晚上（r3.868.0）。dark()＝這一格多暗；dn()＝要不要轉（晚上，或劇情寫明是夜裡 nt）。顏色、月光、燈光在 219 立體模型感那一步算；不支援的手機用舊的整片壓暗 */
   const OUTT = /^(day|warm|dusk|dawn|overcast|cool|snow|sky|swamp|storm|rainy)$/;
-  MF.isN = id => { const c = MF.sid === id ? MF.cur : parse(id); return /night|_n$/i.test(id) || !!(c && /night|yakou|cave|under/.test(c.tone || '')) || (id === 'hub_mountain' && !!G.HILLN && G.HILLN.cur === 'n') || (id === 'hub_city' && !!G.HUBV && G.HUBV.cur === 'night'); };
+  MF.isN = id => { const c = MF.sid === id ? MF.cur : parse(id); return /night|_n$/i.test(id) || !!(c && /night|yakou|cave|under/.test(c.tone || '')) || (id === 'hub_mountain' && !!G.HILLN && G.HILLN.cur === 'n') || (id === 'hub_city' && !!G.HUBV && G.HUBV.cur === 'night') || (id === SC.id && !!SC.img && /^(night|moon)$/.test(SC.img._st || '')); };   /* 最後一項：劇情換成夜景圖的（醉仙湖滿月、九黎寨深夜） */
   /* 一天（r3.870.0）：20 分鐘一輪，前 10 分白天、後 10 分夜晚，存在 SAVE.data.clk（第幾分鐘）。光、影子照 clk 即時變；店家、路人、有夜景圖的城照 SAVE.data.tod（1＝晚上），換地圖時才更新。天下爭霸的合戰、攻寨不受影響 */
   const FREE = () => !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && !(G.CAMP && G.CAMP.on), PRO = () => !!(G.SAVE && G.SAVE.data && G.SAVE.data.flags && G.SAVE.data.flags.prologue);
   MF.tod = () => !!(G.SAVE && G.SAVE.data && (G.SAVE.data.tod | 0) === 1) && FREE();
@@ -158,7 +171,9 @@
   MF.setTod = (v, q, m) => { const d = G.SAVE.data; if (m !== undefined) d.clk = m; else if (MF.nightAt(MF.clk()) !== !!v || !d.tod !== !v) d.clk = v ? 11.2 : 1; d.tod = v ? 1 : 0; G.SAVE.markDirty(); AX.sid = null; if (!q && SC.id && !SC.trans) SC.trans = { t: 0, to: SC.id, at: [G.H.x, G.H.y], fn: () => 0 }; };   /* 重新進場：店家、路人照早晚重排（q＝呼叫的人自己會換場） */
   /* 這一格的燈和窗在畫面哪裡 */
   const LO = [], FLM = [2.9, 1.18, 0.3]; let LQ = { k: '' }; const lkey = () => { const id = SC.id, v = id === 'hub_city' ? G.HUBV && G.HUBV.cur : id === 'hub_mountain' ? G.HILLN && G.HILLN.cur : ''; return id + (v ? '_' + v : ''); };
-  const lampSet = () => { const k = lkey(), D = LAMP[k]; return D && (D.n || MF.dn() || (G.GLR && G.GLR.hd && G.GLR.hd.ntk > 0.02)) ? D : null; };
+  /* 沒有手標燈的地圖：用 marks.json 標好的窗和燈（圖本身就是夜景的，窗已經畫亮，只補燈光） */
+  const LAU = {}, lampOf = k => { if (LAMP[k]) return LAMP[k]; if (!MK) return null; if (LAMP[mkId(SC.id)] && SC.id !== mkId(SC.id)) return LAMP[mkId(SC.id)]; const n = MF.isN(SC.id) ? 1 : 0, c = k + n; if (c in LAU) return LAU[c]; const m = MF.marks(SC.id); return LAU[c] = m && (m.l || (m.w && !n)) ? (n ? { n: 1, l: m.l } : { w: (m.w || []).map(v => [v[0], v[1], v[2], v[3], Math.max(0.5, Math.min(1, 1.1 - (v[2] - v[0]) * (v[3] - v[1]) / 18000))]), l: m.l || [] }) : null; };
+  const lampSet = () => { const k = lkey(), D = lampOf(k); return D && (D.n || MF.dn() || (G.GLR && G.GLR.hd && G.GLR.hd.ntk > 0.02)) ? D : null; };
   MF.lampNow = () => { LO.length = 0; const D = lampSet(), O = G.OCC, t = G.t || 0; if (D && O && O.spot) { const l = O.on(SC.id), st = G.NIGHT ? G.NIGHT.stalls(SC.id) : [], k = lkey() + (l && l.q ? 1 : 0) + st.length + (SC.img && SC.img.src || ''); if (LQ.k !== k) LQ = { k, w: (D.w || []).map(v => { const s = v.length > 5, q = s ? v.slice(0, 8) : [v[0], v[1], v[2], v[1], v[0], v[3], v[2], v[3]]; return { q, I: v[s ? 8 : 4] || 1, s: O.spot((q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4) }; }), l: D.l.map(v => ({ v, s: O.spot(v[0], v[1]) })).concat((D.p || []).map((p, i, A) => [p[0], p[1], A.length > 6 ? 210 : 250, A.length > 6 ? 0.55 : 0.95]).concat(st.map(s => [s[5], s[6], 230, 1])).map(p => ({ v: [p[0], p[1] - 70, p[2], p[3]], s: { g: p[1], f: (x, y) => { const a = SC.toScreen(x, y, p[1]); return [a.x, a.y, SC.zAt(p[1])]; } } }))) };
       for (const w of LQ.w) { const a = w.s.f(w.q[0], w.q[1]), b = w.s.f(w.q[2], w.q[3]), c = w.s.f(w.q[4], w.q[5]), d = w.s.f(w.q[6], w.q[7]); LO.push({ q: [a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]], g: w.s.g, I: w.I }); }
       for (const { v, s } of LQ.l) { const p = s.f(v[0], v[1]); LO.push({ X: p[0], Y: p[1], r: v[2] * p[2], x: v[0], g: s.g, R: v[2], I: v[3] * (v[4] ? 1 + 0.07 * Math.sin(t * 0.21 + v[0]) + 0.04 * Math.sin(t * 0.57 + v[1]) : 1 + 0.03 * Math.sin(t * 0.09 + v[0]) + 0.02 * Math.sin(t * 0.23 + v[1])), c: v[4] ? FLM : null }); } }
@@ -168,6 +183,34 @@
     if (!c) return null; AX.wk = c.wind ? 2.2 : 1;
     if (c.light === 'dapple') for (let i = 0; i < 11; i++) MF.dap.push({ x: rnd(0, 1200), y: rnd(0.5, 0.95), w: rnd(34, 86), ph: rnd(0, 6.28), sp: rnd(0.6, 1.4) });
     return [c.parts, c.fog]; };
+  /* ---------- 會動的背景（r3.871.0） ----------
+   * a/m/marks.json：每張圖標好的窗 w、燈 l、水 a［種類, 流向 x, 流向 y, 多邊形］、會晃的 s［種類, 固定在上 t／下 b, 多邊形］，座標＝地圖座標。
+   * 進圖時照這些畫成兩張小圖（寬 418），219 畫地圖時照它把那一小塊圖推來推去，不用另外畫東西：
+   *   A＝水：範圍、流向 x、流向 y、流速（煙也走這裡）；B＝晃：地面晃多少、每塊自己的節拍、是不是草、立著的物件晃多少 */
+  let MK = null, AN = null, anV = 0; const AW = 418, SPD = { m: 20, l: 64, s: 110, r: 170, f: 250 }, SAMP = { t: 0.42, g: 0.66, c: 0.62 };
+  (function ldM(n) { fetch('a/m/marks.json?v=' + G.VER).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { MK = j; }).catch(() => { if (n < 3) setTimeout(() => ldM(n + 1), 4000); }); })(0);
+  const mkId = id => { if (!MK || MK[id]) return id; const b = G.EXPLORE && G.EXPLORE.IMG[id]; if (b) return b; const m = id === SC.id && SC.img && /a\/m\/(\w+)\.webp/.exec(SC.img.src || ''); return m && MK[m[1]] ? m[1] : id; }; MF.marks = id => (MK && MK[mkId(id)]) || null;   /* 野外探索、祕境、試煉借用別張圖：照原圖的標記 */
+  const boxB = (M, w, h, r) => { const T = new Float32Array(M.length), k = 1 / (2 * r + 1); for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x <= r; x++) s += M[o + Math.max(0, Math.min(w - 1, x))]; for (let x = 0; x < w; x++) { T[o + x] = s * k; s += M[o + Math.min(w - 1, x + r + 1)] - M[o + Math.max(0, x - r)]; } } for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += T[Math.max(0, Math.min(h - 1, y)) * w + x]; for (let y = 0; y < h; y++) { M[y * w + x] = s * k; s += T[Math.min(h - 1, y + r + 1) * w + x] - T[Math.max(0, y - r) * w + x]; } } return M; };
+  function animBuild(m, l, k) { const W = SC.def.w, H = SC.def.h, w = AW, h = Math.round(AW * H / W), q = w / W, N = w * h, A = new Uint8Array(N * 4), B = new Uint8Array(N * 4), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+    const poly = (p, s) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i] * q, p[i + 1] * q) : g.moveTo(p[0] * q, p[1] * q); g.closePath(); g.fill(); if (s) { g.lineWidth = s; g.lineJoin = 'round'; g.stroke(); } }, grab = () => g.getImageData(0, 0, w, h).data, cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
+    if (m.a) { g.fillStyle = '#fff'; for (const a of m.a) poly(a[3]); let d = grab(); const M = new Float32Array(N); for (let i = 0; i < N; i++) M[i] = d[i * 4 + 3] / 255; boxB(boxB(M, w, h, 2), w, h, 1);
+      try { g.clearRect(0, 0, w, h); g.drawImage(SC.img, 0, 0, w, h); const e = grab(), K = new Float32Array(N).fill(1); for (const a of m.a) { if (a[0] === 'm') continue; g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; poly(a[3]); const z = grab(); let r = 0, b = 0, n = 0; for (let i = 0, j = 0; i < N; i++, j += 4) if (z[j + 3] > 128) { const y = (e[j] + e[j + 1] * 2 + e[j + 2]) / 4; r += e[j] - y; b += e[j + 2] - y; n++; } if (!n) continue; r /= n; b /= n; const l = Math.hypot(r, b); if (l < 14) continue; for (let i = 0, j = 0; i < N; i++, j += 4) if (z[j + 3] > 8) { const y = (e[j] + e[j + 1] * 2 + e[j + 2]) / 4; K[i] = cl((((e[j] - y) * r + (e[j + 2] - y) * b) / l + 12) / 10); } } boxB(K, w, h, 1); for (let i = 0; i < N; i++) M[i] *= K[i]; } catch (x) { }   /* 水裡的木樁、橋、船（顏色跟水相反）不跟著水動 */
+      g.fillStyle = 'rgb(128,128,64)'; g.fillRect(0, 0, w, h);
+      for (const [kd, fx, fy, p] of m.a) { g.fillStyle = g.strokeStyle = `rgb(${Math.round(fx * 127 + 128)},${Math.round(fy * 127 + 128)},${SPD[kd] || 64})`; poly(p, 9); } d = grab(); for (let i = 0, j = 0; i < N; i++, j += 4) { A[j] = cl((M[i] - 0.45) * 2.2) * 255; A[j + 1] = d[j]; A[j + 2] = d[j + 1]; A[j + 3] = d[j + 2]; } }
+    /* 葉子：綠、黃綠而且有葉片細紋的地方（草皮、青苔石頭太平不算），不用標記也會輕輕晃；標記框裡的樹也照這個分出葉子跟樹幹、屋瓦 */
+    const leaf = () => { const e = grab(), Y = new Float32Array(N), F = new Float32Array(N), D = new Float32Array(N); for (let i = 0, j = 0; i < N; i++, j += 4) { const r = e[j], G2 = e[j + 1], b = e[j + 2]; Y[i] = r * 0.3 + G2 * 0.59 + b * 0.11; F[i] = cl((G2 - r * 0.9) / 12) * cl((G2 - b - 12) / 22) * (e[j + 3] > 100 ? 1 : 0); } D.set(Y); boxB(D, w, h, 2); for (let i = 0; i < N; i++) D[i] = Math.abs(Y[i] - D[i]); boxB(D, w, h, 2); for (let i = 0; i < N; i++) F[i] *= cl((D[i] - 3.5) / 4); return boxB(F, w, h, 1); };
+    const sc = []; { m = m.s ? m : { a: m.a, s: [] }; const SG = new Float32Array(N), SO = new Float32Array(N), GR = new Float32Array(N), OA = l ? new Uint8Array(N) : null, mk = l && G.OCC.maskOf(l), hit = l ? l.o.map(() => 0) : null;
+      const each = (o, fn) => { const s = 1 / q / 4, n = Math.ceil(o[3] * q), e = Math.ceil(o[2] * q); for (let j = 0; j < n; j++) for (let i = 0; i < e; i++) { const X = Math.round(o[4] * q) + i, Y = Math.round(o[5] * q) + j; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; if (mk.a[((o[1] >> 2) + Math.round(j * s)) * mk.w + (o[0] >> 2) + Math.round(i * s)] > 100) fn(Y * w + X); } };
+      if (l) l.o.forEach((o, n) => each(o, i => { OA[i] = n + 1; })); let LG = null, LO = null; try { g.clearRect(0, 0, w, h); g.drawImage(SC.img, 0, 0, w, h); LG = leaf(); if (l) { g.clearRect(0, 0, w, h); for (const o of l.o) g.drawImage(l.im, o[0], o[1], o[2], o[3], o[4] * q, o[5] * q, o[2] * q, o[3] * q); LO = leaf(); } } catch (x) { }
+      m.s.forEach(([kd, an, p], n) => { let x0 = w, y0 = h, x1 = 0, y1 = 0; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i] * q); x1 = Math.max(x1, p[i] * q); y0 = Math.min(y0, p[i + 1] * q); y1 = Math.max(y1, p[i + 1] * q); } x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); x1 = Math.min(w, Math.ceil(x1)); y1 = Math.min(h, Math.ceil(y1)); if (x1 - x0 < 2 || y1 - y0 < 2) return; g.clearRect(0, 0, w, h); g.fillStyle = '#fff'; poly(p); const d = g.getImageData(x0, y0, x1 - x0, y1 - y0).data, bw = x1 - x0, bh = y1 - y0; let a = 0, b = 0; const C = {}; if (OA) for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) if (d[(j * bw + i) * 4 + 3] > 128) { a++; const z = OA[(y0 + j) * w + x0 + i]; if (z) { b++; C[z] = (C[z] || 0) + 1; } } for (const z in C) if (C[z] / a >= 0.25) hit[z - 1] = 1;   /* 這塊標記主要落在哪個物件上，那個物件才晃（樹蓋到屋角，屋子不晃） */
+        const onO = OA && b > 0, onG = !OA || kd === 'g' || b / Math.max(1, a) < 0.3, ph = (n * 0.382 + 0.13) % 1 * 255, am = SAMP[kd] || 0.4;   /* 圖已拆開時：樹、布大多在物件上，就只晃物件，後面的地面不動 */
+        for (let j = 0; j < bh; j++) { const t = an === 't' ? j / bh : 1 - j / bh, u = am * (kd === 't' ? 0.15 + 0.85 * t : Math.pow(t, 1.3)); for (let i = 0; i < bw; i++) { const v = d[(j * bw + i) * 4 + 3] / 255; if (v < 0.02) continue; const e = (y0 + j) * w + x0 + i, z = u * v, zg = kd === 't' && LG ? z * (0.3 + 0.7 * LG[e]) : z, zo = kd === 't' && LO ? z * (0.15 + 0.85 * LO[e]) : z; if (onG && zg > SG[e]) { SG[e] = zg; B[e * 4 + 1] = ph; } if (onO && zo > SO[e]) { SO[e] = zo; B[e * 4 + 1] = ph; } if (kd === 'g' && v * t > GR[e]) GR[e] = v * t; } } });
+      for (let i = 0; i < N; i++) { if (LG && LG[i] * 0.24 > SG[i] && A[i * 4] < 20) SG[i] = LG[i] * 0.24; if (LO && LO[i] * 0.24 > SO[i]) SO[i] = LO[i] * 0.24; } if (LO) l.o.forEach((o, n) => { let a = 0, b = 0; each(o, i => { a++; if (LO[i] > 0.5) b++; }); if (a && b / a > 0.03) hit[n] = 1; });
+      boxB(SG, w, h, 2); boxB(SO, w, h, 1); boxB(GR, w, h, 2); for (let i = 0; i < N; i++) { B[i * 4] = cl(SG[i]) * 255; B[i * 4 + 2] = cl(GR[i]) * 255; B[i * 4 + 3] = cl(SO[i]) * 255; }
+      if (l) sc.push(...hit); }
+    return { k, A, B, w, h, W, H, sc, v: ++anV }; }
+  /* 現在這張圖的動態資料；沒標＝null */
+  MF.animOf = () => { const id = SC.id, m = MF.marks(id) || {}; if (!MK || !SC.def || SC.def.loop || !SC.img || !SC.img.width) return null; const l = G.OCC && G.OCC.on ? G.OCC.on(id) : null, k = id + (l ? '|' + (l.id || id) : ''); if (AN && AN.k === k) return AN; const t0 = performance.now(); try { AN = animBuild(m, l, k); AN.ms = performance.now() - t0; } catch (x) { console.warn('anim', x); AN = { k, none: 1 }; } return AN; };   /* 圖換了（白天／晚上、毀壞／重建）版面一樣，不重算 */
   /* ---------- 2. 花瓣 ---------- */
   const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
   let PET = null;
@@ -209,7 +252,8 @@
   /* ---------- 每格更新 ---------- */
   function step() { const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const H = G.H;
     if (H && H.x !== undefined) { if (MF.hx === null) { MF.hx = H.x; MF.hy = H.y; } const d = Math.hypot(H.x - MF.hx, H.y - MF.hy); if (d < 30) MF.acc += d; MF.hx = H.x; MF.hy = H.y;
-      const gap = H.run ? 24 : 32; if (MF.acc > gap) { MF.acc = 0; puff(H.x - (H.face || 1) * 4, H.y, H.run ? 3 : 2, false, -(H.face || 1)); } }
+      const gap = H.run ? 24 : 32; if (MF.acc > gap) { MF.acc = 0; puff(H.x - (H.face || 1) * 4, H.y, H.run ? 3 : 2, false, -(H.face || 1)); }
+      if (d > 1.6 && d < 30) MF.mvN = Math.min(60, (MF.mvN || 0) + 1); else if (d < 0.4 && MF.mvN) { if (MF.mvN > 16) puff(H.x + (H.face || 1) * 7, H.y + 1, 5, false, (H.face || 1) * 1.5); MF.mvN = 0; } }   /* 跑一段突然停住：腳前揚一小撮塵 */
     for (let i = MF.puffs.length - 1; i >= 0; i--) { const p = MF.puffs[i]; p.t++; p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.96; if (p.t > p.L) MF.puffs.splice(i, 1); }
     for (let i = MF.rings.length - 1; i >= 0; i--) if (++MF.rings[i].t > MF.rings[i].L) MF.rings.splice(i, 1);
     if (c.flash) { if (MF.fl > 0) MF.fl--; if (--MF.flT <= 0) { MF.fl = 22; MF.flT = rnd(360, 840); } } }

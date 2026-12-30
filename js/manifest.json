@@ -5,14 +5,14 @@
    "f": "00_core.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": ""
   },
   {
    "f": "12_anim.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": "圖集索引 a/p/*.json：{pages:[webp…], act:{名:{loop,hit,f:[[sx,sy,w,h,ax,ay,m"
   },
   {
@@ -33,7 +33,7 @@
    "f": "03_actors.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": ""
   },
   {
@@ -341,7 +341,7 @@
    "f": "48_occlude.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": "新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，"
   },
   {
@@ -411,7 +411,7 @@
    "f": "56_camera.js",
    "on": true,
    "area": "",
-   "ver": "r3.867.0",
+   "ver": "r3.871.0",
    "purpose": "只改 SC.zoom／SC.camTarget／SC.snapCam，並在 SC.step 每格平滑一次（不在 zoom() 內計算，避免每"
   },
   {
@@ -1398,7 +1398,7 @@
    "f": "217_mapfx.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": "表 TAB：場景 id → '粒子|霧帶|色調|光|地面|選項'（逐張看圖分類；新地圖沒列到就照 215 的章節預設）。"
   },
   {
@@ -1412,7 +1412,7 @@
    "f": "219_glr.js",
    "on": true,
    "area": "",
-   "ver": "r3.870.0",
+   "ver": "r3.871.0",
    "purpose": "雙層畫布——"
   },
   {

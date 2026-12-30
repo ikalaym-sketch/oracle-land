@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * Version : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
+ * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
  * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
- * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -119,8 +119,8 @@
   function onPic(o, q, p, up) { const P3 = G.SC.P3; let x = p.x, y = p.y - up; if (!(P3 && P3.w > 0.002)) return [x, y]; const a = P3.scr(x, y, p.y); for (let n = 0; n < 5; n++) { const g = P3.foot(o, x - o[4], y, q.ft, q.lie), v = P3.pin(x, y, g); x += (a.x - v[0]) / v[2]; y += (a.y - v[1]) / v[2]; } return [x, y]; }
   const lineAt = C => x => { let i = 0; while (i < C.length - 2 && x > C[i + 1][0]) i++; const a = C[i], b = C[i + 1]; return x <= a[0] ? a[1] : x >= b[0] ? b[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
   function layAdd(L, l) { if (!l.im) return; const m = maskOf(l), H0 = G.H, hit1 = (o, q, up, dx) => { const [x, y] = onPic(o, q, { x: H0.x + dx, y: H0.y }, up); return x >= o[4] && y >= o[5] && x < o[4] + o[2] && y < o[5] + o[3] && m.a[((o[1] + y - o[5]) >> 2) * m.w + ((o[0] + x - o[4]) >> 2)] > 100; }, hit = (o, q, up, k) => hit1(o, q, up, -k * 0.2) && hit1(o, q, up, k * 0.2);   /* 只碰到邊緣不算在後面 */
-    if (!l.q) l.q = l.o.map(o => { const q = { al: 1, lie: o[10] || 0, bend: !!o[9], ft: o[9] ? lineAt(o[9]) : () => o[6] }, A = Array.isArray(o[8]) ? o[8] : [[0, o[8] || o[6]]]; q.at = x => { let v = A[0][1]; for (const a of A) if (x - o[4] >= a[0]) v = a[1]; return v; };
-      q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
+    if (!l.q) l.q = l.o.map((o, oi) => { const q = { al: 1, lie: o[10] || 0, bend: !!o[9], ft: o[9] ? lineAt(o[9]) : () => o[6] }, A = Array.isArray(o[8]) ? o[8] : [[0, o[8] || o[6]]]; q.at = x => { let v = A[0][1]; for (const a of A) if (x - o[4] >= a[0]) v = a[1]; return v; };
+      q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) { const R = G.GLR, mv = R && R.mapObj && R.mapObj(l, o, oi); try { P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); } finally { if (mv) R.mapEnd(); } } else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
     /* 主角真的走到高的東西後面、身體被擋住，那一件才變半透明（夥伴、居民被擋住不算，不然站在旁邊房子也會變透明） */
     l.o.forEach((o, i) => { const q = l.q[i]; let t = q.t; if (!t || !(G.t + i & 3)) { t = 1; if (o[7] && H0.y < q.at(H0.x) - 4) { const k = G.HERO_H * G.SC.depth(H0.y); if (hit(o, q, k * 0.45, k) || hit(o, q, k * 0.75, k)) t = 0.5; } q.t = t; }   /* 每 4 格看一次就夠 */ q.al += (t - q.al) * 0.14; if (t === 1 && q.al > 0.985) q.al = 1; for (const s of q.s) L.push(s); }); }
   const scr0 = (x, y) => { const p = G.SC.toScreen(x, y); return [p.x, p.y, G.SC.zAt(y)]; };
@@ -143,7 +143,7 @@
   const inP = (g, x, y) => x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1 && g.m.some(o => x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1 && o.p.some(q => G.inPoly(x, y, q)));
   function behind(g, p) { const x = p.x, y = p.y; if (!(y < g.b - 4) || x < g.x0 || x > g.x1 || y < g.y0 || y - 60 > g.y1) return false; const k = G.HERO_H * G.SC.depth(y); return (inP(g, x, y - k * 0.45) || inP(g, x, y - k * 0.75)) && (!g.strict || inP(g, x, y + 14)); }
   const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - G.H.x) < 620 && Math.abs(e.y - G.H.y) < 420);
-  const O = G.OCC = { D, groups, LAY, on: layOn,
+  const O = G.OCC = { D, groups, LAY, on: layOn, maskOf,
     /* 進圖前先載好物件圖（18_world）；小地圖也要把房子畫上去（108_route） */
     load(id) { const l = LAY[id], n = l && (l.id || id); swapL(id); return !l || l.im || (l.ok && !l.ok()) ? Promise.resolve() : G.ASSET.img(n + '_l', 'a/m/' + n + '_l.webp').then(im => { l.im = im; }); },
     /* 離開很久的圖：物件圖也放掉（18_world trim） */

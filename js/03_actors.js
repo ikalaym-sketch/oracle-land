@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
+ * Version : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
+ * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
  * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -553,7 +553,7 @@ G.ONI_RATIO = 1.38;
   };
 
   /* ---------- 小工具 ---------- */
-  function sprite(img, f, x, y, sc, flip, alpha) { { const q = G.GLR && G.GLR.cast; if (q) G.GLR.foot(img, f, x, y, sc, flip, q, alpha); }   /* 腳底接觸陰影（219） */
+  function sprite(img, f, x, y, sc, flip, alpha) { { let q = G.GLR && G.GLR.cast; if (q && q.gen) q = G.GLR.castOf(img.__k || img.src, x, y); if (q) G.GLR.foot(img, f, x, y, sc, flip, q, alpha); }   /* 腳底接觸陰影（219） */
     const [sx, sy, w, h, px, py] = f; ctx.save(); if (alpha !== undefined) ctx.globalAlpha = alpha;
     if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
     ctx.drawImage(img, sx, sy, w, h, x - px * sc, y - py * sc, w * sc, h * sc); ctx.restore();
@@ -569,7 +569,7 @@ G.ONI_RATIO = 1.38;
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);   /* 攻寨：斜牆的前後 */
-    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w && !w.fly && !w.noSh ? w : null; HD.dim(w); } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
     if (HD) { HD.cast = null; HD.dim(null); HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
