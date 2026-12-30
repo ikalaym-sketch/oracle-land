@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 10_banter.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 變更    : r3.9.0 名冊可擴充（B.extra：隱藏夥伴）；閒聊依劇情進度（前／中／後期／通關後）與所在區域（place）換台詞；新增 boss 觸發。
  * 說明    : 夥伴閒聊——待機太久、進入地圖、開戰、低血量、升級、清場、撿到稀有裝備、回到神社時，
  *           隊伍中的夥伴會說一句話（畫面左上、頭像＋對話泡泡，約 4 秒）。
@@ -103,7 +103,7 @@
   /* r3.146.0：左上頭像欄範圍（主角＋夥伴＋放招泡泡） */
   const hudRect = () => { const n = (G.PARTY && G.PARTY.list ? G.PARTY.list.length : 0); return { x1: Math.max(Math.min(G.SAFE.l, 6) + 8 + 44 + 46 + 120, (G.UI && G.UI.PR) || 0), y1: (G.SUMI && G.SUMI.bot && n ? G.SUMI.bot : G.SUMI && G.SUMI.top) || G.SAFE.t + 84 + n * 58 }; };
   function head(c, d, a) { const P = G.PARTY && G.PARTY.list.find(q => q.id === c.id && q.st !== 'down'); if (!P || G.DLG.active()) return false;
-    const sc = G.SC.depth(P.y), p = G.SC.toScreen(P.x, P.y - G.HERO_H * sc * 1.25, P.y); if (p.x < 0 || p.x > G.LW || p.y < 0 || p.y > G.LH) return false;
+    const sc = G.SC.depth(P.y), p = G.SC.overPt(P, G.HERO_H * sc * 1.25); if (p.x < 0 || p.x > G.LW || p.y < 0 || p.y > G.LH) return false;
     ctx.globalAlpha = Math.max(0, a); ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`;
     const lines = G.wrap(c.text, Math.min(240, G.LW * 0.32)), lh = 16 * G.FS(), w = Math.max(...lines.map(l => ctx.measureText(l).width), ctx.measureText(d.name).width) + 22, h = 20 + lines.length * lh;
     let x = Math.max(8 + G.SAFE.l, Math.min(G.LW - w - 8 - G.SAFE.r, p.x - w / 2)), y = Math.max(8 + G.SAFE.t, G.SUMI.lowA() + 6, p.y - h - 10), dn = false;

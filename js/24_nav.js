@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 24_nav.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.817.0  (2026-12-20)　天下爭霸戰鬥改用本傳引擎：攻城守城、探索試煉、出征武將全上場、自動作戰、倒下重整、野戰限時
  * 變更    : r3.11.1 祈願石兼歸城點：章節第一站（與頭目已擊敗的頭目圖）一律放祈願石，互動多「回兩岸城」；
  *           位置改為固定（依地圖 id 決定，不再每次隨機）、靠路邊但底座完全在可走範圍內、從入口走得到、避開出口／NPC 站位。
  * 變更    : r3.7.0 重寫物件擺放：
@@ -30,8 +30,8 @@
   const exitPt = p => { if (p._pt && p._pt.id === SC.id) return p._pt;
     let x, y, dir; if (p.rect) { x = (p.rect[0] + p.rect[2]) / 2; y = p.rect[1] - 16; dir = 0; } else { x = p.line[0][0] + (p.id === 'west' ? 60 : -60); y = (p.line[0][1] + p.line[1][1]) / 2; dir = p.id === 'west' ? -1 : 1; }
     const q = SC.snap ? SC.snap(x, y, 'open', 140) : null; if (q) { x = q[0]; y = q[1]; } return (p._pt = { x, y, dir, id: SC.id }); };
-  function tag(x, y, text, on, Z) { const w = G.SUMI.wd(text, 11) + 36, p = SC.toScreen(x, y), sl = G.SAFE.l || 0, ox = p.y < 260 + G.SAFE.t && p.x - w / 2 < 158 + sl ? 158 + sl - (p.x - w / 2) : p.y > G.LH - 225 && p.x + w / 2 > G.LW - 280 ? (G.LW - 280) - (p.x + w / 2) : 0;   /* r3.21.0：避開左上頭像區與右下按鍵區 */
-    ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); G.SUMI.tag(ox, -11 * G.FS(), text, { z: 11, on }); ctx.restore(); }
+  function tag(o9, y, text, on) { const x = o9.x, w = G.SUMI.wd(text, 11) + 36, p = SC.toScreen(x, y, o9.y), sl = G.SAFE.l || 0, ox = p.y < 260 + G.SAFE.t && p.x - w / 2 < 158 + sl ? 158 + sl - (p.x - w / 2) : p.y > G.LH - 225 && p.x + w / 2 > G.LW - 280 ? (G.LW - 280) - (p.x + w / 2) : 0;   /* r3.21.0：避開左上頭像區與右下按鍵區 */
+    SC.over(o9, y, () => G.SUMI.tag(ox, -11 * G.FS(), text, { z: 11, on })); }
   /* 畫一個 P7 物件：k＝動作名，h＝指定高度（0＝依素材規格），陰影層自動找 */
   function drawProp(u, k, x, y, h, alpha) { const rec = u.act[k]; if (!rec) return; const f = rec.f[0], s = SC.depth(y), sc = h ? h * s / f[3] : K * s;
     const sk = k.replace(/_(idle|intact|broken|closed|open|locked|disabled|static)$/, '_shadow'), sh = u.act[sk];
@@ -50,7 +50,7 @@
       if (pt.dir) { const y = pt.y - 30 * s, x = pt.x + pt.dir * (18 + Math.sin(G.t * 0.1) * 4) * s; ctx.fillStyle = L ? 'rgba(230,110,100,.85)' : 'rgba(255,236,190,.9)';
         ctx.beginPath(); ctx.moveTo(x + pt.dir * 10 * s, y); ctx.lineTo(x - pt.dir * 4 * s, y - 8 * s); ctx.lineTo(x - pt.dir * 4 * s, y + 8 * s); ctx.fill(); }
       else { const y = pt.y - 26 + Math.sin(G.t * 0.1) * 4; ctx.fillStyle = 'rgba(255,236,190,.9)'; ctx.beginPath(); ctx.moveTo(pt.x, y + 9); ctx.lineTo(pt.x - 8, y - 5); ctx.lineTo(pt.x + 8, y - 5); ctx.fill(); }
-      if (L && nearL) tag(pt.x, pt.y - 46 * s, '封・' + nm(p.to), 1, Z); }
+      if (L && nearL) tag(pt, pt.y - 46 * s, '封・' + nm(p.to), 1); }
   };
   /* ---------- 沒有劇情的地圖：自動目標＝往東 ---------- */
   const past = () => { const H = G.HUB, c = H && H.chOf && H.chOf(SC.id); return !!(c && c <= 12 && H.cur() > 12); };   /* r3.834.0：本傳都做完了，回舊地圖不再把「往東前進」當目標 */
@@ -211,7 +211,7 @@
     const f = chop(S, W, [3, 6], n => { S.rm('blk'); if (n === 3) W.set('ice_crack', 0.8); else { W.open('ice_done', 1.2); thanks(S, W, h, T, { e }); } });
     talk(S, W, '冰牆', [], ['自己打', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉融開', () => S.say([say('kuzuha', '這種冰，摸一下就好了。')], () => { S.off(f); W.items.forEach((q, j) => S.later(j * 10, () => elx('fire_burst', q.x, q.y - 40, 50))); S.later(50, () => { W.open('ice_done', 1); S.say([nar('（她把手貼上去。冰從中間化開一個洞。）'), 蒼('手給我看。'), say('kuzuha', '……不冰啦。')], () => thanks(S, W, h, T, { e })); }); })]]); });
-  add('mud', [2, 5, 10], (S, e, W) => { const dir = W.dir, h = who(S, W, 'n_t_human_elder', '推車的老伯', W.far(40)), cart = S.prop('a/p/objs/obj_log_cart.webp', W.cx(W.y) - dir * 6, W.y, { wk: 1.5, face: dir }); S.here('推車的老伯');
+  add('mud', [2, 5, 10], (S, e, W) => { const dir = W.dir, h = who(S, W, 'n_old_man', '推車的老伯', W.far(40)), cart = S.prop('a/p/objs/obj_log_cart.webp', W.cx(W.y) - dir * 6, W.y, { wk: 1.5, face: dir }); S.here('推車的老伯');
     const T = [say('推車的老伯', '輪子又會轉了！')], go = L => S.go(cart, W.cx(W.y) + dir * (W.hw + 60), cart.y, () => { S.say(L, () => { S.walk(h, W.x + dir * 480, W.y, () => S.gone(h), 1.3); S.go(cart, W.x + dir * 440, cart.y, () => S.drop(cart), 1.3); fin(S, e, { again: 1, gift: 2.2, q: 1, wait: 190 }); }); }, 1.1);
     const push = () => { W.free(); let n = 0; const one = () => S.pt('p', cart.x - dir * 62, cart.y + 3, '推車', () => { S.rm('p'); n++; SC.shake = 3; elx('drop_dust', cart.x, cart.y, 30); S.go(cart, cart.x + dir * 26, cart.y, () => (n < 3 ? one() : go(T)), 1); }, { obj: null, free: 1 }); one(); };
     talk(S, W, '淤泥', [say('推車的老伯', '別過來！越踩越深！')], ['自己來', [], push], [

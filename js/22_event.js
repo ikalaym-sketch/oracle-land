@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
  * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
- * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -79,16 +79,16 @@
     c.wstep = () => { if (c.wi >= 0 && c.wi < W.length && c.spawned && (alive() === 0 || (c.early && c.wi < W.length - 1 && alive() <= 2))) c.next(); };   /* r3.567：小型事件剩 2 隻就出下一波（最後一波照舊要全清） */
     load([].concat(...W.map(w => w[0].concat(w[2] && w[2].elite ? [w[2].elite] : [])))).then(() => { if (EV.cur !== c) return; c.spawned = true; c.next(); }); }
   const RAND = [
-    { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_suzuo', 'n_sagitsune', 'n_hoan']); AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_suzuo: '小鈴', n_sagitsune: '吉次', n_hoan: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
+    { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_stall_vendor', 'n_vendor_human', 'n_old_man']);   /* 路上的人用通用的人物圖，不借城裡住戶的（原本吉次用砂狐的圖，看起來砂狐多一個） */ AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_stall_vendor: '小鈴', n_vendor_human: '吉次', n_old_man: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '走過路過別錯過！', 140); } }); c.obj = () => '行商人在附近：可以買特殊貨品'; G.UI.banner('行商路過', '附近有走商人，貨品城裡買不到'); } },
-    { k: 'child', n: '迷路小孩', w: 7, quiet: 1, start(c) { const p = spot(150, 300); AM.add(rnd(['n_renta', 'n_yuzukichi']), p[0], p[1], { hold: 1, onTalk: n => {
+    { k: 'child', n: '迷路小孩', w: 7, quiet: 1, start(c) { const p = spot(150, 300); AM.add(rnd(['n_renta', 'n_yuzukichi']), p[0], p[1], { hold: 1, name: '迷路的孩子', noMerge: 1, own: 1, onTalk: n => {
         G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, { who: 'soma', text: '別哭。我帶妳去最近的村子。' }, { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {
           n.follow = true; n.onTalk = m => AM.bubble(m, '要到村子了嗎？', 90); EV.escort = { u: n.u, name: n.name, lv: c.lv }; finish(c, '迷路小孩', '帶他到任何一個城鎮或村莊'); }); } })
       .then(n => { if (n) AM.bubble(n, '嗚嗚……', 160); }); c.obj = () => '有個孩子在哭……'; } },
     { k: 'ronin', n: '浪人挑戰', w: 8, start(c) { const t = RONIN.filter(has); if (!t.length) return c.skip = 1; load(t).then(() => { if (EV.cur !== c) return;
       const p = spot(160, 240), e = elite(G.spawnOni(p[0], p[1], 90, c.lv + 3, rnd(t)), 4.5); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(120, 220, p[0], p[1]); G.spawnOni(q[0], q[1], 110 + i * 30, c.lv, rnd(t)).ev = 1; } c.spawned = true;   /* r3.567：帶 2 個手下 */ G.UI.banner('浪人挑戰', '「聽說你很強。拔刀吧。」'); });
       c.obj = () => '浪人挑戰：擊敗浪人'; c.step = () => { if (c.spawned && !alive()) { reward(c, 2.2, 1); finish(c); } }; } },
-    { k: 'bandit', n: '山賊攔路', w: 8, start(c) { const p = spot(100, 200); AM.add(rnd(['n_handcart_porter', 'n_sohachi']), p[0], p[1], { hold: 1, onTalk: n => AM.bubble(n, c.done ? '謝謝你！這是一點心意。' : '救命啊！山賊要搶貨！', 120) })
+    { k: 'bandit', n: '山賊攔路', w: 8, start(c) { const p = spot(100, 200); AM.add(rnd(['n_handcart_porter', 'n_t_human_carrier']), p[0], p[1], { hold: 1, name: '挑夫', noMerge: 1, own: 1, onTalk: n => AM.bubble(n, c.done ? '謝謝你！這是一點心意。' : '救命啊！山賊要搶貨！', 120) })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '救命啊——！', 160); } });
       c.early = 1; waves(c, [[BANDIT, 5, { cx: p[0], cy: p[1] }], [BANDIT, 6, { cx: p[0], cy: p[1] }], [BANDIT, 4, { cx: p[0], cy: p[1], elite: 'bandit_leader', ek: 4 }]], () => { reward(c, 2.5, 1); if (c.npc) AM.bubble(c.npc, '謝謝你！這些拿去吧！', 160); finish(c, '山賊攔路　擊退', '挑夫送了謝禮'); });
       c.obj = () => '山賊攔路：保護挑夫（第 ' + (c.wi + 1) + '／3 波）'; G.UI.banner('山賊攔路', '有挑夫被山賊包圍了！'); } },
@@ -99,7 +99,7 @@
         if (mim) { const t = ['karakasa', 'onichochin', 'chochin'].filter(has); load(t).then(() => { const e = elite(G.spawnOni(ch.x + 30, ch.y, 10, c.lv + 2, rnd(t.length ? t : ['akaoni'])), 3); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(90, 180, ch.x, ch.y); G.spawnOni(q[0], q[1], 30 + i * 20, c.lv, rnd(t.length ? t : ['akaoni'])).ev = 1; } c.spawned = 1;   /* r3.567：寶箱妖帶 2 隻小妖 */ c.mim = 1; G.UI.banner('寶箱妖！', '寶箱咬人了'); }); SC.auto = false; }
         else { reward(c, 1.5, ch.k.includes('rare') ? 2 : 1); finish(c, '打開寶箱', ''); } };
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },
-    { k: 'injured', n: '受傷旅人', w: 6, quiet: 1, start(c) { const p = spot(140, 280); AM.add(rnd(['n_jinpei', 'n_chogaku', 'n_kozueha']), p[0], p[1], { hold: 1, onTalk: n => {
+    { k: 'injured', n: '受傷旅人', w: 6, quiet: 1, start(c) { const p = spot(140, 280); AM.add(rnd(['n_t_human_carrier', 'n_t_human_townswoman']), p[0], p[1], { hold: 1, name: '受傷的旅人', noMerge: 1, own: 1, onTalk: n => {
         const cs = G.SHOP && G.SHOP.cons(); if (c.done) return AM.bubble(n, '多虧了你，我好多了。', 100);
         if (cs && (cs.herb > 0 || cs.herb2 > 0)) { const k = cs.herb > 0 ? 'herb' : 'herb2'; G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '拿去，先止血。（交出 1 份藥）' }, { who: n.name, text: '謝謝……這是我身上最值錢的東西，收下吧。' }], () => { cs[k]--; reward(c, 1.8, 2); finish(c, '幫助了受傷的旅人'); }); }
         else G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '（身上沒有藥。城鎮的藥舖買得到。）' }]); } })
@@ -107,7 +107,7 @@
     { k: 'jizo', n: '地藏祈福', w: 6, quiet: 1, start(c) { const p = spot(140, 300), j = prop('save_shrine_village_idle', p[0], p[1], { glow: 1, label: '路邊地藏' });
       j.run = () => { if (c.done) return G.UI.toast('已經祈福過了'); G.H.hp = G.H.hpMax; G.BUFF.add('atk', 10, 18000); G.BUFF.add('crit', 5, 18000); j.glow = 0; finish(c, '地藏祈福', '生命全滿，5 分鐘內攻擊 +10%、會心 +5%'); };
       c.obj = () => c.done ? '' : '路邊有一尊地藏'; } },
-    { k: 'foxwed', n: '狐狸娶親', w: 9, ch: [3, 3], quiet: 1, start(c) { const y = (SC.y0 + SC.y1) / 2, far = G.H.x < SC.def.w / 2, x0 = far ? SC.def.w - 160 : 160, x1 = SC.def.w / 2 + (far ? 120 : -120), dir = far ? 1 : -1, list = ['n_t_fox_elder', 'n_a_fox', 'n_a_fox', 'n_a_fox', 'n_a_fox'];
+    { k: 'foxwed', n: '狐狸娶親', w: 9, ch: [3, 3], quiet: 1, start(c) { const y = (SC.y0 + SC.y1) / 2, far = G.H.x < SC.def.w / 2, x0 = far ? SC.def.w - 160 : 160, x1 = SC.def.w / 2 + (far ? 120 : -120), dir = far ? 1 : -1, list = ['n_fox_lantern', 'n_a_fox', 'n_a_fox', 'n_a_fox', 'n_a_fox'];
       G.UI.banner('狐狸娶親', '別靠近隊伍，安靜地讓牠們過去'); c.obj = () => '狐狸娶親：別靠近隊伍　' + Math.max(0, Math.ceil((c.T || 0) / 60)) + ' 秒'; c.T = 1500; c.q = [];
       list.forEach((u, i) => { let yy = y + (i % 2 ? 14 : -10), xx = x0 + dir * i * 46; if (!SC.walkable(xx, yy)) yy = y; AM.add(u, xx, yy, { march: 1, R: 0, spd: 0.42, st: 'walk', tx: x1, ty: yy, hx: x1, hy: yy, onArrive: n => { n.gone = 1; } }).then(n => n && c.q.push(n)); });
       c.step = () => { if (c.done) return; c.T--; if (c.q.some(n => Math.hypot(n.x - G.H.x, (n.y - G.H.y) * 1.5) < 70)) { c.q.forEach(n => AM.remove(n)); fail(c, '隊伍被驚動，消失在霧裡'); return; }
@@ -195,9 +195,9 @@
     if (!d || !F().prologue) return; const P = AM.P(), H = heroLv();   // 序幕（神社開場劇情）結束前不觸發任何事件
     /* 護送中的小孩：跟過來；到城鎮完成 */
     if (EV.escort) { const e = EV.escort;
-      if (d.safe || /^T_|hub_city|W_R01_01/.test(id)) { AM.add(e.u, G.H.x - 40, G.H.y + 6, { hold: 1 }).then(n => { if (n) AM.bubble(n, '是村子！謝謝你，大哥哥！', 180); });
-        const c = { lv: Math.max(e.lv, d.lv || 1) }; setTimeout(() => { reward(c, 2.2, 1); G.UI.banner('護送完成', e.name + '的家人送上謝禮'); }, 600); EV.escort = null; }
-      else AM.add(e.u, G.H.x - 40, G.H.y + 6, { follow: true, onTalk: n => AM.bubble(n, '要到村子了嗎？', 90) }); }
+      if (d.safe || /^T_|hub_city|W_R01_01/.test(id)) { const C9 = G.NPCD.CAST[id], res = !!(C9 && (C9.h || []).includes(e.u));   /* 這個鎮上已經住著同一張臉的孩子 → 不再放一個，跑回家了 */ if (!res) AM.add(e.u, G.H.x - 40, G.H.y + 6, { hold: 1, name: e.name, noMerge: 1, own: 1, onTalk: n => AM.bubble(n, '謝謝你，大哥哥！', 90) }).then(n => { if (n) AM.bubble(n, '是村子！謝謝你，大哥哥！', 180); });
+        const c = { lv: Math.max(e.lv, d.lv || 1) }; setTimeout(() => { reward(c, 2.2, 1); G.UI.banner('護送完成', res ? '孩子跑回家了，家人送上謝禮' : '孩子的家人送上謝禮'); }, 600); EV.escort = null; }
+      else AM.add(e.u, G.H.x - 40, G.H.y + 6, { follow: true, name: e.name, onTalk: n => AM.bubble(n, '要到村子了嗎？', 90) }); }
     /* 難度（23_warp 設定）：副本／合戰才有效 */
     const df = S().diff; if (df && !(d.dungeon || (S().war && S().war.map === id))) delete S().diff;
     if (d.dungeon) { d._lv0 = d._lv0 || d.lv; const D = S().diff; d.lv = D ? (G.BAL ? Math.round(H * G.BAL.wmul(D)) : H + D.off) : d._lv0;   /* r3.472.0：副本＝主角等級 × 難度倍率（普通 1／困難 1.2／地獄 1.5／無間 2） */ EV.mul = D ? D : null; }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 53_quest.js
- * 版本    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
  * 舊版    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
- * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 變更    : r3.12.0 任務互動修正：任務 NPC（路人單位）被點到時直接執行任務對話（原本會變成路人閒聊）；
  *           頭上記號＝委託「！」／對話目標「？」，主線金、支線藍；同一位置多個任務只顯示並觸發最優先的一個（主線＞支線）；
  *           Q.busy(x,y)：該處有任務互動點（給劇情腳本讓位用）。互動點自動錯開（與其他互動點／設施距離 ≥ 64px），記號跟著 NPC 移動。
@@ -119,7 +119,7 @@
   const PU = id => () => { const D = G.PARTY && G.PARTY.DEF && G.PARTY.DEF[id]; return D ? D.unit({ id }) : null; };
   const STAT = { '鎌鼬長兄': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '小鼬': ['b_kama', 0.55, 'kama1_idle_left3q', -1], '草叢': ['b_kama', 0.45, 'kama1_idle_left3q', -1], '長壁姬': ['b_osakabe', 1.1, 'osakabe_idle_right3q'], '雷獸': ['b_raiju', 1.0], '須佐之男': ['b_susanoo', 1.2], '綿津見': ['b_watatsumi', 1.2], '汐音': [PU('shion'), 1], '颯': [PU('hayate'), 1],
     /* r3.796.0：頭目／妖怪當委託人：一樣用戰鬥圖的待機動作站著（e:＝敵人圖集） */
-    '源義經': ['b_yoshitsune', 1.1, 'yoshitsune_idle_right3q'], '安倍晴明': ['b_seimei', 1.1, 'seimei_p1_idle'], '道摩': ['b_doma', 1.1, 'doma_idle'], '河童大將': ['b_kappa', 1.0, 'kappataisho_idle_right3q'], '鬼女': ['e:kijo', 1.0, 'idle'], '傘妖': ['e:karakasa', 0.9, 'idle'], '鎌鼬': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '鎌鼬三兄弟': ['b_kama', 1.15, 'kama1_idle_left3q', -1] };
+    '源義經': ['b_yoshitsune', 1.1, 'yoshitsune_idle_right3q'], '牛若丸': ['b_yoshitsune', 1.0, 'yoshitsune_p1_idle_right3q'], '安倍晴明': ['b_seimei', 1.1, 'seimei_p1_idle'], '道摩': ['b_doma', 1.1, 'doma_idle'], '河童大將': ['b_kappa', 1.0, 'kappataisho_idle_right3q'], '鬼女': ['e:kijo', 1.0, 'idle'], '傘妖': ['e:karakasa', 0.9, 'idle'], '鎌鼬': ['b_kama', 1.15, 'kama1_idle_left3q', -1], '鎌鼬三兄弟': ['b_kama', 1.15, 'kama1_idle_left3q', -1] };
   /* r3.19.5：夥伴加入過場——夥伴先從畫面邊緣跑到主角身邊，到了才開始對話 */
   Q.STAT = STAT;   // r3.21.0：給 59_stage 對話登場用
   const RUNIN = { '汐音': 'shion', '颯': 'hayate', '葛葉': 'kuzuha', '茨木童子': 'ibaraki' };
@@ -131,7 +131,16 @@
     Promise.resolve(G.ANIM.load(key)).then(u => { if (!u) { done(); return; } const c = ['run', 'walk', 'idle'].find(n => u.act[n]) || Object.keys(u.act)[0]; o.u = u; o.clip = u.act[c]; const idle = u.act.idle || o.clip;
       const tx = H.x + side * 56, ty = H.y + 4; let n = 0; const step = () => { const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 6 || ++n > 240) { o.clip = idle; o.face = -side; done(); return; }
         o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
-  function statue(m, [k, hk, cn, nat], name) { const key = typeof k === 'function' ? k() : k; if (!key) return; const o = { anim: key, hk, nat: nat || 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o);
+  /* 任務放的人：任務點重排時先不收，等新的任務點站好才放手——同一個人就接著用，不會閃一下、跳位置；
+   * 沒人要用了，還在畫面裡的就留在原地，等玩家離開畫面才收（原本說完話當場消失）。說完就走的那些人（道摩他們）照原本馬上收 */
+  let OLDP = [], OLDS = [];
+  const VILL = /道摩|道滿|玄朔|鐵藏|朱鷺|黑符|玄符|黑影|影子|洛基|德古拉|大禍津日/;
+  const inV = n => { const V = SC.view(), c = SC.cam || G.H; return n.x > -900 && Math.abs(n.x - c.x) < V.vw / 2 + 60 && Math.abs(n.y - c.y) < V.vh / 2 + 120; };
+  const offN = n => { if (!n) return; if (n.amb) G.AMB.remove(n); else G.NPC = G.NPC.filter(x => x !== n); };
+  function letGo(n) { if (!n) return; if (n.amb && (!n.qnew || n._ref > 1)) return G.AMB.remove(n); if (!G.NPC.includes(n)) return; if (!inV(n) || VILL.test(n.name || '') || !(G.QSTAGE && G.QSTAGE.leave)) return offN(n); G.QSTAGE.leave(n); }
+  const takeOld = (name, keep) => { const f = n => n && n.name === name; for (const n of OLDS.filter(f)) { OLDS = OLDS.filter(x => x !== n); if (keep && keep(n)) return n; offN(n); } for (const n of OLDP.filter(f)) { OLDP = OLDP.filter(x => x !== n); offN(n); } return (G.QSTAGE && G.QSTAGE.takeBack && G.QSTAGE.takeBack(name, keep)) || null; };
+  Q.drop = m => { for (const n of [m._an, m.st].concat(m.sts || [], m.ns || [])) if (n) offN(n); m._an = m.st = null; m.sts = m.ns = null; };
+  function statue(m, [k, hk, cn, nat], name) { const key = typeof k === 'function' ? k() : k; if (!key) return; const old = takeOld(name, n => n.anim === key && n.u); if (old) { old.x = m.x; old.y = m.y; old.alpha = undefined; old.face = G.H.x < m.x ? -1 : 1; m.st = old; if (!G.NPC.includes(old)) G.NPC.push(old); return; } const o = { anim: key, hk, nat: nat || 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o);
     Promise.resolve(/^e:/.test(key) ? G.ASSET.enemies([key.slice(2)]).then(() => G.enemyUnit(key.slice(2))) : G.ANIM.load(key)).then(u => { if (!u || !u.act) return; const c = (cn && u.act[cn] && cn) || Object.keys(u.act).find(n => /idle|stand|wait/.test(n)) || Object.keys(u.act)[0]; o.clip = u.act[c]; o.u = u;
       const pid = G.PARTY && Object.keys(G.PARTY.DEF).find(i => G.PARTY.DEF[i].name === name); if (pid) { const D = G.PARTY.DEF[pid]; o.hk = D.ratio * (u.refH || 130) / (D.refH({ id: pid }) || 130); } }, () => 0); }   // r3.56.0：夥伴當委託人時大小與戰鬥一致
   function addNpc(q, step, key, u, name, onTalk, label) { pidFill(step);
@@ -140,7 +149,9 @@
     if (grp) { const here = grp.map(k => G.NPC.find(n => n.name === k && n.x > -900)); if (here.every(Boolean)) { m.re = here; m.x = here[0].x; m.y = here[0].y; } else m.sts = grp.map((k, i) => { const o = {}; statue(o, STAT[name], k); if (o.st) { o.st.x = p[0] + (i - 1) * 52; o.st.y = p[1] + (i % 2 ? 8 : -6); } return o.st; }).filter(Boolean); }   /* 三兄弟就是三個人：本來就住在這裡的直接去找他們，不在就三個都來（原本多放一隻疊在一起） */
     else if (!u && ST9 && ST9.lead && !/:(giver|after)$/.test(key) && ST9.lead(name, p[0], p[1], () => !m.dead && Q.marks.includes(m))) { m.led = 1; m._bd = 1; }   /* 他就在隊伍裡：本人走過去說 */
     else if (!u && STAT[name]) statue(m, STAT[name], name);
-    if (u && G.AMB) G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; }   /* 圖載好時，這個任務點已經不在了（任務重排過）→ 不留下沒人管的那一個（兩頭牛） */ m.n = n; n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
+    if (u && G.AMB) m._ld = G.t || 1, G.AMB.add(u, p[0], p[1], { name, pid: m.pid, hold: true, pace: 1, px: p[0], py: p[1], _qm: 1, onTalk: () => { if (Q.marks.includes(m)) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; }   /* 圖載好時，這個任務點已經不在了（任務重排過）→ 不留下沒人管的那一個（兩頭牛） */ m.n = m._an = n; m._ld = 0;
+      if (n._qm && n._ref > 1 && Math.hypot(n.x - p[0], n.y - p[1]) > 40 && !step.walkTo) { n.px = p[0]; n.py = p[1]; if (!inV(n) || !inV({ x: p[0], y: p[1] })) { n.x = p[0]; n.y = p[1]; n.st = 'idle'; } else { n.st = 'walk'; n.tx = p[0]; n.ty = p[1]; n.onArrive = k => { k.hold = true; }; } }   /* 同一個人換到這張圖的另一個地方等：走過去 */
+      n.face = G.H.x < n.x ? -1 : 1; if (step.walkTo) { const t = P({ at: step.walkTo }); n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; n.onArrive = k => { k.hold = true; k.px = k.x; k.py = k.y; m.x = k.x; m.y = k.y; }; } });
     return m; }
   const OBK = s => Object.assign({}, s.obj !== undefined ? { objk: s.obj } : {}, s.pin ? { _rs: 1 } : {}, s.hang ? { hang: s.hang } : {}, s.hit ? { hit: s.hit } : {});   /* r3.843.0：obj 指定物件圖（null＝背景已經畫了）、pin 不往路邊移；r3.854.0：hit 站在哪裡才調查得到（東西在水上時用，at 就照寫的位置） */
   /* r3.848.0：打怪、收集步驟的開場白（step.lines 原本只有對話、守點步驟會播，這兩種寫了也不播）。
@@ -168,13 +179,15 @@
   function spawnFoes(q, step) { const key = q.id + ':' + st(q.id).s; if (Q.spawned[key] === SC.id) return; Q.spawned[key] = SC.id;
     const p = P(step), n = Math.max(0, (step.n || 3) - (st(q.id).k || 0)), lv = (step.lv || 0) + Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
     const types = step.foes || SC.def.foes || ['akaoni'], ld = step.eliteT ? types.concat([step.eliteT]) : types;   /* r3.752.0：eliteT＝頭目用的種類、eliteR＝頭目體型倍率 */
-    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, step.elite && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (step.elite && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; } } }
+    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, step.elite && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (step.elite && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; if (step.eliteU) e.au = lookOf(step.eliteU); } } }
       if (step.elite) G.UI.banner(step.elite, step.eliteSub || '強敵出現'); };
-    Q.load(ld).then(go, go); }
+    Promise.all([Q.load(ld), step.eliteU ? G.ANIM.load(step.eliteU.u).catch(() => 0) : 0]).then(go, go); }
+  /* eliteU＝打法照敵人種類、樣子用本人的圖（道摩的分身就是道摩的樣子）：{ u: 圖集, vm: 身高, act: { walk, idle, attack, hit, death } } */
+  function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
   Q.load = types => { const ok = (G.ENEMY_IDX ? types.filter(t => G.ENEMY_IDX[t]) : types); return ok.length && G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(ok) : Promise.resolve(); };
   function build() { building = true; again = false; try { build0(); } finally { building = false; } if (again) build(); }
   function build0() {
-    for (const m of Q.marks) { if (m.n && G.AMB) { Q._was = { name: m.n.name, x: m.n.x, y: m.n.y, face: m.n.face, t: G.t }; G.AMB.remove(m.n); } if (m.st) G.NPC = G.NPC.filter(x => x !== m.st); if (m.sts) G.NPC = G.NPC.filter(x => !m.sts.includes(x)); if (m.ns && G.AMB) m.ns.forEach(n => G.AMB.remove(n)); m.dead = 1; } Q.marks = []; if (Q.hold && Q.hold.step.map !== SC.id) Q.hold = null;   /* r3.21.0：同圖重建不中斷守點 */
+    OLDS = []; for (const m of Q.marks) { if (m.n) Q._was = { name: m.n.name, x: m.n.x, y: m.n.y, face: m.n.face, t: G.t }; if (/:esc$/.test(m.id || '')) offN(m.n); else { if (m._an) OLDP.push(m._an); OLDS.push(...[m.st].concat(m.sts || []).filter(Boolean)); OLDP.push(...(m.ns || [])); } m._an = null; m.dead = 1; } Q.marks = []; if (Q.hold && Q.hold.step.map !== SC.id) Q.hold = null;   /* r3.21.0：同圖重建不中斷守點 */
     const id = SC.id;
     for (const q of Q.L) {
       const s = st(q.id);
@@ -198,7 +211,9 @@
       else if (step.t === 'hold') { const go = () => { if (!(Q.hold && Q.hold.q === q) && Q.arm !== q.id) { Q.arm = q.id; G.STORY.later(40, () => { Q.arm = null; if (SC.id === step.map && cur(q) === step && !(Q.hold && Q.hold.q === q)) run(step.lines || [], () => holdStart(q, step)); }); } }; if (G.TURN('q:' + q.id + ':' + s.s, { q, pr: () => qPr(q), alive: () => cur(q) === step, go })) go(); }   /* r3.21.0：進圖自動開始守點（原本要找「拜殿前」標記，玩家找不到→卡關） */
       if (step.escort) escortNpc(q, step);
     }
-    for (const f of Q.more) for (const m of f()) if (!Q.marks.includes(m)) { m.dead = 0; Q.marks.push(m); }
+    for (const f of Q.more) for (const m of f()) if (!Q.marks.includes(m)) { m.dead = 0; if (m.n && !m._an) { m.n = null; m._bd = 0; } Q.marks.push(m); }
+    for (const n of OLDS) if (!Q.marks.some(m => m.st === n || (m.sts || []).includes(n) || (m.re || []).includes(n))) letGo(n); OLDS = [];
+    if (OLDP.length) setTimeout(() => { const L = OLDP; OLDP = []; for (const n of L) letGo(n); }, 60);
     if (G.HUB && HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q).concat(Q.marks);
   }
   Q.build = build;
@@ -209,7 +224,7 @@
       G.DLG.start(lines.concat([{ choice: ch }]), () => next(q)); return; }
     G.DLG.start(lines, () => next(q)); }
   /* 護送：跟隨 NPC 在步驟所在地圖之間持續出現 */
-  function escortNpc(q, step) { const e = step.escort; if (!G.AMB) return; const w9 = Q._was && Q._was.name === e.name && G.t - Q._was.t < 90 ? Q._was : null, p = w9 ? [w9.x, w9.y] : [G.H.x - 50, G.H.y + 6];   /* 剛才說話的就是他：從原地跟上來 */
+  function escortNpc(q, step) { const e = step.escort; if (!G.AMB) return; takeOld(e.name); const w9 = Q._was && Q._was.name === e.name && G.t - Q._was.t < 90 ? Q._was : null, p = w9 ? [w9.x, w9.y] : [G.H.x - 50, G.H.y + 6];   /* 剛才說話的就是他：從原地跟上來 */
     G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
   /* 守點：倒數＋分波出怪 */
   function holdStart(q, step) { const p = P(step); Q.hold = { q, step, t: (step.sec || 45) * 60, wave: 0, p }; Q.load(step.foes || SC.def.foes || []); G.UI.banner(step.text, '守住 ' + (step.sec || 45) + ' 秒');
@@ -310,10 +325,11 @@
     /* r3.52.0：每秒檢查一次——條件剛成立的任務（章節旗標、擊敗頭目、抉擇等在進圖之後才成立）立刻出現，不用換圖 */
     if (G.t % 60 === 0 && !building && !SC.trans && !G.DLG.active() && Q.L.some(q => !st(q.id) && avail(q) && (!q.giver || (q.giver.map === SC.id && (!q.giver.need || q.giver.need()) && !Q.marks.some(m => m.id === q.id + ':giver'))))) build(); };   // 記號／互動點跟著 NPC
   // 任務 NPC 的頭上記號
-  const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx, Z = SC.zoom();
-    for (const m of Q.marks) { if (!m.qmark || m.hide || m.x < -999 || Q.shadowed(m)) continue; const x = m.n ? m.n.x : m.x, y0 = m.n ? m.n.y : m.y, y = (G.markTop ? G.markTop(x, y0, y0 - G.HERO_H * 1.62 * (G.SC.depth ? G.SC.depth(y0) : 1)) : y0 - G.HERO_H * 1.62 * (G.SC.depth ? G.SC.depth(y0) : 1)) - Math.sin(G.t * 0.1) * 3;   /* r3.250.0：高度乘地圖遠近比例（兩岸城縮小後符號飄太高） */
-      ctx.save(); ctx.translate(x, y); ctx.scale(1 / Z, 1 / Z); ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
-      ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.restore(); } };
+  const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx;
+    for (const m of Q.marks) { if (!m.qmark || m.hide || m.x < -999 || Q.shadowed(m)) continue; const al = m.n ? (m.n.alpha === undefined ? 1 : m.n.alpha) : m._ld && G.t - m._ld < 240 ? 0 : 1; if (al < 0.05) continue;   /* 人還沒載入、還在淡入：記號跟著人一起出現（原本記號先跳出來，人才慢慢出現） */
+      const o = m.n || m, y9 = o.y - G.HERO_H * SC.depth(o.y), top = (G.markTop ? G.markTop(o.x, o.y, y9, m.label) : y9) - Math.sin(G.t * 0.1) * 3;
+      SC.over(o, top, () => { ctx.translate(0, -24 * G.FS());   /* 就在名牌正上方 */ ctx.globalAlpha *= al; ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
+        ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); }); } };
   /* 同一位置（30px 內）多個任務：主線＞對話目標＞委託；被蓋過的不畫也不選 */
   const pri = m => (m._z ? 8 : /:after$/.test(m.id || '') ? -1 : 0) + (m.main ? 4 : 0) + (m.qmark === '?' ? 2 : m.qmark === '!' ? 1 : 0);   /* 正在演的現場戲最先，任務做完後的閒聊最後 */
   Q.shadowed = m => Q.marks.some(o => o !== m && o.q && o.x > -999 && Math.hypot(o.x - m.x, o.y - m.y) < 30 && (pri(o) > pri(m) || (pri(o) === pri(m) && Q.marks.indexOf(o) < Q.marks.indexOf(m))));
@@ -335,7 +351,7 @@
       '酒吞童子': ['b_shuten', 1.1], '玄朔': ['b_fumu_gensaku', 1.0], '鐵藏': ['b_fumu_tetsuzo', 1.0], '朱鷺': ['b_fumu_toki', 1.0], '鎌鼬三兄弟': ['b_kama', 0.9, 'kama1_idle_left3q', -1],
       '傘妖': ['e:karakasa', 0.75], '仙鶴': ['b_enno', 1.6, 'enno_ao_wing_guard'], '無名武士': ['e:skel', 0.5] };   /* e:＝借妖怪圖集的待機動作 */
     const ROLE = [[/^行商/, 'n_t_human_carrier'], [/代表|使者|使節/, n => /鬼/.test(n) ? 'n_t_oni_veteran' : 'n_t_human_clerk'], [/河童/, 'n_t_kappa_mentor'], [/狐/, 'n_t_fox_elder'], [/天狗/, 'n_t_tengu_elder'], [/鬼(?!火)/, 'n_t_oni_veteran'],
-      [/婆|娘|阿[^修]|女|妻|母|姊|姐|妹/, 'n_t_human_townswoman'], [/爺|老人|長者|翁|住持|和尚/, 'n_t_human_elder'], [/兵|武士|衛|守|巡檢|浪人|門人|師範/, 'n_t_human_guard'], [/商|掌櫃|船夫|船頭|漁|工|匠|夫|販|攤|行商|孩子|少年/, 'n_t_human_carrier']];
+      [/婆|娘|阿[^修]|女|妻|母|姊|姐|妹/, 'n_t_human_townswoman'], [/住持|和尚/, 'n_chogaku'], [/村長/, 'n_village_chief'], [/爺|老人|長者|長老|老伯|翁/, 'n_old_man'], [/兵|武士|衛|守|巡檢|浪人|門人|師範/, 'n_t_human_guard'], [/商|掌櫃|船夫|船頭|漁|工|匠|夫|販|攤|行商|孩子|少年/, 'n_t_human_carrier']];
     const PARTYP = { xue: 1, shiro: 1, soma: 1 }, OBJ = /調查|石|符|紙|碑|門|井|箱|祠|燈|木札|看板|告示|殘頁|痕|足跡|樹|花|草|水|火堆|壺|甕|刀|劍|鏡|玉|鈴|旗|船$/;
     let N2U = null; const n2u = () => { if (N2U) return N2U; N2U = {}; for (const q of Q.L) for (const s of [q.giver].concat(q.steps || [])) if (s && s.u && s.name && !N2U[s.name]) N2U[s.name] = s.u; return N2U; };
     const NOBODY = {};   /* 劇情寫明不是一般人的（盔甲骸骨…）不套通用村民 */
@@ -346,7 +362,7 @@
       const pid = m.pid || (G.ID && G.ID.NM[name]); if ((G.NPC || []).some(n => n && !n.hid && !n.evOff && (n.name === name || (pid && n.pid === pid)) && Math.hypot(n.x - m.x, n.y - m.y) < 160)) return;   // 旁邊已經有這個人
       const own = pid && ((G.AMB && G.AMB.idx && G.AMB.idx['n_' + pid]) || (G.ANIM.IDX && G.ANIM.IDX['n_' + pid])) ? 'n_' + pid : null;   /* 人物編號有同名圖集（n_編號）就用本人 */
       const u = n2u()[name] || own || (!BODY[name] && !STAT[name] ? roleU(name) : null);
-      if (u && G.AMB) { G.AMB.add(u, m.x, m.y, { name, pid, hold: true, pace: 1, px: m.x, py: m.y, onTalk: () => { if (Q.marks.includes(m) && m.run) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; } m.n = n; n.face = G.H.x < n.x ? -1 : 1; }); return; }
+      if (u && G.AMB) { G.AMB.add(u, m.x, m.y, { name, pid, hold: true, pace: 1, px: m.x, py: m.y, onTalk: () => { if (Q.marks.includes(m) && m.run) { G.UI.near = null; Q.tapQ = m.q ? m.q.id : null; m.run(); } } }).then(n => { if (!n) return; if (m.dead || !Q.marks.includes(m)) { G.AMB.remove(n); return; } m.n = m._an = n; n.face = G.H.x < n.x ? -1 : 1; }); return; }
       const sp = BODY[name] || STAT[name]; if (!sp) return;
       if (/^e:/.test(sp[0])) { const ty = sp[0].slice(2); Promise.resolve(G.ASSET.enemies([ty])).then(() => { const un = G.enemyUnit(ty); if (!un || !un.act || m.dead || !Q.marks.includes(m)) return;
           const o = { anim: 'e_' + ty, u: un, clip: un.act.idle || un.act[Object.keys(un.act)[0]], hk: sp[1] || 1, nat: 1, name, x: m.x, y: m.y, face: G.H.x < m.x ? -1 : 1 }; m.st = o; G.NPC.push(o); }, () => 0); return; }

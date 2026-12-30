@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 61_qwave.js
- * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.855.0  (2026-12-27)　兩件任務在同一張圖不再互相擋（點哪件先演哪件，另一件演完接回來）；現場戲的人不再借用別處的同一人（工人任務找不到平八、不跟著走）；同一人身上有多件任務先讓玩家選；一起跟著走的人排成一列、跟得上
  * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
  * 舊版    : r3.834.0  (2026-12-23)　天下爭霸 v5：開局發展期、出兵後休整、收入與人口重算、威風降治安與逃兵、合戰士氣與軍令、武將獨立行動、敵將放招式卡、鏡頭縮放、探索試煉波數；右上主線欄只列主線，支線與委託要自己追蹤；外觀等頁拿掉說明文字
- * 舊版    : r3.366.0  (2026-12-01)　同名 NPC 重複：同一人有多個任務點時共用同一位（不再另生）；地圖上同一人物編號只留一位、多的先藏起來；任務記號一律綁到留下的那位；同一人身上多個記號只畫一個名牌
  * 變更    : r3.27.0 主線也套用；只看目前這一步（同圖後面有討伐也照樣先打波次）。
  * 變更    : r3.23.0 新增。
  *           ・調查點有人說話（不是蒼真）→ 該點站一個人（專屬圖優先，否則依名字用通用村民圖；「回聲」用靈光），標記改為「對話」。
@@ -22,7 +22,7 @@
   const lines = L => { try { return typeof L === 'function' ? L() : L; } catch (e) { return null; } };
   const alive = e => e && e.st !== 'dead' && e.hp > 0;
   /* ---------- 調查點上的人 ---------- */
-  function genU(n) { if (/鬼/.test(n)) return 'n_t_oni_veteran'; if (/巡檢|武士|守|兵/.test(n)) return 'n_t_human_guard'; if (/代表|老|爺|長/.test(n)) return 'n_t_human_elder';
+  function genU(n) { if (/鬼/.test(n)) return 'n_t_oni_veteran'; if (/巡檢|武士|守|兵/.test(n)) return 'n_t_human_guard'; if (/村長/.test(n)) return 'n_village_chief'; if (/婆/.test(n)) return 'n_t_human_elder'; if (/代表|老|爺|長/.test(n)) return 'n_old_man';
     if (/婆|娘|姬|姐|妹|女|阿[絹松紺]|[景緒雪音葉花子]$/.test(n)) return 'n_t_human_townswoman'; return 'n_t_human_carrier'; }
   const PEO = {};   // markId → { a, kind }
   const NONHUMAN = /鶴|鳥|鼬|靈|魂/;
@@ -48,7 +48,7 @@
       if (f && (f.k === 'an' || f.k === 'npc' || f.k === 'pa')) { const key = f.k !== 'npc' && f.key && f.key(); if (f.k !== 'npc' && !key) return; const a = o.a = f.k === 'npc' ? { npc: f.npc, name: who, x, y, face: -1 } : { anim: key, hk: f.hk || 1, nat: f.nat || 1, name: who, x, y, face: -1 }; a.onTalk = talk; G.NPC.push(a);
         if (a.anim) Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); } const c = Object.keys(u.act).filter(n => /idle|stand/.test(n) && !/arm|fx|shadow/.test(n)).sort((p, q) => p.length - q.length)[0] || Object.keys(u.act)[0]; a.clip = u.act[c]; }, () => 0); return; }
       if (!G.AMB) return; G.AMB.add(f && f.k === 'amb' ? f.u : genU(who), x, y, { name: who, hold: true, noMerge: 1, onTalk: talk }).then(a => { if (!a) return; if (SC.id !== sid || PEO[k] !== o) { G.AMB.remove(a); return; } o.a = a;
-        if (!a.qnew) { o.reuse = 1; if (a.shop || /clerk|smith|merchant|shop|doctor/.test(a.role || '')) { o.a = null; return; } a.x = x; a.y = y; a.st = 'idle'; }   /* 同圖本來就有這個人（67_cast 借用）→ 請他走到物件旁；店家、服務人員不搬 */
+        if (!a.qnew || a._ref > 1) { if (!a.qnew) o.reuse = 1; if (a.shop || /clerk|smith|merchant|shop|doctor/.test(a.role || '')) { o.a = null; return; } a.x = x; a.y = y; a.st = 'idle'; }   /* 同圖本來就有這個人（67_cast 借用）→ 請他走到物件旁；店家、服務人員不搬 */
         a.qp = 1; a.evOff = 0; a.face = -1; a.hold = true; }); }); }
   function placePeople() { const sid = SC.id;
     for (const m of Q.marks) { const who = speaker(m); if (m.side || m.cast) placeSide(m); if (!who) continue; m.kind = 'talk'; m.label = who; if (PEO[m.id]) { const o = PEO[m.id];

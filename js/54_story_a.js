@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 54_story_a.js
- * Version : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
- * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
  * 變更    : r3.11.0 新增。第一～四章：主線任務鏈（封印門條件）、抉擇與後果、支線、頭目委託、回訪。
  *           第一章主線沿用 06_story_ch1 的劇本；這裡補支線、委託與後日談。
  * 依賴    : 53_quest（G.QST）、52_hub。
@@ -206,7 +206,7 @@
   const fixGate = (q, done) => { const kp = C('c2_stone') === 'kappa'; SCENE(q, done, S => {
       const seat = S.prop(OBJ('seal_seat'), 1010, 556), board = kp ? null : S.prop(OBJ('gate_board_broken'), 800, 552); let kids = [];
       const go = S.who('n_p_gohei', '五平', kp ? 460 : 1010, kp ? 640 : 612, { pid: 'gohei', face: 1 }), el = kp ? S.who('n_t_kappa_mentor', '河童長者', 1010, 612, { pid: 'kappa_elder', face: 1 }) : null;
-      if (kp) { for (const [x, y] of [[880, 566], [1130, 566], [1210, 590]]) kids.push(S.who('n_t_kappa_mentor', '', x, y, { r: 0.6, noTalk: 1 })); }
+      if (kp) { for (const [x, y] of [[880, 566], [1130, 566], [1210, 590]]) kids.push(S.who('n_kappa_child', '', x, y, { noTalk: 1, kin: 1 })); }
       else { S.who('n_t_human_carrier', '東村的人', 860, 580, { face: -1 }); S.who('n_jinzo', '東村的人', 730, 590, { face: 1 }); }
       S.say(kp ? [nar('（河童們抱著碎石潛到閘底。水面冒起一串一串的泡泡。）'), say('kappa_elder', '放回去要一點時間。別讓牠們靠近！'), say('gohei', '你們要是騙我，我就跳下去找你們！'), ...蒼('五平，退到岸上。牠們我來擋。')]
         : Lx(nar('（東村的人扛著新閘板趕到，把碎石一塊一塊放回石座。）'), say('gohei', '釘子給我！板子扶穩！'), ifp('shiro', '……喂，水底下有東西上來了。'), 蒼('你們釘你們的。牠們我來擋。')), () => {
@@ -227,9 +227,9 @@
           { label: '交給河童導回河道', v: 'kappa', lines: [say('kappa_elder', '你肯把石頭交來，我們就把河道弄回去。')] }] },
       { t: 'fn', _si: 'n1', map: GATE, text: '到水閘，守著他們把石頭放回去', run: fixGate }] });
   const c2dry = () => !!F().c2gate || Q.isDone('c2_m3');   /* 水退了沒 */
-  DECO({ map: 'W_R02_07', when: () => Q.active('c2_m3') && Q.cur('c2_m3') && Q.cur('c2_m3')._si === 'n0', who: [['n_t_kappa_mentor', '河童長者', 500, 640, ['跟我來。窩就在水窪那裡。'], { pid: 'kappa_elder' }], ['n_t_kappa_mentor', '小河童', 250, 720, ['……冷。', '……草鋪濕了，睡不著。'], { r: 0.55 }], ['n_t_kappa_mentor', '小河童', 400, 735, ['……你是來趕我們的嗎？', '……長者說，不可以靠近人類。'], { r: 0.5 }]] });
+  DECO({ map: 'W_R02_07', when: () => Q.active('c2_m3') && Q.cur('c2_m3') && Q.cur('c2_m3')._si === 'n0', who: [['n_t_kappa_mentor', '河童長者', 500, 640, ['跟我來。窩就在水窪那裡。'], { pid: 'kappa_elder' }], ['n_kappa_child', '小河童', 250, 720, ['……冷。', '……草鋪濕了，睡不著。'], { }], ['n_kappa_child', '小河童', 400, 735, ['……你是來趕我們的嗎？', '……長者說，不可以靠近人類。'], { }]] });
   DECO({ map: 'W_R02_07', when: () => c2dry() && C('c2_stone') === 'kappa', props: [[OBJ('kappa_nest'), 330, 667]] });
-  DECO({ map: 'W_R02_07', when: () => c2dry() && C('c2_stone') === 'east' && !Q.isDone('c2_after'), props: [[OBJ('kappa_nest_flood'), 330, 667]], who: [['n_t_kappa_mentor', '小河童', 470, 690, ['……草鋪還是濕的。', '……長者說，我們要搬到很遠的地方。'], { r: 0.55 }]] });
+  DECO({ map: 'W_R02_07', when: () => c2dry() && C('c2_stone') === 'east' && !Q.isDone('c2_after'), props: [[OBJ('kappa_nest_flood'), 330, 667]], who: [['n_kappa_child', '小河童', 470, 690, ['……草鋪還是濕的。', '……長者說，我們要搬到很遠的地方。'], { }]] });
   DECO({ map: GATE, when: () => !!F().c2gate, props: [[OBJ('seal_seat_set'), 1010, 556]] });
   /* 東村掛藍布、西村掛橙布；和好以後兩種布一起掛在水閘旁，看得到對岸的人來串門子 */
   const c2pal = () => Q.isDone('c2_after') && C('c2_stone') === 'kappa';
@@ -381,7 +381,7 @@
             { label: '笑著回頭', then: [mv('fan_dance'), nar('（花澄回頭一笑。）'), say('hanasumi', '這樣？'), ...蒼('……娘家會放心。'), say('hanasumi', '那就這個！'), set('smile')] },
             { label: '不回頭', then: [mv('adjust_sleeve'), nar('（花澄往前走，沒有回頭，只有袖子往後揚了一下。）'), say('hanasumi', '……不是不想看。是看了，就走不掉了。'), set('none')] }] }], L.slice(i)), nx); } }] });
   Q.add({ id: 'c3_s_kota', ch: 3, title: '小太的賀禮', desc: '小太想送狐族新娘一份賀禮。', reward: { exp: 90 },
-    giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_renta', name: '小太', pid: 'kota', need: () => Q.isDone('c3_m1'), lines: [say('kota', '蒼真哥哥！聽說狐狸要嫁女兒？'), say('kota', '我想送她這個——我自己雕的竹蜻蜓。上次鎌鼬救了我，狐狸也是妖怪的朋友吧？')] },
+    giver: { map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_kota', name: '小太', pid: 'kota', need: () => Q.isDone('c3_m1'), lines: [say('kota', '蒼真哥哥！聽說狐狸要嫁女兒？'), say('kota', '我想送她這個——我自己雕的竹蜻蜓。上次鎌鼬救了我，狐狸也是妖怪的朋友吧？')] },
     steps: [{ t: 'talk', map: 'W_R03_04', at: 'center', dx: 100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '把竹蜻蜓交給狐族', lines: [say('fox_elder', '人類的孩子……送給狐的賀禮？'), say('fox_elder', '（長者把竹蜻蜓收進懷裡，笑了。）告訴那孩子，狐族記住他了。')] }] });
   Q.add({ id: 'c3_s_medicine', ch: 3, title: '北線送藥', desc: '蓬庵要把藥送到杉林驛站。', reward: { gold: 140, exp: 160, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => F().ch3, lines: [Q.say('hoan', '杉林驛站有人染了風寒。'), Q.say('hoan', '路上的杉林古道最近不太平，年輕人，幫老夫送一趟。')] },
@@ -437,13 +437,13 @@
   Q.add({ id: 'c4_s_tools', ch: 4, title: '岩藏的鐵料', desc: '城裡的鍛冶岩藏等著雷原的鐵。', reward: { gold: 160, exp: 100, item: [4, 2] },
     giver: { map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', need: () => Q.isDone('c4_m3'), lines: () => [say('iwakura', '雷原的事我聽說了。'), C('c4_well') === 'divert' ? say('iwakura', '礦場還開著？太好了！幫我去山道把那批鐵料扛回來！') : say('iwakura', '礦場封了……不過山道上還留著最後一批鐵料。幫我扛回來吧。')] },
     /* r3.849.0：護著小六的鐵車下山，路上被搶兩次 */
-    steps: [{ t: 'fn', map: 'W_R04_01', at: 'east_arrival', text: '護送鐵車下山', lines: [say('小六', '鐵都綁好了。這條路，我閉著眼睛都會推。'), say('小六', '……今天不敢閉。'), ...蒼('你推你的。前面我看。')], run: (q, done) => G.QSTAGE ? G.QSTAGE.convoy({ map: 'W_R04_01', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.72, title: '護送鐵車', sub: '跟著車走，別讓人靠近', barLabel: '鐵車', failTitle: '鐵車被搶走了', hitOrb: ['x2_core', 'fx_dust'], doneToast: '鐵車到了',
-          members: [{ u: 'n_handcart_porter', name: '', off: 0, dy: 0 }, { u: 'n_jinpei', name: '小六', pid: 'koroku', off: 1.25, dy: 4, lead: 1 }], sfx: ['x2_core', 'fx_dust', undefined, 1.0], intro: Q.sl(q, 0),
+    steps: [{ t: 'fn', map: 'W_R04_01', at: 'east_arrival', text: '護送鐵車下山', lines: [say('小六', '鐵都綁好了。這條路，我閉著眼睛都會推。'), say('小六', '……今天不敢閉。'), ...蒼('你推你的。前面我看。')], run: (q, done) => G.QSTAGE ? G.QSTAGE.convoy({ first: 1, map: 'W_R04_01', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.72, title: '護送鐵車', sub: '跟著車走，別讓人靠近', barLabel: '鐵車', failTitle: '鐵車被搶走了', hitOrb: ['x2_core', 'fx_dust'], doneToast: '鐵車到了',
+          members: [{ u: 'n_handcart_porter', name: '', off: 0, dy: 0 }, { u: 'n_koroku', name: '小六', pid: 'koroku', off: 1.25, dy: 4, lead: 1 }], sfx: ['x2_core', 'fx_dust', undefined, 1.0], intro: Q.sl(q, 0),
           ambush: [{ at: 0.3, n: 4, foes: ['nobushi', 'bushi'], side: 'front', dist: 330, title: '山賊攔路', sub: '別讓他們碰到車', dlg: [say('山賊', '車留下！人可以走！'), say('小六', '不行！這是岩藏師傅等了半個月的！')] }, { at: 0.64, n: 5, foes: ['nobushi', 'yaribushi', 'bushi'], side: 'back', dist: 330, title: '後面也來了', sub: '回頭擋住', line: '後面！後面也有！', elite: '山賊頭' }],
           lines: { wait: '你別走太快啊！', low: '繩子要斷了！' }, outro: [say('小六', '一塊都沒少。我數了三次。'), say('小六', '下次換你推，我坐上面。')] }, done) : done() },
       { t: 'talk', map: 'hub_city', at: 'center', dx: 300, u: 'n_p_iwakura', name: '岩藏', pid: 'iwakura', text: '把鐵料交給岩藏', lines: () => [say('iwakura', '好鐵！'), C('c4_well') === 'divert' ? say('iwakura', '帶著雷的鐵……這能打出會放電的刀。下次來，我給你看。') : say('iwakura', '最後一批了。以後，得從別的地方找鐵了。')] }],
     done() { if (C('c4_well') === 'divert') F().thunderSmith = 1; } });
-  MATE({ name: '小六', pid: 'koroku', u: 'n_jinpei', maps: ['hub_city'], when: () => STP('c4_s_tools') === 1 });
+  MATE({ name: '小六', pid: 'koroku', u: 'n_koroku', maps: ['hub_city'], when: () => STP('c4_s_tools') === 1 });
   Q.add({ id: 'c4_b_guard', ch: 4, boss: true, postBoss: true, title: '雷原巡守', desc: '雷獸請你一起巡視雷原，收集散落的雷紋石。', reward: { gold: 200, exp: 220, mat: { jade: 2 } },
     giver: { map: 'W_R04_07', at: 'west_arrival', dx: 160, u: null, name: '雷獸', pid: 'raiju', need: () => F().boss_W_R04_07, lines: [say('raiju', '（拔掉鐵釘的雷獸，安靜地伏在神池邊。）'), say('raiju', '……人類。你拔了釘子。'), say('raiju', '雷原上散了幾顆我的雷紋石。撿回來，我替你守這片地。')] },
     /* r3.849.0：三顆石頭各引來不同的雷獸；打到牠們肯走就好，不會死 */

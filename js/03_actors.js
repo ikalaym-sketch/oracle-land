@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 03_actors.js
- * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
  * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
  * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
@@ -342,7 +342,7 @@ G.ONI_RATIO = 1.38;
     G.NUMS.push({ x: e.x, y: e.y - G.HERO_H * e.ratio * SC.depth(e.y) - 6, v: d, crit, t: 0 });
     if (e.hp <= 0 && e.st !== 'dead') { e.st = 'dead'; e.t = 0; G.RPG.onKill(e); G.STORY.onKill(e); }
   };
-  function eRec(e, a, b, c, d) { const u = G.enemyUnit(e.type); if (!u) return null; const X = u.act; return X[a] || (b && X[b]) || (c && X[c]) || (d && X[d]) || null; }
+  function eRec(e, a, b, c, d) { const u = e.au || G.enemyUnit(e.type); if (!u) return null; const X = u.act; return X[a] || (b && X[b]) || (c && X[c]) || (d && X[d]) || null; }
   /* 頭目等外部招式打到主角：atk＝攻擊力（已乘倍率）；回傳是否命中 */
   G.DEFK = () => 60 + 9 * ((G.RPG && G.RPG.d().lv || 1) - 1);   // r3.53.0：防禦常數隨主角等級成長（原固定 60，後期幾乎不掉血）
   /* r3.277.2：同一格被幾隻同時打中，最多算 3 下（原本第一下之後全被無敵擋掉，圍攻只掉一下） */
@@ -434,7 +434,7 @@ G.ONI_RATIO = 1.38;
   const EDT = { '大': 1.45, '巨': 1.75 };   /* r3.421.0：大型／巨型妖怪畫面最少到這個身高（主角 1.10）；分級看舊體型表 CLS（新編號表把赤鬼等列成中型 → 看起來跟主角一樣高） */
   G.EDK = e => { if (!e || e.bb || e.boss) return 1; if (/^(kg_|dj_)/.test(e.type || '')) return G.HVK; if (/^hkb?_/.test(e.type || '')) return 1;   /* r3.745.0 龍篇頭目／結晶：ratio 直接就是畫面身高 */   /* r3.743.0 道場／劍豪：身高比例以主角實際畫面身高為 1（跟地圖人物、同行者同一基準） */ const t = EDT[CL[e.type]] || EDT[cls(e.type)], r0 = e.r0 || e.ratio || 1; return t ? Math.max(1.1, t / r0) : 1.1; };
   G.drawOni = function (e) {
-    const u = (e.tkK && G.TK && G.TK.KZ && G.TK.KZ.foeU && G.TK.KZ.foeU(e)) || G.enemyUnit(e.type); if (!u) return;   /* 天下爭霸：敵兵用赤色調的圖 */ const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
+    const u = (e.tkK && G.TK && G.TK.KZ && G.TK.KZ.foeU && G.TK.KZ.foeU(e)) || e.au || G.enemyUnit(e.type); if (!u) return;   /* 天下爭霸：敵兵用赤色調的圖 */ const s = SC.depth(e.y), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s / (u.vm || u.refE || 140), walk = eRec(e, 'walk');
     let fr, rec = walk;
     const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], (e.mv.t - (e.mv.ta || 0)) * TK * (e.mv.ak || 1)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], (G.t - e._an.t0) * TK] : null);   /* r3.314.0：技能、架擋、石化等專屬動作 */
     if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
@@ -505,9 +505,9 @@ G.ONI_RATIO = 1.38;
       g.addColorStop(0, c + '00'); g.addColorStop(1, c + '66'); ctx.fillStyle = g; for (let i = 0; i < 4; i++) { ctx.globalAlpha = (0.6 + 0.4 * a) * (1 - i * 0.2); ctx.fillRect(l.x - 2 - i * 2, y - big * (1 - i * 0.1), 4 + i * 4, big * (1 - i * 0.1)); } ctx.globalAlpha = 1;   /* r3.196.0：掉落光柱左右淡出（原本一條硬邊方塊） */
       /* r3.87.0：拿掉掉落物腳下的品質色圈（綠色品質掉一地時變成一堆綠圈）；品質色改由光柱＋菱形表示 */
       ctx.fillStyle = c; ctx.save(); ctx.translate(l.x, y); ctx.rotate(0.785); ctx.fillRect(-4, -4, 8, 8); ctx.restore();
-      if ((l.kind === 'item' && l.it.q >= 3) || l.kind === 'key') { const lab =   /* r3.145.0：只有稀品以上顯示名字 */ l.kind === 'item' ? G.RPG.name(l.it) : l.name; ctx.save(); ctx.translate(l.x, y - big - 6); ctx.scale(1 / Z, 1 / Z);
+      if ((l.kind === 'item' && l.it.q >= 3) || l.kind === 'key') { const lab =   /* r3.145.0：只有稀品以上顯示名字 */ l.kind === 'item' ? G.RPG.name(l.it) : l.name; SC.over(l, y - big - 6, () => {
         ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const w = ctx.measureText(lab).width + 12; ctx.fillStyle = 'rgba(12,8,10,.75)'; G.rr(-w / 2, -10, w, 20, 10); ctx.fill();
-        ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 1); ctx.restore(); } });
+        ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 1); }); } });
   };
 
   /* ---------- 特效／數字（上限 160 個，避免大招堆太多拖慢） ---------- */
@@ -562,15 +562,16 @@ G.ONI_RATIO = 1.38;
   const L = [];
   G.RN = 0;   /* 畫面編號：每畫一次加 1（90／120Hz 手機同一格 G.t 會畫兩次，要判斷「這一次畫面」用這個，不能用 G.t） */
   G.drawWorld = function () { G.RN++;
-    const Z = SC.begin();
+    const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD && G.OCC && G.OCC.cast) G.OCC.cast();   /* HD＝立體模型感（219）：先畫房子的影子，下面每個人報自己站哪一排 */
     SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); });
     L.length = 0; L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });   /* r3.738.0：刀光身後層（圓環後半圈、分層元件後片）排在主角前一層 */
     { const cull = G.TK && G.TK.LIVE && G.TK.LIVE.on, V0 = cull ? G.SC.view() : null, cx0 = G.SC.cam.x, cy0 = G.SC.cam.y; for (const e of G.E) if (e.delay <= 0 && (!cull || e.boss || e.bb || (Math.abs(e.x - cx0) < V0.vw / 2 + 220 && Math.abs(e.y - cy0) < V0.vh / 2 + 320))) L.push({ y: e.y, e }); }   /* r3.826：天下爭霸合戰：畫面外的敵人不畫 */
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);   /* 攻寨：斜牆的前後 */
-    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
-    SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); SC.end();
+    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, w || o.sfb ? 1 : 0); HD.cast = w && !w.fly && !w.noSh ? w : null; } if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    if (HD) { HD.cast = null; HD.zset(H.y, 1); }
+    SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
   };
 })();

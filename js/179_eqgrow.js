@@ -1,6 +1,7 @@
 /* ============================================================
  * 檔名    : 179_eqgrow.js
- * Version : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.506.0  (2026-12-06)　裝備數值 ±25%、多條鎖定銘刻、掉落品質收斂
  * 舊版    : r3.312.0  (2026-12-01)　軍功裝備 4 件（采配／陣羽織／軍配／旗指物）；真三神器與軍功裝備等級隨主角成長（含詞條）
  * 舊版    : r3.268.0  (2026-11-30)　名物／長生裝備成長改看有效等級（本級＋巔峰）
@@ -26,9 +27,14 @@
   function tplFor(it, lv) { const t0 = T[it.t]; if (!t0 || t0.jingi) return it.t; const L = T.filter(x => x.slot === t0.slot && !x.jingi && (x.req || 1) <= lv && x.tier >= t0.tier); if (!L.length) return it.t;
     const top = Math.max(...L.map(x => x.tier)); if (top === t0.tier) return it.t; const C = L.filter(x => x.tier === top); const par = it.uq ? 1 : it.t % 2; return (C.find(x => x.id % 2 === par) || C[0]).id; }
   function grow(it, lv) { if (!it || lv <= (it.lv || 1)) return false; const k = f(lv) / f(it.lv || 1);
-    void k; it.t = tplFor(it, lv);   /* r3.506.0：詞條固定在取得時（不隨等級成長），只長基礎值與款式 */ it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
+    void k; if (it.l0) { scale(it, Math.min(it.lv || 1, it.l0), Math.min(lv, it.l0)); if (lv >= it.l0) { delete it.l0; delete it.sc; } } it.t = tplFor(it, lv);   /* r3.506.0：詞條固定在取得時（不隨等級成長），只長基礎值與款式 */ it.lv = lv; it.rq = Math.min(T[it.t].req || 1, d().lv || 1); return true; }
+  /* 轉生（主角回到 1 級）：名物、軍功裝備也跟著降回目前等級，再一起長回來。款式換回那個等級穿得上的同一部位（原本停在轉生前的等級，需求等級太高穿不上） */
+  /* 詞條也照等級降，長回取得時的等級就跟原本一樣（不會超過）：it.l0＝原本等級，it.sc＝每條詞條對該等級基本值的倍率與上次算出的值（中途洗過的詞條，從洗出來的值重新算） */
+  function scale(it, from, to) { const L = (it.aff || []).concat(it.affX ? [it.affX] : []), ab = R.affBase; if (!ab) return; const s0 = it.sc || []; it.sc = L.map((a, i) => { const p = s0[i], r = p && p[0] === a[0] && p[2] === a[1] ? p[1] : a[1] / (ab(a[0], from) || 1), v = Math.round(r * ab(a[0], to) * 10) / 10; a[1] = v; return [a[0], r, v]; }); }
+  function fit(it, lv) { const t0 = T[it.t]; if (!t0) return false; lv = Math.max(1, lv); if (!it.l0) it.l0 = it.lv; scale(it, Math.min(it.lv, it.l0), lv); let t = t0; if (!t0.jingi) { const L = T.filter(x => x.slot === t0.slot && !x.jingi && (x.req || 1) <= lv && !(x.uq && !t0.uq)); if (L.length) { const top = Math.max(...L.map(x => x.tier)), C = L.filter(x => x.tier === top), par = it.uq ? 1 : it.t % 2; t = C.find(x => x.id % 2 === par) || C[0]; } }
+    it.t = t.id; it.lv = lv; it.rq = Math.min(t.req || 1, d().lv || 1); return true; }
   function pass() { const r = d(); if (!r || !r.bag) return; const L = R.effLv ? R.effLv() : (r.lv || 1),   /* r3.268.0：名物成長看有效等級 */ eq = R.SLOT.map(s => r.eq && r.eq[s]).filter(Boolean); let ch = 0, eqc = 0;
-    for (const it of eq.concat(r.bag)) { const tgt = it.uq ? L + off() : (it.kzg || it.shin) ? L : hasSeicho(it) ? L : 0;   /* r3.312.0：軍功裝備、真・三神器跟著主角成長 */ if (tgt && grow(it, tgt)) { ch++; if (eq.includes(it)) eqc++; } }
+    for (const it of eq.concat(r.bag)) { const tgt = it.uq ? L + off() : (it.kzg || it.shin) ? L : hasSeicho(it) ? L : 0;   /* r3.312.0：軍功裝備、真・三神器跟著主角成長 */ if (tgt && ((it.lv || 1) > tgt + 25 ? fit(it, tgt) : grow(it, tgt))) { ch++; if (eq.includes(it)) eqc++; } }
     if (ch) { if (eqc) R.recalc(); G.SAVE.markDirty(); if (pass.lv && L > pass.lv) G.UI.toast('名物、長生裝備成長了　' + ch + ' 件'); } pass.lv = L; }
   setInterval(() => { try { if (G.mode === 'play' && G.SAVE && G.SAVE.data) { migrate(); pass(); } } catch (x) { console.warn('eqgrow', x); } }, 1500);
   /* ---------- 長生勾玉：隱藏王掉落 ---------- */

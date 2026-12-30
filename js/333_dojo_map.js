@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/333_dojo_map.js
- * 版本    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
  * 舊版    : r3.828.0  (2026-12-22)　劇情模式水墨：頭目血條全部統一（本傳、外傳、終章、野外頭目、劍豪、龍篇），任務條、提示字、路人說話泡泡換新；修正外傳與終章頭目血條誤用多隻頭目的小字版；窄螢幕血條不再被小地圖蓋住
  * 舊版    : r3.797.0  (2026-12-18)　切磋給職業經驗；升段後老師稽古（招式各 +1 級）
  * 舊版    : r3.752.0  (2026-12-14)　師範「劍豪再戰」改開再戰頁；出任務的弟子不在道場（DJ.away／uncast）、後日談
- * 舊版    : r3.749.0  (2026-12-14)　切磋測試入口 DUEL.test；道場五人共用步伐、擊昏技、震波
  * 說明    : 一、地圖：T_dojo（本館，D01）、T_dojo_yard（庭院，D02）。河岸町左側掛注連繩大屋門口進本館；本館西＝庭院、南＝河岸町；庭院東＝本館、南＝河岸町。
  *           二、人物（CAST）：玄齋、堅田、鬼塚、千鶴、新八都已是正式動作包（n_dj_<代號>＝地圖人物、dj_<代號>＝敵人圖，r3.702.0 換上）。
  *               之後新人物：python3 tools/pack_unit.py <資料夾> n_<代號>（會讀動作包自己的畫布錨點）→ npcs.json 加一行 → RAT 加身高比例 → CAST 填 npc／foe。
@@ -95,7 +95,7 @@
     const v = Math.min(d, sp * S(n.y)); n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 2) n.face = Math.sign(dx); setA(n, 'walk', 1); return false; }
   function say1(n, k, p) { if (Math.random() < p && G.AMB.bubble) G.AMB.bubble(n, rp(TALK[k]), 120); }
   function lifeStep() { if (SC.id !== DM || G.mode !== 'play') return;
-    for (const k in LIFE) { const n = live[k]; if (!n || n === 1 || !G.NPC.includes(n) || n._djHide) continue;
+    for (const k in LIFE) { const n = live[k]; if (!n || n === 1 || !G.NPC.includes(n)) continue; if (n._djHide) { n.alpha = 0; continue; }   /* 正在跟主角比試的人：場邊的那一個一直藏著（原本會慢慢淡入，同一個人站兩個） */
       const C0 = LIFE[k], L = LF[k] || (LF[k] = { a: '', ms: 0, t: 60 + Math.random() * 120, ph: 0, i: 0 }), T9 = LS.on && LS.home && LS.i >= 0;   /* 傳授中：由 LS.c 指揮 */
       if (!L.init) { L.init = 1; if (C0.at) { n.x = C0.at[0]; n.y = C0.at[1]; n.px = n.x; n.py = n.y; n.face = C0.face; } }
       L.ms += 16.7; L.t--; if (T9) lsNpc(k, n, L); else {
@@ -369,7 +369,7 @@
   /* 戰鬥中的提示泡泡 */
   const BUB = []; function bub(e, t) { BUB.push({ e, t, life: 180 }); }
   (function hkU() { if (!G.UI || !G.UI.draw) return setTimeout(hkU, 80); const u0 = G.UI.draw; G.UI.draw = function () { const r = u0.apply(this, arguments); if (LS.on || LS.fd) try { lsDraw(); } catch (x) {}
-    try { for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.toScreen(b.e.x, b.e.y - HH() * S(b.e.y) * 1.15); G.SUMI.bub(Math.min(p.x, G.LW * 0.62), G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() });   /* 不壓到小地圖 */ } } catch (x) {} return r; }; })();
+    try { for (let i = BUB.length - 1; i >= 0; i--) { const b = BUB[i]; if (--b.life <= 0 || !G.E.includes(b.e)) { BUB.splice(i, 1); continue; } const p = SC.overPt(b.e, HH() * S(b.e.y) * 1.15); G.SUMI.bub(Math.min(p.x, G.LW * 0.62), G.SUMI.bubY(p.y), b.t, { a: b.life / 20, z: 13, keep: 1, max: 260 * G.FS() });   /* 不壓到小地圖 */ } } catch (x) {} return r; }; })();
 
   /* ---------- 第 1 章：村裡的弟子 ---------- */
   /* 有劇情怪還活著就先等（不動主線戰鬥），清空後才開始；結束後恢復原本的生怪狀態 */
@@ -379,6 +379,7 @@
     if (G.DLG.active() || G.E.some(e => !e.ally && e.st !== 'dead' && e.hp > 0)) return G.STORY.later(60, ch1);
     { const k = HH() * S(H.y), q = (SC.snap && SC.snap(H.x + H.face * k * 3, H.y, 'open', 200)) || [H.x + H.face * k * 3, H.y], cx = q[0], cy = q[1], ppl = []; const T = [['onizuka', -0.9, -0.3], ['chizuru', -0.6, 0.5], ['shinpachi', -1.5, 0.2]];
       T.forEach(([c, dx, dy]) => G.AMB.add(CAST[c].npc, cx + dx * k, cy + dy * k, { name: CAST[c].n, hold: 1, onTalk: () => {} }).then(n => { if (n) { n.face = 1; if (CAST[c].fs !== 1) n.r = (n.r || 1) * CAST[c].fs; ppl.push(n); } }).catch(() => {}));
+      G.AMB.add('n_sakubei', cx - k * 1.25, cy - k * 0.45, { name: '村民', hold: 1, noMerge: 1, own: 1, onTalk: () => {} }).then(n => { if (n) { n.face = 1; ppl.push(n); } }).catch(() => {});   /* 請他們來的村民 */
       const e = G.spawnOni(cx + k * 0.6, cy, 0, SC.def.lv || 1); if (!e) { SC.auto = a0; a0 = null; return; } e._djCh1 = 1; e.noDrop = 0;
       G.UI.toast('前方有人在跟妖怪打鬥！');
       const wait = () => { if (SC.id !== CH1) { a0 = null; for (const n of ppl) G.AMB.remove(n); return; } if (G.E.includes(e) && e.st !== 'dead' && e.hp > 0) return G.STORY.later(20, wait);

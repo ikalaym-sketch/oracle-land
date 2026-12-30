@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 56_camera.js
- * Version : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.862.0  (2026-12-29)　城鎮、村子改回平面（房子不再歪斜），聖露西亞港、水軍礁島、神社後山封印石、神社內殿也改回；橋的欄杆與橋墩、前排的屋頂與樹叢不再跟著地面斜；第十章避潮台改成立著的物件、漲潮時地圖兩側不再留乾沙地；鏡頭調到最遠不再露出黑邊（迎賓大廳）；最後一擊的墨痕不再被壓扁
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 變更    : r3.17.0 新增。鏡頭三項優化：
  *           A. 依地圖調預設距離：城鎮／神社（hub_、T_）自動拉近 18%；「遠／中／近」仍可手動切換（在各地圖基準上再調）。
  *           B. 情境自動鏡頭：對話時拉近成特寫（−20%）；戰鬥時依附近敵人分布自動拉遠把敵人框進畫面（最多 +30%），
@@ -127,13 +127,13 @@
       if (ok(F) && Y0 > 0) { const w = F.naturalWidth * z0, fh = F.naturalHeight * z0; let x = -(((P3.camx * O.fk * z0) % w) + w) % w + sx; for (; x < L9 + 20; x += w) if (x + w > -20) ctx.drawImage(F, x, Y0 - fh + sy, w + 0.7, fh); }
       const gl = G.GLR && G.GLR.quadOk && ok(SC.img) && G.GLR.quadOk(SC.img), st = gl ? 6 : 3; let y = yt, Y = Y0; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); }
       { let s = P3.s(y), c = P3.cx(s); R.push([y, Y, s, c]); while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < st && y2 < H9) { y2++; Y2 = P3.Y(y2); } y = y2; Y = Y2; s = P3.s(y); c = P3.cx(s); R.push([y, Y, s, c]); } }
-      const c0 = P3.cx(s0), hw = (L9 / 2 + 20) / z0, i0 = Math.floor((c0 - hw) / W1), i1 = Math.floor((c0 + hw) / W1), n = O.seq.length, T = ctx.getTransform(), ka = T.a, C = 8, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
+      if (gl) G.GLR.zset(yt); const c0 = P3.cx(s0), hw = (L9 / 2 + 20) / z0, i0 = Math.floor((c0 - hw) / W1), i1 = Math.floor((c0 + hw) / W1), n = O.seq.length, T = ctx.getTransform(), ka = T.a, C = 8, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
       for (let i = i0; i <= i1; i++) { let im = G.IMG[O.seq[((i % n) + n) % n]]; if (!ok(im)) im = SC.img; if (!ok(im)) continue; const k = im.naturalWidth / W1, X = i * W1;
         if (Y0 > -14) { const m = Math.min(yt, (Y0 + 14) / z0); if (m > 0) ctx.drawImage(im, 0, (yt - m) * k, W1 * k, m * k, h + (X - c0) * z0, Y0 - m * z0 + sy, W1 * z0 + 0.6, m * z0 + (gl ? 0 : 0.7)); }
         if (!gl) { for (let j = 0; j + 1 < R.length; j++) { const a = R[j], b = R[j + 1], s = P3.s((a[0] + b[0]) / 2), z = Z * s, x = h + (X - P3.cx(s)) * z; if (x < L9 && x + W1 * z > 0) ctx.drawImage(im, 0, a[0] * k, W1 * k, (b[0] - a[0]) * k, x, a[1] + sy, W1 * z + 0.6, b[1] - a[1] + 0.7); } continue; }
-        for (let j = 0; j + 1 < R.length; j++) { const a = R[j], b = R[j + 1], za = Z * a[2], zb = Z * b[2], ta = T.f + (a[1] + sy) * ka, tb = T.f + (b[1] + sy) * ka;
+        for (let j = 0; j + 1 < R.length; j++) { const a = R[j], b = R[j + 1], za = Z * a[2], zb = Z * b[2], ta = T.f + (a[1] + sy) * ka, tb = T.f + (b[1] + sy) * ka; G.GLR.zset((a[0] + b[0]) / 2);
           for (let q = 0; q < C; q++) { const m0 = X + W1 * q / C, m1 = X + W1 * (q + 1) / C, xa = h + (m0 - a[3]) * za, xb = h + (m1 - a[3]) * za, xc = h + (m0 - b[3]) * zb, xd = h + (m1 - b[3]) * zb; if (Math.min(xa, xc) > L9 || Math.max(xb, xd) < 0) continue;
-            P[0] = T.e + xa * ka; P[2] = T.e + xb * ka; P[4] = T.e + xc * ka; P[6] = T.e + xd * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = U[4] = W1 * k * q / C; U[2] = U[6] = W1 * k * (q + 1) / C; U[1] = U[3] = a[0] * k; U[5] = U[7] = b[0] * k; G.GLR.quad(im, P, U); } } }
+            P[0] = T.e + xa * ka; P[2] = T.e + xb * ka; P[4] = T.e + xc * ka; P[6] = T.e + xd * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = U[4] = W1 * k * q / C; U[2] = U[6] = W1 * k * (q + 1) / C; U[1] = U[3] = a[0] * k; U[5] = U[7] = b[0] * k; G.GLR.quad(im, P, U); } } if (gl) G.GLR.zset(null); }
       ctx.imageSmoothingQuality = q0; };
     P3.ground = function (sx, sy) { prep(); sX = sx; sY = sy; if (SC.def.loop) return loopG(SC.def.loop, sx, sy); const xt = wide(SC.img), im = xt.c, W = SC.def.w, H9 = SC.def.h, Z = P3.Z, ks = xt.k, yt = P3.yt, q0 = ctx.imageSmoothingQuality; ctx.imageSmoothingQuality = 'medium';
       const put = (y, dy, Y0, Y1, s) => { const c = P3.cx(s), hw = G.LW / (Z * s) / 2 + 12 / Z, x0 = Math.max(-EXT, c - hw), x1 = Math.min(W + EXT, c + hw); ctx.drawImage(im, x0 * ks + xt.e, y * ks, (x1 - x0) * ks, dy * ks, G.LW / 2 + (x0 - c) * Z * s + sx, Y0 + sy, (x1 - x0) * Z * s, Y1 - Y0); };
@@ -141,10 +141,10 @@
       if (G.GLR && G.GLR.quadOk && G.GLR.quadOk(im)) { const T = ctx.getTransform(), ka = T.a, C = 8, L9 = G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
         const band = (a, Ya, sa, b, Yb, sb) => { const ca = P3.cx(sa), cb = P3.cx(sb), ta = T.f + (Ya + sy) * ka, tb = T.f + (Yb + sy) * ka; for (let i = 0; i < C; i++) { const X0 = L9 * i / C, X1 = L9 * (i + 1) / C, h = L9 / 2 + sx;
           P[0] = P[4] = T.e + X0 * ka; P[2] = P[6] = T.e + X1 * ka; P[1] = P[3] = ta; P[5] = P[7] = tb; U[0] = (ca + (X0 - h) / (Z * sa)) * ks + xt.e; U[2] = (ca + (X1 - h) / (Z * sa)) * ks + xt.e; U[4] = (cb + (X0 - h) / (Z * sb)) * ks + xt.e; U[6] = (cb + (X1 - h) / (Z * sb)) * ks + xt.e; U[1] = U[3] = a * ks; U[5] = U[7] = b * ks; G.GLR.quad(im, P, U); } };
-        const s0 = P3.s(yt), Y0 = P3.Y(yt); if (Y0 > -14) { const n = Math.min(yt, (Y0 + 14) / (Z * s0)); if (n > 0) band(yt - n, Y0 - n * Z * s0, s0, yt, Y0, s0); }
+        const s0 = P3.s(yt), Y0 = P3.Y(yt); if (Y0 > -14) { const n = Math.min(yt, (Y0 + 14) / (Z * s0)); if (n > 0) { G.GLR.zset(yt); band(yt - n, Y0 - n * Z * s0, s0, yt, Y0, s0); } }
         let y = yt, Y = Y0; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); } let s = P3.s(y);
-        while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 6 && y2 < H9) { y2++; Y2 = P3.Y(y2); } const s2 = P3.s(y2); band(y, Y, s, y2, Y2, s2); y = y2; Y = Y2; s = s2; }
-        ctx.imageSmoothingQuality = q0; return; }
+        while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 6 && y2 < H9) { y2++; Y2 = P3.Y(y2); } const s2 = P3.s(y2); G.GLR.zset((y + y2) / 2); band(y, Y, s, y2, Y2, s2); y = y2; Y = Y2; s = s2; }
+        G.GLR.zset(null); ctx.imageSmoothingQuality = q0; return; }
       const st0 = P3.s(yt), Yt = P3.Y(yt); if (Yt > 0) { const n = Math.min(yt, (Yt + 14) / (Z * st0)); put(yt - n, n, Yt - n * Z * st0, Yt + 0.7, st0); }
       let y = yt, Y = Yt; if (Y < -20) { while (y < H9 && P3.Y(y + 4) < -20) y += 4; Y = P3.Y(y); }
       while (Y < G.LH + 14 && y < H9) { let y2 = y + 1, Y2 = P3.Y(y2); while (Y2 - Y < 3 && y2 < H9) { y2++; Y2 = P3.Y(y2); } put(y, y2 - y, Y, Y2 + 0.7, P3.s((y + y2) / 2)); y = y2; Y = Y2; }

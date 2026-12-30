@@ -40,6 +40,9 @@ python3 tools/check_far.py || { echo '發佈前檢查失敗：分兩個倉庫的
 python3 tools/gen_index.py
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
 node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
+# 「誰站在哪裡、誰收走誰」的規則有改：一定要先整份任務重演、逐句比對過（結果存在 tools/play_base.json.gz），不然不給發佈
+python3 tools/check_over.py || { echo '發佈前檢查失敗：頭上的名牌／泡泡／驚嘆號有人自己算位置，請改用 SC.over 或 SC.overPt（未提交）'; exit 1; }
+if ! python3 tools/play_cmp.py --need; then echo '發佈前檢查失敗：人物站位的規則有改，還沒整份重演比對。先跑 bash tools/play_run.sh，再 python3 tools/play_cmp.py 看差異，確認後 --save（未提交）'; exit 1; fi
 if [ "$SKIP" != "--skip-check" ]; then
   (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 tools/serve.py 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 157_hubwar.js
- * Version : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 變更    : r3.159.0 新增。兩岸城攻防篇 第一批（劇本 2026-11-27_1840_HUB_WAR_SCRIPT_v1）：
  *           ・W1 兩岸城淪陷（過場：河水倒灌、亡者上岸、孫六死守、居民西撤、橋斷、城被罩住）
  *           ・W2 神社的燈火（守住避難所 3 波＋精英，避難所有耐久）
@@ -149,7 +149,7 @@
   /* ======================= 六、W1　兩岸城淪陷 ======================= */
   const RUIN = { img: null };
   /* 過場前清場：任務標記、委託人、泡泡、夥伴閒聊都先收起來（只留劇情要用的人） */
-  function quiet() { for (const m of Q.marks || []) if (m.n && AMB) AMB.remove(m.n); if (Q.marks) Q.marks.length = 0; if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q && m.id !== 'south' ? false : m.id === 'south');
+  function quiet() { for (const m of Q.marks || []) Q.drop(m); if (Q.marks) Q.marks.length = 0; if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.q && m.id !== 'south' ? false : m.id === 'south');
     if (AMB) { AMB.bubs = []; AMB.chatT = 99999; } if (G.BANTER) { G.BANTER.cur = null; G.BANTER.cd = 99999; } }
   /* r3.866.0：出了西口，帶著落在後面的人往神社跑（一直跑的地圖，規則在 356）。跑到一半關掉遊戲，回來從這一段接著跑 */
   const fleeRun = (q, done) => G.QSTAGE.runTo('Q_run_rice', q, () => { delete F().hw1_run; G.SAVE.markDirty(); done(); HUB.travel(0, '那一夜，兩岸城淪陷了。', [], 'hub_shrine'); }), deadUp = (S, x, y, k) => S.fx('b_gd_hel', 'hel_fx_dead_hand', { x, y, size: G.HERO_H * SC.depth(y) * k, by: 'w', anc: 'b', tpf: 5 });
@@ -377,7 +377,7 @@
   /* 封鎖～奪回前：城裡只留攻防篇的標記（其他委託人跟居民一起避難去了）；r3.793.0：城南告示牌也收掉 */
   const WAR = () => { const p = HW.phase(); return p === 'sealed' || p === 'w6' || p === 'base' || p === 'battle'; };
   HW.prune = function () { try { if (SC.id === ID && WAR()) {
-      for (const m of Q.marks) if (m.q && !/^hw|^c11_m/.test(m.q.id)) { if (m.n && AMB) AMB.remove(m.n); m.dead = 1; }
+      for (const m of Q.marks) if (m.q && !/^hw|^c11_m/.test(m.q.id)) { Q.drop(m); m.dead = 1; }
       Q.marks = Q.marks.filter(m => !m.dead); if (HUB.marks) HUB.marks = HUB.marks.filter(m => !m.dead && (m.q ? /^hw|^c11_m/.test(m.q.id) : m.hw)); } } catch (e) { console.warn('hw prune', e); } };
 })();
 
@@ -798,7 +798,7 @@ try {
   function resStep() { if (SC.id !== ID) return; for (const o of LIVE) { if (!o.u) continue; o.t++; if (o.say && --o.sayT <= 0) o.say = null; if (!o.say && Math.random() < 0.0015) { o.say = o.lines[Math.floor(Math.random() * o.lines.length)]; o.sayT = 220; } } }
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { hud(); } catch (x) { console.warn('hw8hud', x); } };
   function hud() { if (SC.id !== ID) return;
-    for (const o of LIVE) { if (!o.say || !o.u || G.DLG.active() || !G.NPC.includes(o)) continue; const s = S(o.y), p = SC.toScreen(o.x, o.y - HH() * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
+    for (const o of LIVE) { if (!o.say || !o.u || G.DLG.active() || !G.NPC.includes(o)) continue; const s = S(o.y), p = SC.overPt(o, HH() * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
       G.SUMI.bub(p.x, p.y, o.say, { a: o.sayT / 20, keep: 1 }); }
     const sh = W8.shout; if (sh && !G.DLG.active()) { ctx.save(); ctx.globalAlpha = Math.min(1, sh.t / 20); G.SUMI.note(sh.who + '：' + sh.text); ctx.restore(); } }
   /* 妖怪村：搬走的頭目不在村裡；「頭目失控」抽到他們 → 從兩岸城趕過來 */

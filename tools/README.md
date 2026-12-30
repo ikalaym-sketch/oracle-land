@@ -7,6 +7,8 @@
 | manifest_init.py | 一次性建立 manifest（已用過） |
 | check_smoke.js | 檢查 1：正式頁開得起來；六把武器普攻／招式／技出手、普攻打得到、沒有錯誤 |
 | check_combat.js | 檢查 2：實戰行為（敵人會動）——鐵炮隊、大砲、金戒指分身（含訓練場怪）都要打中 |
+| play_run.sh／play_all.js／play_batches.txt | 整份任務重演：351 件任務照順序自動演，逐句記下說話的人在不在、幾個、用哪張圖（38 批、兩線、約 80 分鐘；中斷可接續） |
+| play_cmp.py／play_base.json.gz | 重演結果跟底稿逐句比對；`--save` 存成新底稿；`--need` 給 rel.sh 判斷人物站位規則改了沒（改了沒重演就擋發佈） |
 | _boot.js | 檢查共用的開機流程 |
 
 ## 規則

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/292_main_more.js
- * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
  * 舊版    : r3.849.0  (2026-12-26)　第 6 批任務改版：第 1、4、5、6 章的玩法與台詞；獸徑與工具箱改由白丸說話；小太圖片修正；白天下雨看得清楚
  * 舊版    : r3.847.0  (2026-12-26)　第 5 批任務改版：第 3、7、10、11、12 章的玩法與台詞；演出撞圖改排隊；城中一日不會卡住；水妖會搶竹筒
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 說明    : ・第一章（救回小太之後、第二章開演之前，主線）：
  *             c1_x1「回禮」阿松 → 風口河灘的鎌鼬（風玉被黑衣人偷走的線索）→ 回聚落
  *             c1_x2「燒焦的收貨單」權爺 → 竹林舊社調查、擊退被黑符引來的赤鬼 → 神社小雪（接第二章的黑符、水閘）
@@ -46,7 +46,7 @@
         Z.every(() => { if (st === 1 && G.H.x > 720) G.H.x = 720; if (st || G.H.x < 400) return; st = 1; K.hold = 1; Z.cam(640, 560); Z.walk(K.h, 566, 622, () => { Z.face(K.h, -1); Z.say([say('kota', '我躲在那顆石頭後面。鞋子卡住了，怎麼拔都拔不出來。')], () => { let i = 0; const f = Z.every(() => { bush.jit = Math.sin(++i * 0.8) * 3; if (i < 44) return; bush.jit = 0; Z.off(f); Z.face(K.h, 1);
             Z.say([nar('（草叢動了一下。小太抓住你的袖子。）')], () => { const r = Z.pet('n_a_rabbit', 850, 622, 0.32, { act: 'hop', face: 1 }); Z.go(r, 990, 640, () => { r.act = 'alert'; Z.later(20, () => Z.say([蒼('是兔子。'), say('kota', '……那天，也是先這樣動一下。')], () => { r.act = 'hop'; Z.off2(r, 1, null, 3); thud(20); thud(52); thud(84); Z.later(96, () => Z.say([nar('（竹林裡傳來很重的腳步聲。）'), say('kota', '我會躲！我很會躲！')], () => { st = 2; Z.cam();
               Z.walk(K.h, 474, 596, () => Z.face(K.h, 1), 2.6); Z.fight('赤鬼', [{ t: ['akaoni'], n: 2 }], () => { Z.cam(600, 560); Z.walk(K.h, 556, 622, () => { Z.face(K.h, G.H.x < 556 ? -1 : 1); Z.say([say('kota', '（從石頭後面探出頭）我沒有哭喔。'), 蒼('我看到了。'), say('kota', '你要跟娘說。')], () => { K.hold = 0; Z.end(); }); }, 1.5); }); })); })); }, 2.2); }); }); }); }, 2.4); }); }) },
-      { t: 'fn', _si: 0, map: 'W_R01_07', at: 'alcove_forecourt', text: '風口河灘：把飯糰交給鎌鼬', run: (q, done) => SCENE(q, done, Z => { let on = 0; const K = KOTA, A1 = Z.pet('b_kama', 880, 592, 0.95, { name: '鎌鼬長兄', pid: 'kamaitachi', act: 'kama1_idle_left3q', face: 1 }), A2 = Z.pet('b_kama', 960, 606, 0.9, { act: 'kama2_idle_left3q', face: 1 }), A3 = Z.pet('b_kama', 770, 572, 0.82, { act: 'kama3_idle_left3q', face: 1 }); Z.here('鎌鼬長兄');
+      { t: 'fn', _si: 0, map: 'W_R01_07', at: 'alcove_forecourt', text: '風口河灘：把飯糰交給鎌鼬', run: (q, done) => SCENE(q, done, Z => { let on = 0; const K = KOTA, A1 = Z.pet('b_kama', 880, 592, 0.95, { name: '鎌鼬長兄', pid: 'kamaitachi', act: 'kama1_idle_left3q', face: 1 }), A2 = Z.pet('b_kama', 960, 606, 0.9, { name: '鎌鼬次兄', pid: 'kama_2', act: 'kama2_idle_left3q', face: 1 }), A3 = Z.pet('b_kama', 770, 572, 0.82, { name: '鎌鼬三弟', pid: 'kama_3', act: 'kama3_idle_left3q', face: 1 }); Z.here('鎌鼬長兄', '鎌鼬次兄', '鎌鼬三弟');
         Z.every(() => { if (on && G.H.x > 700) G.H.x = 700; if (on || G.H.x < 540) return; on = 1; K.hold = 1; Z.cam(780, 540); Z.say([nar('（風小了很多。巢邊，三兄弟縮在岩縫裡。看到小太，最小的那隻先跳了出來。）')], () => { A3.act = 'kama3_run_left3q'; Z.go(A3, 706, 624, () => { A3.act = 'kama3_idle_left3q'; }, 2.4); Z.walk(K.h, 790, 612, () => { Z.face(K.h, 1); let rice = null;
           Z.say([say('kamaitachi', '……飯糰。你自己做的？')], () => { rice = Z.prop(OBJ('bento_box'), 826, 616, { wk: 0.5 }); Z.say([say('kota', '（兩隻手捧著）最大的這顆給你！裡面包了梅子！'), say('kamaitachi', '（沉默了一下）……梅子是酸的。'), say('kamaitachi', '可是，你分給小弟的那天，也是梅子。'), say('kota', '那天晚上，謝謝你們。我一直忘了說。'), say('kamaitachi', '你說了。睡著以前，說了三次。'), say('kota', '……我不記得了。'), say('kamaitachi', '我記得。')], () => {
             A1.hop = 1; Z.fx('b_kama', 'kama_wind_lane', { x: 850, y: 560, size: HHY(600) * 2.4, by: 'w', tpf: 4, a: 0.7 }); Z.later(30, () => Z.say([nar('（長兄低頭咬了一口。風輕輕地轉了一圈。）'), say('kamaitachi', '告訴你一件事，當作回禮。'), say('kamaitachi', '偷走風玉的黑衣人，身上有墨的味道。很香的墨，山裡沒有的那種。'),
@@ -224,16 +224,19 @@
     /* ---------- D 夜巡河堤＋大將搬家 ---------- */
     const BEND = 'W_R02_06';
     function night(on) { const MF = G.MAPFX; if (!MF || !MF.TAB) return; const id = SC.id; if (on) { if (!night.k) night.k = [id, MF.TAB[id]]; MF.TAB[id] = 'wisp,mote|0.22|yakou|none|dirt|h'; } else if (night.k) { MF.TAB[night.k[0]] = night.k[1]; night.k = null; } if (G.AMBX) G.AMBX.sid = null; }
+    /* 守堤那晚的兩個東村青年：站在主角旁邊，守完道謝，說完話才離開 */
+    let YL = []; const YT = on => { const L = YL.filter(n => G.NPC.includes(n)); if (!on) { YL = []; for (const n of L) { n.keep = 0; n.qnew = 1; G.QSTAGE && G.QSTAGE.leave ? G.QSTAGE.leave(n) : G.AMB.remove(n); } return Promise.resolve(); } if (L.length) return Promise.resolve();
+      const d = G.H.x < SC.def.w / 2 ? 1 : -1; return Promise.all([['n_t_human_carrier', '東村青年', 74, -14], ['n_makinosuke', '', 112, 10]].map(([u, name, dx, dy]) => { const p = (SC.snap && SC.snap(G.H.x + d * dx, G.H.y + dy, 'walk', 120)) || [G.H.x + d * dx, G.H.y + dy]; return G.AMB.add(u, p[0], p[1], { name, hold: true, noMerge: 1, _evc: 1 }).then(n => { if (n) { n.hold = true; n.face = -d; n.keep = 1; n._evc = 1; n.alpha = 1; YL.push(n); } }).catch(() => {}); })); };
     Q.add({ id: 'c2_x_patrol', ch: 2, title: '河堤的夜', desc: '河童大將說，這幾晚河堤有怪聲。', reward: { exp: 240, gold: 160 },
       giver: { map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', need: () => !!F().boss_W_R02_06 && (DN('c2_post') || DN('c2_after')), lines: Lx(將('這幾晚，河堤那邊有怪聲。東村的人說是河童，我們可沒去。'),
         將('河童欠人類一次。你陪我去守一晚，看看是什麼東西。')) },
       steps: [
-        { t: 'fn', map: 'W_R02_01', text: '共岸河堤：陪大將守夜', run: (q, done) => { night(true);
+        { t: 'fn', map: 'W_R02_01', text: '共岸河堤：陪大將守夜', run: (q, done) => { night(true); YT(1).then(() =>
           SAY([nar('（夜裡，東村的兩個年輕人提著燈籠，看到河童大將，腿都軟了。）'), say('東村青年', '河、河童！'), 將('怕什麼。今晚我替你們守。')], () => {
             if (!G.MEV || !G.MEV.fight) { night(false); return done(); }
-            G.MEV.fight('守住河堤', [slime(5), slime(6), Object.assign(slime(5), { elite: '纏符的泥妖', eliteT: 'slime', eliteSub: '黑符燒剩的灰還在動', eliteK: 5 })], () => done()); }); } },
+            G.MEV.fight('守住河堤', [slime(5), slime(6), Object.assign(slime(5), { elite: '纏符的泥妖', eliteT: 'slime', eliteSub: '黑符燒剩的灰還在動', eliteK: 5 })], () => { YT(1); done(); }); })); } },
         { t: 'look', map: 'W_R02_01', at: 'center', dx: 60, label: '黑灰', text: '共岸河堤：看泥妖散掉的地方', lines: Lx(nar('（泥妖散掉的地方，留下一小撮黑灰。）'), 將('又是那張符。燒成灰了，還在作怪。'),
-          say('東村青年', '……謝、謝謝。我回去跟大家說，昨晚是河童守的堤。'), act(() => night(false))) },
+          say('東村青年', '……謝、謝謝。我回去跟大家說，昨晚是河童守的堤。'), act(() => { night(false); YT(0); })) },
         { t: 'talk', map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', text: '河灣小徑：跟大將說', lines: Lx(將('好。今晚算是還了一點。'), flag('c2x_patrol')) }] });
     Q.add({ id: 'c2_x_move', ch: 2, title: '大將的新家', desc: '河看起來安全了。', silent: true, postBoss: true, need: () => DN('c2_x_patrol') && DN('c2_b_mud') && !F().yv_c2_b_mud,
       steps: [{ t: 'talk', map: BEND, at: 'center', dx: 140, dy: -20, u: null, name: '河童大將', pid: 'kappa_general', text: '河灣小徑：河童大將有話要說', lines: Lx(將('泥清乾淨了，河堤也有人守了。這條河，看起來安全了。'),
@@ -404,7 +407,7 @@
     Q.add({ id: 'c5_x_seat_t', ch: 5, title: '留給鬼族的位置', desc: '共灶前留了位置，三天沒有鬼族的人來坐。', reward: { exp: 340, gold: 260 },
       giver: { map: 'W_R05_01', at: 'center', dx: -200, u: 'n_fuyuno', name: '冬乃', pid: 'fuyuno', need: () => aft5() && truth(), lines: Lx(冬('我在灶前留了一個位置。三天了，沒有一個鬼族的人坐。'), 冬('權太說沒事。可是我看得出來，他也在等。'), 冬('你幫我問問。是我們哪裡做得不對？')) },
       steps: [
-        { t: 'talk', map: 'W_R05_05', at: 'center', dx: 200, u: 'n_t_oni_veteran', name: '權太', pid: 'oni_keeper', text: '炭里長屋：問權太', lines: Lx(權('不是你們不對。……是山上那些年輕的，不敢。'),
+        { t: 'talk', map: 'W_R05_05', at: 'center', dx: 200, u: 'n_oni_keeper', name: '權太', pid: 'oni_keeper', text: '炭里長屋：問權太', lines: Lx(權('不是你們不對。……是山上那些年輕的，不敢。'),
           權('他們從小聽的是：人類會找鬼頂罪。這回剛好沒找到我頭上，下回呢？'), 權('我去說，他們不會信。我是被放出來的那個。'), 蒼('那我去山門問。')) },
         { t: 'talk', map: 'W_R05_07', at: 'center', dx: 160, u: 'n_t_oni_veteran', name: '鬼鍛冶權六', pid: 'gonroku', text: '山門古鳥居：問權六', lines: Lx(六('位置？……哼。'), 六('位置留著是一回事。坐下去，旁邊的人會不會挪開，是另一回事。'),
           六('你回去跟他們說——下次鬼族的人坐下，別有人起身就走。做得到，我就帶人下山。')) },
@@ -467,6 +470,8 @@
     const band = n => ({ t: ['sanzoku', 'bandit_knife', 'bandit_axe'], n });
 
     /* ---------- A 關宿的路 ---------- */
+    /* 掌櫃帶路：古道、松林一路跟著 */
+    (function reg() { if (!(G.QSTAGE && G.QSTAGE.mate)) return setTimeout(reg, 60); G.QSTAGE.mate({ name: '旅籠的掌櫃', pid: 'innkeeper', u: 'n_t_human_carrier', maps: ['Q_road_cedar', 'Q_road_pine'], when: () => Q.active('c6_x_seki') && ((G.SAVE.data.qs.c6_x_seki || {}).s || 0) < 2 }); })();
     Q.add({ id: 'c6_x_seki', ch: 6, title: '關宿的路', desc: '山崩以後，山賊趁亂在古道上搶旅人。', reward: { exp: 380, gold: 300 },
       giver: { map: 'Q_post_seki', at: 'center', dx: -120, u: 'n_t_human_carrier', name: '旅籠的掌櫃', pid: 'innkeeper', need: aft6, lines: Lx(掌('蒼真大人。山崩那次，多虧你們。'),
         掌('可是路一斷，山賊就跟著來了。趁亂在古道上搶旅人，搶完往杉林裡一躲。'), 掌('我開店幾十年，認得他們的落腳處。……這回，我帶路。'), 蒼('你不怕？'), 掌('怕。可是店開在路上，路不通，店也就沒了。')) },

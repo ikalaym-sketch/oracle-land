@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/254_ol_story.js
- * 版本    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.827.0  (2026-12-22)　雅典娜：對話只留挑選對手、兌換、離開
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
  * 舊版    : r3.488.0  (2026-12-01)　測試跳外傳：補劇情旗標、兩岸城算已復興、走第一步地圖、前置任務補完成
- * 舊版    : r3.443.0  (2026-12-05)　雅典娜對話加「競技場」挑戰選項
  * 說明    : 第 1 場　神石：ol_stone_seen 後，在 E01 打倒希臘系怪物（ol_*）有 20% 掉神石（精英必掉），連續 8 隻沒掉必掉；計數 flags.ol_stone、保底 flags.ol_pity。
  *               第一次拿到有隊伍台詞；巨石調查顯示 n／12，第 6 顆起有「……再近一點。」。
  *           第 2 場　神石 12／12 時調查巨石 → 巨石裂開、光陣（ol_gate）。之後巨石處是金色光陣，點了前往 O04。
@@ -25,8 +25,8 @@
   const say = (who, text) => ({ who, text }), nar = t => ({ who: '', text: t }), 蒼 = t => say('蒼真', t), 宙 = t => say('宙斯', t), 雅 = t => say('雅典娜', t);
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
-  const any = t => { const L = team(); return say(L.length ? PN[L[0]] : '白丸', t); };
-  const moment = d => { const L = team().filter(i => d[i]); return (L.length ? L : ['shiro']).map(i => say(PN[i], d[i])); };
+  const any = t => { const L = team(); return say(L.length ? PN[L[0]] : G.DOGHERE() ? '白丸' : G.SOLOWHO(), t); };
+  const moment = d => { const L = team().filter(i => d[i]); return (L.length ? L : G.DOGHERE() ? ['shiro'] : []).map(i => say(PN[i], d[i])); };
   const flag = k => ({ do: () => { F()[k] = true; G.SAVE.markDirty(); }, _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => { SC.trans = { t: 0, to, at: at || null }; };
   const stones = () => F().ol_stone || 0, FIELD = ['ol_minotaur', 'ol_medusa', 'ol_chimera'], fieldN = () => FIELD.filter(k => F()[k]).length;

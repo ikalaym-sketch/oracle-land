@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/270_gdscene.js
- * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
  * 舊版    : r3.831.0  (2026-12-23)　首頁全新（赤富士曙光開場、風起楓落、和紙鋪開；四個入口各有對句與轉場）；61 張地圖換成角色比例並重描範圍、出口、遮擋；平板與電腦畫面重新排版、滾輪換視角、介面大小
- * 舊版    : r3.491.0  (2026-12-06)　港口宴會進行中，常駐船長、與力不畫（宴會場景自己畫）
  * 說明    : 依「外傳與對馬壹岐_地圖總包」各交接文件的擺位表接入（座標＝背景原圖像素、底部中心）。圖檔 a/gd/props/*.webp 以 2 倍顯示尺寸輸出。
  *   物件（全部都有顯示條件，跟劇情走）：
  *   ・G01 河岸荒村：渡船、竹籬、貨車、焦木樁、門板、稻草堆（位置照手機預覽）。
@@ -89,9 +89,10 @@
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
     ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。']), null, 1],
-    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1],
+    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1,
+      () => (qAt('gd_m3', 2, 2) ? [G.H.x + (G.H.x > 836 ? -120 : 120), G.H.y - 8] : [1060, 560])],   /* 他看到大船那邊的事：到你旁邊來說，說完走回去（原本站在畫面外，只有半身像在講） */
     ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
-    ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1],
+    ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1, () => (qAt('gd_m1', 5) ? [330, 588] : [520, 600])],   /* 剛到橋頭時他先迎上來說話（原本站在畫面外，只有頭像） */
     ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.GDGUARD && G.GDGUARD.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
     /* r3.489.0：船長、與力改成自己畫的常駐（原本用路人系統生，常被其他模組清掉，只剩地上的字牌）；劇情步驟要用到本人時才收起 */
     ['G06', 'n_gd_captain', 260, 670, '船長', () => !qU('G06', 'n_gd_captain') && !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
@@ -102,14 +103,18 @@
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
   let ST = [], sid = null;
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
+  function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
       const busy = qBusy(SC.id);
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = (!busy || s[8]) && s[5]();
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = (!busy || s[8]) && s[5]() && !(!/兵/.test(s[4]) && G.NPC.some(n => n && n.name === s[4] && n.x > -900 && !n.evOff));   /* 劇情已經把本人放在這張圖別的位置（海的那邊・與力）→ 常駐的先收起來，不然同一張圖站兩個 */
         if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && ok && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !ok && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } }   /* 原本的字牌收起，改由人物 */
         if (!ok) { if (has) HB.marks = HB.marks.filter(m => m !== has); ST = ST.filter(q => q.id !== id); continue; }
-        if (!has) { const q = (SC.snap && SC.snap(s[2], s[3], 'walk', 160)) || [s[2], s[3]]; HB.marks.push({ id, x: q[0], y: q[1], label: s[4], kind: 'talk', main: false, lh: 1.15, run: s[6] }); ST.push({ id, u: s[1], x: q[0], y: q[1] }); } } } catch (e) {} }, 400);
-  function drawSt(o) { const u = A.get(o.u); if (!u) { if (!A.wait || !A.wait[o.u]) Promise.resolve(A.load(o.u)).catch(() => {}); return; } const c = u.act.idle || u.act[Object.keys(u.act)[0]]; if (!c) return;
-    const fr = A.frameAt(c, G.t * TK + o.x * 7), s = SC.depth(o.y); const I = (G.AMB && G.AMB.idx && G.AMB.idx[o.u]) || {}; A.draw(u, fr, o.x, o.y, HH() * (I.r || 1) * s / (u.refH || 130), G.H.x < o.x, 1); }
+        const w9 = s[9] ? s[9]() : [s[2], s[3]]; if (has && s[9]) { const o9 = ST.find(q => q.id === id), q9 = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; has.x = q9[0]; has.y = q9[1]; if (o9) { o9.tx = q9[0]; o9.ty = q9[1]; } }
+        if (!has) { const q = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; HB.marks.push({ id, x: q[0], y: q[1], label: s[4], kind: 'talk', main: false, lh: 1.15, run: s[6] }); ST.push({ id, u: s[1], x: q[0], y: q[1] }); } } } catch (e) {} }
+  setInterval(stSync, 400);
+  /* 一進圖就說話時，常駐的人還沒登記好（每 0.4 秒才登記一次）→ 對話系統以為他不在、又放一個，同一個位置疊兩個；問「誰在場」時先登記一次 */
+  (function hs() { if (!G.STAGEHERE) return setTimeout(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = function () { stSync(); return s0.apply(this, arguments); }; })();
+  function drawSt(o) { let mv = 0; if (o.tx !== undefined) { const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); if (d > 2) { mv = 1; o.x += dx / d * Math.min(d, 1.9); o.y += dy / d * Math.min(d, 1.9); o.fx = dx < 0; } } const u = A.get(o.u); if (!u) { if (!A.wait || !A.wait[o.u]) Promise.resolve(A.load(o.u)).catch(() => {}); return; } const c = (mv && u.act.walk) || u.act.idle || u.act[Object.keys(u.act)[0]]; if (!c) return;
+    const fr = A.frameAt(c, G.t * TK + (mv ? 0 : o.x * 7)), s = SC.depth(o.y); const I = (G.AMB && G.AMB.idx && G.AMB.idx[o.u]) || {}; A.draw(u, fr, o.x, o.y, HH() * (I.r || 1) * s / (u.refH || 130), mv ? o.fx : G.H.x < o.x, 1); }
   /* G09：阿斯蒙德、詩蔻蒂本人 */
   let gm = null;
   setInterval(() => { try { gm = SC.id === 'G09' ? (G.HUB.marks || []).find(m => m.id === 'gdasm' && m.x > -999) || null : null; } catch (e) { gm = null; } }, 300);

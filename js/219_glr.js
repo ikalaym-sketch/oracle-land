@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/219_glr.js
- * 版本    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
  * 舊版    : r3.644.0  (2026-12-11)　預先上傳只在換場、對話、選單或主角停住時進行（修神社往出口走會卡）；勾玉鑲嵌頁：卡片改和紙底色（不再被自動反色成灰黑）、選取改紅框淡紅底，派系／屬性篩選改成兩個下拉選單（含顆數）
- * 舊版    : r3.642.0  (2026-12-10)　效能監看加記憶體行：手機記憶體、顯示卡圖片用量／上限（超過變橘、1.5 倍變紅）、張數（半尺寸）、每秒載圖、JS 記憶體
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -55,7 +55,7 @@
     gl.useProgram(prog); aP = gl.getAttribLocation(prog, 'p'); aU = gl.getAttribLocation(prog, 'u'); aA = gl.getAttribLocation(prog, 'a'); aI = gl.getAttribLocation(prog, 'i'); aK = gl.getAttribLocation(prog, 'k'); uTS = gl.getUniformLocation(prog, 'ts'); uR = gl.getUniformLocation(prog, 'r'); uCM = gl.getUniformLocation(prog, 'cm'); uCO = gl.getUniformLocation(prog, 'co'); uF = gl.getUniformLocation(prog, 'uf');
     buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, VB.byteLength, gl.DYNAMIC_DRAW);
     attribs(); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.activeTexture(gl.TEXTURE0);
-    for (let k = 0; k < NT; k++) gl.uniform1i(gl.getUniformLocation(prog, 't' + k), k); gl.uniform1f(uF, 0); TX.clear(); SRCM.clear(); initPost(); GLR.ok = true; }
+    for (let k = 0; k < NT; k++) gl.uniform1i(gl.getUniformLocation(prog, 't' + k), k); gl.uniform1f(uF, 0); TX.clear(); SRCM.clear(); initPost(); U0 = uni(prog); initHD(); useP(U0); GLR.ok = true; }
   /* ---------- r3.353.0 後製：熱浪扭曲（主要粒子是火星的地圖；自動畫質 0 級、天候效果開） ---------- */
   let pp = null, fbo = null, ftex = null, fW = 0, fH = 0, pB = null, pS, pT, pA, pR;
   function initPost() { fbo = null; ftex = null; fW = fH = 0;
@@ -83,9 +83,12 @@
     for (let k = 0; k < n; k++) { const L = LTS[k], p = G.SC.toScreen(L[0], L[1]); LT[k * 4] = p.x * q; LT[k * 4 + 1] = p.y * q; LT[k * 4 + 2] = L[2] * Z * q; LT[k * 4 + 3] = L[4]; LC[k * 3] = L[3][0]; LC[k * 3 + 1] = L[3][1]; LC[k * 3 + 2] = L[3][2]; }
     lPrev = n; LTS.length = 0; return n; }
   GLR.mono = function (n) { if (GLR.on) FXS.monoT = Math.max(FXS.monoT, n || 24); };
-  function postBegin() { heat = heatOn(); for (let i = FXS.rings.length - 1; i >= 0; i--) if (++FXS.rings[i].t > FXS.rings[i].life) FXS.rings.splice(i, 1);
+  /* postNeed＝這格要不要熱浪、衝擊波、黑白、點光源；postBuf＝準備那一步用的暫存圖 */
+  function postNeed() { heat = heatOn(); for (let i = FXS.rings.length - 1; i >= 0; i--) if (++FXS.rings[i].t > FXS.rings[i].life) FXS.rings.splice(i, 1);
     if (FXS.monoT > 0) { FXS.monoT--; FXS.mono = Math.min(1, FXS.mono + 0.35); } else FXS.mono = Math.max(0, FXS.mono - 0.08);
-    const hadL = LTS.length > 0 || lPrev > 0; LTS.length = 0; lPrev = 0; if (!heat && !FXS.rings.length && FXS.mono <= 0.01 && !hadL && !FLS.length) return false; const W = gc.width, H = gc.height;
+    const hadL = LTS.length > 0 || lPrev > 0; LTS.length = 0; lPrev = 0; if (!heat && !FXS.rings.length && FXS.mono <= 0.01 && !hadL && !FLS.length) return false; return true; }
+  function postBegin() { return postNeed() && postBuf(); }
+  function postBuf() { const W = gc.width, H = gc.height;
     if (!fbo || fW !== W || fH !== H) { if (ftex) gl.deleteTexture(ftex); if (!fbo) fbo = gl.createFramebuffer(); ftex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ftex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -99,6 +102,68 @@
     /* 還原批次用的狀態 */ gl.disableVertexAttribArray(pA.q); gl.useProgram(prog); gl.enable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, buf); attribs(); }
   function attribs() { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (const a of [aP, aU, aA, aI, aK]) gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(aU, 2, gl.FLOAT, false, 40, 8); gl.vertexAttribPointer(aA, 1, gl.FLOAT, false, 40, 16); gl.vertexAttribPointer(aI, 1, gl.FLOAT, false, 40, 20); gl.vertexAttribPointer(aK, 4, gl.FLOAT, false, 40, 24); }
+
+  /* ---------- 立體模型感（HD-2D）：景深、斜陽或燈火、影子、光暈、四角壓暗 ----------
+     開關：測試頁「開關」最上面；SAVE.data.hd2＝0 關、1 像模型（糊得明顯）、2 淡一點。要 WebGL2。
+     ・場景畫的時候同時寫第二張圖：紅＝離主角那一排多遠（0.5＝同一排，小＝遠、大＝近）、綠＝1 表示人物／敵人／招式（保持清楚）、藍＝影子。
+       是誰畫的由外面報：GLR.zset(世界 y, 清不清楚)；沒報的（雨、霧、整片染色、地上的圈）不寫，跟著底下的東西一起糊。
+     ・名牌、泡泡、介面在上層 2D 畫布，本來就不受影響。 */
+  const HD = GLR.hd = { on: 0, k: 1, pre: null }; let ZF = 0, progH = null, UH = null, U0 = null, hf = null, htx = {}, HP = null, hdBad = 0;
+  const HDK = [null, { far: 6.2, near: 9, f0: 0.045, f1: 0.255, n0: 0.036, n1: 0.13, tilt: 2.4 }, { far: 2.6, near: 4.6, f0: 0.07, f1: 0.3, n0: 0.05, n1: 0.16, tilt: 1 }];
+  /* 光：am＝陰影處、su＝照到的地方；gl＝燈火往外照多強（夜晚、洞裡） */
+  const HDL = { day: { am: [0.36, 0.42, 0.55], su: [0.84, 0.71, 0.48], sh: 0.9, gl: 0, bl: 0.17 }, cool: { am: [0.42, 0.5, 0.63], su: [0.7, 0.67, 0.54], sh: 0.55, gl: 0, bl: 0.14 }, night: { am: [0.56, 0.6, 0.8], su: [0, 0, 0], sh: 0, gl: 1, bl: 0.95 }, dark: { am: [0.9, 0.93, 1.02], su: [0, 0, 0], sh: 0, gl: 0.8, bl: 0.8 } };   /* dark＝洞裡、黃泉、劇情夜晚：畫面本來就壓暗過，不再壓 */
+  function hdPre() { const M = G.MAPFX, id = G.SC.id, c = M && M.sid === id ? M.cur : null, tn = M && M.nt === id ? 'story' : (c && c.tone) || 'day';
+    return /story|yakou|night2|cave|under|violet|interior/.test(tn) ? 'dark' : /night|_n$/i.test(id) || tn === 'night' || (id === 'hub_city' && G.HUBV && G.HUBV.cur === 'night') || (id === 'hub_mountain' && G.HILLN && G.HILLN.cur) ? 'night' : /overcast|rainy|storm|cool|snow/.test(tn) ? 'cool' : 'day'; }
+  const hdWant = () => { const v = (G.SAVE && G.SAVE.data && G.SAVE.data.hd2) | 0; return v && GL2 && !hdBad && G.mode === 'play' && !(G.KASSEN && G.KASSEN.c) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) ? v : 0; };
+  GLR.hdNo = () => !GL2 || !!hdBad || !progH;
+  GLR.zset = function (y, sharp) { if (!HD.on || y === null || y === undefined) { ZF = 0; return; } const P = G.SC.P3; let z = 32; if (P && P.w > 0.002 && P.s) { const h = HD.hs || (HD.hs = P.s(G.H.y)); z = Math.max(1, Math.min(63, Math.round(32 + Math.log(P.s(y) / h) * 62))); } ZF = (z + (sharp ? 64 : 0)) / 270; };
+  const SHQ = { c: [0, 0, 0], w: -2 }; GLR.castOn = () => HD.on && HD.pre && HD.pre.sh > 0 && GLR.pass && !clipN;
+  GLR.shade = function (fn) { if (!GLR.castOn() || ctx.filter !== 'none') return; const t = TNT; TNT = SHQ; try { fn(); } finally { TNT = t; } };
+  function initHD() { progH = null; hf = null; htx = {}; HP = null; if (!GL2) return; try {
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const link = (v, f, bind) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); if (bind) bind(p); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+      const v3 = '#version 300 es\n' + VS.replace(/attribute /g, 'in ').replace(/varying /g, 'out ').replace('void main(){', 'out float vz;out float vs;void main(){').replace('vk=k;', 'vk=k;float zf=floor(fract(vi)*270.0+0.5);vs=step(63.5,zf);vz=(zf-64.0*vs)/63.0;');
+      const f3 = '#version 300 es\n' + FS.replace(/varying /g, 'in ').replace(/texture2D/g, 'texture').replace('void main(){', 'in float vz;in float vs;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){')
+        .replace('gl_FragColor=vec4(c.rgb*va,c.a*va*(1.0-vd));', 'if(vk.w<-1.5){o0=vec4(0.0);o1=vec4(0.0,0.0,c.a*va,0.0);return;}float al=c.a*va*(1.0-vd);o0=vec4(c.rgb*va,al);float zw=step(0.004,vz+vs)*al;o1=vec4(vz*zw,vs*zw,0.0,zw);');
+      progH = link(v3, f3, p => { gl.bindAttribLocation(p, aP, 'p'); gl.bindAttribLocation(p, aU, 'u'); gl.bindAttribLocation(p, aA, 'a'); gl.bindAttribLocation(p, aI, 'i'); gl.bindAttribLocation(p, aK, 'k'); });
+      gl.useProgram(progH); for (let k = 0; k < NT; k++) gl.uniform1i(gl.getUniformLocation(progH, 't' + k), k); UH = uni(progH);
+      const V = '#version 300 es\nin vec2 q;out vec2 v;void main(){v=q*0.5+0.5;gl_Position=vec4(q,0.0,1.0);}', H = '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;';
+      /* 糊多少（像素）：遠近差超過一段才開始；人物、敵人只糊一點點 */
+      const COC = 'uniform sampler2D z;uniform vec4 kf;uniform vec4 kn;float coc(vec2 p){vec4 t=texture(z,p);float d=t.r-0.508;float f=clamp((-d-kf.y)/kf.z,0.0,1.0)*kf.x;float n=clamp((d-kn.y)/kn.z,0.0,1.0)*kn.x;float tl=max(clamp((p.y-0.78)/0.22,0.0,1.0),clamp((0.08-p.y)/0.08,0.0,1.0))*kf.w;return max(max(f,n),tl)*(1.0-t.g*0.93);}';
+      const mk = (f, names) => { const p = link(V, H + f, x => gl.bindAttribLocation(x, 0, 'q')), u = { p }; for (const n of names) u[n] = gl.getUniformLocation(p, n); return u; };
+      HP = { dn: mk(COC + 'uniform sampler2D s;uniform vec2 px;void main(){vec4 a=vec4(0.0);for(int i=0;i<4;i++){vec2 p=v+px*vec2(i<2?-0.5:0.5,(i==0||i==2)?-0.5:0.5);float w=clamp(coc(p)/2.0,0.03,1.0);a+=vec4(texture(s,p).rgb*w,w);}o=a*0.25;}', ['s', 'z', 'px', 'kf', 'kn']),
+        bl: mk('uniform sampler2D s;uniform vec2 d;void main(){vec4 a=texture(s,v)*0.2042;a+=(texture(s,v+d*1.407)+texture(s,v-d*1.407))*0.3040;a+=(texture(s,v+d*3.294)+texture(s,v-d*3.294))*0.0939;o=a;}', ['s', 'd']),
+        br: mk('uniform sampler2D s;uniform vec2 th;void main(){vec4 t=texture(s,v);vec3 c=t.rgb/max(t.a,0.001);float l=dot(c,vec3(0.33));float w=clamp((c.r-c.b)*1.9,0.0,1.0);float k=clamp((mix(l,c.r,th.y)-th.x)/0.32,0.0,1.0)*mix(1.0,w,th.y);o=vec4(c*c*k,k);}', ['s', 'th']),
+        fi: mk(COC + 'uniform sampler2D s;uniform sampler2D b1;uniform sampler2D b2;uniform sampler2D b3;uniform sampler2D b4;uniform vec2 px;uniform vec3 am;uniform vec3 su;uniform vec4 pr;void main(){float r=(coc(v)*2.0+coc(v+px*vec2(2.5,0.0))+coc(v-px*vec2(2.5,0.0))+coc(v+px*vec2(0.0,2.5))+coc(v-px*vec2(0.0,2.5)))/6.0;' +
+          'vec4 t1=texture(b1,v),t2=texture(b2,v);vec3 c=texture(s,v).rgb;c=mix(c,t1.rgb/max(t1.a,0.002),clamp(r/2.1,0.0,1.0));c=mix(c,t2.rgb/max(t2.a,0.002),clamp((r-2.1)/4.6,0.0,1.0));' +
+          'float sh=0.0;for(int i=0;i<8;i++){float a=float(i)*0.785;sh+=texture(z,v+px*vec2(cos(a),sin(a))*3.2).b;}sh=(sh+texture(z,v).b*2.0)/10.0;float ch=texture(z,v).g;' +
+          'vec3 L=c*c;float sun=clamp(1.30-0.85*v.x-0.40*(1.0-v.y),0.08,1.3);sun=mix(sun,max(sun,0.95),ch)*(1.0-pr.x*sh);vec4 g3=texture(b3,v),g4=texture(b4,v);float gl=(g3.a*1.1+g4.a*6.0)*pr.y*(1.0-0.75*clamp(g3.a*1.3,0.0,1.0));' +
+          'vec3 lit=am+su*sun+vec3(1.9,1.12,0.5)*clamp(gl,0.0,1.25);L=mix(L,L*sqrt(max(L,vec3(0.0)))*1.12,0.3*(1.0-pr.y));L*=lit*(1.0+0.45*g3.a*pr.y);L+=(g3.rgb*0.55+g4.rgb*1.1)*pr.z;' +
+          'vec2 q=v*2.0-1.0;L*=1.0-clamp(q.x*q.x*0.55+q.y*q.y*0.5-0.28,0.0,1.0)*0.7;float pk=max(L.r,max(L.g,L.b));L*=(1.0+pk*0.1)/(1.0+pk*0.42)*1.3;float m=dot(L,vec3(0.333));L=max(vec3(0.0),m+(L-m)*1.08);o=vec4(mix(c,sqrt(L),pr.w),1.0);}', ['s', 'z', 'b1', 'b2', 'b3', 'b4', 'px', 'kf', 'kn', 'am', 'su', 'pr']) };
+      gl.useProgram(prog); } catch (x) { console.warn('hd2', x); progH = null; HP = null; hdBad = 1; gl.useProgram(prog); } }
+  const uni = p => ({ p, r: gl.getUniformLocation(p, 'r'), ts: gl.getUniformLocation(p, 'ts'), cm: gl.getUniformLocation(p, 'cm'), co: gl.getUniformLocation(p, 'co'), uf: gl.getUniformLocation(p, 'uf') });
+  const useP = u => { gl.useProgram(u.p); uR = u.r; uTS = u.ts; uCM = u.cm; uCO = u.co; uF = u.uf; };
+  const mkT = (w, h) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
+  function hdFree() { if (!hf) return; for (const k in htx) { gl.deleteTexture(htx[k].t); if (htx[k].f) gl.deleteFramebuffer(htx[k].f); } gl.deleteFramebuffer(hf); hf = null; htx = {}; }
+  function hdBuf() { const W = gc.width, H = gc.height; if (hf && htx.c.w === W && htx.c.h === H) return true; hdFree(); const T = (k, d, fb) => { const w = Math.max(1, Math.round(W / d)), h = Math.max(1, Math.round(H / d)), t = mkT(w, h); let f = null; if (fb) { f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); } htx[k] = { t, f, w, h }; };
+    T('c', 1); T('z', 1); T('a1', 2, 1); T('b1', 2, 1); T('a2', 4, 1); T('b2', 4, 1); T('a3', 8, 1); T('b3', 8, 1); T('a4', 16, 1); T('b4', 16, 1);
+    hf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, hf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, htx.c.t, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, htx.z.t, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); hdFree(); hdBad = 1; return false; } return true; }
+  /* 一格開始：決定這格開不開；打鬥時（附近有敵人）糊的程度慢慢減半，看得清楚遠處的敵人 */
+  function hdBegin() { const v = hdWant(); HD.on = v && progH && hdBuf() ? v : 0; HD.hs = 0; ZF = 0; if (!HD.on) { if (!v && hf) hdFree(); return false; } HD.pre = HDL[hdPre()]; HD.fk = G.OCC && G.OCC.on && G.OCC.on(G.SC.id) ? 1 : 0.68;   /* 沒分層的地圖，後面的房子整片一起糊：淡一點 */
+    const H9 = G.H, near = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - H9.x) < 620 && Math.abs(e.y - H9.y) < 420); HD.k += ((near ? 0.5 : 1) - HD.k) * 0.05;
+    useP(U0); gl.uniform2f(uR, gc.width, gc.height); useP(UH); gl.uniform2f(uR, gc.width, gc.height); gl.bindFramebuffer(gl.FRAMEBUFFER, hf); gl.clearBufferfv(gl.COLOR, 0, [13 / 255, 11 / 255, 16 / 255, 1]); gl.clearBufferfv(gl.COLOR, 1, [0.508, 0, 0, 1]); return true; }
+  function hdEnd(out) { const W = gc.width, H = gc.height, K = HDK[HD.on], q = W / 1624 * HD.k, L = HD.pre, t = htx, bind = (u, T) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, T); };
+    for (const a of [aP, aU, aA, aI, aK]) gl.disableVertexAttribArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, pB); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.disable(gl.BLEND);
+    const go = (P, T) => { gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.f : out); gl.viewport(0, 0, T ? T.w : W, T ? T.h : H); gl.drawArrays(gl.TRIANGLES, 0, 6); }, kk = P => { gl.uniform4f(P.kf, K.far * q * HD.fk, K.f0, K.f1, K.tilt * q); gl.uniform4f(P.kn, K.near * q, K.n0, K.n1, 0); };
+    let P = HP.dn; gl.useProgram(P.p); bind(0, t.c.t); bind(1, t.z.t); gl.uniform1i(P.s, 0); gl.uniform1i(P.z, 1); gl.uniform2f(P.px, 1 / W, 1 / H); kk(P); go(P, t.a1);
+    const B = HP.bl, blur = (a, b, sx) => { gl.useProgram(B.p); gl.uniform1i(B.s, 0); bind(0, a.t); gl.uniform2f(B.d, sx / a.w, 0); go(B, b); bind(0, b.t); gl.uniform2f(B.d, 0, sx / a.h); go(B, a); };   /* 結果回到 a */
+    const copy = (a, b) => { gl.useProgram(B.p); gl.uniform1i(B.s, 0); bind(0, a.t); gl.uniform2f(B.d, 0.5 / a.w, 0.5 / a.h); go(B, b); };
+    blur(t.a1, t.b1, 0.7); copy(t.a1, t.a2); blur(t.a2, t.b2, 1.15);
+    P = HP.br; gl.useProgram(P.p); gl.uniform1i(P.s, 0); bind(0, t.a2.t); if (L.gl) gl.uniform2f(P.th, 0.66, 1); else gl.uniform2f(P.th, 0.8, 0); go(P, t.a3); copy(t.a3, t.a4); blur(t.a3, t.b3, 1.3); blur(t.a4, t.b4, 1.6); blur(t.a4, t.b4, 2.6);
+    P = HP.fi; gl.useProgram(P.p); bind(0, t.c.t); bind(1, t.z.t); bind(2, t.a1.t); bind(3, t.a2.t); bind(4, t.a3.t); bind(5, t.a4.t); gl.uniform1i(P.s, 0); gl.uniform1i(P.z, 1); gl.uniform1i(P.b1, 2); gl.uniform1i(P.b2, 3); gl.uniform1i(P.b3, 4); gl.uniform1i(P.b4, 5);
+    gl.uniform2f(P.px, 1 / W, 1 / H); kk(P); gl.uniform3fv(P.am, L.am); gl.uniform3fv(P.su, L.su); gl.uniform4f(P.pr, L.sh, L.gl, L.bl, HD.on === 2 ? 0.8 : 1); go(P, null);
+    gl.activeTexture(gl.TEXTURE0); gl.disableVertexAttribArray(0); gl.viewport(0, 0, W, H); useP(U0); gl.enable(gl.BLEND); attribs(); HD.on = 0; ZF = 0; }
   /* ---------- 批次 ---------- */
   const QMAX = 3000, VB = new Float32Array(QMAX * 60), SL = [], TS = new Float32Array(16); let nq = 0, curF = 'none';
   function flush() { if (!nq) { SL.length = 0; return; } gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, VB.subarray(0, nq * 60));
@@ -191,9 +256,9 @@
     if (fk !== curF || nq >= QMAX) { flush(); curF = fk; } let ti = SL.indexOf(e); if (ti < 0) { if (SL.length >= NT) { flush(); curF = fk; } ti = SL.length; SL.push(e); } if (b) ti += 16;
     const m = ctx.getTransform(), A = m.a, B = m.b, C = m.c, D = m.d, E = m.e, F = m.f, x1 = dx + dw, y1 = dy + dh;
     const u0 = sx / e.W, v0 = sy / e.H, u1 = (sx + sw) / e.W, v1 = (sy + sh) / e.H;
-    const p0x = A * dx + C * dy + E, p0y = B * dx + D * dy + F, p1x = A * x1 + C * dy + E, p1y = B * x1 + D * dy + F, p2x = A * dx + C * y1 + E, p2y = B * dx + D * y1 + F, p3x = A * x1 + C * y1 + E, p3y = B * x1 + D * y1 + F;
+    const p0x = A * dx + C * dy + E, p0y = B * dx + D * dy + F, p1x = A * x1 + C * dy + E, p1y = B * x1 + D * dy + F, p2x = A * dx + C * y1 + E, p2y = B * dx + D * y1 + F, p3x = A * x1 + C * y1 + E, p3y = B * x1 + D * y1 + F, tz = ZF && !(Math.abs(p3x - p0x) > gc.width * 0.8 && Math.abs(p3y - p0y) > gc.height * 0.8) ? ti + ZF : ti;   /* 蓋滿畫面的（染色、霧）不算哪一排 */
     let o = nq * 60; const V = VB, R = TNT || (RIM.on && RIM.set.has(im) ? RIM : null), kr = R ? R.c[0] : 0, kg = R ? R.c[1] : 0, kb = R ? R.c[2] : 0, kw = R ? R.w : 0;
-    const pv = (x, y, uu, vv) => { V[o++] = x; V[o++] = y; V[o++] = uu; V[o++] = vv; V[o++] = ga; V[o++] = ti; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; };
+    const pv = (x, y, uu, vv) => { V[o++] = x; V[o++] = y; V[o++] = uu; V[o++] = vv; V[o++] = ga; V[o++] = tz; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; };
     pv(p0x, p0y, u0, v0); pv(p1x, p1y, u1, v0); pv(p2x, p2y, u0, v1); pv(p1x, p1y, u1, v0); pv(p3x, p3y, u1, v1); pv(p2x, p2y, u0, v1);
     nq++; GLR.n++; };
   /* 任意四邊形貼圖（遠近鏡頭的地面、貼地的圈圈用）：四個角各給畫面位置（實際像素）和圖上的位置，上下兩邊可以不一樣寬，一條接一條時斜線不會變鋸齒。
@@ -203,7 +268,7 @@
   GLR.quad = function (im, P, U) { const ga = ctx.globalAlpha; if (ga <= 0) return; const e = tex(im); if (!e) return; const fk = ctx.filter, hs = im.__hs || 1, kx = hs / e.W, ky = hs / e.H;
     if (fk !== curF || nq >= QMAX) { flush(); curF = fk; } let ti = SL.indexOf(e); if (ti < 0) { if (SL.length >= NT) { flush(); curF = fk; } ti = SL.length; SL.push(e); } if (ctx.globalCompositeOperation === 'lighter') ti += 16;
     let o = nq * 60; const V = VB, R = TNT || (RIM.on && RIM.set.has(im) ? RIM : null), kr = R ? R.c[0] : 0, kg = R ? R.c[1] : 0, kb = R ? R.c[2] : 0, kw = R ? R.w : 0;
-    for (const i of QI) { V[o++] = P[i]; V[o++] = P[i + 1]; V[o++] = U[i] * kx; V[o++] = U[i + 1] * ky; V[o++] = ga; V[o++] = ti; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; } nq++; GLR.n++; };
+    for (const i of QI) { V[o++] = P[i]; V[o++] = P[i + 1]; V[o++] = U[i] * kx; V[o++] = U[i + 1] * ky; V[o++] = ga; V[o++] = ti + ZF; V[o++] = kr; V[o++] = kg; V[o++] = kb; V[o++] = kw; } nq++; GLR.n++; };
   const QI = [0, 2, 4, 2, 6, 4];
   /* 單色上色直接在顯示卡做：特效零件每種顏色原本各做一張小畫布、各上傳一次（合戰好幾位武將同時出招時佔一成多的時間） */
   let TNT = null; const HXC = new Map(), hexC = s => { let c = HXC.get(s); if (c === undefined) { const m = /^#([0-9a-f]{6})$/i.exec(s) || (/^#[0-9a-f]{3}$/i.test(s) ? [0, s.slice(1).replace(/./g, '$&$&')] : null), v = m && parseInt(m[1], 16); c = m ? { c: [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255], w: -1 } : null; HXC.set(s, c); } return c; };
@@ -211,7 +276,7 @@
     const op = ctx.globalCompositeOperation; if ((op !== 'source-over' && op !== 'lighter') || ctx.filter !== 'none' || (ctx.shadowBlur > 0 && ctx.shadowColor !== 'rgba(0, 0, 0, 0)')) return false; TNT = c; try { if (r) ctx.drawImage(im, r[0], r[1], r[2], r[3], dx, dy, dw, dh); else ctx.drawImage(im, dx, dy, dw, dh); } finally { TNT = null; } return true; };
   /* ---------- 每格流程 ---------- */
   function begin() { if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; }
-    gl.viewport(0, 0, gc.width, gc.height); gl.useProgram(prog); gl.uniform2f(uR, gc.width, gc.height); GLR.post = postBegin(); GLR.heat = 0; gl.clearColor(13 / 255, 11 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); SL.length = 0; curF = 'none'; nq = 0; GLR.n = 0; GLR.up = 0; GLR.calls = 0; GLR.fb = 0; }
+    gl.viewport(0, 0, gc.width, gc.height); useP(U0); gl.uniform2f(uR, gc.width, gc.height); GLR.hdp = hdBegin(); GLR.post = GLR.hdp ? postNeed() : postBegin(); GLR.heat = 0; if (!GLR.hdp) { gl.clearColor(13 / 255, 11 / 255, 16 / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); } SL.length = 0; curF = 'none'; nq = 0; GLR.n = 0; GLR.up = 0; GLR.calls = 0; GLR.fb = 0; }
   let shown = false; const show = v => { if (v === shown) return; shown = v; gc.style.visibility = v ? 'visible' : 'hidden'; cv.style.background = v ? 'transparent' : ''; };
   gc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); GLR.ok = false; GLR.on = false; show(false); }, false);
   gc.addEventListener('webglcontextrestored', () => { try { init(); } catch (x) { GLR.ok = false; } }, false);
@@ -219,7 +284,7 @@
   (function hk() { if (!G.render || !G.drawWorld) return setTimeout(hk, 200);
     setTimeout(() => {   /* 等其他模組都掛完，包在最外層 */
       const dw0 = G.drawWorld; G.drawWorld = function () { if (!GLR.frame) return dw0.apply(this, arguments); begin(); GLR.pass = 1; GLR.drew = 1;
-        try { return dw0.apply(this, arguments); } finally { GLR.pass = 0; flush(); if (GLR.post) { GLR.post = false; postEnd(); } } };
+        try { return dw0.apply(this, arguments); } finally { GLR.pass = 0; flush(); if (GLR.hdp) { GLR.hdp = false; let out = null; if (GLR.post && postBuf()) out = fbo; else GLR.post = false; hdEnd(out); } if (GLR.post) { GLR.post = false; postEnd(); } } };
       const r0 = G.render; G.render = function () { frameNo++; const use = GLR.ok && want() && G.mode !== 'load' && G.mode !== 'title'; GLR.on = use; GLR.frame = use; GLR.drew = 0;
         try { return r0.apply(this, arguments); } finally { GLR.frame = false; show(use && GLR.drew); if (use) warmStep(); if (!(frameNo % 120)) gc_(); } };
     }, 1700); })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/355_sz_yokai.js
- * 版本    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
+ * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.780.0  (2026-12-16)　新增：神州的山海經妖怪——對話戰 9 隻（11.6）、妖怪互動 6 種（11.12）
@@ -303,7 +304,7 @@
   ev('foxfire', 3, (S, e) => { const c = near([H.x < SC.def.w / 2 ? H.x + 330 : H.x - 330, H.y], 0, 0), row = (dir, y, u) => [0, 1, 2, 3].map(i => pet(S, u, near(c, dir * (40 + i * 46), y), 0.5, { face: dir, ph: i * 170 })), A = row(-1, -34, 'kitsunebi'), B = row(1, 34, 'kitsunebi');
     const f = S.every(() => { for (const n of A) n.x -= 0.12; for (const n of B) n.x += 0.12; if (S.t % 90 === 0) elx('wing_gust', c[0] + 160, c[1] - 20, 30); });
     mark(S, 'a', { x: c[0], y: c[1] }, '狐火', () => { S.off(f); ask(S, [nar('（狐火排成兩列，往不同的方向去。風從右邊吹來。）'), nar('（左邊那列，火往左歪。右邊那列，火逆著風，往右歪。）')], [
-      ['跟左邊走', [], () => { for (const n of B) S.off2(n); const q = near(c, -260, -10); A.forEach((n, i) => S.go(n, q[0] - 30 + i * 26, q[1] - 24, null, 1.5)); const h = S.who('n_sohachi', '迷路的貨郎', q[0] - 50, q[1] + 6, { face: 1 }); come(S, q[0], q[1], 1.6, () => S.say([say('迷路的貨郎', '你也是跟著狐火來的？太好了，我以為我在作夢。')], () => { for (const n of A) S.off2(n, -1); S.follow(h, false); S.walk(h, h.n ? h.n.x + 240 : q[0], q[1] + 10, () => S.gone(h), 1.3); fin(S, e, { gift: 2, q: 1, wait: 190 }); })); }],
+      ['跟左邊走', [], () => { for (const n of B) S.off2(n); const q = near(c, -260, -10); A.forEach((n, i) => S.go(n, q[0] - 30 + i * 26, q[1] - 24, null, 1.5)); const h = S.who('n_vendor_human', '迷路的貨郎', q[0] - 50, q[1] + 6, { face: 1 }); come(S, q[0], q[1], 1.6, () => S.say([say('迷路的貨郎', '你也是跟著狐火來的？太好了，我以為我在作夢。')], () => { for (const n of A) S.off2(n, -1); S.follow(h, false); S.walk(h, h.n ? h.n.x + 240 : q[0], q[1] + 10, () => S.gone(h), 1.3); fin(S, e, { gift: 2, q: 1, wait: 190 }); })); }],
       ['跟右邊走', [], () => { for (const n of A.concat(B)) { S.smoke(n.x, n.y, 0.7); S.drop(n); } S.say([nar('（狐火一起熄了。林子裡有東西圍上來。）')], () => S.fight('林子裡的妖怪', [{ t: foes(), n: 6 }], () => fin(S, e, { gift: 1.6, q: 0 }))); }]]); }); });
 
   /* ================= 第 4 章 雷原 ================= */
@@ -502,7 +503,7 @@
     { id: 'tesso', v: 'read', map: 'hub_city', u: 'n_fumiya', name: '文也', pid: 'fumiya', at: [-140, -10], L: ['最近書架底下住了一隻老鼠。奇怪的是，書一本都沒少，還排得比我整齊。'] },
     { id: 'kinkasa', v: 'share', map: 'T_kawagishi', u: 'n_t_human_townswoman', name: '布街的人', at: [180, 30], pet: ['kinkasa', 46, -4], L: ['茶屋門口那把傘，誰都可以借。奇怪的是，它會自己走回來。'] },
     { id: 'sentry', v: 'home', map: 'T_akebi', u: 'n_t_oni_veteran', name: '鬼族哨兵', at: [150, 40], L: ['我站了九天的事，別跟別人說。'] },
-    { id: 'kogumo', v: 'heal', map: 'W_R09_05', any: ['W_R09_01', 'W_R09_05', 'W_R09_07'], u: 'n_chikage', name: '織娘・八絃', pid: 'yatsuo', at: [150, 20], L: () => Q.choice('c9_spider') === 'purge' ? ['……你救了一隻。我記著。'] : ['你袖口那段絲，是那孩子給你的。牠很小氣，平常不給人。'] },
+    { id: 'kogumo', v: 'heal', map: 'W_R09_05', any: ['W_R09_01', 'W_R09_05', 'W_R09_07'], u: 'n_yatsuo', name: '織娘・八絃', pid: 'yatsuo', at: [150, 20], L: () => Q.choice('c9_spider') === 'purge' ? ['……你救了一隻。我記著。'] : ['你袖口那段絲，是那孩子給你的。牠很小氣，平常不給人。'] },
     { id: 'letter', v: 'deliver', map: 'W_R09_01', u: 'n_sasane', name: '笹音', pid: 'sasane', at: [-150, 20], L: ['啊，是去染坊的那個孩子。她娘就在裡面，等三天了。'], gift: 2 },
     { id: 'deserter', v: 'shrine', map: 'hub_shrine', u: 'n_t_human_clerk', name: '逃出來的小兵', at: [-230, 60], L: ['我現在負責洗碗。……洗碗真好。'] },
     { id: 'bat', v: 'cover', map: 'E02', u: 'n_ep_hunter_f', name: '塞拉', pid: 'ep_hunter_f', at: [500, 462], abs: 1, pet: ['vp_bats', 6, 0, 0.32, 92], L: ['你的頭上有一隻蝙蝠。……很小隻。要留著嗎？'] }];

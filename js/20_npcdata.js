@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 20_npcdata.js
- * Version : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
+ * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
  * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
  * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.669.0  (2026-12-11)　時雨教學：第一次到兩岸城（舊存檔下次進城或第一次找他）自我介紹、傳送，並說明右上小地圖（分頁看任務、再點收起、鏡頭遠近、點小圖開行旅繪圖・還在畫）；說明時小地圖外框閃金光；守家改名防衛；時雨自稱改「我」；頭上標籤傳送役改渡口
- * 舊版    : r3.668.0  (2026-12-11)　祕境：副本改由妖怪村河童長者帶路（初見與之後不同對話）、和風驛站畫面（木札清單、首領層縮圖＋半身像、①～④層預覽、首勝朱印、難度膠囊）；時雨改名、選項改成搭渡船／送我去任務的地方／出陣・合戰／前往妖怪村（妖怪村開放後才有，初次有引導對話）；合戰畫面同一套和風版型
  * 變更    : r3.11.1 神社閒話：名冊／柱子改為尋人告示。
  * 變更    : r3.8.2 神社加鍛冶晴久（smith_shrine）；新增神社後山（hub_mountain）蝴蝶與烏鴉。
  * 變更    : r3.5.1 神社加 7 位參拜者＋貓；神社地點台詞。
@@ -25,7 +25,8 @@ G.NPCD = {
     n_sakubei: ['朔兵衛', 'craft'], n_fuyuno: ['冬乃', 'woman'], n_yuiha: ['結羽', 'courier'], n_yuzukichi: ['柚吉', 'child'], n_fumiya: ['文也', 'scribe'],
     n_hoan: ['蓬庵', 'healer'], n_umeno: ['梅乃婆婆', 'elder'], n_hanasumi: ['花澄', 'dancer'], n_kozueha: ['梢葉', 'hunter'], n_jinpei: ['迅平', 'courier'],
     n_stall_vendor: ['茶食攤', 'merchant'], n_handcart_porter: ['拉車的太助', 'porter'], n_p_iwakura: ['岩藏', 'smith'], n_p_kinu: ['阿絹', 'woman'], n_p_gohei: ['五平', 'farmer'],
-    n_p_otoku: ['阿德婆婆', 'elder'], n_p_sayuri: ['小百合', 'woman'], n_p_heihachi: ['平八', 'worker'], n_t_human_townswoman: ['染布的阿紺', 'woman'], n_t_human_elder: ['茂兵衛爺', 'elder'],
+    n_p_otoku: ['阿德婆婆', 'elder'], n_p_sayuri: ['小百合', 'woman'], n_p_heihachi: ['平八', 'worker'], n_t_human_townswoman: ['城裡的婦人', 'woman'], n_okon: ['染布的阿紺', 'woman'], n_farm_wife: ['平八的娘', 'woman'], n_village_woman: ['阿鈴', 'woman'], n_oharu: ['阿春', 'woman'], n_oni_keeper: ['權太', 'elder'], n_kotaro: ['小太郎', 'child'], n_koroku: ['小六', 'worker'], n_mohei: ['茂兵衛爺', 'elder'], n_t_human_elder: ['老婆婆', 'elder'], n_old_man: ['老人', 'elder'], n_vendor_human: ['攤販', 'merchant'], n_yatsuo: ['織娘・八絃', 'woman'], n_shiomaru: ['潮丸', 'worker'],
+    n_hanbei: ['半兵衛', 'merchant'], n_kappa_child: ['小河童', 'child'], n_weaver_girl: ['織娘之女', 'child'], n_village_chief: ['村長', 'elder'],
     n_t_human_guard: ['巡檢孫六', 'guard'], n_t_human_carrier: ['挑夫太吉', 'porter'], n_t_fox_elder: ['狐族長者', 'fox'], n_t_kappa_mentor: ['河童長者', 'kappa'], n_t_tengu_elder: ['天狗長者', 'tengu'],
     n_t_oni_veteran: ['鬼鍛冶權六', 'smith'], n_t_human_clerk: ['時雨', 'clerk'],
     n_a_cat: ['貓'], n_a_dog: ['狗'], n_a_hen: ['母雞'], n_a_chick: ['小雞'], n_a_rooster: ['公雞'], n_a_sparrow: ['麻雀'], n_a_crow: ['烏鴉'], n_a_deer: ['鹿'], n_a_rabbit: ['兔子'],
@@ -33,10 +34,10 @@ G.NPCD = {
   },
   /* 各地配置：h＝走動的人、s＝商店 [單位, 商店id]、a＝動物 */
   CAST: {
-    hub_shrine: { h: ['n_chogaku', 'n_umeno', 'n_t_human_elder', 'n_p_sayuri', 'n_yuiha', 'n_p_otoku', 'n_yuzukichi'], s: [ ['n_haruhisa', 'smith_shrine']], a: ['n_a_sparrow', 'n_a_sparrow', 'n_a_butterfly', 'n_a_cat'] },
+    hub_shrine: { h: ['n_chogaku', 'n_umeno', 'n_mohei', 'n_p_sayuri', 'n_yuiha', 'n_p_otoku', 'n_yuzukichi'], s: [ ['n_haruhisa', 'smith_shrine']], a: ['n_a_sparrow', 'n_a_sparrow', 'n_a_butterfly', 'n_a_cat'] },
     hub_mountain: { h: [], a: ['n_a_butterfly', 'n_a_butterfly', 'n_a_crow'] },
     W_R01_01: { h: ['n_umeno', 'n_maho', 'n_renta'], a: ['n_a_hen', 'n_a_chick', 'n_a_chick', 'n_a_dog'] },
-    T_ashihomura: { h: ['n_maho', 'n_umeno', 'n_yuzukichi', 'n_t_human_elder', 'n_fuyuno'], s: [['n_hoan', 'med_ashi'], ['n_stall_vendor', 'tea_ashi']],
+    T_ashihomura: { h: ['n_maho', 'n_umeno', 'n_yuzukichi', 'n_mohei', 'n_fuyuno'], s: [['n_hoan', 'med_ashi'], ['n_stall_vendor', 'tea_ashi']],
       a: ['n_a_hen', 'n_a_chick', 'n_a_rooster', 'n_a_cow', 'n_a_dog'] },
     T_higashimura: { h: ['n_p_gohei', 'n_yuiha', 'n_renta'], s: [['n_stall_vendor', 'tea_higa']], a: ['n_a_hen', 'n_a_chick', 'n_a_cat', 'n_a_dog'] },   /* r3.843.0：東村 */
     W_R05_05: { h: ['n_sakubei', 'n_p_heihachi', 'n_t_human_carrier', 'n_chikage', 'n_renta', 'n_handcart_porter'], s: [['n_p_iwakura', 'smith_kaya'], ['n_suzuo', 'goods_kaya']],
@@ -44,7 +45,7 @@ G.NPCD = {
     Q_post_seki: { h: ['n_jinzo', 'n_handcart_porter', 'n_yuiha', 'n_jinpei'], a: ['n_a_packhorse', 'n_a_dog'] },   // r3.152.0：任務安全區也放居民
     Q_post_hakone: { h: ['n_stall_vendor', 'n_hayano', 'n_kozueha', 'n_chogaku'], a: ['n_a_cat', 'n_a_sparrow'] },
     Q_coast_supply_camp: { h: ['n_toma', 'n_makinosuke', 'n_sohachi', 'n_sagitsune'], a: ['n_a_crow', 'n_a_crow'] },
-    hub_city: { h: ['n_kagetsuna', 'n_hanasumi', 'n_sasane', 'n_toma', 'n_t_human_guard', 'n_fumiya', 'n_yuiha', 'n_jinpei', 'n_haruhisa', 'n_p_kinu', 'n_p_sayuri', 'n_p_otoku', 'n_t_human_townswoman', 'n_yuzukichi'],
+    hub_city: { h: ['n_kagetsuna', 'n_hanasumi', 'n_sasane', 'n_toma', 'n_t_human_guard', 'n_fumiya', 'n_yuiha', 'n_jinpei', 'n_haruhisa', 'n_p_kinu', 'n_p_sayuri', 'n_p_otoku', 'n_okon', 'n_yuzukichi'],
       s: [['n_t_oni_veteran', 'smith_city'], ['n_hoan', 'med_city'], ['n_suzuo', 'goods_city'], ['n_stall_vendor', 'tea_city'], ['n_sagitsune', 'curio_city'], ['n_t_human_clerk', 'warp_city']],
       a: ['n_a_cat', 'n_a_dog', 'n_a_packhorse', 'n_a_sparrow'] },
     T_akebi: { h: ['n_chogaku', 'n_kozueha', 'n_hayano', 'n_t_tengu_elder', 'n_t_fox_elder', 'n_t_kappa_mentor', 'n_fuyuno', 'n_renta'], s: [['n_hoan', 'med_akebi'], ['n_jinzo', 'goods_akebi']],
@@ -195,5 +196,3 @@ G.NPCD = {
     yg: ['妖玉？呵呵，那可是好東西。拿來，老身跟你換點稀奇的。', '哪裡出了事，你去幫個忙，常常撿得到妖玉。'],
     peddler: ['走過路過別錯過！我這些貨，城裡可買不到。', '我只在這裡待一會兒，要買就趁現在。'] }
 };
-/* r3.250.0：澄岳（僧人，頭像是和尚）原本用的是老婆婆的外觀圖 → 改用男性長者的外觀（朔兵衛那張；兩人不會出現在同一張地圖） */
-(function fixLook() { const A = G.ANIM; if (!A || !A.idxP) return setTimeout(fixLook, 50); A.idxP.then(() => { const I = A.IDX; if (I && I.n_sakubei) I.n_chogaku = JSON.parse(JSON.stringify(I.n_sakubei)); }); })();
