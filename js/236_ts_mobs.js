@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/236_ts_mobs.js
- * 版本    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.600.0  (2026-12-09)　希臘/吸血鬼/對馬怪：攻擊範圍、警示隨體型放大
  * 舊版    : r3.599.0  (2026-12-09)　大型怪特效倍率改依畫面實際身高（獨眼巨人 1.6→2.5、塔羅斯 4.0 等），超大型個別設上限；希臘、吸血鬼、對馬怪物特效一併放大
  * 舊版    : r3.573.0  (2026-12-09)　招式特效與投射物先用 Gemini 圖（205 ELFX.ext／prjAt），沒接到才播舊圖；弓箭維持舊圖
  * 舊版    : r3.511.0  (2026-12-06)　跳章依劇情順序重建（頭目／開章旗標清理、心事不完成、外傳旗標宣告）；外傳怪現身改時間鎖；外傳圖不出赤鬼；競技場連戰；主線追蹤依章節先後
@@ -89,7 +90,7 @@
     for (const w of WARN) { if (!w.u || !w.u.fx || !w.u.fx.fx_volley_warning) continue; const r = w.u.fx.fx_volley_warning, fr = A.frameAt({ f: r.f, loop: true }, w.t * TK), a = Math.min(1, w.t / 8, (w.life - w.t) / 4);
       A.draw(w.u, fr, w.x, w.y, scOf(w.u, w.y) * 1.1, false, a * 0.9); }
     for (const p of PRJ) { const [x, y, z] = pos(p), sc = scOf(p.u, y);
-      /* 影子 */ ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y, 6 * S(y), 2.4 * S(y), 0, 0, 6.283); ctx.fill(); ctx.restore();
+      /* 影子 */ if (G.shE) G.shE(ctx, x, y, 6 * S(y), 2.4 * S(y), null, .22);
       if (p.k === 'arrow') { const r = p.u.fx && p.u.fx.arrow; if (!r) continue; const p2 = pos({ x0: p.x0, y0: p.y0, z0: p.z0, x1: p.x1, y1: p.y1, h: p.h, n: p.n, t: p.t + 1 }), ang = Math.atan2((p2[1] - p2[2]) - (y - z), p2[0] - x);
         ctx.save(); ctx.translate(x, y - z); ctx.rotate(ang); A.draw(p.u, r.f[0], 0, 0, sc * 2, false, 1); ctx.restore(); }
       else { const r = p.u.fx && p.u.fx.fx_ceramic_bomb; if (!r) continue; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt('fx_ceramic_bomb', p, x, y - z, y, p.x1 - p.x0, 0, p.t, p.n + 10, p.e)) continue; }   /* r3.573.0 */ A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, sc * 2.2, false, 1); } }

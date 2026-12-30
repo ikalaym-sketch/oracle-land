@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/247_vp_story.js
- * 版本    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
  * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.842.0  (2026-12-25)　調查物件換成對的圖和大小；劍豪聽到傳聞後一定遇得到、會來道場；汐音的歌自己唱完；公告板委託名稱和地點一致；河岸町交任務的人站對位置；白羽交給颯；守護之龍列進任務頁
  * 說明    : 外傳「來自遠方的神話」完（gd_end）後開放，任務章節＝第 15 組「外傳　戰慄的血腥魔物」（E01～E06）。台詞依 SCRIPT_v3。
  *           vp_p1～p3　前置（G06 港口：伊莎貝拉、埃里克、馬可；重點時刻 H）→ 出航
  *           vp_m1　漂流（第 1～2 場：E01 暴風、白骨海岸、修船、巨石）　※小島專屬怪物下一批到，暫用鷹身女妖
@@ -398,7 +398,7 @@
   /* 畫：獵人（依地面 y 排序；亞瑟的鞭子圖層依 front 決定在身體前或後） */
   function huDraw(h) { const u = A.get(h.key); if (!u) return; const c = u.act[h.an] || u.act.idle, ms = (G.t - h.a0) * TK, n = c.f.length, tot = A.dur(c); let t = c.loop || h.an === 'idle' || h.an === 'run' || h.an === 'walk' ? ms % tot : Math.min(ms, tot - 1), i = 0;
     for (; i < n; i++) { t -= c.f[i][6]; if (t < 0) break; } i = Math.min(i, n - 1); const s = HH() * SC.depth(h.y) / (u.refH || 130), fl = h.face < 0, W = u.act['whip_' + h.an], wf = W && W.f[i];
-    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(h.x, h.y, HH() * 0.22 * SC.depth(h.y), HH() * 0.07 * SC.depth(h.y), 0, 0, 6.283); ctx.fill(); ctx.restore();
+    if (G.shE) G.shE(ctx, h.x, h.y, HH() * 0.22 * SC.depth(h.y), HH() * 0.07 * SC.depth(h.y), null, .22);
     if (wf && !W.front[i]) A.draw(u, wf, h.x, h.y, s, fl, 1); A.draw(u, c.f[i], h.x, h.y, s, fl, 1); if (wf && W.front[i]) A.draw(u, wf, h.x, h.y, s, fl, 1); }
   (function hkO() { const O = G.OCC; if (!O || !O.add) return setTimeout(hkO, 80); const oa = O.add.bind(O); O.add = function (Ls) { oa(Ls); if (HU.on && HU.map === SC.id) for (const h of HU.L) Ls.push({ y: h.y, oc: { fn: () => huDraw(h) } }); }; })();
   (function hkD() { if (!G.drawFx) return setTimeout(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (!HU.on) return r;

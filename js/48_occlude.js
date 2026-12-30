@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 48_occlude.js
- * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
+ * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
  * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
  * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
  * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
- * 舊版    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
  * 變更    : r3.9.1 新增。前景遮擋：背景圖上的柱子、樹幹等「站在地上的高物件」，角色走到它後方時，
  *           從背景圖裁出該物件（多邊形剪裁）疊在角色上，看起來是走到物件後面。
  *           ‧ 可走範圍只擋物件腳（a/walk.json），柱身／樹幹本體改為可走。
@@ -167,10 +167,10 @@
       W_R05_01: [[190, 515, 200, 95], [445, 505, 160, 105], [640, 515, 110, 90], [910, 505, 230, 110], [1250, 500, 160, 105], [1520, 495, 200, 115]], W_R05_02: [[320, 420, 380, 150], [1100, 450, 180, 120], [1340, 435, 150, 130], [1550, 450, 160, 110]], W_R05_05: [[160, 535, 150, 105], [500, 535, 270, 105], [830, 530, 300, 110], [1160, 530, 280, 110], [1510, 540, 150, 95]] },
     near() { const L = this.NEAR[G.SC.id], P3 = G.SC.P3; if (!L || !(P3 && P3.w > 0.002)) return; if (!this.nm) { const m = this.nm = document.createElement('canvas'); m.width = m.height = 64; const q = m.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.62, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const c = G.ctx, t = c.getTransform(), k = G.cv.width / G.LW, g = this.nm; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       for (const [x, y, w, h] of L) { const a = P3.scr(x, y), z = P3.Z * P3.s(y), W = w * 1.3 * z, H = h * 1.3 * z; if (a.x + W < 0 || a.x - W > G.LW || a.y + H < 0 || a.y - H > G.LH) continue; G.GLR.depth(y, 0.62, () => c.drawImage(g, a.x - W, a.y - H, W * 2, H * 2)); } c.restore(); c.setTransform(t); },
-    /* 立體模型感（219）：分層地圖的房子、樹，外形壓扁往右後方斜過去，當成照在地上的影子 */
-    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
-      R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * 0.45) * s); P[i + 1] = d * (A.y - h * 0.26 * s); }
-        if (Math.max(P[2], P[6]) < 0 || Math.min(P[0], P[4]) > G.cv.width || Math.min(P[1], P[3]) > G.cv.height || Math.max(P[5], P[7]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } }); },
+    /* 立體模型感（219）：分層地圖的房子、樹，外形壓扁往前倒，當成照在地上的影子；方向跟人影一樣（219 skyV） */
+    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0], night = R.hd.pre && (R.hd.pre.nt || R.hd.pre.gl > 0);
+      R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const V = R.skyV(o[4]), top = Math.max(1, o[6] - o[5]), cut = Math.min(1, 62 / (top * V[1])); if (night && R.hd.ls.some(L => L.s !== 'fx' && Math.abs(L.x - o[4] - o[2] / 2) < o[2] / 2 + L.R * 0.6 && L.g > o[6] - 40 && L.g < o[6] + 90)) continue;   /* 影子最多往前 62，不蓋掉整個廣場；門口有燈的，晚上燈把影子照掉 */ const lx = V[0] * cut, ly = V[1] * cut, s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * lx) * s); P[i + 1] = d * (A.y + h * ly * s); }
+        if (Math.max(P[0], P[2], P[4], P[6]) < 0 || Math.min(P[0], P[2], P[4], P[6]) > G.cv.width || Math.min(P[1], P[5]) > G.cv.height || Math.max(P[1], P[5]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } }); },
     draw(o) { if (o.fn) return o.fn(); const c = G.ctx, img = G.SC.img;
       /* r3.361.0：多邊形遮擋物先裁成一張小圖快取（不再每格 clip）——WebGL 模式下 clip 會退回上層 2D，蓋過前面的角色 */
       if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.__w = 1; cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();

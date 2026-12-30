@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/259_beast.js
- * 版本    : r3.634.2  (2026-12-10)　魔獸吐息：吐息定格時嘴巴位置改用畫面上同一格計算，火流不再越噴越偏離嘴巴
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.634.2  (2026-12-10)　魔獸吐息：吐息定格時嘴巴位置改用畫面上同一格計算，火流不再越噴越偏離嘴巴
  * 舊版    : r3.634.1  (2026-12-10)　魔獸吐息：嘴到火流之間補一道連續噴流（柔邊、擺動），火從嘴裡直接接出去
  * 舊版    : r3.634.0  (2026-12-10)　魔獸化火焰吐息重做：三段重複貼圖改成血紅粒子火流（錐形、越遠越寬、焰心金黃→深紅→黑煙）、開口嘴邊聚火、外緣小火舌、沿路低矮地火與焦痕、尾端翻捲、命中炸火、收火冒煙；拿掉直立營火
  * 舊版    : r3.626  (2026-12-10)　魔獸化、外傳清怪NPC（阿斯蒙德／詩蔻蒂）、丘陵合戰希格倫主帥：頭目標準特效
  * 舊版    : r3.541.0  (2026-12-06)　召喚物與分身會打訓練場叫出來的怪
- * 舊版    : r3.430.0  (2026-12-05)　火焰吐息：火從嘴巴噴到傷害範圍尾端（原本只畫一小團）
  * 說明    : 條件：阿魯卡多之劍＋閃爍的金戒指＋外觀「父親的威光」。外觀圖還沒到，外觀有登錄之前先以前兩件判定（G.BEAST.set）。
  *           一、蝙蝠圍繞：附近有敵人時，3 群血蝙蝠（第 24 批 vp_bats，0.45 倍）繞著主角飛；每 1.5 秒撲向最近的敵人（攻擊 ×0.3）。沒有敵人時淡出。
  *           二、魔獸化（裝備技，180 秒）：紅霧 0.4 秒 → 德古拉真身（第 25 批 dt_ 動作，主角身高 1.8 倍）30 秒 → 紅霧變回。
@@ -83,7 +83,7 @@
   (function hd() { if (!G.drawHero) return setTimeout(hd, 60); const d0 = G.drawHero; G.drawHero = function () { if (!BE.on() || !U()) return d0.apply(this, arguments);
       const m = BE.mv, n = m ? m.an : H.st === 'walk' ? 'dt_walk' : 'dt_idle', c = CL(n) || CL('dt_idle'); if (!c) return d0.apply(this, arguments);
       let t = m ? m.t * TK : G.t * TK; if (m && m.hold) { const c0 = c; t = A.dur(c0) * 0.62 + (G.t % 20) * TK * 0.5; }
-      const fr = A.frameAt(c, t), s = SCL(); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(H.x, H.y, HH() * SD(H.y) * 0.65, HH() * SD(H.y) * 0.16, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      const fr = A.frameAt(c, t), s = SCL(); if (G.shE) G.shE(ctx, H.x, H.y, HH() * SD(H.y) * 0.65, HH() * SD(H.y) * 0.16, null, .3);
       A.draw(U(), fr, H.x, H.y, s, H.face < 0, 1);
       if (m && m.k === 'breath' && G.SLASHFX && G.SLASHFX.breath && G.SLASHFX.v2 && G.SLASHFX.v2()) { const p = mouth(), k = HH() * SD(H.y), pre = m.t >= m.T0 - 12 && m.t < m.T0, on = m.fire;   /* r3.634.0：血紅火流（粒子錐形）取代三段貼圖；開口前嘴邊先聚火 */
         if (on || pre) { const g = on ? 1 : (m.t - (m.T0 - 12)) / 12, r = k * (0.28 + 0.12 * g) * (0.9 + 0.1 * Math.sin(G.t * 0.7)), gr = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); gr.addColorStop(0, 'rgba(255,240,200,' + 0.9 * g + ')'); gr.addColorStop(0.4, 'rgba(255,120,50,' + 0.6 * g + ')'); gr.addColorStop(1, 'rgba(150,10,30,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 6.283); ctx.fill(); ctx.restore(); }

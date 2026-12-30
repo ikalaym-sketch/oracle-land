@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 檔案    : js/241_gd_art.js
- * 版本    : r3.476.0  (2026-12-05)　天槍重做：巨槍在斜前上方現身→斜砸落地；爆破圖放大放慢＋衝擊環＋白閃
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.476.0  (2026-12-05)　天槍重做：巨槍在斜前上方現身→斜砸落地；爆破圖放大放慢＋衝擊環＋白閃
  * 舊版    : r3.475.0  (2026-12-05)　雷神之鎚：火槍新出手流程（VX.shot，含 92 曳光彈 tb／tp）的子彈改畫雷彈；烏勒爾之弓招式箭也套追魂箭
  * 舊版    : r3.474.0  (2026-12-01)　烏勒爾之弓：普攻箭改畫成追魂箭（白色魂羽、轉彎追蹤）；新出手流程的投射物也接上名物專屬圖
  * 舊版    : r3.451.0  (2026-12-01)　圖集被記憶體回收後自動重載（舊參照改畫新圖）；場景必備圖集登記（G11/G12/G13 不回收、進場先載）；小型敵攻擊 75% 折扣拿掉
  * 舊版    : r3.430.0  (2026-12-05)　天槍：升到 10 個身高再砸下、槍身與落地特效放大
- * 舊版    : r3.388.0  (2026-12-04)　新增：外傳補充素材接入——名物圖示 12、裝備特效 18 段、對馬零件與守島之碑
  * 說明    : 一、名物圖示：北歐名物（it.uq＝gd_*）在背包／裝備頁改用 a/gd/relic/icon_gd_*.webp；圖還沒載好就用原本的部位圖示。
  *           二、裝備特效（a/p/b_gd_eqfx，bosses.json）：232 的裝備事件呼叫 G.GDFX.ev(名, 參數)；有圖就播圖、回傳 true（232 就不畫程式光效）。
  *               提爾鋒（命中暴擊、低血詛咒纏身）、格拉墨（破綻斬）、冥冰鐮（冰痕：生成→循環→融解）、昆古尼爾（升空→落槍→衝擊，第 3 格碰地）、
@@ -116,10 +116,10 @@
   (function hkO() { const O = G.OCC; if (!O || !O.add) return setTimeout(hkO, 80); const oa = O.add.bind(O);
     O.add = function (Ls) { oa(Ls); const f = F();
       if (SC.id === 'T02' && f.ts_open) for (const [k, fl, x, y] of PT) { if (f[fl]) continue; const im = img('a/ts/part_' + k + '_ground.webp'); if (!im) continue;
-        Ls.push({ y, oc: { fn: () => { const s = HH() * SC.depth(y) * 0.42 / 230; ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, 60 * s * 1.6, 16 * s * 1.6, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        Ls.push({ y, oc: { fn: () => { const s = HH() * SC.depth(y) * 0.42 / 230; if (G.shE) G.shE(ctx, x, y, 60 * s * 1.6, 16 * s * 1.6, null, 0.25);
           ctx.drawImage(im, x - 128 * s, y - 230 * s, 256 * s, 256 * s); const g = 0.5 + 0.5 * Math.sin(G.t * 0.08); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * g; const R = 90 * s, gr = ctx.createRadialGradient(x, y - 90 * s, 0, x, y - 90 * s, R); gr.addColorStop(0, 'rgba(255,220,140,1)'); gr.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = gr; ctx.fillRect(x - R, y - 90 * s - R, R * 2, R * 2); ctx.restore(); } } }); }
       if (SC.id === 'hub_mountain' && f.ts_end) { const im = img('a/ts/' + (dusk() ? 'monu_dusk' : 'monu_day') + '.webp') || img('a/ts/monu_day.webp'); if (im) { const [x, y] = MON;
-        Ls.push({ y, oc: { fn: () => { const s = HH() * SC.depth(y) * 1.1 / 458; ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y - 2, 150 * s, 34 * s, 0, 0, 6.283); ctx.fill(); ctx.restore(); ctx.drawImage(im, x - 256 * s, y - 488 * s, 512 * s, 512 * s); } } }); } } }; })();
+        Ls.push({ y, oc: { fn: () => { const s = HH() * SC.depth(y) * 1.1 / 458; if (G.shE) G.shE(ctx, x, y - 2, 150 * s, 34 * s, null, 0.3); ctx.drawImage(im, x - 256 * s, y - 488 * s, 512 * s, 512 * s); } } }); } } }; })();
   /* 拿到零件：畫面中間跳圖示 */
   let pop = null; const seen = {};
   setInterval(() => { try { const f = F(); for (const [k, fl, , , nm] of PT) { if (seen[fl] === undefined) { seen[fl] = !!f[fl]; continue; } if (f[fl] && !seen[fl]) { seen[fl] = true; pop = { k, nm, t0: G.t }; img('a/ts/part_' + k + '_icon.webp'); } } } catch (x) {} }, 200);

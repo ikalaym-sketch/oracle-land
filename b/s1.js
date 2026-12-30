@@ -30,7 +30,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.868.0',
+  VER: 'r3.869.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -3427,7 +3427,7 @@ try{(function(){
 
 
   AM.enter = function (id) {
-    AM.list = []; AM.bubs = []; AM.conv = null; AM.chatT = 300; AM.sid = id; if (!AM.idx) return;
+    AM.list = []; AM.bubs = []; AM.conv = null; AM.chatT = 300; AM.sid = id; NT.pos = {}; if (!AM.idx) return;
     const d = G.D.scenes[id]; if (!d || d.boss || d.dungeon) return;
     const cast = D.CAST[id], want = [];
     if (cast) { (cast.h || []).forEach(u => want.push([u, null])); (cast.s || []).forEach(([u, s]) => want.push([u, s])); (cast.a || []).forEach(u => want.push([u, null])); }
@@ -3470,7 +3470,7 @@ try{(function(){
 
 
   const CLOSE = { med: 1, tea: 1, smith: 1, goods: 1, curio: 1, yg: 1 }, MX = () => G.MAPFX, qs = () => G.SAVE.data.qs || {};
-  const NT = G.NIGHT = { pos: {}, doors: [],
+  const NT = G.NIGHT = { pos: {},
     AT: { hub_city: [['n_sagitsune', 'nsuna', 286, 650, 'obj_fest_shooting_stall_on', 338, 655, () => !!F().ch2], ['n_oni_uncle', 'nfish', 554, 652, 'obj_fest_fish', 610, 658, () => G.QST && G.QST.isDone('c8_s_market')], ['n_t_kappa_mentor', 'nyokai', 1010, 656, 'obj_fest_mask_stall_on', 956, 662, () => !!F().ch3]],
       T_yokai: [['n_oni_uncle', 'nfish', 604, 502, 'obj_fest_fish', 660, 508, () => !!F().ch6], ['n_t_kappa_mentor', 'nyokai', 954, 502, 'obj_fest_mask_stall_on', 900, 508, () => !!F().ch3]] },
 
@@ -3484,7 +3484,7 @@ try{(function(){
     go(v) { if (SC.trans) return; if (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally && !e.train && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420)) return G.UI.toast('附近還有敵人'); if (v === undefined) v = MX().tod() ? 0 : 1; const H = G.H;
       SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
     ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
-    shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: n && n.name ? '今天打烊了，明天早上再來吧。' : '（門關著，今天已經打烊了。）' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
+    shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: '今天打烊了，明天早上再來吧。' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
 
     arrive(id) { const M = MX(); if (!M || !M.tod || !M.tod()) return; const Q = G.QST; if (!Q) return; const q = Q.L.find(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); }); if (!q) return; M.setTod(0, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); },
 
@@ -3492,17 +3492,14 @@ try{(function(){
         G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
 
   function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
-  function nightCast(id, want) { NT.pos = {}; NT.doors = []; if (!NT.on()) return; const need = needed(id), same = G.CAST ? G.CAST.same : (a, b) => a === b, nm = u => (D.UNIT[u] || [u])[0], wanted = u => { const pid = G.ID && G.ID.NM[nm(u)]; return need.some(n => n === pid || same(n, nm(u))); }, out = [], hum = [], ST = NT.stalls(id), R9 = seeded(id + '夜'), PL = G.PLACE && G.PLACE[id];
+  function nightCast(id, want) { NT.pos = {}; if (!NT.on()) return; const need = needed(id), same = G.CAST ? G.CAST.same : (a, b) => a === b, nm = u => (D.UNIT[u] || [u])[0], wanted = u => { const pid = G.ID && G.ID.NM[nm(u)]; return need.some(n => n === pid || same(n, nm(u))); }, out = [], hum = [], ST = NT.stalls(id), R9 = seeded(id + '夜');
     for (const w of want) { const [u, s] = w, role = (D.UNIT[u] || [])[1]; if (ST.some(q => q[0] === u)) continue;
-      if (s) { if (!CLOSE[G.SHOP.type(s)]) { out.push(w); continue; } if (PL && PL.shops && PL.shops[s]) { let [x, y] = PL.shops[s], y2 = y; while (y - y2 < 110 && SC.walkable(x, y2 - 4)) y2 -= 4; NT.doors.push({ s, x, y: y - y2 < 110 ? y2 + 4 : y }); }     if (wanted(u)) { out.push([u, null]); } continue; }
+      if (s) { if (!CLOSE[G.SHOP.type(s)]) { out.push(w); continue; } if (wanted(u)) { out.push([u, null]); } continue; }
       if (AM.idx[u] && AM.idx[u].an) { if (/_(cat|dog|tanuki|fox|packhorse|deer)$/.test(u)) out.push(w); continue; }
       if (wanted(u)) out.push(w); else if (role !== 'child') hum.push([w, role === 'guard' ? 1 : R9()]); }
     hum.sort((a, b) => b[1] - a[1]); for (const h of hum.slice(0, Math.ceil(hum.length / 2))) out.push(h[0]);
     for (const [u, k, x, y] of ST) { const s = k + '_' + id; NT.pos[s] = [x, y]; out.push([u, s]); }
     want.length = 0; want.push(...out); }
-
-  let dtk = 0; function doorStep() { const HB = G.HUB; if (!NT.doors.length || ++dtk % 15 || !HB || !HB.marks) return; if (!NT.on()) { HB.marks = HB.marks.filter(m => !/^ntd:/.test(m.id || '')); NT.doors = []; return; }
-    for (const d of NT.doors) if (!HB.marks.some(m => m.id === 'ntd:' + d.s)) HB.marks.push({ id: 'ntd:' + d.s, x: d.x, y: d.y, label: D.SHOPN[G.SHOP.type(d.s)] + '・打烊', kind: 'look', main: false, run: () => NT.shut(null) }); }
   function mk(u, p, shop) { const I = AM.idx[u], un = A.get(u);
       const meta = D.UNIT[u] || [I.n], role = meta[1] || null;
       const n = { amb: 1, u, un, name: meta[0], role, an: I.an, r: I.r, shop, x: p[0], y: p[1], hx: p[0], hy: p[1], face: Math.random() < 0.5 ? -1 : 1, st: 'idle', t: 30 + Math.random() * 200,
@@ -3627,7 +3624,7 @@ try{(function(){
   G.STORY.step = function () { st0(); if (G.UI.near || !AM.list.length) return; let best = 44 * G.SC.depth(G.H.y), pick = null;
     for (const n of AM.list) { if (n.alpha < 0.5 || n.shade || n.noAct) continue; const d = Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6); if (d < best) { best = d; pick = n; } }
     if (pick) G.UI.near = { label: pick.shop && G.SHOP ? pick.name + '（' + D.SHOPN[G.SHOP.type(pick.shop)] + '）' : pick.name, kind: pick.an ? 'look' : 'talk', run: () => interact(pick), amb: pick }; };
-  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); doorStep(); if (!G.MENU.open) AM.step(); };
+  const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (!G.MENU.open) AM.step(); };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); AM.enter(id); };
 
@@ -3874,7 +3871,7 @@ try{(function(){
     if (n.opened) { n.label = null; n.glow = 0; n.op = (n.op || 0) + 1; n.alpha = Math.max(0, 1 - Math.max(0, n.op - 40) / 50);    
       if (n.op > 90) { G.NPC = G.NPC.filter(q => q !== n); EV.props = EV.props.filter(q => q !== n); return; } }
     else if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.05);
-    ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); ctx.fill();
+    if (G.shE) G.shE(ctx, n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, null, 0.28); else { ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); }
     if (n.glow) { const a = 0.35 + 0.25 * Math.sin(G.t * 0.12); const rx = f[2] * sc * 0.8; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(1, 0.32); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(255,224,130,${a})`); gg.addColorStop(0.6, `rgba(255,214,120,${a * 0.5})`); gg.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); if (G.t % 14 === 0 && G.KF && G.KF.use) G.KF.use('holy', () => G.KF.motes(n.x + (Math.random() - 0.5) * rx, n.y, 0.05, 1, { up: 1.2, sp: 0.15, life: 36, sz: 0.7 })); }    
     G.ANIM.draw(PR, f, n.x, n.y, sc, false, n.alpha); };
    
@@ -4096,7 +4093,7 @@ try{(function(){
     else if (kind === 'ronin') { L.push(wp('war_brazier', x - 50, y, 0.9), wp('war_brazier', x + 50, y, 0.9), wp('war_banner_enemy', x, y - 60, 0.7)); }
     return L; };
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.wp) return dn0(n); const s = SC.depth(n.y);
-    ctx.fillStyle = 'rgba(20,14,8,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, 30 * s * n.k, 8 * s * n.k, 0, 0, 6.283); ctx.fill();
+    if (G.shE) G.shE(ctx, n.x, n.y, 30 * s * n.k, 8 * s * n.k, null, 0.28); else { ctx.fillStyle = 'rgba(20,14,8,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, 30 * s * n.k, 8 * s * n.k, 0, 0, 6.283); ctx.fill(); }
     const fi = n.dead ? 2 : n.s === 'war_brazier' ? Math.floor(G.t / 6) % 4 : /banner/.test(n.s) ? Math.floor(G.t / 9 + n.x) % 4 : n.cannon ? (n.fire > 0 ? 1 : 0) : 0;
     VX.draw2(ctx, n.dead && n.s === 'war_brazier' ? 'war_brazier_out' : n.s, fi, n.x, n.y, n.k, { flip: n.face < 0, a: n.dead ? 0.55 : 1 }); };
    
@@ -9389,9 +9386,9 @@ try{(function(){
     near() { const L = this.NEAR[G.SC.id], P3 = G.SC.P3; if (!L || !(P3 && P3.w > 0.002)) return; if (!this.nm) { const m = this.nm = document.createElement('canvas'); m.width = m.height = 64; const q = m.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.62, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); } const c = G.ctx, t = c.getTransform(), k = G.cv.width / G.LW, g = this.nm; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       for (const [x, y, w, h] of L) { const a = P3.scr(x, y), z = P3.Z * P3.s(y), W = w * 1.3 * z, H = h * 1.3 * z; if (a.x + W < 0 || a.x - W > G.LW || a.y + H < 0 || a.y - H > G.LH) continue; G.GLR.depth(y, 0.62, () => c.drawImage(g, a.x - W, a.y - H, W * 2, H * 2)); } c.restore(); c.setTransform(t); },
 
-    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0];
-      R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * 0.45) * s); P[i + 1] = d * (A.y - h * 0.26 * s); }
-        if (Math.max(P[2], P[6]) < 0 || Math.min(P[0], P[4]) > G.cv.width || Math.min(P[1], P[3]) > G.cv.height || Math.max(P[5], P[7]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } }); },
+    cast() { const l = layOn(G.SC.id), P3 = G.SC.P3, R = G.GLR; if (!l || !l.im || !R || !R.castOn() || !(P3 && P3.w > 0.002) || !R.quadOk(l.im)) return; const d = G.cv.width / G.LW, P = [0, 0, 0, 0, 0, 0, 0, 0], U = [0, 0, 0, 0, 0, 0, 0, 0], night = R.hd.pre && (R.hd.pre.nt || R.hd.pre.gl > 0);
+      R.shade(() => { for (const o of l.o) { if (o[3] < 60) continue; const V = R.skyV(o[4]), top = Math.max(1, o[6] - o[5]), cut = Math.min(1, 62 / (top * V[1])); if (night && R.hd.ls.some(L => L.s !== 'fx' && Math.abs(L.x - o[4] - o[2] / 2) < o[2] / 2 + L.R * 0.6 && L.g > o[6] - 40 && L.g < o[6] + 90)) continue;     const lx = V[0] * cut, ly = V[1] * cut, s = P3.s(o[6]) * P3.Z, A = P3.scr(o[4], o[6]), up = o[6] - o[5], dn = up - o[3]; for (const [i, dx, h] of [[0, 0, up], [2, o[2], up], [4, 0, dn], [6, o[2], dn]]) { P[i] = d * (A.x + (dx + h * lx) * s); P[i + 1] = d * (A.y + h * ly * s); }
+        if (Math.max(P[0], P[2], P[4], P[6]) < 0 || Math.min(P[0], P[2], P[4], P[6]) > G.cv.width || Math.min(P[1], P[5]) > G.cv.height || Math.max(P[1], P[5]) < 0) continue; U[0] = U[4] = o[0]; U[2] = U[6] = o[0] + o[2]; U[1] = U[3] = o[1]; U[5] = U[7] = o[1] + o[3]; R.quad(l.im, P, U); } }); },
     draw(o) { if (o.fn) return o.fn(); const c = G.ctx, img = G.SC.img;
 
       if (!img || !img.complete || !img.naturalWidth) return; if (!o.pcv || o.pimg !== img) { const w = Math.max(1, Math.ceil(o.x1 - o.x0)), h = Math.max(1, Math.ceil(o.y1 - o.y0)), cv = o.pcv || document.createElement('canvas'); cv.__w = 1; cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.beginPath();
@@ -13093,6 +13090,10 @@ try{(function(){
       try { return fn(); } finally { lay = null; for (const n in had) if (had[n]) ctx[n] = had[n]; else delete ctx[n]; } }; }
 
   const DLF = { list: null, who: new Set(), n: 0 };
+
+  let SPL = null, SPO = null, SPT = -99; SC.speaker = function () { const D = G.DLG, L = D && D.list && D.list[D.i]; if (!L || !L.who) return null; if (SPL === L && G.t - SPT < 20 && (!SPO || SPO.x > -999)) return SPO; SPL = L; SPT = G.t; if (L.who === '蒼真') return (SPO = H);
+    const same = G.CAST && G.CAST.same, ok = q => q && q.x > -999 && !(q.alpha < 0.3) && q.st !== 'dead' && Math.abs(q.x - H.x) < SC.view().vw * 1.2 && Math.abs(q.y - H.y) < 500, pool = G.NPC.concat((G.PARTY && G.PARTY.list) || [], G.E || [], (G.HW && G.HW.actors) || []);
+    return (SPO = pool.find(q => ok(q) && q.name === L.who) || (same ? pool.find(q => ok(q) && q.name && same(q.name, L.who)) : null) || null); };
   function dlgFrame() { const D = G.DLG, own = G.CAMLOOK && G.CAMLOOK.dl;
     const sz = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene();
     if (!D || !D.active() || !D.list || sz || G.mode !== 'play') { if (own && ++DLF.n > 45) { G.CAMLOOK = null; DLF.n = 0; } if (!D || !D.active()) DLF.list = null; return; }
@@ -14571,7 +14572,7 @@ try{(function(){
     if (n._f !== undefined && n._f !== n.face && (n._v || 0) < 1.2 && !(n._turn && G.t - n._turn < 40)) n._turn = G.t; n._f = n.face;
     const k = pick(n); if (k !== n._k) { n._k = k; n._t0 = G.t; } const rec = U.act[k] || U.act.idle;
     const s = SC.depth(n.y), sc = G.HERO_H * 0.96 * s / U.refH, c = G.ctx;
-    c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(n.x, n.y, 15 * s, 4.5 * s, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    if (G.shE) G.shE(c, n.x, n.y, 15 * s, 4.5 * s, null, .22);
     const fr = A.frameAt(rec, (G.t - n._t0) * 16.7), flip = k === 'turn' ? n.face > 0 : n.face < 0;
     A.draw(U, fr, n.x, n.y, sc * (KX[k] || 1), flip, 1); };
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (Math.hypot(H.x - hx, H.y - hy) > 1 || G.DLG.active()) { still = 0; hx = H.x; hy = H.y; } else still++; };
@@ -16543,7 +16544,7 @@ try{(function(){
     if (G.mode !== 'play' || G.DLG.active()) return; for (const o of ALLY.list) allyStep(o); };
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.ally || n.allyU) return dn0(n);     if (!n.u || !n.clip || n.alpha <= 0) return;
     const s = SC.depth(n.y), sc = HH() * n.hk * s / (n.vh || 200), ms = n.st === 'atk' ? Math.min((G.t - n.t0) * 16.7, (A.dur(n.clip) || 700) - 1) : (G.t - (n.t0 || 0)) * 16.7, fr = A.frameAt(n.st === 'atk' ? n.clip : Object.assign({}, n.clip, { loop: true }), ms), c = G.ctx;
-    c.save(); c.globalAlpha = 0.3 * n.alpha; c.fillStyle = '#1e140a'; c.beginPath(); c.ellipse(n.x, n.y, HH() * n.hk * 0.42 * s, HH() * n.hk * 0.11 * s, 0, 0, 6.283); c.fill(); c.restore();
+    if (G.shE) G.shE(c, n.x, n.y, HH() * n.hk * 0.42 * s, HH() * n.hk * 0.11 * s, null, 0.3 * n.alpha);
     A.draw(n.u, fr, n.x, n.y, sc, n.face * (n.nat || 1) < 0, n.alpha);
     const y = n.y - HH() * n.hk * s * 1.08; if (!n.noName) G.txt(n.name, n.x, y - 6, 9, '#bfe3ff', 'center'); };
 
@@ -20296,7 +20297,7 @@ try{(function(){
       const clip = s.st === 'strike' ? (k === 'aka' ? 'enno_aka_strike' : 'enno_ao_wing_guard') : s.st === 'manifest' ? 'enno_' + k + '_manifest' : (k === 'aka' ? 'enno_aka_bound' : 'enno_ao_glide');
       const r = u.act[clip]; if (!r) continue; const loop = s.st === 'idle', fr = A.frameAt(Object.assign({}, r, { loop }), s.st === 'idle' ? (G.t * TK + (k === 'ao' ? 300 : 0)) : s.t);
       const fly = k === 'ao' ? -HH() * S(s.y) * (0.55 + 0.06 * Math.sin(G.t * 0.06)) : 0;
-      ctx.save(); ctx.fillStyle = 'rgba(20,10,20,.22)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 14 * sc * 1.2, 4 * sc * 1.2, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      if (G.shE) G.shE(ctx, s.x, s.y, 14 * sc * 1.2, 4 * sc * 1.2, null, .22);
       A.draw(u, fr, s.x, s.y + fly, sc * (k === 'ao' ? 0.95 : 1.05) * (fr[8] || 1), (s.face || 1) < 0, 1); } }
   function shikiAct(P, ev, c) { const o = shiki(P), e = alive(c && c.tg) ? c.tg : P.tg;
     if (ev.k === 'proj') { o.ao.st = 'away'; o.ao.t = 0; return; }    
@@ -25517,6 +25518,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const W = G.WPN, H = G.H, SC = G.SC, GR = G.GROW, PY = G.PARTY, A = G.ANIM, HH = () => G.HERO_H, S = y => SC.depth(y); if (!W || !GR) return;
@@ -25535,7 +25537,7 @@ try{(function(){
 
   const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.bunshin) return dN.apply(this, arguments); const u = n.sk ? n.sk.u : n.u && A.get(n.u); if (!u || !n.fr) return;
     const s = S(n.y), k = Math.min(1, n.t / 4) * Math.min(1, (n.life - n.t) / 14) * 1.55, ctx = G.ctx;
-    ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.18)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, HH() * s * 0.22, HH() * s * 0.06, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    if (G.shE) G.shE(ctx, n.x, n.y, HH() * s * 0.22, HH() * s * 0.06, null, 0.18);
     if (n.sk) { A.draw(u, n.sk.fr, n.x, n.y, HH() * s * n.sk.k, n.face < 0, 0.55 * k); return; } A.draw(u, n.fr, n.x, n.y, HH() * s * W.actK(H.act && H.act.name) / (u.refH || 130), n.face < 0, 0.55 * k); };
 
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { CL.length = 0; return en0(id); };
@@ -26658,6 +26660,7 @@ try{(function(){
 
 
 
+
 'use strict';
 (function () {
   const SC = G.SC, H = G.H, S = y => SC.depth(y), F = () => (G.SAVE.data.flags = G.SAVE.data.flags || {}), rnd = (a, b) => a + Math.random() * (b - a);
@@ -26718,7 +26721,7 @@ try{(function(){
   const CK = { normal: 22, rare: 24, legend: 28 };
   function drawChest(U, n, k2, rec) { const c = G.ctx, tier = /legend/.test(k2) ? 'legend' : /rare/.test(k2) ? 'rare' : 'normal', cl = U.act[k2.replace('_open', '_closed')] || rec, fC = cl.f[cl.f.length - 1], f = rec.f[rec.f.length - 1], s = S(n.y), sc = CK[tier] * s / fC[3];
     const sh = U.act[k2.replace(/_(open|closed)$/, '_shadow')]; if (sh) G.ANIM.draw(U, sh.f[sh.f.length - 1], n.x, n.y, sc, false, n.alpha * 0.8);
-    else { c.save(); c.fillStyle = `rgba(30,20,10,${0.3 * n.alpha})`; c.beginPath(); c.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); c.fill(); c.restore(); }
+    else { if (G.shE) G.shE(c, n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, null, 0.28 * n.alpha); }
     if (n.glow) { const a = 0.3 + 0.2 * Math.sin(G.t * 0.12), R = fC[2] * sc * 0.8; c.save(); c.translate(n.x, n.y); c.scale(1, 0.32); const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
       g.addColorStop(0, `rgba(255,220,120,${a})`); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore(); }
     G.ANIM.draw(U, f, n.x, n.y, sc, false, n.alpha); }
@@ -26812,7 +26815,7 @@ try{(function(){
     for (let i = fxL.length - 1; i >= 0; i--) { const q = fxL[i]; q.t++; if (q.t > q.life) { fxL.splice(i, 1); continue; } const f = q.r.f[Math.min(q.r.f.length - 1, Math.floor(q.t / q.life * q.r.f.length))], s = S(q.y);
       const sz = HH() * s * q.s * 1.25 / vh(u, 'kama1'), al = Math.min(1, (q.life - q.t) / 8); A.draw(u, f, q.x, q.y, sz, false, al); ctx.save(); ctx.globalCompositeOperation = 'lighter'; A.draw(u, f, q.x, q.y, sz, false, al * 0.55); ctx.restore(); } }    
   function drawOne(a) { const u = A.get('b_kama'); if (!u || a.a <= 0) return; { const r = clipOf(u, a); if (!r) return; const f = r.f[Math.floor(a.ft / 4) % r.f.length], s = S(a.y), sc = HH() * s * a.sz / vh(u, a.id);
-      ctx.save(); ctx.globalAlpha = 0.3 * a.a; ctx.fillStyle = 'rgba(20,14,8,1)'; ctx.beginPath(); ctx.ellipse(a.x, a.y, HH() * s * 0.22, HH() * s * 0.06, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      if (G.shE) G.shE(ctx, a.x, a.y, HH() * s * 0.22, HH() * s * 0.06, null, 1 * (0.3 * a.a));
       A.draw(u, f, a.x, a.y, sc, a.face > 0, a.a); } }
    
   function grant() { if (has() || !G.QST || !G.QST.isDone || !G.QST.isDone('c1_b_patrol')) return; F().kamaFeather = 1; G.SAVE.markDirty && G.SAVE.markDirty();
@@ -27697,7 +27700,7 @@ try{(function(){
     Promise.resolve(G.BOSS && G.BOSS.load && G.BOSS.load('izanami')).catch(() => 0); }
   (function hkD() { if (!G.drawNpc) return setTimeout(hkD, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n._iz) return d0.apply(this, arguments);
       const u = G.ANIM.get('b_izanami'), r = u && u.act.izanami_idle_right3q; if (!r) return; n.t++; const f = r.f[Math.floor(n.t / 10) % r.f.length], L = r.f.map(q => q[5]).sort((a, b) => a - b), vh = L[L.length >> 1] || 200, s = SC.depth(n.y), sc = G.HERO_H * 1.05 * s / vh, c = G.ctx;
-      c.save(); c.fillStyle = 'rgba(20,14,8,.25)'; c.beginPath(); c.ellipse(n.x, n.y, G.HERO_H * s * 0.35, G.HERO_H * s * 0.08, 0, 0, 6.283); c.fill(); c.restore();
+      if (G.shE) G.shE(c, n.x, n.y, G.HERO_H * s * 0.35, G.HERO_H * s * 0.08, null, 0.25);
       G.ANIM.draw(u, f, n.x, n.y, sc, G.H.x < n.x, Math.min(1, n.t / 30)); }; })();
 
   function marks() { if (!G.HUB || !G.HUB.marks) return; const M = G.HUB.marks;
@@ -29997,7 +30000,7 @@ try {
       if (D.hits) for (let i = 0; i < D.hits; i++) G.STORY.later(4 + i * 9, hit); else hit(); SC.shake = Math.max(SC.shake || 0, 3); } }
   function clipOf(u, a) { const D = a.D; return u.act[D.pre + a.clip + D.suf] || u.act[D.pre + D.run + D.suf] || u.act[D.pre + 'idle' + D.suf]; }
   function drawAlly(a) { const u = A.get(a.D.key); if (!u) return; const r = clipOf(u, a); if (!r) return; const f = r.f[Math.floor(a.ft / 4) % r.f.length], s = S(a.y), sc = HH() * s * a.D.sz / vh(u, a.D);
-    ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#140e08'; ctx.beginPath(); ctx.ellipse(a.x, a.y, HH() * s * 0.22, HH() * s * 0.06, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    if (G.shE) G.shE(ctx, a.x, a.y, HH() * s * 0.22, HH() * s * 0.06, null, 0.3);
     A.draw(u, f, a.x, a.y, sc, a.face * a.D.nat < 0, 1); }
 
    
@@ -31379,4 +31382,4 @@ G.WFX = (function () {
 })();
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("168_wfx.js："+(e&&e.message));console.error("168_wfx.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[440,"03_actors.js"],[1020,"04_ui.js"],[1251,"05_dialog.js"],[1450,"06_story_ch1.js"],[1862,"07_rpg.js"],[2024,"13_weapons.js"],[2127,"15_skill.js"],[2353,"08_menu.js"],[2416,"16_growth.js"],[2760,"14_cheat.js"],[2787,"17_menu2.js"],[2835,"18_world.js"],[2939,"19_ui8.js"],[2989,"10_banter.js"],[3122,"11_npclife.js"],[3186,"20_npcdata.js"],[3388,"20_npc.js"],[3662,"21_shop.js"],[3810,"22_event.js"],[4117,"23_warp.js"],[4192,"24_nav.js"],[4417,"25_walk.js"],[4482,"26_boss.js"],[5321,"27_boss_kappa.js"],[5506,"28_trial.js"],[5618,"29_boss_kyubi.js"],[5958,"30_boss_raiju.js"],[6149,"31_boss_oni.js"],[6332,"32_boss_orochi.js"],[6573,"33_boss_osakabe.js"],[6770,"34_boss_shuten.js"],[6925,"35_boss_tsuchigumo.js"],[7124,"36_boss_watatsumi.js"],[7278,"37_boss_izanami.js"],[7426,"38_boss_omagatsuhi.js"],[7655,"39_boss_ibaraki.js"],[7888,"40_boss_doma.js"],[8060,"41_boss_yoshitsune.js"],[8232,"42_boss_susanoo.js"],[8359,"43_boss_seimei.js"],[8504,"44_boss_ezo.js"],[8654,"45_boss_mini.js"],[8903,"46_boss_hidden.js"],[9117,"47_partner.js"],[9222,"48_occlude.js"],[9405,"49_party.js"],[9638,"50_party_kit.js"],[9932,"51_party_grow.js"],[10064,"52_hub.js"],[10374,"53_quest.js"],[10749,"54_story_a.js"],[11210,"54_story_b.js"],[11770,"54_story_c.js"],[12230,"55_wpn_v2.js"],[12889,"56_camera.js"],[13115,"57_mem.js"],[13159,"58_forge.js"],[13485,"59_stage.js"],[13640,"60_pkit2.js"],[13723,"61_qwave.js"],[13825,"62_doma.js"],[13878,"63_text.js"],[14035,"64_fix.js"],[14081,"65_maps.js"],[14182,"66_lines.js"],[14292,"67_cast.js"],[14462,"68_xue.js"],[14582,"69_items.js"],[14656,"70_ending.js"],[14718,"71_dungeon.js"],[14766,"72_testui.js"],[15165,"73_diff.js"],[15256,"74_endui.js"],[15366,"75_partyup.js"],[15446,"76_vfx.js"],[15646,"77_moves.js"],[15892,"78_mv_ranged.js"],[15932,"81_hiden.js"],[15976,"83_skills.js"],[16049,"84_fxkit.js"],[16152,"85_normal.js"],[16229,"86_fx2.js"],[16302,"87_story2.js"],[16599,"88_rune.js"],[17003,"89_obj.js"],[17131,"90_fix.js"],[17168,"91_pfx.js"],[17290,"92_lab.js"],[17891,"93_kassen.js"],[19572,"94_gojo.js"],[19757,"95_board.js"],[19899,"96_choice.js"],[19953,"97_partner5.js"],[20081,"98_explore.js"],[20217,"99_partner6.js"],[20401,"100_meibutsu.js"],[20560,"101_shop2.js"],[20660,"102_fstory.js"],[20824,"103_title.js"],[20891,"104_side.js"],[21233,"105_forge2.js"],[21325,"106_play.js"],[21394,"107_ux2.js"],[21491,"108_route.js"],[21596,"109_katana.js"],[21904,"110_katana_hiden.js"],[22081,"111_katana_fx.js"],[22372,"112_nodachi.js"],[22729,"113_naginata.js"],[23027,"115_yumi.js"],[23451,"116_yari_fx.js"],[23957,"117_teppo.js"],[24452,"118_progress.js"],[24510,"119_banter2.js"],[24570,"120_pfx2.js"],[25012,"122_bal.js"],[25173,"124_statui.js"],[25240,"125_scenefix.js"],[25313,"126_peak.js"],[25436,"127_forge3.js"],[25507,"128_bunshin.js"],[25547,"129_magatama.js"],[26033,"130_icons.js"],[26082,"131_foes.js"],[26288,"132_shieldfx.js"],[26343,"133_bal10.js"],[26392,"134_econ.js"],[26531,"136_fort.js"],[26644,"137_props.js"],[26736,"138_feather.js"],[26835,"139_foeai.js"],[27261,"140_events.js"],[27330,"141_wboss.js"],[27401,"142_yvent.js"],[27572,"143_yaff.js"],[27654,"144_rebirth.js"],[27787,"145_leon.js"],[28123,"146_bgm.js"],[28203,"147_hubview.js"],[28261,"148_link.js"],[28331,"149_main1.js"],[28689,"151_side1.js"],[29212,"154_doma.js"],[29295,"155_heroxue.js"],[29421,"157_hubwar.js"],[30288,"160_hwside.js"],[30420,"161_hud2.js"],[30549,"162_fx3.js"],[30613,"163_heart.js"],[31101,"167_pskill.js"],[31219,"168_wfx.js"]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js"],[124,"12_anim.js"],[246,"01_assets.js"],[296,"02_scene.js"],[440,"03_actors.js"],[1020,"04_ui.js"],[1251,"05_dialog.js"],[1450,"06_story_ch1.js"],[1862,"07_rpg.js"],[2024,"13_weapons.js"],[2127,"15_skill.js"],[2353,"08_menu.js"],[2416,"16_growth.js"],[2760,"14_cheat.js"],[2787,"17_menu2.js"],[2835,"18_world.js"],[2939,"19_ui8.js"],[2989,"10_banter.js"],[3122,"11_npclife.js"],[3186,"20_npcdata.js"],[3388,"20_npc.js"],[3659,"21_shop.js"],[3807,"22_event.js"],[4114,"23_warp.js"],[4189,"24_nav.js"],[4414,"25_walk.js"],[4479,"26_boss.js"],[5318,"27_boss_kappa.js"],[5503,"28_trial.js"],[5615,"29_boss_kyubi.js"],[5955,"30_boss_raiju.js"],[6146,"31_boss_oni.js"],[6329,"32_boss_orochi.js"],[6570,"33_boss_osakabe.js"],[6767,"34_boss_shuten.js"],[6922,"35_boss_tsuchigumo.js"],[7121,"36_boss_watatsumi.js"],[7275,"37_boss_izanami.js"],[7423,"38_boss_omagatsuhi.js"],[7652,"39_boss_ibaraki.js"],[7885,"40_boss_doma.js"],[8057,"41_boss_yoshitsune.js"],[8229,"42_boss_susanoo.js"],[8356,"43_boss_seimei.js"],[8501,"44_boss_ezo.js"],[8651,"45_boss_mini.js"],[8900,"46_boss_hidden.js"],[9114,"47_partner.js"],[9219,"48_occlude.js"],[9402,"49_party.js"],[9635,"50_party_kit.js"],[9929,"51_party_grow.js"],[10061,"52_hub.js"],[10371,"53_quest.js"],[10746,"54_story_a.js"],[11207,"54_story_b.js"],[11767,"54_story_c.js"],[12227,"55_wpn_v2.js"],[12886,"56_camera.js"],[13116,"57_mem.js"],[13160,"58_forge.js"],[13486,"59_stage.js"],[13641,"60_pkit2.js"],[13724,"61_qwave.js"],[13826,"62_doma.js"],[13879,"63_text.js"],[14036,"64_fix.js"],[14082,"65_maps.js"],[14183,"66_lines.js"],[14293,"67_cast.js"],[14463,"68_xue.js"],[14583,"69_items.js"],[14657,"70_ending.js"],[14719,"71_dungeon.js"],[14767,"72_testui.js"],[15166,"73_diff.js"],[15257,"74_endui.js"],[15367,"75_partyup.js"],[15447,"76_vfx.js"],[15647,"77_moves.js"],[15893,"78_mv_ranged.js"],[15933,"81_hiden.js"],[15977,"83_skills.js"],[16050,"84_fxkit.js"],[16153,"85_normal.js"],[16230,"86_fx2.js"],[16303,"87_story2.js"],[16600,"88_rune.js"],[17004,"89_obj.js"],[17132,"90_fix.js"],[17169,"91_pfx.js"],[17291,"92_lab.js"],[17892,"93_kassen.js"],[19573,"94_gojo.js"],[19758,"95_board.js"],[19900,"96_choice.js"],[19954,"97_partner5.js"],[20082,"98_explore.js"],[20218,"99_partner6.js"],[20402,"100_meibutsu.js"],[20561,"101_shop2.js"],[20661,"102_fstory.js"],[20825,"103_title.js"],[20892,"104_side.js"],[21234,"105_forge2.js"],[21326,"106_play.js"],[21395,"107_ux2.js"],[21492,"108_route.js"],[21597,"109_katana.js"],[21905,"110_katana_hiden.js"],[22082,"111_katana_fx.js"],[22373,"112_nodachi.js"],[22730,"113_naginata.js"],[23028,"115_yumi.js"],[23452,"116_yari_fx.js"],[23958,"117_teppo.js"],[24453,"118_progress.js"],[24511,"119_banter2.js"],[24571,"120_pfx2.js"],[25013,"122_bal.js"],[25174,"124_statui.js"],[25241,"125_scenefix.js"],[25314,"126_peak.js"],[25437,"127_forge3.js"],[25508,"128_bunshin.js"],[25549,"129_magatama.js"],[26035,"130_icons.js"],[26084,"131_foes.js"],[26290,"132_shieldfx.js"],[26345,"133_bal10.js"],[26394,"134_econ.js"],[26533,"136_fort.js"],[26646,"137_props.js"],[26739,"138_feather.js"],[26838,"139_foeai.js"],[27264,"140_events.js"],[27333,"141_wboss.js"],[27404,"142_yvent.js"],[27575,"143_yaff.js"],[27657,"144_rebirth.js"],[27790,"145_leon.js"],[28126,"146_bgm.js"],[28206,"147_hubview.js"],[28264,"148_link.js"],[28334,"149_main1.js"],[28692,"151_side1.js"],[29215,"154_doma.js"],[29298,"155_heroxue.js"],[29424,"157_hubwar.js"],[30291,"160_hwside.js"],[30423,"161_hud2.js"],[30552,"162_fx3.js"],[30616,"163_heart.js"],[31104,"167_pskill.js"],[31222,"168_wfx.js"]];

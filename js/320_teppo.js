@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/320_teppo.js
- * 版本    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
  * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
  * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
@@ -101,7 +102,7 @@ try {
   function bar(ctx, u, k) { if (u.hp >= u.hpMax) return; const w = k * 0.5, x = u.x - w / 2, y = u.y - k * (u.cannon ? 0.75 : 1.12); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = '#e0c060'; ctx.fillRect(x, y, w * Math.max(0, u.hp / u.hpMax), 3); }
   (function hd() { if (!G.drawNpc || !G.drawHero) return setTimeout(hd, 60); const dn0 = G.drawNpc;
     G.drawNpc = function (n) { if (!n || !n.tpUnit) return dn0.apply(this, arguments); if (drawing) return; const u = n, ctx = G.ctx, s = S(u.y), k = HH() * s, fa = Math.min(1, u.t / 8) * Math.min(1, (u.life - u.t) / 20);
-      ctx.save(); ctx.fillStyle = 'rgba(20,14,8,.22)'; ctx.beginPath(); ctx.ellipse(u.x, u.y, k * (u.cannon ? 0.42 : 0.22), k * 0.07, 0, 0, TAU); ctx.fill(); ctx.restore();
+      if (G.shE) G.shE(ctx, u.x, u.y, k * (u.cannon ? 0.42 : 0.22), k * 0.07, null, .22);
       if (u.cannon) { ctx.save(); if (u.hurtT > 0) ctx.filter = 'brightness(1.6)'; if (!G.VX.draw2 || !G.VX.draw2(ctx, 'war_cannon', 0, u.x - u.face * u.rec * k, u.y, 1.05, { a: fa, flip: u.face < 0 })) { if (G.TPFX) G.TPFX.drawCannon(ctx, u.x, u.y, k, u.face, u.rec, fa, 1); } ctx.restore(); bar(ctx, u, k); return; }
       const un = GU(); if (!un) { if (G.ASSET && G.ASSET.enemies && !u._ld) { u._ld = 1; G.ASSET.enemies([GUN]); } return; }
       const base = HH() * s / (un.vm || un.refE || 140); let rec = null, fr = null;

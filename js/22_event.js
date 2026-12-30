@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 22_event.js
- * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
+ * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
  * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
  * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
  * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
  * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.829.0  (2026-12-23)　程式打包成四包；舊選單與舊戰鬥介面刪除；橫幅、提示框、名牌、地名、區域等級、招名、練習卡、下拉小窗改水墨；補回夥伴信物
  * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
  *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
  *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
@@ -65,7 +65,7 @@
     if (n.opened) { n.label = null; n.glow = 0; n.op = (n.op || 0) + 1; n.alpha = Math.max(0, 1 - Math.max(0, n.op - 40) / 50);   // r3.56.0：打開後 0.7 秒開始淡出、1.5 秒移除
       if (n.op > 90) { G.NPC = G.NPC.filter(q => q !== n); EV.props = EV.props.filter(q => q !== n); return; } }
     else if (n.alpha < 1) n.alpha = Math.min(1, n.alpha + 0.05);
-    ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); ctx.fill();
+    if (G.shE) G.shE(ctx, n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, null, 0.28); else { ctx.fillStyle = 'rgba(30,20,10,.3)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); }
     if (n.glow) { const a = 0.35 + 0.25 * Math.sin(G.t * 0.12); const rx = f[2] * sc * 0.8; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(1, 0.32); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(255,224,130,${a})`); gg.addColorStop(0.6, `rgba(255,214,120,${a * 0.5})`); gg.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); if (G.t % 14 === 0 && G.KF && G.KF.use) G.KF.use('holy', () => G.KF.motes(n.x + (Math.random() - 0.5) * rx, n.y, 0.05, 1, { up: 1.2, sp: 0.15, life: 36, sz: 0.7 })); }   /* r3.196.0：可互動物件地光改柔邊光暈＋上升光點 */
     G.ANIM.draw(PR, f, n.x, n.y, sc, false, n.alpha); };
   /* ---------- 事件定義（野外隨機） ---------- */
@@ -287,7 +287,7 @@
     else if (kind === 'ronin') { L.push(wp('war_brazier', x - 50, y, 0.9), wp('war_brazier', x + 50, y, 0.9), wp('war_banner_enemy', x, y - 60, 0.7)); }
     return L; };
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n.wp) return dn0(n); const s = SC.depth(n.y);
-    ctx.fillStyle = 'rgba(20,14,8,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, 30 * s * n.k, 8 * s * n.k, 0, 0, 6.283); ctx.fill();
+    if (G.shE) G.shE(ctx, n.x, n.y, 30 * s * n.k, 8 * s * n.k, null, 0.28); else { ctx.fillStyle = 'rgba(20,14,8,.28)'; ctx.beginPath(); ctx.ellipse(n.x, n.y, 30 * s * n.k, 8 * s * n.k, 0, 0, 6.283); ctx.fill(); }
     const fi = n.dead ? 2 : n.s === 'war_brazier' ? Math.floor(G.t / 6) % 4 : /banner/.test(n.s) ? Math.floor(G.t / 9 + n.x) % 4 : n.cannon ? (n.fire > 0 ? 1 : 0) : 0;
     VX.draw2(ctx, n.dead && n.s === 'war_brazier' ? 'war_brazier_out' : n.s, fi, n.x, n.y, n.k, { flip: n.face < 0, a: n.dead ? 0.55 : 1 }); };
   /* 大筒：預告圈 → 砲擊；靠近 60px 破壞 */

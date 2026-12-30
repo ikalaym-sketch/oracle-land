@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 重製版 — 137_props.js
- * Version : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
+ * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.796.0  (2026-12-17)　任務演出：渡船護送、狐嫁送行、三個雷脈閥、守護小雷獸、工人下山（356 共用系統擴充：船、落雷、守護、停留）
  * 舊版    : r3.658.0  (2026-12-11)　第二～六批素材接入：兌換／貨幣／裝備技／外觀圖示、四區寶箱、調查點物件與重出版、外傳祈願臺、兩岸城祭典夜（攤位亮燈、河燈漂流、煙火）
  * 舊版    : r3.264.0  (2026-11-29)　r3.264.0：後山改由 182_hill 畫封印石，不再放舊試煉石碑圖
  * 舊版    : r3.109.0  (2026-11-26)
@@ -75,7 +76,7 @@
   const CK = { normal: 22, rare: 24, legend: 28 };
   function drawChest(U, n, k2, rec) { const c = G.ctx, tier = /legend/.test(k2) ? 'legend' : /rare/.test(k2) ? 'rare' : 'normal', cl = U.act[k2.replace('_open', '_closed')] || rec, fC = cl.f[cl.f.length - 1], f = rec.f[rec.f.length - 1], s = S(n.y), sc = CK[tier] * s / fC[3];
     const sh = U.act[k2.replace(/_(open|closed)$/, '_shadow')]; if (sh) G.ANIM.draw(U, sh.f[sh.f.length - 1], n.x, n.y, sc, false, n.alpha * 0.8);
-    else { c.save(); c.fillStyle = `rgba(30,20,10,${0.3 * n.alpha})`; c.beginPath(); c.ellipse(n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, 0, 0, 6.283); c.fill(); c.restore(); }
+    else { if (G.shE) G.shE(c, n.x, n.y, f[2] * sc * 0.42, f[2] * sc * 0.12, null, 0.28 * n.alpha); }
     if (n.glow) { const a = 0.3 + 0.2 * Math.sin(G.t * 0.12), R = fC[2] * sc * 0.8; c.save(); c.translate(n.x, n.y); c.scale(1, 0.32); const g = c.createRadialGradient(0, 0, 0, 0, 0, R);
       g.addColorStop(0, `rgba(255,220,120,${a})`); g.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, 6.283); c.fill(); c.restore(); }
     G.ANIM.draw(U, f, n.x, n.y, sc, false, n.alpha); }

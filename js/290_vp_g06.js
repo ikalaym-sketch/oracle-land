@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 檔案    : js/290_vp_g06.js
- * 版本    : r3.491.0  (2026-12-06)　港口宴會進行中三人不畫（宴會場景自己畫）
+ * 版本    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 舊版    : r3.491.0  (2026-12-06)　港口宴會進行中三人不畫（宴會場景自己畫）
  * 舊版    : r3.485.0  (2026-12-06)　新增：北歐港口（G06）的伊莎貝拉與兩位水手常駐
  * 說明    : ・「故鄉的信」之後（vp_open）：伊莎貝拉、埃里克、馬可站在港口她的船邊（原本只在任務時出現，對話完沒跟去就消失，出海只能找日本船長）。
  *           ・伊莎貝拉＝出海（267 把「伊莎貝拉的船」收進她的對話，不再掛在日本船長身上）＋聊聊；兩位水手可以聊天（依進度換台詞）。
@@ -26,7 +27,7 @@
   function draw(p) { const u = unit(p.u); if (!u) return; const X = u.act, q = pos(p); let c = X.idle, ms = G.t * TK + (p.ph || (p.ph = Math.random() * 4000));
     if (p.sp && X[p.sp]) { const m = ms % 9000; if (m > 5000) { c = X[p.sp]; ms = m - 5000; } } if (!c) return;
     const fr = A.frameAt(c, ms, null, true) || c.f[0], s = HH() * SC.depth(q[1]) / (u.refH || 130);
-    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(q[0], q[1], HH() * 0.22, HH() * 0.07, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    if (G.shE) G.shE(ctx, q[0], q[1], HH() * 0.22, HH() * 0.07, null, .22);
     A.draw(u, fr, q[0], q[1], s, G.H.x < q[0], 1); }   /* 面向主角 */
   (function hk() { const O = G.OCC; if (!O || !O.add) return setTimeout(hk, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (!on()) return; for (const p of P) if (!busy(p)) L.push({ y: pos(p)[1], oc: { fn: () => draw(p) } }); }; })();
