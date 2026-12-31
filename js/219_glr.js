@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 219_glr.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -218,11 +219,15 @@ G.MOD(2010, '219_glr', (function () {
     for (let y = FTH - 1; y >= 0; y--) { const r = Math.min(T.h - 1, Math.floor((fr[1] + h - bd + (y + 0.5) / FTH * bd) * T.k)) * T.w; for (let x = 0; x < FTW; x++) if (lo[x] < 0 && T.a[r + X[x]] > 110) lo[x] = y; }
     let mx = -1; for (const v of lo) if (v > mx) mx = v; if (mx < 0) return o; const S = []; let a = -1; for (let x = 0; x <= FTW; x++) { const on = x < FTW && lo[x] >= 0 && lo[x] >= mx - 5; if (on && a < 0) a = x; if (!on && a >= 0) { S.push([a, x]); a = -1; } } for (let i = 1; i < S.length; i++) if (S[i][0] - S[i - 1][1] <= 2) { S[i - 1][1] = S[i][1]; S.splice(i--, 1); }
     for (const [p, q] of S) { if ((q - p) / FTW * w < Math.max(3, h * 0.028)) continue; let m = -1; for (let x = p; x < q; x++) if (lo[x] > m) m = lo[x]; o.push([p / FTW * w - fr[4], q / FTW * w - fr[4], h - bd + (m + 1) / FTH * bd - fr[5]]); } return o; }
-  GLR.foot = function (im, fr, x, y, sc, flip, q, al) { if (!HD.on || !(HD.pl > 0) || !GLR.pass || clipN || ctx.filter !== 'none') return; if (FTQ.get(q) === G.RN) return; FTQ.set(q, G.RN); const L = footOf(im, fr); if (!L || !L.length) return;
+  /* 腳離地多少（0＝踩著地、1＝騰空）：看這一格最低的地方離站的位置多高；主角還看跳多高、身體有沒有翻過去。起跳、落地各約 5 格淡入淡出。一直飄著的（離地不到 0.25 身高）照舊有人影 */
+  const ARM = new WeakMap(); GLR.air = function (im, fr, y, sc, q, B) { if (!HD.on || !GLR.pass || clipN) return 0; let m = ARM.get(q); if (!m) ARM.set(q, m = { n: 0, v: 0, t: -1 }); if (m.n === G.RN) return m.v; const k = G.HERO_H * G.SC.depth(q.y), L = footOf(im, fr); let up = 0; if (L && L.length) { let lo = -1e9; for (const s of L) lo = Math.max(lo, s[2]); up = Math.max(0, q.y - (y + lo * sc)) / k; }
+    let T = Math.max(0, Math.min(1, (up - 0.25) / 0.25)); if (q === G.H) { T = Math.max(T, Math.min(1, (G.H.hop || 0) / (k * 0.1))); if (B && Math.abs(B.r) > 0.6) T = 1; } const dt = G.t - m.t; m.v = dt > 20 || dt < 0 ? T : m.v + (T - m.v) * (1 - Math.pow(0.6, Math.max(0, dt))); if (Math.abs(T - m.v) < 0.03) m.v = T; m.t = G.t; m.n = G.RN; return m.v; };
+  GLR.foot = function (im, fr, x, y, sc, flip, q, al, ar) { if (!HD.on || !(HD.pl > 0) || !GLR.pass || clipN || ctx.filter !== 'none') return; if (FTQ.get(q) === G.RN) return; FTQ.set(q, G.RN); const L = footOf(im, fr); if (!L || !L.length) return;
     if (!FTI) { FTI = document.createElement('canvas'); FTI.width = FTI.height = 64; const g = FTI.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(18,12,10,1)'); r.addColorStop(0.45, 'rgba(18,12,10,.82)'); r.addColorStop(0.75, 'rgba(18,12,10,.3)'); r.addColorStop(1, 'rgba(18,12,10,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
     const z0 = ZF, a0 = ctx.globalAlpha, k = G.HERO_H * G.SC.depth(q.y); let low = -1e9, X0 = 1e9, X1 = -1e9; for (const s of L) { low = Math.max(low, s[2]); X0 = Math.min(X0, s[0]); X1 = Math.max(X1, s[1]); } const up = Math.max(0, q.y - (y + low * sc)), u = Math.min(1, up / (k * 0.5)), A = (al === undefined ? 1 : al) * (1 - 0.72 * u); if (ZF > 0.24) ZF = (Math.round(ZF * 270) % 64) / 270;
     const put = (p, r, b, wk, hk, a) => { const cx = x + (flip ? -1 : 1) * (p + r) / 2 * sc, hw = (r - p) / 2 * sc * wk + k * (0.03 + 0.05 * u), hh = Math.max(k * 0.035, Math.min(k * 0.1, hw * 0.24)) * hk * (1 + u), cy = up > k * 0.06 ? q.y : y + b * sc - hh * 0.12; ctx.globalAlpha = a0 * A * a; ctx.drawImage(FTI, cx - hw, cy - hh, hw * 2, hh * 2); };
-    put(X0, X1, low, 1.2, 1.5, 0.34); for (const s of L) put(s[0], s[1], s[2], 1.12, 1, 0.72); ZF = z0; ctx.globalAlpha = a0; };
+    { const r = G.BXF ? Math.abs(G.BXF.r) : 0; ar = Math.max(ar || 0, Math.min(1, r / 0.4)); }   /* 身體斜著（滑步）：腳的位置跟這一格圖對不上，改用整團的 */ if (ar < 0.97) { const A1 = 1 - ar; put(X0, X1, low, 1.2, 1.5, 0.34 * A1); for (const s of L) put(s[0], s[1], s[2], 1.12, 1, 0.72 * A1); }
+    if (ar > 0.03) { const h = Math.min(1, (q === G.H ? Math.max(up, G.H.hop || 0) : up) / (k * 1.6)), hw = k * (0.34 - 0.12 * h); ctx.globalAlpha = a0 * (al === undefined ? 1 : al) * ar * (0.62 - 0.34 * h); ctx.drawImage(FTI, x - hw, q.y - hw * 0.3, hw * 2, hw * 0.6); }   /* 騰空：身體正下方一團軟影，越高越小越淡，不跟著身體翻 */ ZF = z0; ctx.globalAlpha = a0; };
   GLR.shade = function (fn) { if (!HD.on || !GLR.pass || clipN || ctx.filter !== 'none') return; const t = TNT; TNT = SHQ; try { fn(); } finally { TNT = t; } };
   /* 水會流的地圖（217 animBuild 的小圖）：畫地面底圖時，水照流向推著走（兩個相位輪流淡入，看不出重來）。樹、草、布不動：把畫好的圖推來推去看起來是扭曲，不是飄動，已拿掉 */
   let ANF = 'uniform sampler2D mA;uniform sampler2D nZ;uniform vec4 mG;uniform vec2 mS;uniform float tw;vec4 txl(vec2 q){'; for (let k = 0; k < NT - 1; k++) ANF += (k ? 'else ' : '') + 'if(vi<' + k + '.5)return textureLod(t' + k + ',q,0.0);'; ANF += 'return textureLod(t' + (NT - 1) + ',q,0.0);}' +

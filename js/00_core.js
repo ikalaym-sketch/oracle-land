@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 00_core.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 核心：設定、主迴圈、存檔、共用小工具、素材與動畫圖集載入、記憶體回收
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -15,7 +16,7 @@
  */
 'use strict';
 window.G = {
-  VER: 'r3.879.0',
+  VER: 'r3.880.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -239,7 +240,7 @@ G.MOD(10, '12_anim', (function () {
     dur(rec) { if (!rec.tot) A.frameAt(rec, 0); return rec.tot; },
     /* 繪製一格：(x,y)＝腳底；sc＝縮放；flip＝面左 */
     draw(u, fr, x, y, sc, flip, alpha) { const im = u.imgs[fr[7] || 0]; if (!im) { if (u.pg && u.pages && u.pages[fr[7] || 0]) { u.pg(fr[7] || 0); const f0 = u.act && u.act.idle && u.act.idle.f[0]; if (f0 && f0 !== fr && u.imgs[f0[7] || 0] && !A.isFx(u, fr)) A.draw(u, f0, x, y, sc, flip, alpha); } return; }   /* r3.453.0：該頁還沒載 → 先載、這格先畫待機；r3.509.4：特效格不代替（原本會用特效的大小畫出巨大的主角） */ if (fr[8]) sc *= fr[8];   // 第 9 欄＝逐動作比例校正（同角色各動作大小一致）
-      { let q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr) && (!q.gen || (q = G.GLR.castOf(u.key, x, y)))) { G.GLR.foot(im, fr, x, y, sc, flip, q, alpha); for (const s of G.GLR.shv(q)) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.globalAlpha = s[2]; ctx.translate(x, gy); ctx.transform(1, 0, s[0], s[1], 0, 0); ctx.translate(-x, -gy); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); } }   /* 立體模型感開著：順著光把人影拉長；太陽、月亮、旁邊的燈和招式的光各一道（219 shv） */
+      { let q = G.GLR && G.GLR.cast; if (q && im.complete !== false && (alpha === undefined || alpha > 0.5) && !A.isFx(u, fr) && (!q.gen || (q = G.GLR.castOf(u.key, x, y)))) { const B = G.BXF && G.BXF.m ? G.BXF : null, ar = G.GLR.air(im, fr, y, sc, q, B); if (B) { ctx.save(); ctx.setTransform(B.m); } G.GLR.foot(im, fr, x, y, sc, flip, q, alpha, ar); for (const s of G.GLR.shv(q)) if (ar < 0.97) G.GLR.shade(() => { ctx.save(); const gy = q.y; ctx.globalAlpha = s[2] * (1 - ar); ctx.translate(x, gy); ctx.transform(1, 0, s[0], s[1], 0, 0); ctx.translate(-x, -gy); if (B) B.ap(); if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); } ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); }); if (B) ctx.restore(); } }   /* 立體模型感開著：順著光把人影拉長；太陽、月亮、旁邊的燈和招式的光各一道（219 shv）。ar＝腳離地多少（219 air）：騰空、翻身時人影淡掉，只留腳下的軟影；影子畫在沒轉過的地面上 */
       ctx.save(); if (alpha !== undefined && alpha < 1) ctx.globalAlpha = alpha;
       if (flip) { ctx.translate(x * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, fr[0], fr[1], fr[2], fr[3], x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); ctx.restore(); },

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 版本    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
+ * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -239,8 +240,8 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   G.heroFrame = heroFrame;
   const HK = 0.957;
   G.HVK = 1.047;   /* r3.743.0 主角待機實際畫面身高 ÷ HERO_H（實測 67／64）：給「以主角身高為 1」的人物比例用 */   /* r3.579.0：主角畫面高度＝小雪 ×1.1（原本 ×1.15）；判定單位 HERO_H 不動 */
-  /* 身體轉動／壓低（招式設 H.act.bd＝[轉角（朝前翻為正）, 橫縮放, 直縮放]）：只轉人，影子不轉 */
-  G.bodyXf = fn => { const a = H.act, b = a && a.bd; if (!b) return fn(); const k = G.HERO_H * SC.depth(H.y), fy = H.y - (H.hop || 0), pv = 0.45 * k; ctx.save(); ctx.translate(H.x, fy); ctx.scale(b[1] || 1, b[2] || 1); if (b[0]) { ctx.translate(0, -pv); ctx.rotate(b[0] * (H.face < 0 ? -1 : 1)); ctx.translate(0, pv); } ctx.translate(-H.x, -fy); try { fn(); } finally { ctx.restore(); } };
+  /* 身體轉動／壓低（招式設 H.act.bd＝[轉角（朝前翻為正）, 橫縮放, 直縮放]）：只轉人，影子不轉：G.BXF＝現在的轉法（m＝沒轉過的畫布、ap＝套上轉法、r＝轉角），00 A.draw 畫影子時先回到 m */
+  G.bodyXf = fn => { const a = H.act, b = a && a.bd; if (!b) return fn(); const k = G.HERO_H * SC.depth(H.y), fy = H.y - (H.hop || 0), pv = 0.45 * k; ctx.save(); const ap = () => { ctx.translate(H.x, fy); ctx.scale(b[1] || 1, b[2] || 1); if (b[0]) { ctx.translate(0, -pv); ctx.rotate(b[0] * (H.face < 0 ? -1 : 1)); ctx.translate(0, pv); } ctx.translate(-H.x, -fy); }; G.BXF = { m: G.GLR && G.GLR.cast ? ctx.getTransform() : null, ap, r: b[0] || 0 }; ap(); try { fn(); } finally { G.BXF = null; ctx.restore(); } };
   G.hopSh = () => 1 - 0.4 * Math.min(1, (H.hop || 0) / (G.HERO_H * SC.depth(H.y)));   /* 躍得越高影子越小 */
   /* ---------- 空手 ----------
    * 城鎮、安全區、說話、演戲時不拿武器（圖集 a/p/rest_<外觀>：待機、說話；武士另有空手跑）；六把武器共用一套。
