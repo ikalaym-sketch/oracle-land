@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 主線補完與後日談、抉擇影響
@@ -980,7 +981,7 @@ G.MOD(2740, '292_main_more', (function () {
         { t: 'look', map: 'W_R04_04', at: 'center', dx: 260, label: '鎮釘', text: '雷原水井：看那根鎮釘', lines: Lx(() => F().trail3 ? G.LN('c4_x_trail.2')
           : [...G.LN('c4_x_trail.3'), say(shiroOn() ? 'shiro' : 'hayate', '……是妖氣。被硬抽出來的那種。')], 颯('祈雨的陰陽師往巨杉山嶺走？那條路我熟。跟我來。')) },
         { t: 'fn', map: 'Q_mountain_cedar', text: '巨杉山嶺：追上燒東西的人', run: (q, done) => SAY(Lx(...G.LN('c4_x_trail.4')), () =>
-          FIGHT('別讓他們燒完', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4, elite: '拆籠的道摩軍', eliteT: 'doma_spear_soldier', eliteSub: '把能燒的都燒了', eliteK: 4 }],
+          FIGHT('別讓他們燒完', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4, elite: '拆籠的道摩軍', eliteT: 'doma_spear_soldier', eliteSub: '把能燒的都燒了', eliteK: 4 }],
             () => SAY(G.LN('c4_x_trail.5'), done))) },
         { t: 'gather', map: CAMP, text: '青苔石坡：搜廢營地', spots: [
           { at: 'center', dx: -260, label: '空籠子', lines: Lx(...G.LN('c4_x_trail.6')) },
@@ -1073,7 +1074,7 @@ G.MOD(2740, '292_main_more', (function () {
         { t: 'fn', map: 'Q_road_cedar', text: '杉林古道：剿山賊', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.2')), () =>
           FIGHT('剿滅山賊', [band(5), band(6), Object.assign(band(5), { elite: '古道的山賊頭', eliteT: 'bandit_leader', eliteSub: '趁山崩搶旅人的', eliteK: 5 })], () => SAY(G.LN('c6_x_seki.3'), done))) },
         { t: 'fn', map: 'Q_road_pine', text: '東海道松林：回程', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.4')), () =>
-          FIGHT('別讓他們埋符', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 4, elite: '埋符的道摩軍', eliteT: 'doma_ritualist', eliteSub: '又想讓山崩', eliteK: 4 }],
+          FIGHT('別讓他們埋符', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 4 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 4, elite: '埋符的道摩軍', eliteT: 'doma_ritualist', eliteSub: '又想讓山崩', eliteK: 4 }],
             () => SAY(G.LN('c6_x_seki.5'), done))) },
         { t: 'fn', map: 'Q_post_seki', text: '關宿：路通了', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.6'), flag('c6x_seki')), done) }] });
 

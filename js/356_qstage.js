@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 任務現場戲共用工具
  * ========================================================================== */
@@ -184,7 +185,7 @@ G.MOD(3220, '356_qstage', (function () {
   function drawPet(n) { const A = G.ANIM, u = (G.enemyUnit && G.enemyUnit(n.pet.type)) || A.get(n.pet.type); if (!u || !u.act) return; const X = u.act, dead = n.lie && (X.death || X.hit || X.hurt), rec = dead || X[n.act] || (n.st === 'walk' && (X.walk || X.fly)) || X.idle || X.perch_idle || X.walk || Object.values(X)[0], r = R;
     const scared = r && r.near > 0, fr = dead ? dead.f[dead.f.length - 1] : n.fz !== undefined ? rec.f[Math.min(n.fz, rec.f.length - 1)] : A.frameAt(rec, (scared ? 0.4 : n.spdK || 1) * G.t * 16.7 + (n.ph || 0)), sc = G.HERO_H * (n.pet.k || 0.5) * SC.depth(n.y) / (u.vm || u.refE || u.refH || 140) * (scared ? 0.94 : 1);
     let y = n.y - (n.z || 0) * SC.depth(n.y) + (n.foot || 0) * sc; if (n.hop > 0) { n.hop -= 1 / 24; y -= Math.abs(Math.sin(n.hop * Math.PI)) * HH(n.y) * 0.22; }
-    if (n.clipY) { const c = G.ctx, cy = n.clipY; c.save(); c.beginPath(); c.rect(n.x - 900, cy - 1600, 1800, 1600); c.clip(); try { petBody(u, fr, sc, n, y, scared); } finally { c.restore(); } return; }   /* clipY＝這條線以下被地面擋住（從雲海、懸崖後面探出來的） */
+    if (n.clipY) { const k = sc * (fr[8] || 1), h = (n.clipY - y + fr[5] * k) / k; if (h > 0) { let f = fr; if (h < fr[3]) { f = fr.slice(); f[3] = h; } petBody(u, f, sc, n, y, scared); } return; }   /* clipY＝這條線以下被地面、水面擋住（從海裡、雲海、懸崖後面探出來的）：只畫線以上那一段圖。原本用裁切框，會畫到另一層畫布，照不到光、也擋不住 */
     if (n.a !== 0 && !n.z && !n.noSh && G.oniShadow !== 0) { const c = G.ctx; if (G.shE) G.shE(c, n.x, n.y, HH(n.y) * (n.shk || n.pet.k || 0.5) * 0.3, HH(n.y) * (n.shk || n.pet.k || 0.5) * 0.09, null, 0.24 * (n.a === undefined ? 1 : n.a)); }
     if (n.lsh) { const im = dyeFr(u, fr, '#05060c', 1); if (im) { const c = G.ctx; c.save(); c.globalAlpha = n.lsh * (n.a === undefined ? 1 : n.a); c.transform(n.face < 0 ? -1 : 1, 0, n.face < 0 ? 0.9 : -0.9, -0.38, n.x, n.y); c.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }   /* r3.847.0：lsh＝燈下的長影子 */
     petBody(u, fr, sc, n, y, scared); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 52_hub.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 兩岸城與地圖連接：路程圖、外觀切換、河岸町、探索區
@@ -75,13 +76,16 @@ G.MOD(520, '52_hub', (function () {
   HUB.OP = OP;
   function pt(v) { if (Array.isArray(v)) return v; const n = SC.def.nodes || {}; return n[v] || n.center || SC.def.start; }
   /* 開場的人走到主角前面等著，頭上掛標記；離開再回來，他們還會過來 */
-  let OPN = null; const opSnap = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y];
+  let OPN = null;
+  /* 站的位置：離想站的那一點最近、而且站得下、看得到（沒被牆和房子擋住）、主角走幾步就到、不跟別人疊在一起；上下差太多會被右上的地圖蓋住，所以先往左右找 */
+  const opSnap = (x, y, used) => { const H = G.H; let b = null, bc = 1e9; for (let Y = y - 160; Y <= y + 160; Y += 6) for (let X = x - 240; X <= x + 240; X += 6) { const c = Math.abs(X - x) + Math.abs(Y - y) * 2.2; if (c >= bc || SC.room(X, Y) < 3) continue; const d = Math.hypot(X - H.x, Y - H.y); if (d < 44 || used.some(q => Math.abs(q[0] - X) < 34 && Math.abs(q[1] - Y) < 22) || (G.OCC && G.OCC.hid(X, Y) > 0.1)) continue; const f = G.NAVF ? G.NAVF.far(X, Y) : d; if (f < 0 || f > d * 1.3 + 40) continue; b = [X, Y]; bc = c; }
+    b = b || SC.stand(H.x + (x > H.x ? 60 : -60), H.y); used.push(b); return b; };
   function placeOpening(c) { const o = OP[c], id = SC.id, me = OPN = { c, id, ns: [], lead: null };
     for (const [u] of o.npc) G.ANIM.load(u).catch(() => 0);
     const mark = (n, name) => { if (OPN !== me || SC.id !== id || !n) return; me.lead = n; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); HUB.marks.push({ id: 'op', keep: id, n, x: n.x, y: n.y, label: name, kind: 'talk', main: true, run: () => runOpening(me) }); gKey = ''; };
     if (!o.wait || !G.AMB) { const x = G.NPC.find(n => n.npc === 'xue' && n.x > -999); if (x) mark(x, '小雪'); else G.STORY.later(20, () => { if (OPN === me && SC.id === id && F()['op' + c] !== 1) placeOpening(c); }); return; }
-    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1;
-    o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * (150 + k * 56), H.y - (k % 2 ? 12 : 0)), p = pt(a);
+    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1, hk = G.HERO_H * SC.depth(H.y), used = [];
+    o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * hk * (2.6 + k * 1.1), H.y - (k % 2 ? 8 : 0), used), p = pt(a);
       G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (!n) return; if (OPN !== me || SC.id !== id) { G.AMB.remove(n); return; } me.ns.push(n); if (G.STAGE && G.STAGE.walk) G.STAGE.walk(n, q, { stay: 1 }); if (!k) mark(n, name); }); }); }
   function runOpening(me) { const c = me.c, o = OP[c]; if (F()['op' + c] || G.DLG.active()) return; F()['op' + c] = 1; G.SAVE.markDirty(); OPN = null; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); gKey = ''; const ns = me.ns, id = me.id, H = G.H;
     const go = () => { if (SC.id !== id) return; G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); }); };

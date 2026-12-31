@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 139_foeai.js
- * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 一般敵人與菁英：等級、分配、招式、詞綴、出手順序、戰術、霸體
@@ -247,7 +248,13 @@ G.MOD(1340, '139_foeai', (function () {
   function roll(id) { const d = G.D.scenes[id]; if (!d || d.safe || !SETS[chM(id)] || !(C1[id] || (d.foes && d.foes.length))) return; const all = setsOf(id), L = all.filter(q => q.f !== 'd' || F().dr_done); if (!L.length) return;
     const N = L.filter(q => q !== d._fset), q = (N.length ? N : L)[Math.floor(Math.random() * (N.length || L.length))]; d._fset = q; d.foes = q.t.slice(); d.foesAll = [...new Set([].concat(...all.map(o => o.t)))];
     const mt = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (mt) mt.foes = d.foes; d._ready = false; }   /* _ready＝false：下次進圖先把這組的圖載好 */
-  G.FOESET = { roll, sets: setsOf };
+  /* 任務地圖（Q_、訓練場）自己沒有怪物清單，原本一律退回赤鬼：改成用「在這裡的那個任務是第幾章」的組合，每次進圖抽一組。
+   * 沒有任務在這裡＝用現在這一章。只抽妖怪（人類的組合不抽：任務列寫的是「擊退妖怪」） */
+  const isQ = id => /^Q_|^D_TRAIN$/.test(id || '');
+  function questCh(id) { const Q = G.QST, qs = (G.SAVE.data && G.SAVE.data.qs) || {}, at = q => { const s = qs[q.id], c = s && !s.done && q.steps[s.s]; return !!(c && c.map === id); }, L = Q ? Q.L.filter(q => q.ch >= 1 && q.ch <= 12 && at(q)) : [], q = L.find(o => o.main) || L[0]; return q ? q.ch : Math.max(1, Math.min(12, (G.HUB && G.HUB.cur && G.HUB.cur()) || 1)); }
+  function quest(id) { const d = G.D && G.D.scenes[id]; if (!d || !isQ(id) || !G.ENEMY_IDX || (!d._fset && d.foes && d.foes.length)) return; const c = questCh(id), all = (SETS[c] || []).filter(q => q.f !== 'h' && q.f !== 'd' && q.f !== 'a' && q.t.every(t => G.ENEMY_IDX[t])), N = all.filter(q => q !== d._fset), L = N.length ? N : all; if (!L.length) return;
+    const q = L[Math.floor(Math.random() * L.length)]; d._fset = q; d.foes = q.t.slice(); const mt = G.WORLD && G.WORLD.meta && G.WORLD.meta[id]; if (mt) { mt.foes = d.foes; d._ready = false; } }
+  G.FOESET = { roll, sets: setsOf, quest };
   function patch() { const D = G.D && G.D.scenes; if (!D || !G.FOES || !G.ENEMY_IDX) return false; for (const t in RECL) G.FOES.CL[t] = RECL[t];
     for (const id in C1) if (D[id]) D[id].lv = C1[id];
     const meta = (G.WORLD && G.WORLD.meta) || {};

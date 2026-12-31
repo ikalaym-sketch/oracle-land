@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
@@ -167,6 +168,7 @@ G.MOD(150, '18_world', (function () {
   /* 進場：圖檔＋妖怪圖集沒載好就先等（換場淡出停在全黑） */
   const enter0 = G.SC.enter;
   G.SC.enter = function (id, at) {
+    if (G.FOESET) G.FOESET.quest(id);   /* 任務地圖：先決定這一趟出什麼怪，才知道要載哪些圖（139） */
     const d = G.D.scenes[id];
     if (d && WD.is(id) && !d._ready) {
       let T = this.trans; if (!T) T = this.trans = { t: 24, to: id, at: at, hold: true }; T.hold = true;
@@ -471,6 +473,9 @@ G.MOD(250, '25_walk', (function () {
   /* 最近的符合點：kind＝'open'（離邊 ≥3 格）／'edge'（可走且離邊 ≤2 格）／'walk' */
   SC.snap = function (x, y, kind, R) { R = R || 200; const ok = (xx, yy) => { const r = this.room(xx, yy); return kind === 'open' ? r >= 3 : kind === 'edge' ? r >= 1 && r <= 2 : r >= 1; };
     if (ok(x, y)) return [x, y]; for (let r = 6; r <= R; r += 6) for (let a = 0; a < 6.283; a += 6 / r) { const xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r * 0.7; if (ok(xx, yy)) return [xx, yy]; } return null; };
+  /* 人要站在這裡：能站、而且沒被牆、房子、樹擋住就用這一點；不行就往外找最近的（路人、任務的人、章節開場的人都用這個，不會站進牆裡或站到看不見的地方） */
+  SC.stand = function (x, y) { const hid = (a, b) => G.OCC && G.OCC.hid(a, b) > 0.3, q = this.snap(x, y, 'open', 160); if (q && !hid(q[0], q[1])) return q;
+    for (let r = 8; r <= 240; r += 8) for (let a = 0; a < 6.283; a += 8 / r) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r * 0.7; if (this.room(X, Y) >= 3 && !hid(X, Y)) return [X, Y]; } return q || this.snap(x, y, 'walk', 260) || [x, y]; };
   /* 隨機寬敞點（NPC／物件生成用） */
   SC.randSpot = function (kind, rnd, avoid, gap) { rnd = rnd || Math.random; const d = this.def; for (let t = 0; t < 300; t++) { const x = 40 + rnd() * (d.w - 80), y = 20 + rnd() * (d.h - 40);
       const r = this.room(x, y); if (kind === 'open' ? r < 3 : kind === 'edge' ? !(r >= 1 && r <= 2) : r < 1) continue; if (avoid && avoid.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.4) < (gap || 60))) continue; return [x, y]; } return null; };
@@ -489,7 +494,17 @@ G.MOD(250, '25_walk', (function () {
   /* 回傳往主角的下一步方向（單位向量），走不到或沒有遮罩回 null */
   G.NAVF = { dir(x, y) { const k = SC.def && SC.def.mask, D = flowBuild(); if (!k || !D) return null; const i = cell(k, x, y); if (i < 0) return null; const cx = i % k.w, cy = (i / k.w) | 0; let b = D[i] >= 0 ? D[i] : 1e9, bx = 0, by = 0;
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { if (!ox && !oy) continue; const nx = cx + ox, ny = cy + oy; if (nx < 0 || ny < 0 || nx >= k.w || ny >= k.h) continue; const d = D[ny * k.w + nx]; if (d >= 0 && d < b) { b = d; bx = ox; by = oy; } }
-      if (!bx && !by) return null; const L = Math.hypot(bx, by); return [bx / L, by / L]; }, _d: () => FL };
+      if (!bx && !by) return null; const L = Math.hypot(bx, by); return [bx / L, by / L]; }, _d: () => FL,
+    /* 從主角走到這裡要走多遠（繞過房子、牆、河算進去）；走不到＝-1 */
+    far(x, y) { const k = SC.def && SC.def.mask; if (!k) return Math.hypot(x - G.H.x, y - G.H.y); const D = flowBuild(), i = cell(k, x, y); return D && i >= 0 && D[i] >= 0 ? D[i] * k.s : -1; },
+    /* 從一點走到另一點：回傳轉彎點（最後一個＝終點），中間不穿過房子；走不到＝null。人被叫過來、說完走回去用這個（59） */
+    path(x0, y0, x1, y1) { const k = SC.def && SC.def.mask; if (!k) return [[x1, y1]]; const s = cell(k, x0, y0), e = cell(k, x1, y1); if (s < 0 || e < 0 || k.m[s] !== 1 || k.m[e] !== 1) return null;
+      const see = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (k.s * 0.5)); for (let i = 1; i < n; i++) { const c = cell(k, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n); if (c < 0 || k.m[c] !== 1) return false; } return true; }; if (see([x0, y0], [x1, y1])) return [[x1, y1]];
+      const N = k.w * k.h, D = PT.d && PT.d.length === N ? PT.d : (PT.q = new Int32Array(N), PT.d = new Int32Array(N)), Q = PT.q, ok = (x, y) => x >= 0 && y >= 0 && x < k.w && y < k.h && k.m[y * k.w + x] === 1; D.fill(-1); let h = 0, t = 0; D[e] = 0; Q[t++] = e;
+      while (h < t && D[s] < 0) { const i = Q[h++], x = i % k.w, y = (i / k.w) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((!a && !b) || !ok(x + a, y + b) || (a && b && !(ok(x + a, y) && ok(x, y + b)))) continue; const j = (y + b) * k.w + x + a; if (D[j] < 0) { D[j] = D[i] + 1; Q[t++] = j; } } }
+      if (D[s] < 0) return null; const P = []; let i = s; while (i !== e) { const x = i % k.w, y = (i / k.w) | 0; let n = -1, v = D[i]; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((!a && !b) || !ok(x + a, y + b) || (a && b && !(ok(x + a, y) && ok(x, y + b)))) continue; const j = (y + b) * k.w + x + a; if (D[j] >= 0 && D[j] < v) { v = D[j]; n = j; } } if (n < 0) return null; i = n; P.push([(i % k.w + 0.5) * k.s, (((i / k.w) | 0) + 0.5) * k.s]); }
+      P[P.length - 1] = [x1, y1]; const O = []; let a = [x0, y0], j = 0; while (j < P.length) { let m = j; while (m + 1 < P.length && see(a, P[m + 1])) m++; O.push(P[m]); a = P[m]; j = m + 1; } return O; } };
+  const PT = { d: null, q: null };
   /* 妖怪生成：所有呼叫（自動重生、事件、劇情、頭目召喚）都先校正位置 */
   const sp0 = G.spawnOni;
   G.spawnOni = function (x, y, ...a) { if (SC.def && SC.def.mask && SC.room(x, y) < 2) { const p = SC.snap(x, y, 'open', 420) || SC.snap(x, y, 'walk', 700); if (p) { x = p[0]; y = p[1]; } } return sp0(x, y, ...a); };

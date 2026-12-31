@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 20_npc.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 路人：台詞資料、站位、生活聊天
@@ -133,7 +134,7 @@ G.MOD(200, '20_npc', (function () {
   }
   /* 活動區內的寬敞點 */
   function inZone(z, taken) { for (let k = 0; k < 60; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z[2], x = z[0] + Math.cos(a) * r, y = z[1] + Math.sin(a) * r * 0.6;
-      if (SC.room(x, y) >= 3 && !offB(x, y) && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
+      if (SC.room(x, y) >= 3 && !offB(x, y) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
   function spawnAll(id, want) {
     const rs = seeded(id), rr = Math.random, taken = [[G.H.x, G.H.y]], PL = G.PLACE && G.PLACE[id]; let zi = 0;
     for (const [u, shop] of want) { const I = AM.idx[u], un = A.get(u); if (!I || !un) continue;
@@ -141,7 +142,7 @@ G.MOD(200, '20_npc', (function () {
       if (!p && PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
       else if (PL && !shop) { const ak = u.replace('n_a_', ''), Z = I.an ? (PL.azones && (PL.azones[ak] || PL.azones.default)) || PL.zones : PL.zones; if (Z && Z.length) { zone = Z[(zi++) % Z.length]; p = inZone(zone, taken); } }
       if (u === 'n_t_human_clerk' && id === 'hub_city') { const c = (SC.def.nodes || {}).center; if (c) p = [100, 652]; }   // r3.128.3：時雨站在西邊神社傳點下方   // r3.41.1：時雨直接站在渡口（原本先出現在店位、再被搬到渡口，看起來像閃一下就不見）
-      if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; taken.push(p);
+      if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; if (!I.an && G.OCC && G.OCC.hid(p[0], p[1]) > 0.3) p = SC.stand(p[0], p[1]);   /* 站的地方被房子、樹擋住：換到看得到的地方 */ taken.push(p);
       const n = mk(u, p, shop); if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);   /* r3.30.0：先加進來的任務 NPC 不再重複放進 G.NPC（同一人畫兩次） */
   }
@@ -211,7 +212,7 @@ G.MOD(200, '20_npc', (function () {
   function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); for (let i = 1; i <= k; i++) if (!canW(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k)) return false; return true; }
   function pickTarget(n) {
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, r = 50 + Math.random() * n.R, x = n.hx + Math.cos(a) * r, y = n.hy + Math.sin(a) * r * 0.45;
-      if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && pathOk(n.x, n.y, x, y)) return [x, y]; }
+      if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && pathOk(n.x, n.y, x, y)) return [x, y]; }   /* 不逛到牆、房子後面：看不到也點不到 */
     return null;
   }
   /* ---------- 每格更新 ---------- */

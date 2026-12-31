@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 任務系統：任務、波次、公告板、傳聞、流程
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -38,7 +39,13 @@ G.MOD(530, '53_quest', (function () {
   Q.pidAll = () => { for (const q of Q.L) { pidFill(q.giver); for (const s of q.steps || []) pidFill(s); } };   /* 後來才插進來的步驟（151 等）：進圖時補 */
   Q.extra = Q.extra || [];   /* r3.743.0：不走任務系統的進行中委託（道場稽古掛札、劍豪傳聞）：[{ kind, title, text, map }]，任務頁（107）一起列 */
   /* q.p12 = { title, desc }：決戰打完以後才接的，名稱、說明換一套（做過的照原本） */
-  Q.add = function (q) { if (q.p12) for (const k of ['title', 'desc']) if (q.p12[k]) { const v = q[k], v2 = q.p12[k]; Object.defineProperty(q, k, { get: () => (Q.P12() && !Q.isDone(q.id) ? v2 : v), enumerable: true, configurable: true }); } q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; pidFill(s); }); pidFill(q.giver); Q.L.push(q); Q.by[q.id] = q; return q; };   /* r3.266.0：_si＝步驟原本的位置。之後各模組插入新步驟（試刀、推理、護送…）時，a/text 的 cN_mM:sK 台詞仍對回原本那一步，不會掛到插進來的步驟上 */
+  /* 任務地圖的「擊退」跟「找人、調查」同一個規則：三波，最後一波有精英（原本一次放 5～7 隻，跟別張圖不一樣）。
+   * wv＝每波幾隻、n＝總數；打到哪記在 s.k（存檔格式不變）。一對一的（弁慶、牛若丸、分身）和自己就寫成好幾波的（道場）不動 */
+  const toWaves = q => (q.steps || []).forEach((s, i, L) => { const side = o => o && o.t === 'kill' && o.map === s.map; if (!s || s.t !== 'kill' || s.wv || !/^Q_/.test(s.map || '') || (s.n || 3) < 3 || side(L[i - 1]) || side(L[i + 1])) return; const a = Math.max(3, Math.min(4, Math.round((s.n || 3) * 0.6))); s.wv = [a, a + 1, a]; s.n = a * 3 + 1; s.elite = s.elite || '精英'; });
+  /* 現在是第幾波：[第幾波（0 起算）, 這一波開始前已經打了幾隻] */
+  const waveAt = (step, k) => { let w = 0, b = 0; while (w < step.wv.length - 1 && k >= b + step.wv[w]) b += step.wv[w++]; return [w, b]; };
+  Q.waveAt = waveAt; Q.killText = (step, k) => step.wv ? '第 ' + (waveAt(step, k)[0] + 1) + '／' + step.wv.length + ' 波' : k + '／' + (step.n || 3);
+  Q.add = function (q) { toWaves(q); if (q.p12) for (const k of ['title', 'desc']) if (q.p12[k]) { const v = q[k], v2 = q.p12[k]; Object.defineProperty(q, k, { get: () => (Q.P12() && !Q.isDone(q.id) ? v2 : v), enumerable: true, configurable: true }); } q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; pidFill(s); }); pidFill(q.giver); Q.L.push(q); Q.by[q.id] = q; return q; };   /* r3.266.0：_si＝步驟原本的位置。之後各模組插入新步驟（試刀、推理、護送…）時，a/text 的 cN_mM:sK 台詞仍對回原本那一步，不會掛到插進來的步驟上 */
   Q.state = id => st(id);
   Q.isDone = id => !!(st(id) && st(id).done);
   /* r3.767.0：這張圖有沒有任務在進行（主線、支線、委託的目前步驟在這張圖，或這張圖上還有沒播的走近劇情）。世界事件、世界頭目、劍豪都會避開 */
@@ -86,7 +93,7 @@ G.MOD(530, '53_quest', (function () {
 
   /* ---------- 地圖上的任務物件 ---------- */
   function P(step, def) { const d = SC.def, n = d.nodes || {}; let p = step.at ? (Array.isArray(step.at) ? step.at : n[step.at]) : null; p = p || n.center || d.start || [d.w / 2, d.h * 0.66];
-    const x = p[0] + (step.dx || 0), y = p[1] + (step.dy || 0), q = SC.snap ? SC.snap(x, y, 'open', 160) : null; return q || [x, y]; }
+    const x = p[0] + (step.dx || 0), y = p[1] + (step.dy || 0); return SC.stand(x, y); }
   /* 錯開：新互動點與既有互動點／設施（任務點、HUB 點、祈願石等）至少相距 64px；沿水平方向找空位 */
   function free(p) { const others = Q.marks.concat(HUB.marks ? HUB.marks.filter(m => !m.q) : [], G.NAV ? G.NAV.list : []), ok = q => others.every(o => !(o.x > -999) || Math.hypot(o.x - q[0], (o.y - q[1]) * 1.4) >= 64);
     if (ok(p)) return p; for (const d of [72, -72, 144, -144, 216, -216]) for (const dy of [0, 36, -36]) { const q = SC.snap ? SC.snap(p[0] + d, p[1] + dy, 'open', 40) : [p[0] + d, p[1] + dy]; if (q && ok(q)) return q; } return p; }
@@ -181,10 +188,11 @@ G.MOD(530, '53_quest', (function () {
   let building = false, again = false;
   function enterStep(q) { if (!SC.id) return; Q.pidAll(); if (building) { again = true; return; } build(); }
   function spawnFoes(q, step) { const key = q.id + ':' + st(q.id).s; if (Q.spawned[key] === SC.id) return; Q.spawned[key] = SC.id;
-    const p = P(step), n = Math.max(0, (step.n || 3) - (st(q.id).k || 0)), lv = (step.lv || 0) + Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
+    const k0 = st(q.id).k || 0, W = step.wv ? waveAt(step, k0) : null, el = step.elite && (!W || W[0] === step.wv.length - 1);   /* 分波的：一次只放這一波，精英在最後一波 */
+    const p = P(step), n = Math.max(0, W ? W[1] + step.wv[W[0]] - k0 : (step.n || 3) - k0), lv = (step.lv || 0) + Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
     const types = step.foes || SC.def.foes || ['akaoni'], ld = step.eliteT ? types.concat([step.eliteT]) : types;   /* r3.752.0：eliteT＝頭目用的種類、eliteR＝頭目體型倍率 */
-    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, step.elite && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (step.elite && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; if (step.eliteU) e.au = lookOf(step.eliteU); } } }
-      if (step.elite) G.UI.banner(step.elite, step.eliteSub || '強敵出現'); };
+    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, el && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (el && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; if (step.eliteU) e.au = lookOf(step.eliteU); } } }
+      if (W) G.UI.toast('第 ' + (W[0] + 1) + '／' + step.wv.length + ' 波'); if (el) G.UI.banner(step.elite === '精英' ? '精英出現' : step.elite, step.eliteSub || (step.elite === '精英' ? '' : '強敵出現')); };
     Promise.all([Q.load(ld), step.eliteU ? G.ANIM.load(step.eliteU.u).catch(() => 0) : 0]).then(go, go); }
   /* eliteU＝打法照敵人種類、樣子用本人的圖（道摩的分身就是道摩的樣子）：{ u: 圖集, vm: 身高, act: { walk, idle, attack, hit, death } } */
   function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
@@ -244,7 +252,7 @@ G.MOD(530, '53_quest', (function () {
   /* ---------- 擊殺計數 ---------- */
   const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { k0(e); if (!e || !e.qid) return; const q = Q.by[e.qid], s = st(e.qid), step = q && cur(q);
     if (!step || step.t !== 'kill') return; s.k = (s.k || 0) + 1; G.SAVE.markDirty();
-    if (s.k >= (step.n || 3)) killEnd(q, step); else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
+    if (s.k >= (step.n || 3)) killEnd(q, step); else if (step.wv) { const w = waveAt(step, s.k); if (w[1] === s.k) { delete Q.spawned[q.id + ':' + s.s]; G.STORY.later(50, () => { if (cur(q) === step && SC.id === step.map && s.k === w[1]) spawnFoes(q, step); }); } } else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
 
   /* ---------- 導引 ---------- */
   const TR = () => G.RPG.d().track;   // r3.19.1：玩家選擇的追蹤（任務 id／'off'＝關閉指引／空＝自動）
@@ -258,7 +266,7 @@ G.MOD(530, '53_quest', (function () {
     return best; };
   /* 目標文字一律不出現括弧說明；(1／3) 這種進度留數字 */
   Q.plain = t => String(t || '').replace(/（(\d+\s*／\s*\d+)）/g, '　$1').replace(/（[^（）]*）/g, '').replace('回神社，向小雪報告', G.XUE && G.XUE.o && SC.id !== 'hub_shrine' ? '和小雪一起回神社' : '回神社，向小雪報告').trim();   /* 小雪就在身邊時換一句；地圖頁、主線頁、任務頁都用這一份 */
-  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return Q.plain(t); }
+  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + Q.killText(step, s.k || 0); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return Q.plain(t); }
   Q.stepText = stepText;   /* r3.667.0：給新任務頁詳情用 */
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;

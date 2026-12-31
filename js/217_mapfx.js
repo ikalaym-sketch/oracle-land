@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 217_mapfx.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -36,7 +37,7 @@ G.MOD(1980, '215_ambient', (function () {
   /* ---------- 手繪圖集 a/p/fx_wx.webp ----------
    * 每種 [左上 x, y, 格寬, 格高, 幾格]。葉子、花瓣、灰片的 8 格＝翻一圈（0 正面、2 側面、4 背面、6 側面）；蝴蝶、蜻蜓＝拍一次翅膀；水花、漣漪、螢火蟲、鬼火＝從頭播到尾 */
   const IX = G.DATA['215_ambient'].IX;
-  const AT = { im: null, ok: 0 }; (function ld(n) { const im = new Image(); im.decoding = 'async'; im.onload = () => { const f = () => { im.__k = 'fx_wx'; AT.im = im; AT.ok = 1; if (G.GLR && G.GLR.warm) G.GLR.warm(im); }; if (im.decode) im.decode().then(f, f); else f(); }; im.onerror = () => { if (n < 3) setTimeout(() => ld(n + 1), 4000); }; im.src = 'a/p/fx_wx.webp?v=' + G.VER; })(0);
+  const AT = { im: null, ok: 0 }; (function ld(n) { if (!n) return G.PACK.az('a/p/fx_wx.webp', 'fx_wx').then(m => { AT.im = m; AT.ok = 1; }, () => ld(1));   /* 有壓縮版先用 */ const im = new Image(); im.decoding = 'async'; im.onload = () => { const f = () => { im.__k = 'fx_wx'; AT.im = im; AT.ok = 1; if (G.GLR && G.GLR.warm) G.GLR.warm(im); }; if (im.decode) im.decode().then(f, f); else f(); }; im.onerror = () => { if (n < 4) setTimeout(() => ld(n + 1), 4000); }; im.src = 'a/p/fx_wx.webp?v=' + G.VER; })(0);
   /* 畫一格：k 種類、f 第幾格、中心 x,y、寬 w（高照比例） */
   const pic = (c, k, f, x, y, w, h) => { if (!AT.ok) return; const q = IX[k]; if (h === undefined) h = w * q[3] / q[2]; c.drawImage(AT.im, q[0] + ((f | 0) % q[4]) * q[2], q[1], q[2], q[3], x - w / 2, y - h / 2, w, h); };
   /* 鏡頭前的：交給 219 當前景一起糊（不另外做小圖，免得又要重解原圖） */
@@ -403,13 +404,14 @@ G.MOD(1990, '217_mapfx', (function () {
     TC = mk(Math.ceil(w / 4), Math.ceil(h / 4), (g, W, H) => { if (T[0]) { const br = tn === 'warm' || tn === 'dawn', d = T[0].split(',').map(v => Math.round(v * (br || tn === 'yakou' ? 1 : 0.45))); if (br) g.globalAlpha = T[1] * 0.45; else g.globalAlpha = T[1] * 0.9; g.fillStyle = `rgb(${d})`; g.fillRect(0, 0, W, H); }   /* 一般疊色（最省）：暗化色＝原色 ×0.45 */
       if (T[2] > 0) { g.globalAlpha = T[2]; const r = Math.hypot(W, H) / 2, gr = g.createRadialGradient(W / 2, H * 0.55, r * 0.45, W / 2, H * 0.55, r); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }); return TC; }
   /* r3.340.0：自動畫質——自己量每格時間；連續卡就降一級、順很久再升一級。0 全開／1 關光束光斑日光、粒子 ×0.7、霧 3 條／2 關霧、粒子 ×0.5、貼圖中品質／3 關色調、粒子 ×0.3；合戰中至少 2 級 */
-  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0, upT: -1e9, hold: 0, base: 99, pre: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
+  const AQ = G.AQ = { lv: 0, min: 0, ema: 16.7, bad: 0, good: 0, last: 0, upT: -1e9, hold: 0, wait: 3e5, mapT: 0, sid: '', pre: 0 }, AQK = [1, 0.7, 0.5, 0.3], AQF = [5, 3, 0, 0];
   function aqSet(lv) { lv = Math.max(AQ.min, Math.min(3, lv)); if (lv === AQ.lv) return; AQ.lv = lv; AX.aqK = AQK[lv]; AX.fogN = AQF[lv]; AX.sid = null;
     if ('ontouchstart' in window) { const cap = lv >= 2 ? 1.25 : 0; if ((G.DPRCAP || 0) !== cap) { G.DPRCAP = cap || undefined; if (G.resize) G.resize(); } } }   /* r3.350.0：手機 2 級起解析度降到 1.25 倍 */
-  /* 順了就升回來：以這台螢幕最快能到的速度當基準（r3.879.0）。原本寫死要快過 14ms，60Hz 的手機一格最快 16.7ms，掉下去就永遠升不回來 */
-  const aqOk = () => Math.max(14, Math.min(18.4, AQ.base * 1.1));
-  (function aqLoop(ts) { if (AQ.last) { const dt = Math.min(100, ts - AQ.last); AQ.ema += (dt - AQ.ema) * 0.05; if (AQ.ema > 4 && AQ.ema < AQ.base) AQ.base = AQ.ema;
-      if (G.mode === 'play' && !document.hidden && !AQ.lock) { if (AQ.ema > (G.GLR && G.GLR.on ? 30 : 25)) { AQ.good = 0; if (++AQ.bad > (G.GLR && G.GLR.on ? 150 : 90)) { AQ.bad = 0; if (AQ.lv < 3 && ts - AQ.upT < 60000) AQ.hold = 1; aqSet(AQ.lv + 1); } } else if (AQ.ema < aqOk() && !AQ.hold) { AQ.bad = 0; if (++AQ.good > 1200) { AQ.good = 0; if (AQ.lv > AQ.min) { AQ.upT = ts; aqSet(AQ.lv - 1); } } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }   /* r3.349.0：升級要更順（持續 20 秒）；升級後 60 秒內又卡＝這台撐不住，本次遊戲不再升（避免順→升→卡→降一直循環） */
+  /* 順了就升回來：一格 20ms 以內（50 fps 以上）連續 10 秒就升一級。不看螢幕最快能多快：120Hz 的手機在選單裡很快，拿那個當標準，地圖上 57 fps 也會永遠升不回來
+   * 換地圖、剛進圖 4 秒、開著選單不算（載圖那幾秒本來就慢，不代表這台跑不動）。升上去 60 秒內又卡＝先停在這一級，5 分鐘後再試，每次加倍 */
+  const AQOK = 20;
+  (function aqLoop(ts) { if (AQ.last) { const dt = Math.min(100, ts - AQ.last); AQ.ema += (dt - AQ.ema) * 0.05; if (AQ.sid !== G.SC.id || G.SC.trans) { AQ.sid = G.SC.id; AQ.mapT = ts; }
+      if (G.mode === 'play' && !document.hidden && !AQ.lock && ts - AQ.mapT > 4000 && !(G.MENU && G.MENU.open)) { if (AQ.ema > (G.GLR && G.GLR.on ? 30 : 25)) { AQ.good = 0; if (++AQ.bad > (G.GLR && G.GLR.on ? 150 : 90)) { AQ.bad = 0; if (AQ.lv < 3 && ts - AQ.upT < 60000) { AQ.hold = ts + AQ.wait; AQ.wait *= 2; } aqSet(AQ.lv + 1); } } else if (AQ.ema < AQOK && ts > AQ.hold) { AQ.bad = 0; if (++AQ.good > 600) { AQ.good = 0; if (AQ.lv > AQ.min) { AQ.upT = ts; aqSet(AQ.lv - 1); } } } else { AQ.bad = Math.max(0, AQ.bad - 1); } } }
     AQ.last = ts; const gq = G.SAVE && G.SAVE.data && G.SAVE.data.gfx, m = Math.max(G.WARLITE && G.WARLITE() ? 3 : G.KZA() && G.KZA().c && !G.KZA().c.done ? 2 : 0, gq === 0 ? 2 : gq === 1 ? 1 : 0);   /* r3.349.0：設定「畫質」低＝至少 2 級、中＝至少 1 級 */   /* 合戰中至少 2 級 */ if (m !== AQ.min) { const up = m > AQ.min, war = m > (gq === 0 ? 2 : gq === 1 ? 1 : 0); if (war && !AQ.war) AQ.pre = AQ.lv; else if (!war && !AQ.war) AQ.pre = 0; AQ.war = war; AQ.min = m; if (AQ.lv < m) aqSet(m); else if (!up && AQ.lv > m) { AQ.good = AQ.bad = 0; if (AQ.pre < AQ.lv) aqSet(AQ.pre); } }   /* 打完合戰、攻寨：回到打之前的級數（原本停在 2～3 級） */ requestAnimationFrame(aqLoop); })(0);
   AX.aqK = 1; AX.fogN = 5; AQ.set = aqSet; if ('ontouchstart' in window) setTimeout(() => { if (!(G.GLR && G.GLR.ok) && AQ.lv < 1) aqSet(1); }, 2500);   /* r3.349.0：手機開局 1 級（不畫日光／光束／樹影光斑，這三層是全螢幕疊加） */
   /* 2 級起圖片縮放改「中」品質（高品質在手機是三次插值，大量貼圖時很貴） */

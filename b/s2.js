@@ -1591,6 +1591,7 @@ try{(function(){
 
 
 
+
 G.MOD(900, '91_pfx', (function () {
   'use strict';
   const PY = G.PARTY, PEV = G.PEV, VX = G.VX, H = G.H, HH = G.FN.hh, S = G.FN.depth, ctx = G.ctx, TAU = 6.2832;
@@ -2139,9 +2140,9 @@ G.MOD(1570, '171_art2', (function () {
   const SID = { shiro: { ordinary: ['bite', 'paw'], command: 'guard', A2: 'guard', A3: 'howl' }, shion: { ordinary: 'strum', B2: 'strum', autonomous: 'heal', command: 'heal', A2: 'heal', A3: 'heal', smallCombo: 'tailslap', B4: 'tailslap' },
     ibaraki: { grandCombo: 'slam' }, kuzuha: { ordinary: 'fanthrow', B2: 'fanthrow', autonomous: 'seal', command: 'seal', A2: 'seal', A3: 'seal', B3: 'seal' } };
   function inject(id) { const u = A.get('p_' + id + '_1'), x = need(); if (!u || !x || !x.act) return null; if (u._pt === 2) return u; if (u._pt === 1) return null; u._pt = 1;
-    const base = u.imgs.length, ims = x.imgs.map(im => { const n = new Image(); n.decoding = 'async'; return n; }); let left = ims.length;
+    const base = u.imgs.length, ims = x.imgs.map(im => { if (im.__az) return im; const n = new Image(); n.decoding = 'async'; return n; }); let left = ims.length;
     const ok = () => { if (--left > 0 || A.get('p_' + id + '_1') !== u) return; for (const im of ims) u.imgs.push(im); for (const c in x.act) if (c.indexOf(id + '_') === 0) u.act['pt_' + c.slice(id.length + 1)] = { loop: false, f: x.act[c].f.map(f => { const g = f.slice(); g[7] = base + (f[7] || 0); return g; }) }; u._pt = 2; };
-    ims.forEach((n, i) => { n.onload = ok; n.onerror = () => { u._pt = 0; }; n.src = x.imgs[i].src; }); return null; }
+    ims.forEach((n, i) => { if (n.__az) return ok(); n.onload = ok; n.onerror = () => { u._pt = 0; }; n.src = x.imgs[i].src; }); return null; }
 
   function fit(u, m, sid, evs) { const key = 'pt_' + m + '@' + sid; if (u.act[key]) return key; const src = u.act['pt_' + m], d = MOT[m]; if (!src || !d) return null; const F = src.f, I = d[0], hold = d[1], first = Math.max(60, evs[0] || 240), last = evs[evs.length - 1] || first, out = [];
     const put = (i, ms) => { const g = F[i].slice(); g[6] = Math.round(ms); out.push(g); }; let t = 0;
@@ -3099,6 +3100,7 @@ try{(function(){
 
 
 
+
 G.MOD(700, '68_xue', (function () {
   'use strict';
 (function () {
@@ -3117,13 +3119,13 @@ G.MOD(700, '68_xue', (function () {
   function target() { const o = X.o;
     if (foeNear() || o.hid) { if (!o.safe && !o.hid && !F().xueHideHint) { F().xueHideHint = 1; G.SAVE.markDirty(); G.UI.toast('戰鬥時小雪會先躲起來，打完就回到你身邊'); }     o.safe = 1; return X.entry || [o.x, o.y]; }
     o.safe = 0; let t = null; for (let i = X.trail.length - 1; i >= 0; i--) if (Math.hypot(X.trail[i][0] - H.x, X.trail[i][1] - H.y) > 95) { t = X.trail[i]; break; }
-    if (!t) { const x = H.x - (H.face || 1) * 90; t = (SC.snap && SC.snap(x, H.y + 10, 'walk', 120)) || [x, H.y]; } return [t[0], t[1] + 4]; }
+    if (!t) { const x = H.x - (H.face || 1) * 90; t = SC.stand ? SC.stand(x, H.y + 10) : [x, H.y]; } return [t[0], t[1] + 4]; }
   function step() { if (X.o && SC.id !== 'hub_shrine') X.was = G.t; if (!want()) { kill(); return; } if (!X.o || !G.NPC.includes(X.o)) make(); const o = X.o;
     const last = X.trail[X.trail.length - 1]; if (!last || Math.hypot(last[0] - H.x, last[1] - H.y) > 3) { X.trail.push([H.x, H.y]); if (X.trail.length > 90) X.trail.shift(); }
     if (G.DLG.active() || SC.trans) { o.walking = false; return; }
     const [tx, ty] = target(), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (o.hid) { o.walking = false; if (foeNear()) { o.calm = 0; return; } if (++o.calm < 90) return;
-      const bx = H.x - (H.face || 1) * 90, p = (SC.snap && SC.snap(bx, H.y + 10, 'walk', 160)) || [bx, H.y]; o.x = p[0]; o.y = p[1]; o.hid = 0; o.calm = 0; o.safe = 0; return; }
+      const bx = H.x - (H.face || 1) * 90, p = SC.stand ? SC.stand(bx, H.y + 10) : [bx, H.y]; o.x = p[0]; o.y = p[1]; o.hid = 0; o.calm = 0; o.safe = 0; return; }
     if (o.safe && d < 14) { o.hid = 1; o.calm = 0; o.walking = false; return; }
     if (o.safe && d > 700) { o.hid = 1; o.calm = 0; return; }
     if (d > 700) { o.x = tx; o.y = ty; o.walking = false; return; }
@@ -3377,6 +3379,7 @@ try{(function(){
 
 
 
+
 G.MOD(180, '11_npclife', (function () {
   'use strict';
   const F = G.FN.flags;
@@ -3494,7 +3497,7 @@ G.MOD(200, '20_npc', (function () {
   }
 
   function inZone(z, taken) { for (let k = 0; k < 60; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * z[2], x = z[0] + Math.cos(a) * r, y = z[1] + Math.sin(a) * r * 0.6;
-      if (SC.room(x, y) >= 3 && !offB(x, y) && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
+      if (SC.room(x, y) >= 3 && !offB(x, y) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && !taken.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < 50)) return [x, y]; } return null; }
   function spawnAll(id, want) {
     const rs = seeded(id), rr = Math.random, taken = [[G.H.x, G.H.y]], PL = G.PLACE && G.PLACE[id]; let zi = 0;
     for (const [u, shop] of want) { const I = AM.idx[u], un = A.get(u); if (!I || !un) continue;
@@ -3502,7 +3505,7 @@ G.MOD(200, '20_npc', (function () {
       if (!p && PL && shop && PL.shops && PL.shops[shop]) p = SC.snap(PL.shops[shop][0], PL.shops[shop][1], 'open', 90);
       else if (PL && !shop) { const ak = u.replace('n_a_', ''), Z = I.an ? (PL.azones && (PL.azones[ak] || PL.azones.default)) || PL.zones : PL.zones; if (Z && Z.length) { zone = Z[(zi++) % Z.length]; p = inZone(zone, taken); } }
       if (u === 'n_t_human_clerk' && id === 'hub_city') { const c = (SC.def.nodes || {}).center; if (c) p = [100, 652]; }
-      if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; taken.push(p);
+      if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; if (!I.an && G.OCC && G.OCC.hid(p[0], p[1]) > 0.3) p = SC.stand(p[0], p[1]);     taken.push(p);
       const n = mk(u, p, shop); if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);
   }
@@ -3572,7 +3575,7 @@ G.MOD(200, '20_npc', (function () {
   function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); for (let i = 1; i <= k; i++) if (!canW(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k)) return false; return true; }
   function pickTarget(n) {
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, r = 50 + Math.random() * n.R, x = n.hx + Math.cos(a) * r, y = n.hy + Math.sin(a) * r * 0.45;
-      if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && pathOk(n.x, n.y, x, y)) return [x, y]; }
+      if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && pathOk(n.x, n.y, x, y)) return [x, y]; }
     return null;
   }
 
@@ -4313,6 +4316,7 @@ try{(function(){
 
 
 
+
 G.MOD(520, '52_hub', (function () {
   'use strict';
   const F = G.FN.flags, SC = G.SC, WD = G.WORLD;
@@ -4365,13 +4369,16 @@ G.MOD(520, '52_hub', (function () {
   HUB.OP = OP;
   function pt(v) { if (Array.isArray(v)) return v; const n = SC.def.nodes || {}; return n[v] || n.center || SC.def.start; }
    
-  let OPN = null; const opSnap = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y];
+  let OPN = null;
+   
+  const opSnap = (x, y, used) => { const H = G.H; let b = null, bc = 1e9; for (let Y = y - 160; Y <= y + 160; Y += 6) for (let X = x - 240; X <= x + 240; X += 6) { const c = Math.abs(X - x) + Math.abs(Y - y) * 2.2; if (c >= bc || SC.room(X, Y) < 3) continue; const d = Math.hypot(X - H.x, Y - H.y); if (d < 44 || used.some(q => Math.abs(q[0] - X) < 34 && Math.abs(q[1] - Y) < 22) || (G.OCC && G.OCC.hid(X, Y) > 0.1)) continue; const f = G.NAVF ? G.NAVF.far(X, Y) : d; if (f < 0 || f > d * 1.3 + 40) continue; b = [X, Y]; bc = c; }
+    b = b || SC.stand(H.x + (x > H.x ? 60 : -60), H.y); used.push(b); return b; };
   function placeOpening(c) { const o = OP[c], id = SC.id, me = OPN = { c, id, ns: [], lead: null };
     for (const [u] of o.npc) G.ANIM.load(u).catch(() => 0);
     const mark = (n, name) => { if (OPN !== me || SC.id !== id || !n) return; me.lead = n; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); HUB.marks.push({ id: 'op', keep: id, n, x: n.x, y: n.y, label: name, kind: 'talk', main: true, run: () => runOpening(me) }); gKey = ''; };
     if (!o.wait || !G.AMB) { const x = G.NPC.find(n => n.npc === 'xue' && n.x > -999); if (x) mark(x, '小雪'); else G.STORY.later(20, () => { if (OPN === me && SC.id === id && F()['op' + c] !== 1) placeOpening(c); }); return; }
-    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1;
-    o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * (150 + k * 56), H.y - (k % 2 ? 12 : 0)), p = pt(a);
+    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1, hk = G.HERO_H * SC.depth(H.y), used = [];
+    o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * hk * (2.6 + k * 1.1), H.y - (k % 2 ? 8 : 0), used), p = pt(a);
       G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (!n) return; if (OPN !== me || SC.id !== id) { G.AMB.remove(n); return; } me.ns.push(n); if (G.STAGE && G.STAGE.walk) G.STAGE.walk(n, q, { stay: 1 }); if (!k) mark(n, name); }); }); }
   function runOpening(me) { const c = me.c, o = OP[c]; if (F()['op' + c] || G.DLG.active()) return; F()['op' + c] = 1; G.SAVE.markDirty(); OPN = null; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); gKey = ''; const ns = me.ns, id = me.id, H = G.H;
     const go = () => { if (SC.id !== id) return; G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); }); };
@@ -5045,6 +5052,7 @@ try{(function(){
 
 
 
+
 G.MOD(530, '53_quest', (function () {
   'use strict';
   const F = G.FN.flags, SV = G.FN.save, SC = G.SC, HUB = G.HUB, WD = G.WORLD;
@@ -5060,7 +5068,13 @@ G.MOD(530, '53_quest', (function () {
   Q.pidAll = () => { for (const q of Q.L) { pidFill(q.giver); for (const s of q.steps || []) pidFill(s); } };    
   Q.extra = Q.extra || [];    
    
-  Q.add = function (q) { if (q.p12) for (const k of ['title', 'desc']) if (q.p12[k]) { const v = q[k], v2 = q.p12[k]; Object.defineProperty(q, k, { get: () => (Q.P12() && !Q.isDone(q.id) ? v2 : v), enumerable: true, configurable: true }); } q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; pidFill(s); }); pidFill(q.giver); Q.L.push(q); Q.by[q.id] = q; return q; };    
+  
+
+  const toWaves = q => (q.steps || []).forEach((s, i, L) => { const side = o => o && o.t === 'kill' && o.map === s.map; if (!s || s.t !== 'kill' || s.wv || !/^Q_/.test(s.map || '') || (s.n || 3) < 3 || side(L[i - 1]) || side(L[i + 1])) return; const a = Math.max(3, Math.min(4, Math.round((s.n || 3) * 0.6))); s.wv = [a, a + 1, a]; s.n = a * 3 + 1; s.elite = s.elite || '精英'; });
+   
+  const waveAt = (step, k) => { let w = 0, b = 0; while (w < step.wv.length - 1 && k >= b + step.wv[w]) b += step.wv[w++]; return [w, b]; };
+  Q.waveAt = waveAt; Q.killText = (step, k) => step.wv ? '第 ' + (waveAt(step, k)[0] + 1) + '／' + step.wv.length + ' 波' : k + '／' + (step.n || 3);
+  Q.add = function (q) { toWaves(q); if (q.p12) for (const k of ['title', 'desc']) if (q.p12[k]) { const v = q[k], v2 = q.p12[k]; Object.defineProperty(q, k, { get: () => (Q.P12() && !Q.isDone(q.id) ? v2 : v), enumerable: true, configurable: true }); } q.steps = q.steps || []; q.steps.forEach((s, i) => { if (s && s._si === undefined) s._si = i; pidFill(s); }); pidFill(q.giver); Q.L.push(q); Q.by[q.id] = q; return q; };    
   Q.state = id => st(id);
   Q.isDone = id => !!(st(id) && st(id).done);
    
@@ -5108,7 +5122,7 @@ G.MOD(530, '53_quest', (function () {
 
    
   function P(step, def) { const d = SC.def, n = d.nodes || {}; let p = step.at ? (Array.isArray(step.at) ? step.at : n[step.at]) : null; p = p || n.center || d.start || [d.w / 2, d.h * 0.66];
-    const x = p[0] + (step.dx || 0), y = p[1] + (step.dy || 0), q = SC.snap ? SC.snap(x, y, 'open', 160) : null; return q || [x, y]; }
+    const x = p[0] + (step.dx || 0), y = p[1] + (step.dy || 0); return SC.stand(x, y); }
    
   function free(p) { const others = Q.marks.concat(HUB.marks ? HUB.marks.filter(m => !m.q) : [], G.NAV ? G.NAV.list : []), ok = q => others.every(o => !(o.x > -999) || Math.hypot(o.x - q[0], (o.y - q[1]) * 1.4) >= 64);
     if (ok(p)) return p; for (const d of [72, -72, 144, -144, 216, -216]) for (const dy of [0, 36, -36]) { const q = SC.snap ? SC.snap(p[0] + d, p[1] + dy, 'open', 40) : [p[0] + d, p[1] + dy]; if (q && ok(q)) return q; } return p; }
@@ -5203,10 +5217,11 @@ G.MOD(530, '53_quest', (function () {
   let building = false, again = false;
   function enterStep(q) { if (!SC.id) return; Q.pidAll(); if (building) { again = true; return; } build(); }
   function spawnFoes(q, step) { const key = q.id + ':' + st(q.id).s; if (Q.spawned[key] === SC.id) return; Q.spawned[key] = SC.id;
-    const p = P(step), n = Math.max(0, (step.n || 3) - (st(q.id).k || 0)), lv = (step.lv || 0) + Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
+    const k0 = st(q.id).k || 0, W = step.wv ? waveAt(step, k0) : null, el = step.elite && (!W || W[0] === step.wv.length - 1);    
+    const p = P(step), n = Math.max(0, W ? W[1] + step.wv[W[0]] - k0 : (step.n || 3) - k0), lv = (step.lv || 0) + Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 2);
     const types = step.foes || SC.def.foes || ['akaoni'], ld = step.eliteT ? types.concat([step.eliteT]) : types;    
-    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, step.elite && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (step.elite && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; if (step.eliteU) e.au = lookOf(step.eliteU); } } }
-      if (step.elite) G.UI.banner(step.elite, step.eliteSub || '強敵出現'); };
+    const go = () => { if (SC.id !== step.map) return; for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * 6.283, e = G.spawnOni(p[0] + Math.cos(a) * 140, p[1] + Math.sin(a) * 50, 20 + i * 12, lv, el && i === 0 && step.eliteT ? step.eliteT : types[i % types.length]); if (e) { e.qid = q.id; if (el && i === 0) { e.hp = e.hpMax = Math.round(e.hpMax * 4); e.atk = Math.round(e.atk * 1.4); e.ratio *= step.eliteR || 1.15; e.elite = step.elite; if (step.eliteU) e.au = lookOf(step.eliteU); } } }
+      if (W) G.UI.toast('第 ' + (W[0] + 1) + '／' + step.wv.length + ' 波'); if (el) G.UI.banner(step.elite === '精英' ? '精英出現' : step.elite, step.eliteSub || (step.elite === '精英' ? '' : '強敵出現')); };
     Promise.all([Q.load(ld), step.eliteU ? G.ANIM.load(step.eliteU.u).catch(() => 0) : 0]).then(go, go); }
    
   function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
@@ -5266,7 +5281,7 @@ G.MOD(530, '53_quest', (function () {
    
   const k0 = G.RPG.onKill; G.RPG.onKill = function (e) { k0(e); if (!e || !e.qid) return; const q = Q.by[e.qid], s = st(e.qid), step = q && cur(q);
     if (!step || step.t !== 'kill') return; s.k = (s.k || 0) + 1; G.SAVE.markDirty();
-    if (s.k >= (step.n || 3)) killEnd(q, step); else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
+    if (s.k >= (step.n || 3)) killEnd(q, step); else if (step.wv) { const w = waveAt(step, s.k); if (w[1] === s.k) { delete Q.spawned[q.id + ':' + s.s]; G.STORY.later(50, () => { if (cur(q) === step && SC.id === step.map && s.k === w[1]) spawnFoes(q, step); }); } } else G.UI.toast(step.text + '　' + s.k + '／' + (step.n || 3)); };
 
    
   const TR = () => G.RPG.d().track;    
@@ -5280,7 +5295,7 @@ G.MOD(530, '53_quest', (function () {
     return best; };
    
   Q.plain = t => String(t || '').replace(/（(\d+\s*／\s*\d+)）/g, '　$1').replace(/（[^（）]*）/g, '').replace('回神社，向小雪報告', G.XUE && G.XUE.o && SC.id !== 'hub_shrine' ? '和小雪一起回神社' : '回神社，向小雪報告').trim();    
-  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + (s.k || 0) + '／' + (step.n || 3); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return Q.plain(t); }
+  function stepText(q, step, s) { let t = step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title); if (step.t === 'kill') t += '　' + Q.killText(step, s.k || 0); if (step.t === 'gather') t += '　' + (s.k || 0) + '／' + step.spots.length; return Q.plain(t); }
   Q.stepText = stepText;    
   let gk = '', gv = null;    
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
@@ -5828,6 +5843,7 @@ try{(function(){
 
 
 
+
 G.MOD(610, '59_stage', (function () {
   'use strict';
   const SC = G.SC, A = G.ANIM, ST = G.STAGE = { on: [], miss: {} };
@@ -5881,7 +5897,7 @@ G.MOD(610, '59_stage', (function () {
   const hhk = () => (G.HERO_H || 60) * SC.depth(G.H.y);
   function seat(n) { const H = G.H, W = SC.def.w, k = hhk(), s0 = n.x >= H.x ? 1 : -1, hit = (x, y, a, b) => Math.abs(a - x) < k * 0.62 && Math.abs(b - y) < k * lo; let lo = 0.95;
     const taken = (x, y) => G.NPC.some(o => o !== n && o.name && o.x > -999 && !CALL.some(c => c.n === o) && hit(x, y, o.x, o.y)) || CALL.some(c => c.n !== n && !c.back && hit(x, y, c.t[0], c.t[1])) || ST.on.some(q => q.t && hit(x, y, q.t[0], q.t[1])) || ((G.PARTY && G.PARTY.list) || []).some(m => hit(x, y, m.x, m.y));
-    for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {     const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1])) return q; }
+    for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {     const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1]) && !(G.OCC && G.OCC.hid(q[0], q[1]) > 0.3)) return q; }
     const x = H.x + s0 * k * 2 < 46 || H.x + s0 * k * 2 > W - 46 ? H.x - s0 * k * 2 : H.x + s0 * k * 2; return (SC.snap && SC.snap(x, H.y, 'walk', 160)) || [x, H.y]; }
   function callIn(n, name, mid) { if (n.follow || n._qsKeep || n._cv || n.lock || n.evOff || n.hide || (n.npc === 'xue' && SC.id !== 'hub_shrine') || (!n.amb && !n.npc) || (n.amb && (!n.un || n.an))) return;
     const H = G.H, d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.4), far = hhk() * 3.3, c0 = CALL.find(c => c.n === n), ear = c0 && c0.ok && !c0.back;
@@ -5890,17 +5906,23 @@ G.MOD(610, '59_stage', (function () {
     if (c0 && !c0.back && !c0.ok) return; ST.walk(n, d <= far && n.march && n.tx !== undefined ? [n.tx, n.ty] : seat(n), { mid }); }
 
   ST.walk = (n, t, o) => { o = o || {}; const old = CALL.find(c => c.n === n); if (old) CALL.splice(CALL.indexOf(old), 1); if (!n._home) n._home = { x: n.x, y: n.y, hold: n.hold, face: n.face, sid: SC.id }; const h = vHalf(), cx = camX();
-    if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
-    n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
+    let P = G.NAVF ? G.NAVF.path(n.x, n.y, t[0], t[1]) : null;
+    if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (P) { const p = edgeIn(n, P, cx, h + 26); if (p) { n.x = p[0]; n.y = p[1]; P = P.slice(p[2]); } } else if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
+    n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, p: P, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
+
+  const edgeIn = (n, P, cx, w) => { let a = [n.x, n.y], r = null; P.forEach((b, i) => { const L = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let k = 0; k <= L; k++) { const x = a[0] + (b[0] - a[0]) * k / L; if (Math.abs(x - cx) >= w) r = [x, a[1] + (b[1] - a[1]) * k / L, i]; } a = b; }); return r; };
   const seatIn = c => { c.n.x = c.t[0]; c.n.y = c.t[1]; c.ok = 1; c.n.st = 'idle'; legs(c.n, 0); if (Math.abs(G.H.x - c.n.x) > 6) c.n.face = G.H.x < c.n.x ? -1 : 1; if (c.cb) c.cb(c.n); };
   const drop1 = c => { const i = CALL.indexOf(c); if (i >= 0) CALL.splice(i, 1); if (c.n) { c.n._call = 0; c.n.walking = false; } };
   function callStep() { for (const c of CALL.slice()) { const n = c.n; if (c.sid !== SC.id || !G.NPC.includes(n) || !(n.x > -999)) { drop1(c); delete n._home; continue; } if (c.ok && !c.back) continue;
-      const h = n._home, dx = c.t[0] - n.x, dy = c.t[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (c.back ? 1.9 : 3.5) * SC.depth(n.y));
-      if (c.back && (d < 4 || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
-      if (d < 4 || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      if (c.p && c.p.length > 1 && Math.hypot(c.p[0][0] - n.x, c.p[0][1] - n.y) < 0.5) c.p.shift();
+      const h = n._home, g = c.p && c.p.length ? c.p[0] : c.t, dx = g[0] - n.x, dy = g[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, G.HERO_H * SC.depth(n.y) * 0.0172 * (c.back ? 1.5 : 2));
+      const last = !c.p || c.p.length < 2;
+      if (c.back && ((last && d < 4) || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
+      if ((last && d < 4) || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      if (d < 0.01) continue;
       n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
 
-  const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; } };
+  const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; c.p = G.NAVF ? G.NAVF.path(c.n.x, c.n.y, h.x, h.y) : null; } };
   const clipOf = (u, re) => { const ks = Object.keys(u.act || {}).filter(k => re.test(k)), ok = ks.filter(k => !/arm|baba|missing|shadow|tail|fx|_to_/.test(k)); return (ok.length ? ok : ks).sort((a, b) => a.length - b.length)[0]; };
 
   function spot(n, f, i) { const H = G.H;
@@ -6076,7 +6098,8 @@ G.MOD(690, '67_cast', (function () {
     for (const o of S) { const k = ss.find(x => samePer(x, o.name, pidOf(o))); if (!k) { ss.push(o); continue; } for (const m of Q.marks) if (m.st === o) { m.st = k; m.x = k.x; m.y = k.y; }     if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = k; G.NPC = G.NPC.filter(x => x !== o); }
 
     for (const n of H) if (n.fer && n.ferTalk && n.onTalk !== n.ferTalk && !marksOf(n).length) n.onTalk = n.ferTalk;
-    for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
+
+    for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.HUB && G.HUB.marks && G.HUB.marks.some(m => m.n === n)) && !((G.STAGE && G.STAGE.calls) || []).some(c => c.n === n && c.stay) && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
 
 
   const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);
@@ -6590,6 +6613,7 @@ try{(function(){
 
 
 
+
 G.MOD(3220, '356_qstage', (function () {
   'use strict';
   const SC = G.SC, H = G.H; if (!SC) return;
@@ -6752,7 +6776,7 @@ G.MOD(3220, '356_qstage', (function () {
   function drawPet(n) { const A = G.ANIM, u = (G.enemyUnit && G.enemyUnit(n.pet.type)) || A.get(n.pet.type); if (!u || !u.act) return; const X = u.act, dead = n.lie && (X.death || X.hit || X.hurt), rec = dead || X[n.act] || (n.st === 'walk' && (X.walk || X.fly)) || X.idle || X.perch_idle || X.walk || Object.values(X)[0], r = R;
     const scared = r && r.near > 0, fr = dead ? dead.f[dead.f.length - 1] : n.fz !== undefined ? rec.f[Math.min(n.fz, rec.f.length - 1)] : A.frameAt(rec, (scared ? 0.4 : n.spdK || 1) * G.t * 16.7 + (n.ph || 0)), sc = G.HERO_H * (n.pet.k || 0.5) * SC.depth(n.y) / (u.vm || u.refE || u.refH || 140) * (scared ? 0.94 : 1);
     let y = n.y - (n.z || 0) * SC.depth(n.y) + (n.foot || 0) * sc; if (n.hop > 0) { n.hop -= 1 / 24; y -= Math.abs(Math.sin(n.hop * Math.PI)) * HH(n.y) * 0.22; }
-    if (n.clipY) { const c = G.ctx, cy = n.clipY; c.save(); c.beginPath(); c.rect(n.x - 900, cy - 1600, 1800, 1600); c.clip(); try { petBody(u, fr, sc, n, y, scared); } finally { c.restore(); } return; }
+    if (n.clipY) { const k = sc * (fr[8] || 1), h = (n.clipY - y + fr[5] * k) / k; if (h > 0) { let f = fr; if (h < fr[3]) { f = fr.slice(); f[3] = h; } petBody(u, f, sc, n, y, scared); } return; }
     if (n.a !== 0 && !n.z && !n.noSh && G.oniShadow !== 0) { const c = G.ctx; if (G.shE) G.shE(c, n.x, n.y, HH(n.y) * (n.shk || n.pet.k || 0.5) * 0.3, HH(n.y) * (n.shk || n.pet.k || 0.5) * 0.09, null, 0.24 * (n.a === undefined ? 1 : n.a)); }
     if (n.lsh) { const im = dyeFr(u, fr, '#05060c', 1); if (im) { const c = G.ctx; c.save(); c.globalAlpha = n.lsh * (n.a === undefined ? 1 : n.a); c.transform(n.face < 0 ? -1 : 1, 0, n.face < 0 ? 0.9 : -0.9, -0.38, n.x, n.y); c.drawImage(im, -fr[4] * sc, -fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }
     petBody(u, fr, sc, n, y, scared); }
@@ -7647,6 +7671,7 @@ try{(function(){
 
 
 
+
 G.MOD(540, '54_story_a', (function () {
   'use strict';
   const Q = G.QST, say = Q.say, act = Q.act, F = G.FN.flags, C = G.FN.choice;
@@ -8018,7 +8043,7 @@ G.MOD(540, '54_story_a', (function () {
     steps: [{ t: 'talk', map: 'W_R03_04', at: 'center', dx: 100, u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', text: '把竹蜻蜓交給狐族', lines: G.LN('c3_s_kota.2') }] });
   Q.add({ id: 'c3_s_medicine', ch: 3, title: '北線送藥', desc: '蓬庵要把藥送到杉林驛站。', reward: { gold: 140, exp: 160, mat: { herb: 3 } },
     giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => F().ch3, lines: [Q.say('hoan', '杉林驛站有人染了風寒。'), Q.say('hoan', '路上的杉林古道最近不太平，年輕人，幫老夫送一趟。')] },
-    steps: [{ t: 'kill', map: 'Q_road_cedar', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], text: '清除杉林古道的山賊' },
+    steps: [{ t: 'kill', map: 'Q_road_cedar', at: 'center', n: 5, foes: ['sanzoku', 'bandit_knife'], eliteT: 'bandit_leader', elite: '山賊頭', text: '清除杉林古道的山賊' },
       { t: 'talk', map: 'Q_post_nikko', at: 'center', dx: 100, u: 'n_fuyuno', name: '驛站的老闆娘', text: '把藥送到杉林驛站', lines: [Q.say('landlady', '蓬庵大夫的藥！太好了！'), Q.say('landlady', '最近往北的客人，都說杉影金稻那邊夜裡有狐火。你們小心。')] }] });
   Q.add({ id: 'c3_b_gift', ch: 3, boss: true, postBoss: true, title: '九尾的回禮', desc: '九尾託你把回禮送到兩岸城與共岸。', reward: { gold: 180, exp: 180, item: [3, 2] },
     giver: { map: 'W_R03_05', at: 'center', u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', need: () => F().boss_W_R03_07, lines: G.LN('c3_b_gift.1') },
@@ -9112,6 +9137,7 @@ try{(function(){
 
 
 
+
 G.MOD(860, '87_story2', (function () {
   'use strict';
   const Q = G.QST, SC = G.SC, A = G.ANIM, H = G.H, HH = G.FN.hh, F = G.FN.flags; if (!Q || !SC) return;
@@ -10064,7 +10090,7 @@ G.MOD(2740, '292_main_more', (function () {
         { t: 'look', map: 'W_R04_04', at: 'center', dx: 260, label: '鎮釘', text: '雷原水井：看那根鎮釘', lines: Lx(() => F().trail3 ? G.LN('c4_x_trail.2')
           : [...G.LN('c4_x_trail.3'), say(shiroOn() ? 'shiro' : 'hayate', '……是妖氣。被硬抽出來的那種。')], 颯('祈雨的陰陽師往巨杉山嶺走？那條路我熟。跟我來。')) },
         { t: 'fn', map: 'Q_mountain_cedar', text: '巨杉山嶺：追上燒東西的人', run: (q, done) => SAY(Lx(...G.LN('c4_x_trail.4')), () =>
-          FIGHT('別讓他們燒完', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4, elite: '拆籠的道摩軍', eliteT: 'doma_spear_soldier', eliteSub: '把能燒的都燒了', eliteK: 4 }],
+          FIGHT('別讓他們燒完', [{ t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 5 }, { t: ['doma_spear_soldier', 'doma_shield_soldier'], n: 4, elite: '拆籠的道摩軍', eliteT: 'doma_spear_soldier', eliteSub: '把能燒的都燒了', eliteK: 4 }],
             () => SAY(G.LN('c4_x_trail.5'), done))) },
         { t: 'gather', map: CAMP, text: '青苔石坡：搜廢營地', spots: [
           { at: 'center', dx: -260, label: '空籠子', lines: Lx(...G.LN('c4_x_trail.6')) },
@@ -10157,7 +10183,7 @@ G.MOD(2740, '292_main_more', (function () {
         { t: 'fn', map: 'Q_road_cedar', text: '杉林古道：剿山賊', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.2')), () =>
           FIGHT('剿滅山賊', [band(5), band(6), Object.assign(band(5), { elite: '古道的山賊頭', eliteT: 'bandit_leader', eliteSub: '趁山崩搶旅人的', eliteK: 5 })], () => SAY(G.LN('c6_x_seki.3'), done))) },
         { t: 'fn', map: 'Q_road_pine', text: '東海道松林：回程', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.4')), () =>
-          FIGHT('別讓他們埋符', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 4, elite: '埋符的道摩軍', eliteT: 'doma_ritualist', eliteSub: '又想讓山崩', eliteK: 4 }],
+          FIGHT('別讓他們埋符', [{ t: ['doma_spear_soldier', 'doma_archer'], n: 4 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 5 }, { t: ['doma_spear_soldier', 'doma_archer'], n: 4, elite: '埋符的道摩軍', eliteT: 'doma_ritualist', eliteSub: '又想讓山崩', eliteK: 4 }],
             () => SAY(G.LN('c6_x_seki.5'), done))) },
         { t: 'fn', map: 'Q_post_seki', text: '關宿：路通了', run: (q, done) => SAY(Lx(...G.LN('c6_x_seki.6'), flag('c6x_seki')), done) }] });
 
@@ -20351,6 +20377,7 @@ try{(function(){
 
 
 
+
 G.MOD(2070, '225_gaiden', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -20875,14 +20902,6 @@ G.MOD(2140, '232_gd_after', (function () {
 
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (on('gd_draupnir') && e && !e.kz && Math.random() < 0.2 * kk(on('gd_draupnir'))) { const g = Math.round((8 + (e.lv || 1) * 3) * kk(on('gd_draupnir'))); d().gold += g; GX('gold', e); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '+' + g + ' 錢', t: 0 }); } };
 
-  (function hs() { const W = G.WPN; if (!W || !W.shoot) return G.WAIT(hs, 80); const sh0 = W.shoot; W.shoot = function (ev, a) { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
-      if (on('gd_ullr') && W.curId() === 'yumi' && a && a.kind === 'atk') for (let i = n0; i < G.PROJ.length; i++) { G.PROJ[i].home = 1; G.PROJ[i].left = Math.max(G.PROJ[i].left || 0, HH() * 9); } return r; }; })();
-
-
-  setInterval(() => { try { const L = G.MV2 && G.MV2.N && G.MV2.N.yumi; if (!L) return; for (const q of L) { if (!q || q.__ull || !q.run) continue; const r0 = q.run; q.__ull = 1;
-        q.run = function (c, t) { if (!on('gd_ullr') || !c || !c.shoot) return r0.apply(this, arguments); const sh = c.shoot;
-          c.shoot = function (k, o) { const e = G.MV2.near ? G.MV2.near(c, 9) : null; const p = sh.call(c, k, Object.assign({}, o, e ? { home: e, turn: 0.12, range: Math.max((o && o.range) || 9, 11) } : {})); if (p && typeof p === 'object') p.gdA = 'soul'; return p; };
-          try { return r0.apply(this, arguments); } finally { c.shoot = sh; } }; } } catch (x) {} }, 1000);
 
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
@@ -21119,7 +21138,7 @@ G.MOD(2230, '241_gd_art', (function () {
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (!fu) return r;
     try { for (const o of L) drawOne(o);
       for (const p of (G.VX && G.VX.P) || []) { if (!p.gdA || p.dead) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK), d = SC.depth(p.y);
-        ctx.save(); ctx.translate(p.x, p.y - (p.z || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); }
+        ctx.save(); ctx.translate(p.x, p.y - (p.z || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) * (p.gdK || 1) / (c.cell[0] * c.k), false, 1); ctx.restore(); }
       for (const p of G.PROJ) { if (!p.gdA) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK); const d = SC.depth(p.y);
         ctx.save(); ctx.translate(p.x, p.y - (p.h || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); } } catch (x) {}
     return r; };
@@ -30955,4 +30974,4 @@ G.MOD(3210, '355_sz_yokai', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("355_sz_yokai.js："+(e&&e.message));console.error("355_sz_yokai.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[30,"49_party.js〔47_partner〕",28],[320,"49_party.js〔50_party_kit〕",318],[600,"49_party.js〔51_party_grow〕",598],[720,"49_party.js〔60_pkit2〕",718],[800,"49_party.js〔75_partyup〕",798],[873,"49_party.js〔97_partner5〕",871],[999,"49_party.js〔99_partner6〕",997],[1174,"49_party.js〔167_pskill〕",1172],[1263,"279_ally_power.js",1],[1286,"279_ally_power.js〔190_defend〕",24],[1459,"279_ally_power.js〔281_mapally〕",197],[1547,"279_ally_power.js〔286_support_hit〕",285],[1569,"91_pfx.js",1],[1696,"91_pfx.js〔120_pfx2〕",128],[2132,"91_pfx.js〔171_art2〕",564],[2174,"10_banter.js",1],[2297,"10_banter.js〔63_text〕",124],[2445,"10_banter.js〔64_fix〕",272],[2488,"10_banter.js〔66_lines〕",315],[2590,"10_banter.js〔119_banter2〕",417],[2633,"163_heart.js",1],[3082,"155_heroxue.js",1],[3102,"155_heroxue.js〔68_xue〕",21],[3317,"155_heroxue.js〔255_xue_trip〕",236],[3362,"20_npc.js",1],[3380,"20_npc.js〔11_npclife〕",19],[3436,"20_npc.js〔20_npcdata〕",75],[3699,"22_event.js",1],[3984,"22_event.js〔23_warp〕",286],[4057,"22_event.js〔136_fort〕",359],[4159,"22_event.js〔140_events〕",461],[4221,"22_event.js〔141_wboss〕",523],[4274,"22_event.js〔280_wev_gate〕",576],[4291,"52_hub.js",1],[4531,"52_hub.js〔65_maps〕",241],[4620,"52_hub.js〔98_explore〕",330],[4747,"52_hub.js〔108_route〕",457],[4844,"52_hub.js〔147_hubview〕",554],[4898,"52_hub.js〔295_newmaps〕",608],[5023,"53_quest.js",1],[5402,"53_quest.js〔61_qwave〕",380],[5496,"53_quest.js〔95_board〕",474],[5628,"53_quest.js〔185_evfix〕",606],[5737,"53_quest.js〔191_rumor〕",715],[5763,"53_quest.js〔193_storyfirst〕",741],[5783,"53_quest.js〔260_flow〕",761],[5814,"59_stage.js",1],[6020,"59_stage.js〔67_cast〕",207],[6166,"89_obj.js",1],[6303,"89_obj.js〔90_fix〕",138],[6340,"89_obj.js〔137_props〕",175],[6423,"89_obj.js〔189_mapart〕",258],[6569,"356_qstage.js",1],[7293,"06_story_ch1.js",1],[7542,"06_story_ch1.js〔283_ch1_intro〕",250],[7633,"54_story.js",1],[7650,"54_story.js〔54_story_a〕",18],[8098,"54_story.js〔54_story_b〕",466],[8646,"54_story.js〔54_story_c〕",1014],[9085,"149_main1.js",1],[9115,"149_main1.js〔87_story2〕",31],[9357,"149_main1.js〔96_choice〕",273],[9404,"149_main1.js〔148_link〕",320],[9761,"149_main1.js〔292_main_more〕",677],[10332,"104_side.js",1],[10356,"104_side.js〔102_fstory〕",25],[10838,"104_side.js〔151_side1〕",507],[11261,"154_doma.js",1],[11282,"154_doma.js〔62_doma〕",22],[11362,"154_doma.js〔177_fumu〕",102],[11479,"154_doma.js〔178_fumu2〕",219],[11672,"154_doma.js〔201_majin〕",412],[11740,"154_doma.js〔293_doma_more〕",480],[11785,"173_jewels.js",1],[11950,"173_jewels.js〔174_jwtalk〕",166],[12095,"173_jewels.js〔175_ch12〕",311],[12264,"173_jewels.js〔181_ch3fox〕",480],[12342,"173_jewels.js〔182_hill〕",558],[12417,"173_jewels.js〔184_carrier〕",633],[12451,"144_rebirth.js",1],[12591,"144_rebirth.js〔192_kobun〕",141],[12647,"144_rebirth.js〔194_ng2〕",197],[12984,"144_rebirth.js〔195_book〕",534],[13080,"157_hubwar.js",1],[13890,"157_hubwar.js〔160_hwside〕",811],[13970,"157_hubwar.js〔198_hubrestore〕",891],[14047,"157_hubwar.js〔199_hwrside〕",968],[14170,"157_hubwar.js〔200_hwrhide〕",1091],[14343,"157_hubwar.js〔266_hwrcast〕",1264],[14356,"93_kassen.js",1],[15994,"94_gojo.js",1],[16172,"70_ending.js",1],[16245,"70_ending.js〔74_endui〕",74],[16336,"332_dojo.js",1],[16522,"332_dojo.js〔333_dojo_map〕",187],[16939,"332_dojo.js〔334_dojo_quest〕",604],[17331,"332_dojo.js〔335_dojo_board〕",996],[17434,"332_dojo.js〔340_dojo_events〕",1099],[17772,"336_kengo.js",1],[18230,"336_kengo.js〔338_kengo2〕",459],[18557,"336_kengo.js〔339_kengo_enemy〕",786],[18702,"336_kengo.js〔337_kengo_gear〕",931],[18895,"291_port_story.js",1],[19162,"222_gd_bosses.js",1],[19186,"222_gd_bosses.js〔222_gd_hraes〕",25],[19326,"222_gd_bosses.js〔223_gd_sigrun〕",165],[19435,"222_gd_bosses.js〔224_gd_oslin〕",274],[19561,"222_gd_bosses.js〔226_gd_fenrir〕",400],[19710,"222_gd_bosses.js〔227_gd_jorm〕",549],[19866,"222_gd_bosses.js〔228_gd_hel〕",705],[20021,"222_gd_bosses.js〔229_gd_loki〕",860],[20165,"222_gd_bosses.js〔230_gd_norns〕",1004],[20322,"225_gaiden.js",1],[20626,"225_gaiden.js〔231_gaiden2〕",305],[20785,"225_gaiden.js〔232_gd_after〕",464],[20961,"225_gaiden.js〔233_gd_scene〕",640],[20999,"225_gaiden.js〔240_gd_true〕",678],[21034,"225_gaiden.js〔241_gd_art〕",713],[21157,"225_gaiden.js〔268_g12npc〕",836],[21199,"225_gaiden.js〔269_gdobj〕",878],[21252,"225_gaiden.js〔270_gdscene〕",931],[21370,"225_gaiden.js〔271_gd_sigrun_npc〕",1049],[21498,"225_gaiden.js〔275_gd_fix〕",1177],[21582,"225_gaiden.js〔282_gd_guard〕",1261],[21622,"225_gaiden.js〔288_gd_pair〕",1301],[21686,"234_ragnarok.js",1],[21873,"234_ragnarok.js〔235_rg_war〕",188],[22110,"234_ragnarok.js〔242_rg_art〕",425],[22189,"234_ragnarok.js〔274_rg_mix〕",504],[22210,"234_ragnarok.js〔277_rg_loot〕",525],[22224,"234_ragnarok.js〔278_rg_assist〕",539],[22231,"237_tsushima.js",1],[22251,"237_tsushima.js〔236_ts_mobs〕",21],[22353,"237_tsushima.js〔237_ts_story〕",123],[22520,"237_tsushima.js〔238_ts_chiyou〕",290],[22739,"237_tsushima.js〔239_ts_oni〕",509],[22927,"247_vampire.js",1],[22949,"247_vampire.js〔245_vp_base〕",23],[23020,"247_vampire.js〔246_vp_dracula〕",94],[23247,"247_vampire.js〔247_vp_story〕",321],[23626,"247_vampire.js〔248_vp_mobs〕",700],[23730,"247_vampire.js〔290_vp_g06〕",804],[23757,"249_olympus.js",1],[23781,"249_olympus.js〔249_ol_base〕",25],[23831,"249_olympus.js〔250_ol_mobs〕",75],[23950,"249_olympus.js〔251_ol_bosses〕",194],[24217,"249_olympus.js〔252_ol_field〕",461],[24303,"249_olympus.js〔253_ol_arena〕",547],[24628,"249_olympus.js〔254_ol_story〕",872],[24734,"264_gd_common.js",1],[24760,"264_gd_common.js〔258_rewards〕",27],[24840,"264_gd_common.js〔264_gdroam〕",107],[24910,"264_gd_common.js〔265_gdlv〕",177],[24927,"264_gd_common.js〔267_gdnpc〕",194],[24988,"264_gd_common.js〔301_gdfoes〕",255],[25003,"343_dragon.js",1],[25035,"343_dragon.js〔343_hyakki〕",33],[25495,"343_dragon.js〔344_dragon_story〕",493],[25754,"343_dragon.js〔345_dragon_boss〕",752],[25999,"343_dragon.js〔346_dragon_gear〕",997],[26183,"348_sz_maps.js",1],[26458,"348_sz_maps.js〔349_sz_folk〕",276],[26628,"348_sz_maps.js〔354_sz_wev〕",446],[26779,"350_sz_story.js",1],[27313,"350_sz_story.js〔357_sz_chat〕",535],[27553,"350_sz_story.js〔360_sz_follow〕",775],[27650,"350_sz_story.js〔362_sz_scnfx〕",872],[27787,"351_sz_story2.js",1],[29767,"347_sz_boss.js",1],[30206,"347_sz_boss.js〔359_sz_ally〕",440],[30268,"347_sz_boss.js〔363_sz_defense〕",502],[30420,"355_sz_yokai.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[30,"49_party.js〔47_partner〕",28],[320,"49_party.js〔50_party_kit〕",318],[600,"49_party.js〔51_party_grow〕",598],[720,"49_party.js〔60_pkit2〕",718],[800,"49_party.js〔75_partyup〕",798],[873,"49_party.js〔97_partner5〕",871],[999,"49_party.js〔99_partner6〕",997],[1174,"49_party.js〔167_pskill〕",1172],[1263,"279_ally_power.js",1],[1286,"279_ally_power.js〔190_defend〕",24],[1459,"279_ally_power.js〔281_mapally〕",197],[1547,"279_ally_power.js〔286_support_hit〕",285],[1569,"91_pfx.js",1],[1697,"91_pfx.js〔120_pfx2〕",129],[2133,"91_pfx.js〔171_art2〕",565],[2175,"10_banter.js",1],[2298,"10_banter.js〔63_text〕",124],[2446,"10_banter.js〔64_fix〕",272],[2489,"10_banter.js〔66_lines〕",315],[2591,"10_banter.js〔119_banter2〕",417],[2634,"163_heart.js",1],[3083,"155_heroxue.js",1],[3104,"155_heroxue.js〔68_xue〕",22],[3319,"155_heroxue.js〔255_xue_trip〕",237],[3364,"20_npc.js",1],[3383,"20_npc.js〔11_npclife〕",20],[3439,"20_npc.js〔20_npcdata〕",76],[3702,"22_event.js",1],[3987,"22_event.js〔23_warp〕",286],[4060,"22_event.js〔136_fort〕",359],[4162,"22_event.js〔140_events〕",461],[4224,"22_event.js〔141_wboss〕",523],[4277,"22_event.js〔280_wev_gate〕",576],[4294,"52_hub.js",1],[4538,"52_hub.js〔65_maps〕",245],[4627,"52_hub.js〔98_explore〕",334],[4754,"52_hub.js〔108_route〕",461],[4851,"52_hub.js〔147_hubview〕",558],[4905,"52_hub.js〔295_newmaps〕",612],[5030,"53_quest.js",1],[5417,"53_quest.js〔61_qwave〕",388],[5511,"53_quest.js〔95_board〕",482],[5643,"53_quest.js〔185_evfix〕",614],[5752,"53_quest.js〔191_rumor〕",723],[5778,"53_quest.js〔193_storyfirst〕",749],[5798,"53_quest.js〔260_flow〕",769],[5829,"59_stage.js",1],[6042,"59_stage.js〔67_cast〕",214],[6189,"89_obj.js",1],[6326,"89_obj.js〔90_fix〕",138],[6363,"89_obj.js〔137_props〕",175],[6446,"89_obj.js〔189_mapart〕",258],[6592,"356_qstage.js",1],[7317,"06_story_ch1.js",1],[7566,"06_story_ch1.js〔283_ch1_intro〕",250],[7657,"54_story.js",1],[7675,"54_story.js〔54_story_a〕",19],[8123,"54_story.js〔54_story_b〕",467],[8671,"54_story.js〔54_story_c〕",1015],[9110,"149_main1.js",1],[9141,"149_main1.js〔87_story2〕",32],[9383,"149_main1.js〔96_choice〕",274],[9430,"149_main1.js〔148_link〕",321],[9787,"149_main1.js〔292_main_more〕",678],[10358,"104_side.js",1],[10382,"104_side.js〔102_fstory〕",25],[10864,"104_side.js〔151_side1〕",507],[11287,"154_doma.js",1],[11308,"154_doma.js〔62_doma〕",22],[11388,"154_doma.js〔177_fumu〕",102],[11505,"154_doma.js〔178_fumu2〕",219],[11698,"154_doma.js〔201_majin〕",412],[11766,"154_doma.js〔293_doma_more〕",480],[11811,"173_jewels.js",1],[11976,"173_jewels.js〔174_jwtalk〕",166],[12121,"173_jewels.js〔175_ch12〕",311],[12290,"173_jewels.js〔181_ch3fox〕",480],[12368,"173_jewels.js〔182_hill〕",558],[12443,"173_jewels.js〔184_carrier〕",633],[12477,"144_rebirth.js",1],[12617,"144_rebirth.js〔192_kobun〕",141],[12673,"144_rebirth.js〔194_ng2〕",197],[13010,"144_rebirth.js〔195_book〕",534],[13106,"157_hubwar.js",1],[13916,"157_hubwar.js〔160_hwside〕",811],[13996,"157_hubwar.js〔198_hubrestore〕",891],[14073,"157_hubwar.js〔199_hwrside〕",968],[14196,"157_hubwar.js〔200_hwrhide〕",1091],[14369,"157_hubwar.js〔266_hwrcast〕",1264],[14382,"93_kassen.js",1],[16020,"94_gojo.js",1],[16198,"70_ending.js",1],[16271,"70_ending.js〔74_endui〕",74],[16362,"332_dojo.js",1],[16548,"332_dojo.js〔333_dojo_map〕",187],[16965,"332_dojo.js〔334_dojo_quest〕",604],[17357,"332_dojo.js〔335_dojo_board〕",996],[17460,"332_dojo.js〔340_dojo_events〕",1099],[17798,"336_kengo.js",1],[18256,"336_kengo.js〔338_kengo2〕",459],[18583,"336_kengo.js〔339_kengo_enemy〕",786],[18728,"336_kengo.js〔337_kengo_gear〕",931],[18921,"291_port_story.js",1],[19188,"222_gd_bosses.js",1],[19212,"222_gd_bosses.js〔222_gd_hraes〕",25],[19352,"222_gd_bosses.js〔223_gd_sigrun〕",165],[19461,"222_gd_bosses.js〔224_gd_oslin〕",274],[19587,"222_gd_bosses.js〔226_gd_fenrir〕",400],[19736,"222_gd_bosses.js〔227_gd_jorm〕",549],[19892,"222_gd_bosses.js〔228_gd_hel〕",705],[20047,"222_gd_bosses.js〔229_gd_loki〕",860],[20191,"222_gd_bosses.js〔230_gd_norns〕",1004],[20348,"225_gaiden.js",1],[20653,"225_gaiden.js〔231_gaiden2〕",306],[20812,"225_gaiden.js〔232_gd_after〕",465],[20980,"225_gaiden.js〔233_gd_scene〕",633],[21018,"225_gaiden.js〔240_gd_true〕",671],[21053,"225_gaiden.js〔241_gd_art〕",706],[21176,"225_gaiden.js〔268_g12npc〕",829],[21218,"225_gaiden.js〔269_gdobj〕",871],[21271,"225_gaiden.js〔270_gdscene〕",924],[21389,"225_gaiden.js〔271_gd_sigrun_npc〕",1042],[21517,"225_gaiden.js〔275_gd_fix〕",1170],[21601,"225_gaiden.js〔282_gd_guard〕",1254],[21641,"225_gaiden.js〔288_gd_pair〕",1294],[21705,"234_ragnarok.js",1],[21892,"234_ragnarok.js〔235_rg_war〕",188],[22129,"234_ragnarok.js〔242_rg_art〕",425],[22208,"234_ragnarok.js〔274_rg_mix〕",504],[22229,"234_ragnarok.js〔277_rg_loot〕",525],[22243,"234_ragnarok.js〔278_rg_assist〕",539],[22250,"237_tsushima.js",1],[22270,"237_tsushima.js〔236_ts_mobs〕",21],[22372,"237_tsushima.js〔237_ts_story〕",123],[22539,"237_tsushima.js〔238_ts_chiyou〕",290],[22758,"237_tsushima.js〔239_ts_oni〕",509],[22946,"247_vampire.js",1],[22968,"247_vampire.js〔245_vp_base〕",23],[23039,"247_vampire.js〔246_vp_dracula〕",94],[23266,"247_vampire.js〔247_vp_story〕",321],[23645,"247_vampire.js〔248_vp_mobs〕",700],[23749,"247_vampire.js〔290_vp_g06〕",804],[23776,"249_olympus.js",1],[23800,"249_olympus.js〔249_ol_base〕",25],[23850,"249_olympus.js〔250_ol_mobs〕",75],[23969,"249_olympus.js〔251_ol_bosses〕",194],[24236,"249_olympus.js〔252_ol_field〕",461],[24322,"249_olympus.js〔253_ol_arena〕",547],[24647,"249_olympus.js〔254_ol_story〕",872],[24753,"264_gd_common.js",1],[24779,"264_gd_common.js〔258_rewards〕",27],[24859,"264_gd_common.js〔264_gdroam〕",107],[24929,"264_gd_common.js〔265_gdlv〕",177],[24946,"264_gd_common.js〔267_gdnpc〕",194],[25007,"264_gd_common.js〔301_gdfoes〕",255],[25022,"343_dragon.js",1],[25054,"343_dragon.js〔343_hyakki〕",33],[25514,"343_dragon.js〔344_dragon_story〕",493],[25773,"343_dragon.js〔345_dragon_boss〕",752],[26018,"343_dragon.js〔346_dragon_gear〕",997],[26202,"348_sz_maps.js",1],[26477,"348_sz_maps.js〔349_sz_folk〕",276],[26647,"348_sz_maps.js〔354_sz_wev〕",446],[26798,"350_sz_story.js",1],[27332,"350_sz_story.js〔357_sz_chat〕",535],[27572,"350_sz_story.js〔360_sz_follow〕",775],[27669,"350_sz_story.js〔362_sz_scnfx〕",872],[27806,"351_sz_story2.js",1],[29786,"347_sz_boss.js",1],[30225,"347_sz_boss.js〔359_sz_ally〕",440],[30287,"347_sz_boss.js〔363_sz_defense〕",502],[30439,"355_sz_yokai.js",1]];

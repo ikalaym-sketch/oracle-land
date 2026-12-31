@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -553,15 +554,7 @@ G.MOD(2140, '232_gd_after', (function () {
   const bs0 = B.start; B.start = function () { revived = 0; return bs0.apply(this, arguments); };
   /* 擊殺：金環 */
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (on('gd_draupnir') && e && !e.kz && Math.random() < 0.2 * kk(on('gd_draupnir'))) { const g = Math.round((8 + (e.lv || 1) * 3) * kk(on('gd_draupnir'))); d().gold += g; GX('gold', e); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '+' + g + ' 錢', t: 0 }); } };
-  /* 烏勒爾之弓：普攻的箭改成追蹤 */
-  (function hs() { const W = G.WPN; if (!W || !W.shoot) return G.WAIT(hs, 80); const sh0 = W.shoot; W.shoot = function (ev, a) { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
-      if (on('gd_ullr') && W.curId() === 'yumi' && a && a.kind === 'atk') for (let i = n0; i < G.PROJ.length; i++) { G.PROJ[i].home = 1; G.PROJ[i].left = Math.max(G.PROJ[i].left || 0, HH() * 9); } return r; }; })();
-
-  /* r3.473.0：和弓普攻實際走 85 的普攻時間軸（c.shoot），上面 W.shoot 那段接不到 → 每一下普攻的箭都改成追蹤（找 9 身高內最近的敵人、會轉彎） */
-  setInterval(() => { try { const L = G.MV2 && G.MV2.N && G.MV2.N.yumi; if (!L) return; for (const q of L) { if (!q || q.__ull || !q.run) continue; const r0 = q.run; q.__ull = 1;
-        q.run = function (c, t) { if (!on('gd_ullr') || !c || !c.shoot) return r0.apply(this, arguments); const sh = c.shoot;
-          c.shoot = function (k, o) { const e = G.MV2.near ? G.MV2.near(c, 9) : null; const p = sh.call(c, k, Object.assign({}, o, e ? { home: e, turn: 0.12, range: Math.max((o && o.range) || 9, 11) } : {})); if (p && typeof p === 'object') p.gdA = 'soul'; return p; };   /* r3.474.0：畫成追魂箭（241） */
-          try { return r0.apply(this, arguments); } finally { c.shoot = sh; } }; } } catch (x) {} }, 1000);
+  /* 烏勒爾之弓：普攻自動追蹤寫在 304 rShot（所有新箭都從那裡射出）；圖和命中在下面〈追魂箭／雷彈〉 */
   /* ---------- 每格：昆古尼爾、八足神駒、冰痕、諾倫之線 ---------- */
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
@@ -798,7 +791,7 @@ G.MOD(2230, '241_gd_art', (function () {
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (!fu) return r;
     try { for (const o of L) drawOne(o);
       for (const p of (G.VX && G.VX.P) || []) { if (!p.gdA || p.dead) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK), d = SC.depth(p.y);   /* r3.474.0：新出手流程的箭（VX.P）也畫追魂箭 */
-        ctx.save(); ctx.translate(p.x, p.y - (p.z || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); }
+        ctx.save(); ctx.translate(p.x, p.y - (p.z || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) * (p.gdK || 1) / (c.cell[0] * c.k), false, 1); ctx.restore(); }
       for (const p of G.PROJ) { if (!p.gdA) continue; const c = fu.act[p.gdA === 'soul' ? 'fx_soul_arrow' : 'fx_thunder_bullet']; if (!c) continue; const fr = A.frameAt(c, G.t * TK); const d = SC.depth(p.y);
         ctx.save(); ctx.translate(p.x, p.y - (p.h || 0)); ctx.rotate(Math.atan2((p.vy || 0) * 0.6, p.vx || 1)); A.draw(fu, fr, 0, 0, HH() * d * (p.gdA === 'soul' ? 1.3 : 0.8) / (c.cell[0] * c.k), false, 1); ctx.restore(); } } catch (x) {}
     return r; };

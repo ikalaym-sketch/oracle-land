@@ -24,8 +24,8 @@ open('ver.json', 'w').write('{"v":"%s"}' % V)
 HS = {}; HCF = os.path.expanduser('~/.ol_hashcache.json')
 try: HC = json.load(open(HCF))
 except Exception: HC = {}
-FAR = '../oracle-land-assets/'   # 第二個倉庫：同一張雜湊表，鍵不含倉庫名
-for root, cut in [('a', 0), ('pk', 0), (FAR + 'a', len(FAR))]:
+FAR, FAR2 = '../oracle-land-assets/', '../oracle-land-az/'   # 第二、第三個倉庫：同一張雜湊表，鍵不含倉庫名
+for root, cut in [('a', 0), ('pk', 0), (FAR + 'a', len(FAR)), (FAR2 + 'a', len(FAR2))]:
     for dp, dn, fn in os.walk(root):
         for f in fn:
             q = os.path.join(dp, f).replace(os.sep, '/')
@@ -36,14 +36,16 @@ for root, cut in [('a', 0), ('pk', 0), (FAR + 'a', len(FAR))]:
 json.dump(HC, open(HCF, 'w')); open('a/hash.json', 'w').write(json.dumps(HS, separators=(',', ':'), sort_keys=True))
 print('改到的 JS：', len(files))
 PY
-python3 tools/check_far.py || { echo '發佈前檢查失敗：分兩個倉庫的素材（未提交）'; exit 1; }
+python3 tools/mk_az.py --check || { echo '發佈前檢查失敗：有新圖還沒做壓縮版。先跑 python3 tools/mk_az.py，再把第二、第三個倉庫提交推上去（未提交）'; exit 1; }
+python3 tools/check_far.py || { echo '發佈前檢查失敗：分三個倉庫的素材（未提交）'; exit 1; }
 python3 tools/gen_index.py
 python3 tools/mkuifont.py check || { echo '發佈前檢查失敗：介面字型少了字（未提交）'; exit 1; }
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
 node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
 # 「誰站在哪裡、誰收走誰」的規則有改：一定要先整份任務重演、逐句比對過（結果存在 tools/play_base.json.gz），不然不給發佈
 python3 tools/check_over.py || { echo '發佈前檢查失敗：頭上的名牌／泡泡／驚嘆號有人自己算位置，請改用 SC.over 或 SC.overPt（未提交）'; exit 1; }
-if ! python3 tools/play_cmp.py --need; then echo '發佈前檢查失敗：人物站位的規則有改，還沒整份重演比對。先跑 bash tools/play_run.sh，再 python3 tools/play_cmp.py 看差異，確認後 --save（未提交）'; exit 1; fi
+# REPLAY_LATER=1：使用者明說先發佈、站位他自己看 → 這一次不擋，只印出來；底稿不更新，下次發佈照樣會擋
+if ! python3 tools/play_cmp.py --need; then if [ "$REPLAY_LATER" = 1 ]; then echo '注意：人物站位的規則有改，這一版沒有整份重演比對（使用者要求先發佈）'; else echo '發佈前檢查失敗：人物站位的規則有改，還沒整份重演比對。先跑 bash tools/play_run.sh，再 python3 tools/play_cmp.py 看差異，確認後 --save（未提交）'; exit 1; fi; fi
 if [ "$SKIP" != "--skip-check" ]; then
   (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 tools/serve.py 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }

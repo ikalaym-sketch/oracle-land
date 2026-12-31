@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -176,7 +177,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     { const d = G.SC.def || {}, df = G.SAVE.data.diff, safe = (d.safe || d.town) && !(G.TRAIN && G.TRAIN.on) && !(G.CAMP && G.CAMP.on) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);   /* r3.430.0：有敵人就不顯示安全區（外傳 E03～E05 戰線） */   // r3.19.1：地圖等級與難度
       /* r3.296.0：合戰有自己的上方戰況列，不再顯示區域等級；副本難度蓋過全遊戲難度（不再「普通＋普通」）；頭目戰中不顯示「安全區」 */
       const gd = G.GDIFF ? G.GDIFF.cur() : null, war = G.EV && G.EV.cur && G.EV.cur.war ? G.EV.cur : (G.KZA() && G.KZA().c && G.KZA().c.id === G.SC.id ? G.KZA().c : null), inBoss = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done), dn = df ? df : gd,
-        tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (G.RGWAR && G.RGWAR.on && G.RGWAR.on() ? G.RGWAR.W().lv : war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf() : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
+        tag = war ? '' : G.TRAIN && G.TRAIN.on ? G.TRAIN.tag() : safe ? (inBoss ? '' : '安全區') : '區域 Lv ' + (G.RGWAR && G.RGWAR.on && G.RGWAR.on() ? G.RGWAR.W().lv : war && war.lv ? war.lv : G.FOEAI ? G.FOEAI.lvOf(/^Q_/.test(G.SC.id || '') ? Math.max(d.lv || 1, (G.RPG.d().lv || 1) - 2) : undefined) : (d.lv || 1)) + '　難度 ' + (dn ? dn.n : '普通');
       if (tag) { const h = Math.round(12.5 * FS + 9), ty = (G.HUD2 && G.HUD2.bot ? G.HUD2.bot : 10 + G.SAFE.t + 32) + 3, ub = B.ult, hitU = ub && UI.vis('ult') && ty + h > ub.y - ub.r;   /* 右上面板下方；碰到奧義鍵就往左讓 */
         UI.tagB = ty + h; G.SUMI.tag(hitU ? Math.min(G.LW - 6 - G.SAFE.r, ub.x - ub.r - 6) : G.LW - 6 - G.SAFE.r, ty + h / 2, tag, { z: 10, al: 'right', col: safe ? '#9BDB9B' : df ? df.c : gd && gd.n !== '普通' ? gd.c : '#E6D9BE' }); } else UI.tagB = 0; }
     if (mbox) B.menu = mbox;   /* r3.827.0：點半身像開選單，☰ 由 437 畫 */
@@ -537,7 +538,7 @@ G.MOD(1060, '107_ux2', (function () {
   const chOf = q => q.ch || 0, chLab = c => c === 'all' ? '全部章節' : c ? (G.HUB && G.HUB.chName ? G.HUB.chName(c) : '第' + c + '章') : '其他';
   const nmMap = id => (G.D.scenes[id] || {}).name || '';
   const stepTx = (q, s) => { const st = q.steps[s.s]; if (!st) return ''; return Q.stepText ? Q.stepText(q, st, s) : (st.text || q.title); };
-  const prog = (q, s) => { const st = q.steps[s.s]; if (!st) return null; if (st.t === 'kill') return [s.k || 0, st.n || 3]; if (st.t === 'gather') return [s.k || 0, (st.spots || []).length]; return null; };
+  const prog = (q, s) => { const st = q.steps[s.s]; if (!st) return null; if (st.t === 'kill') return st.wv ? [Q.waveAt(st, s.k || 0)[0], st.wv.length] : [s.k || 0, st.n || 3]; if (st.t === 'gather') return [s.k || 0, (st.spots || []).length]; return null; };
   function order(L, tr) { const r = q => (q.id === tr ? 0 : 1) * 10 + (q.main ? 0 : q.boss ? 2 : 1); return L.slice().sort((a, b) => r(a) - r(b) || chOf(b) - chOf(a) || 0); }
   G.QPAGE = { tabs: () => { tabsNow(); return TABS; }, started, done, cur, kind, KN, order, chOf, chLab, nmMap, stepTx, prog, chGrp };   /* r3.827.0：水墨任務頁（439）共用同一套資料與排序 */
   M.OPTS = M.OPTS || {}; M.OPTS['任務'] = { list: () => { tabsNow(); const all = Q.L.filter(started); return TABS.map(([k, n, f]) => [k === 'book' ? n : n + ' ' + (k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : all.filter(f).length + (k === 'all' ? [].concat(...(Q.extra || []).map(g => { try { return g() || []; } catch (x) { return []; } })).length : 0)), '#e3c27a']); },
@@ -592,8 +593,8 @@ G.MOD(1260, '130_icons', (function () {
   const HH = G.FN.hh, S = G.FN.depth, rnd = G.FN.rnd;
   let IDX = null, IMG = null, asked = 0;
   function need() { if (IDX && IMG) return true; if (asked) return false; asked = 1;
-    fetch('a/p/x3_ic.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error('x3_ic.json ' + r.status); return r.json(); }).then(j => {
-      const im = new Image(); im.decoding = 'async'; im.onload = () => { const fin = () => { IDX = j; IMG = im; im.__k = 'x3_ic'; if (G.GLR && G.GLR.warm) G.GLR.warm(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.639.0：解碼完排進 WebGL 預先上傳（原本第一次畫增益圖示才上傳，頓一下） */ im.onerror = () => { asked = 0; }; im.src = 'a/p/x3_ic.webp?v=' + G.VER; }).catch(() => { asked = 0; });
+    fetch('a/p/x3_ic.json?v=' + G.VER).then(r => { if (!r.ok) throw new Error('x3_ic.json ' + r.status); return r.json(); }).then(j => G.PACK.az('a/p/x3_ic.webp', 'x3_ic').then(m => { IDX = j; IMG = m; }, () => {
+      const im = new Image(); im.decoding = 'async'; im.onload = () => { const fin = () => { IDX = j; IMG = im; im.__k = 'x3_ic'; if (G.GLR && G.GLR.warm) G.GLR.warm(im); }; if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.639.0：解碼完排進 WebGL 預先上傳（原本第一次畫增益圖示才上傳，頓一下） */ im.onerror = () => { asked = 0; }; im.src = 'a/p/x3_ic.webp?v=' + G.VER; })).catch(() => { asked = 0; });
     return false; }
   (function kick() { if (G.mode === 'play') { setTimeout(need, 1500); return; } setTimeout(kick, 500); })();   /* r3.639.0：進遊戲後先載圖示圖集 */
   const has = n => need() && IDX.n[n] !== undefined;
@@ -647,7 +648,7 @@ G.MOD(1500, '161_hud2', (function () {
   const lvOf = map => { const m = (G.WORLD && G.WORLD.meta || {})[map] || {}, d = G.D.scenes[map] || {}; return m.lv || d.lv || 0; };
   function stepOf(q) { const s = (S().qs || {})[q.id], step = s && q.steps[s.s]; if (!step) return { t: '', map: null };
     let t = Q.plain(step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title));   /* 不出現括弧說明 */
-    if (step.t === 'kill') t = (s.k || 0) + '／' + (step.n || 3) + '　' + t; else if (step.t === 'gather' && step.spots) t = (s.k || 0) + '／' + step.spots.length + '　' + t;
+    if (step.t === 'kill') t = Q.killText(step, s.k || 0) + '　' + t; else if (step.t === 'gather' && step.spots) t = (s.k || 0) + '／' + step.spots.length + '　' + t;
     return { t, map: step.map }; }
   function qEntry(q, c) { const o = stepOf(q); return { c, q, lv: lvOf(o.map), title: q.title, sub: o.t, map: o.map }; }
   /* 追蹤中：委託（bd:編號）或任務 */

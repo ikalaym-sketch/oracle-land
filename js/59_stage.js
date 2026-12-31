@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 劇情站位：誰出場、站哪裡、同一人只有一個
@@ -68,7 +69,7 @@ G.MOD(610, '59_stage', (function () {
   const hhk = () => (G.HERO_H || 60) * SC.depth(G.H.y);
   function seat(n) { const H = G.H, W = SC.def.w, k = hhk(), s0 = n.x >= H.x ? 1 : -1, hit = (x, y, a, b) => Math.abs(a - x) < k * 0.62 && Math.abs(b - y) < k * lo; let lo = 0.95;   /* 先找左右都沒人的；真的太擠才讓前後錯開 */
     const taken = (x, y) => G.NPC.some(o => o !== n && o.name && o.x > -999 && !CALL.some(c => c.n === o) && hit(x, y, o.x, o.y)) || CALL.some(c => c.n !== n && !c.back && hit(x, y, c.t[0], c.t[1])) || ST.on.some(q => q.t && hit(x, y, q.t[0], q.t[1])) || ((G.PARTY && G.PARTY.list) || []).some(m => hit(x, y, m.x, m.y));
-    for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {   /* 往後站優先：太前面腳會被對話框擋住 */ const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1])) return q; }
+    for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {   /* 往後站優先：太前面腳會被對話框擋住 */ const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1]) && !(G.OCC && G.OCC.hid(q[0], q[1]) > 0.3)) return q; }
     const x = H.x + s0 * k * 2 < 46 || H.x + s0 * k * 2 > W - 46 ? H.x - s0 * k * 2 : H.x + s0 * k * 2; return (SC.snap && SC.snap(x, H.y, 'walk', 160)) || [x, H.y]; }
   function callIn(n, name, mid) { if (n.follow || n._qsKeep || n._cv || n.lock || n.evOff || n.hide || (n.npc === 'xue' && SC.id !== 'hub_shrine') || (!n.amb && !n.npc) || (n.amb && (!n.un || n.an))) return;
     const H = G.H, d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.4), far = hhk() * 3.3, c0 = CALL.find(c => c.n === n), ear = c0 && c0.ok && !c0.back;
@@ -77,17 +78,23 @@ G.MOD(610, '59_stage', (function () {
     if (c0 && !c0.back && !c0.ok) return; ST.walk(n, d <= far && n.march && n.tx !== undefined ? [n.tx, n.ty] : seat(n), { mid }); }
   /* 走到定點（章節開場也用）；o.stay＝到了就留在那裡，不走回去 */
   ST.walk = (n, t, o) => { o = o || {}; const old = CALL.find(c => c.n === n); if (old) CALL.splice(CALL.indexOf(old), 1); if (!n._home) n._home = { x: n.x, y: n.y, hold: n.hold, face: n.face, sid: SC.id }; const h = vHalf(), cx = camX();
-    if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
-    n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
+    let P = G.NAVF ? G.NAVF.path(n.x, n.y, t[0], t[1]) : null;
+    if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (P) { const p = edgeIn(n, P, cx, h + 26); if (p) { n.x = p[0]; n.y = p[1]; P = P.slice(p[2]); } } else if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
+    n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, p: P, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
+  /* 沿著要走的路，最後一次從畫面外走進來的那一點：[x, y, 走到第幾個轉彎點] */
+  const edgeIn = (n, P, cx, w) => { let a = [n.x, n.y], r = null; P.forEach((b, i) => { const L = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); for (let k = 0; k <= L; k++) { const x = a[0] + (b[0] - a[0]) * k / L; if (Math.abs(x - cx) >= w) r = [x, a[1] + (b[1] - a[1]) * k / L, i]; } a = b; }); return r; };
   const seatIn = c => { c.n.x = c.t[0]; c.n.y = c.t[1]; c.ok = 1; c.n.st = 'idle'; legs(c.n, 0); if (Math.abs(G.H.x - c.n.x) > 6) c.n.face = G.H.x < c.n.x ? -1 : 1; if (c.cb) c.cb(c.n); };
   const drop1 = c => { const i = CALL.indexOf(c); if (i >= 0) CALL.splice(i, 1); if (c.n) { c.n._call = 0; c.n.walking = false; } };
   function callStep() { for (const c of CALL.slice()) { const n = c.n; if (c.sid !== SC.id || !G.NPC.includes(n) || !(n.x > -999)) { drop1(c); delete n._home; continue; } if (c.ok && !c.back) continue;
-      const h = n._home, dx = c.t[0] - n.x, dy = c.t[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (c.back ? 1.9 : 3.5) * SC.depth(n.y));
-      if (c.back && (d < 4 || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
-      if (d < 4 || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      if (c.p && c.p.length > 1 && Math.hypot(c.p[0][0] - n.x, c.p[0][1] - n.y) < 0.5) c.p.shift();   /* 照轉彎點走，不穿過房子 */
+      const h = n._home, g = c.p && c.p.length ? c.p[0] : c.t, dx = g[0] - n.x, dy = g[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, G.HERO_H * SC.depth(n.y) * 0.0172 * (c.back ? 1.5 : 2));   /* 走多快＝腳步跟得上的速度（原本比主角跑步還快，腳跟不上，看起來像飛的） */
+      const last = !c.p || c.p.length < 2;
+      if (c.back && ((last && d < 4) || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
+      if ((last && d < 4) || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      if (d < 0.01) continue;
       n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
   /* 說完：走回原來的地方（後面還有話要他說的，留著） */
-  const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; } };
+  const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; c.p = G.NAVF ? G.NAVF.path(c.n.x, c.n.y, h.x, h.y) : null; } };
   const clipOf = (u, re) => { const ks = Object.keys(u.act || {}).filter(k => re.test(k)), ok = ks.filter(k => !/arm|baba|missing|shadow|tail|fx|_to_/.test(k)); return (ok.length ? ok : ks).sort((a, b) => a.length - b.length)[0]; };
   /* 目標位置：頭目→頭目出場點／倒下處；其他→主角兩側錯開 */
   function spot(n, f, i) { const H = G.H;
@@ -263,7 +270,8 @@ G.MOD(690, '67_cast', (function () {
     for (const o of S) { const k = ss.find(x => samePer(x, o.name, pidOf(o))); if (!k) { ss.push(o); continue; } for (const m of Q.marks) if (m.st === o) { m.st = k; m.x = k.x; m.y = k.y; }   /* r3.141.0：記號跟著留下的那位（原本留在原地沒人） */ if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = k; G.NPC = G.NPC.filter(x => x !== o); }
     // 任務已不需要的借用路人：恢復走動
     for (const n of H) if (n.fer && n.ferTalk && n.onTalk !== n.ferTalk && !marksOf(n).length) n.onTalk = n.ferTalk;   /* 時雨：任務借用結束後恢復原本選單 */
-    for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
+    /* 章節開場、回報、邀請的人（HUB.marks）也算還有事：站好等主角，不放走 */
+    for (const n of H) if (!n.qnew && !n.fer && n.onTalk && !marksOf(n).length && !(G.HUB && G.HUB.marks && G.HUB.marks.some(m => m.n === n)) && !((G.STAGE && G.STAGE.calls) || []).some(c => c.n === n && c.stay) && !(G.STAGE && G.STAGE.on.some(o => o.a === n))) { n.onTalk = null; n.hold = false; n.borrowed = 0; } }
   /* r3.366.0：同一個人（同人物編號）在地圖上只留一個——不分路人／任務生成／劇情演員。
    *  多出來的先移出畫面（記 _dupX），留下的那位消失後再放回；任務記號（委託 !、對話 ?）一律綁到留下的那位，名牌不再分兩處。 */
   const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);

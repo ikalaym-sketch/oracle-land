@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 48_occlude.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 前景遮擋與可走範圍修正
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -50,9 +51,13 @@ G.MOD(480, '48_occlude', (function () {
   /* 遠近鏡頭下，人身上的一點（離地 up）對到這一件圖上的哪裡：畫的時候每一段縮放不同，反過來要試幾次才會準 */
   function onPic(o, q, p, up) { const P3 = G.SC.P3; let x = p.x, y = p.y - up; if (!(P3 && P3.w > 0.002)) return [x, y]; const a = P3.scr(x, y, p.y); for (let n = 0; n < 5; n++) { const g = P3.foot(o, x - o[4], y, q.ft, q.lie), v = P3.pin(x, y, g); x += (a.x - v[0]) / v[2]; y += (a.y - v[1]) / v[2]; } return [x, y]; }
   const lineAt = C => x => { let i = 0; while (i < C.length - 2 && x > C[i + 1][0]) i++; const a = C[i], b = C[i + 1]; return x <= a[0] ? a[1] : x >= b[0] ? b[1] : a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
-  function layAdd(L, l) { if (!l.im) return; const m = maskOf(l), H0 = G.H, hit1 = (o, q, up, dx) => { const [x, y] = onPic(o, q, { x: H0.x + dx, y: H0.y }, up); return x >= o[4] && y >= o[5] && x < o[4] + o[2] && y < o[5] + o[3] && m.a[((o[1] + y - o[5]) >> 2) * m.w + ((o[0] + x - o[4]) >> 2)] > 100; }, hit = (o, q, up, k) => hit1(o, q, up, -k * 0.2) && hit1(o, q, up, k * 0.2);   /* 只碰到邊緣不算在後面 */
+  /* 每一件拆成一段一段，各有自己的前後線 */
+  function prep(l) {
     if (!l.q) l.q = l.o.map(o => { const q = { al: 1, lie: o[10] || 0, bend: !!o[9], ft: o[9] ? lineAt(o[9]) : () => o[6] }, A = Array.isArray(o[8]) ? o[8] : [[0, o[8] || o[6]]]; q.at = x => { let v = A[0][1]; for (const a of A) if (x - o[4] >= a[0]) v = a[1]; return v; };
       q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { st: 1, fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) { P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); } else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
+  }
+  function layAdd(L, l) { if (!l.im) return; const m = maskOf(l), H0 = G.H, hit1 = (o, q, up, dx) => { const [x, y] = onPic(o, q, { x: H0.x + dx, y: H0.y }, up); return x >= o[4] && y >= o[5] && x < o[4] + o[2] && y < o[5] + o[3] && m.a[((o[1] + y - o[5]) >> 2) * m.w + ((o[0] + x - o[4]) >> 2)] > 100; }, hit = (o, q, up, k) => hit1(o, q, up, -k * 0.2) && hit1(o, q, up, k * 0.2);   /* 只碰到邊緣不算在後面 */
+    prep(l);
     /* 主角真的走到高的東西後面、身體被擋住，那一件才變半透明（夥伴、居民被擋住不算，不然站在旁邊房子也會變透明） */
     l.o.forEach((o, i) => { const q = l.q[i]; let t = q.t; if (!t || !(G.t + i & 3)) { t = 1; if (o[7] && H0.y < q.at(H0.x) - 4) { const k = G.HERO_H * G.SC.depth(H0.y); if (hit(o, q, k * 0.45, k) || hit(o, q, k * 0.75, k)) t = 0.5; } q.t = t; }   /* 每 4 格看一次就夠 */ q.al += (t - q.al) * 0.14; if (t === 1 && q.al > 0.985) q.al = 1; for (const s of q.s) L.push(s); }); }
   const scr0 = (x, y) => { const p = G.SC.toScreen(x, y); return [p.x, p.y, G.SC.zAt(y)]; };
@@ -85,6 +90,8 @@ G.MOD(480, '48_occlude', (function () {
     flat(id) { const k = this.key(id), l = k === id && VAR[id] ? VAR[id]()[0] : LAY[k], n = l.id || id, get = s => { const i = new Image(), u = 'a/m/' + n + s + '.webp'; return (G.PACK ? G.PACK.src(u).catch(() => u) : Promise.resolve(u)).then(v => new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = no; i.src = v; })); };
       return Promise.all([get('_g'), get('_l')]).then(([a, b]) => { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'), q = a.width / 1672; g.drawImage(a, 0, 0); g.scale(q, q); for (const o of l.o) g.drawImage(b, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); return c; }); },
     paint(g, id) { const l = layOn(id); if (l) for (const o of l.o) g.drawImage(l.im, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); },
+    /* 人站在這裡，身體被前面的房子、牆、樹擋住多少（0～1）：要讓人看得到、點得到的位置先問這個 */
+    hid(x, y) { const l = layOn(G.SC.id); if (!l || !l.im) return 0; const m = maskOf(l), k = G.HERO_H * G.SC.depth(y); prep(l); let n = 0; for (const up of [0.15, 0.4, 0.65, 0.9]) for (const dx of [-0.14, 0.14]) { const X = x + dx * k, Y = y - up * k; if (l.o.some((o, i) => y < l.q[i].at(x) - 2 && X >= o[4] && Y >= o[5] && X < o[4] + o[2] && Y < o[5] + o[3] && m.a[((o[1] + Y - o[5]) >> 2) * m.w + ((o[0] + X - o[4]) >> 2)] > 100)) n++; } return n / 8; },
     /* 把需要的遮擋物放進 drawWorld 的排序清單（只有正在變透明的才畫；沒人在後面時跟背景一樣，不用畫） */
     FRONT,
     add(L) { const ly = layOn(G.SC.id); if (ly) return layAdd(L, ly); const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);
@@ -131,6 +138,8 @@ G.MOD(1210, '125_scenefix', (function () {
   };
   /* r3.100.0：妖怪村可走範圍重畫（沿泥土地；房屋、樹幹、河岸草叢不可走；房屋下方小路可走） */
   const POLY = G.DATA['125_scenefix'].POLY;
+  /* 牆腳、屋腳：可走範圍以前畫進去了，人（主角、路人、任務的人）會走進牆裡、站到牆後面。照分層地圖每一件的著地線算出來 */
+  const WALL = G.DATA['125_scenefix'].WALL;
 
   if (G.OCC && G.OCC.D) for (const id in OCC) for (const o of OCC[id]) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const poly of o.p) for (const [x, y] of poly) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -142,6 +151,9 @@ G.MOD(1210, '125_scenefix', (function () {
       if (G.WALK.dist) k.d = G.WALK.dist(k.m, k.w, k.h); }
     for (const id in BLOCK) { const k = M[id]; if (!k || k._blk125) continue; k._blk125 = 1;
       for (const P of BLOCK[id]) for (let j = 0; j < k.h; j++) for (let i = 0; i < k.w; i++) if (G.inPoly((i + 0.5) * k.s, (j + 0.5) * k.s, P)) k.m[j * k.w + i] = 0;
+      if (G.WALK.dist) k.d = G.WALK.dist(k.m, k.w, k.h); }
+    for (const id in WALL) { const k = M[id]; if (!k || k._wall125) continue; k._wall125 = 1;
+      for (const [x0, y0, x1, y1] of WALL[id]) for (let y = y0 + k.s / 2; y < y1; y += k.s) for (let x = x0 + k.s / 2; x < x1; x += k.s) { const i = ((y / k.s) | 0) * k.w + ((x / k.s) | 0); if (i < k.m.length) k.m[i] = 0; }
       if (G.WALK.dist) k.d = G.WALK.dist(k.m, k.w, k.h); }
     for (const id in POLY) { const d = G.D.scenes[id]; if (d && !d._poly125) { d._poly125 = 1; d.outer = POLY[id].outer; d.obstacles = POLY[id].obstacles; } } }
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { try { apply(); } catch (x) { console.warn('scenefix', x); } return r; });

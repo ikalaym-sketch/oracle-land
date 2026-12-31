@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 91_pfx.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴招式特效
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -571,9 +572,9 @@ G.MOD(1570, '171_art2', (function () {
   const SID = { shiro: { ordinary: ['bite', 'paw'], command: 'guard', A2: 'guard', A3: 'howl' }, shion: { ordinary: 'strum', B2: 'strum', autonomous: 'heal', command: 'heal', A2: 'heal', A3: 'heal', smallCombo: 'tailslap', B4: 'tailslap' },
     ibaraki: { grandCombo: 'slam' }, kuzuha: { ordinary: 'fanthrow', B2: 'fanthrow', autonomous: 'seal', command: 'seal', A2: 'seal', A3: 'seal', B3: 'seal' } };
   function inject(id) { const u = A.get('p_' + id + '_1'), x = need(); if (!u || !x || !x.act) return null; if (u._pt === 2) return u; if (u._pt === 1) return null; u._pt = 1;
-    const base = u.imgs.length, ims = x.imgs.map(im => { const n = new Image(); n.decoding = 'async'; return n; }); let left = ims.length;
+    const base = u.imgs.length, ims = x.imgs.map(im => { if (im.__az) return im; const n = new Image(); n.decoding = 'async'; return n; }); let left = ims.length;   /* 壓縮圖直接共用同一份 */
     const ok = () => { if (--left > 0 || A.get('p_' + id + '_1') !== u) return; for (const im of ims) u.imgs.push(im); for (const c in x.act) if (c.indexOf(id + '_') === 0) u.act['pt_' + c.slice(id.length + 1)] = { loop: false, f: x.act[c].f.map(f => { const g = f.slice(); g[7] = base + (f[7] || 0); return g; }) }; u._pt = 2; };
-    ims.forEach((n, i) => { n.onload = ok; n.onerror = () => { u._pt = 0; }; n.src = x.imgs[i].src; }); return null; }
+    ims.forEach((n, i) => { if (n.__az) return ok(); n.onload = ok; n.onerror = () => { u._pt = 0; }; n.src = x.imgs[i].src; }); return null; }
   /* 依判定時點重排每格時間 */
   function fit(u, m, sid, evs) { const key = 'pt_' + m + '@' + sid; if (u.act[key]) return key; const src = u.act['pt_' + m], d = MOT[m]; if (!src || !d) return null; const F = src.f, I = d[0], hold = d[1], first = Math.max(60, evs[0] || 240), last = evs[evs.length - 1] || first, out = [];
     const put = (i, ms) => { const g = F[i].slice(); g[6] = Math.round(ms); out.push(g); }; let t = 0;

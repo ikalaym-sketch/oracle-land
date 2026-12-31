@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 00_core.js
- * 版本    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
+ * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 核心：設定、主迴圈、存檔、共用小工具、素材與動畫圖集載入、記憶體回收
@@ -16,7 +17,7 @@
  */
 'use strict';
 window.G = {
-  VER: 'r3.880.0',
+  VER: 'r3.881.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -137,8 +138,10 @@ G.LN = k => { const L = ((window.GDATA || {}).text || {})[k]; if (!L) { console.
 
   /* r3.830.0：單一網站上限 1 GB，外傳／終章的角色動作圖與背景音樂放在第二個倉庫 oracle-land-assets（同一個主機，路徑一樣）。
    * 規則只寫在這裡；sw.js、tools/check_far.py、tools/rel.sh 讀同一條。新的外傳／終章動作圖放第二個倉庫的 a/p/。 */
-  const FAR_RE = /^a\/(?:bgm\/|p\/[a-z0-9]+_(?:sz|ol|gd|vp|ts)[_.0-9][^\/]*\.webp$)/;
-  G.far = p => FAR_RE.test(p) ? '../oracle-land-assets/' + p : p;
+  const FAR_RE = /^a\/(?:bgm\/|az\/(?:b_sz|[a-z0-9]+_(?:ol|gd|vp|ts))[_.0-9]|p\/[a-z0-9]+_(?:sz|ol|gd|vp|ts)[_.0-9][^\/]*\.webp$)/;
+  /* r3.881.0：顯示卡用的壓縮圖（a/az/，tools/mk_az.py 做的）放第三個倉庫 oracle-land-az；外傳的、終章頭目的放第二個倉庫，兩邊都留空間 */
+  const AZ_RE = /^a\/az\//;
+  G.far = p => FAR_RE.test(p) ? '../oracle-land-assets/' + p : AZ_RE.test(p) ? '../oracle-land-az/' + p : p;
   /* r3.458.0：素材長期快取（sw.js：依檔案內容雜湊存在本機，沒改的素材換版也不重新下載；只管 a/、pk/ 的素材） */
   try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
   /* ---------- 主迴圈：固定 60Hz 邏輯、每個畫面幀繪製 1 次 ---------- */
@@ -181,6 +184,8 @@ G.MOD(10, '12_anim', (function () {
     /* 圖片網址：在包內 → 切片 blob 網址；不在包內 → 原路徑＋版本參數 */
     src(path) { return PK.ready.then(() => { const e = PK.idx[path]; if (!e) return G.far(path) + '?v=' + G.VER;
       return PK.blob(e[0]).catch(() => PK.blob(e[0])).then(b => URL.createObjectURL(b.slice(e[1], e[1] + e[2], 'image/webp'))); }); },
+    /* 有顯示卡壓縮版就用（219 AZ）；沒有、不支援、下載失敗 → 丟錯，呼叫的人載 webp */
+    az(p, key) { const Z = G.GLR && G.GLR.AZ; if (!Z && document.readyState !== 'complete') return new Promise(r => window.addEventListener('load', r, { once: true })).then(() => PK.az(p, key));   /* 程式還沒全部載完 */ return Z ? Z.ready.then(() => { if (!Z.has(p)) throw 0; return Z.img(p, key); }) : Promise.reject(0); },
     /* 背景預先下載（不解碼）：之後要用的圖所在的包 */
     warm(path) { PK.ready.then(() => { const e = PK.idx[path]; if (e && !PK.blobs[e[0]]) PK.blob(e[0]).catch(() => {}); }); },
     /* 釋放 blob 網址（圖片丟棄時） */
@@ -189,7 +194,9 @@ G.MOD(10, '12_anim', (function () {
   /* r3.641.0：低記憶體手機（讀到 8GB 以下，或讀不到＝iPhone 等）敵人、NPC 圖集解碼後縮成半尺寸（顯示卡與記憶體用量約 1/4）。
    *  座標照舊用原尺寸：圖上記 __hs＝0.5，所有 drawImage 自動把來源範圍 ×0.5（WebGL 層在 219 處理）。設定頁可改 自動／開／關（重開生效） */
   const HSK = /^(e_|n_)/; G.HALF = () => { const v = (G.SAVE && G.SAVE.data && G.SAVE.data.halfres) | 0; if (v === 1) return true; if (v === 2) return false; const m = navigator.deviceMemory || 0; return G.DEV === 'phone' ? m < 8 : m > 0 && m < 4; };   /* r3.831.0：平板、電腦讀不到記憶體（iPad、Safari、Firefox）時用原尺寸，螢幕大縮一半會糊 */
-  { const PD = CanvasRenderingContext2D.prototype, d0 = PD.drawImage; PD.drawImage = function (im) { const hs = im && im.__hs; if (!hs) return d0.apply(this, arguments); const n = arguments.length, a = arguments;
+  { const PD = CanvasRenderingContext2D.prototype, d0 = PD.drawImage; PD.drawImage = function (im) { if (im && im.__az) { /* 顯示卡用的壓縮圖畫到一般畫布：讀回要的那一塊 */ const b = arguments, m = b.length, W = im.naturalWidth, H = im.naturalHeight; if (!W) return; const F = m >= 9, sx = F ? b[1] : 0, sy = F ? b[2] : 0, sw = F ? b[3] : W, sh = F ? b[4] : H, g = G.GLR.AZ.grab(im, sx, sy, sw, sh); if (!g) return;
+        return F ? d0.call(this, g.c, sx - g.x, sy - g.y, sw, sh, b[5], b[6], b[7], b[8]) : d0.call(this, g.c, 0, 0, W, H, b[1], b[2], m >= 5 ? b[3] : W, m >= 5 ? b[4] : H); }
+      const hs = im && im.__hs; if (!hs) return d0.apply(this, arguments); const n = arguments.length, a = arguments;
       if (n >= 9) return d0.call(this, im, a[1] * hs, a[2] * hs, a[3] * hs, a[4] * hs, a[5], a[6], a[7], a[8]); if (n >= 5) return d0.apply(this, a); return d0.call(this, im, a[1], a[2], im.width / hs, im.height / hs); }; }
   function halve(im, key) { if (!HSK.test(key) || !window.createImageBitmap || !G.HALF() || im.naturalWidth < 512) return Promise.resolve(im);
     const W = im.naturalWidth, H = im.naturalHeight; return createImageBitmap(im, { resizeWidth: Math.ceil(W / 2), resizeHeight: Math.ceil(H / 2), resizeQuality: 'medium' }).then(bm => {
@@ -209,8 +216,8 @@ G.MOD(10, '12_anim', (function () {
         .then(j => { const u = A.U[key] = Object.assign({ key, imgs: [], ready: false }, j), PP = {};
           if (HG.on() && HG.re.test(key) && u.pages) u.pages = u.pages.map(x => 'g/' + x);   /* r3.666.0：蒼真六武器調色版（a/p/g/，對齊新外觀畫風）；原圖保留，測試頁可關 */
           const pg = i => PP[i] || (PP[i] = (() => { const src = u.pages[i]; if (src === undefined) return Promise.resolve(null); const c = IMC.get(src); if (c) { c.n++; return c.p.then(im => { u.imgs[i] = im; }); }   /* r3.350.0：同一張圖頁（換色版、重複載入）共用一份，不再各解碼一次 */
-            const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
-            im.onload = () => { const fin = () => halve(im, key).then(m => { u.imgs[i] = m; m.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(m); ok(m); });   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); })); })());
+            const e = { n: 1, p: null }; IMC.set(src, e); return (e.p = PK.az(BASE + src, key).then(m => (u.imgs[i] = m)).catch(() => new Promise((ok, ng) => { const im = new Image(); im.decoding = 'async';
+            im.onload = () => { const fin = () => halve(im, key).then(m => { u.imgs[i] = m; m.__k = key; if (G.GLR && G.GLR.warm) G.GLR.warm(m); ok(m); });   /* r3.459.0：__k＝所屬圖集（WebGL 判斷要不要建縮小備份、要不要常駐） */ if (im.decode) im.decode().then(fin, fin); else fin(); };   /* r3.267.1：先在背景解碼，第一次畫時不卡；r3.454.0：解碼完排進 WebGL 預先上傳（不再拖到第一次畫） */ im.onerror = () => { IMC.delete(src); ng(new Error('載入失敗：' + src)); }; PK.src(BASE + src).then(s => { im.src = s; }, ng); }))); })());
           /* r3.453.0：圖集有 lazy（主角武器重排後）→ 先只載常用頁（boot）就可以開始動；技能頁 2 秒後背景補載；其他動作的頁第一次畫到才載 */
           const LZ = u.lazy; u.pg = i => pg(i).catch(() => { delete PP[i]; });
           const first = LZ ? LZ.boot : u.pages.map((s, i) => i);
@@ -330,7 +337,7 @@ G.MOD(590, '57_mem', (function () {
   let MAN = {}; fetch('a/scene_assets.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).then(j => { MAN = j || {}; }).catch(() => {});
   const PINS = []; const pinned = (id) => { id = id || G.SC.id; const s = new Set((USE[id] || []).concat(MAN[id] || [])); if (id === G.SC.id) for (const f of PINS) { try { for (const k of f() || []) s.add(k); } catch (x) {} } return s; };
   const l0 = A.load; A.load = function (key, ...r) { const p = l0.call(A, key, ...r); Promise.resolve(p).then(u => { if (u) u.lu = now(); }, () => 0); return p; };
-  const px = u => (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) : 0), 0);
+  const px = u => (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * (im.__az ? 0.25 : 1) : 0), 0);   /* 壓縮圖只佔 1/4 */
   function trim() { const U = A.U, cur = 'w_' + G.WPN.curId(), t = now(); let tot = 0; for (const k in U) tot += px(U[k]); if (tot < BUDGET) return 0;
     const foes = new Set(((G.SC.def && G.SC.def.foes) || []).map(f => 'e_' + f).concat(['e_akaoni'])); for (const k of pinned()) foes.add(k);
     const L = Object.keys(U).filter(k => /^(e_|b_|w_)/.test(k) && k !== cur && !KEEP.has(k) && !foes.has(k) && U[k].ready && ((U[k].lu || 0) < enterT || t - (U[k].lu || 0) > KEEP_MS)).sort((a, b) => (U[a].lu || 0) - (U[b].lu || 0));
