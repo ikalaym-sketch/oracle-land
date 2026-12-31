@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 217_mapfx.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 天氣、粒子、霧、光
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -21,7 +22,7 @@
  *           3. 陣風：每 9～16 秒一次（1.5 秒加強、維持 2 秒、慢慢停），葉子、雪、灰、雨、浪沫跟著被吹斜，火星、鬼火只受一點影響。
  *           4. 景深：前中後三層（遠小淡慢、近大快）；鏡頭移動時近的動得多（視差）；打擊（214_juice）會把附近粒子吹開。
  *           5. 前景霧帶：畫面下緣飄過淡霧，濃度依地圖。
- *           6. 設定頁「畫面」→「天候效果」：關／少／標準／多／超多（存檔 D.amb，預設標準）；數量再乘上畫質（低 0.35／中 0.6／高 1）。
+ *           6. 設定頁「效能」→「天候效果」：關／少／標準／多／超多（存檔 D.amb，預設標準）；數量只聽這個設定（雨、雪在自動降畫質時最多砍到六成；合戰照畫質降）。
  * 依賴    : 02_scene（SC.end、cam、view）、01_assets（ink_fx 圖）、214_juice（AMBX.push）、16_growth（設定頁）
  */
 G.MOD(1980, '215_ambient', (function () {
@@ -167,7 +168,10 @@ G.MOD(1980, '215_ambient', (function () {
   AX.gustAt = gust;
   let lastLv = -1, TREES = [], FALLS = [], WCELL = [], wck = '';
   /* 這張圖、這個天氣要哪幾種、各幾顆 */
-  function plan(id) { const c = ((AX.pick && AX.pick(id)) || confOf(id)).slice(); if (G.MAPFX && G.MAPFX.indoor && G.MAPFX.indoor(id)) { c[0] = c[0].filter(q => !/leaf|maple|petal|rain|snow/.test(q)); if (!c[0].length) c[0] = ['dust']; c[1] = 0; } AX.conf = c; AX.fogT = c[1]; const k = (G.FXK || 1) * lvl() * (AX.aqK || 1), n = {}, m = c[2] || {}; for (const q of c[0]) if (E[q]) n[q] = (n[q] || 0) + Math.round(E[q].n * k * (m[q] || 1)); if (G.MAPFX && G.MAPFX.can && G.MAPFX.can(id) && !c[0].some(q => /rain|snow|ash/.test(q)) && k >= 0.9) n.near = E.near.n; { const D = G.D.scenes[id], M = G.MAPFX, cur = M && M.cur, wx = (cur && cur.wx) || '', out = M && M.can && M.can(id), wet = n.rain || n.snow || n.ash || n.sand; if (out && D && k > 0) { if (SK.fluff && !wet && wx !== 'f') n.fluff = Math.round(E.fluff.n * k * (wx === 'c' ? 1.5 : 1)); if (SK.bug && !wet && !wx && !(M.dark && M.dark() > 0.25) && !/^(hub_city|WAR_|K)/.test(id)) n.bug = Math.max(2, Math.round(E.bug.n * k)); if (n.snow && !wx) n.ice = Math.round(E.ice.n * k); } if (wx === 'f' && k > 0) n.mist = Math.round(E.mist.n * Math.min(1.3, k)); return tpSet(n, k, wx); } }   /* r3.340.0：自動畫質（217）乘數 aqK */
+  /* 數量聽設定頁「天候效果」的（r3.878.0）：以前自動降畫質會再乘 0.3～0.7，手機上「多」和「標準」只差兩三片，看不出來。
+     葉子、光點這類實測幾乎不花時間 → 不再砍；雨、雪量大，自動降畫質時最多砍到六成，選「多／超多」就完全照選的；合戰人多，照舊跟著降 */
+  const inWar = () => !!((G.WARLITE && G.WARLITE()) || (G.KZA() && G.KZA().c && !G.KZA().c.done)), autoK = () => (G.FXK || 1) * (AX.aqK || 1), moreK = () => inWar() ? 1 : [1, 1, 1, 4 / 3, 1.6][(G.SAVE.data || {}).amb] || 1,   /* 落葉、花瓣、灰、飄絮：多＝標準的 2 倍、超多＝4 倍，才看得出差別 */ cutK = () => inWar() ? autoK() : 1, cutW = () => inWar() || lvl() > 1 ? 1 : Math.max(0.6, autoK());
+  function plan(id) { const c = ((AX.pick && AX.pick(id)) || confOf(id)).slice(); if (G.MAPFX && G.MAPFX.indoor && G.MAPFX.indoor(id)) { c[0] = c[0].filter(q => !/leaf|maple|petal|rain|snow/.test(q)); if (!c[0].length) c[0] = ['dust']; c[1] = 0; } AX.conf = c; AX.fogT = c[1]; const k = lvl() * cutK(), wk = /rain|snow/, wc = cutW(), lk = /^(leaf|maple|petal|ash)$/, lc = moreK(), n = {}, m = c[2] || {}; for (const q of c[0]) if (E[q]) n[q] = (n[q] || 0) + Math.round(E[q].n * k * (wk.test(q) ? wc : lk.test(q) ? lc : 1) * (m[q] || 1)); if (G.MAPFX && G.MAPFX.can && G.MAPFX.can(id) && !c[0].some(q => /rain|snow|ash/.test(q)) && k >= 0.9) n.near = E.near.n; { const D = G.D.scenes[id], M = G.MAPFX, cur = M && M.cur, wx = (cur && cur.wx) || '', out = M && M.can && M.can(id), wet = n.rain || n.snow || n.ash || n.sand; if (out && D && k > 0) { if (SK.fluff && !wet && wx !== 'f') n.fluff = Math.round(E.fluff.n * k * lc * (wx === 'c' ? 1.5 : 1)); if (SK.bug && !wet && !wx && !(M.dark && M.dark() > 0.25) && !/^(hub_city|WAR_|K)/.test(id)) n.bug = Math.max(2, Math.round(E.bug.n * k)); if (n.snow && !wx) n.ice = Math.round(E.ice.n * k); } if (wx === 'f' && k > 0) n.mist = Math.round(E.mist.n * Math.min(1.3, k)); return tpSet(n, k, wx); } }   /* r3.340.0：自動畫質（217）乘數 aqK */
   function setup(id) { const same = AX.sid === null && AX.id0 === id && AX.list.length && lvl() === lastLv && !SC.trans; AX.sid = AX.id0 = id; AX.wk = 1; row0(); skin(id); AX.tn = plan(id); AX.dkb = G.MAPFX && G.MAPFX.dark && G.MAPFX.dark() > 0.25; lastLv = lvl(); AX.wxk = G.MAPFX && G.MAPFX.wxNow; if (same) return;   /* 同一張圖重算（天黑、換畫質、換天氣）：慢慢補、慢慢收 */
     AX.fog = AX.fogT; AX.list = []; AX.land = []; AX.splash = []; AX.drip = []; AX.gust = null; AX.wind = 0; AX.nt = G.MAPFX && G.MAPFX.dark ? G.MAPFX.dark() : 0; for (const q in AX.tn) for (let i = 0; i < AX.tn[q]; i++) AX.list.push(newP(q, true));
     const M = G.MAPFX && G.MAPFX.marks && G.MAPFX.marks(id), w = SC.def.w, h = SC.def.h; TREES = ((M && M.s) || []).filter(v => v[0] === 't').map(v => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < v[2].length; i += 2) { a = Math.min(a, v[2][i]); c = Math.max(c, v[2][i]); b = Math.min(b, v[2][i + 1]); d = Math.max(d, v[2][i + 1]); } return [Math.max(0, a), Math.max(0, b), Math.min(w, c), Math.min(h, d)]; }).filter(v => v[2] - v[0] > 24 && v[3] - v[1] > 24); FALLS = ((M && M.a) || []).filter(v => v[0] === 'f').map(v => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < v[3].length; i += 2) { a = Math.min(a, v[3][i]); c = Math.max(c, v[3][i]); b = Math.min(b, v[3][i + 1]); d = Math.max(d, v[3][i + 1]); } return [a, b, c, d]; }); WCELL = []; wck = ''; }

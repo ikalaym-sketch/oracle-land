@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 16_growth.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 成長：職業、修練、巔峰、稱號、掉落進度
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -318,11 +319,13 @@ G.MOD(120, '16_growth', (function () {
     const seg = (n, opts, cur, set) => ({ n, opts, cur, set }), cyc = (n, v, f, ic) => ({ n, v, f, ic });
     const SCR = [seg('視角', G.ZOOMS.map(z => z.n), G.ZI(), i => G.setZI(i)), seg('鏡頭微調', ['更遠', '遠', '標準', '近', '更近'], D.zk === undefined ? 2 : D.zk, i => { D.zk = i; dirty(); }), seg('字體大小', ['小', '中', '大'], D.font, i => { D.font = i; dirty(); G.UI.layout(); }),
       ...(G.DEV === 'phone' ? [] : [seg('介面大小', ['小', '標準', '大'], D.uis === undefined ? 1 : D.uis, i => { D.uis = i; dirty(); G.resize(); })]),
-      seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), ...(G.GLR && G.GLR.hdSet && !G.GLR.hdNo() ? [seg('立體模型感', ['關', '淡', '標準'], [0, 2, 1][G.GLR.hdSet()], i => { D.hd2 = [0, 2, 1][i]; dirty(); })] : []), seg('天候效果', ['關', '少', '標準', '多', '超多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
+      seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* 214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];   /* r3.332.0：216_sfx 讀 D.sfxV */
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
-    const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|角色圖片|顯示卡|圖形加速/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
-    return [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]]; };
+    /* r3.878.0：會影響順不順的（畫質、立體模型感、天候效果）從「畫面」移到「效能」最上面；「畫面」只留視角、大小、版面、演出 */
+    const PERF = [seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), ...(G.GLR && G.GLR.hdSet && !G.GLR.hdNo() ? [seg('立體模型感', ['關', '淡', '標準'], [0, 2, 1][G.GLR.hdSet()], i => { D.hd2 = [0, 2, 1][i]; dirty(); })] : []), seg('天候效果', ['關', '少', '標準', '多', '超多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); })];   /* 天候效果：215 天候粒子的數量 */
+    for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|角色圖片|顯示卡|圖形加速/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
+    PERF.sort((a, b) => (a.n === '效能監看') - (b.n === '效能監看')); return [['畫面', SCR], ['聲音', SND], ['遊戲', GAME], ['效能', PERF]]; };
   const init0 = G.RPG.init; G.RPG.init = function () { init0(); GR.init(); R().recalc(); };
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
   GR.JOBSKIN_OFF = true;   /* r3.344.0：職業外觀先不接入；里歐（145）與純外觀（176，例：拉薩姆）不受影響 */

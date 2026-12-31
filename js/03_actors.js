@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
@@ -259,7 +260,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   function restDraw() { if (G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; const t = G.t, key = restKey(); if (!key) return false;
     const u = A.get(key); if (!u && !(Math.abs(t - REST.ld) < 300)) { REST.ld = t; A.load(key).catch(() => {}); }   /* 一進遊戲就先載好；圖還沒到＝先用原本的 */
     if (!restIf() || !u || (H.st === 'walk' && !u.act.run)) return false; const s = SC.depth(H.y), RN = u.act.run, dt = t - REST.t; let c = 'idle', ms = t * TK;
-    if (dt > 0) { const v = dt > 6 ? 0 : Math.hypot(H.x - REST.x, H.y - REST.y) / dt / s; REST.ph += Math.min(dt, 6) * Math.max(0.07, Math.min(0.215, v / 10.5)) * (RN ? RN.f[0][6] : 0); REST.t = t; REST.x = H.x; REST.y = H.y; }
+    if (dt > 0) { const v = dt > 6 ? 0 : Math.hypot(H.x - REST.x, H.y - REST.y) / dt / s; REST.ph += Math.min(dt, 6) * Math.max(0.1, Math.min(0.3, v / 16.2)) * (RN ? RN.f[0][6] : 0); REST.t = t; REST.x = H.x; REST.y = H.y; }
     if (H.st === 'walk') { c = 'run'; ms = REST.ph; }
     else { const D = G.DLG, L = D.active() && D.list[D.i]; REST.ph = 0;
       if (L && L.text && SC.speaker() === H) { if (REST.ln !== L) { REST.ln = L; REST.t0 = t; REST.end = 0; } const q = (t - REST.t0) * TK, T = A.dur(u.act.talk); if (D.shown < L.text.length) REST.end = Math.ceil((q + 1) / T) * T; if (q < REST.end) { c = 'talk'; ms = q; } } else REST.ln = null; }   /* 自己說話才比手勢；字跑完、這一輪手勢做完就放下 */

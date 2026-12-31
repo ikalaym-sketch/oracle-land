@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 72_testui.js
- * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 測試頁
@@ -181,7 +182,6 @@ G.MOD(740, '72_testui', (function () {
   (function hkO() { if (!M.OPTS) return G.WAIT(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const OLD = [
     { draw(u) {
-        { const v = G.GLR && G.GLR.hdSet ? G.GLR.hdSet() : 0, ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k)); }
         u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
@@ -416,14 +416,13 @@ G.MOD(740, '72_testui', (function () {
   const P_ACT = { draw(u) { const un = W().unit(), acts = un ? Object.keys(un.act).sort() : []; if (!acts.length) return; u.head('動作檢視（點了關選單並播放 1 次，不造成傷害）'); T.actO = T.actO || 0;
       u.grid([['動作清單（' + acts.length + '）' + (T.actO ? '　▲' : '　▼'), () => { T.actO = !T.actO; }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.actO ? 'on' : 'test'));
       if (T.actO) u.grid(acts, u.cols + 1, (n, bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.H.face = G.H.face || 1; G.heroStartAct(n, 'skill', { ev: [] }); })); } };
-  /* 天候：時間、天氣、天候效果的數量、地圖粒子。天氣和粒子只在這次遊玩有效，換地圖也照選的；時間和數量會存檔 */
+  /* 天候：時間、天氣、地圖粒子的種類。天氣和粒子只在這次遊玩有效，換地圖也照選的；時間會存檔。數量在 設定 › 效能 › 天候效果（r3.878.0：這裡不再放一份） */
   const PTS = [['綠葉', 'leaf', 'leafG'], ['枯葉', 'leaf', 'leafD'], ['竹葉', 'leaf', 'bamG'], ['枯竹葉', 'leaf', 'bamD'], ['松針', 'leaf', 'pine'], ['柳葉', 'leaf', 'wil'], ['銀杏', 'leaf', 'gink'], ['紅楓', 'maple', 'mapR'], ['橘楓', 'maple', 'mapO'], ['櫻花', 'petal', 'sak'], ['桃花', 'petal', 'momo'], ['白梅', 'petal', 'ume'],
     ['芒草', 'fluff', 'susu'], ['蒲公英', 'fluff', 'dand'], ['稻殼', 'fluff', 'husk'], ['稻草', 'fluff', 'straw'], ['黑羽', 'fluff', 'fthB'], ['白羽', 'fluff', 'fthW'], ['白蝶', 'bug', 'btW'], ['黃蝶', 'bug', 'btY'], ['藍蝶', 'bug', 'btB'], ['蜻蜓', 'bug', 'drg'], ['螢火蟲', 'fly', ''], ['光點', 'mote', ''],
     ['灰燼', 'ash', 'ash'], ['熱灰', 'ash', 'ashH'], ['炭屑', 'ash', 'coal'], ['符紙', 'ash', 'fuda'], ['火星', 'ember', ''], ['藍鬼火', 'wisp', 'wspB'], ['紫鬼火', 'wisp', 'wspP'], ['綠鬼火', 'wisp', 'wspG'], ['雪', 'snow', ''], ['冰晶', 'ice', ''], ['雨', 'rain', ''], ['貼地霧', 'mist', ''], ['風沙', 'sand', ''], ['水珠', 'spray', ''], ['浮塵', 'dust', ''], ['細絲', 'silk', '']];
   const P_SKY = { draw(u) { const MF = G.MAPFX, AX = G.AMBX, D = G.SAVE.data, m = MF.clk(), re = () => { AX.sid = ''; };
       u.head('時間　第 ' + (m | 0) + ' 分（20 分一輪）'); u.grid([['清晨', 0.5], ['中午', 5], ['黃昏', 9.2], ['入夜', 11.5], ['半夜', 15], ['天快亮', 19.2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { MF.setTod(MF.nightAt(k), 0, k); }, Math.abs(m - k) < 0.4 ? 'on' : 'test'));
       u.head('天氣' + (MF.wxCan(G.SC.id) ? '' : '　這張圖不變天')); u.grid([['照遊戲'], ['晴', '', 0], ['陰', 'c', 0], ['雨', 'r', 0], ['雷雨', 'r', 1], ['霧', 'f', 0]], 3, ([n, w, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { MF.wxT = w; MF.wxF = f; re(); }, MF.wxT === w && (w === undefined || MF.wxF === f) ? 'on' : 'test'));
-      u.head('天候效果'); const v = D.amb === undefined ? 2 : D.amb; u.grid(['關', '少', '標準', '多', '超多'].map((n, i) => [n, i]), 5, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { D.amb = i; G.SAVE.markDirty(); }, v === i ? 'on' : 'test'));
       const T = AX.tp || (AX.tp = []), at = p => T.findIndex(q => q[0] === p[1] && q[1] === p[2]); u.head('地圖粒子' + (T.length ? '　選了 ' + T.length + ' 種' : ''));
       u.grid([['照地圖']].concat(PTS), 4, (p, bx, by, bw) => btn(bx, by, bw, u.RH, p[0], p[1] ? () => { const i = at(p); if (i >= 0) T.splice(i, 1); else T.push([p[1], p[2]]); re(); } : () => { T.length = 0; re(); }, (p[1] ? at(p) >= 0 : !T.length) ? 'on' : 'test')); } };
   const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, P_ORO, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [P_SKY]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
