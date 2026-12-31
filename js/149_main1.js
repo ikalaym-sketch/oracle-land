@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 主線補完與後日談、抉擇影響
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -32,13 +33,13 @@ G.MOD(860, '87_story2', (function () {
   const Q = G.QST, SC = G.SC, A = G.ANIM, H = G.H, HH = G.FN.hh, F = G.FN.flags; if (!Q || !SC) return;
   const say = G.FN.say, C = G.FN.choice;
 
-  /* ======================= 1. 站位表：進圖劇情 → 走近觸發 ======================= */
+  /* ======================= 1. 站位表：人站在定點等，玩家點了對話才開始（r3.879.0；原本走近就自動開口，人常常還沒站好） ======================= */
   // key＝任務id:步驟序（0 起算）；at／dx／dy＝定點；who＝主要人物（名字→圖由 59_stage 解析）；with＝旁邊的人；label＝標記文字
   const NEAR = G.DATA['87_story2'].NEAR;
   /* ---------- 站位人物 ---------- */
   function stand(spec, x, y, m) { const p = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
     const nm = spec.who || spec.name, same = n => n && n.name && nm && (n.name === nm || (G.CAST && G.CAST.same(n.name, nm)));
-    if (nm && G.STAGE && G.STAGE.lead) { const py = G.STAGE.lead(nm, p[0], p[1], () => !m.dead && !m.fired && Q.marks.includes(m)); if (py) { m.led = 1; (m.re = m.re || []).push(py); return null; } }   /* 他就在隊伍裡：本人走過去，不另外放一個 */
+    if (nm && G.STAGE && G.STAGE.lead) { const py = G.STAGE.lead(nm, p[0], p[1], () => !m.dead && !m.fired && Q.marks.includes(m)); if (py) { m.led = 1; m.lp = [py, p[0], p[1]]; (m.re = m.re || []).push(py); return null; } }   /* 他就在隊伍裡：本人走過去，不另外放一個 */
     if (nm) { const here = G.NPC.find(n => same(n) && !n.ally && !(m.sts || []).includes(n)); if (here) { m.reuse = 1; (m.re = m.re || []).push(here); return here; } }   // 地圖上本來就站著這個人 → 直接用他
     if (spec.anim) { const o = { anim: spec.anim, hk: spec.hk || 1, nat: spec.nat || 1, name: spec.name, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o);
       Promise.resolve(A.load(spec.anim)).then(u => { if (!u || !u.act || m.dead) return; o.u = u; o.clip = u.act[spec.clip] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; }, () => 0); return o; }
@@ -51,21 +52,19 @@ G.MOD(860, '87_story2', (function () {
   function point(c) { const d = SC.def, n = d.nodes || {}, b = n[c.at] || n.center || d.start || [d.w / 2, d.h * 0.66]; return [b[0] + (c.dx || 0), b[1] + (c.dy || 0)]; }
   Q.nearCut = function (q, step, s) { const c = NEAR[q.id + ':' + s.s] || step.near; if (!c) return false; if (!step.text) step.text = c.who ? '和' + c.who + '說話' : '查看' + (c.label || '');
     let [x, y] = point(c); for (let k = 0; k < 4 && Q.marks.concat(G.HUB && G.HUB.marks || []).some(o => o.x > -999 && Math.hypot(o.x - x, (o.y - y) * 1.4) < 70); k++) x += 90;   // 與其他互動點錯開
-    const m = { id: q.id + ':near', q, x, y, label: c.label || c.who || '……', kind: c.who ? 'talk' : 'look', qmark: '…', main: !!q.main, near: 1, main0: c };
+    const m = { id: q.id + ':near', q, x, y, label: c.label || c.who || '……', kind: c.who ? 'talk' : 'look', qmark: '?', main: !!q.main, near: 1, main0: c };
     m.need = (c.who ? 1 : 0) + (c.with || []).length; m.t0 = G.t;   /* r3.767.0：同場的人都站好、圖都載好才開始對話（最多等 10 秒，避免某人載不到卡死） */
-    m.ready = () => (m.sts || []).filter(o => o.npc || o.u).length + (m.ns || []).length + (m.re || []).length >= m.need || G.t - m.t0 > 600;
-    m.run = () => { if (m.fired || !m.ready()) return; m.fired = 1; G.UI.near = null; if (step.play && G.QSTAGE) return step.play(q, m, () => Q.next(q.id));   /* r3.849.0：play＝這一段自己演（拔釘） */ const L = typeof step.lines === 'function' ? step.lines() : (step.lines || []); G.DLG.start(L, () => Q.next(q.id)); };
+    m.ready = () => (!m.lp || !(m.lp[0].x > -999) || Math.hypot(m.lp[0].x - m.lp[1], m.lp[0].y - m.lp[2]) < 40) && (m.sts || []).filter(o => o.npc || o.u).length + (m.ns || []).length + (m.re || []).length >= m.need || G.t - m.t0 > 600;
+    /* 點下去先等人到齊（夥伴還在走過來、圖還在載），最多五秒 */
+    m.run = () => { if (m.fired) return; m.fired = 1; G.UI.near = null; const sid = SC.id; let w = 0; const go = () => { if (m.dead || SC.id !== sid) return; if (G.DLG.active() || (!m.ready() && ++w < 75)) return G.STORY.later(4, go); tell(); }; go(); };
+    const tell = () => { if (step.play && G.QSTAGE) return step.play(q, m, () => Q.next(q.id));   /* r3.849.0：play＝這一段自己演（拔釘） */ const L = typeof step.lines === 'function' ? step.lines() : (step.lines || []); G.DLG.start(L, () => Q.next(q.id)); };
     Q.marks.push(m);
     if (c.who) { m.spec = { who: c.who }; const o = stand(m.spec, x, y, m); if (o) { m.st0 = o; if (m.reuse) { x = m.x = o.x; y = m.y = o.y; } } }
     for (const w of c.with || []) stand(w.anim ? Object.assign({}, w) : { who: w.who }, x + (w.dx || 0), y + (w.dy || 0), m);
     return true; };
-  /* 走近觸發（對話中、頭目戰中、轉場中不觸發） */
-  const busy = () => G.mode !== 'play' || G.DLG.active() || SC.trans || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || (G.BOSS && G.BOSS.enc && G.BOSS.enc.done);
   let tk = 0;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
-    if (++tk % 4) return; for (const m of Q.marks) if (m.sts && !m.dead) for (const n of m.sts) if (!G.NPC.includes(n)) G.NPC.push(n);
-    if (busy()) return; const R = HH() * SC.depth(H.y) * 2.6;
-    for (const m of Q.marks) if (m.near && !m.fired && !m.dead) { const n = m.n0 || m.st0, x = n ? n.x : m.x, y = n ? n.y : m.y; const d = Math.hypot(H.x - x, (H.y - y) * 1.4); if (d >= R) m.armed = 1; else if (d < R && m.armed && m.ready()) { m.run(); break; } } };   // 要從外面走進來才觸發（原地站著可點對話鈕）
+    if (++tk % 4) return; for (const m of Q.marks) if (m.sts && !m.dead) for (const n of m.sts) if (!G.NPC.includes(n)) G.NPC.push(n); };
 
   /* ======================= 2. 戰後定點：章節頭目 ======================= */
   const T1 = () => (G.STORY_T1 && G.STORY_T1.kamaWin) || G.LN('87_story2.1');

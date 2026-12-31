@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 劇情站位：誰出場、站哪裡、同一人只有一個
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -42,16 +43,51 @@ G.MOD(610, '59_stage', (function () {
   ST.isBoss = n => { try { return !!bossHere(n); } catch (e) { return false; } };   /* 這個名字就是這張圖的頭目本人嗎（18 頭目復活用） */
   const nm = o => o && (o.name || o.label || o._as || '');   /* _as＝戲裡沒寫名字、其實就是住在這裡的那個人（356） */
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;   /* r3.30.0：別名視為同一人（五平＝東村・五平） */
-  function visible(n) { const { vw } = SC.view ? SC.view() : { vw: 900 }, H = G.H, inV = o => o && Math.abs(o.x - H.x) < vw * 0.6;
+  function visible(n, mid) { const { vw } = SC.view ? SC.view() : { vw: 900 }, H = G.H, inV = o => o && Math.abs(o.x - H.x) < vw * 0.6;
     /* 剛才附近有妖怪、先躲開的人：輪到他說話就回來（原本只有頭像在說）。要排在最前面：有名牌的人（鐵藏）下一行就當成在場、直接回去了 */
     for (const o of G.NPC) if (o && o.evOff && o.x > -999 && same(nm(o), n)) { o.evOff = 0; if (o.hold0 !== undefined) o.hold = o.hold0; }
     try { if (G.STAGEHERE && G.STAGEHERE().some(k => same(k, n))) return true; } catch (e) {}
+    const here = G.NPC.find(o => same(nm(o), n) && o.x > -999);
+    if (here) { if (!inScene()) callIn(here, n, mid); else if (!inV(here) && here.amb && !here.shop) { const t = spot(n, {}, ST.on.length); here.x = t[0]; here.y = t[1]; here.alpha = 1; here.st = 'idle'; here.hold = true; here.face = G.H.x < here.x ? -1 : 1; } return true; }   /* r3.30.0：同圖已有此人 → 不另生；站得遠就叫過來（現場戲裡的照戲的位置） */
     /* r3.484.0：本圖有「場景自己畫的人物」說話點（名牌＝名字，或「名字、名字」「名字的商店」「名字・…」）→ 視為已在場，不另外生（奧丁、芙蕾雅、各外傳常駐人物） */
     try { for (const m of (G.HUB && G.HUB.marks) || []) { if (!m || m.x <= -999 || m.kind !== 'talk' || !m.label) continue; for (const t of String(m.label).split(/[、・]/)) if (t === n || same(t, n) || t.startsWith(n + '的')) return true; } } catch (e) {}
-    const here = G.NPC.find(o => same(nm(o), n) && o.x > -999); if (here) { if (!inV(here) && here.amb && !here.shop) { const t = spot(n, {}, ST.on.length); here.x = t[0]; here.y = t[1]; here.alpha = 1; here.st = 'idle'; here.hold = true; here.face = G.H.x < here.x ? -1 : 1; } return true; }   /* r3.30.0：同圖已有此人 → 不另生；路人在畫面外就走過來 */
     const PY = G.PARTY; if (PY && PY.list && PY.list.some(m => { const D = PY.DEF && PY.DEF[m.id]; return D && same(D.name, n) && inV(m); })) return true;
     if (G.E.some(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && (isHe(e, n) || (e.name && e.name.indexOf(n) >= 0)))) return true;   /* 已經在場上打了：說話的就是他，不再放一個 */
     return false; }
+  /* ---------- 說話的人都到了才開口（r3.879.0） ----------
+   * 這張圖上本來就有他、可是站得遠：叫到主角旁邊來，到了對話框才出現；說完走回原來的地方。
+   * 原本只叫沒開店的路人；景綱、文也、權六身上有店舖功能，人在城的另一頭就開口。
+   * 走得動的人都走過來：在畫面外的，從畫面邊走進來。等太久就直接站到位，不會缺人。
+   * CALL：n 誰、t 站哪裡、mid 說到一半才輪到他（不讓對話停下來等）、ok 到了、back 正在走回去；n._home 原來站哪裡 */
+  const CALL = ST.calls = [];
+  let TQ = []; const nextF = f => { TQ.push(f); };   /* 上場的人走路：跟遊戲的格數走（原本跟畫面更新走，手機慢的時候人還沒走到就開口了） */
+  const inScene = () => !!((G.QSTAGE && G.QSTAGE.Z) || G.STORY.cut || (G.HW && G.HW.sc) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done));
+  const legs = (n, on, v) => { if (!n.amb) { n.walking = !!on; return; } if (!G.AMB || !n.un) return; G.AMB.stride(n, on, v || 1, G.HERO_H * SC.depth(n.y)); n._call = on ? 1 : 0; if (on && G.DLG.active()) n.ms += 16.7; };
+  const vHalf = () => (SC.view ? SC.view().vw : 900) / 2, camX = () => (SC.cam ? SC.cam.x : G.H.x);
+  /* 站的位置（以主角的身高算）：先排他來的那一邊，滿了換另一邊；不和已站著的人疊在一起 */
+  const hhk = () => (G.HERO_H || 60) * SC.depth(G.H.y);
+  function seat(n) { const H = G.H, W = SC.def.w, k = hhk(), s0 = n.x >= H.x ? 1 : -1, hit = (x, y, a, b) => Math.abs(a - x) < k * 0.62 && Math.abs(b - y) < k * lo; let lo = 0.95;   /* 先找左右都沒人的；真的太擠才讓前後錯開 */
+    const taken = (x, y) => G.NPC.some(o => o !== n && o.name && o.x > -999 && !CALL.some(c => c.n === o) && hit(x, y, o.x, o.y)) || CALL.some(c => c.n !== n && !c.back && hit(x, y, c.t[0], c.t[1])) || ST.on.some(q => q.t && hit(x, y, q.t[0], q.t[1])) || ((G.PARTY && G.PARTY.list) || []).some(m => hit(x, y, m.x, m.y));
+    for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {   /* 往後站優先：太前面腳會被對話框擋住 */ const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1])) return q; }
+    const x = H.x + s0 * k * 2 < 46 || H.x + s0 * k * 2 > W - 46 ? H.x - s0 * k * 2 : H.x + s0 * k * 2; return (SC.snap && SC.snap(x, H.y, 'walk', 160)) || [x, H.y]; }
+  function callIn(n, name, mid) { if (n.follow || n._qsKeep || n._cv || n.lock || n.evOff || n.hide || (n.npc === 'xue' && SC.id !== 'hub_shrine') || (!n.amb && !n.npc) || (n.amb && (!n.un || n.an))) return;
+    const H = G.H, d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.4), far = hhk() * 3.3, c0 = CALL.find(c => c.n === n), ear = c0 && c0.ok && !c0.back;
+    if (ear && d < far + hhk() * 2) { c0.mid = mid; return; }   /* 剛剛已經叫過來、站好了 */
+    if (d <= far && !(c0 && c0.back)) { if (!c0 || c0.ok) { if (n.st === 'walk' && !n.march) n.st = 'idle'; if (!n.march) { if (ear) c0.mid = mid; return; } } else return; }
+    if (c0 && !c0.back && !c0.ok) return; ST.walk(n, d <= far && n.march && n.tx !== undefined ? [n.tx, n.ty] : seat(n), { mid }); }
+  /* 走到定點（章節開場也用）；o.stay＝到了就留在那裡，不走回去 */
+  ST.walk = (n, t, o) => { o = o || {}; const old = CALL.find(c => c.n === n); if (old) CALL.splice(CALL.indexOf(old), 1); if (!n._home) n._home = { x: n.x, y: n.y, hold: n.hold, face: n.face, sid: SC.id }; const h = vHalf(), cx = camX();
+    if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
+    n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
+  const seatIn = c => { c.n.x = c.t[0]; c.n.y = c.t[1]; c.ok = 1; c.n.st = 'idle'; legs(c.n, 0); if (Math.abs(G.H.x - c.n.x) > 6) c.n.face = G.H.x < c.n.x ? -1 : 1; if (c.cb) c.cb(c.n); };
+  const drop1 = c => { const i = CALL.indexOf(c); if (i >= 0) CALL.splice(i, 1); if (c.n) { c.n._call = 0; c.n.walking = false; } };
+  function callStep() { for (const c of CALL.slice()) { const n = c.n; if (c.sid !== SC.id || !G.NPC.includes(n) || !(n.x > -999)) { drop1(c); delete n._home; continue; } if (c.ok && !c.back) continue;
+      const h = n._home, dx = c.t[0] - n.x, dy = c.t[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (c.back ? 1.9 : 3.5) * SC.depth(n.y));
+      if (c.back && (d < 4 || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
+      if (d < 4 || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
+  /* 說完：走回原來的地方（後面還有話要他說的，留著） */
+  const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; } };
   const clipOf = (u, re) => { const ks = Object.keys(u.act || {}).filter(k => re.test(k)), ok = ks.filter(k => !/arm|baba|missing|shadow|tail|fx|_to_/.test(k)); return (ok.length ? ok : ks).sort((a, b) => a.length - b.length)[0]; };
   /* 目標位置：頭目→頭目出場點／倒下處；其他→主角兩側錯開 */
   function spot(n, f, i) { const H = G.H;
@@ -72,11 +108,11 @@ G.MOD(610, '59_stage', (function () {
   const mapBoss = f => !!(f.boss && G.BOSS && G.BOSS.MAP && G.BOSS.MAP[SC.id] === f.boss);
   /* o.at＝直接站在這裡（變身）；o.mid＝對話中途才登場：從旁邊走兩步、淡入，不讓對話停下來等 */
   const fadeIn = a => { let k = 0; const g = () => { a.alpha = Math.min(1, ++k / 16); if (k < 16) requestAnimationFrame(g); }; a.alpha = 0; g(); };
-  function enter(n, f, i, op) { op = op || {}; const fb = mapBoss(f), rc = RC[n], back = !fb && !op.at && rc && rc.sid === SC.id && G.t - rc.t < 900, t = op.at || (back ? [rc.x, rc.y] : spot(n, fb ? f : {}, i)), sd0 = t[0] >= G.H.x ? 1 : -1, p0 = fb || back || op.at ? t : op.mid ? ((SC.snap && SC.snap(t[0] + sd0 * 70, t[1], 'walk', 60)) || t) : from(t), sid = SC.id;   /* r3.482.0：15 秒內同一張圖剛下場的人，直接站回原位（不再從畫面邊跑過來） */
+  function enter(n, f, i, op) { op = op || {}; const fb = mapBoss(f), rc = RC[n], back = !fb && !op.at && rc && rc.sid === SC.id && G.t - rc.t < 900 && Math.hypot(rc.x - G.H.x, (rc.y - G.H.y) * 1.4) < hhk() * 5, t = op.at || (back ? [rc.x, rc.y] : fb ? spot(n, f, i) : seat({ x: G.H.x + (i % 2 ? -1 : 1) * (G.H.x < SC.def.w / 2 ? 1 : -1) })), sd0 = t[0] >= G.H.x ? 1 : -1, p0 = fb || back || op.at ? t : op.mid ? ((SC.snap && SC.snap(t[0] + sd0 * 70, t[1], 'walk', 60)) || t) : from(t), sid = SC.id;   /* r3.482.0：15 秒內同一張圖剛下場的人，直接站回原位（不再從畫面邊跑過來） */
     const o = { name: n, stg: 1, sid, boss: fb, t, mid: op.mid, _up: 0 };
     if (f.k === 'amb') { if (!G.AMB) return; G.AMB.add(f.u, t[0], t[1], { name: n, hold: true }).then(a => { if (!a) return; o.a = a; if (!ST.on.includes(o)) { G.AMB.remove(a); return; } a._spk = 1; const nw = a.qnew && !(a._ref > 1);   /* 本來就站在這裡的人不重新淡入 */ if (op.mid && nw && !GHOST[n]) fadeIn(a); else a.alpha = GHOST[n] || 1; a.st = 'idle'; a.face = G.H.x < a.x ? -1 : 1; }); ST.on.push(o); return; }
     if (f.k === 'npc') { const a = o.a = { npc: f.npc, name: n, x: p0[0], y: p0[1], face: 1, walking: true, stg: 1, _spk: 1 }; G.NPC.push(a); ST.on.push(o); let k = 0;
-      const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy); if (d < 6 || ++k > 220) { a.walking = false; return; } const s = Math.min(d, 4.2); if (k > 90) { a.x = t[0]; a.y = t[1]; } else { a.x += dx / d * s; a.y += dy / d * s; } a.face = Math.sign(dx) || a.face; requestAnimationFrame(go); }; go(); return; }
+      const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy); if (d < 6 || ++k > 220) { a.walking = false; return; } const s = Math.min(d, 4.2); if (k > 90) { a.x = t[0]; a.y = t[1]; } else { a.x += dx / d * s; a.y += dy / d * s; } a.face = Math.sign(dx) || a.face; nextF(go); }; go(); return; }
     const key = f.key && f.key(); if (!key) { ST.miss[n] = 1; return; }
     const a = o.a = { anim: key, hk: f.boss && !fb ? 1 : f.hk || 1, nat: f.nat || 1, name: n, x: p0[0], y: p0[1], face: -1, _spk: 1 }; if (op.mid) fadeIn(a); G.NPC.push(a); ST.on.push(o);
     Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
@@ -84,7 +120,7 @@ G.MOD(610, '59_stage', (function () {
       /* r3.482.0：外傳頭目圖集（b_gd_*）對話登場：三女神各用自己的待機（原本都拿到兀兒德）；身高照實際人形高度對齊主角（原本有的大到頭被切掉、有的偏小） */
       let idl = idle; if (/^b_(gd|ts)_/.test(key)) { const cn = GDCN[n] && u.act[GDCN[n]]; if (cn) idl = cn; let h = 0; for (const q of idl.f) h = Math.max(h, q[3] * (q[8] || 1)); if (h > 0) a.hk = (GDH[n] || 1.05) * (u.refH || 130) / h; }
       if (fb) { a.clip = idl; return; } a.clip = idl === idle ? mv : idl; let k = 0; const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy);
-        if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); a.x += dx / d * s; a.y += dy / d * s; requestAnimationFrame(go); }; go(); }, () => 0); }
+        if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); a.x += dx / d * s; a.y += dy / d * s; nextF(go); }; go(); }, () => 0); }
   /* r3.843.0：任務現場（356 S.star）用：把有專屬圖的角色（酒吞、茨木、道摩…）站在指定位置；身高算法和上面登場相同 */
   G.STAGEPUT = function (n, x, y, p) { const f = (G.CAST && G.CAST.unit(n)) || find(n), key = f && f.k !== 'amb' && f.k !== 'npc' && f.key && f.key(); if (!key) return null; const a = Object.assign({ anim: key, hk: f.hk || 1, nat: f.nat || 1, name: n, x, y, face: -1 }, p || {}); G.NPC.push(a);
     Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
@@ -95,15 +131,18 @@ G.MOD(610, '59_stage', (function () {
    * 其他人說到他才走出來（原本第一句就把整段會說話的人全放上來，還沒登場的人先站在那裡） */
   const COME = /^（[^）]*(走進|走來|走過來|走出|跑|衝|趕來|落在|落下|跳|飛|推開|探出|出現|現身|爬|進來|過來|回來|冒出|浮|降)/;
   function opening(list) { const out = []; let said = 0; for (const L of list || []) { if (!L) continue; if (L.choice) break; if (!L.text) continue; if (!L.who) { if (said) break; continue; } said = 1; if (SKIP.has(L.who) || out.includes(L.who)) continue; if (COME.test(L.text)) { if (out.length || ST.on.length) continue; } out.push(L.who); } return out; }
-  const joined = f => f.k === 'pa' && ((f.id === 'shiro' && SC.id !== 'hub_shrine') || G.PARTY.list.some(m => m.id === f.id) || (f.id !== 'shiro' && G.PARTY.joined && G.PARTY.joined(f.id)));   /* 白丸沒跟來、人在神社：在神社說話就走出來 */
+  const comes = (list, n) => { for (const L of list || []) { if (!L || !L.text) continue; if (L.who === n || (L.who && same(L.who, n))) return COME.test(L.text); if (!L.who && L.text.includes(n) && /走|跑|衝|趕|來|進|出現|現身|落/.test(L.text)) return true; } return false; };
+  const joined = f => f.k === 'pa' && ((G.PARTY && G.PARTY.list) || []).some(m => m.id === f.id);   /* 在隊伍裡的本人就在旁邊；沒帶出來的夥伴要說話就走過來，說完離開（r3.879.0；原本只有半身像在說） */
   /* 外傳的隊伍台詞：沒帶夥伴時原本固定由白丸說；破關後白丸也離隊回神社，變成人不在、只有半身像在說。
    * 白丸在隊伍裡或人在神社 → 照樣由他說；都不在 → 誰都能說的句子換一直跟在旁邊的小雪說（暴雨結局她不在 → 蒼真），只有白丸會說的句子不出現（各外傳檔自己判斷） */
   G.SOLOWHO = () => { const f = G.SAVE.data.flags || {}; return f.ending === 'storm' && !f.endBreak ? '蒼真' : '小雪'; };
   G.DOGHERE = () => { const P = G.PARTY; return SC.id === 'hub_shrine' || !!P && ((P.list || []).some(m => m.id === 'shiro') || ((P.slots && P.slots()) || []).includes('shiro')); };
   const drop = a => { G.NPC = G.NPC.filter(x => x !== a); if (G.AMB) G.AMB.list = G.AMB.list.filter(x => x !== a); };
-  function ensure(n, mid) { if (GROUP[n]) return GROUP[n].forEach(k => ensure(k, mid)); if (SKIP.has(n) || ST.on.some(o => same(o.name, n))) return;
+  function ensure(n, mid) { if (GROUP[n]) return GROUP[n].forEach(k => ensure(k, mid)); if (SKIP.has(n)) return;
+    { const o = ST.on.find(o => same(o.name, n)); if (o) { if (!o.a || o.boss || inScene() || !(o.a.x > -900) || Math.hypot(o.a.x - G.H.x, (o.a.y - G.H.y) * 1.4) < hhk() * 5) return; leave(o); delete RC[o.name]; } }   /* 上一段話留下來的人，主角已經走遠了：重新走過來（原本留在老地方說話） */
+   
     const pr = FORM.find(p => p.includes(n)), old = pr && pr.find(k => k !== n), oo = old && ST.on.find(o => o.name === old && o.a), on = oo ? oo.a : old && G.NPC.find(o => o.name === old && o.x > -999);
-    if (visible(n)) { if (oo) leave(oo); return; }
+    if (visible(n, mid)) { if (oo) leave(oo); return; }
     const f = bossHere(n) || (G.CAST && G.CAST.unit(n)) || find(n); if (!f) { ST.miss[n] = 1; return; } if (joined(f)) return;
     enter(n, f, ST.on.length, { mid, at: on ? [on.x, on.y] : null }); if (oo) ST.on = ST.on.filter(x => x !== oo); if (on) drop(on); }
   /* 先把等一下才登場的人的圖載好 */
@@ -111,15 +150,15 @@ G.MOD(610, '59_stage', (function () {
   let curL = null;
   const st0 = G.DLG.start; G.DLG.start = function (list, done) { curL = null;
     try { const ws = speakers(list).flatMap(n => GROUP[n] || [n]); if (ws.filter(n => TRIO.includes(n)).length > 1) ST.trio = 1; else ST.trio = 0;
-      for (const o of ST.on.slice()) if (!(ws.some(w => same(w, o.name)) || (ST.trio && TRIO.includes(o.name))) || o.sid !== SC.id) leave(o); preload(ws); for (const n of opening(list)) ensure(n, 0); if (ST.trio && opening(list).some(n => TRIO.includes(n))) TRIO.forEach(n => ensure(n, 0)); }
+      for (const o of ST.on.slice()) if (!(ws.some(w => same(w, o.name)) || (ST.trio && TRIO.includes(o.name))) || o.sid !== SC.id) leave(o); sendBack(ws); preload(ws); { const op = opening(list); for (const n of op) ensure(n, 0); if (!inScene()) for (const n of ws) if (!op.includes(n) && !comes(list, n) && G.NPC.some(o => same(nm(o), n) && o.x > -999)) ensure(n, 0); }   /* 這張圖上本來就有的人，後面會說到話：一起先叫過來；台詞寫明他後來才走進來的，照台詞 */ if (ST.trio && opening(list).some(n => TRIO.includes(n))) TRIO.forEach(n => ensure(n, 0)); }
     catch (e) { console.warn('stage', e); }
-    return st0.call(this, list, function () { const r = done && done.apply(this, arguments); G.STORY.later(150, () => { if (!G.DLG.list && !G.DLG.active()) for (const o of ST.on.slice()) if (!o.boss) leave(o); });   /* r3.482.0：一段對話完 2.5 秒內接下一段 → 人留著（原本 0.4 秒就退場、下一段又跑進來） */ return r; }); };
+    return st0.call(this, list, function () { const r = done && done.apply(this, arguments); G.STORY.later(150, () => { if (!G.DLG.list && !G.DLG.active()) for (const o of ST.on.slice()) if (!o.boss) leave(o); if (!G.DLG.list && !G.DLG.active()) sendBack(); });   /* r3.482.0：一段對話完 2.5 秒內接下一段 → 人留著（原本 0.4 秒就退場、下一段又跑進來） */ return r; }); };
   /* 換到新的一句：輪到誰說話，誰就登場；旁白的下一句是還沒上場的人，旁白時就先走出來 */
   const GO = /^[^，。沒]{0,16}(散去|消失|不見了|離去|離開了|走遠了?|飛走|退去|散了)/; let bye = [];   /* 旁白說他走了 → 念完這一句就退場 */
   /* 聽的人看向說話的人：隊伍裡的夥伴、這段話上場站著的人；主角在演出、過場時不動 */
   const turn = () => { const sp = SC.speaker && SC.speaker(); if (!sp || !(sp.x > -900)) return; const f = o => { if (o !== sp && Math.abs(sp.x - o.x) > 16 && Math.abs(sp.x - o.x) < 700) o.face = sp.x < o.x ? -1 : 1; }; for (const m of (G.PARTY && G.PARTY.list) || []) if (m.st !== 'down' && m.x > -900) f(m); for (const o of ST.on) if (o.a && !o.boss && o.a.x > -900 && o.a.st !== 'walk' && !o.a.lock) f(o.a); if (!G.STORY.cut && !(G.QSTAGE && G.QSTAGE.Z) && !G.H.act) f(G.H); };
   function onLine() { const D = G.DLG, L = D.list && D.list[D.i]; if (!L || L === curL) return; curL = L; if (L.who) turn(); for (const o of bye) if (ST.on.includes(o)) leave(o); bye = []; if (L.text && !L.who) for (const o of ST.on) { const i = L.text.indexOf(o.name); if (i >= 0 && GO.test(L.text.slice(i + o.name.length).replace(/^[^，]{0,4}化成[^，]*，/, ''))) bye.push(o); } let w = L.text && L.who; if (L.text && !L.who) for (let i = D.i + 1; i < D.list.length; i++) { const q = D.list[i]; if (!q || q.choice) break; if (q.text && q.who) { if (L.text.includes(q.who) || i === D.i + 1) w = q.who; break; } if (q.text) break; }
-    if (!w) return; ensure(w, 1); if (ST.trio && TRIO.includes(w)) TRIO.forEach(n => ensure(n, 1)); }
+    if (!w) return; ensure(w, 1); if (L.who) { const c = CALL.find(c => !c.ok && !c.back && same(nm(c.n), w)); if (c) { c.now = 1; wait = Math.max(wait, 110); } }   /* 輪到他說、人還在走過來：等他走到再出對話框 */ if (ST.trio && TRIO.includes(w)) TRIO.forEach(n => ensure(n, 1)); }
   /* 交接：說話的和打鬥的（或入隊後跟著走的）是同一個人 → 打鬥的一出來，說話的就在同一刻、同一個位置收掉；只說話的人，開打時退場 */
   const isHe = (e, n) => { if ([e.name, e.elite].some(k => k && same(k, n))) return true; const k9 = n9(n); if (k9 && (k9 === 'e_' + e.type || (k9 === e.unit && e.enc && e.enc.units.length === 1))) return true;   /* 名字不同、圖是同一個人（牛若丸＝源義經） */ const B = G.BOSS && G.BOSS.enc; return !!(B && B.units && B.units.includes(e) && String(B.name || (G.BOSS.DEF[B.id] || {}).name || '').split(/[・（(]/).some(x => same(x.trim(), n))); }, n9 = n => { const f = (G.CAST && G.CAST.unit(n)) || find(n); return (f && f.key && f.key()) || ''; };
   function hand() { const P = (G.PARTY && G.PARTY.list) || [];
@@ -130,25 +169,29 @@ G.MOD(610, '59_stage', (function () {
       if (!big && !e._hd) { e._hd = 1; const q = (SC.snap && SC.snap(a.x, a.y, 'walk', 120)) || [a.x, a.y]; e.x = q[0]; e.y = q[1]; e.face = G.H.x < e.x ? -1 : 1; } if (e.delay > 0) e.delay = 0; if (e.alpha !== undefined) e.alpha = 1; e.cd = Math.max(e.cd || 0, 60); leave(o); }
     if (L.some(e => (e.qid || e.boss || e.bb || e._qstg || e.hwq || e.elite) && !(e.delay > 0))) for (const o of ST.on.slice()) if (!o.boss) leave(o); }
   /* 每格（對話中也跑，09_main）；沒人管的說話者（別的系統把名單收起來又放回去）一律收掉 */
-  let ot = 0; ST.tick = () => { try { if (G.DLG.active()) { onLine(); for (const n of (G.AMB && G.AMB.list) || []) if (n.alpha < 1 && n._fa === n.alpha) n.alpha = n._fa = Math.min(1, n.alpha + 0.08); }   /* 對話中才登場的人：淡入照樣走完（路人的淡入在對話中會停住，人是透明的）；別人另外設過透明度的（亡魂）不動 */ hand(); if (++ot % 15 === 0) for (const n of G.NPC.slice()) if (n && n._spk && !ST.on.some(o => o.a === n)) { if (n.amb && !n.qnew) n._spk = 0; else drop(n); } } catch (x) { console.warn('stage tick', x); } };
+  let ot = 0; ST.tick = () => { try { if (TQ.length) { const q = TQ; TQ = []; for (const f of q) f(); } if (CALL.length) callStep(); if (G.DLG.active()) { onLine(); for (const n of (G.AMB && G.AMB.list) || []) if (n.alpha < 1 && n._fa === n.alpha) n.alpha = n._fa = Math.min(1, n.alpha + 0.08); }   /* 對話中才登場的人：淡入照樣走完（路人的淡入在對話中會停住，人是透明的）；別人另外設過透明度的（亡魂）不動 */ hand(); if (++ot % 15 === 0) for (const n of G.NPC.slice()) if (n && n._spk && !ST.on.some(o => o.a === n)) { if (n.amb && !n.qnew) n._spk = 0; else drop(n); } } catch (x) { console.warn('stage tick', x); } };
   ST.clear = () => { for (const o of ST.on.slice()) leave(o); };
   /* 夥伴就在隊伍裡：標記要他站在哪裡說話，就由他本人走過去等，不另外放一個 */
   ST.lead = (name, x, y, live) => { const P = ((G.PARTY && G.PARTY.list) || []).find(m => { const D = G.PARTY.DEF[m.id]; return D && same(D.name, name) && m.st !== 'down'; }); if (!P) return null;
     const f = P.led = () => { if (!live() || SC.id !== sid) { if (P.led === f) P.led = null; return false; } if (Math.hypot(G.H.x - x, (G.H.y - y) * 1.4) > 460) return false; const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 4) { if (Math.abs(G.H.x - P.x) > 6) P.face = G.H.x < P.x ? -1 : 1; return 0; } const v = Math.min(d, 2.6 * SC.depth(P.y)); P.x += dx / d * v; P.y += dy / d * v; if (Math.abs(dx) > 4) P.face = Math.sign(dx); return 1; }, sid = SC.id; return P; };
-  const en0 = SC.enter; SC.enter = function () { for (const o of ST.on.slice()) leave(o); return en0.apply(this, arguments); };
+  const en0 = SC.enter; SC.enter = function () { for (const c of CALL.slice()) { drop1(c); delete c.n._home; } for (const o of ST.on.slice()) leave(o); return en0.apply(this, arguments); };
   /* r3.27.0：頭目說完話留在原地，等真正的頭目出現才退場（避免「出現兩次」） */
   const ls0 = G.NPCLIFE.step; let tk = 0; G.NPCLIFE.step = function () { ls0(); if (++tk % 15 || !ST.on.length) return; const up = (G.BOSS && G.BOSS.enc) || G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0);
     const beat = !!G.SAVE.data.flags['boss_' + SC.id];   // r3.141.0：本圖頭目已打倒 → 說完話就退場
     for (const o of ST.on.slice()) if (o.boss && (o.sid !== SC.id || (beat && !G.DLG.active()) || (up && !G.DLG.active() && ++o._up > 8))) leave(o); };   /* 正常由 hand() 交接；頭目開打 2 秒後還對不上名字的也收掉 */
   /* r3.141.0：說話的人到位才出對話框：登場者還在載入／走位 → 對話框不畫、點擊無效、字不跑（最多 2 秒） */
   let wait = 0, last = new Map();
-  const ready = () => { for (const o of ST.on) { if (o.mid) continue; const a = o.a; if (!a) return false; if (a.npc) { if (a.walking) return false; continue; } if (a.amb) continue;
+  const late = c => !c.ok && !c.back && (!c.mid || c.now);
+  /* 圖載好、畫得出來才算到（網路慢時人到了、圖還沒來，畫面上是空的） */
+  const imgOk = n => { try { const R = G.GLR, u = n && (n.un || (n.u && n.u.act ? n.u : null)); if (!R || !R.on || !R.rdy || !u || !u.imgs) return true; const c = u.act[n.act] || (n.clip && n.clip.f ? n.clip : null) || u.act.idle, f = c && c.f && c.f[0], im = u.imgs[(f && f[7]) || 0]; return !im || R.rdy(im); } catch (x) { return true; } };
+  const ready = () => { if (CALL.some(late) || CALL.some(c => !c.back && (!c.mid || c.now) && !imgOk(c.n)) || ST.on.some(o => !o.mid && o.a && !imgOk(o.a))) return false; for (const o of ST.on) { if (o.mid) continue; const a = o.a; if (!a) return false; if (a.npc) { if (a.walking) return false; continue; } if (a.amb) continue;
       if (!a.u) return false; const p = last.get(a), mv = !p || Math.abs(p[0] - a.x) > 0.5 || Math.abs(p[1] - a.y) > 0.5; last.set(a, [a.x, a.y]); if (mv) return false; } return true; };
-  const D = G.DLG, ds0 = D.start; D.start = function () { const r = ds0.apply(this, arguments); last = new Map(); wait = ST.on.length ? 120 : 0; return r; };
+  const D = G.DLG, ds0 = D.start; D.start = function () { const r = ds0.apply(this, arguments); last = new Map(); wait = CALL.some(late) ? 200 : ST.on.length ? 120 : 0; return r; };
   const dst0 = D.step, dt0 = D.tap, dd0 = D.draw;
-  D.step = function () { if (wait && (--wait <= 0 || ready())) wait = 0; if (wait) return; return dst0.apply(this, arguments); };
+  D.step = function () { if (wait && (--wait <= 0 || ready())) { wait = 0; for (const c of CALL) if (late(c)) seatIn(c); for (const o of ST.on) if (!o.mid && !o.boss && o.a && !o.a.amb && o.t && o.a.x > -900) { o.a.x = o.t[0]; o.a.y = o.t[1]; } } if (wait) return; return dst0.apply(this, arguments); };
   D.tap = function () { if (wait) return; return dt0.apply(this, arguments); };
   D.draw = function () { if (wait) return; return dd0.apply(this, arguments); };
+  ST.waiting = () => wait > 0;   /* 人還沒到齊，對話框還沒出現 */
   ST.GROUP = GROUP; ST.build = build; ST.find = n => (G.CAST && G.CAST.unit(n)) || find(n);
 }));
 

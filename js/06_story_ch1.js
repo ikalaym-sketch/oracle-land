@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 06_story_ch1.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 第一章劇本與新遊戲開場
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -238,7 +239,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
 /* ■ 283_ch1_intro
  * 說明    : 新遊戲的流程改成：
  *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
- *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，走近就自動開始對話（每人一次）——
+ *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，頭上有標記，點了才開始對話（每人一次）——
  *              守門衛兵（現況）、藥舖蓬庵（商店介紹）、鬼鍛冶權六（操作教學，可選「知道了」跳過）、笹音（傳聞：孩子失蹤、黑衣人）、冬馬（傳聞：不明大船）。
  *           3. 都說完 → 旁白「天色暗了……該回神社了」；往西穿過鳥居回神社。
  *           4. 神社夜晚旁白 → 字幕「翌日」→ 接原本的第一章序幕（小雪、尋人告示）。
@@ -271,7 +272,7 @@ G.MOD(2650, '283_ch1_intro', (function () {
     else { SUB.out = 1; clearTimeout(tm); el.style.opacity = 0; setTimeout(() => { el.style.display = 'none'; const d = SUB && SUB.done; SUB = null; if (d) d(); }, 650); } }
   const tap = e => { if (!SUB || G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; e.stopImmediatePropagation(); e.preventDefault(); subNext(); };
   window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
-  /* ---------- 兩岸城：走近自動對話 ---------- */
+  /* ---------- 兩岸城：跟五個人打招呼（點了才說；r3.879.0） ---------- */
   const TALK = [
     { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 830], lines: [...G.LN('283_ch1_intro.1'),
       { choice: [{ label: '我先去找她。', then: G.LN('283_ch1_intro.2') }, { label: '城裡還有什麼要注意的？', then: G.LN('283_ch1_intro.3') }] }] },   /* r3.713.0：先提孩子失蹤，說明改成主動詢問 */   /* r3.507.2：委託告示牌、守城（合戰） */
@@ -285,20 +286,17 @@ G.MOD(2650, '283_ch1_intro', (function () {
     { k: 5, u: 'n_toma', name: '冬馬', at: [420, 625], lines: G.LN('283_ch1_intro.12') }];
   const NS = []; let talking = 0, lastId = null;
   function spawnTalkers() { if (NS.length || !G.AMB) return; for (const t of TALK) { if (F()['introT' + t.k]) continue; const q = (SC.snap && SC.snap(t.at[0], t.at[1], 'walk', 160)) || t.at;
-      G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; n.introAt = q; n.x = q[0]; n.y = q[1]; n.px = q[0]; n.py = q[1]; n.pace = 0; NS.push(n); }); } }
-  function clearTalkers() { for (const n of NS) G.AMB && G.AMB.remove(n); NS.length = 0; }
+      G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; n.introAt = q; n.x = q[0]; n.y = q[1]; n.px = q[0]; n.py = q[1]; n.pace = 0; NS.push(n);
+        if (G.HUB) { G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'in' + t.k); G.HUB.marks.push({ id: 'in' + t.k, keep: 'hub_city', n, x: q[0], y: q[1], label: t.name.replace(/^.*・/, ''), kind: 'talk', main: true, run: () => meet(n, t) }); } }); } }
+  function meet(n, t) { if (talking || SUB || F()['introT' + t.k]) return; talking = 1; n.face = H.x < n.x ? -1 : 1; F()['introT' + t.k] = 1; G.SAVE.markDirty(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'in' + t.k);
+      G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { talking = 0; checkAll(); }); }
+  function clearTalkers() { if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !/^in\d$/.test(m.id)); for (const n of NS) G.AMB && G.AMB.remove(n); NS.length = 0; }
   function cityStep() { if (G.DLG.active() || talking || SUB) return;
-    pin(); for (const n of NS) { const t = TALK.find(q => q.k === n.introK); if (!t || F()['introT' + t.k]) continue; if (Math.hypot(n.x - H.x, (n.y - H.y) * 1.4) > G.HERO_H * 2.3) continue;
-      talking = 1; n.face = H.x < n.x ? -1 : 1; F()['introT' + t.k] = 1; G.SAVE.markDirty();
-      G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { talking = 0; checkAll(); }); return; }
+    pin();
     if (!(G.t % 300) && G.AMB && G.AMB.bubble) { const n = NS.find(q => !F()['introT' + q.introK]); if (n) G.AMB.bubble(n, '……', 90); } }
   /* r3.502.0：還沒談的人釘在原位（不會晃走；城裡原本就有的店主也拉過來站好） */
   function pin() { for (const n of NS) { if (F()['introT' + n.introK] || !n.introAt) continue; const [x, y] = n.introAt; if (Math.hypot(n.x - x, n.y - y) > 6) { n.x = x; n.y = y; n.px = x; n.py = y; n.tx = null; n.ty = null; n.path = null; if (n.st === 'walk') n.st = 'idle'; } n.pace = 0; n.hold = 1; } }
   const left = () => TALK.filter(t => !F()['introT' + t.k]);
-  /* 頭上「！」（還沒談的人） */
-  const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.apply(G.STORY, arguments); try { if (SC.id !== 'hub_city' || !active() || F().introCity) return; const ctx = G.ctx, Z = SC.zoom();
-    for (const n of NS) { if (F()['introT' + n.introK]) continue; const dp = SC.depth ? SC.depth(n.y) : 1, y0 = n.y - G.HERO_H * 1.45 * dp, y = (G.markTop ? G.markTop(n.x, n.y, y0) : y0) - Math.sin(G.t * 0.1) * 3;
-      if (n.alpha < 0.05) continue; SC.over(n, y, () => { ctx.globalAlpha *= n.alpha === undefined ? 1 : n.alpha; ctx.fillStyle = '#ffd65a'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3; ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText('！', 0, 0); ctx.fillText('！', 0, 0); }); } } catch (e) {} };
   /* 右上主線欄：打招呼進度 */
   const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { if (active() && SC.id === 'hub_city') { if (!F().introCity) { const L = left(); return '【主線】跟大家打聲招呼 ' + (TALK.length - L.length) + '／' + TALK.length + (L.length ? '（還沒：' + L.map(t => t.name.replace(/^.*・/, '')).join('、') + '）' : ''); } return '【主線】回神社休息：往西穿過鳥居'; } return ob0(); };
   function checkAll() { if (F().introCity || !TALK.every(t => F()['introT' + t.k])) return;

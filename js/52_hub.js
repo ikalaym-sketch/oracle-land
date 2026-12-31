@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 52_hub.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 兩岸城與地圖連接：路程圖、外觀切換、河岸町、探索區
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -55,42 +56,38 @@ G.MOD(520, '52_hub', (function () {
   const wl0 = WD.load.bind(WD); WD.load = function () { return wl0().then(r => { relink(); return r; }); };
 
   /* ---------- 2. 章節開場 ---------- */
-  // who 用既有頭像名；npc：[單位, 起點 node 或 [x,y], 終點, 名字]；travel：旅途過場文字
+  // wait：走過來等你的人 [單位, 起點 node, 名字]，第一位頭上有標記，點他才開演（r3.879.0；原本一進圖就自動開口，人還在路上）；神社的開場找小雪
+  // npc：開演時才趕到的人；travel：旅途過場文字。其他在城裡的人（景綱、權六…）由 59 在開口前叫過來
   const OP = {
-    1: { at: 'hub_city', npc: [['n_kagetsuna', 'gate', 'center', '景綱'], ['n_t_human_townswoman', 'east_arrival', 'center', '阿松']], travel: '跟著阿松走出城門，沿著藥路往山裡去……', lines: G.LN('52_hub.1') },
-    2: { at: 'hub_city', npc: [['n_sohachi', 'east_arrival', 'center', '渡船夫']], travel: '渡船逆流而上。船夫一路沉默，只在經過水閘時低聲唸了一句佛號……', lines: G.LN('52_hub.2') },
-    3: { at: 'hub_city', npc: [['n_t_fox_elder', 'east_arrival', 'center', '狐族長者']], travel: '加入狐族的迎親隊。燈籠一盞盞亮起，隊伍沿著紅葉小徑緩緩前進……', lines: G.LN('52_hub.3') },
+    1: { at: 'hub_city', wait: [['n_kagetsuna', 'gate', '景綱'], ['n_t_human_townswoman', 'east_arrival', '阿松']], npc: [], travel: '跟著阿松走出城門，沿著藥路往山裡去……', lines: G.LN('52_hub.1') },
+    2: { at: 'hub_city', wait: [['n_fumiya', 'center', '文也']], npc: [['n_sohachi', '渡船夫']], travel: '渡船逆流而上。船夫一路沉默，只在經過水閘時低聲唸了一句佛號……', lines: G.LN('52_hub.2') },
+    3: { at: 'hub_city', wait: [['n_fumiya', 'center', '文也']], npc: [['n_t_fox_elder', '狐族長者']], travel: '加入狐族的迎親隊。燈籠一盞盞亮起，隊伍沿著紅葉小徑緩緩前進……', lines: G.LN('52_hub.3') },
     4: { at: 'hub_shrine', npc: [], travel: '颯振翅而起，帶著你們越過雲層。腳下的高原，雷光一陣一陣閃爍……', lines: G.LN('52_hub.4') },
-    5: { at: 'hub_city', npc: [['n_t_human_guard', 'east_arrival', 'west_arrival', '巡檢孫六'], ['n_oni_keeper', 'east_arrival', 'west_arrival', '鬼族守爐人']], travel: '你跟在押送隊伍後面出城。鬼族的守爐人一路回頭，像是在找什麼人……', lines: G.LN('52_hub.5') },
+    5: { at: 'hub_city', wait: [['n_t_human_guard', 'east_arrival', '巡檢孫六'], ['n_oni_keeper', 'east_arrival', '鬼族守爐人']], npc: [], travel: '你跟在押送隊伍後面出城。鬼族的守爐人一路回頭，像是在找什麼人……', lines: G.LN('52_hub.5') },
     6: { at: 'hub_shrine', npc: [], travel: '須佐之男的使者垂下一道雲梯。你們一階一階往上爬，城下的燈火越來越小……', lines: G.LN('52_hub.6') },
-    7: { at: 'hub_city', npc: [['n_fumiya', 'center', 'gate', '文也']], travel: '入夜。你們從城牆的排水口偷偷出城，沿著米倉碼頭摸黑前進……', lines: G.LN('52_hub.7') },
-    8: { at: 'hub_city', npc: [['n_t_oni_veteran', 'east_arrival', 'center', '鬼族使者']], travel: '你護送人類代表的轎子上山。山路兩旁的楓葉紅得像火，林子裡始終有視線跟著……', lines: G.LN('52_hub.8') },
-    9: { at: 'hub_city', npc: [['n_weaver_girl', 'east_arrival', 'center', '織娘之女']], travel: '絲線在你手中輕輕顫動，一路往北方指去。你們順著它，走向織殿……', lines: G.LN('52_hub.9') },
-    10: { at: 'hub_city', npc: [['n_migiwae', 'east_arrival', 'center', '漁婦']], travel: '水軍的船駛出河口。海面平靜得可怕，船頭的水卻一直往回流……', lines: G.LN('52_hub.10') },
+    7: { at: 'hub_city', wait: [['n_kagetsuna', 'gate', '景綱'], ['n_fumiya', 'center', '文也']], npc: [], travel: '入夜。你們從城牆的排水口偷偷出城，沿著米倉碼頭摸黑前進……', lines: G.LN('52_hub.7') },
+    8: { at: 'hub_city', wait: [['n_t_human_guard', 'gate', '巡檢孫六']], npc: [['n_t_oni_veteran', '鬼族使者']], travel: '你護送人類代表的轎子上山。山路兩旁的楓葉紅得像火，林子裡始終有視線跟著……', lines: G.LN('52_hub.8') },
+    9: { at: 'hub_city', wait: [['n_weaver_girl', 'east_arrival', '織娘之女']], npc: [], travel: '絲線在你手中輕輕顫動，一路往北方指去。你們順著它，走向織殿……', lines: G.LN('52_hub.9') },
+    10: { at: 'hub_city', wait: [['n_fumiya', 'center', '文也']], npc: [['n_migiwae', '漁婦']], travel: '水軍的船駛出河口。海面平靜得可怕，船頭的水卻一直往回流……', lines: G.LN('52_hub.10') },
     11: { at: 'hub_shrine', npc: [], stay: 1,   /* stay＝演完不送走：先分藥、送亡魂、到後山（原本直接被送進黃泉第一張圖，分藥那一步被跳過） */ travel: '小雪領著你們走進後山。封印石的裂縫裡吹出冰冷的風，路，一直往下……', lines: G.LN('52_hub.11') },
     12: { at: 'hub_shrine', npc: [], travel: '全員出陣。神社的鐘響了十二聲，你們踏上通往立約殿的最後一段路……', lines: G.LN('52_hub.12') }
   };
   HUB.OP = OP;
   function pt(v) { if (Array.isArray(v)) return v; const n = SC.def.nodes || {}; return n[v] || n.center || SC.def.start; }
-  function runOpening(c) {
-    const o = OP[c]; F()['op' + c] = 1; G.SAVE.markDirty();
-    const ns = []; let k = 0;
-    const go = () => G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); });
-    if (!o.npc.length || !G.AMB) { go(); return; }
-    // 會合點：主角前方約 200px（往地圖中央方向），NPC 走過來會合，不讓主角橫越整張地圖
-    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1, sn = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y], meet = sn(H.x + dir * 200, H.y);
-    for (const [u, a, b, name] of o.npc) { const dx = (k++) * 46, p0 = pt(a), p = Math.hypot(p0[0] - meet[0], p0[1] - meet[1]) < 420 ? p0 : sn(meet[0] + dir * (260 + dx), meet[1] + 10),   // 起點太遠：改從前方畫面外走進來
-      q = sn(meet[0] + dir * dx, meet[1] + (k % 2 ? 0 : 14));
-      G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (!n) return; ns.push(n); n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.spd0 = n.spd; n.spd = 2.0; n.march = 1;   // 開場走位：加快、靠近主角不停下
-        n.onArrive = m => { m.hold = true; m.arrived = 1; m.march = 0; m.spd = m.spd0; m.face = G.H.x < m.x ? -1 : 1; }; }); }
-    // 走位：主角也走到 NPC 面前；NPC 走進畫面（約 1.8 秒）且主角就位後才開口
-    // 主角就位＋所有 NPC 走到會合點（最多等 6 秒）才開口；開口時主角轉向 NPC
-    let hOk = false, said = false, w = 0; const ready = () => ns.length === o.npc.length && ns.every(n => n.arrived);
-    const poll = () => { if (said) return; w++; if (hOk && (ready() || w > 180)) { said = true; if (ns[0]) G.H.face = ns[0].x < G.H.x ? -1 : 1; go(); } else G.STORY.later(2, poll); };   // 2：避免在同一輪 timers 迴圈內立即再觸發
-    const tryGo = () => { hOk = true; };
-    const hq = sn(H.x + dir * 90, H.y); G.STORY.later(30, poll);
-    if (G.STORY.walk) G.STORY.walk([{ ent: 'hero', x: hq[0], y: hq[1], face: dir }], tryGo); else tryGo();
-  }
+  /* 開場的人走到主角前面等著，頭上掛標記；離開再回來，他們還會過來 */
+  let OPN = null; const opSnap = (x, y) => (SC.snap && SC.snap(x, y, 'open', 120)) || [x, y];
+  function placeOpening(c) { const o = OP[c], id = SC.id, me = OPN = { c, id, ns: [], lead: null };
+    for (const [u] of o.npc) G.ANIM.load(u).catch(() => 0);
+    const mark = (n, name) => { if (OPN !== me || SC.id !== id || !n) return; me.lead = n; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); HUB.marks.push({ id: 'op', keep: id, n, x: n.x, y: n.y, label: name, kind: 'talk', main: true, run: () => runOpening(me) }); gKey = ''; };
+    if (!o.wait || !G.AMB) { const x = G.NPC.find(n => n.npc === 'xue' && n.x > -999); if (x) mark(x, '小雪'); else G.STORY.later(20, () => { if (OPN === me && SC.id === id && F()['op' + c] !== 1) placeOpening(c); }); return; }
+    const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1;
+    o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * (150 + k * 56), H.y - (k % 2 ? 12 : 0)), p = pt(a);
+      G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (!n) return; if (OPN !== me || SC.id !== id) { G.AMB.remove(n); return; } me.ns.push(n); if (G.STAGE && G.STAGE.walk) G.STAGE.walk(n, q, { stay: 1 }); if (!k) mark(n, name); }); }); }
+  function runOpening(me) { const c = me.c, o = OP[c]; if (F()['op' + c] || G.DLG.active()) return; F()['op' + c] = 1; G.SAVE.markDirty(); OPN = null; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); gKey = ''; const ns = me.ns, id = me.id, H = G.H;
+    const go = () => { if (SC.id !== id) return; G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); }); };
+    /* 這時才趕到的人：先放在畫面外，開口前（或輪到他說話時）由 59 帶他走進來 */
+    if (!o.npc.length || !G.AMB) return go(); const h = SC.view().vw / 2 + 40, sd = me.lead && me.lead.x < H.x ? 1 : -1; let left = o.npc.length, on = 0; const one = () => { if (--left <= 0 && !on) { on = 1; go(); } };
+    o.npc.forEach(([u, name], k) => { const x = H.x + sd * (h + k * 40), p = [x > 20 && x < SC.def.w - 20 ? x : H.x - sd * (h + k * 40), H.y + (k % 2 ? 14 : 0)]; G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (n) ns.push(n); one(); }, one); }); G.STORY.later(90, () => { if (!on) { on = 1; go(); } }); }
   /* 第 11 章：黃泉的路，等避難所和後山的事都做完才開（c11go）；以前已經下去過的存檔照舊能去 */
   HUB.locked = id => { const f = F(); if (chOf(id) !== 11 || f.c11go) return false; const s = (G.SAVE.data.qs || {}).c11_m1; if ((G.SAVE.data.seen || {})[id] || (s && (s.done || s.s >= 5)) || (G.CHEAT && G.CHEAT.on && G.CHEAT.on.free)) return false; return true; };
   function travel(c, text, ns, to) { if (HUB.locked(to || firstOf(c))) { for (const n of ns || []) G.AMB && G.AMB.remove(n); return G.UI.toast('先把避難所的事做完'); } const T = G.D.scenes[to]; if (T && T.quest && !/^(CAMP|WAR)_/.test(SC.id)) G.SAVE.data.qret = SC.id;   /* 從寨子、戰場回來：「返回」還是回到原本來的地方 */ HUB.card = { t: 0, text, title: c ? HUB.chName(c) : ((G.D.scenes[to] || {}).name || ''), to: to || firstOf(c), ns }; }
@@ -174,10 +171,11 @@ G.MOD(520, '52_hub', (function () {
     if (c > 12 || !F().prologue) return null;
     if (xp) return (gCache = G.XE.guide());   /* r3.263.0：章末封印檢查優先（不再出現「回到第一章的第一站」） */
     if (id === 'hub_mountain') return null;
+    { const m = HUB.pending(c) && OP[c].at === id && HUB.marks.find(k => k.id === 'op'); if (m) return (gCache = { text: '和' + m.label.replace(/^巡檢/, '') + '說話', get x() { return m.x; }, get y() { return m.y; }, label: m.label }); }
     const here = chOf(id), stone = HUB.stoneHere(id) && G.NAV && G.NAV.list.find(o => o.save);
     const toCity = () => stone ? { text: '到祈願石回兩岸城', x: stone.x, y: stone.y, label: '祈願石' } : null;
     if (id === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_city'); const [x, y] = p ? portalXY(p) : [0, 0];
-      return (gCache = p ? { text: HUB.pending(c) && OP[c].at === 'hub_shrine' ? '在神社休息一下' : '穿過鳥居，前往兩岸城', x, y, label: '兩岸城' } : null); }
+      return (gCache = p ? { text: '穿過鳥居，前往兩岸城', x, y, label: '兩岸城' } : null); }
     if (id === 'hub_city') { const f = HUB.marks.find(m => m.id === 'ferry');
       if (HUB.pending(c) && OP[c].at === 'hub_shrine') { const p = SC.def.portals.find(q => q.to === 'hub_shrine'); if (p) { const [x, y] = portalXY(p); return (gCache = { text: '和小雪一起回神社', x, y, label: '神社' }); } }
       return (gCache = f ? { text: '到渡口找時雨，前往' + HUB.chName(c), x: f.x, y: f.y, label: '渡口' } : null); }
@@ -199,14 +197,14 @@ G.MOD(520, '52_hub', (function () {
   G.STORY.onEnter = function (id) { relink(); en0(id); if (id === 'hub_city' && !F().shg_tut) { tutArm = 0; const g = ++tutGen; G.STORY.later(30, () => tutTry(g)); }   /* r3.768.0：時雨教學＝走到時雨旁邊才開始 */ buildMarks(id, true); gKey = ''; lastDone = null;
     const c = HUB.cur();
     if ((id === 'hub_city' || id === 'hub_shrine') && F().prologue && HUB.pending(c) && OP[c].at === id)
-      G.STORY.later(c === 1 ? 50 : 40, () => { if (SC.id === id && !G.DLG.active()) runOpening(c); }); };
+      G.STORY.later(c === 1 ? 50 : 40, () => { if (SC.id === id) placeOpening(c); }); };
   const st0 = G.STORY.step.bind(G.STORY);
   let lastDone = null;
-  G.STORY.step = function () { st0();
+  G.STORY.step = function () { st0(); for (const m of HUB.marks) if (m.n && m.keep && m.n.x > -999) { m.x = m.n.x; m.y = m.n.y; }   /* 標記跟著人走 */
     const ch = chOf(SC.id); if (ch) { const dn = HUB.done(ch); if (dn !== lastDone) { lastDone = dn; buildMarks(SC.id); gKey = ''; } }   // 頭目剛擊敗：補上歸城石
     if (G.DLG.active() || HUB.card) return; const cur = G.UI.near; if (cur && HUB.marks.includes(cur)) return; const R0 = 54 * SC.depth(G.H.y); let best = R0, pick = null;   /* r3.277.1：互動範圍 70 → 54×景深 */
     const Q = G.QST; for (const m of HUB.marks) { if (m.hide || m.hit === false || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const hp = m.hit || [m.x, m.y], d = Math.hypot(G.H.x - hp[0], (G.H.y - hp[1]) * 1.6); if (d >= R0) continue;   /* r3.854.0：m.hit＝站在哪裡調查（東西在水上）；false＝只標位置，還不能點 */
-      const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : 0); if (sc < best) { best = sc; pick = m; } }   // 範圍內：任務點（主線＞對話目標＞委託）優先，其次距離
+      const sc = d - (m.q && Q.pri ? Q.pri(m) * 10 + 15 : m.keep && m.main ? 90 : 0); if (sc < best) { best = sc; pick = m; } }   // 範圍內：任務點（主線＞對話目標＞委託）優先，其次距離
     if (pick && (!cur || cur.amb || pick.q || pick.main)) G.UI.near = pick; };   // 任務點一律優先；其他 HUB 點只蓋過路人
   const it0 = G.STORY.interact.bind(G.STORY);
   G.STORY.interact = function (m) { if (!HUB.marks.includes(m)) return it0(m); G.UI.near = null; const Q = G.QST, go = k => { if (Q) Q.tapQ = k.q ? k.q.id : null; k.run(); };   /* tapQ＝玩家自己點的是哪一件任務（356 現場戲：點的那件先演） */

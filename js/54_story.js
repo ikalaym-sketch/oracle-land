@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -271,10 +272,11 @@ G.MOD(540, '54_story_a', (function () {
     steps: [{ t: 'kill', map: 'W_R02_05', at: 'center', n: 6, foes: ['aokappa', 'akakappa'], text: '清除泥妖' },
       { t: 'talk', map: 'W_R02_05', at: 'west_arrival', dx: 120, u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '回報河童長者', lines: G.LN('c2_b_mud.2') }],
     done() { F().kappaFriend = 1; } });
+  Q.homeText = () => G.SC.id === 'hub_shrine' ? '和小雪說話' : '和小雪一起回神社';   /* 後日談最後一步：回到神社點小雪才說（r3.879.0；原本一進神社就自動開口） */
   Q.add({ id: 'c2_after', ch: 2, main: true, postBoss: true, silent: true, title: '後日談・兩岸', need: () => F().boss_W_R02_06, reward: { exp: 100 },
     steps: [{ t: 'cut', map: 'W_R02_01', lines: () => C('c2_stone') === 'kappa' ? G.LN('c2_after.1') : [...G.LN('c2_after.2'), ...雪('河童搬走了。……西村的田，下一場雨還是會淹。')] },
       { t: 'cut', map: 'W_R02_01', lines: [...G.LN('c2_after.3'), act(() => Q.join('shion'))] },
-      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
+      { t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: [...雪('黑符上的「道」……我想起來了。', '神社的古冊裡記載過，一位很久以前離開神社的陰陽師——道摩。', '如果真是他……他要的，大概不只是封印。')] }] });
 
   /* ======================= 第三章 ======================= */
   /* r3.847.0：隊伍真的有 13 隻（長者不算在內） */
@@ -478,10 +480,10 @@ G.MOD(550, '54_story_b', (function () {
   Q.add({ id: 'c3_after', ch: 3, main: true, postBoss: true, silent: true, title: '後日談・狐嫁', need: () => F().boss_W_R03_07, reward: { exp: 150 },
     steps: [{ t: 'cut', map: 'W_R03_04', lines: () => [...G.LN('c3_after.1'),
       C('c3_bride') === 'follow' ? say('kuzuha', '「器棲山社」……山社就是神社。蒼真，道摩的目標，是小雪。') : say('kuzuha', '式神逃掉了。可是牠的墨味，我記住了。'), ...丸('……')] },
-      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('九尾大人看著我的時候……說了一句話。', '「可憐的器。」'), C('c3_bride') === 'follow' ? say('soma', '（你想起那張符。要告訴她嗎？……你決定先不說。）') : say('soma', '別想太多。'), ...雪('……嗯。我沒事。')] }] });
+      { t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: () => [...雪('九尾大人看著我的時候……說了一句話。', '「可憐的器。」'), C('c3_bride') === 'follow' ? say('soma', '（你想起那張符。要告訴她嗎？……你決定先不說。）') : say('soma', '別想太多。'), ...雪('……嗯。我沒事。')] }] });
   Q.add({ id: 'c4_after', ch: 4, main: true, postBoss: true, silent: true, title: '後日談・雷原', need: () => F().boss_W_R04_07, reward: { exp: 160 },
     steps: [{ t: 'cut', map: 'W_R04_03', lines: () => C('c4_well') === 'seal' ? G.LN('c4_after.1') : G.LN('c4_after.2') },
-      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: [...雪('我又做夢了。', '夢裡有很多人站在雷原上，和一個穿白衣的女人立約。', '那個女人……長得跟我一模一樣。'), ...G.LN('c4_after.3')] }] });
+      { t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: [...雪('我又做夢了。', '夢裡有很多人站在雷原上，和一個穿白衣的女人立約。', '那個女人……長得跟我一模一樣。'), ...G.LN('c4_after.3')] }] });
 
   /* ======================= 第五章　共灶熄火 ======================= */
   Q.add({ id: 'c5_m1', ch: 5, main: true, title: '熄滅的共灶', desc: '查清楚火種是誰偷的。', reward: { exp: 280, gold: 180 }, need: () => F().ch5,
@@ -697,7 +699,7 @@ G.MOD(550, '54_story_b', (function () {
     tick: () => { const M = G.MAPFX; if (kRain && M && M.sky && M.rainAt !== 'hub_shrine' && !G.QSTAGE.Z) M.sky({ rain: 1 }); } });
   Q.add({ id: 'c6_after', ch: 6, main: true, postBoss: true, silent: true, title: '後日談・古約', need: () => F().boss_W_R06_07, reward: { exp: 220 },
     steps: [{ t: 'cut', map: 'W_R06_07', lines: [...G.LN('c6_after.1'), ...雪('……那原本的器呢？'), ...G.LN('c6_after.2')] },
-      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('蒼真。古約的事……請你先不要告訴大家。'), C('c6_confess') === 'confess' ? say('soma', '（你想起在試煉場說過的話。）……我不會再瞞妳任何事。') : say('soma', '……好。'), ...雪('謝謝。')] }] });
+      { t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: () => [...雪('蒼真。古約的事……請你先不要告訴大家。'), C('c6_confess') === 'confess' ? say('soma', '（你想起在試煉場說過的話。）……我不會再瞞妳任何事。') : say('soma', '……好。'), ...雪('謝謝。')] }] });
   Q.add({ id: 'c6_b_sword', ch: 6, boss: true, postBoss: true, title: '斬蛇劍的試煉', desc: '須佐之男想看看你能不能承受他的劍。', reward: { gold: 300, exp: 320, item: [7, 3] },
     giver: { map: 'W_R06_07', at: 'west_arrival', dx: 160, u: null, name: '須佐之男', pid: 'susanoo', need: () => F().boss_W_R06_07, lines: G.LN('c6_b_sword.1') },
     steps: [{ t: 'kill', map: 'W_R06_05', at: 'center', n: 6, foes: ['sohei', 'nurikabe', 'komaishi'], elite: '須佐之男的影武者', text: '通過斬蛇劍的試煉' },
@@ -989,7 +991,7 @@ G.MOD(550, '54_story_b', (function () {
     done() { F().clueYorimitsu = 1; } });
   Q.add({ id: 'c8_after', ch: 8, main: true, postBoss: true, silent: true, title: '後日談・宴盟', need: () => F().boss_W_R08_07, reward: { exp: 260 },
     steps: [{ t: 'cut', map: 'T_akebi', lines: () => C('c8_feast') === 'peace' ? [...G.LN('c8_after.1'), C('c5_truth') === 'truth' ? say('ibaraki', '……我跟你走。道摩的帳，我要親手算。') : say('ibaraki', '……我還沒原諒人類。但道摩，我會殺。')] : [...G.LN('c8_after.2'), ...丸('道摩贏了。')] },
-      { t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: [...雪('鬼族的人……看到我就退開了。', '酒吞說，我身上有「珠」的味道。越來越濃。', '蒼真……我的手，有時候會變得透明。')] }],
+      { t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: [...雪('鬼族的人……看到我就退開了。', '酒吞說，我身上有「珠」的味道。越來越濃。', '蒼真……我的手，有時候會變得透明。')] }],
     done() { if (C('c8_feast') === 'peace' && C('c5_truth') === 'truth') Q.join('ibaraki'); } });
   Q.add({ id: 'c8_b_sake', ch: 8, boss: true, postBoss: true, title: '鬼宴的酒', desc: '酒吞想重辦一次宴會，請人類和鬼一起喝。', reward: { gold: 320, exp: 340, item: [10, 3] },
     giver: { map: 'T_akebi', at: 'center', dx: 120, u: 'n_t_oni_veteran', name: '鬼族使者', pid: 'oni_envoy', need: () => F().boss_W_R08_07 && C('c8_feast') === 'peace', lines: G.LN('c8_b_sake.1') },
@@ -1106,7 +1108,7 @@ G.MOD(560, '54_story_c', (function () {
     steps: [{ t: 'talk', map: 'hub_shrine', at: 'archive_stand', u: 'n_mohei', name: '茂兵衛爺', pid: 'mohei', text: '到神社舊冊查巫女的名字', lines: G.LN('c9_s_cat.2') },
       { t: 'talk', map: 'hub_city', at: 'east_arrival', dx: -240, u: 'n_a_cat', name: '貓又', pid: 'nekomata', text: '告訴貓又', lines: G.LN('c9_s_cat.3') }] });
   Q.add({ id: 'c9_after', ch: 9, main: true, postBoss: true, silent: true, title: '後日談・網', need: () => F().boss_W_R09_07, reward: { exp: 300 },
-    steps: [{ t: 'cut', home: 1, map: 'hub_shrine', text: '和小雪一起回神社', lines: () => [...雪('蒼真。道摩說的話……我想了很久。', '如果他取代我成為器，我就能活下來。', '可是那樣，他會變成什麼？'), D('c9_s_cat') ? say('soma', '……貓又說，三百年前那位巫女，名字也叫「雪」。') : say('soma', '……我不知道。'), ...雪('……')] }] });
+    steps: [{ t: 'talk', home: 1, map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', get text() { return Q.homeText(); }, lines: () => [...雪('蒼真。道摩說的話……我想了很久。', '如果他取代我成為器，我就能活下來。', '可是那樣，他會變成什麼？'), D('c9_s_cat') ? say('soma', '……貓又說，三百年前那位巫女，名字也叫「雪」。') : say('soma', '……我不知道。'), ...雪('……')] }] });
   Q.add({ id: 'c9_b_thread', ch: 9, boss: true, postBoss: true, title: '絲線修補', desc: '八絃要修補各地被扯壞的封印絲。', reward: { gold: 360, exp: 380 },
     giver: { map: 'W_R09_05', at: 'center', u: 'n_yatsuo', name: '織娘・八絃', need: () => F().boss_W_R09_07, lines: G.LN('c9_b_thread.1') },
     /* r3.843.0：爐殿先放下擋板、書庫先撐住書架，才接得上 */

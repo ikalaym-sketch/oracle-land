@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 兩岸城攻防與復興
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -828,7 +829,7 @@ G.MOD(1490, '160_hwside', (function () {
         ...G.LN('hw_names.4'),
         ...P('shiro', '白丸', '……記住了。「替怕黑的人點燈」。')] },
       { t: 'talk', map: 'hub_shrine', at: 'center', dx: 180, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '回神社，打聽清吉', lines: () => G.LN('hw_names.5') },
-      { t: 'cut', map: ID, text: '回私塾，把三句話告訴文也', lines: () => [
+      { t: 'talk', map: ID, at: 'center', dx: -220, u: 'n_fumiya', name: '文也', pid: 'fumiya', text: '回私塾，把三句話告訴文也', lines: () => [
         ...G.LN('hw_names.6'), act(() => { G.UI.banner('私塾的門柱', FALLEN.join('・')); }),
         say('magoroku', FALLEN.slice(0, 7).join('。') + '。'), say('magoroku', FALLEN.slice(7).join('。') + '。'),
         ...G.LN('hw_names.7'),
@@ -844,7 +845,7 @@ G.MOD(1490, '160_hwside', (function () {
         ...(DN('c9_s_cat') ? G.LN('hw_kuro.4')
           : G.LN('hw_kuro.5')),
         ...G.LN('hw_kuro.3')] },
-      { t: 'cut', map: ID, text: '把小貓帶回柚吉家', lines: () => [
+      { t: 'talk', map: ID, at: 'center', dx: 260, u: 'n_yuzukichi', name: '柚吉', pid: 'yuzukichi', text: '把小貓帶回柚吉家', lines: () => [
         ...G.LN('hw_kuro.6'),
         ...(DN('c9_s_cat') ? G.LN('hw_kuro.7') : []),
         act(() => { F().kuro_home = 1; G.SAVE.markDirty(); })] }],
