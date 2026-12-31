@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 72_testui.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 測試頁
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -239,7 +240,9 @@ G.MOD(740, '72_testui', (function () {
     { draw(u) { const spawn = (n, el) => { const foes = (G.WORLD.meta[G.SC.id] || {}).foes || G.SC.def.foes || ['akaoni']; Promise.resolve(G.ASSET.enemies(foes)).then(() => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, x = G.H.x + Math.cos(a) * 220, y = G.H.y + Math.sin(a) * 70; if (!G.SC.walkable(x, y)) continue; const e = G.spawnOni(x, y, i * 15, null, foes[i % foes.length]); if (e && el) { e.elite = '精英'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.atk = Math.round(e.atk * 1.3); e.ratio *= 1.15; } } G.UI.toast('生成 ' + n + (el ? ' 精英' : ' 隻')); }); M.close(); };
         u.head('生成'); if (G.GDB) u.grid(Object.keys(G.GDB.L).map(k => ['外傳頭目：' + G.GDB.L[k].name, () => { M.close(); G.GDB.start(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save')); u.grid([['一般怪 ×5', () => spawn(5)], ['精英 ×1', () => spawn(1, 1)], ['本圖頭目重生', () => { const id = G.SC.id; delete F()['boss_' + id]; if (G.SAVE.data.bossT) delete G.SAVE.data.bossT[id]; M.close(); G.SC.trans = { t: 0, to: id, at: null }; }, 'save'],
           ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
-          ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n)); } },
+          ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n));
+        if (G.XC && G.BESTIARY) { const rg = ['jp', 'cn', 'eu'][T.xg || 0]; u.head('妖怪加招（點名字叫出來，招式輪流放）'); u.grid([['日本', () => { T.xg = 0; }, !T.xg], ['山海經', () => { T.xg = 1; }, T.xg === 1], ['西方', () => { T.xg = 2; }, T.xg === 2], ['叫精英', () => { T.xe = !T.xe; }, T.xe]], 4, ([n, f, o], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, o ? 'on' : 'test', 'xc' + n));
+          u.grid(G.BESTIARY.lists()[rg].filter(q => G.XC.TB[q.code]), u.cols === 3 ? 5 : 4, (q, bx, by, bw) => btn(bx, by, bw, u.RH, q.n, () => { M.close(); G.XC.demo(q.code, T.xe); }, 'test', 'xc' + q.code)); } } },
     /* r3.748.0：角色（等級、技能點、熟練、職業、巔峰、夥伴技能點、外觀、難度、轉生、里歐） */
     { draw(u) { const d = R().d(), S0 = G.SAVE.data, DF = G.GDIFF || []; u.head('角色（會改存檔）');
         const L = [['等級 +10', () => { for (let i = 0; i < 10 && d.lv < 100; i++) { d.lv++; d.sp += 2; } d.exp = 0; R().recalc(); G.H.hp = G.H.hpMax; done('Lv ' + d.lv); }], ['等級 100', () => { d.sp += (100 - d.lv) * 2; d.lv = 100; d.exp = 0; R().recalc(); done('Lv 100'); }], ['技能點 +20', () => { d.sp += 20; done('技能點 ' + d.sp); }],

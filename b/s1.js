@@ -17,7 +17,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.876.0',
+  VER: 'r3.877.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -363,6 +363,7 @@ try{(function(){
 
 
 
+
 G.MOD(30, '02_scene', (function () {
   'use strict';
 const META = G.DATA['02_scene'].META;
@@ -421,14 +422,14 @@ G.SC = {
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, H.x)), y: vh >= d.h ? d.h / 2 : Math.max(vh / 2, Math.min(d.h - vh / 2, H.y - 40)) }; },
   snapCam() { const t = this.camTarget(); this.cam.x = t.x; this.cam.y = t.y; },
    
+  inPortal(p, x, y, m) { m = m || 0; if (p.rect) { const [x0, y0, x1, y1] = p.rect; return x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m; }
+    const [[lx, ya], [, yb]] = p.line; return y >= Math.min(ya, yb) - 12 - m && y <= Math.max(ya, yb) + 12 + m && (p.id === 'west' ? x < lx + 22 + m : x > lx - 22 - m); },
+   
+  atExit(x, y) { const d = this.def; return !!(d && d.portals && d.portals.some(p => !this.lock[p.id] && G.D.scenes[p.to] && this.inPortal(p, x, y, 10))); },
   checkPortals() {
     if (this.trans) return; const H = G.H;
     for (const p of this.def.portals) {
-      let inside;
-      if (p.rect) { const [x0, y0, x1, y1] = p.rect; inside = H.x >= x0 && H.x <= x1 && H.y >= y0 && H.y <= y1; }
-      else { const [[lx, ya], [, yb]] = p.line, inY = H.y >= Math.min(ya, yb) - 12 && H.y <= Math.max(ya, yb) + 12;
-        inside = inY && (p.id === 'west' ? H.x < lx + 22 : H.x > lx - 22); }
-      if (!inside) continue;
+      if (!this.inPortal(p, H.x, H.y)) continue;
       const why = this.lock[p.id] || (G.EV && G.EV.bossLock && G.EV.bossLock()) || (!G.D.scenes[p.to] ? '前方的路尚未開放' : null);
       if (why) { G.UI.toast(why); if (p.rect) H.y -= 8; else H.x += p.id === 'west' ? 6 : -6; return; }
       const back = G.D.scenes[p.to].portals.find(q => q.to === this.id);
@@ -1112,6 +1113,7 @@ try{(function(){
 
 
 
+
 G.MOD(40, '03_actors', (function () {
   'use strict';
 G.H = { x: 150, y: 650, face: 1, st: 'idle', t: 0, ms: 0, hp: 120, hpMax: 120, combo: 0, buf: false, inv: 0, vx: 0, dist: 0, dashCd: 0, hits: [], act: null, cd: {} };
@@ -1545,7 +1547,9 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
      
     if (e._pt !== G.t) { const mv = !(e._dpx === e.x && e._dpy === e.y); e._still = mv ? 0 : (e._still || 0) + 1; e._dpx = e.x; e._dpy = e.y; e._pt = G.t; }    
     if (!ov && e.st !== 'atk' && e.st !== 'hurt' && e.st !== 'dead') { const id = u.v2 && u.act.idle && (e._still || 0) >= 6; if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }    
-    const sc = sc0 * (rec.k || 1);
+     
+    let rk = rec.k || 1; if (G.GLR && G.GLR.frame && u.imgs) { if (G.GLR.rdy(u.imgs[fr[7] || 0])) { const o = e._okF || (e._okF = []); o[0] = u; o[1] = fr; o[2] = rk; } else if (e._okF && e._okF[0] === u) { fr = e._okF[1]; rk = e._okF[2]; } }
+    const sc = sc0 * rk;
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;    
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
     if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;     if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
@@ -2344,6 +2348,7 @@ try{(function(){
 
 
 
+
 G.MOD(2000, '218_perfmon', (function () {
   'use strict';
   const on = () => !!(G.SAVE && G.SAVE.data && G.SAVE.data.perf);
@@ -2805,6 +2810,7 @@ G.MOD(2010, '219_glr', (function () {
     }, 1700); })();
 
 
+  GLR.rdy = im => { if (!GLR.ok || !im) return true; const r = tex(im); return !!r || !WT; };
   const WQ = []; GLR.warm = im => { if (im && GLR.ok && !TX.has(im) && WQ.indexOf(im) < 0) WQ.push(im); };
   let still = 0;
 
@@ -6057,6 +6063,7 @@ try{(function(){
 
 
 
+
 G.MOD(130, '14_cheat', (function () {
   'use strict';
   const ctx = G.ctx, M = G.MENU;
@@ -6280,7 +6287,9 @@ G.MOD(740, '72_testui', (function () {
     { draw(u) { const spawn = (n, el) => { const foes = (G.WORLD.meta[G.SC.id] || {}).foes || G.SC.def.foes || ['akaoni']; Promise.resolve(G.ASSET.enemies(foes)).then(() => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, x = G.H.x + Math.cos(a) * 220, y = G.H.y + Math.sin(a) * 70; if (!G.SC.walkable(x, y)) continue; const e = G.spawnOni(x, y, i * 15, null, foes[i % foes.length]); if (e && el) { e.elite = '精英'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.atk = Math.round(e.atk * 1.3); e.ratio *= 1.15; } } G.UI.toast('生成 ' + n + (el ? ' 精英' : ' 隻')); }); M.close(); };
         u.head('生成'); if (G.GDB) u.grid(Object.keys(G.GDB.L).map(k => ['外傳頭目：' + G.GDB.L[k].name, () => { M.close(); G.GDB.start(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'save')); u.grid([['一般怪 ×5', () => spawn(5)], ['精英 ×1', () => spawn(1, 1)], ['本圖頭目重生', () => { const id = G.SC.id; delete F()['boss_' + id]; if (G.SAVE.data.bossT) delete G.SAVE.data.bossT[id]; M.close(); G.SC.trans = { t: 0, to: id, at: null }; }, 'save'],
           ['清除敵人', () => { for (const e of G.E) if (e.st !== 'dead') { e.st = 'dead'; e.t = 0; } G.UI.toast('已清除'); }]], u.cols,
-          ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n)); } },
+          ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k, 'g' + n));
+        if (G.XC && G.BESTIARY) { const rg = ['jp', 'cn', 'eu'][T.xg || 0]; u.head('妖怪加招（點名字叫出來，招式輪流放）'); u.grid([['日本', () => { T.xg = 0; }, !T.xg], ['山海經', () => { T.xg = 1; }, T.xg === 1], ['西方', () => { T.xg = 2; }, T.xg === 2], ['叫精英', () => { T.xe = !T.xe; }, T.xe]], 4, ([n, f, o], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, o ? 'on' : 'test', 'xc' + n));
+          u.grid(G.BESTIARY.lists()[rg].filter(q => G.XC.TB[q.code]), u.cols === 3 ? 5 : 4, (q, bx, by, bw) => btn(bx, by, bw, u.RH, q.n, () => { M.close(); G.XC.demo(q.code, T.xe); }, 'test', 'xc' + q.code)); } } },
      
     { draw(u) { const d = R().d(), S0 = G.SAVE.data, DF = G.GDIFF || []; u.head('角色（會改存檔）');
         const L = [['等級 +10', () => { for (let i = 0; i < 10 && d.lv < 100; i++) { d.lv++; d.sp += 2; } d.exp = 0; R().recalc(); G.H.hp = G.H.hpMax; done('Lv ' + d.lv); }], ['等級 100', () => { d.sp += (100 - d.lv) * 2; d.lv = 100; d.exp = 0; R().recalc(); done('Lv 100'); }], ['技能點 +20', () => { d.sp += 20; done('技能點 ' + d.sp); }],
@@ -24443,6 +24452,7 @@ try{(function(){
 
 
 
+
 G.MOD(1270, '131_foes', (function () {
   'use strict';
   const H = G.H, SC = G.SC, HH = G.FN.hh, S = G.FN.depth, W = G.WPN, B = G.BOSS, rnd = G.FN.rnd, pick = G.FN.pick;
@@ -24867,7 +24877,7 @@ G.MOD(1340, '139_foeai', (function () {
   const gapBusy = () => G.E.some(o => o.mv && GAPM.has(o.mv.k) && o.st !== 'dead');
   function gapOk(e, k) { if (!GAP.has(k)) return true; if (!e._seenT || G.t - e._seenT < 90) return false; if (gapBusy()) return false;
     if (G.t >= (e._rollT || 0)) { e._rollT = G.t + 30; e._roll = Math.random() < 0.35; } return !!e._roll; }
-  function tryMove(e) { if (G.SLOT && !G.SLOT.ok(e, H)) return false;     if (H.hp > 0 && G.YSK && G.YSK.tryS(e, dist(e))) return true;    
+  function tryMove(e) { if (G.SLOT && !G.SLOT.ok(e, H)) return false;     if (H.hp > 0 && G.XC && G.XC.tryX(e, dist(e))) return true;     if (H.hp > 0 && G.YSK && G.YSK.tryS(e, dist(e))) return true;    
     const kit = KIT[e._fc]; if (!kit || H.hp <= 0) return false; const d = dist(e);
     const k2 = kit[1], k1 = kit[0];
     const k3 = el(e) && KIT3[e._fc]; if (k3 && G.t >= (e._m3 || e._m2i || 0) && MV[k3].ok(e, d) && gapOk(e, k3)) { MV[k3].start(e); return true; }    
@@ -24992,7 +25002,7 @@ G.MOD(1340, '139_foeai', (function () {
      
     G.knockHero = function (ox, oy, kb, dir) { if (!kb || armored()) return; let dx = dir ? dir[0] : H.x - ox, dy = dir ? dir[1] : (H.y - oy) * 0.6; const L = Math.hypot(dx, dy) || 1, d = kb * HH * SC.depth(H.y) * (H.guard ? 0.3 : 1) / 5;
       KB.x = dx / L * d; KB.y = dy / L * d * 0.6; };
-    const push = (o, v) => { if (!v.x && !v.y) return; const nx = o.x + v.x, ny = o.y + v.y; if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else if (SC.walkable(nx, o.y)) o.x = nx; else { v.x = v.y = 0; return; } v.x *= 0.8; v.y *= 0.8; if (Math.abs(v.x) < 0.2 && Math.abs(v.y) < 0.2) v.x = v.y = 0; };
+    const push = (o, v) => { if (!v.x && !v.y) return; const nx = o.x + v.x, ny = o.y + v.y; if (o === H && SC.atExit(nx, ny)) { v.x = v.y = 0; return; }     if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else if (SC.walkable(nx, o.y)) o.x = nx; else { v.x = v.y = 0; return; } v.x *= 0.8; v.y *= 0.8; if (Math.abs(v.x) < 0.2 && Math.abs(v.y) < 0.2) v.x = v.y = 0; };
      
     G.knockAlly = function (o, ox, oy, kb, lift) { if (!o || o.st === 'down' || o.st === 'dead' || o.armor > 0 || (o._kbG || 0) > G.t) return; o._kbG = G.t + 12; const dx = o.x - ox, dy = (o.y - oy) * 0.6, L = Math.hypot(dx, dy) || 1, d = (kb || 0) * HH * SC.depth(o.y) / 5;
       if (d) o.kbv = { x: (dx / L || (Math.random() < 0.5 ? -1 : 1)) * d, y: dy / L * d * 0.6 }; let f = Math.round((kb || 0) * 7);
@@ -25479,6 +25489,8 @@ G.MOD(3300, '364_foe_poise', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("139_foeai.js："+(e&&e.message));console.error("139_foeai.js",e)}
 try{(function(){
+
+
 
 
 
@@ -26670,6 +26682,66 @@ try {
 } catch (e) { console.error('210_yskill3 原212段', e); }
 }));
 
+
+
+
+
+
+
+
+
+G.MOD(1955, '205_xcast', (function () {
+  'use strict';
+  const TB = G.DATA['205_yskill'].XC, H = G.H, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = G.FN.hh, S = G.FN.depth, rnd = G.FN.rnd, MX = () => G.MFX, U = () => G.FOEAI.U;
+  const MAP = {}; for (const c in TB) for (const id of TB[c][1]) MAP[id] = TB[c];
+  const of = e => e._xc !== undefined ? e._xc : (e._xc = MAP[String(e.type || '').replace(/^rg_/, 'gd_')] || null);
+  const BIG = k => /u\d$/.test(k) || k[0] === 'S', shuf = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  const lvOf = e => Math.min(3, ((e.lv || 1) < 20 ? 1 : (e.lv || 1) < 50 ? 2 : 3) + (e.elite ? 1 : 0)), alive = e => e.hp > 0 && e.st !== 'dead', off = () => !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || !!(G.MFX && G.MFX.busy);
+   
+  let PK = {}; const ON = new Map(), key = k => 'xc:' + k;    
+  function scan() { const M = MX(); if (!M || !M.mv || off()) return; const by = new Map(); for (const e of G.E) { const c = !e.kz && !e.bb && !e.boss && !e.train && alive(e) && of(e); if (!c) continue; const q = by.get(c) || by.set(c, { el: 0, lv: 1 }).get(c); if (e.elite) q.el = 1; if (e._xD) q.all = 1; q.lv = Math.max(q.lv, lvOf(e)); }
+    const per = Math.max(1, Math.min(3, Math.floor(8 / (by.size || 1)))); for (const [c, q] of by) { const p = PK[c[0]] || (PK[c[0]] = { a: shuf(c[2]), b: shuf(c[3]) }); p.La = q.all ? p.a : p.a.slice(0, per); p.Lb = q.all ? p.b : p.b.slice(0, Math.max(1, per - 1));
+      for (const k of q.el ? p.La.concat(p.Lb) : p.La) { const m = M.mv(k), o = ON.get(k); if (!m) continue; if (o && o.lv >= q.lv && M.on(key(k), 1)) { o.t = G.t; continue; } const lv = q.lv; ON.set(k, { lv, t: G.t }); M.free(key(k)); M.need(key(k), { [k]: X => m.f(X, lv) }); } }
+    for (const [k, o] of ON) if (G.t - o.t > 1200) { ON.delete(k); M.free(key(k)); } }
+   
+  let last = -999, lastU = -9999; const WU = { arc: 46, ring: 50, dash: 50, shot: 46, circle: 56, pillar: 56, orb: 50, ysk: 46, heal: 40, buff: 36, rally: 40, summon: 50 };
+  const CASTS = /^(proj|ground|beam|nova|spin|summon|ward|melee|lob|fan|bomb|boulder|cone|heal|hex|cry|gaze|rally|snare)$/;    
+  const inE = (q, x, y, r) => Math.hypot(q.x - x, (q.y - y) / 0.42) < r;
+   
+  function leave(L, T) { let bt = 999; const v = 2.75 * S(T.y); for (let a = 0; a < 16; a++) { const ux = Math.cos(a / 16 * 6.283), uy = Math.sin(a / 16 * 6.283) * 0.6; let x = T.x, y = T.y, n = 0; while (n < 120) { n += 4; const nx = x + ux * v * 4, ny = y + uy * v * 4; if (!SC.walkable(nx, ny)) { n = 999; break; } x = nx; y = ny; let hit = false; for (const h of L) if (h.t + 40 > n && inE({ x, y }, h.x, h.y, h.r)) { hit = true; break; } if (!hit) break; } if (n < bt) bt = n; } return bt > 120 ? 0 : bt; }
+   
+  const start = (e, k, lv) => { for (let i = lv; i > 0; i--) if (start1(e, k, i)) return true; return false; };
+  function start1(e, k, lv) { const M = MX(), m = M.mv(k), o = ON.get(k); if (!m || !o || !M.on(key(k))) return false; lv = Math.min(lv, o.lv); const T = U().tgt(), big = BIG(k), aim = { x: T.x, y: T.y, hp: 1, hpMax: 1 }, sd = Math.floor(Math.random() * 1e9), mo = M.mo(of(e)[4], m.pool), f0 = e.face; if (Math.abs(T.x - e.x) > 4) e.face = Math.sign(T.x - e.x);
+    const P = M.plan(e, k, lv, { aim, sd, mo }); if (!P) { e.face = f0; return false; }
+    if (!P.hits.length) { if (!P.sup || (m.ai === 'heal' && !G.E.some(q => alive(q) && !q.bb && q.hp < q.hpMax * 0.7))) { e.face = f0; return false; } }    
+    else if (!P.hits.some(h => inE(T, h.x, h.y, h.r * 0.85))) { e.face = f0; return false; }    
+    const u = G.enemyUnit(e.type), cf = G.YSK.I.conf(e), act = u && (/^(arc|ring|dash|ultR)$/.test(m.ai) || !cf || !CASTS.test(cf.k) ? ['attack', 'atk', 'skill'] : ['skill', 'cast', 'attack', 'atk']).find(n => u.act[n]), rec = act && u.act[act]; if (!rec) return false;
+    const W = Math.max(big ? 52 : 28, U().wk(e, big ? 88 : WU[m.ai] || 48), Math.min(big ? 96 : 76, leave(P.hits, T) + (e.elite ? 6 : 12))), trg = rec.trgMs || (rec.hitMs && rec.hitMs[0]) || A.dur(rec) * 0.5, ak = trg / Math.max(1, W * TK);
+    U().begin(e, 'ys_xc', W, { an: act, ak, x: { k, lv, aim, sd, mo, T, big, W: [] }, end: W + Math.min(big ? 60 : 40, Math.ceil((A.dur(rec) - trg) / TK / ak) + 6) });
+     
+    const Q = []; for (const h of P.hits.sort((a, b) => a.t - b.t)) { if (Q.length >= 26) break; const D = q => Math.hypot(q.x - h.x, (q.y - h.y) / 0.42), q = Q.find(q => D(q) < h.r * 0.5 && q.r > h.r * 0.75); if (q) { q.w.r = Math.max(q.w.r, D(q) + h.r); continue; }     Q.push(h); h.w = U().circ(e, h.x, h.y, h.r, W + h.t + 1); e.mv.x.W.push(h.w); }
+    e._xK = k; if (big) lastU = G.t; return true; }
+   
+  const SW = { K01: { eBoul(X, x, y, w, o) { const id = SC.id; if (!G.AFX || !G.AFX.ok('fx_lv', 'fall')) return false; G.STORY.later(Math.max(1, Math.round(o.wt || 0)), () => { if (SC.id === id) G.AFX.lv('fall', x, y + 3 * X.h, { w: w * X.h * 1.5, tpf: 2.6 }); }); return true; } } };
+  function cast(e, m) { const x = m.x, M = MX(), mv = M.mv(x.k), sid = SC.id, T = x.T, own = /^(arc|ring|dash|ultR)$/.test(mv.ai), cap = x.big ? 1.8 : 1.15, tot = x.big ? 1.5 : 1; let got = 0, ok = false; for (const w of x.W) w.e = null;    
+    M.cast(e, x.k, x.lv, { aim: x.aim, sd: x.sd, mo: x.mo, hk: 0.5, sw: SW[x.k],
+      FN: (px, py, r) => { if (SC.id !== sid || (own && !alive(e)) || (G.DLG && G.DLG.list)) return []; const L = []; if (H.hp > 0 && (T === H ? U().inCirc(px, py, r) : inE(H, px, py, r))) L.push(H); if (T !== H && T.st !== 'down' && inE(T, px, py, r)) L.push(T); return L; },
+      PFN: (px, py, r) => SC.id === sid && H.hp > 0 && T === H && !(H.act && H.act.kind === 'dodge') && x.W.some(w => inE(H, w.x, w.y, w.r)) ? [H] : [],    
+      dmg: (t, w) => { ok = false; const v = Math.min(cap - got, Math.max(0.28, w * tot)); if (v < 0.05) return; const h0 = t.hp; if (t === H) G.hurtHero(e.atk * v, e.x); else if (G.PARTY && G.PARTY.hurt) G.PARTY.hurt(t, e.atk * v, e.x, e); if (t.hp < h0) { ok = true; if (t === T) got += v; } },
+      ctl: (t, o) => { if (!ok) return; const kb = Math.min(0.9, (o.kb || 0) * 0.7); if (t !== H) { if (kb && G.knockAlly) G.knockAlly(t, e.x, e.y, kb, 0); return; } if (kb && G.knockHero) G.knockHero(e.x, e.y, kb); if (o.stun && !(H._xCC > G.t)) { H._xCC = G.t + 150; H._stn = Math.max(H._stn || 0, Math.min(24, Math.round(o.stun * 40))); } if (mv.pool === '毒' && G.YSK.giveSt) G.YSK.giveSt('psn', 120, e); },
+      FR: () => G.E.filter(q => alive(q) && !q.bb && !q.boss && !q.ally), grd: (a, sec) => { a._dr = Math.max(a._drT > G.t ? a._dr || 0 : 0, 0.35); a._drT = G.t + Math.min(6, sec) * 60; }, ral: (a, sec) => { if (!a._xaT) { a._xa0 = a.atk; a.atk = Math.round(a.atk * 1.2); RA.add(a); } a._xaT = G.t + Math.min(8, sec) * 60; } }); }
+  const RA = new Set(), busy = () => { let n = 0; for (const o of G.E) if (o.mv && o.mv.k === 'ys_xc' && o.st === 'atk') n++; return n; };
+  function tryX(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0 || d > 7) return false; const c = of(e); if (!c) return false; if (e._xT === undefined) { e._xT = G.t + rnd(200, 480); return false; }
+    if (G.t < e._xT || G.t - last < 75 || off() || busy() >= 2) return false; const p = PK[c[0]]; if (!p) return false; e._xT = G.t + 30; let L = p.La || []; if (e.elite) L = L.concat((p.Lb || []).filter(k => e._xD || !BIG(k) || G.t - lastU > 600)); if (L.length > 1) L = L.filter(k => k !== e._xK);
+    const lv = lvOf(e); for (const k of shuf(L).slice(0, 3)) if (start(e, k, lv)) { last = G.t; e._xT = G.t + (e._xD ? 130 : (e.elite ? rnd(420, 600) : rnd(600, 840)) * ((e.lv || 1) < 12 ? 1.5 : 1)); return true; } return false; }
+  (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return G.WAIT(reg, 50); F.MV.ys_xc = { step(e, m) { if (m.t === m.W) cast(e, m); return m.t > m.end; } }; })();
+  (function hk() { if (!G.heroStep) return G.WAIT(hk, 50); const h0 = G.heroStep; G.heroStep = function () { if (G.t % 40 === 7 && G.E.length) scan(); if (RA.size) for (const a of RA) if (a._xaT <= G.t || !alive(a)) { a.atk = a._xa0; a._xaT = 0; RA.delete(a); } return h0.apply(this, arguments); }; })();
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PK = {}; RA.clear(); if (G.MFX && G.MFX.leave) G.MFX.leave(); return en0.apply(this, arguments); }; })();
+   
+  const demo = (c, el) => { const q = TB[c]; if (!q) return; const id = q[1].find(i => G.enemyUnit(i)) || q[1][0]; Promise.resolve(G.ASSET.enemies([id])).then(() => { const p = SC.snap(H.x + 230 * (H.face || 1), H.y, 'walk', 300) || [H.x, H.y], e = G.spawnOni(p[0], p[1], 10, null, id); if (!e) return; if (el) { e.elite = '精英'; e.ratio *= 1.15; } e.hp = e.hpMax = e.hpMax * 30; e._xD = 1; e._xT = G.t + 90; e._seenT = G.t; }); };
+  G.XC = { tryX, demo, TB, start, scan, of, ON, get PK() { return PK; } };
+}));
+
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("205_yskill.js："+(e&&e.message));console.error("205_yskill.js",e)}
 try{(function(){
 
@@ -27025,4 +27097,4 @@ G.MOD(2760, '294_yokai_more', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("142_yvent.js："+(e&&e.message));console.error("142_yvent.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[171,"00_core.js〔12_anim〕",169],[275,"00_core.js〔01_assets〕",273],[317,"00_core.js〔57_mem〕",315],[347,"02_scene.js",1],[496,"02_scene.js〔18_world〕",150],[581,"02_scene.js〔24_nav〕",235],[797,"02_scene.js〔25_walk〕",451],[855,"02_scene.js〔56_camera〕",509],[1085,"02_scene.js〔263_portalfix〕",739],[1102,"03_actors.js",1],[1682,"48_occlude.js",1],[1800,"48_occlude.js〔125_scenefix〕",119],[1847,"217_mapfx.js",1],[1873,"217_mapfx.js〔215_ambient〕",27],[2327,"219_glr.js",1],[2347,"219_glr.js〔218_perfmon〕",21],[2834,"219_glr.js〔220_glfx〕",508],[2886,"219_glr.js〔272_war_lite〕",560],[2905,"219_glr.js〔276_hitfx_cap〕",579],[2924,"146_bgm.js",1],[3014,"146_bgm.js〔216_sfx〕",91],[3092,"76_vfx.js",1],[3310,"76_vfx.js〔84_fxkit〕",219],[3397,"76_vfx.js〔86_fx2〕",306],[3470,"76_vfx.js〔132_shieldfx〕",379],[3517,"76_vfx.js〔221_warnfx〕",426],[3670,"208_dmgnum.js",1],[3695,"208_dmgnum.js〔206_hitreact〕",26],[3741,"208_dmgnum.js〔207_heroimpact〕",72],[3845,"208_dmgnum.js〔209_inkfx〕",176],[3996,"208_dmgnum.js〔214_juice〕",327],[4058,"208_dmgnum.js〔313_hitfeel〕",389],[4110,"208_dmgnum.js〔341_fx_read〕",441],[4203,"04_ui.js",1],[4443,"04_ui.js〔05_dialog〕",241],[4600,"04_ui.js〔19_ui8〕",398],[4646,"04_ui.js〔106_play〕",444],[4703,"04_ui.js〔107_ux2〕",501],[4792,"04_ui.js〔130_icons〕",590],[4839,"04_ui.js〔161_hud2〕",637],[4971,"04_ui.js〔273_toast_daily〕",769],[4985,"04_ui.js〔297_bufpop〕",783],[5037,"17_menu2.js",1],[5055,"17_menu2.js〔08_menu〕",19],[5144,"17_menu2.js〔124_statui〕",108],[5202,"17_menu2.js〔188_uiv2〕",166],[5311,"213_title.js",1],[5640,"325_bestiary.js",1],[5831,"325_bestiary.js〔361_sz_lore〕",192],[6042,"72_testui.js",1],[6060,"72_testui.js〔14_cheat〕",19],[6473,"13_weapons.js",1],[6585,"13_weapons.js〔15_skill〕",113],[6802,"13_weapons.js〔55_wpn_v2〕",330],[7324,"77_moves.js",1],[7575,"77_moves.js〔78_mv_ranged〕",252],[7606,"77_moves.js〔81_hiden〕",283],[7642,"77_moves.js〔83_skills〕",319],[7706,"77_moves.js〔85_normal〕",383],[7783,"77_moves.js〔92_lab〕",460],[8362,"109_katana.js",1],[8659,"109_katana.js〔110_katana_hiden〕",298],[8819,"109_katana.js〔111_katana_fx〕",458],[9087,"109_katana.js〔112_nodachi〕",726],[9430,"109_katana.js〔113_naginata〕",1069],[9713,"117_teppo.js",1],[9727,"117_teppo.js〔115_yumi〕",15],[10616,"117_teppo.js〔320_teppo〕",904],[10854,"116_yari_fx.js",1],[11355,"116_yari_fx.js〔169_yarifx〕",502],[11522,"168_wfx.js",1],[11543,"168_wfx.js〔162_fx3〕",22],[11760,"168_wfx.js〔170_wskill〕",239],[12074,"168_wfx.js〔172_stfx〕",553],[12111,"168_wfx.js〔324_stfx2〕",590],[12274,"304_slashfx.js",1],[13356,"305_wpn_rework.js",1],[13380,"305_wpn_rework.js〔298_ndheavy〕",25],[13425,"305_wpn_rework.js〔305_kat_rework〕",70],[13472,"305_wpn_rework.js〔306_nod_rework〕",117],[13706,"305_wpn_rework.js〔307_yari_rework〕",351],[13890,"305_wpn_rework.js〔308_kat_lv〕",535],[14003,"305_wpn_rework.js〔309_nag_rework〕",648],[14249,"305_wpn_rework.js〔310_yumi_rework〕",894],[14429,"330_combo2.js",1],[14447,"330_combo2.js〔244_rhythm〕",19],[14758,"330_combo2.js〔331_movecombo〕",330],[14854,"342_body2.js",1],[14872,"342_body2.js〔128_bunshin〕",19],[15172,"176_skin.js",1],[15192,"176_skin.js〔176_skin2〕",21],[15280,"176_skin.js〔196_jobskin〕",109],[15334,"176_skin.js〔261_soma_wpn〕",163],[15379,"176_skin.js〔262_skin3〕",208],[15417,"145_leon.js",1],[15743,"07_rpg.js",1],[15908,"07_rpg.js〔73_diff〕",166],[15983,"07_rpg.js〔122_bal〕",241],[16132,"07_rpg.js〔133_bal10〕",390],[16168,"07_rpg.js〔179_eqgrow〕",426],[16209,"07_rpg.js〔186_tune〕",467],[16262,"07_rpg.js〔284_balance〕",520],[16422,"16_growth.js",1],[16759,"16_growth.js〔103_title〕",338],[16819,"16_growth.js〔118_progress〕",398],[16873,"16_growth.js〔126_peak〕",452],[16980,"16_growth.js〔180_train10〕",559],[17070,"16_growth.js〔243_job2〕",649],[17257,"58_forge.js",1],[17567,"58_forge.js〔69_items〕",311],[17634,"58_forge.js〔105_forge2〕",378],[17718,"58_forge.js〔127_forge3〕",462],[17784,"58_forge.js〔134_econ〕",528],[17899,"21_shop.js",1],[18057,"21_shop.js〔101_shop2〕",159],[18120,"21_shop.js〔203_kzgear〕",222],[18163,"21_shop.js〔289_xshop〕",265],[18195,"129_magatama.js",1],[18220,"129_magatama.js〔88_rune〕",26],[19052,"129_magatama.js〔352_sz_gear〕",858],[19250,"256_items.js",1],[19276,"256_items.js〔100_meibutsu〕",27],[19415,"256_items.js〔138_feather〕",166],[19592,"256_items.js〔257_eqskill〕",343],[19706,"256_items.js〔259_beast〕",457],[19809,"256_items.js〔287_ring_clone〕",560],[19880,"256_items.js〔302_runefx〕",631],[19905,"256_items.js〔303_eqsk2〕",656],[19979,"256_items.js〔358_jxp〕",730],[20007,"26_boss.js",1],[20809,"27_boss_chapters.js",1],[20839,"27_boss_chapters.js〔27_boss_kappa〕",31],[21013,"27_boss_chapters.js〔29_boss_kyubi〕",205],[21344,"27_boss_chapters.js〔30_boss_raiju〕",536],[21523,"27_boss_chapters.js〔31_boss_oni〕",715],[21699,"27_boss_chapters.js〔32_boss_orochi〕",891],[21927,"27_boss_chapters.js〔33_boss_osakabe〕",1119],[22114,"27_boss_chapters.js〔34_boss_shuten〕",1306],[22260,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1452],[22448,"27_boss_chapters.js〔36_boss_watatsumi〕",1640],[22594,"27_boss_chapters.js〔37_boss_izanami〕",1786],[22734,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1926],[22952,"27_boss_chapters.js〔39_boss_ibaraki〕",2144],[23177,"27_boss_chapters.js〔40_boss_doma〕",2369],[23336,"27_boss_chapters.js〔41_boss_yoshitsune〕",2528],[23490,"42_boss_dungeon.js",1],[23512,"42_boss_dungeon.js〔28_trial〕",23],[23605,"42_boss_dungeon.js〔42_boss_susanoo〕",116],[23724,"42_boss_dungeon.js〔43_boss_seimei〕",235],[23859,"42_boss_dungeon.js〔44_boss_ezo〕",370],[23999,"42_boss_dungeon.js〔45_boss_mini〕",510],[24218,"42_boss_dungeon.js〔46_boss_hidden〕",729],[24380,"42_boss_dungeon.js〔71_dungeon〕",891],[24416,"139_foeai.js",1],[24446,"139_foeai.js〔131_foes〕",31],[25021,"139_foeai.js〔187_norm2〕",606],[25186,"139_foeai.js〔285_slots〕",771],[25227,"139_foeai.js〔300_anlock〕",812],[25258,"139_foeai.js〔353_elite_ai〕",843],[25377,"139_foeai.js〔364_foe_poise〕",962],[25482,"205_yskill.js",1],[25504,"205_yskill.js〔197_slow〕",23],[25536,"205_yskill.js〔202_ids〕",55],[25643,"205_yskill.js〔204_yokai〕",162],[26287,"205_yskill.js〔210_yskill3〕",806],[26675,"142_yvent.js",1],[26833,"142_yvent.js〔143_yaff〕",159],[26909,"142_yvent.js〔294_yokai_more〕",235]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[171,"00_core.js〔12_anim〕",169],[275,"00_core.js〔01_assets〕",273],[317,"00_core.js〔57_mem〕",315],[347,"02_scene.js",1],[497,"02_scene.js〔18_world〕",151],[582,"02_scene.js〔24_nav〕",236],[798,"02_scene.js〔25_walk〕",452],[856,"02_scene.js〔56_camera〕",510],[1086,"02_scene.js〔263_portalfix〕",740],[1103,"03_actors.js",1],[1686,"48_occlude.js",1],[1804,"48_occlude.js〔125_scenefix〕",119],[1851,"217_mapfx.js",1],[1877,"217_mapfx.js〔215_ambient〕",27],[2331,"219_glr.js",1],[2352,"219_glr.js〔218_perfmon〕",22],[2840,"219_glr.js〔220_glfx〕",510],[2892,"219_glr.js〔272_war_lite〕",562],[2911,"219_glr.js〔276_hitfx_cap〕",581],[2930,"146_bgm.js",1],[3020,"146_bgm.js〔216_sfx〕",91],[3098,"76_vfx.js",1],[3316,"76_vfx.js〔84_fxkit〕",219],[3403,"76_vfx.js〔86_fx2〕",306],[3476,"76_vfx.js〔132_shieldfx〕",379],[3523,"76_vfx.js〔221_warnfx〕",426],[3676,"208_dmgnum.js",1],[3701,"208_dmgnum.js〔206_hitreact〕",26],[3747,"208_dmgnum.js〔207_heroimpact〕",72],[3851,"208_dmgnum.js〔209_inkfx〕",176],[4002,"208_dmgnum.js〔214_juice〕",327],[4064,"208_dmgnum.js〔313_hitfeel〕",389],[4116,"208_dmgnum.js〔341_fx_read〕",441],[4209,"04_ui.js",1],[4449,"04_ui.js〔05_dialog〕",241],[4606,"04_ui.js〔19_ui8〕",398],[4652,"04_ui.js〔106_play〕",444],[4709,"04_ui.js〔107_ux2〕",501],[4798,"04_ui.js〔130_icons〕",590],[4845,"04_ui.js〔161_hud2〕",637],[4977,"04_ui.js〔273_toast_daily〕",769],[4991,"04_ui.js〔297_bufpop〕",783],[5043,"17_menu2.js",1],[5061,"17_menu2.js〔08_menu〕",19],[5150,"17_menu2.js〔124_statui〕",108],[5208,"17_menu2.js〔188_uiv2〕",166],[5317,"213_title.js",1],[5646,"325_bestiary.js",1],[5837,"325_bestiary.js〔361_sz_lore〕",192],[6048,"72_testui.js",1],[6067,"72_testui.js〔14_cheat〕",20],[6482,"13_weapons.js",1],[6594,"13_weapons.js〔15_skill〕",113],[6811,"13_weapons.js〔55_wpn_v2〕",330],[7333,"77_moves.js",1],[7584,"77_moves.js〔78_mv_ranged〕",252],[7615,"77_moves.js〔81_hiden〕",283],[7651,"77_moves.js〔83_skills〕",319],[7715,"77_moves.js〔85_normal〕",383],[7792,"77_moves.js〔92_lab〕",460],[8371,"109_katana.js",1],[8668,"109_katana.js〔110_katana_hiden〕",298],[8828,"109_katana.js〔111_katana_fx〕",458],[9096,"109_katana.js〔112_nodachi〕",726],[9439,"109_katana.js〔113_naginata〕",1069],[9722,"117_teppo.js",1],[9736,"117_teppo.js〔115_yumi〕",15],[10625,"117_teppo.js〔320_teppo〕",904],[10863,"116_yari_fx.js",1],[11364,"116_yari_fx.js〔169_yarifx〕",502],[11531,"168_wfx.js",1],[11552,"168_wfx.js〔162_fx3〕",22],[11769,"168_wfx.js〔170_wskill〕",239],[12083,"168_wfx.js〔172_stfx〕",553],[12120,"168_wfx.js〔324_stfx2〕",590],[12283,"304_slashfx.js",1],[13365,"305_wpn_rework.js",1],[13389,"305_wpn_rework.js〔298_ndheavy〕",25],[13434,"305_wpn_rework.js〔305_kat_rework〕",70],[13481,"305_wpn_rework.js〔306_nod_rework〕",117],[13715,"305_wpn_rework.js〔307_yari_rework〕",351],[13899,"305_wpn_rework.js〔308_kat_lv〕",535],[14012,"305_wpn_rework.js〔309_nag_rework〕",648],[14258,"305_wpn_rework.js〔310_yumi_rework〕",894],[14438,"330_combo2.js",1],[14456,"330_combo2.js〔244_rhythm〕",19],[14767,"330_combo2.js〔331_movecombo〕",330],[14863,"342_body2.js",1],[14881,"342_body2.js〔128_bunshin〕",19],[15181,"176_skin.js",1],[15201,"176_skin.js〔176_skin2〕",21],[15289,"176_skin.js〔196_jobskin〕",109],[15343,"176_skin.js〔261_soma_wpn〕",163],[15388,"176_skin.js〔262_skin3〕",208],[15426,"145_leon.js",1],[15752,"07_rpg.js",1],[15917,"07_rpg.js〔73_diff〕",166],[15992,"07_rpg.js〔122_bal〕",241],[16141,"07_rpg.js〔133_bal10〕",390],[16177,"07_rpg.js〔179_eqgrow〕",426],[16218,"07_rpg.js〔186_tune〕",467],[16271,"07_rpg.js〔284_balance〕",520],[16431,"16_growth.js",1],[16768,"16_growth.js〔103_title〕",338],[16828,"16_growth.js〔118_progress〕",398],[16882,"16_growth.js〔126_peak〕",452],[16989,"16_growth.js〔180_train10〕",559],[17079,"16_growth.js〔243_job2〕",649],[17266,"58_forge.js",1],[17576,"58_forge.js〔69_items〕",311],[17643,"58_forge.js〔105_forge2〕",378],[17727,"58_forge.js〔127_forge3〕",462],[17793,"58_forge.js〔134_econ〕",528],[17908,"21_shop.js",1],[18066,"21_shop.js〔101_shop2〕",159],[18129,"21_shop.js〔203_kzgear〕",222],[18172,"21_shop.js〔289_xshop〕",265],[18204,"129_magatama.js",1],[18229,"129_magatama.js〔88_rune〕",26],[19061,"129_magatama.js〔352_sz_gear〕",858],[19259,"256_items.js",1],[19285,"256_items.js〔100_meibutsu〕",27],[19424,"256_items.js〔138_feather〕",166],[19601,"256_items.js〔257_eqskill〕",343],[19715,"256_items.js〔259_beast〕",457],[19818,"256_items.js〔287_ring_clone〕",560],[19889,"256_items.js〔302_runefx〕",631],[19914,"256_items.js〔303_eqsk2〕",656],[19988,"256_items.js〔358_jxp〕",730],[20016,"26_boss.js",1],[20818,"27_boss_chapters.js",1],[20848,"27_boss_chapters.js〔27_boss_kappa〕",31],[21022,"27_boss_chapters.js〔29_boss_kyubi〕",205],[21353,"27_boss_chapters.js〔30_boss_raiju〕",536],[21532,"27_boss_chapters.js〔31_boss_oni〕",715],[21708,"27_boss_chapters.js〔32_boss_orochi〕",891],[21936,"27_boss_chapters.js〔33_boss_osakabe〕",1119],[22123,"27_boss_chapters.js〔34_boss_shuten〕",1306],[22269,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1452],[22457,"27_boss_chapters.js〔36_boss_watatsumi〕",1640],[22603,"27_boss_chapters.js〔37_boss_izanami〕",1786],[22743,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1926],[22961,"27_boss_chapters.js〔39_boss_ibaraki〕",2144],[23186,"27_boss_chapters.js〔40_boss_doma〕",2369],[23345,"27_boss_chapters.js〔41_boss_yoshitsune〕",2528],[23499,"42_boss_dungeon.js",1],[23521,"42_boss_dungeon.js〔28_trial〕",23],[23614,"42_boss_dungeon.js〔42_boss_susanoo〕",116],[23733,"42_boss_dungeon.js〔43_boss_seimei〕",235],[23868,"42_boss_dungeon.js〔44_boss_ezo〕",370],[24008,"42_boss_dungeon.js〔45_boss_mini〕",510],[24227,"42_boss_dungeon.js〔46_boss_hidden〕",729],[24389,"42_boss_dungeon.js〔71_dungeon〕",891],[24425,"139_foeai.js",1],[24456,"139_foeai.js〔131_foes〕",32],[25031,"139_foeai.js〔187_norm2〕",607],[25196,"139_foeai.js〔285_slots〕",772],[25237,"139_foeai.js〔300_anlock〕",813],[25268,"139_foeai.js〔353_elite_ai〕",844],[25387,"139_foeai.js〔364_foe_poise〕",963],[25492,"205_yskill.js",1],[25516,"205_yskill.js〔197_slow〕",25],[25548,"205_yskill.js〔202_ids〕",57],[25655,"205_yskill.js〔204_yokai〕",164],[26299,"205_yskill.js〔210_yskill3〕",808],[26693,"205_yskill.js〔205_xcast〕",1202],[26747,"142_yvent.js",1],[26905,"142_yvent.js〔143_yaff〕",159],[26981,"142_yvent.js〔294_yokai_more〕",235]];

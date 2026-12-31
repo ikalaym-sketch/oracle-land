@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -75,14 +76,14 @@ G.SC = {
     return { x: vw >= d.w ? d.w / 2 : Math.max(vw / 2, Math.min(d.w - vw / 2, H.x)), y: vh >= d.h ? d.h / 2 : Math.max(vh / 2, Math.min(d.h - vh / 2, H.y - 40)) }; },
   snapCam() { const t = this.camTarget(); this.cam.x = t.x; this.cam.y = t.y; },
   /* 出口：主角越過出口線（x 方向 18px 內、y 在線段範圍）→ 換場；鎖住的出口顯示提示 */
+  inPortal(p, x, y, m) { m = m || 0; if (p.rect) { const [x0, y0, x1, y1] = p.rect; return x >= x0 - m && x <= x1 + m && y >= y0 - m && y <= y1 + m; }
+    const [[lx, ya], [, yb]] = p.line; return y >= Math.min(ya, yb) - 12 - m && y <= Math.max(ya, yb) + 12 + m && (p.id === 'west' ? x < lx + 22 + m : x > lx - 22 - m); },
+  /* 這個位置是不是（快要）踩進開著的出口：被打退、被拉過去的時候停在前面，不會被打到下一張地圖 */
+  atExit(x, y) { const d = this.def; return !!(d && d.portals && d.portals.some(p => !this.lock[p.id] && G.D.scenes[p.to] && this.inPortal(p, x, y, 10))); },
   checkPortals() {
     if (this.trans) return; const H = G.H;
     for (const p of this.def.portals) {
-      let inside;
-      if (p.rect) { const [x0, y0, x1, y1] = p.rect; inside = H.x >= x0 && H.x <= x1 && H.y >= y0 && H.y <= y1; }
-      else { const [[lx, ya], [, yb]] = p.line, inY = H.y >= Math.min(ya, yb) - 12 && H.y <= Math.max(ya, yb) + 12;
-        inside = inY && (p.id === 'west' ? H.x < lx + 22 : H.x > lx - 22); }
-      if (!inside) continue;
+      if (!this.inPortal(p, H.x, H.y)) continue;
       const why = this.lock[p.id] || (G.EV && G.EV.bossLock && G.EV.bossLock()) || (!G.D.scenes[p.to] ? '前方的路尚未開放' : null);
       if (why) { G.UI.toast(why); if (p.rect) H.y -= 8; else H.x += p.id === 'west' ? 6 : -6; return; }
       const back = G.D.scenes[p.to].portals.find(q => q.to === this.id);

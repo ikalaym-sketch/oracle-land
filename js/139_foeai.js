@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 139_foeai.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 一般敵人與菁英：等級、分配、招式、詞綴、出手順序、戰術、霸體
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -452,7 +453,7 @@ G.MOD(1340, '139_foeai', (function () {
   const gapBusy = () => G.E.some(o => o.mv && GAPM.has(o.mv.k) && o.st !== 'dead');
   function gapOk(e, k) { if (!GAP.has(k)) return true; if (!e._seenT || G.t - e._seenT < 90) return false; if (gapBusy()) return false;
     if (G.t >= (e._rollT || 0)) { e._rollT = G.t + 30; e._roll = Math.random() < 0.35; } return !!e._roll; }
-  function tryMove(e) { if (G.SLOT && !G.SLOT.ok(e, H)) return false;   /* r3.470.0：出手名額 */ if (H.hp > 0 && G.YSK && G.YSK.tryS(e, dist(e))) return true;   /* r3.314.0：新版妖怪圖的專屬技能（205_yskill） */
+  function tryMove(e) { if (G.SLOT && !G.SLOT.ok(e, H)) return false;   /* r3.470.0：出手名額 */ if (H.hp > 0 && G.XC && G.XC.tryX(e, dist(e))) return true;   /* r3.877.0：加招（205） */ if (H.hp > 0 && G.YSK && G.YSK.tryS(e, dist(e))) return true;   /* r3.314.0：新版妖怪圖的專屬技能（205_yskill） */
     const kit = KIT[e._fc]; if (!kit || H.hp <= 0) return false; const d = dist(e);
     const k2 = kit[1], k1 = kit[0];
     const k3 = el(e) && KIT3[e._fc]; if (k3 && G.t >= (e._m3 || e._m2i || 0) && MV[k3].ok(e, d) && gapOk(e, k3)) { MV[k3].start(e); return true; }   /* r3.270.0：精英加招 */
@@ -577,7 +578,7 @@ G.MOD(1340, '139_foeai', (function () {
     /* 從 (ox,oy) 往外推 kb 個身高；dir＝[dx,dy] 指定方向。霸體不退、架擋只退三成 */
     G.knockHero = function (ox, oy, kb, dir) { if (!kb || armored()) return; let dx = dir ? dir[0] : H.x - ox, dy = dir ? dir[1] : (H.y - oy) * 0.6; const L = Math.hypot(dx, dy) || 1, d = kb * HH * SC.depth(H.y) * (H.guard ? 0.3 : 1) / 5;
       KB.x = dx / L * d; KB.y = dy / L * d * 0.6; };
-    const push = (o, v) => { if (!v.x && !v.y) return; const nx = o.x + v.x, ny = o.y + v.y; if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else if (SC.walkable(nx, o.y)) o.x = nx; else { v.x = v.y = 0; return; } v.x *= 0.8; v.y *= 0.8; if (Math.abs(v.x) < 0.2 && Math.abs(v.y) < 0.2) v.x = v.y = 0; };
+    const push = (o, v) => { if (!v.x && !v.y) return; const nx = o.x + v.x, ny = o.y + v.y; if (o === H && SC.atExit(nx, ny)) { v.x = v.y = 0; return; }   /* r3.877.0：不會被打退到下一張地圖 */ if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else if (SC.walkable(nx, o.y)) o.x = nx; else { v.x = v.y = 0; return; } v.x *= 0.8; v.y *= 0.8; if (Math.abs(v.x) < 0.2 && Math.abs(v.y) < 0.2) v.x = v.y = 0; };
     /* 夥伴、地圖盟友被頭目／精英擊退、震飛：跟主角同一套距離（kb 身高）；lift＝震飛高度（身高）；期間不能行動 */
     G.knockAlly = function (o, ox, oy, kb, lift) { if (!o || o.st === 'down' || o.st === 'dead' || o.armor > 0 || (o._kbG || 0) > G.t) return; o._kbG = G.t + 12; const dx = o.x - ox, dy = (o.y - oy) * 0.6, L = Math.hypot(dx, dy) || 1, d = (kb || 0) * HH * SC.depth(o.y) / 5;
       if (d) o.kbv = { x: (dx / L || (Math.random() < 0.5 ? -1 : 1)) * d, y: dy / L * d * 0.6 }; let f = Math.round((kb || 0) * 7);

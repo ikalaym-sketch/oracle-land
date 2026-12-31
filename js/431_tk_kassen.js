@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 431_tk_kassen.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 合戰
  * ========================================================================== */
@@ -995,7 +996,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
     const HBOF = n => { const CD = G.TK.CARDS; return (CD && CD.HB && CD.HB[n]) || null; };
     const moOf = n => MO[n] || { p: TAGC[(HBOF(n) || {}).main] || 'steel', p2: TAGC[(HBOF(n) || {}).main] || 'steel' };
     /* ---- 圖：彩圖分頁，用到才載入；灰階零件照色盤上色一次並快取 ---- */
-    let J = null, ld = 0; const PG = {}, TC = new Map(), LUT = {}, L = [], TKW = []; let clk = -1, DRY = null;
+    let J = null, ld = 0; const PG = {}, TC = new Map(), LUT = {}, L = [], TKW = []; let clk = -1, DRY = null, PL = null;   /* PL：只算不畫——先把一招從頭到尾跑一遍，記下每一下打在哪裡（本傳妖怪的地面預警用） */
     const v9 = () => '?v=' + (G.VER || '');
     let CN9 = 0, NEED = {}, RC = null, J9 = null, ldF = 0, SQN = 0; const SQ = [0, 1].concat(G.DEV === 'pc' ? [2] : []).map(() => Promise.resolve()), RQ = {};   /* SQ：解圖排隊（手機兩排、電腦三排）；RQ：每一組圖什麼時候開始要的 */   /* NEED：劇情頭目只留用到的那幾格圖 {頁: Set(格)}；天下爭霸一律整頁 */
     const slimOff = () => { NEED = {}; WANT = {}; for (const k of Object.keys(PG)) if (PG[k].sub) { const m = PG[k].im; delete PG[k]; if (m && m.close) m.close(); } };
@@ -1006,7 +1007,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
       const bl = fetch(url).then(r => { if (!r.ok) throw 0; return r.blob(); }); bl.catch(() => 0);   /* 下載同時進行，解圖才排隊 */
       const q9 = SQN++ % SQ.length; SQ[q9] = SQ[q9].then(() => !live() ? 0 : bl.then(b => createImageBitmap(b)).then(m => { const F9 = [...set].sort((a, b) => b[4] - a[4]), W = 1024; let x = 0, y = 0, h = 0; for (const F of F9) { if (x + F[3] > W) { x = 0; y += h + 2; h = 0; } g.sub.set(F, [x, y]); x += F[3] + 2; h = Math.max(h, F[4]); }
         const c = document.createElement('canvas'); c.width = W; c.height = Math.max(1, y + h); const q = c.getContext('2d'); for (const F of F9) { const [a, b] = g.sub.get(F); q.drawImage(m, F[1], F[2], F[3], F[4], a, b, F[3], F[4]); } if (m.close) m.close(); return createImageBitmap(c).then(i => { c.width = c.height = 0; i.__hs = 1; i.complete = true; i.naturalWidth = i.width; i.naturalHeight = i.height; return i; }, () => c); })   /* __hs：讓 219 知道這是可以走 WebGL 的圖；沒標的會退到最上層的 2D 畫布，前後順序和光影都不對 */
-        .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); })).catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
+        .then(i => { if (!live()) { i.close && i.close(); return; } const o = PG[n]; g.im = i; g.ok = 1; PG[n] = g; if (o && o !== g && o.im && o.im.close) o.im.close(); if (!g.nx && NEED[n] && [...NEED[n]].some(F => !set.has(F))) slim(n); }))   /* r3.877.0：這張還在做的時候又多要了幾格 → 接著補做（原本會一直缺那幾格，那一招就一直放不出來） */ .catch(() => { if (PG[n] === g) { delete NEED[n]; delete PG[n]; page(n); } else if (old) old.nx = null; }); return PG[n]; }
     /* 這一格在圖上的位置；小圖裡沒有這張（少見）→ 加進清單，做好以前先不畫 */
     const pos = (n, g, F, im) => { if (!g.sub) return [F[1], F[2]]; const q = g.sub.get(F); if (q) return q; if (!g.nx && !K.c) { ST.re++; addIm(im); slim(n); } return null; };
     const addIm = n => { const s = J.s[n]; for (const F of s[3]) (NEED[s[0] + F[0]] = NEED[s[0] + F[0]] || new Set()).add(F); };
@@ -1028,7 +1029,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
     const eo = t => { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) * (1 - t) * (1 - t); }, rnd = G.FN.rnd, TAU = 6.2832;
     /* 放一張：w＝寬（像素）；o：p 色盤（灰階零件）、rc 彩圖換成這個色盤、wt 等幾格、life、a、f 面向、rot、spin、s0→1 放大時間 sd、grow、vx vy ay dr、lp 每幾格換一張圖並循環（沒給＝照壽命播一次）、flat 貼地旋轉用的壓扁、fe 播完佔壽命比例、
      * wipe 'x'|'-x'|'y'|'-y'（wd 格掃出來、之後從尾端收掉）、an 錨點 c|b|l、lay g 地面|s 照深淺|o 最上面、at 位置函式、gl 發亮、sy 壓扁 */
-    function put(n, x, y, w, o) { if (FXOFF || !(w || (o && o.h))) return null; const s = J && J.s[n]; if (!s) { if (J && !put.miss.has(n)) { put.miss.add(n); console.warn('tkfx 沒有圖', n); } return null; } const m = s[0] === 'm'; let p = o && o.p; if (m) { if (p === 'five') p = FIVE[Math.floor(Math.random() * 5)]; p = p || 'steel'; }
+    function put(n, x, y, w, o) { if (PL || FXOFF || !(w || (o && o.h))) return null; const s = J && J.s[n]; if (!s) { if (J && !put.miss.has(n)) { put.miss.add(n); console.warn('tkfx 沒有圖', n); } return null; } const m = s[0] === 'm'; let p = o && o.p; if (m) { if (p === 'five') p = FIVE[Math.floor(Math.random() * 5)]; p = p || 'steel'; }
       if (!DRY) CN9++; if (RC) RC.add(n); if (DRY) { if (DRY.im) DRY.im.add(n); if (m) DRY.add(n + '|' + p); else for (const f of s[3]) DRY.n[s[0] + f[0]] = (DRY.n[s[0] + f[0]] || 0) + 1; return null; } if (L.length > (FXP ? 340 : 240)) return null; if (o && o.h) w = o.h * s[1] / s[2]; if (ST.big) ST.big(n, w, o && o.h);
       const r = Object.assign({ n, x, y, w, t: 0, life: 30, a: 1, f: 1, rot: 0, s0: 0.7, sd: 6, lay: 'o', an: 'c', fi: 2, fo: 9, fe: 0.9 }, o); r.p = p; r.S = s; r.m = m; r.t = -(r.wt || 0); L.push(r); return r; }
     put.miss = new Set();
@@ -1052,15 +1053,18 @@ G.MOD(3590, '431_tk_kassen', (function () {
     const clear = () => { L.length = 0; };
     /* ================= 共用：身形、範圍、出招環境 ================= */
     const KH = G.FN.hhAt, bodyK = s => KH(s.y) * (s.bb ? Math.max(1, Math.min(2.1, (s.size || 1) * 0.95)) : s.fitH ? Math.max(1, Math.min(2, s.fitH / 1.25)) : s === H ? 1 : Math.max(1, Math.min(1.8, s._tkR || 1)));
-    const quake = (me, n) => { if (me && !DRY) SC.shake = Math.max(SC.shake || 0, n); };
+    const quake = (me, n) => { if (me && !DRY && !PL) SC.shake = Math.max(SC.shake || 0, n); };
     /* 出招環境 X：招式庫（436）只用這一組函式做畫面和傷害。距離、寬度的單位都是「一個人高」；x、y 用畫面座標。
      *   s 出手的人、f 面向、k 他的身高、h 該處一個人高、L 等級 1～3、T 目標（近到遠）、tg 主目標、p／p2 武將色
      *   c 放圖（中心）　g 貼地　b 站在地上　at 幾格後做　hit 範圍傷害（w＝佔這招總傷害的比例）　shot 飛行物　move 位移 */
-    function env(q, s, o) { const f = s.face || 1, k = o.bk || bodyK(s), h = KH(s.y), zz = Math.sqrt(k / h) * (o.zk || 1), mo = moOf(q.n), X = { q, s, f, k, h, zz, L: o.lv || 1, me: !!o.me, T: o.T || [], tg: o.tg || { x: s.x + f * 3 * h, y: s.y }, p: mo.p, p2: mo.p2, tot: o.tot || 1, fo: o.fo, rnd, low: FXL === 1 };
+    function env(q, s, o) { const f = s.face || 1, k = o.bk || bodyK(s), h = KH(s.y), zz = Math.sqrt(k / h) * (o.zk || 1), mo = o.mo || moOf(q.n), X = { q, s, f, k, h, zz, L: o.lv || 1, me: !!o.me, T: o.T || [], tg: o.tg || { x: s.x + f * 3 * h, y: s.y }, p: mo.p, p2: mo.p2, tot: o.tot || 1, fo: o.fo, rnd, low: FXL === 1 };
       X.x = d => s.x + f * d * k; X.y = u => s.y - u * k; X.K = KH; X.wr = (r, y) => 2 * r * HH() / (KH(y === undefined ? s.y : y) * zz);   /* wr：半徑 r（人高，跟劇情頭目的紅圈同單位）→ 圖要畫多寬，特效才會剛好蓋滿紅圈 */
-      X.at = (t, fn) => { if (DRY || t <= 0) { fn(); return; } SKQ.push({ at: G.t + Math.round(t), fn, off: FXOFF ? 1 : 0, pri: FXP, lt: FXL }); };
+      /* 固定亂數（o.sd）：同一個種子每次跑出來的位置都一樣，先算好的預警才會跟真的打下去的地方一致。每個延遲動作各有自己的一串，先後順序不影響結果 */
+      let id9 = 1, nx9 = 0, st9 = 0; const seed9 = o.sd !== undefined, rs9 = () => { st9 = Math.imul(o.sd ^ id9, 2654435761) | 0; }; if (seed9) { rs9(); X.rnd = (a, b) => { st9 = (st9 + 0x6D2B79F5) | 0; let t = Math.imul(st9 ^ (st9 >>> 15), 1 | st9); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return a + ((t ^ (t >>> 14)) >>> 0) / 4294967296 * (b - a); }; }
+      const own9 = fn => { const id = (Math.imul(id9, 31) + ++nx9) | 0; return () => { const a = id9, b = nx9, c = st9; id9 = id; nx9 = 0; rs9(); try { fn(); } finally { id9 = a; nx9 = b; st9 = c; } }; };
+      X.at = (t, fn) => { if (DRY || t <= 0) { fn(); return; } if (seed9) fn = own9(fn); if (PL) { PL.q.push({ at: PL.t + Math.round(t), fn }); return; } SKQ.push({ at: G.t + Math.round(t), fn, off: FXOFF ? 1 : 0, pri: FXP, lt: FXL }); };
       const LK = o.tot ? 1.35 : 1.2, O = (o1, d) => { const r = Object.assign({ f }, d, o1); if (LK > 1 && r.life < 30 && !r.at) r.life = Math.round(r.life * LK); return r; };   /* 招式的刀光、爆點多留三成多的時間，看得清楚；普攻多留兩成 */
-      X.c = (n, x, y, w, o1) => put(n, x, y, w * KH(y) * zz, O(o1));
+      X.c = (n, x, y, w, o1) => o.sw && o.sw[n] && o.sw[n](X, x, y, w, o1 || {}) ? null : put(n, x, y, w * KH(y) * zz, O(o1));
       X.g = (n, x, y, w, o1) => put(n, x, y, w * KH(y) * zz, O(o1, { lay: 'g', fo: 16 }));
       X.b = (n, x, y, w, o1) => put(n, x, y + 0.04 * KH(y), w * KH(y) * zz, O(o1, { lay: 's', an: 'b', zy: 1 }));
       X.m = (n, dx, dy, w, o1) => put(n, X.x(dx), X.y(dy), w * k, O(o1, { p: X.p }));   /* 照自己身形、用武將色（刀光） */
@@ -1073,9 +1077,9 @@ G.MOD(3590, '431_tk_kassen', (function () {
       X.dust = (x, y, w, wt) => X.b('eDust', x, y, w || 1.6, { life: 28, a: 0.75, wt: wt || 0, fo: 14 });
       X.crack = (x, y, w, wt) => X.g('eCrk', x, y, w || 1.8, { life: 80, fo: 30, wt: wt || 0, s0: 0.6 });
       /* 傷害：x、y 為中心，r 半徑（人高），w＝這一下佔總傷害的比例。o：ff 只打前方、n 最多幾人、kb 擊退（人高）、slow 緩速、stun 定住秒數、fx [圖, 寬] 打中的圖、cb 打中後 */
-      X.hit = (x, y, r, w, o1) => { o1 = o1 || {}; if (DRY) { if (o1.fx) put(o1.fx[0], x, y, h * o1.fx[1], { p: X.p }); return 0; } if (!o.dmg) return 0; let c9 = o.FN(x, y, r * h); if (o1.ff) c9 = c9.filter(e => (e.x - s.x) * f > -20); if (o1.once) c9 = c9.filter(e => !o1.once.has(e)); c9 = c9.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, o1.n || 7); let i = 0;
-        for (const e of c9) { if (o1.once) o1.once.add(e); o.dmg(e, X.tot * w, w >= 0.4 || o1.big); if (!X.fo) ctl(s, e, o1); if (o1.fx && i++ < (X.me ? 5 : 3)) put(o1.fx[0], e.x + rnd(-6, 6), e.y - 0.5 * KH(e.y), KH(e.y) * o1.fx[1], { p: o1.fx[2] || X.p, f, life: 20, rot: o1.fx[3] ? rnd(-0.5, 0.5) : 0, s0: 0.5, fo: 8 }); if (o1.cb) o1.cb(e); } return c9.length; };
-      X.near = (n, r) => { if (DRY || !o.FN) return X.T.slice(0, n).concat(X.T.length ? [] : [X.tg]); const A9 = o.FN(s.x, s.y, (r || 5.5) * h).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)).slice(0, n); return A9.length ? A9 : [X.tg]; };
+      X.hit = (x, y, r, w, o1) => { o1 = o1 || {}; if (DRY) { if (o1.fx) put(o1.fx[0], x, y, h * o1.fx[1], { p: X.p }); return 0; } if (PL) { PL.hits.push({ t: PL.t, x, y, r: r * h, w }); return 0; } if (!o.dmg) return 0; let c9 = o.FN(x, y, r * h); if (o1.ff) c9 = c9.filter(e => (e.x - s.x) * f > -20); if (o1.once) c9 = c9.filter(e => !o1.once.has(e)); c9 = c9.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, o1.n || 7); let i = 0;
+        for (const e of c9) { if (o1.once) o1.once.add(e); o.dmg(e, X.tot * w, w >= 0.4 || o1.big); if (o.ctl) o.ctl(e, o1); else if (!X.fo) ctl(s, e, o1); if (o1.fx && i++ < (X.me ? 5 : 3)) put(o1.fx[0], e.x + rnd(-6, 6), e.y - 0.5 * KH(e.y), KH(e.y) * o1.fx[1], { p: o1.fx[2] || X.p, f, life: 20, rot: o1.fx[3] ? rnd(-0.5, 0.5) : 0, s0: 0.5, fo: 8 }); if (o1.cb) o1.cb(e); } return c9.length; };
+      X.near = (n, r) => { if (o.aim) return [o.aim]; if (DRY || !o.FN) return X.T.slice(0, n).concat(X.T.length ? [] : [X.tg]); const A9 = o.FN(s.x, s.y, (r || 5.5) * h).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y)).slice(0, n); return A9.length ? A9 : [X.tg]; };
       /* 飛行物：from [前, 高]（自己身高）、to 目標或 {x,y}；o：fly 格數、arc 拋高（人高）、wt、trail 尾巴圖、spin、rot 照方向轉（預設轉）、hy 打在多高、end(x,y) 到達 */
       X.shot = (n, from, to, w, o1) => { o1 = o1 || {}; const x0 = X.x(from[0]), y0 = X.y(from[1]), kt = KH(to.y), D9 = Math.hypot(to.x - x0, to.y - y0), fly = Math.max(6, Math.round(o1.fly || D9 / (h * (o1.v || 0.24)))), wt = o1.wt || 0, hy = o1.hy === undefined ? 0.5 : o1.hy, arc = (o1.arc || 0) * h, x1 = to.x, y1 = () => (to.y || s.y) - hy * kt; const yy = y1();
         const dir = x1 >= x0 ? 1 : -1; let px = x0, py = y0; X.c(n, x0, y0, w, Object.assign({ lp: 4, fo: 3, fi: 2, s0: 0.8 }, o1, { f: dir, life: fly + 1, end: undefined, at: t => { const u = Math.min(1, Math.max(0, t / fly)), x = x0 + (x1 - x0) * u, y = y0 + (yy - y0) * u - Math.sin(u * Math.PI) * arc; const a = o1.spin ? 0 : Math.atan2(y - py, Math.abs(x - px) || 1); px = x; py = y; if (o1.tr && t % (o1.te || 3) === 0 && t > 0) put(o1.tr[0], x, y, h * o1.tr[1], { p: o1.tr[2] || X.p, f: dir, life: o1.tr[3] || 16, a: 0.7, fo: 12, s0: 1, grow: -0.4 }); return o1.spin || o1.nr ? [x, y] : [x, y, t < 1 ? Math.atan2(yy - y0 - arc * 3, Math.abs(x1 - x0) || 1) : a]; } }));
@@ -1083,12 +1087,12 @@ G.MOD(3590, '431_tk_kassen', (function () {
       /* 位移：d＝人高（往面向；負＝後退），t0～t1 格 */
       X.move = (d, t0, t1, dy) => { if (DRY || !o.dmg) return; const n = Math.max(1, Math.round((t1 - t0) / 2)); for (let i = 1; i <= n; i++) X.at(t0 + (t1 - t0) * i / n, () => { const nx = s.x + f * d * h / n, ny = s.y + (dy || 0) / n; if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; else return; if (s.hx !== undefined) { s.hx = s.x; s.hy = s.y; } }); };
       X.goto = (x, y, t) => { if (DRY || !o.dmg) return; X.at(t || 0, () => { const p = SC.walkable(x, y) ? [x, y] : SC.snap ? SC.snap(x, y, 'walk', 160) : null; if (p) { s.x = p[0]; s.y = p[1]; if (s.hx !== undefined) { s.hx = s.x; s.hy = s.y; } } }); };
-      X.pull = (x, y, r, d) => { if (DRY || !o.dmg || X.fo) return; for (const e of o.FN(x, y, r * h)) { if (e.boss || e.kzBoss || e.elite || e.tkGen) continue; const dx = x - e.x, dy = y - e.y, D9 = Math.hypot(dx, dy) || 1, m = Math.min(D9, d * h), nx = e.x + dx / D9 * m, ny = e.y + dy / D9 * m; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } };
-      X.fr = (r, fn, n) => { if (DRY) { fn({ x: s.x, y: s.y, hp: 1, hpMax: 1 }); return; } if (!o.FR) return; for (const a of o.FR().filter(a => Math.hypot(a.x - s.x, (a.y - s.y) * 1.4) < r * h).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, n || 99)) fn(a); };
+      X.pull = (x, y, r, d) => { if (DRY || !o.dmg || X.fo) return; for (const e of (o.PFN || o.FN)(x, y, r * h)) { if (e.boss || e.kzBoss || e.elite || e.tkGen) continue; const dx = x - e.x, dy = y - e.y, D9 = Math.hypot(dx, dy) || 1, m = Math.min(D9, d * h), nx = e.x + dx / D9 * m, ny = e.y + dy / D9 * m; if (SC.walkable(nx, ny) && !(e === H && SC.atExit(nx, ny))) { e.x = nx; e.y = ny; } } };
+      X.fr = (r, fn, n) => { if (PL) { PL.sup = 1; return; } if (DRY) { fn({ x: s.x, y: s.y, hp: 1, hpMax: 1 }); return; } if (!o.FR) return; for (const a of o.FR().filter(a => Math.hypot(a.x - s.x, (a.y - s.y) * 1.4) < r * h).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax).slice(0, n || 99)) fn(a); };
       const big9 = a => a === s || a === H || a.name || a.bb || a.tkGen || (K.c && K.c.tk && K.c.tk.gens.some(g => g.ref === a));   /* 武將才畫罩子（夥伴型沒有 name，以前漏掉） */
-      X.heal = (r, v, n, fx) => X.fr(r, a => { if (!DRY) { const z = Math.round(a.hpMax * v); a.hp = Math.min(a.hpMax, a.hp + z); G.NUMS.push({ x: a.x, y: a.y - 60, v: '+' + z, t: 0, heal: 1 }); } if (big9(a) || DRY) X.b(fx || 'uShi', a.x, a.y, 1.3, { life: 40 }); }, n);
-      X.guard = (r, sec, fx, w) => X.fr(r, a => { if (!DRY) a.tkSh = G.t + Math.round(sec * 60); if (big9(a) || DRY) X.b(fx, a.x, a.y, w || 1.5, { life: 46, a: 0.85 }); });
-      X.rally = (r, sec, fx, w) => X.fr(r, a => { if (!DRY) a.tkAtkB = G.t + Math.round(sec * 60); if (big9(a) || DRY) X.b(fx, a.x, a.y, w || 1.2, { life: 40 }); });
+      X.heal = (r, v, n, fx) => X.fr(r, a => { if (!DRY) { const z = Math.round(a.hpMax * v * (o.hk || 1)); a.hp = Math.min(a.hpMax, a.hp + z); G.NUMS.push({ x: a.x, y: a.y - 60, v: '+' + z, t: 0, heal: 1 }); } if (big9(a) || DRY) X.b(fx || 'uShi', a.x, a.y, 1.3, { life: 40 }); }, n);
+      X.guard = (r, sec, fx, w) => X.fr(r, a => { if (!DRY) { if (o.grd) o.grd(a, sec); else a.tkSh = G.t + Math.round(sec * 60); } if (big9(a) || DRY) X.b(fx, a.x, a.y, w || 1.5, { life: 46, a: 0.85 }); });
+      X.rally = (r, sec, fx, w) => X.fr(r, a => { if (!DRY) { if (o.ral) o.ral(a, sec); else a.tkAtkB = G.t + Math.round(sec * 60); } if (big9(a) || DRY) X.b(fx, a.x, a.y, w || 1.2, { life: 40 }); });
       return X; }
     /* 擊退、緩速、定身（主將不吃定身、擊退只有三成；定身單次最多 0.8 秒、2 秒內不再定） */
     function ctl(s, e, o) { const B = e.boss || e.kzBoss; if (o.kb) { const d = o.kb * HH() * (B ? 0.3 : 1), dx = Math.sign(e.x - s.x) || s.face; for (let i = 0; i < 6; i++) { const nx = e.x + dx * d / 6; if (!SC.walkable(nx, e.y)) break; e.x = nx; } }
@@ -1121,6 +1125,10 @@ G.MOD(3590, '431_tk_kassen', (function () {
     const ST = { re: 0, dev: 0, get ok() { if (!J) return false; if (ST.dev) return true; let n = 0; for (const k in NEED) { n++; if (!PG[k] || !PG[k].ok) return false; } return n > 0; }, get n() { return L.length; }, get cnt() { return CN9; }, has: n => !!(J && J.s[n]), st: n => (J9 && J9.$st && J9.$st[n]) || null,
       get mem() { let z = 0; for (const k in PG) if (PG[k].im) z += PG[k].im.width * PG[k].im.height * 4; for (const c of TC.values()) z += c.width * c.height * 4; return +(z / 1048576).toFixed(1); }, rec(x) { if (x) { RC = new Set(); return RC; } const r = RC; RC = null; return r; },
       run(e, lv, fn, o) { if (!J) return; useT = G.t; FXP = 1; try { fn(env({ n: NMX[e.name] || e.name }, e, { me: 1, lv, tot: 1, bk: SBK(e), tg: G.BTGT }), o || {}); } catch (x) { console.warn('mfx', x); } FXP = 0; },
+      /* 本傳妖怪借用招式庫的招（205 的「加招」）：plan＝只算不畫，回傳每一下的時間、位置、半徑；cast＝真的放出來。兩邊用同一個目標點、同一個亂數種子 */
+      mo: (n, pool) => n && MO[n] ? MO[n] : { p: TAGC[pool] || 'steel', p2: TAGC[pool] || 'steel' }, mv: k => MV[k] || null,
+      plan(e, k, lv, o) { const m = MV[k]; if (!m) return null; const s = Object.assign({}, e), P = PL = { t: 0, q: [], hits: [], sup: 0, x: 0 }; try { m.f(env({ n: '' }, s, { lv, tot: 1, bk: SBK(e), tg: o.aim, T: [o.aim], aim: o.aim, sd: o.sd, mo: o.mo, dmg() {}, FN: () => [], FR: () => [] }), lv); let n = 0; while (P.q.length && n++ < 900) { let b = 0; for (let i = 1; i < P.q.length; i++) if (P.q[i].at < P.q[b].at) b = i; const j = P.q.splice(b, 1)[0]; P.t = j.at; j.fn(); } } catch (x) { console.warn('mfx plan', k, x); } finally { PL = null; } P.end = P.t; P.mx = s.x - e.x; return P; },
+      cast(e, k, lv, o) { const m = MV[k]; if (!m || !J) return false; useT = G.t; FXP = 1; try { m.f(env({ n: '' }, e, Object.assign({ me: 1, lv, tot: 1, bk: SBK(e), tg: o.aim, T: [o.aim] }, o)), lv); } catch (x) { console.warn('mfx cast', k, x); } FXP = 0; return true; },
       bx(sh, e, lv, o) { const f = BX[sh]; if (!f) return false; const n0 = CN9; ST.run(e, lv, f, o); if (/^(spark|pre|trail|cue)$/.test(sh)) CN9 = n0; return true; },
       need(id, T) { if (K.c) return; if (!RQ[id] || !(WANT[id] || wq.some(q => q[0] === id))) RQ[id] = performance.now(); load(1); useT = G.t; if (!wq.some(q => q[0] === id)) wq.push([id, T]); ST.go(); },
       go() { if (!wq.length || !J || !J9 || !J9.$ || !SC.def) return; for (const [id, T] of wq) { const S9 = new Set((J9[id] || '').split(' ').filter(Boolean)); if (T) { const d = dryT(T); for (const n of d.im) S9.add(n); if (T.$) for (const n of T.$.split(' ')) S9.add(n); for (const k of d) if (!TC.has(k)) TKW.push(k.split('|')); } WANT[id] = S9; } wq = []; setNeed(); },
@@ -1136,6 +1144,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
       /* 這一組圖都到了沒（裝備技用）；w＝只問有沒有排進去 */
       on: (id, w) => { const S9 = WANT[id]; if (!S9) return !!w && wq.some(q => q[0] === id); if (w) return true; if (!J || K.c) return false; for (const n of S9) { const s = J.s[n]; if (s) for (const F of s[3]) { const g = PG[s[0] + F[0]]; if (!g || !g.ok || (g.sub && !g.set.has(F))) return false; } } return true; },
       step() { if (K.c) { wq = []; return; } if (wq.length) ST.go(); if (G.t % 40 === 0 && G.E.length && !ST.dev) ST.mobs(); if (L.length || SKQ.length) { useT = G.t; for (const g in PG) PG[g].u = G.t; } tick(); if (SKQ.length) K.stepQ(); if (J && !L.length && !G.BOSS.enc && !G.BOSS.allies.length && G.t - useT > 5400 && Object.keys(PG).length) { const kp = Object.keys(WANT).filter(k => /^(esk|pt):/.test(k)); if (!kp.length) { WANT = {}; NEED = {}; drop(); } else { useT = G.t; if (Object.keys(WANT).length > kp.length) { const W9 = {}; for (const k of kp) W9[k] = WANT[k]; WANT = W9; TC.clear(); setNeed(); } } } },   /* 裝備技的那一組留著，其他放掉 */   /* 頭目戰結束一分半後放掉特效圖 */
+      leave() { if (!K.c) ST.clear(); }, get busy() { return !!K.c; },   /* 換地圖：還沒打完的招不帶到下一張 */
       clear() { SKQ.length = 0; L.length = 0; } }; G.MFX = ST;
     return { env, ATK, MV, BX, has: n => !!(J && J.s[n]), styOf, natRg, natSp, nat, swing, bolt, lit, allow, load, loadFor, drop, prep, prepOk, tick, draw, sorted, clear, put, moOf, MO, PAL, get miss() { return [...put.miss]; }, get n() { return L.length; }, get tc() { return TC.size; }, get pg() { return Object.keys(PG).join(','); }, get warm() { return TKW.length; }, get ok() { return !!J && !!(PG.m0 && PG.m0.ok); } }; })();
   /* 頭目類武將的普攻：照企劃的攻擊形狀三段（自己操作、電腦操作、敵方都走這裡），不再用劇情大招或同一道刀光代替 */

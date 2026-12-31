@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
@@ -444,7 +445,9 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     /* r3.509.1：是否在走改成「每個邏輯格」判斷一次，且停住 6 格以上才算站著（原本每次繪製都比，畫面更新比邏輯快或同一格畫兩次時，走路／待機每格互換 → 怪一直抖；139 推擠每格改寫 e._px 也是同一個原因） */
     if (e._pt !== G.t) { const mv = !(e._dpx === e.x && e._dpy === e.y); e._still = mv ? 0 : (e._still || 0) + 1; e._dpx = e.x; e._dpy = e.y; e._pt = G.t; }   /* 用自己的欄位：139 的推擠也會寫 e._px，共用會互相干擾 */
     if (!ov && e.st !== 'atk' && e.st !== 'hurt' && e.st !== 'dead') { const id = u.v2 && u.act.idle && (e._still || 0) >= 6; if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
-    const sc = sc0 * (rec.k || 1);
+    /* r3.877.0：圖分好幾頁的妖怪，換到還沒準備好的那一頁時先畫上一格（原本那幾格整隻不見） */
+    let rk = rec.k || 1; if (G.GLR && G.GLR.frame && u.imgs) { if (G.GLR.rdy(u.imgs[fr[7] || 0])) { const o = e._okF || (e._okF = []); o[0] = u; o[1] = fr; o[2] = rk; } else if (e._okF && e._okF[0] === u) { fr = e._okF[1]; rk = e._okF[2]; } }
+    const sc = sc0 * rk;
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
     if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
