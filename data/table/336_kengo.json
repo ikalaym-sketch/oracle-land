@@ -1,0 +1,69 @@
+{
+ "SIG": {
+  "hayashizaki": {"iaiPre":"kg_manji.pre","iai":"kg_manji.cut","iaiHit":"kg_manji.hit"},
+  "bokuden": {"st":"kg_ichi.st","ctr":"kg_ichi.ctr","cut":"kg_ichi.cut"},
+  "ittosai": {"kiri":"kg_kiri.cut","kiriEnd":"kg_kiri.end"},
+  "togo": {"unyoPre":"kg_unyo.pre","unyo":"kg_unyo.cut"},
+  "sekishusai": {"mutoGrab":"kg_muto.grab","mutoThr":"kg_muto.thr"},
+  "kojiro": {"dn":"kg_tsubame.dn","up":"kg_tsubame.up"},
+  "musashi": {"niX":"kg_nitenesk.x"},
+  "nobutsuna": {"tenSt":"kg_ten.st","tenCtr":"kg_ten.ctr"},
+  "seijuro": {"kyo":"kg_kyo.cut"},
+  "denshichiro": {"tetsuPre":"kg_tetsu.pre","tetsu":"kg_tetsu.hit"},
+  "zenki": {"kame":"kg_kame.hit","grab":"kg_muto.grab"},
+  "tokaku": {"tenUp":"kg_tengu.up","tenDn":"kg_tengu.dn"},
+  "baiken": {"maThr":"kg_matoi.thr","maTie":"kg_matoi.tie","maCut":"kg_matoi.cut"}
+ },
+ "ST": {
+  "hayashizaki": ["back",0.5,"sword","iai_draw",1],
+  "bokuden": ["guard",0.3,"base","wait_cut",1.2],
+  "ittosai": ["side",0.4,"base","kiriotoshi",0.8],
+  "togo": ["back",0.2,"power","unpyo",1.2],
+  "sekishusai": ["side",0.4,"base","muto",1.5],
+  "kojiro": ["back",0.3,"sword","tsubame",0.8],
+  "musashi": ["side",0.6,"twin","nito_x",1],
+  "nobutsuna": ["behind",0.6,"sword","marobashi",1],
+  "seijuro": ["side",0.5,"base","kyo_slash",1],
+  "denshichiro": ["back",0.3,"power","iron_smash",1.5],
+  "zenki": ["side",0.5,"power","grab",1],
+  "tokaku": ["back",0.5,"base","high_guard_cut",1],
+  "baiken": ["side",0.4,"twin","chain_throw",1.2],
+  "dj_gensai": ["side",0.5,"base","counter",1,0.4],
+  "dj_onizuka": ["back",0.2,"power","skill",1,0.2],
+  "dj_katada": ["side",0.3,"base","skill",0.8,0.25],
+  "dj_chizuru": ["side",0.4,"base","skill",0.8,0.3],
+  "dj_shinpachi": ["back",0.3,"base","atk3",0.8,0.3]
+ },
+ "PT": {
+  "hayashizaki": {
+   "白丸": "報完仇的人，常常不知道接下來要幹嘛。他還好，有刀可以練。",
+   "葛葉": "十年……要是我，大概早就放棄了。",
+   "茨木": "仇人死了，心裡空空的。……這種事，我知道。",
+   "颯": "他拔刀的時候，風都停了。",
+   "汐音": "他最後笑了一下。很小很小，可是有笑。",
+   "賴光": "好刀。也是好人。",
+   "役小角": "前鬼說他想學拔刀。後鬼說你先學會拿刀吧。",
+   "建御雷": "快。比雷還快的，不多。"
+  },
+  "bokuden": {
+   "白丸": "那個老頭子，很狡猾。我喜歡。",
+   "葛葉": "把人丟在沙洲上……這招狐族也會用耶。",
+   "茨木": "不打就贏，這種贏法我學不來。",
+   "颯": "他站著不動的時候，比動起來還可怕。",
+   "汐音": "那個浪人，後來有人去接他嗎？……有吧？",
+   "賴光": "知道何時不戰，才是真正的兵法。",
+   "役小角": "他走路的樣子，跟修驗的老前輩一樣。腳很穩。",
+   "建御雷": "贏了，卻沒有傷到任何人。……這很難。"
+  },
+  "ittosai": {
+   "白丸": "搶來的刀，用起來不會順手的。",
+   "葛葉": "師兄弟打成這樣……好難過。",
+   "茨木": "那個善鬼，我記住他的臉了。",
+   "颯": "典膳最後那一聲「是」，聲音在抖。",
+   "汐音": "一刀齋爺爺明明很生氣，可是他沒有罵人。",
+   "賴光": "流派傳的是心，不是刀。",
+   "役小角": "師父被徒弟背叛……嗯，前鬼你不准學。",
+   "建御雷": "刀可以搶，劍不能。"
+  }
+ }
+}

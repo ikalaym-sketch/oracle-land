@@ -1,11 +1,11 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 304_slashfx.js
- * 版本    : r3.863.0  (2026-12-29)　六武器秘傳／奧義／技的特效與運鏡重做；14 張地圖改成分層（遠近縮放、建築不變形）；神社內殿與收容版同步
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.836.0  (2026-12-24)　近戰 48 招重做 31 招（打刀 7、野太刀 7、薙刀 9、槍 8：走位、躍起、翻滾、地裂掀岩、踢擊，每把只留一招反擊）；前一招殘留的火焰、延遲爆裂不再打斷下一招；野太刀火焰跟屬性變色；長虹突貫沿路貫穿的敵人一起炸開；秘傳提示與招式名稱更新
- * 舊版    : r3.835.1  (2026-12-24)　弓和鐵砲：子彈與箭變形修正、特效配色統一跟武器與屬性（不再冒藍光）、直線招式出手前對準敵人那一排、爆炸跟屬性變色、折返擊 Lv3 暈眩 1 秒；槍點星舊紫色閃電換新
- * 舊版    : r3.835.0  (2026-12-24)　鐵砲、和弓 24 招重做（走位、躍起、翻滾、爆炸地裂、命中加寬、每把只留一招反擊）；貼身開槍打空修正；沉蓄、一點突改 0.75 秒蓄滿；勾玉屬性攻擊卡頓修正
- * 舊版    : r3.833.0  (2026-12-23)　天下爭霸：全武將招式特效、切換武將蒼真留場、蒼真換武器、出征統一、布陣站定、頭目走到前線；特效計數卡死修正；上色改走顯示卡
+ * 神諭之地 — 304_slashfx.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 刀光畫法
+ * ========================================================================== */
+
+/* ■ 304_slashfx
  * 內容    : 只接管「打刀普攻」的刀光與命中（招式、技、特技、秘傳不動）：
  *           ・軌跡庫：橫斬／逆袈裟／袈裟／C 字劈，每刀隨機抽（不連續重複）＋小幅 Z 軸變化（整面轉 ±7°、縱向 ±15%、位移）。
  *           ・最後一段（combo_finish）＝重擊：刀光放大、重刀光圖、受擊點固定「爆裂＋墨暈＋揚塵＋碎屑」、較長停頓與推鏡。
@@ -14,12 +14,12 @@
  *           ・粒子：Gemini 屬性粒子圖集（sx_el_atlas）——沿途甩飛、刀光帶內碎屑、命中噴飛、地面殘留、冰寒霧／火黑煙、雷的周圍電弧。
  *           ・不支援 WebGL 或圖還沒載好：退回 168 原本的打刀普攻畫法。
  * 依賴    : 111_katana_fx（G.KF.K／add）、168_wfx（G.WFX.smear／hit 入口）、129_magatama（G.MAGA.AG().E 的 wel_ 屬性）、02_scene（SC.shake）
- * ========================================================================== */
-'use strict';
-(function () {
+ */
+G.MOD(2840, '304_slashfx', (function () {
+  'use strict';
   function boot() {
-    if (!(G.WFX && G.KF && G.KF.add && G.WPN)) return setTimeout(boot, 50);
-    const PI = Math.PI, TAU = PI * 2, rnd = (a, b) => a + Math.random() * (b - a), eo3 = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+    if (!(G.WFX && G.KF && G.KF.add && G.WPN)) return G.WAIT(boot, 50);
+    const PI = Math.PI, TAU = PI * 2, rnd = G.FN.rnd, eo3 = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
     const SC = G.SC, KY = y => G.KF.K(y), add = function () { return G.KF.add.apply(G.KF, arguments); }, MS = 16.67;
     const wid = () => G.WPN.curId(), isKat = () => !!WPN[wid()], normAct = () => { const A = G.H && G.H.act; return !!(A && A.mvx && A.mvx.norm); };
     const heavyOf = n => /finish|fin/.test(n || '') || (wid() === 'nodachi' && n === 'normal_3');
@@ -46,7 +46,7 @@
     const ELK = ['fire', 'thunder', 'ice', 'wind', 'water'];
     if (G.SLASHFX_V2 === undefined) G.SLASHFX_V2 = true;   /* r3.632.0：屬性刀光 v2 正式啟用；設 G.SLASHFX_V2 = false 可切回舊版 */
     const V2 = () => !!G.SLASHFX_V2;
-    const curEl = () => { if (G.SLTUNE && G.SLTUNE.force) return G.SLTUNE.force; const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'none'; };   /* 預設無屬性；身上屬性勾玉 4 顆共鳴（wel_）才換成該屬性 */
+    const curEl = () => { const M = G.MAGA, E = M && M.AG && M.AG().E; if (E) for (const k of ELK) if (E['wel_' + k]) return k; return 'none'; };   /* 預設無屬性；身上屬性勾玉 4 顆共鳴（wel_）才換成該屬性 */
     /* r3.863.0：現在是不是在放技／秘傳／奧義（bigA）、刀光放大幾倍（BG：技 Lv1→10、秘傳、奧義）、沒裝屬性時用哪個色階（RK）。普攻、招式都不動 */
     const INKW = { w_katana: '#0b1638', w_nodachi: '#210a05', w_naginata: '#08231f', w_yari: '#1d1406' };
     const bigA = () => { const a = G.H && G.H.act, m = a && a.mvx; return m && (m.hd || m.ul || m.sk) ? m : null; };
@@ -112,34 +112,12 @@
       return [S.x + S.f * (px + dx * C - dy * Sn) * S.u, S.y + (py + dx * Sn + dy * C) * S.u]; }
     const Rof = (d, a) => d.R * (1 + (d.sp || 0) * Math.min(1.6, Math.max(0, (d.a1 - a) / (d.a1 - d.a0))));
     const pfW = (u, d) => { if (d.flat) return 1; const k = d.pk || 0.03, h0 = d.h0 === undefined ? 0.85 : d.h0; if (u < k) { const t = u / k; return h0 + (1 - h0) * t * t * (3 - 2 * t); } return Math.pow(Math.max(0, 1 - (u - k) / (1 - k)), 0.8); };
-    /* r3.655.0：火／水外圈每刀隨機（設定值的 lo～hi 倍）＋水外圈沿刀弧起伏；數值可在 測試 › 開關 › 刀光外圈 調（存 SAVE.data.sltune） */
+    /* r3.655.0：火／水外圈每刀隨機（設定值的 lo～hi 倍）＋水外圈沿刀弧起伏；數值存 SAVE.data.sltune */
     const TUNE0 = { fLo: 0.6, fHi: 1, wLo: 0.6, wHi: 1.1, amp: 0.15, wav: 2.25, rph: 1, sag: 18, fK: 1, wK: 1, iK: 1, nK: 1,
       tW: 1, tJit: 1, tBr: 3, tHold: 0.6, tSpk: 3, tMs: 40, tGlow: 1 };   /* r3.656.0：火／水預設照測試頁調好的值；雷新參數 */
     const TU = () => { const d = G.SAVE && G.SAVE.data; if (!d) return TUNE0; const t = d.sltune || (d.sltune = Object.assign({}, TUNE0)); for (const k in TUNE0) if (t[k] === undefined) t[k] = TUNE0[k]; return t; };
     const frRoll = el => { const t = TU(); return el === 'fire' ? rnd(t.fLo, t.fHi) : el === 'water' ? rnd(t.wLo, t.wHi) : 1; };
     const wvK = (o, a) => { if (o.el !== 'water' || !o.d) return 1; const t = TU(), d = o.d, q = (a - d.a0) / ((d.a1 - d.a0) || 1); return Math.max(0.05, 1 + t.amp * Math.sin(6.2832 * t.wav * q + (o.wph || 0))); };
-    G.SLTUNE = { TU, TUNE0, force: null };
-    /* 測試頁：測試 › 刀光（依屬性分頁調整；存 SAVE.data.sltune） */
-    const PDEF = { fire: [['fK', '外圈基準倍率', 0.05, 0, 3], ['fLo', '每刀隨機下限', 0.05, 0, 2], ['fHi', '每刀隨機上限', 0.05, 0, 2]],
-      water: [['wK', '外圈基準倍率', 0.05, 0, 3], ['wLo', '每刀隨機下限', 0.05, 0, 2], ['wHi', '每刀隨機上限', 0.05, 0, 2], ['amp', '起伏幅度', 0.05, 0, 0.95], ['wav', '浪數', 0.25, 0.5, 6], ['sag', '收刀下垂', 2, 0, 120]],
-      thunder: [['tW', '電弧粗細', 0.1, 0.2, 3], ['tJit', '抖動幅度', 0.1, 0, 3], ['tBr', '分岔數', 1, 0, 6], ['tHold', '刀身保留（倍）', 0.05, 0.1, 1.5], ['tSpk', '殘電火花數', 1, 0, 8], ['tMs', '重畫間隔（毫秒）', 5, 15, 120], ['tGlow', '光暈強度', 0.1, 0, 3]],
-      ice: [['iK', '外圈基準倍率', 0.05, 0, 3]], wind: [['nK', '外圈基準倍率', 0.05, 0, 3]] };
-    const ELN = [['fire', '火'], ['water', '水'], ['thunder', '雷'], ['ice', '冰'], ['wind', '風']];
-    (function hkT() { const I = G.ID; if (!I || !I.page) return setTimeout(hkT, 400); if (I.page._slt) return; const p0 = I.page; I.page = function (k, u, btn) { const r = p0.apply(this, arguments); if (k !== 'slash') return r;
-        try { const t = TU(), F = G.SLTUNE, sel = F.sel || (F.sel = 'water'), f2 = v => (Math.round(v * 100) / 100).toString();
-          u.head('選擇屬性'); u.grid(ELN, 5, ([e, n], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { F.sel = e; }, e === sel ? 'on' : 'test'));
-          u.head((ELN.find(q => q[0] === sel) || [])[1] + '屬性刀光'); const L = [];
-          for (const [key, nm, st, lo, hi] of PDEF[sel] || []) { const pair = { fLo: 'fHi', wLo: 'wHi' }[key], pairH = { fHi: 'fLo', wHi: 'wLo' }[key];
-            L.push(['－', () => { t[key] = Math.max(lo, Math.round((t[key] - st) * 100) / 100); if (pair) t[key] = Math.min(t[key], t[pair]); G.SAVE.markDirty(); }]);
-            L.push([nm + '　' + f2(t[key]), () => {}]); L.push(['＋', () => { t[key] = Math.min(hi, Math.round((t[key] + st) * 100) / 100); if (pairH) t[key] = Math.max(t[key], t[pairH]); G.SAVE.markDirty(); }]); }
-          if (sel === 'water') L.push(['浪峰位置隨機：' + (t.rph ? '開' : '關'), () => { t.rph = t.rph ? 0 : 1; G.SAVE.markDirty(); }], ['', null], ['', null]);
-          u.grid(L, 3, ([n, fn], bx, by, bw) => { if (n) btn(bx, by, bw, u.RH, n, fn); });
-          u.head('預覽'); u.grid([['預覽屬性：' + (F.force ? (ELN.find(q => q[0] === F.force) || [])[1] : '照勾玉'), () => { F.force = F.force === sel ? null : sel; }, F.force ? 'on' : 'test'],
-            ['試砍 3 刀', () => { G.MENU.close(); let n = 0; const go = () => { G.IN.atk = true; if (++n < 3) G.STORY.later(16, go); }; G.STORY.later(20, go); }],
-            ['此屬性恢復預設', () => { for (const q of PDEF[sel] || []) t[q[0]] = TUNE0[q[0]]; if (sel === 'water') t.rph = TUNE0.rph; G.SAVE.markDirty(); }]], 3, ([n, fn, kd], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, kd));
-          u.text('「預覽屬性」按一下改成目前選的屬性（不用裝勾玉），再按一下回到照勾玉。');
-          const cur = {}; for (const q of PDEF[sel] || []) cur[q[0]] = t[q[0]]; if (sel === 'water') cur.rph = t.rph; u.text('目前數值：' + JSON.stringify(cur), G.C.ink); } catch (x) { console.warn('sltune page', x); }
-        return r; }; I.page._slt = 1; })();
     const FRGo = o => (o.d && o.d.ft || 1) * FRG(o.el) * (G.SLASHFX_V2 && WSZ[o.wid] && WSZ[o.wid].fr || 1) * (o.frR || 1) * ({ fire: TU().fK, water: TU().wK, ice: TU().iK, wind: TU().nK }[o.el] || 1), FRG = el => el === 'fire' ? (G.SLASHFX_V2 ? 2.5 : 0.26) : el === 'water' ? (G.SLASHFX_V2 ? 1.2 : 0.22) : el === 'wind' ? (G.SLASHFX_V2 ? 0.6 : 0.34) : el === 'ice' && G.SLASHFX_V2 ? 0.35 : 0, ELKN = el => el === 'fire' ? 1 : el === 'water' ? 2 : el === 'ice' ? 3 : el === 'wind' ? 4 : 0;
     function edgeP(S, d, a, sc, u, fr) { const p = slP(S, d.c, a, Rof(d, a)), q = slP(S, d.c, a + 0.01, Rof(d, a + 0.01)), cc = slP(S, d.c, 0, 0); let nx = -(q[1] - p[1]), ny = q[0] - p[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
       if (nx * (cc[0] - p[0]) + ny * (cc[1] - p[1]) < 0) { nx = -nx; ny = -ny; } const w = d.bw * S.u * sc * pfW(u, d), ox = (sc - 1) * 60 * S.u + w * (fr || 0); if (d.rad) { const pi = slP(S, d.c, a, Math.max(0, Rof(d, a) - d.bw * sc * pfW(u, d))); return [p[0] - nx * ox, p[1] - ny * ox, pi[0], pi[1]]; } return [p[0] - nx * ox, p[1] - ny * ox, p[0] + nx * w, p[1] + ny * w]; }   /* d.rad：內緣往中心等比縮 */
@@ -426,7 +404,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         IMP.push({ k: 'star', x, y, t: 0, life: 160, s: 0.9, rot: PI / 4, U, el }, { k: 'burst', x, y, t: 0, life: 300, s: 0.7, rot: rnd(-0.3, 0.3), U, el },
           { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 220, rot: PI / 4, s: 0.5, sx0: 0.3, sx1: 1.2, mode: 'lighter', col: '#b8f0a8', a: 0.7, ink: true, U, el }, { k: 'spr', img: 'fx_spikes', x, y, t: 0, life: 220, rot: -PI / 4, s: 0.5, sx0: 0.3, sx1: 1.2, mode: 'lighter', col: '#b8f0a8', a: 0.7, ink: true, U, el });
         if (E && E.big) sprP(el, E.big, x, y, 0, 0, U, { big: 1.4, life: 280 }); if (E) for (let j = 0; j < 12; j++) { const a = rnd(-PI, PI), sp = rnd(4, 10) * U; sprP(el, E.hit[j % E.hit.length], x, y, Math.cos(a) * sp, Math.sin(a) * sp - rnd(1, 3) * U, U, { big: rnd(1, 1.4), gy }); }
-        IMP.push({ k: 'burst', x: x + 25 * U * S.f, y: y - 20 * U, t: -70, life: 260, s: 0.55, rot: rnd(1, 2), U, el }, { k: 'ring', x, y: gy + 2 * U, t: 0, life: 420, r: 170, U, el }, { k: 'ring', x, y: gy + 2 * U, t: -90, life: 420, r: 120, U, el });   /* 收尾炸裂：移到第二刀 */
+        IMP.push({ k: 'burst', x: x + 25 * U * S.f, y: y - 20 * U, t: -70, life: 260, s: 0.55, rot: rnd(1, 2), U, el });   /* 收尾炸裂：移到第二刀 */
         G.KF.use(d.wp.pal, () => { G.KF.crack(x, gy + 2 * U, 0.75, 55); G.KF.rocks(x, gy, 6, 1); }); elHit(el, x, y, U, true); elSlam(el, x, gy, U); if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.97;
         const KH = o.kbH; if (KH && !KH.done) { KH.done = 1; if (KH.e && KH.e.hp > 0) KH.e.kb = (KH.kb || (S.f * 7)) * 1.2; }   /* 擊退在第二刀才放 */
         SC.shake = Math.max(SC.shake || 0, 4); }
@@ -445,10 +423,9 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
       const m = o.m; if (o.t > m.D + m.hold * 0.6 || TH.indexOf(o) < 0) return null; const T = yTip(o, o.t), back = F.lag * T.L, ang = F.ph + F.t * 0.028, rad = (m.heavy ? 46 : 30) * F.r * o.U;
       return [T.x - Math.cos(T.a) * back - Math.sin(T.a) * Math.sin(ang) * rad, T.y - Math.sin(T.a) * back + Math.cos(T.a) * Math.sin(ang) * rad]; }
     function carry(o, n, U) { for (let j = 0; j < n; j++) { const F = { o, lag: rnd(0.05, o.d ? 0.5 : 0.7), r: rnd(0, o.d ? 0.9 : 1), ph: rnd(0, TAU), sp: rnd(-1, 1), t: 0 }, pos = folPos(F); if (!pos) return; sprP('wind', 'wind_leaf', pos[0], pos[1], 0, 0, U, { fol: F, life: rnd(700, 1000), big: rnd(0.9, 1.3) }); } }
-    /* 野太刀收尾砸地：遊戲原本的地裂＋碎石（111 crack／rocks）＋土色爆裂＋雙衝擊環＋揚塵＋震地 */
+    /* 野太刀收尾砸地：遊戲原本的地裂＋碎石（111 crack／rocks）＋土色爆裂＋揚塵＋震地 */
     function slam(o, x) { const S = o.S, U = S.u, y = S.y; G.KF.use(o.d.wp.pal, () => { G.KF.crack(x, y + 2 * U, 1.0, 66); G.KF.rocks(x, y, 10, 1.6); });
-      IMP.push({ k: 'spr', img: 'fx_burst', x, y: y - 20 * U, t: 0, life: 320, rot: rnd(-0.2, 0.2), s: 0.9, sy: 0.7, grow: 0.3, mode: 'source-over', col: '#5a4630', a: 0.9, U, el: o.el },
-        { k: 'ring', x, y: y + 2 * U, t: 0, life: 460, r: 190, U, el: o.el }, { k: 'ring', x, y: y + 2 * U, t: -80, life: 460, r: 130, U, el: o.el });
+      IMP.push({ k: 'spr', img: 'fx_burst', x, y: y - 20 * U, t: 0, life: 320, rot: rnd(-0.2, 0.2), s: 0.9, sy: 0.7, grow: 0.3, mode: 'source-over', col: '#5a4630', a: 0.9, U, el: o.el });
       for (let j = 0; j < 8; j++) IMP.push({ k: 'spr', img: 'fx_soft', x: x + rnd(-90, 90) * U, y: y + rnd(-6, 4) * U, t: -rnd(0, 60), life: rnd(600, 900), rot: rnd(0, TAU), s: rnd(0.16, 0.26), sy: 0.5, grow: 1.4, rise: 26, vx: rnd(-1.2, 1.2), mode: 'source-over', col: '#9c8862', a: 0.55, U, el: o.el });
       elSlam(o.el, x, y, U); SC.shake = Math.max(SC.shake || 0, 4); if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.985; }
     /* ---------- 長槍：直線突刺（試看頁 v19.9）。單位＝試看頁像素 × S.u；特效從槍頭前方開始 ---------- */
@@ -775,7 +752,6 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         if (o.ink) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = A * 0.7; TD(ctx, im0, o.img, '#140c08', -im.width * s * sx * 0.52, -im.height * s * sy * 0.56, im.width * s * sx * 1.04, im.height * s * sy * 1.12); }
         ctx.globalCompositeOperation = o.mode; ctx.globalAlpha = A; TD(ctx, im0, o.img, col, -im.width * s * sx / 2, -im.height * s * sy / 2, im.width * s * sx, im.height * s * sy); }
       else if (o.k === 'burst') { const im = tint(IM.fx_burst, 'fx_burst', rampAt(o.el, 0.35)), s = o.s * U * (0.85 + 0.3 * q), a = q < 0.12 ? q / 0.12 : 1 - (q - 0.12) / 0.88; ctx.rotate(o.rot); ctx.globalAlpha = a * 0.85; ctx.drawImage(im, -im.width * s / 2, -im.height * s / 2, im.width * s, im.height * s); }
-      else if (o.k === 'ring') { ctx.scale(1, 0.28); ctx.globalAlpha = (1 - q) * 0.75; ctx.strokeStyle = rampAt(o.el, 0.3); ctx.lineWidth = (12 * (1 - q) + 1) * U; ctx.beginPath(); ctx.arc(0, 0, (30 + eo3(q) * o.r) * U, 0, TAU); ctx.stroke(); }
       else if (o.k === 'crack') { ctx.globalCompositeOperation = 'source-over'; const a = q < 0.7 ? 0.8 : 0.8 * (1 - (q - 0.7) / 0.3); let s = o.seed; const R2 = () => (s = (s * 9301 + 49297) % 233280) / 233280;
         ctx.globalAlpha = a; ctx.strokeStyle = '#1e140c'; ctx.lineCap = 'round'; for (let b = 0; b < 7; b++) { let an = (b / 7) * TAU + R2() * 0.5, px = 0, py = 0; const len = (30 + R2() * 70) * U; ctx.beginPath(); ctx.moveTo(0, 0);
           for (let k2 = 0; k2 < 4; k2++) { an += (R2() - 0.5) * 0.8; px += Math.cos(an) * len / 4; py += Math.sin(an) * len / 4 * 0.3; ctx.lineTo(px, py); } ctx.lineWidth = 3 * U; ctx.stroke(); } }
@@ -862,8 +838,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
         if (M.has('ink')) IMP.push({ k: 'spr', img: 'fx_soft', x, y, t: 0, life: 420, rot: rnd(0, TAU), s: 0.42, grow: 0.5, mode: 'source-over', col: 'INK', a: 0.55, U, el });
         if (M.has('dust')) for (let j = 0; j < 6; j++) IMP.push({ k: 'spr', img: 'fx_soft', x: e.x + rnd(-70, 60) * U, y: e.y + rnd(-6, 4) * U, t: -rnd(0, 80), life: rnd(450, 700), rot: rnd(0, TAU), s: rnd(0.12, 0.2), sy: 0.55, grow: 1.2, rise: 22, vx: rnd(-1, 1), mode: 'source-over', col: '#a08c68', a: 0.5, U, el });
         if (M.has('debris')) for (let j = 0; j < 8; j++) { const a = ang + rnd(-0.8, 0.8); sprP(el, 'wind_dust', x, y, Math.cos(a) * rnd(3, 7) * U, (Math.sin(a) * rnd(3, 7) - rnd(1, 3)) * U, U, { g: 0.32, big: 0.6, gy: e.y }); }
-        if (burst) { IMP.push({ k: 'burst', x, y, t: 0, life: 300, s: 0.85, rot: rnd(-0.3, 0.3), U, el }, { k: 'burst', x: x + 25 * U * S.f, y: y - 20 * U, t: -70, life: 260, s: 0.55, rot: rnd(1, 2), U, el },
-            { k: 'ring', x: e.x, y: e.y + 2 * U, t: 0, life: 420, r: 170, U, el }, { k: 'ring', x: e.x, y: e.y + 2 * U, t: -90, life: 420, r: 120, U, el });
+        if (burst) { IMP.push({ k: 'burst', x, y, t: 0, life: 300, s: 0.85, rot: rnd(-0.3, 0.3), U, el }, { k: 'burst', x: x + 25 * U * S.f, y: y - 20 * U, t: -70, life: 260, s: 0.55, rot: rnd(1, 2), U, el });
           G.KF.use(d.wp.pal, () => { G.KF.crack(e.x, e.y + 2 * U, 0.75, 55); G.KF.rocks(e.x, e.y, 6, 1); });
           if (G.CAM && G.CAM.vis) G.CAM.vis *= 0.97; }
         { const W = d.wp, si = d.heavy ? 2 : Math.min(1, cur.si || 0); G.hitstop = Math.max(G.hitstop || 0, d.mai ? 1 : W.stop[si]); if (W.shake[si]) SC.shake = Math.max(SC.shake || 0, W.shake[si]); if (W.bite) cur.bite = 110; }
@@ -1101,4 +1076,4 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     G.SLASHFX = { WPN, TR, pal: palSync, /* r3.749.0：敵人（劍豪、道場）用的打刀交接刀光：指定屬性、大小、軌跡款；不影響主角的刀光與命中判定 */ foe(x, y, f, o) { if (!ready() || !KTM.every(n => tSl[n])) return null; return spawn(!!(o && o.heavy), x, y, f, '', Object.assign({ foe: 1 }, o || {})); }, spawnAs(k, heavy, x, y, f, name) { FORCE = k; try { return spawn(heavy, x, y, f, name); } finally { FORCE = null; } }, lead(k, heavy) { FORCE = k; try { const d = pick(heavy, 0); return d.D * d.hq; } finally { FORCE = null; } }, breath: breathTick,   /* r3.690.0：指定軌跡出刀光（330 分支招用） */ breathHit, breathEnd, bldCol, burst: (x, y, k) => { try { if (V2() && ready()) v2Burst(curEl(), x, y, uAt(y), 1, k || 1); } catch (e) { } }, vortex: o => { try { emAdd(Object.assign({ mode: 'vortex' }, o)); } catch (e) { } }, v2: () => V2() && ready(), gFire: (x, y, f, si) => { try { gFire(x, y, f, si || 0); } catch (e) { } }, gShot, ready, curEl, TR, fxSpr, elCol, stabFx, stab, spawnK, cloneFx, drawSpr, ramp: q => rampAt(curEl(), q), rShot: (c, k, o, si, dz, sub) => rShot(c, k, o, si, dz, sub), rCharge: (A, m) => { try { rCharge(A, m); } catch (e) { } }, rFire: (A, m, si) => { try { rFireFx(A, [], m, si); } catch (e) { } }, free: o => ready() ? freeSlash(o) : null, genHit, uAt, RS: (img, x, y, o) => { if (!ready() || !IM[img]) return; const U = uAt(y); RS(img, x, y, U, (o && o.f) || 1, curEl(), o || {}); }, sprP: (key, x, y, vx, vy, o) => { if (ready()) sprP('fire', key, x, y, vx, vy, uAt(y), o); }, addIm: (n, im) => { IM[n] = im; }, hasIm: n => !!IM[n], yr: (id, x, y, f, L, ang, o) => { try { return yrMesh(id, x, y, f, L, ang, o); } catch (e) { console.warn('yrMesh', e); return null; } }, brush: o => { try { return brush(o); } catch (e) { console.warn('brush', e); return null; } }, shape: (sl, id) => { try { if (sl) ndShape(sl, id); } catch (e) { console.warn('ndShape', e); } return sl; }, ktSpr: (id, x, y, f, o) => { try { return ktSpr(id, x, y, f, o); } catch (e) { console.warn('ktSpr', e); return null; } }, back: ctx => { try { drawBack(ctx); } catch (e) { } }, imH: n => IM[n] ? IM[n].height : 0, imW: n => IM[n] ? IM[n].width : 0, get sl() { return SL; }, wipe: () => wipe(), get n() { if ((IMP.length || PT.length) && !(drvO && G.VX && G.VX.L && G.VX.L.includes(drvO))) wipe(); return { sl: SL.length, pt: PT.length, imp: IMP.length, ks: KS.length, kt: KS.map(k => Math.round(k.t)) }; } };
   }
   boot();
-})();
+}));

@@ -1,0 +1,56 @@
+{
+ "CASTX": {
+  "shrine": {
+   "h": ["n_kagetsuna","n_t_human_guard","n_toma","n_fumiya"],
+   "s": [
+    ["n_hoan","med_city"],
+    ["n_t_oni_veteran","smith_city"],
+    ["n_suzuo","goods_city"],
+    ["n_stall_vendor","tea_city"],
+    ["n_t_human_clerk","warp_city"]
+   ]
+  },
+  "shrineShops": {
+   "h": [],
+   "s": [
+    ["n_hoan","med_city"],
+    ["n_t_oni_veteran","smith_city"],
+    ["n_suzuo","goods_city"],
+    ["n_stall_vendor","tea_city"],
+    ["n_t_human_clerk","warp_city"]
+   ]
+  },
+  "base": {"h":["n_kagetsuna","n_t_human_guard","n_toma","n_fumiya"],"s":[],"a":[]}
+ },
+ "ALLY": {
+  "kama1": {"key":"b_kama","pre":"kama1_","suf":"_left3q","nat":-1,"sz":1,"run":"run","atk":"spin","fx":"kama_spin_wake","cd":170,"m":0.55,"r":1.2},
+  "kama2": {
+   "key": "b_kama",
+   "pre": "kama2_",
+   "suf": "_left3q",
+   "nat": -1,
+   "sz": 0.95,
+   "run": "run",
+   "atk": "storm",
+   "fx": "kama_storm_cuts",
+   "cd": 150,
+   "m": 0.3,
+   "r": 1.2,
+   "hits": 3
+  },
+  "kama3": {"key":"b_kama","pre":"kama3_","suf":"_left3q","nat":-1,"sz":0.85,"run":"run","atk":"heal","fx":"kama_medicine_fog","cd":420,"heal":1},
+  "kappa": {
+   "key": "b_kappa",
+   "pre": "kappataisho_",
+   "suf": "_right3q",
+   "nat": 1,
+   "sz": 1.15,
+   "run": "walk",
+   "atk": "push",
+   "fx": "kappataisho_water_splash",
+   "cd": 200,
+   "m": 0.7,
+   "r": 1.3
+  }
+ }
+}

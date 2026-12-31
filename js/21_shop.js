@@ -1,16 +1,17 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 21_shop.js
- * 版本    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.827.0  (2026-12-22)　劇情模式水墨介面：對話框、選單、店舖、圖鑑、合戰面板；城內縮放移動修正；百鬼夜行兩隻快妖會停下喘氣
- * 舊版    : r3.798.0  (2026-12-18)　雜貨舖依等級多賣：經驗香、修行之書、武運符、熟練砥石、護身符、職業經驗符、靈紋石
- * 舊版    : r3.794.0  (2026-12-17)　珍品鋪一般貨架只到精品
- * 舊版    : r3.636.0  (2026-12-10)　增益改分來源計時、總和生效（上限 100）；燃燒 0.35／層、冰霜每層緩速 15%、感電受雷傷 +15%、流血每秒 0.36；頭目破韌改破防（硬直 0.5 秒、4 秒防禦歸零＋受傷 +30%）；刪追蹤會心
- * 變更    : r3.19.3 藥快捷鍵改圓形（放在「閃」左邊）。
- * 變更    : r3.19.0 賣出頁改用 58_forge 的品質晶片＋確認列（sellBar）。
- * 變更    : r3.18.0 鍛冶舖／雜貨舖加分頁（58_forge：強化／勾玉／打造／升級）；賣出頁依品質一鍵賣出；背包上限看雜貨舖等級。
- * 變更    : r3.5.0 行商（事件 NPC：精品～稀品＋便宜素材）、妖玉交換（傳說／稀品套裝，用妖玉買）；茶食效果換地圖不消失（記實際時間）。
- * 變更    : r3.4.0 新增。商店：藥舖／茶食攤／鍛冶舖／雜貨舖／珍品，用錢買賣；HUD 右上「藥」快捷鍵。
+ * 神諭之地 — 21_shop.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 商店：貨架、茶屋、珍品屋、軍功與外傳兌換
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            210　21_shop
+ *           1000　101_shop2
+ *           1880　203_kzgear
+ *           2710　289_xshop
+ * ========================================================================== */
+
+/* ■ 21_shop
+ * 說明    : 商店：藥舖／茶食攤／鍛冶舖／雜貨舖／珍品，用錢買賣；HUD 右上「藥」快捷鍵。
  * 說明    : ・商店 id＝<種類>_<地點>（例 med_city）。貨架每天（本機日期）或劇情進度改變時換新，存在 rpg.shop[id]。
  *           ・藥舖：止血草藥（回 30% 生命）、回春丹（回 70%）、醒氣丸（氣 +40）→ 放進 rpg.cons，每種最多 20。
  *           ・茶食攤：當場吃，10 分鐘效果（G.BUFF：攻擊 +8%／冷卻 −8%／會心 +6%）。
@@ -19,11 +20,11 @@
  *           ・賣出：背包裝備，價格＝分解價。
  *           ・畫面借用選單框架（M.ui），開商店＝M.shop 有值時改畫商店頁。買賣當下才 markDirty。
  * 依賴    : 07_rpg（G.RPG）、08_menu／17_menu2（G.MENU）、15_skill（G.BUFF）、19_ui8（G.drawIcon）、20_npc（G.AMB.P）。
- * ========================================================================== */
-'use strict';
-(function () {
-  const ctx = G.ctx, C = G.C, M = G.MENU, R = () => G.RPG, rd = () => G.RPG.d(), fs = () => G.FS();
-  const P = () => (G.AMB ? G.AMB.P() : 1);
+ */
+G.MOD(210, '21_shop', (function () {
+  'use strict';
+  const ctx = G.ctx, C = G.C, M = G.MENU, R = () => G.RPG, rd = G.FN.rpg;
+  const P = G.FN.ambient;
   const medK = () => 1 + 0.1 * ((G.FORGE && G.FORGE.shopLv ? G.FORGE.shopLv('med') : 1) - 1);   /* r3.507.1：說明跟著藥舖等級 */
   const MED = [{ k: 'herb', n: '止血草藥', get d() { return '回復 ' + Math.round(30 * medK()) + '% 生命'; }, p: () => 18 + 6 * P(), ic: 'item_consumable_patch' },
     { k: 'herb2', n: '回春丹', get d() { return '回復 ' + Math.round(70 * medK()) + '% 生命'; }, p: () => 55 + 16 * P(), ic: 'item_consumable_clearbreath' },
@@ -142,4 +143,151 @@
       return { n: it.n, d: open ? it.d : '雜貨舖 Lv' + lv + ' 開放', ic: it.ic, p, sub: open ? '持有 ' + have : '雜貨舖 Lv' + lv + ' 開放', multi: open && id !== 'stone', lock: !open,
         buy: (n = 1) => { if (!open) return G.UI.toast('雜貨舖升到 Lv' + lv + ' 才有'); if (id === 'stone') { if (!pay(p)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); return G.UI.toast('靈紋石 +1'); }
           n = Math.min(n, 99 - have); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; I.add(id, n); G.UI.toast('買了' + it.n + ' ×' + n); } }; }).filter(Boolean); }
-})();
+}));
+
+/* ■ 101_shop2
+ * 說明    : 茶屋與珍品屋重做。
+ *           ・茶屋 12 品：食物 8 種（攻擊／會心率／會心傷害／吸血／經驗／金錢＋寶物／移速／防禦）＋飲品 4 種（冷卻／減傷／攻速／回血）。
+ *             食物、飲品各可同時吃一種（同類換新會取代）；效果 10 分鐘，換地圖不消失。
+ *             茶屋等級：時間 +20%／級（原有）＋效果 +6%／級；Lv1 6 品、Lv3／5／7 各再開 2 品。
+ *           ・珍品屋：貨架 6 格（傳說保底、套裝、帶靈紋、神話機率、名物機率），每 6 小時自動換貨；可花錢或妖玉立即刷新；
+ *             另賣特殊道具：靈紋石（合戰靈紋重洗用）、名物鑑定書（店舖 Lv5 起：保證下次刷新出名物）。
+ *           ・效能：貨架只在換貨時產生一次並存檔；茶食效果只在購買／進場時寫入 BUFF。
+ * 存檔    : rpg.shop[curio_*] = { at, items, n }、rpg.food[kind] = [buffKey, 值, 到期時間]、rpg.uqTicket。
+ * 依賴    : 21_shop（S.teaList／S.xrows／stock）、58_forge（shopLv）、07_rpg、100_meibutsu、93_kassen（靈紋石）。
+ */
+G.MOD(1000, '101_shop2', (function () {
+  'use strict';
+  const S = G.SHOP, R = G.RPG, H = G.H; if (!S || !R) return;
+  const rd = () => R.d(), lv = ty => (G.FORGE ? G.FORGE.shopLv(ty) : 1), P = G.FN.ambient, BUFT = 36000;
+  /* ---------- 1. 茶屋 ---------- */
+  const TEA = G.DATA['101_shop2'].TEA;
+  const EX = f => [[f.b, f.v, ''], [f.b2, f.v2, '2'], [f.b3, f.v3, '3'], [f.b4, f.v4, '4']].filter(q => q[0]);   /* r3.798.0：多效果 */
+  const effK = () => 1 + 0.06 * (lv('tea') - 1), val = f => Math.round(f.v * effK() * 10) / 10, vx = (f, v) => Math.round(v * effK() * 10) / 10, txt = f => f.u.replace('{v}', val(f)).replace('{h}', Math.round(val(f) * 0.6)).replace('{v2}', vx(f, f.v2 || 0)).replace('{v3}', vx(f, f.v3 || 0)).replace('{v4}', vx(f, f.v4 || 0));
+  const mins = () => Math.round(10 * (1 + 0.2 * (lv('tea') - 1)));   /* 茶食攤等級：時間 +20%／級 */
+  const price = f => Math.round((26 + 7 * P()) * (f.L >= 5 ? 1.6 : f.L >= 3 ? 1.3 : 1));
+  function eat(f) { const d = rd(); d.food = d.food || {};
+    for (const o of TEA) if (o.c === f.c && d.food[o.k]) { for (const [b, , sx] of EX(o)) G.BUFF.drop(b, 'tea:' + f.c + sx); delete d.food[o.k]; }   // 同類（食物／飲品）只留一種
+    const v = val(f), T0 = Math.round(BUFT * (1 + 0.2 * (lv('tea') - 1))); for (const [b, v0, sx] of EX(f)) G.BUFF.add(b, sx ? vx(f, v0) : v, T0, 'tea:' + f.c + sx);   /* r3.507.1：從背包吃也吃得到茶食攤等級的時間加成 */ d.food[f.k] = [f.b, v, Date.now() + BUFT * 1000 / 60 * (1 + 0.2 * (lv('tea') - 1))]; G.SAVE.markDirty(); G.UI.toast('吃了' + f.n + '：' + txt(f)); }
+  S.teaList = pay => { const L = lv('tea'), d = rd(); 
+    return TEA.filter(f => !f.nt).map(f => { const open = L >= f.L, have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: open ? txt(f) + '（' + mins() + ' 分鐘）' : '茶食攤 Lv' + f.L + ' 開放', ic: f.ic, p: price(f), sub: open ? txt(f) + '・持有 ' + have() : '茶食攤 Lv' + f.L + ' 開放', multi: open,
+      buy: (n = 1) => { if (!open) return G.UI.toast('茶食攤升到 Lv' + f.L + ' 才有'); n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(price(f) * n)) return; if (G.ITEMS && G.ITEMS.add) { G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n); } else eat(f); } }; }); };   /* r3.506.0：茶點放進背包，不再當場吃 */
+  S.fishList = pay => TEA.filter(f => f.nt).map(f => { const p = Math.round((26 + 7 * P()) * 2.5), have = () => ((rd().itm || {})['tea_' + f.k] || 0); return { n: (f.c === 'food' ? '［食］' : '［飲］') + f.n, d: txt(f) + '（' + mins() + ' 分鐘）', ic: f.ic, p, sub: '持有 ' + have(), multi: true,
+      buy: (n = 1) => { n = Math.min(n, 99 - have()); if (n <= 0) return G.UI.toast('最多帶 99 個'); if (!pay(p * n)) return; G.ITEMS.add('tea_' + f.k, n); G.UI.toast('買了' + f.n + ' ×' + n); } }; });
+  /* 新增效果：經驗、金錢＋寶物、回血、防禦、移速（攻擊／會心／冷卻／減傷／攻速／吸血 由原本系統讀 BUFF） */
+  const ge0 = R.gainExp.bind(R); R.gainExp = function (n) { const b = G.BUFF ? G.BUFF.get('exp') : 0; return ge0(b ? Math.round(n * (1 + b / 100)) : n); };
+  const ok0 = R.onKill; R.onKill = function (e) { const b = G.BUFF ? G.BUFF.get('gold') : 0, Sx = R.S; if (!b || !Sx) return ok0.apply(this, arguments);
+    Sx.gf = (Sx.gf || 0) + b; Sx.mf = (Sx.mf || 0) + b * 0.6; try { return ok0.apply(this, arguments); } finally { Sx.gf -= b; Sx.mf -= b * 0.6; } };
+  const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const a = G.BUFF ? G.BUFF.get('armorP') : 0; return hh0.call(this, a ? atk / (1 + a / 100) : atk, srcX); };
+  if (G.GROW && G.GROW.spdBonus && !G.MEIBUTSU) { const sb0 = G.GROW.spdBonus; G.GROW.spdBonus = function () { return sb0.apply(this, arguments) + (G.BUFF ? G.BUFF.get('mspd') : 0); }; }
+  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 300 || G.mode !== 'play') return; const r = G.BUFF ? G.BUFF.get('regen') : 0; if (r && H.hp > 0 && H.hp < H.hpMax) { const v = Math.round(H.hpMax * r / 100); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - G.HERO_H - 10, v: '+' + v, heal: true, t: 0 }); } };
+  /* ---------- 2. 珍品屋 ---------- */
+  const SIX = 6 * 3600 * 1000;
+  function roll(q, lvv, o) { o = o || {}; let it = null; const SETK = Object.keys(R.SETS);
+    for (let k = 0; k < 400; k++) { it = R.roll(lvv, o.set ? SETK[Math.floor(Math.random() * SETK.length)] : null); if (it.q >= q) break; }
+    if (it.q < q) it.q = q; if (it.q > 5) it.q = 5; if (o.set && !it.set) it.set = SETK[Math.floor(Math.random() * SETK.length)]; if (G.RUNE && G.RUNE.ensure) { delete it.rn; G.RUNE.ensure(it); } return it; }
+  function genCurio() { const d = rd(), L = lv('curio'), lvv = d.lv + 2, out = [];
+    /* r3.794.0：稀品以上改成少量：精品 2 件＋稀品（套裝）1 件；傳說只有店等級 3 以上、機率出現；神話更少 */
+    out.push(roll(2, lvv)); out.push(roll(2, lvv));
+    out.push(roll(3, lvv, { set: 1 }));
+    if (L >= 3 && Math.random() < 0.25 + 0.05 * L) out.push(roll(Math.random() < 0.02 + 0.01 * L ? 5 : 4, lvv));
+    const uq = d.uqTicket || Math.random() < 0.03 + 0.015 * L; if (d.uqTicket) d.uqTicket = 0;
+    if (uq && G.MEIBUTSU) out.push(G.MEIBUTSU.make(G.MEIBUTSU.UK[Math.floor(Math.random() * G.MEIBUTSU.UK.length)], lvv));
+    return out; }
+  const st0 = S.stock.bind(S); S.stock = function (id) { if (S.type(id) !== 'curio') return st0(id); const d = rd(); d.shop = d.shop || {}; let s = d.shop[id];
+    if (!s || !s.at || Date.now() - s.at > SIX) { s = d.shop[id] = { at: Date.now(), items: genCurio(), n: 0, _up: 1 }; G.SAVE.markDirty(); } return s; };
+  function refresh(id, how, pay) { const d = rd(), s = S.stock(id), cost = how === 'yg' ? 5 : 9000 * (1 + (s.n || 0));
+    if (!pay(cost, how === 'yg' ? '妖玉' : '錢')) return; d.shop[id] = { at: Date.now(), items: genCurio(), n: (s.n || 0) + 1, _up: 1 }; G.SAVE.markDirty(); G.UI.toast('珍品屋換了一批新貨'); }
+  S.xrows = (ty, id, pay) => { if (ty !== 'curio') return []; const d = rd(), s = S.stock(id), left = Math.max(0, SIX - (Date.now() - s.at)), hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000), L = lv('curio'), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} });
+    const rows = [
+      { n: '換貨（錢）', d: '每換一次更貴', ic: 'ui_icon_material_bag', p: 9000 * (1 + (s.n || 0)), sub: '自動換貨 ' + hh + ':' + String(mm).padStart(2, '0'), buy: () => refresh(id, 'gold', pay) },
+      { n: '換貨（妖玉）', d: '價格固定', ic: 'ui_icon_material_bag', p: 5, cur: '妖玉', sub: '妖玉 ' + (d.yg || 0), buy: () => refresh(id, 'yg', pay) },
+      { n: '靈紋石', d: '找孫六重洗一條靈紋', ic: 'item_material_radiance', p: 18000, sub: '持有 ' + (ks.stone || 0), buy: () => { if (!pay(18000)) return; ks.stone = (ks.stone || 0) + 1; G.SAVE.markDirty(); G.UI.toast('靈紋石 +1'); } } ];
+    if (L >= 5) rows.push({ n: '名物鑑定書', d: '保證下一次換貨出現一件名物', ic: 'item_material_radiance', p: 30, cur: '妖玉', sub: d.uqTicket ? '已持有' : '', buy: () => { if (d.uqTicket) return G.UI.toast('已經有一張了'); if (!pay(30, '妖玉')) return; d.uqTicket = 1; G.SAVE.markDirty(); G.UI.toast('下次換貨必出名物'); } });
+    return rows; };
+  G.SHOP2 = { TEA, rollGear: roll, genCurio, eat, txt, mins, eatK: k => { const f = TEA.find(o => o.k === k); if (f) eat(f); return !!f; } };
+}));
+
+/* ■ 203_kzgear
+ * 說明    : 軍功裝備（軍奉行・合戰商店）4 件，照 2026-12-02 挑選結果：
+ *           ・采配（手，軍功 800）：夥伴傷害 +30%、夥伴受傷 −15%
+ *           ・陣羽織（胴，1000）：受傷 −12%；血量 30% 以下再 −25%
+ *           ・軍配（御守，1200）：每 10 秒，下一招必定會心
+ *           ・旗指物（頭，1500）：對精英、頭目傷害 +20%
+ *           傳說品質、固定 4 條詞條（同等級傳說 ×1.3）；等級跟著主角（本級＋巔峰，179_eqgrow 負責成長）。
+ *           每件只能買一次；賣掉、分解後可用一半軍功買回。
+ * 存檔    : 物品欄位 it.kzg＝代號；kz.gear[代號]＝買過
+ * 依賴    : 07_rpg（make／TPL／recalc／AFF／effLv）、49_party（PARTY.hurt）、03_actors（damageOni／hurtHero）、88_rune（lines）、93_kassen（商店頁呼叫 G.KZGEAR）
+ */
+G.MOD(1880, '203_kzgear', (function () {
+  'use strict';
+  const R = G.RPG, H = G.H; if (!R) return;
+  const SLOTI = { weapon: 0, head: 1, body: 2, hands: 3, feet: 4, charm: 5 };
+  const GD = {
+    saihai: { n: '采配', slot: 'hands', p: 800, aff: ['atk', 'crit', 'cdr', 'hp'], d: '夥伴傷害 +30%、夥伴受傷 −15%' },
+    jinbaori: { n: '陣羽織', slot: 'body', p: 1000, aff: ['def', 'hp', 'ls', 'critD'], d: '受傷 −12%；血量 30% 以下再 −25%' },
+    gunbai: { n: '軍配', slot: 'charm', p: 1200, aff: ['cdr', 'crit', 'atk', 'mf'], d: '每 10 秒，下一招必定會心' },
+    sashimono: { n: '旗指物', slot: 'head', p: 1500, aff: ['atk', 'spd', 'hp', 'critD'], d: '對精英、頭目傷害 +20%' } };
+  const GK = Object.keys(GD);
+  function make(id) { const g = GD[id]; if (!g) return null; const lv = Math.max(1, R.effLv ? R.effLv() : R.d().lv), tier = Math.max(0, Math.min(7, Math.floor((lv - 1) / 5))), tid = SLOTI[g.slot] * 16 + tier * 2 + 1, A = R.AFF || {};
+    const aff = g.aff.map(k => [k, G.RPG.affVal ? G.RPG.affVal(k, lv, 1.3) : Math.round(((A[k] || ['', 1])[1]) * (1 + lv * 0.18) * 1.3 * (0.75 + Math.random() * 0.5) * 10) / 10]);   /* r3.607.0 */   /* r3.506.0：±25% */
+    const it = R.make(tid, 4, lv, aff, null); it.kzg = id; return it; }
+  const nm0 = R.name.bind(R); R.name = function (it) { return it && it.kzg && GD[it.kzg] ? '【軍功】' + GD[it.kzg].n : nm0(it); };
+  (function hkL() { if (!G.RUNE || !G.RUNE.lines) return G.WAIT(hkL, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];
+      if (it && it.kzg && GD[it.kzg]) L.unshift(['◆ 軍功特效：' + GD[it.kzg].d, '#e3c27a']); return L; }; })();
+  /* 穿在身上的軍功裝備 */
+  let ON = {}; const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments); ON = {}; const d = R.d(); if (d && d.eq) for (const s in d.eq) { const it = d.eq[s]; if (it && it.kzg) ON[it.kzg] = 1; } return r; };
+  let lastG = -9999;
+  (function hkD() { if (!G.damageOni || !G.hurtHero) return G.WAIT(hkD, 50);
+    const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) {
+      if (opt && opt.party && opt.party.id) { if (ON.saihai) { arguments[4] = Object.assign({}, opt, { atk: (opt.atk || 0) * 1.3 }); } return d0.apply(this, arguments); }   /* 采配：夥伴 */
+      if (!opt || !opt.party) { if (ON.sashimono && e && (e.elite || e.boss || e.kzBoss)) arguments[1] = (m || 1) * 1.2;   /* 旗指物 */
+        if (ON.gunbai && G.t - lastG >= 600) { lastG = G.t; arguments[3] = true; } }   /* 軍配：每 10 秒必會心 */
+      return d0.apply(this, arguments); };
+    const h0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (ON.jinbaori) atk *= 0.88 * (H.hp < H.hpMax * 0.3 ? 0.75 : 1); return h0.call(this, atk, srcX); }; })();
+  (function hkP() { if (!G.PARTY || !G.PARTY.hurt) return G.WAIT(hkP, 80); const p0 = G.PARTY.hurt; G.PARTY.hurt = function (P, atk) { if (ON.saihai) arguments[1] = atk * 0.85; return p0.apply(this, arguments); }; })();
+  /* 商店：每件只能買一次；身上和背包都沒有了 → 半價買回 */
+  const KS = () => G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {} });
+  const have = id => { const d = R.d(); return (d.bag || []).concat(Object.values(d.eq || {})).some(it => it && it.kzg === id); };
+  const price = id => (KS().gear || {})[id] ? Math.floor(GD[id].p / 2) : GD[id].p;
+  function buy(id) { const s = KS(), d = R.d(); if (have(id)) return G.UI.toast('已經有了'); const c = price(id); if ((s.gk || 0) < c) return G.UI.toast('軍功不足');
+    if (d.bag.length >= d.bagMax) return G.UI.toast('背包已滿'); const it = make(id); if (!it) return; s.gk -= c; s.gear = s.gear || {}; s.gear[id] = 1; R.addItem(it); G.SAVE.markDirty(); G.UI.banner('軍功裝備', R.name(it)); }
+  G.KZGEAR = { GD, GK, make, have, price, buy, on: () => ON };
+}));
+
+/* ■ 289_xshop
+ * 說明    : ・三家：芙蕾雅（英靈之證，G11）、雅典娜（神諭石）、亞瑟（獵魔徽章，E02）。跟一般商店同一個畫面：左邊商品清單、右邊說明＋購入鍵；只有「購買」頁。
+ *           ・商品：裝備（名物，照目前等級預覽；未解鎖顯示條件、按了提示）、外觀（已擁有＝售完）、限時道具（可一次買多個）。
+ *           ・扣款、解鎖、背包已滿的判斷沿用原本各檔的兌換函式（232 GDSHOP.buy、258 REWARD.buy、262 SKIN3X.buy、256 ITEMS.add）。
+ *           ・入口：芙蕾雅的商店記號、雅典娜選單「兌換（神諭石）」、亞瑟「獵魔兌換」都改開這個畫面。
+ * 依賴    : 21_shop（S.XS、S.open、NPCD.SHOPN）、232_gd_after、256_items、258_rewards、262_skin3、100_meibutsu（make）
+ */
+G.MOD(2710, '289_xshop', (function () {
+  'use strict';
+  const R = G.RPG, d = () => R.d(), F = G.FN.flags;
+  const PV = {};   /* 預覽用名物（不加進背包），依等級快取 */
+  const lv = () => (R.effLv ? R.effLv() : d().lv);
+  const prev = id => { const L = lv(), k = id + ':' + L; if (!PV[k]) { try { PV[k] = G.MEIBUTSU.make(id, L); } catch (x) { return null; } } return PV[k]; };
+  const SLOTN = it => { try { return R.SLOTN[R.TPL[it.t].slot]; } catch (x) { return ''; } };
+  function eqRow(id, cost, ok, why, buyFn) { const it = prev(id); if (!it) return null;
+    return { it, n: R.name(it) + (ok ? '' : '　🔒'), c: R.QUAL[it.q].c, sub: (ok ? '' : '🔒' + why + '・') + SLOTN(it) + '・Lv ' + it.lv, p: cost,
+      buy: () => { if (!ok) { G.UI.toast('還不能換：' + why); return; } if (d().bag.length >= d().bagMax) { G.UI.toast('背包已滿'); return; } buyFn(); PV[id + ':' + lv()] = null; } }; }
+  function skinRow(id) { const X = G.SKIN3X; if (!X || !X.SK[id]) return []; const s = X.SK[id], own = X.has(id);
+    return [{ n: '外觀：' + s.n, d: s.desc, ic: ({ hunter: 'icon_skin_vp_hunter', hoplite: 'icon_skin_ol_hoplite' })[id] || 'ui_icon_map_shop', p: s.cost, sub: own ? '已擁有' : '外觀・' + s.fac, sold: own, buy: () => { if (own) { G.UI.toast('已經擁有了'); return; } X.buy(id); } }]; }
+  function itemRows(cur, pay) { const I = G.ITEMS; if (!I) return []; return Object.keys(I.IT).filter(k => I.IT[k].cur === cur).map(id => { const it = I.IT[id], have = I.inv()[id] || 0;
+    return { n: it.n, d: it.d, ic: it.ic, p: it.p, sub: '持有 ' + have, multi: true,
+      buy: (n = 1) => { n = Math.min(n, 99 - (I.inv()[id] || 0)); if (n <= 0) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p * n, CURN[cur])) return; I.add(id, n); G.UI.toast('換到了 ' + it.n + ' ×' + n); } }; }); }
+  const CURN = { eiyu: '英靈之證', olk: '神諭石', vpk: '獵魔徽章' };
+  const XS = {
+    gdx: { cur: '英靈之證', rows(pay) { const S = G.GDSHOP; if (!S) return []; const W = ['gd_tyrfing', 'gd_gram', 'gd_helscythe', 'gd_gungnir', 'gd_ullr', 'gd_mjolnir'], A = ['gd_draupnir', 'gd_norn'];
+      return W.concat(S.SETS, A).map(id => { const g = S.GD[id]; return g ? eqRow(id, g[1], S.unlocked(id), g[3], () => S.buy(id)) : null; }).filter(Boolean).concat(skinRow('norse'), itemRows('eiyu', pay)); } },
+    olx: { cur: '神諭石', rows(pay) { const RW = G.REWARD && G.REWARD.RW; if (!RW) return []; return ['ol_laurel', 'ol_cuirass', 'ol_bracer', 'ol_greaves', 'ol_pelion'].map(id => { const g = RW[id]; return g ? eqRow(id, g[1], !!F()[g[3]], g[4], () => G.REWARD.buy(id)) : null; }).filter(Boolean).concat(skinRow('hoplite'), itemRows('olk', pay)); } },
+    vpx: { cur: '獵魔徽章', rows(pay) { const RW = G.REWARD && G.REWARD.RW; if (!RW) return []; return ['vp_alucard', 'vp_ring'].map(id => { const g = RW[id]; return g ? eqRow(id, g[1], !!F()[g[3]], g[4], () => G.REWARD.buy(id)) : null; }).filter(Boolean).concat(skinRow('hunter'), itemRows('vpk', pay)); } } };
+  const NPC = { gdx: '芙蕾雅', olx: '雅典娜', vpx: '亞瑟' };
+  const open = ty => () => { const S = G.SHOP; if (!S) return; S.open(ty + '_shop', { name: NPC[ty] }); };
+  (function hk() { const S = G.SHOP, I = G.ITEMS; if (!S || !I || !G.NPCD || !G.NPCD.SHOPN) return G.WAIT(hk, 100);
+    S.XS = Object.assign(S.XS || {}, XS); for (const k in XS) G.NPCD.SHOPN[k] = '兌換';
+    I.shopOL = open('olx'); I.shopVP = open('vpx'); if (G.GDSHOP) G.GDSHOP.shop = open('gdx'); })();
+  /* 芙蕾雅的商店記號：原本直接接 232 的對話選單 → 改開商店頁 */
+  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (m.id === 'gdshop' && !m._x) { m._x = 1; m.run = open('gdx'); } } catch (x) {} }, 400);
+}));

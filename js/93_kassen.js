@@ -1,12 +1,12 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 93_kassen.js
- * Version : r3.875.0  (2026-12-31)　所有地圖屋簷滴水、室內不再下雨；攻寨守軍看到人就動；道場升段改成只看任務（新增 8 件）、第一次見面重做、劍豪來訪有事做；稱呼修正；怪物分配、第 5 章鬼王加大；河岸町小路
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.857.0  (2026-12-28)　修正對話重複播兩次、任務一次跳兩步；對話中同一個人不再站兩個；月夜城合戰第二波可以打完
- * 舊版    : r3.854.0  (2026-12-27)　物件不再補成人（渡口的船頭、漁網、攤子）；船頭的紙人移到岸邊、追的時候有標記和箭頭；八岐大蛇秒殺打不死；巡山排到回禮之後、鎌鼬長兄會幫忙打；拿掉城北多餘的告示
- * 舊版    : r3.853.0  (2026-12-26)　攻寨重新設計：白天／晚上、五波增援、士兵會被打與退回本陣、本陣旗、撞門車會壞；任務人物遇妖怪躲避與退後；任務點不再多補人；天下爭霸卡片文字小修
- * 變更    : r3.49.0 新增。合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
+ * 神諭之地 — 93_kassen.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 合戰（劇情模式）
+ * ========================================================================== */
+
+/* ■ 93_kassen
+ * 說明    : 合戰「守家」（依 2026-11-17_1705_KASSEN_PLAN_v1）。
  *           ・兩張合戰專屬地圖：紅葉河原 WAR_MOMIJI（白天，守本陣）、月夜城 WAR_MOON（夜晚，守城門）。
  *           ・流程：布陣 30 秒（可提前開戰）→ 8 波（波間休息 15 秒，可修理／建造）→ 第 8 波敵大將；
  *             據點血量歸零或主角第 2 次倒下＝失敗；守過 8 波或打倒敵大將＝勝利。
@@ -18,57 +18,26 @@
  * 存檔    : G.SAVE.data.kz = { gk:軍功, lv:{兵種:等級}, dl:{防禦:等級}, kamon:0～7, sel:[4 兵種], clr:{地圖_難度:1} }
  * 依賴    : 03_actors（spawnOni／damageOni／oniStep／drawOni／bodyX）、22_event（EV）、23_warp（WARP）、76_vfx／86_fx2（VX.s2／draw2／x2）、
  *           48_occlude（OCC.add 排序）、49_party（PARTY.tap）、20_npc（AMB）。
- * ========================================================================== */
-'use strict';
+ */
+G.MOD(920, '93_kassen', (function () {
+  'use strict';
 (function () {
-  const ctx = G.ctx, SC = G.SC, H = G.H, A = G.ANIM, VX = G.VX, C = G.C, TK = 1000 / 60, HH = () => G.HERO_H, S = y => SC.depth(y);
-  const rnd = a => a[Math.floor(Math.random() * a.length)], R = (a, b) => a + Math.random() * (b - a), dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.4);
+  const ctx = G.ctx, SC = G.SC, H = G.H, A = G.ANIM, VX = G.VX, TK = 1000 / 60, HH = G.FN.hh, S = G.FN.depth;
+  const rnd = G.FN.pick, R = G.FN.rnd, dist = G.FN.dist14;
   const KS = () => { const s = G.SAVE.data; if (!s.kz) s.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} }; return s.kz; };
-  const P = () => (G.AMB ? G.AMB.P() : 1);
+  const P = G.FN.ambient;
   /* ---------- 定義 ---------- */
-  const UNIT = {
-    spear: { n: '槍足輕', u: 'yaribushi', ico: 'ico_unit_spear', cost: 60, cd: 360, hp: 9, atk: 0.16, reach: 60, sp: 1.3, p: 1, sk: '槍衾：衝過來的敵人受 2 倍傷害' },
-    shield: { n: '盾足輕', u: 'doma_shield_soldier', ico: 'ico_unit_shield', cost: 80, cd: 480, hp: 18, atk: 0.08, reach: 56, sp: 1.15, p: 4, sk: '盾壁：吸引附近敵人，身後我方受傷減半' },
-    bow: { n: '弓足輕', u: 'ashiyumi', ico: 'ico_unit_bow', cost: 70, cd: 360, hp: 5, atk: 0.13, reach: 270, sp: 1.2, p: 1, rg: 1, sk: '火矢：命中點燃敵人' },
-    gun: { n: '鐵砲足輕', u: 'ashigun', ico: 'ico_unit_matchlock', cost: 100, cd: 600, hp: 5, atk: 0.38, reach: 310, sp: 1.1, p: 4, rg: 2, rel: 150, sk: '三段擊：三人輪流開槍，不用等裝填' },
-    ninja: { n: '忍者', u: 'ninja', ico: 'ico_unit_ninja', cost: 90, cd: 720, hp: 7, atk: 0.12, reach: 52, sp: 1.9, p: 8, sk: '煙玉：讓一區敵人暫停攻擊' },
-    samurai: { n: '武者', u: 'bushi', ico: 'ico_unit_samurai', cost: 150, cd: 900, hp: 13, atk: 0.3, reach: 66, sp: 1.35, p: 8, sk: '突擊號令：附近我方攻擊提高' }
-  };
+  const UNIT = G.DATA['93_kassen'].UNIT;
   const UK = ['spear', 'shield', 'bow', 'gun', 'ninja', 'samurai'];
-  const DEF = {
-    fence: { n: '馬防柵', s: 'war_fence', cost: 50, hp: 90, k: 0.95, hw: 0.78, solid: 1, d: '擋路很耐打；攻擊它的敵人會被尖刺反傷', up: '血量加倍' },
-    abatis: { n: '逆茂木', s: 'war_abatis', cost: 60, hp: 25, k: 1.0, hw: 0, d: '碰到的敵人受重傷、速度減半', up: '傷害提高' },
-    bamboo: { n: '竹束', s: 'war_bamboo', cost: 40, hp: 30, k: 1.0, hw: 0.42, solid: 1, d: '身後我方（含主角）受傷減半；附近鐵砲裝填加快', up: '範圍加寬' },
-    tower: { n: '物見櫓', s: 'war_tower', cost: 120, hp: 30, k: 0.78, hw: 0.5, solid: 1, d: '櫓上 2 名弓手自動射擊，射程很長', up: '櫓上射手 3 名' },
-    cannon: { n: '大筒', s: 'war_cannon', cost: 300, hp: 12, k: 1.0, hw: 0.5, solid: 1, d: '每 6 秒自動開砲，炸一大片', up: '裝填變快' },
-    brazier: { n: '篝火', s: 'war_brazier', cost: 30, hp: 15, k: 0.9, hw: 0.18, solid: 1, d: '忍者現形；旁邊我方攻擊 +20%', up: '範圍變大' },
-    banner: { n: '大旗', s: 'war_banner_ours', cost: 70, hp: 110, k: 0.9, hw: 0.22, solid: 1, d: '範圍內敵人先打它' },
-    caltrop: { n: '撒菱', s: 'war_caltrop', cost: 40, hp: 20, k: 1.0, hw: 0, d: '範圍內敵人緩速 40%（不擋路）' },
-    oil: { n: '油壺', s: 'war_oil', cost: 60, hp: 15, k: 0.75, hw: 0, d: '敵人踩到起火，地面燒 5 秒；15 秒後重裝' },
-    ricepile: { n: '救護所', s: 'war_ricepile', cost: 90, hp: 40, k: 0.85, hw: 0.4, solid: 1, d: '範圍內我方每秒回血' }
-  };
+  const DEF = G.DATA['93_kassen'].DEF;
   const DK = ['fence', 'bamboo', 'banner', 'abatis', 'caltrop', 'oil', 'tower', 'cannon', 'brazier', 'ricepile'];
   const ROT = {};   /* r3.343.0：竹束取消轉向；r3.346.0：馬防柵改連牆（拉線蓋，自動橫／直），不再轉向 */
   /* r3.310.0：分支（玩家選定版）。每項兩條：③選分支、⑥加強、⑩頂級。
      塔：戰中強化第 3 次選 A／B（每座各自選），強化 6＝⑥，強化 10＝⑩（r3.311.0）。
      兵：軍備 Lv3 選、Lv6＝⑥、Lv10＝⑩而且兩條都開。
      對單一目標的特殊倍率合計超過 ×3 的部分打三折（折成攻擊加成）；攻擊光環最多 ×1.6。畫面只顯示名字＋數值（對帳測試：kzbr2.js） */
-  const BRT = { fence: [['鐵柵', ['耐久 ×2', '耐久 ×2.5・受傷 −20%', '耐久 ×3・受傷 −30%']], ['尖刺', ['反傷 30%', '反傷 50%＋擊退', '反傷 70%＋擊退']]],
-    bamboo: [['厚束', ['身後減傷 50%', '身後減傷 80%', '四周都減傷']], ['銃眼', ['鐵砲裝填 −30%', '裝填 −45%・射程 +30%', '鐵砲 30% 會心']]],
-    banner: [['金纏', ['誘敵範圍・耐久 ×1.5', '範圍・耐久 ×1.8', '誘敵範圍 +300']], ['挑釁', ['被吸引的敵人防禦 −20%', '防禦 −35%', '誘敵範圍 +100']]],
-    abatis: [['深刺', ['流血', '流血 ×2', '流血基礎傷害 +30%']], ['絆足', ['暈 1 秒', '暈 1.5 秒・緩速 70%', '範圍 +50']]],
-    caltrop: [['毒菱', ['中毒', '中毒 ×2', '50% 連續毒兩次']], ['黏土', ['緩速 60%', '緩速 70%', '50% 麻痺']]],
-    oil: [['爆壺', ['爆炸擊退', '重裝 12 秒', '50% 再爆一次']], ['連壺', ['引燃旁邊的油壺', '燃燒範圍 ×1.5', '燃燒 +10 秒']]],
-    tower: [['火矢', ['點燃', '多 1 名弓手', '分裂火箭']], ['鐵砲櫓', ['改成鐵砲手', '對精英 ×2', '射程 +30%']]],
-    cannon: [['散彈', ['一次兩發', '範圍 ×1.5', '60% 二連擊']], ['穿甲', ['精英 ×2', '落點再爆炸', '傷害 ×2']]],
-    brazier: [['戰火', ['攻擊 +40%', '攻擊 +55%', '範圍 ×1.5']], ['烽火', ['攻速 +20%', '攻速 +30%', '移動速度 +20%']]],
-    ricepile: [['炊煙', ['範圍 ×1.5', '範圍 ×1.8', '回血 ×2']], ['急救', ['每波救回 1 名', '每波 2 名', '救回時滿血']]] };
-  const UBR = { spear: [['槍陣不退', ['血 30% 以下受傷減半', '減到 1/3', '血 60% 以下就生效']], ['突槍', ['第一下擊退', '擊退＋暈 0.5 秒', '擊退加倍＋暈 1 秒']]],
-    shield: [['盾壁', ['吸引・身後減傷 50%', '範圍變大・減傷 60%', '範圍再大・減傷 70%']], ['不動', ['受傷 −30%・不被打退', '受傷 −45%・25% 讓對方失衡', '受傷 −55%・反彈 20%']]],
-    bow: [['火矢', ['點燃', '燒傷 ×2', '燃燒擴散到旁邊一名']], ['連射', ['30% 多一箭', '50% 多一箭', '70% 多一箭']]],
-    gun: [['三段擊', ['不用等裝填', '間隔再縮短', '每 3 發必會心']], ['狙擊', ['射程 +30%・精英 ×2', '射程 +45%・精英 ×2.5', '貫穿後方一名']]],
-    ninja: [['煙玉', ['一區敵人停手', '冷卻短・範圍大', '煙裡敵人受傷 +30%']], ['暗殺', ['15% 三倍', '25% 三倍', '暗殺擊殺後隱身 3 秒']]],
-    samurai: [['號令', ['附近攻擊 +25%', '附近攻擊 +40%', '附近攻速・移速 +20%']], ['衝陣', ['新目標第一擊 ×2＋擊退', '第一擊 ×2.5', '每次攻擊都擊退']]] };
+  const BRT = G.DATA['93_kassen'].BRT;
+  const UBR = G.DATA['93_kassen'].UBR;
   const tv = (t, a3, a6, a10, d) => t >= 10 ? a10 : t >= 6 ? a6 : t >= 3 ? a3 : d;
   const bA = (b, x) => !!b && b.br === x, bT = b => !b || !b.br ? 0 : (b.up || 0) >= 10 ? 10 : (b.up || 0) >= 6 ? 6 : 3, bt = (b, x) => bA(b, x) ? bT(b) : 0;
   const ubr = () => (KS().br = KS().br || {}), uT = (k, x) => lvU(k) >= 10 ? 10 : lvU(k) >= 3 && ubr()[k] === x ? (lvU(k) >= 6 ? 6 : 3) : 0, uB = (k, x) => uT(k, x) > 0;
@@ -77,21 +46,10 @@
   let TRN = 0;
   const HPK = 1.5;   /* r3.308.0：合戰我方士兵血量 ×1.5 */
   const KAMON = ['下弦月羽', '三つ巴', '桔梗', '下り藤', '四つ菱', '荒波', '雁', '鶴丸'];
-  const MAP = {
-    WAR_MOMIJI: { n: '紅葉河原', p: 4, foeK: 1.3, base: { x: 205, y: 330, r: 46 }, banner: [232, 322], ebanner: [1590, 318],
-      routes: [{ x: 1650, y: [600, 680], w: 1, path: [[1420, 700], [1000, 730], [600, 700], [360, 540]] }, { x: 1540, y: [320, 345], w: 1, path: [[1300, 340], [900, 330], [520, 340]] }, { x: 300, y: [905, 925], w: 4, path: [[300, 700]] }],   /* r3.308.0：右邊兩個出口分上路、下路（沿路走，最後轉進本陣） */
-      slots: [[440,  340], [455,  470], [365,  585], [820,  330], [860,  500], [820,  680], [620,  300], [640,  560], [600,  760], [1060,  420], [1080,  640], [150,  420], [330,  395], [360,  270], [240,  495], [60,  495], [480,  245], [150,  570], [540,  395], [240,  645], [510,  570], [60,  645]],   /* r3.68.0：拿掉敵人出口 320 內的點，本陣周圍補點，每點相距 ≥125（共 22 個） */
-      human: ['yaribushi', 'ashiyumi', 'ashigun', 'sanzoku', 'doma_shield_soldier'], yokai: ['akaoni', 'kurooni'], boss: 'kagemusha', bossN: '赤備武者大將',
-      ecannon: [1572, 352] },
-    WAR_MOON: { n: '月夜城', p: 8, night: 1, gate: 1, base: { x: 1215, y: 268, r: 70 },
-      routes: [{ x: [820, 980], y: 915, w: 1, path: [[900, 660], [1060, 470]] }, { x: [380, 460], y: 878, w: 1, path: [[380, 640], [560, 440], [860, 360]] }, { x: [1180, 1240], y: 890, w: 1, path: [[1460, 700], [1480, 470], [1380, 360]] }],   /* r3.313.0：三路——左路沿左側上來、中路直攻、右路繞右側（走完才轉向城門） */
-      slots: [[1080,  345], [1215,  380], [1350,  345], [520,  385], [700,  480], [1480,  420], [1440,  570], [360,  560], [1200,  560], [960,  430], [1560,  640], [960,  293], [1110,  443], [1320,  443], [1500,  318], [870,  368], [1020,  518], [780,  293], [870,  493], [1560,  493], [750,  393], [1320,  618]],   /* r3.68.0：拿掉敵人出口 320 內的點，本陣周圍補點，每點相距 ≥125（共 22 個） */
-      ladders: [[372, 276], [1418, 282]], lamps: [[1124, 160], [1320, 160]],
-      human: ['yaribushi', 'ashiyumi', 'ashigun', 'doma_shield_soldier', 'doma_spear_soldier'], yokai: ['akaoni', 'shikigami'], boss: 'doma_general', bossN: '道摩的陰陽大將' }
-  };
+  const MAP = G.DATA['93_kassen'].MAP;
   const RANGED = new Set(['ashiyumi', 'ashigun', 'bandit_archer', 'doma_archer', 'skelgun']);
   /* 數值基準：同等級一般敵人的血量／攻擊（含合戰難度與遊戲難度）。兵、防禦物、據點都用「幾下」來定，不會因主角裝備忽強忽弱 */
-  const gd = () => (G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1, atk: 1 }), mul = () => (G.EV && G.EV.mul) || { hp: 1, atk: 1 };
+  const gd = G.FN.diffMul, mul = () => (G.EV && G.EV.mul) || { hp: 1, atk: 1 };
   const refHp = c => G.LVS.hp(c.lv) * (G.EHP || 1) * mul().hp * gd().hp, refAtk = c => G.LVS.atk(c.lv) * mul().atk * gd().atk;   /* r3.450.0：與敵人共用成長曲線 */
   const hitOpt = (c, e, frac, face, src) => ({ party: { face }, atk: refHp(c) * frac * (e.tauntT > G.t ? e.tauntK || 1 : 1) / Math.max(0.05, 1 - (e.def || 0) / ((e.def || 0) + 80)), crit: 5, critD: 150, src });
   const K = G.KASSEN = { on: false, c: null, MAP, UNIT, DEF, KAMON, menu: null };
@@ -126,7 +84,7 @@
   const bgN = (k, up) => Math.min(up || 0, 6) + 0.5 * Math.max(0, (up || 0) - 6) + (lvD(k) - 1) / 3,   /* r3.311.0：強化 7～10 數值成長減半 */ bgK = (k, f, up) => 1 + ((BG[k] || {})[f] || 0) / 100 * bgN(k, up);
   const bgTxt = k => { const g = BG[k], N = { hp: '耐久', dmg: k === 'fence' ? '反傷' : '傷害', dr: '身後減傷', rng: '射程', rad: '範圍', heal: '回血' }, L = []; for (const f of ['hp', 'dmg', 'dr', 'rng', 'rad', 'heal']) if (g[f]) L.push(N[f] + ' +' + g[f] + '%'); return L.join('・'); };
   /* r3.67.0：防禦物等級——永久 Lv（每級血量／傷害 +12%，Lv3／6／10 特性）＋戰中強化 up（每級 +25%，最多 5） */
-  const DL = (k, n) => lvD(k) >= n, dk = k => bgK(k, 'dmg', 0), bu = b => 1, dm = b => bgK(b.k, 'dmg', b.up) * adj(b), BUP = 10, upCost = b => Math.round(DEF[b.k].cost * (0.8 + 0.6 * (b.up || 0)) * RK());
+  const dk = k => bgK(k, 'dmg', 0), dm = b => bgK(b.k, 'dmg', b.up) * adj(b), BUP = 10, upCost = b => Math.round(DEF[b.k].cost * (0.8 + 0.6 * (b.up || 0)) * RK());
   const hbOf = (c, k) => refAtk(c) * DEF[k].hp * (1 + 0.08 * gu('eng'));
   const bHpK = b => b.k === 'fence' ? tv(bt(b, 'A'), 2, 2.5, 3, 1) : b.k === 'banner' ? tv(bt(b, 'A'), 1.5, 1.8, 1.8, 1) : 1;
   function reB(c, b) { const r = b.hpMax ? b.hp / b.hpMax : 1, mx = hbOf(c, b.k) * bgK(b.k, 'hp', b.up) * bHpK(b); b.hpMax = mx; b.hp = Math.max(1, mx * r); b.lv = lvD(b.k); }
@@ -527,7 +485,7 @@
 
   /* ---------- 防禦物 ---------- */
   const bCostOf = k => Math.round(DEF[k].cost * (1 - 0.04 * gu('eng')) * RK()), fixCost = b => Math.ceil(DEF[b.k].cost * (b.hpMax - b.hp) / b.hpMax * 0.6 * (1 - 0.05 * gu('eng')) * RK());
-  function build(c, sl, k, rot) { const D = DEF[k], cost = bCostOf(k); if (c.rice < cost) return G.UI.toast('兵糧不足'); c.rice -= cost; const hp = hbOf(c, k) * bgK(k, 'hp', 0);
+  function build(c, sl, k, rot) { const cost = bCostOf(k); if (c.rice < cost) return G.UI.toast('兵糧不足'); c.rice -= cost; const hp = hbOf(c, k) * bgK(k, 'hp', 0);
     const b = sl.b = { k, sl, x: sl.x, y: sl.y, hp, hpMax: hp, t: 0, lv: lvD(k), up: 0, rot: ROT[k] && rot ? 1 : 0, wall: sl.wall || null, inv: gu('eng') >= 3 ? 300 : 0 }; c.st.push(b); obst(b, true); if (b.wall) c.wv = (c.wv || 0) + 1; K.menu = null;
     if (b.poly) { const q = b.poly; if (H.x > q[0][0] - 10 && H.x < q[1][0] + 10 && H.y > q[0][1] - 10 && H.y < q[2][1] + 14) { if (b.rot) H.x = q[1][0] + 30; else H.y = q[2][1] + 24; } } }
   const rotL = b => DEF[b.k].hw * HH() * S(b.y) * 0.9;
@@ -597,7 +555,7 @@
   function towerArchers2(b, k, X, Y) { const un = G.enemyUnit(bt(b, 'B') ? 'ashigun' : 'ashiyumi') || G.enemyUnit('ashiyumi'); if (!un) return; const Xa = un.act, at = Xa.attack || Xa.atk, id = Xa.idle || Xa.walk; if (!id) return;
     const n = archN(b), s = S(b.y), base = HH() * s / (un.vm || un.refE || 140) * 0.5, fy = Y + 330 * k, cx = X + 187 * k, dt = (G.t - (b.shot || -999)) * TK, face = b.aim || 1;
     for (let j = 0; j < n; j++) { const firing = at && dt < A.dur(at), rec = firing ? at : id, fr = firing ? A.frameAt(at, dt + j * 60) : rec.f[0]; A.draw(un, fr, cx + (j - (n - 1) / 2) * 62 * k, fy - (j % 2) * 4 * k, base * (rec.k || 1), face < 0, 1); } }
-  function drawStruct(b) { const D = DEF[b.k], s = b.y; let fi = 0, n = D.s;
+  function drawStruct(b) { const D = DEF[b.k]; let fi = 0, n = D.s;
     if (b.hp <= 0) { if (b.k === 'brazier') n = 'war_brazier_out'; else fi = 2; }
     else if (b.k === 'brazier') fi = Math.floor(G.t / 6) % 4; else if (b.k === 'cannon') fi = 0; /* 第 2 張是殘骸：開砲只用後座 */ else if (b.hp < b.hpMax * 0.5) fi = 1;
     const a = b.hp <= 0 ? Math.max(0.35, 1 - (G.t - b.dead) / 600) : 1;
@@ -663,21 +621,21 @@
     hole(H.x, H.y - 20, 190, 0.9); for (const p of c.M.lamps || []) hole(p[0], p[1] + 60, 160, 0.8); for (const b of c.st) if (b.k === 'brazier' && b.hp > 0) hole(b.x, b.y - 20, braR(b) * (1 + 0.03 * Math.sin(G.t * 0.2)), 1);
     ctx.drawImage(NC, 0, 0, d.w, d.h); }
   /* 合戰套裝「陽陣」：只在合戰掉落；4 件招式「陣太鼓」每 20 秒擊鼓，周圍我方（含小兵）攻擊 +15%、8 秒 */
-  (function setReg() { if (!(G.RPG && G.RPG.SETS && G.RUNE && G.RUNE.SETM)) return setTimeout(setReg, 50);
+  (function setReg() { if (!(G.RPG && G.RPG.SETS && G.RUNE && G.RUNE.SETM)) return G.WAIT(setReg, 50);
     G.RPG.SETS.yojin = { n: '陽陣', region: '合戰', b2: { def: 15, hp: 150 }, b4: { atk: 20 }, d2: '防禦 +15、生命 +150', d4: '攻擊 +20' };
     G.RUNE.SETM.yojin = ['陣太鼓', '每 20 秒擊鼓：周圍我方（含小兵）攻擊 +15%，8 秒'];
     const fs0 = G.fxStep; G.fxStep = function () { fs0.apply(this, arguments); if (G.mode !== 'play' || !G.RUNE.ON.set.yojin) { K.drumT = 0; return; } K.dt = (K.dt || 0) + 1; if (K.drumT > 0) K.drumT--;
       if (K.dt % 1200 === 600) { K.drumT = 480; G.BUFF && G.BUFF.add('atk', 15, 480); VX.ring && VX.ring({ x: H.x, y: H.y, r1: 3, life: 30, col: '255,210,120', lw: 0.06 }); G.AU && G.AU.sfx('heavy'); } }; })();
   /* 合戰專用 BGM（Drive：battlefield5）；頭目在場仍用頭目曲 */
-  (function bgm() { if (!(G.AU && G.AU.tick)) return setTimeout(bgm, 50); const AU = G.AU, t0 = AU.tick;
+  (function bgm() { if (!(G.AU && G.AU.tick)) return G.WAIT(bgm, 50); const AU = G.AU, t0 = AU.tick;
     AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) { if (!AU.el.war) { const a = AU.el.war = new Audio('a/au/bgm_war.mp3?v=' + G.VER); a.loop = true; a.preload = 'auto'; a.volume = 0; }
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
   /* r3.340.0：選了要蓋的建築（點地圖放置中）→ 鏡頭平滑拉遠（約 0.3 秒）看大半個戰場；放好或取消再拉回 */
   K.zf = 1;
-  (function hkZ() { if (!SC.zoom || !G.UI || !G.UI.step) return setTimeout(hkZ, 60); const z0 = SC.zoom; SC.zoom = function () { return z0.apply(this, arguments) * K.zf; };
+  (function hkZ() { if (!SC.zoom || !G.UI || !G.UI.step) return G.WAIT(hkZ, 60); const z0 = SC.zoom; SC.zoom = function () { return z0.apply(this, arguments) * K.zf; };
     const us0 = G.UI.step; G.UI.step = function () { const r = us0.apply(this, arguments); const c = K.c, on = !!(c && !c.done && SC.id === c.id && K.aim && K.aim.k === 'build' && G.mode === 'play');
       let tg = 1; if (on) { const z = z0.call(SC), d = SC.def; tg = Math.min(1, Math.max(z * 0.55, G.LH / (d.h * 1.05), G.LW / (d.w * 1.05)) / z); } K.zf += (tg - K.zf) * 0.2; if (Math.abs(tg - K.zf) < 0.002) K.zf = tg; return r; }; })();
-  (function hook() { if (!(G.drawLoot && G.OCC && G.PARTY && G.PARTY.tap && G.drawFx && G.STORY && G.WARP)) return setTimeout(hook, 30);
+  (function hook() { if (!(G.drawLoot && G.OCC && G.PARTY && G.PARTY.tap && G.drawFx && G.STORY && G.WARP)) return G.WAIT(hook, 30);
     const dl0 = G.drawLoot; G.drawLoot = function (Z) { try { drawGround(); } catch (x) { console.warn('kz', x); } return dl0.apply(this, arguments); };
     const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); try { addSorted(L); } catch (x) { console.warn('kz', x); } };
     const od0 = G.OCC.draw; G.OCC.draw = function (o) { if (o.kzU || o.kzB || o.kzF) return drawSorted(o); return od0.call(this, o); };
@@ -697,9 +655,9 @@
     if (!b) return;   /* r3.307.0：空地不再有建造點，蓋好的才能修理／強化 */
     G.UI.near = { kz: 1, label: b.hp < b.hpMax ? '修理' : DEF[b.k].n, kind: 'look', run: () => { K.selB = b; } }; }
   /* ---------- HUD ---------- */
-  const BT = []; let lastHud = 0;
+  const BT = []; 
   /* r3.299.0：士兵走位自然化（合戰、兩岸城共用）——每人站位偏移（每 5 秒微調）、速度 ±15%、跟隨有先有後、直線走向目標、停下距離不同 */
-  G.troopWalk = (u, hx, hy, sp) => { const rr = (a, b) => a + Math.random() * (b - a), cl = (v, m) => Math.max(-m, Math.min(m, v));
+  G.troopWalk = (u, hx, hy, sp) => { const rr = G.FN.rnd;
     if (u.jx === undefined) { u.jx = rr(-8, 8); u.jy = rr(-5, 5); u.spk = rr(0.85, 1.15); u.lag = rr(0.035, 0.095); u.stopR = rr(5, 14); }   /* r3.444.0：拿掉每 5 秒亂飄（站定就不動） */
     const gx = hx + u.jx, gy = hy + u.jy; if (u.tx === undefined || Math.hypot(gx - u.tx, gy - u.ty) > 400) { u.tx = gx; u.ty = gy; }
     u.tx += (gx - u.tx) * u.lag; u.ty += (gy - u.ty) * u.lag;
@@ -732,7 +690,7 @@
       L.push({ id: k, g: GLY[k] || D.n[0], label: D.n.slice(0, 2) + ' ' + cost, ok: !wave && c.rice >= cost, f: () => { if (wave) return G.UI.toast('開戰中不能建造，打完這波再蓋'); if (c.rice < cost) return G.UI.toast('兵糧不足'); K.aim = K.aim && K.aim.id === k ? null : { k: 'build', id: k, n: '建造' + D.n + '　點地圖放置（虛線圈內）' }; } }); }
     L.push({ id: 'fix', g: '修', label: fc ? '全修 ' + fc : '全修', ok: !!fc && c.rice >= fc, f: () => order(c, 'fix') });
     return L; }
-  function canBuild(c, x, y) { const B = c.M.base, d = Math.hypot(x - B.x, (y - B.y) * 1.4);
+  function canBuild(c, x, y) { 
     if (SC.walkable && !SC.walkable(x, y)) return '這裡不能蓋'; const z = zoneBad(c, x, y); if (z) return z;
     if (c.st.some(b => b.hp > 0 && Math.hypot(b.x - x, (b.y - y) * 1.4) < 70)) return '旁邊已經有防禦物';
     return null; }
@@ -1008,12 +966,12 @@
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
     G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
-  (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return setTimeout(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
+  (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return G.WAIT(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
     G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; } }; })();
   function bugyoNpc() { return;   /* r3.797.0：改由孫六受理 */ if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
     setTimeout(() => { if (SC.id !== 'hub_city' || G.AMB.list.some(n => n.kzb)) return;
       const bp = (SC.snap && SC.snap(720, 305, 'open', 160)) || [720, 305];   // r3.55.0：移到北邊城門前廣場（原本擠在時雨旁）
-      G.AMB.add('n_t_human_guard', bp[0], bp[1], { name: '軍奉行・景勝', hold: 1, kzb: 1, onTalk: n => G.DLG.start([{ who: '軍奉行・景勝', text: '合戰的兵、防禦物、家紋，都歸我管。軍功拿來，就幫你練兵。' },
+      G.AMB.add('n_t_human_guard', bp[0], bp[1], { name: '軍奉行・景勝', hold: 1, kzb: 1, onTalk: n => G.DLG.start([...G.LN('93_kassen.1'),
         { choice: [{ label: '軍備', then: [{ do: () => { K.menu = { k: 'bugyo', tab: 0 }; } }] }, { label: '離開', then: [] }] }]) }).then(n => { if (n) { n.face = -1; } }); }, 400); }
   function itemsOf(tab, s) {
     if (tab === 0) return UK.map(k => { const U = UNIT[k], L = lvU(k), ok = unlocked(k); return { k, n: U.n, L, max: 10, ok, ico: U.ico, lock: '第 ' + U.p + ' 章後或兵種書',
@@ -1044,13 +1002,13 @@
  *   台詞：2026-12-25_1155_DIALOGUE_B3_WAR_CAMPS_v1；圖：a/p/objs/camp_*。
  * ========================================================================== */
 (function bootC() {
-  if (!G.QSTAGE || !G.QSTAGE.scene || !G.QST || !G.QST.Lx || !G.QST.ifp || !G.MYE || !G.MYE.X || !G.MALLY || !G.OCC || !G.OCC.add || !G.D || !G.D.scenes || !G.ASSET || !G.HUB || !G.HUB.travel || !G.STORY || !G.STORY.onEnter || !G.STORY.objective) return setTimeout(bootC, 120);
+  if (!G.QSTAGE || !G.QSTAGE.scene || !G.QST || !G.QST.Lx || !G.QST.ifp || !G.MYE || !G.MYE.X || !G.MALLY || !G.OCC || !G.OCC.add || !G.D || !G.D.scenes || !G.ASSET || !G.HUB || !G.HUB.travel || !G.STORY || !G.STORY.onEnter || !G.STORY.objective) return G.WAIT(bootC, 120);
   const SC = G.SC, H = G.H, Q = G.QST, ctx = G.ctx, { elx, HK, kOf } = G.MYE.X, CP = G.CAMP = { on: null, F: null, req: null, D: [], by: {}, map: {} };
-  const say = (who, text) => ({ who, text }), nar = t => say('', t), 蒼 = t => say('蒼真', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
-  const 孫 = t => say('magoroku', t), 冬 = t => say('toma', t), DN = id => Q.isDone(id), fl = () => G.SAVE.data.flags;
-  const SVA = () => { const d = G.SAVE.data; return d.camp || (d.camp = {}); }, sv = D => { const s = SVA(); return s[D.id] || (s[D.id] = {}); }, mark = () => G.SAVE.markDirty();
+  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('蒼真', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
+  const 孫 = t => say('magoroku', t), 冬 = t => say('toma', t), DN = G.FN.isDone, fl = G.FN.flags;
+  const SVA = () => { const d = G.SAVE.data; return d.camp || (d.camp = {}); }, sv = D => { const s = SVA(); return s[D.id] || (s[D.id] = {}); }, mark = G.FN.dirty;
   const fell = () => DN('hw1') || !!(Q.active && Q.active('hw1')) || !!fl().toma_captain;   /* 兩岸城被攻破以後：孫六手受傷，不帶隊 */
-  const WK = { ban_disguise: 1.6, ban_feast: 1.8, ban_flag: 1.2, ban_flag_down: 2.2, ban_loot: 2, ban_seat: 1.8, ban_shack: 2.4, ban_shack_broken: 2.4, cage: 1.8, cage_open: 1.8, dm_altar: 2.4, dm_altar_broken: 2.4, dm_beastcage: 2.4, dm_beastcage_open: 2.4, dm_curtain: 3.4, dm_curtain_torn: 3.4, dm_dolls: 2.4, dm_dolls_burnt: 2.4, dm_flag: 1.1, dm_flag_down: 2.2, dm_pillar: 0.6, dm_pillar_off: 0.6, dm_table: 1.8, gong: 1.3, gong_broken: 1.3, granary: 2.4, granary_burnt: 2.4, guardpost: 1.8, logtrap: 2.4, logtrap_done: 2.4, no_banner: 1.2, no_banner_down: 2.2, no_frozen: 1.1, no_frozen_open: 1.1, no_hall: 3.4, no_hall_broken: 3.4, no_pyre: 2.6, no_pyre_out: 2.6, no_ribs: 3, no_shields: 2.2, no_table: 2.6, pi_anchor: 1.5, pi_boat: 3, pi_boat_free: 3, pi_flag: 1.4, pi_flag_down: 2.2, pi_hall: 3.4, pi_hall_broken: 3.4, pi_mast: 1.4, pi_mast_down: 2.4, pi_powder: 1.4, pi_powder_done: 1.4, sg_flag: 1.2, sg_flag_down: 2.2, sg_wagon: 2.4, sg_wagon_open: 2.4, weapons: 1.8, yk_bones: 1.8, yk_cocoon: 1, yk_cocoon_open: 1, yk_core: 2.2, yk_core_done: 2.2, yk_egg: 1.2, yk_egg_burst: 1.2, yk_lamp: 0.8, yk_lamp_out: 0.8, yk_mushroom: 1.3, yk_pot: 1.6, yk_tree: 2.2 };
+  const WK = G.DATA['93_kassen'].WK;
   const IMG9 = n => 'a/p/objs/' + (WK[n] ? 'camp_' : 'obj_') + n + '.webp';
 
   /* ---------- 牆 ---------- */
@@ -1092,7 +1050,7 @@
   /* ---------- 現場 ---------- */
   /* 敵人、站著的守軍頭上的泡泡 */
   const fbub = CP.fbub = (e, t, life) => { try { const n = { get x() { return e.x; }, get y() { return e.y; }, r: 0.8, un: { refH: 100 }, fly: 0, __c: e }; G.AMB.bubs = G.AMB.bubs.filter(b => !b.n || b.n.__c !== e); G.AMB.bubble(n, t, life || 170); } catch (_) {} };
-  const lvC = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG.d().lv || 1) - 1), alive = e => e && e.st !== 'dead' && e.hp > 0;
+  const lvC = () => Math.max((SC.def && SC.def.lv) || 1, (G.RPG.d().lv || 1) - 1), alive = G.FN.alive;
   const refHp = () => (70 + 30 * (lvC() - 1)) * (G.EHP || 1) * ((G.GDIFF && G.GDIFF.cur ? G.GDIFF.cur() : { hp: 1 }).hp || 1);
   const SKIN = L => { if (!fell()) return L; return Q.Lx(L)().map(l => (l && l.who === 'magoroku' ? Object.assign({}, l, { who: 'toma' }) : l)); };
   const bg = D => G.ASSET.img(D.map, D.map);
@@ -1104,8 +1062,7 @@
   /* ---------- 五波增援 ----------
    * 每波三批：[從哪裡, 幾個, 選項]。從哪裡：gate 門裡衝出來、yard 院子裡列隊、shack 棚屋、right 最右邊、down 地圖下邊、base 左下（去打本陣）、sea 坐船靠岸。
    * 選項：cap 小隊長、arc 弓手、sh 盾牌各幾個；ram 專打撞門車。場數可用 D.wv 自訂；D.owl＝晚上才有精神（妖怪、亡者），白天晚上的反應相反。 */
-  const WVS = [[[['gate', 6, { ram: 1 }], ['gate', 5, { ram: 1 }], ['gate', 4]], [['down', 6], ['down', 5, { cap: 1 }], ['down', 5, { arc: 3 }]], [['yard', 8, { sh: 5 }], ['yard', 5, { arc: 3 }], ['yard', 5, { cap: 1 }]], [['right', 5], ['base', 8], ['right', 5, { cap: 1 }]], [['shack', 7], ['right', 6, { cap: 1 }], ['right', 7, { cap: 1, arc: 2 }]]],
-    [[['gate', 7, { ram: 1 }], ['gate', 6, { ram: 1 }], ['gate', 5]], [['down', 7], ['down', 6, { cap: 1 }], ['down', 6, { arc: 3 }]], [['yard', 9, { sh: 5 }], ['yard', 5, { arc: 3 }], ['yard', 6, { cap: 1 }]], [['right', 6], ['base', 9], ['right', 5, { cap: 1 }]], [['shack', 7], ['right', 6, { cap: 1 }], ['right', 7, { cap: 1, arc: 2 }]]]];
+  const WVS = G.DATA['93_kassen'].WVS;
   const CAPN = 26, LATE = 2400, REST = 900, BASE = [250, 880], SPOT = [[210, 800], [190, 960], [250, 1010], [140, 880], [290, 800], [120, 960], [300, 970], [120, 810], [250, 740], [180, 1040], [330, 1030], [90, 1020], [80, 740], [340, 760], [60, 900], [360, 900]];
   const HM = [[34, -112], [44, -56], [48, 0], [44, 56], [34, 112], [-22, -84], [-18, 0], [-22, 84], [-116, -78], [-124, -26], [-124, 26], [-116, 78], [-66, -118], [-66, -40], [-66, 40], [-66, 118]];
   const MEN = ['yaribushi', 'yaribushi', 'yaribushi', 'yaribushi', 'yaribushi', 'bushi', 'bushi', 'bushi', 'ashiyumi', 'ashiyumi', 'ashiyumi', 'ashiyumi'];
@@ -1306,13 +1263,13 @@
 
     /* ---------- 開始：寨子外面 ---------- */
     CP.down = () => { F.ph = 'end'; F.q = []; H.hp = H.hpMax; H.inv = 240; H.act = null; H.st = 'idle'; for (const e of F.foes) if (alive(e)) { e.st = 'dead'; e.hp = 0; e.t = 0; } S.later(10, () => S.say((D.lose || LOSE)(F), () => { CP.req = Object.assign({}, req, { again: 1 }); G.HUB.travel(0, '', [], D.map); })); return true; };
-    const run = k => { F.way = k; const go = () => { F.night = k === 'night'; if (F.night) { S.sky({ night: 1, k: D.nk || 0.95 }); if (G.MAPFX) { G.MAPFX.lamps = lamps; G.MAPFX.over = torch; } } }, on = () => { F.ph = 'go'; F.t0 = F.t; if (!(D.noRam && D.noRam())) mkRam(500); if (D.arc && gate.hp > 0) for (let i = 0; i < 2; i++) { const e = foe(D.arc, LX(700 + i * 380) + 80, 700 + i * 380); if (e) { e.role = 'hold'; e.hx = e.x; e.hy = e.y; e.hu = 1e9; } } if (D.rocks) rocks(); if (D.onGo) D.onGo(F, { weak, gate, entered, wallHit, S }); wallHit('gate', gate, 40, entered); if (F.ph === 'go' && open()) entered(); };
+    const run = k => { F.way = k; const go = () => { F.night = k === 'night'; S.sky({ night: F.night ? 1 : 0 }); if (F.night) { if (G.MAPFX) { G.MAPFX.lamps = lamps; G.MAPFX.over = torch; } } }, on = () => { F.ph = 'go'; F.t0 = F.t; if (!(D.noRam && D.noRam())) mkRam(500); if (D.arc && gate.hp > 0) for (let i = 0; i < 2; i++) { const e = foe(D.arc, LX(700 + i * 380) + 80, 700 + i * 380); if (e) { e.role = 'hold'; e.hx = e.x; e.hy = e.y; e.hu = 1e9; } } if (D.rocks) rocks(); if (D.onGo) D.onGo(F, { weak, gate, entered, wallHit, S }); wallHit('gate', gate, 40, entered); if (F.ph === 'go' && open()) entered(); };
       if (k === 'night') { S.fade(go); S.later(70, () => S.say([nar(D.dusk || '（等到天黑。寨子裡的火一盆一盆點起來。）')], on)); } else { go(); on(); } };
     F.choose = () => { const L = req.again || V.br.g || V.br.w ? (D.again ? D.again(F) : []) : D.out(F), P = D.plan(F); S.cam(LX(862) - 60, 870); S.ask(L.concat(D.ask ? D.ask(F) : []), [['白天進攻', P.day || [], 'day'], ['晚上進攻', P.night || [], 'night']], k => { S.cam(); run(k); }); };
     S.later(36, () => F.choose()); return F; }
   /* 帶隊的人在場上喊的話 */
   const BARK = { w1: F => (F.night ? '他們醒了！' : '門開了！圍住車子，別讓他們靠近！'), w2: F => (F.night ? '下面有火把！有人繞過來了！' : '下面有灰塵！有人繞過來了！'), w3: '前面有一排盾牌！別站著給他們射！', w4: '有人往我們的旗子去了！', in: '門開了！全部上！', side: '牆倒了！從這邊！', flag: '旗子倒了！誰去把它扶起來！', ram: '車子壞了！給我一點時間！', ramok: '修好了！推！' };
-  const LOSE = () => (fell() ? [冬('退、退！大家都在嗎？……好，再來一次！')] : [孫('退！……人都在嗎？在就好。再來一次。')]);
+  const LOSE = () => (fell() ? G.LN('93_kassen.2') : G.LN('93_kassen.3'));
 
   /* ---------- 畫：牆、撞門車 ---------- */
   /* 前後順序：牆是斜的，站在牆外（左邊）的人一律畫在那一段牆前面，牆裡（右邊）的畫在後面（03 排序前呼叫；只用腳的高低比，站在牆外上半段的人會被牆蓋住） */
@@ -1368,119 +1325,119 @@
   CP.X = { say, nar, 蒼, 孫, 冬, ifp, inP, fell, WK, IMG9, LX, sv, SKIN, Lx: Q.Lx, DN };
 
   /* ======================= 八場 ======================= */
-  const 兵 = t => say('士兵', t), 白 = t => ifp('shiro', t), 汐 = t => ifp('shion', t);
+  const 白 = t => ifp('shiro', t), 汐 = t => ifp('shion', t);
   /* 第 2 章　河邊的山賊窩 */
-  { const 五 = t => say('gohei', t), 真 = t => say('maho', t), 賊 = t => say('山賊', t);
+  { 
     CP.add({ id: 'c2', ch: 2, smoke: [1060, 232], map: 'CAMP_02', ter: 'river', wall: 'jp_1_fence', wallN: '竹柵', name: '河邊的山賊窩', road: 'W_R02_05', desc: '兩個村子第一次一起運的米，被山賊搶走了。', text: '去冒煙的地方看看', reward: { gold: 160, exp: 180 },
       need: () => DN('c2_after'), stand: [800, 640], giverAt: [880, 610], post: [1210, 590],
-      giver: { at: 'center', dx: 40, u: 'n_maho', name: '真穗', pid: 'maho', lines: () => [nar('（河對岸冒著煙。五平和真穗站在堤上吵架。）'), 五('昨晚輪到你們村的人看米！'), 真('前半夜是我們，後半夜是你們！'), 五('……所以，剛好是換班的時候？'), 真('兩個村子第一次一起運米，一袋都沒剩。'), 蒼('往哪邊去了？')] }, short: () => [真('那邊。有煙的地方。')],
+      giver: { at: 'center', dx: 40, u: 'n_maho', name: '真穗', pid: 'maho', lines: () => G.LN('c2.1') }, short: () => G.LN('c2.2'),
       wait: S => [S.who('n_maho', '真穗', 880, 600, { pid: 'maho', face: -1 }), S.who('n_p_gohei', '五平', 960, 612, { pid: 'gohei', face: -1 })],
       mob: ['bandit_knife', 'bandit_axe', 'sanzoku'], arc: 'bandit_archer', flag: ['ban_flag'],
       lead: () => (fell() ? [['toma', 'n_toma', '冬馬', 760, 860, { pid: 'toma' }]] : [['mago', 'n_t_human_guard', '孫六', 800, 850, { pid: 'magoroku' }], ['toma', 'n_toma', '冬馬', 750, 950, { pid: 'toma' }]]),
-      boss: { t: 'bandit_leader', n: '虎皮源八', sub: '河邊山賊的頭目', k: 4.5, L: () => [say('虎皮源八', '這張虎皮，是我親手打的！')], end: () => [賊('老大……那張不是跟人買的嗎？')] },
-      out: () => SKIN([孫('來得正好。我們盯了他們兩天。'), 冬('竹柵，一道門。米堆在頭目的屋子後面。糧倉裡只有酒跟乾草。')]), ask: () => (fell() ? [冬('怎麼打？')] : [孫('怎麼打？')]),
+      boss: { t: 'bandit_leader', n: '虎皮源八', sub: '河邊山賊的頭目', k: 4.5, L: () => G.LN('c2.3'), end: () => G.LN('c2.4') },
+      out: () => SKIN(G.LN('c2.5')), ask: () => (fell() ? [冬('怎麼打？')] : [孫('怎麼打？')]),
       capN: '山賊小頭目', capT: 'sanzoku', idle: [[0, '再來一杯！'], [7, '米要搬到哪？'], [3, '輪到誰站崗了？']], fire: { x: 2080, y: 720, label: '糧倉', n2: 'granary_burnt', line: '酒！先救酒！' },
-      plan: () => ({ day: SKIN([孫('好。推車的，跟我來。')]), night: SKIN([孫('晚上他們喝了酒，手腳慢。可是人都在裡面，會比白天多。')]) }), dusk: '（等到天黑。寨子裡有人唱歌，唱到走音。）',
+      plan: () => ({ day: SKIN(G.LN('c2.6')), night: SKIN(G.LN('c2.7')) }), dusk: '（等到天黑。寨子裡有人唱歌，唱到走音。）',
       /* 幫受傷的山賊包紮過：打到一半，他從裡面把門打開 */
       inside: () => G.MYE.D().v.bandit === 'heal', insideGo(F, cb) { const S = F.S, y = 850, x = LX(y), p = S.pet('sanzoku', x + 300, y, 1, { face: -1, st: 'walk' }); S.go(p, x + 76, y, () => { p.st = 'idle'; fbub(p, '我來開門！上次的傷，謝了！', 240); S.later(50, () => { cb(); S.later(40, () => { p.st = 'walk'; S.go(p, x - 150, y, () => S.go(p, -90, 1040, () => S.drop(p), 3), 3); }); }); }, 2.8); },
       build(F, o) { const { prop } = o; prop('ban_seat', 2600, 860); prop('ban_loot', 2760, 960); F.huts([[2330, 720], [1880, 1130]]); prop('ban_feast', 2380, 1090); prop('weapons', 1620, 690); F.gr = prop('granary', 2080, 720);
         F.alarm('gong', 'gong', 'gong_broken', 1840, 730, 3, { cry: '敲鑼！叫人來！', off: () => F.sbub('toma', '鑼壞了！這樣他們就沒那麼快來了！', 200) });
-        F.jail('cage', 'cage', 'cage_open', 1950, 1010, '木牢', [['n_t_human_carrier', '東村的人', -30, 26], ['n_t_human_townswoman', '西村的人', 40, 30]], () => [nar('（木牢裡關著兩個人。一個東村的，一個西村的。）'), say('東村的人', '換班的時候，我們兩個在聊天……'), say('西村的人', '聊得太開心了。'), 汐('關了兩天，先喝水，再吃飯。別吃太快。'), say('東村的人', '路上還有巡邏的士兵，我去叫！')]).on = () => F.S.later(420, () => F.help(4)); },
+        F.jail('cage', 'cage', 'cage_open', 1950, 1010, '木牢', [['n_t_human_carrier', '東村的人', -30, 26], ['n_t_human_townswoman', '西村的人', 40, 30]], () => [...G.LN('c2.8'), 汐('關了兩天，先喝水，再吃飯。別吃太快。'), ...G.LN('c2.9')]).on = () => F.S.later(420, () => F.help(4)); },
       homeWho: S => [S.who('n_p_gohei', '五平', 880, 610, { pid: 'gohei', face: -1 }), S.who('n_maho', '真穗', 1010, 630, { pid: 'maho', face: -1 }), S.prop(IMG9('ban_loot'), 950, 600, { wk: 1.8, base: 1 }), fell() ? S.who('n_toma', '冬馬', 720, 590, { pid: 'toma', face: 1 }) : S.who('n_t_human_guard', '孫六', 720, 590, { pid: 'magoroku', face: 1 })],
-      home: () => SKIN([五('一袋、兩袋……都在！'), 真('你數你的，我數我的。'), 五('……一起數啦。'), 孫('這裡留幾個人。米一香，還會有人來。')]),
+      home: () => SKIN(G.LN('c2.10')),
       after: () => [['n_t_human_guard', '哨所的士兵', 1270, 640, ['兩個村子輪流送飯來。今天是東村，明天是西村。', '他們都問我，誰煮的比較好吃。我不敢說。'], { face: -1 }]],
-      reL: () => [五('又冒煙了！換了一批山賊，我連臉都不認得。')], reWho: ['n_p_gohei', '五平', 'gohei'] }); }
+      reL: () => G.LN('c2.11'), reWho: ['n_p_gohei', '五平', 'gohei'] }); }
 
   /* 第 4 章　占了礦山的山賊 */
-  { const 平 = t => say('heihachi', t), 礦 = t => say('礦工', t);
+  { const 礦 = t => say('礦工', t);
     CP.add({ id: 'c4', ch: 4, rocks: 1, map: 'CAMP_04', ter: 'forest', wall: 'jp_2_stockade', wallN: '木柵', name: '占了礦山的山賊', road: 'W_R04_01', desc: '山賊占了礦坑，把礦工關在裡面挖礦。', text: '去礦坑看看', reward: { gold: 240, exp: 320 },
       need: () => DN('c4_after'), stand: [800, 640], giverAt: [880, 610], post: [1200, 575],
-      giver: { at: 'center', dx: 40, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', lines: () => [nar('（平八坐在路邊，一隻眼睛腫起來。）'), 平('山賊把礦坑占了。我去要人，被打出來。'), 平('他們說雷停了，鐵就是他們的。把人關在裡面，從早挖到晚。'), 蒼('幾個人？')] }, short: () => [平('九個。昨天去上工，到現在沒回來。')],
+      giver: { at: 'center', dx: 40, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', lines: () => G.LN('c4.1') }, short: () => G.LN('c4.2'),
       wait: S => [S.who('n_p_heihachi', '平八', 880, 600, { pid: 'heihachi', face: -1 })],
       mob: ['bandit_axe', 'bandit_knife', 'nobushi'], arc: 'bandit_archer', flag: ['ban_flag'],
       lead: () => (fell() ? [['toma', 'n_toma', '冬馬', 760, 860, { pid: 'toma' }]] : [['mago', 'n_t_human_guard', '孫六', 800, 850, { pid: 'magoroku' }], ['toma', 'n_toma', '冬馬', 750, 950, { pid: 'toma' }]]),
-      boss: { t: 'bandit_axe', n: '鐵頭甚五郎', sub: '占礦山的頭目', k: 7, L: () => [say('鐵頭甚五郎', '這座山是我先看到的！')], end: () => [ifp('hayate', '看到就算他的？那天上全是我的了。')] },
-      out: () => SKIN([孫('木柵。比河邊那個結實。'), 冬('礦工關在坡下，離糧倉很遠。燒糧倉不會燒到他們。')]), ask: () => SKIN([孫('怎麼打？')]),
+      boss: { t: 'bandit_axe', n: '鐵頭甚五郎', sub: '占礦山的頭目', k: 7, L: () => G.LN('c4.3'), end: () => [ifp('hayate', '看到就算他的？那天上全是我的了。')] },
+      out: () => SKIN(G.LN('c4.4')), ask: () => SKIN([孫('怎麼打？')]),
       capN: '山賊小頭目', capT: 'bandit_axe', idle: [[0, '這塊是鐵，那塊也是鐵！'], [7, '叫他們挖快一點！'], [4, '好重……']], fire: { x: 2060, y: 720, label: '糧倉', n2: 'granary_burnt', line: '糧倉燒起來了！快去救！' },
-      plan: () => ({ day: SKIN([孫('撞門。眼睛看著上面，他們會丟東西。')]), night: SKIN([inP('hayate') ? ifp('hayate', '我從上面看過了。守糧倉的兩個，都在打瞌睡。') : 冬('守糧倉的兩個，都在打瞌睡。'), 孫('睡了也有人丟石頭。暗，更要看上面。')]) }), dusk: '（等到天黑。礦坑口的火盆，一個一個亮了。）',
+      plan: () => ({ day: SKIN(G.LN('c4.5')), night: SKIN([inP('hayate') ? ifp('hayate', '我從上面看過了。守糧倉的兩個，都在打瞌睡。') : 冬('守糧倉的兩個，都在打瞌睡。'), ...G.LN('c4.6')]) }), dusk: '（等到天黑。礦坑口的火盆，一個一個亮了。）',
       build(F, o) { const { prop, S } = o; prop('ban_seat', 2600, 860); prop('ban_loot', 2780, 960); F.huts([[2330, 720], [1880, 1140]]); prop('weapons', 1620, 690); S.prop('a/p/objs/obj_mine_crates.webp', 2400, 1100, { wk: 1.6, base: 1 }); S.prop('a/p/objs/obj_ore_cart_tipped.webp', 2760, 700, { wk: 2.2, base: 1 }); F.gr = prop('granary', 2060, 720);
         F.alarm('gong', 'gong', 'gong_broken', 1840, 730, 3, { cry: '敲鑼！叫人來！', off: () => F.sbub('toma', '鑼壞了！這樣他們就沒那麼快來了！', 200) }); F.logs(2230, 890);
-        F.jail('cage', 'cage', 'cage_open', 1960, 1060, '木牢', [['n_p_heihachi', '礦工', -40, 26], ['n_t_human_carrier', '礦工', 10, 34], ['n_t_human_carrier', '礦工', 56, 24]], () => [礦('不用找鑰匙，這鎖是我打的。踢左下角就開了。'), F.ram && F.ph !== 'end' ? 礦('推車？這個我們會！') : 礦('外面還有人在等，我去叫！')]).on = () => { if (F.ram) F.ram.k = 1.7; F.S.later(420, () => F.help(4)); };
+        F.jail('cage', 'cage', 'cage_open', 1960, 1060, '木牢', [['n_p_heihachi', '礦工', -40, 26], ['n_t_human_carrier', '礦工', 10, 34], ['n_t_human_carrier', '礦工', 56, 24]], () => [...G.LN('c4.7'), F.ram && F.ph !== 'end' ? 礦('推車？這個我們會！') : 礦('外面還有人在等，我去叫！')]).on = () => { if (F.ram) F.ram.k = 1.7; F.S.later(420, () => F.help(4)); };
         F.cart = S.prop('a/p/objs/obj_log_cart.webp', 1010, 690, { wk: 2.4, base: 1 }); },
       /* 坡上運木頭的車：放下去，撞開旁邊的木柵 */
       onGo(F, o) { const S = F.S, c = F.cart; if (o.weak.hp <= 0) return; S.pt('xcart', c.x - 60, c.y + 14, '運木頭的車', () => { S.rm('xcart'); let v = 0.6; const hit = new Set(), f = S.every(() => { v = Math.min(9, v + 0.16); c.x += v; if (Math.random() < 0.3) elx('drop_dust', c.x - 40, c.y, 20); for (const e of F.foes) if (alive(e) && !hit.has(e) && Math.abs(e.x - c.x) < 60 && Math.abs(e.y - c.y) < 40) { hit.add(e); e.hp = Math.max(1, e.hp - e.hpMax * 0.7); e.st = 'hurt'; e.t = 0; e.kb = 9; } if (c.x > LX(700) - 70) { S.off(f); F.boom(c.x + 40, c.y, 3); S.drop(c); if (o.weak.hp > 0) { F.breakP(o.weak); F.hole = F.hole || o.weak; o.entered(); } } }); }, { obj: null, free: 1 }); },
       homeWho: S => [S.who('n_p_heihachi', '平八', 930, 610, { pid: 'heihachi', face: 1 }), S.who('n_t_human_carrier', '礦工', 1000, 600, { face: -1 }), S.who('n_t_human_carrier', '礦工', 1050, 640, { face: -1 }), S.who('n_t_human_carrier', '礦工', 1090, 590, { face: -1 }), fell() ? S.who('n_toma', '冬馬', 720, 590, { pid: 'toma', face: 1 }) : S.who('n_t_human_guard', '孫六', 720, 590, { pid: 'magoroku', face: 1 })],
-      home: () => SKIN([礦('九個，都在。'), 平('手伸出來，我看看。'), 礦('……起水泡而已。'), 平('今天誰都不准挖。'), 孫('山上也留人。想要鐵的，不會只有他們。')]),
+      home: () => SKIN(G.LN('c4.8')),
       after: () => [['n_t_human_guard', '哨所的士兵', 1270, 630, ['以前是聽著打雷睡覺，現在是聽著打鐵睡覺。差不多吵。'], { face: -1 }]],
-      reL: () => [平('又來一批。這次我跑得快，沒被打到。')], reWho: ['n_p_heihachi', '平八', 'heihachi'] }); }
+      reL: () => G.LN('c4.9'), reWho: ['n_p_heihachi', '平八', 'heihachi'] }); }
 
   /* 第 6 章　妖怪群聚 */
-  { const 太 = t => say('takichi', t), 旅 = t => say('旅人', t);
+  { const 旅 = t => say('旅人', t);
     /* 城破以後冬馬是隊長：士兵說冬馬以前說的話，冬馬說孫六以前說的話 */
     const sw = L => (fell() ? L.map(l => (l && l.who === 'toma' ? { who: '士兵', text: l.text } : l && l.who === 'magoroku' ? { who: 'toma', text: l.text } : l)) : L);
     CP.add({ id: 'c6', ch: 6, lv: 42, map: 'CAMP_06', ter: 'yokai', wall: 'yk_2_bone', gateN: '骨門', wallN: '骨牆', towN: '骨塔', gateGoal: '打破骨門', name: '妖怪群聚', road: 'Q_road_pine', desc: '去看螢火蟲的五個客人，一個晚上沒回來。', text: '去有光的地方看看', reward: { gold: 320, exp: 420 },
       need: () => DN('c6_after'), stand: [760, 660], giverAt: [850, 640], post: [1220, 600],
-      giver: { at: 'center', dx: 10, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', lines: () => [nar('（太吉蹲在路邊，旁邊放著五個人的行李。）'), 太('我幫五個客人挑行李。昨晚他們說前面有螢火蟲，要去看。'), 太('人沒回來。行李還在我這裡。'), 蒼('這附近沒有水，不會有螢火蟲。')] }, short: () => [太('……我也是後來才想到。')],
+      giver: { at: 'center', dx: 10, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', lines: () => G.LN('c6.1') }, short: () => G.LN('c6.2'),
       wait: S => { for (let i = 0; i < 3; i++) S.prop('a/p/objs/obj_rope_pile.webp', 910 + i * 34, 622 + (i % 2) * 10, { wk: 0.5, base: 1 }); return [S.who('n_t_human_carrier', '挑夫太吉', 850, 630, { pid: 'takichi', face: -1 })]; },
       mob: ['gaki', 'karakasa', 'kogumo'], more: ['kodama'], flag: null,
       lead: () => (fell() ? [['toma', 'n_toma', '冬馬', 760, 860, { pid: 'toma' }]] : [['mago', 'n_t_human_guard', '孫六', 800, 850, { pid: 'magoroku' }], ['toma', 'n_toma', '冬馬', 750, 950, { pid: 'toma' }]]),
-      boss: { t: 'ushioni', n: '牛鬼', sh: '吵。……去，趕走。', sub: '把這裡當成窩的大妖怪', k: 5, a: 0.85, L: () => [say('牛鬼', '吵死了。飯還沒煮好。')], end: () => [] },
-      out: () => sw([冬('隊長，那道牆是骨頭。'), 孫('我看到了。'), 冬('很多骨頭。'), 孫('看路，不要看牆。'), 白('八岐睡著以前，漏了很多妖氣出來。小妖怪聞到，就全擠過來了。')]), ask: () => sw([孫('怎麼打？')]),
+      boss: { t: 'ushioni', n: '牛鬼', sh: '吵。……去，趕走。', sub: '把這裡當成窩的大妖怪', k: 5, a: 0.85, L: () => G.LN('c6.3'), end: () => [] },
+      out: () => sw([...G.LN('c6.4'), 白('八岐睡著以前，漏了很多妖氣出來。小妖怪聞到，就全擠過來了。')]), ask: () => sw([孫('怎麼打？')]),
       owl: 1, tor: 0, sh: 'karakasa', capN: '餓鬼的頭頭', capT: 'gaki', inGoal: '打退妖怪', fleeT: '頭頭倒了！快跑！', idle: [[0, '肚子餓……'], [7, '鞋子要煮多久？']], plus: F => F.eg * 2,
-      plan: () => ({ day: sw([孫('白天牠們想睡，手腳慢。跟緊，誰都不准自己去追光。')]), night: sw([孫('晚上是牠們的時間。……好，跟緊。')]) }), dusk: '（等到天黑。遠遠的，一點一點的光亮了起來。）', bark: { w1: '門開了！全跑出來了！', w2: '下面也有！', w3: '別站著不動！會被圍住！', flag: '旗子倒了！誰去把它扶起來！' },
+      plan: () => ({ day: sw(G.LN('c6.5')), night: sw(G.LN('c6.6')) }), dusk: '（等到天黑。遠遠的，一點一點的光亮了起來。）', bark: { w1: '門開了！全跑出來了！', w2: '下面也有！', w3: '別站著不動！會被圍住！', flag: '旗子倒了！誰去把它扶起來！' },
       build(F, o) { const { prop, brk, S } = o; F.core = prop('yk_core', 2720, 800); prop('yk_bones', 1660, 690); prop('yk_bones', 2420, 700); prop('yk_mushroom', 1900, 1140); prop('yk_mushroom', 2560, 1130); for (const [x, y] of [[1720, 1080], [2140, 690], [2480, 1090]]) prop('yk_lamp', x, y);
         const pot = prop('yk_pot', 2330, 960), tree = prop('yk_tree', 2620, 690); F.eg = 0; [[2020, 740], [2130, 1080]].forEach(([x, y], i) => { F.eg++; brk('egg' + i, 'yk_egg', 'yk_egg_burst', x, y, 4, () => { F.eg--; if (F.onEgg) F.onEgg(); }, { bh: 1.3 }); });
-        F.exam = () => { S.pt('pot', pot.x, pot.y + 14, '大鍋', () => { S.rm('pot'); S.say([nar('（大鍋裡煮著五雙草鞋。）'), say('小妖怪', '人的味道，都在鞋子裡。')]); }, { obj: null, free: 1 }); S.pt('tree', tree.x, tree.y + 14, '掛滿東西的樹', () => { S.rm('tree'); F.seen = 1; S.say([nar('（樹上掛滿了旅人的東西。斗笠、護身符，還有一支小孩的風車。）'), ifp('shion', '……這些，是以前沒回家的人的。')]); }, { obj: null, free: 1 }); };
-        [[1880, 940, 1], [2180, 960, 0], [2420, 1130, 0]].forEach(([x, y, first], i) => { const j = F.jail('cage' + i, 'yk_cocoon', 'yk_cocoon_open', x, y, '繭', i < 2 ? [['n_t_human_carrier', '旅人', -20, 20], ['n_t_human_townswoman', '旅人', 24, 26]] : [['n_t_human_carrier', '旅人', 0, 22]], () => (first ? [nar('（繭裡傳出打呼聲。）'), 旅('……天亮了？螢火蟲呢？'), F.ph !== 'end' && 旅('啊，我去叫人來！')].filter(Boolean) : [旅('……我的鞋子呢？')])); if (first) j.on = () => F.S.later(420, () => F.help(4)); else j.mute = 1; }); },
+        F.exam = () => { S.pt('pot', pot.x, pot.y + 14, '大鍋', () => { S.rm('pot'); S.say(G.LN('c6.7')); }, { obj: null, free: 1 }); S.pt('tree', tree.x, tree.y + 14, '掛滿東西的樹', () => { S.rm('tree'); F.seen = 1; S.say([...G.LN('c6.8'), ifp('shion', '……這些，是以前沒回家的人的。')]); }, { obj: null, free: 1 }); };
+        [[1880, 940, 1], [2180, 960, 0], [2420, 1130, 0]].forEach(([x, y, first], i) => { const j = F.jail('cage' + i, 'yk_cocoon', 'yk_cocoon_open', x, y, '繭', i < 2 ? [['n_t_human_carrier', '旅人', -20, 20], ['n_t_human_townswoman', '旅人', 24, 26]] : [['n_t_human_carrier', '旅人', 0, 22]], () => (first ? [...G.LN('c6.9'), F.ph !== 'end' && 旅('啊，我去叫人來！')].filter(Boolean) : G.LN('c6.10'))); if (first) j.on = () => F.S.later(420, () => F.help(4)); else j.mute = 1; }); },
       onIn(F) { F.exam(); },
       last(F, cb) { F.goal = '砍斷妖氣的根'; const c = F.core; F.O.core = F.hit('core', c.x, c.y + 4, 8, () => { F.boom(c.x, c.y, 3); F.core = F.swap(c, 'yk_core_done'); F.S.later(30, () => F.S.say([白('根斷了。牠們沒有理由留在這裡了。')], cb)); }, { bh: 2.5 }); },
       homeWho: S => { S.here('旅人'); const L = [S.who('n_t_human_carrier', '挑夫太吉', 850, 630, { pid: 'takichi', face: 1 })]; for (let i = 0; i < 5; i++) L.push(S.who(i % 2 ? 'n_t_human_townswoman' : 'n_t_human_carrier', '旅人', 920 + i * 42, 610 + (i % 2) * 34, { face: -1 })); return L.concat(fell() ? [S.who('n_toma', '冬馬', 700, 610, { pid: 'toma', face: 1 })] : [S.who('n_t_human_guard', '孫六', 660, 600, { pid: 'magoroku', face: 1 }), S.who('n_toma', '冬馬', 710, 650, { pid: 'toma', face: -1 })]); },
-      home: () => [太('一個、兩個、三個、四個、五個！……怎麼五個都光著腳？'), 旅('別問了。'), 太('行李裡有備用的。你們的行李是我挑的，我知道。')].concat(sw([冬('隊長，我剛剛沒有躲在後面。'), 孫('嗯。你躲在左邊。')])),
+      home: () => G.LN('c6.11').concat(sw(G.LN('c6.12'))),
       after: () => [['n_t_human_guard', '哨所的士兵', 1290, 650, ['晚上看到一點一點的光，先別怕。那是我們的燈籠。'], { face: -1 }], ['n_t_human_carrier', '挑夫太吉', 1090, 640, ['樹上那些東西，我放在關宿門口了。昨天有人來，領走一頂斗笠。……她抱著哭了很久。'], { pid: 'takichi', face: -1 }]],
-      reL: () => [太('又有客人說要去看螢火蟲。我拉住三個，跑了兩個。')], reWho: ['n_t_human_carrier', '挑夫太吉', 'takichi'] }); }
+      reL: () => G.LN('c6.13'), reWho: ['n_t_human_carrier', '挑夫太吉', 'takichi'] }); }
 
   /* 第 8 章　假扮鬼族的山賊 */
-  { const 商 = t => say('商人', t), 岩 = t => say('阿岩', t), 權 = t => say('gonroku', t), 賊 = t => say('山賊', t), U_O = 'n_t_oni_veteran';
+  { const U_O = 'n_t_oni_veteran';
     const tree = S => [S.who(U_O, '阿岩', 900, 650, { face: 1 }), S.who('n_vendor_human', '商人', 980, 640, { face: -1 }), S.who('n_t_human_carrier', '商人', 1030, 690, { face: -1 }), S.who(U_O, '權六', 760, 640, { pid: 'gonroku', face: 1 }), S.who('n_t_human_guard', '孫六', 830, 710, { pid: 'magoroku', face: 1 }), S.who('n_makinosuke', '太助', 1080, 640, { face: -1 })];
     CP.add({ id: 'c8', ch: 8, smoke: [1180, 335], mask: ['oni_mask', 'oni_mask2'], map: 'CAMP_08', ter: 'forest', wall: 'jp_2_stockade', wallN: '木柵', name: '假扮鬼族的山賊', road: 'W_R08_04', desc: '商隊被搶了。三個人都說，搶東西的是鬼。', text: '去山後面看清楚', reward: { gold: 420, exp: 520 },
       need: () => DN('c8_after'), stand: [700, 740], giverAt: [830, 715], post: [1230, 700],
-      giver: { at: 'center', dx: 0, u: 'n_t_human_guard', name: '孫六', pid: 'magoroku', lines: () => [nar('（阿岩坐在樹下，手被繩子綁著。幾個商人圍著他。）'), 商('就是他！昨晚搶我們的，頭上有角，手上拿斧頭！'), 岩('昨晚我在看樹。'), 商('誰看到了？'), 岩('……樹。'), say('太助', '他幫我撐過車！他要搶，那天就搶了！'), 權('放人。'), 孫('三個人都說是鬼。……可是我抓錯過一次人。')] }, short: () => [孫('劍士，山後面有煙。你去看清楚。天黑以前，誰都不准碰他。')],
+      giver: { at: 'center', dx: 0, u: 'n_t_human_guard', name: '孫六', pid: 'magoroku', lines: () => G.LN('c8.1') }, short: () => G.LN('c8.2'),
       wait: tree, mob: ['bandit_axe', 'sanzoku', 'bandit_knife'], arc: 'bandit_archer', flag: ['ban_flag'],
       lead: () => [['toma', 'n_toma', '冬馬', 780, 880, { pid: 'toma' }]],
-      boss: { t: 'sanzoku', n: '假角的熊五郎', sub: '假扮成鬼的山賊頭目', k: 8, L: () => [say('假角的熊五郎', '反正你們本來就怕鬼。說是鬼做的，誰會去查？'), 冬('我們隊長會！')], end: () => [] },
-      out: () => [蒼('孫六呢？'), 冬('隊長說，他要坐在那棵樹下。所以今天是我帶隊。'), 冬('你看那個放哨的。他一抓頭，角就歪了。')], ask: () => [冬('劍士，我們……怎麼打？')],
+      boss: { t: 'sanzoku', n: '假角的熊五郎', sub: '假扮成鬼的山賊頭目', k: 8, L: () => G.LN('c8.3'), end: () => [] },
+      out: () => G.LN('c8.4'), ask: () => G.LN('c8.5'),
       capN: '戴角的小頭目', capT: 'bandit_axe', fleeAll: 1, fleeT: '角掉了！被看穿了，快跑！', idle: [[0, '角又歪了……'], [7, '戴著好熱。'], [3, '學鬼叫一聲來聽聽？']], fire: { x: 2060, y: 720, label: '糧倉', n2: 'granary_burnt', line: '糧倉燒起來了！快去救！' },
-      plan: () => ({ day: [冬('好。推車的，跟、跟我來！')], night: [冬('那我叫人回去說一聲，請隊長撐到天亮。')] }), dusk: '（等到天黑。寨子裡的影子，頭上都有角。）', bark: { w1: F => (F.night ? '他們醒了！' : '門開了！圍、圍住車子！') },
+      plan: () => ({ day: G.LN('c8.6'), night: G.LN('c8.7') }), dusk: '（等到天黑。寨子裡的影子，頭上都有角。）', bark: { w1: F => (F.night ? '他們醒了！' : '門開了！圍、圍住車子！') },
       build(F, o) { const { prop, S } = o; prop('ban_seat', 2600, 860); prop('ban_loot', 2780, 960); F.huts([[2330, 720], [1880, 1140]]); prop('weapons', 1620, 690); prop('ban_feast', 2360, 1110); F.gr = prop('granary', 2060, 720);
         F.alarm('gong', 'gong', 'gong_broken', 1840, 730, 3, { cry: '敲鑼！叫人來！', off: () => F.sbub('toma', '鑼壞了！這樣他們就沒那麼快來了！', 200) }); F.logs(2230, 890);
-        F.jail('cage', 'cage', 'cage_open', 1960, 1060, '木牢', [['n_sohachi', '商隊的夥計', -20, 28], ['n_t_human_carrier', '商隊的夥計', 34, 30]], () => [say('商隊的夥計', '……不是鬼？可是他們頭上有角啊。')]), F.jl[0].mute = 1, F.jl[0].on = () => F.S.later(420, () => F.help(4));
+        F.jail('cage', 'cage', 'cage_open', 1960, 1060, '木牢', [['n_sohachi', '商隊的夥計', -20, 28], ['n_t_human_carrier', '商隊的夥計', 34, 30]], () => G.LN('c8.8')), F.jl[0].mute = 1, F.jl[0].on = () => F.S.later(420, () => F.help(4));
         F.dg = prop('ban_disguise', 2470, 730); F.mask = () => S.pt('xmask', F.dg.x, F.dg.y + 14, '架子', () => { S.rm('xmask'); F.got = 1; S.say(F.D.maskL()); }, { obj: null, free: 1 }); },
-      maskL: () => [nar('（架子上掛著一排鬼面具，還有用繩子串起來的木頭角。）'), 蒼('這個帶回去。'), ifp('ibaraki', '……刻得真醜。')],
+      maskL: () => [...G.LN('c8.9'), ifp('ibaraki', '……刻得真醜。')],
       /* 茨木在隊伍裡：他自己去拆旁邊的木柵 */
       onGo(F, o) { const S = F.S; if (o.weak.hp <= 0 || !inP('ibaraki')) return; let n = 0; const p = () => ((G.PARTY && G.PARTY.list) || []).find(q => q && q.id === 'ibaraki'), one = () => { if (F.ph !== 'go' || o.weak.hp <= 0) return; const y = 700; elx('stomp', LX(y) - 30, y, 30); F.boom(LX(y) - 20, y, 2); o.weak.jit = 20; if (++n < 3) S.later(40, one); else { F.breakP(o.weak); F.hole = o.weak; o.entered(); } }; S.later(1500, () => { if (F.ph === 'go' && p()) { fbub(p(), '我去拆旁邊那面。敢戴我們的角。', 240); S.later(200, one); } }); },
       onIn(F) { F.mask(); const g = F.foes.filter(alive)[0]; F.S.later(120, () => { if (g && alive(g)) CP.fbub(g, '我的角呢！沒有角，今晚怎麼出去搶！', 220); }); },
       rest: F => (F.got ? [] : F.D.maskL()),
       homeWho: S => { S.prop(IMG9('ban_disguise'), 940, 720, { wk: 1.2, base: 1 }); return tree(S).concat([S.who('n_toma', '冬馬', 760, 770, { pid: 'toma', face: 1 })]); },
-      home: () => [nar(sv({ id: 'c8' }).lw === 'night' ? '（天快亮了。孫六還坐在樹下，刀橫放在膝蓋上。）' : '（天快黑了。孫六還坐在樹下，刀橫放在膝蓋上。）'), nar('（蒼真把面具和角，放在商人面前。）'), 商('……這是木頭的。'), 岩('我的不是。你要摸嗎？'), 商('……不用了。對不起。'), nar('（商人去解繩子。繩子早就鬆了。）'), 冬('鬆的？那你怎麼不走？'), 岩('走了，就變成是我做的了。'), 權('（看著孫六）……你一直坐在這裡？'), 孫('樹下涼。'), 權('哼。')],
+      home: () => [nar(sv({ id: 'c8' }).lw === 'night' ? '（天快亮了。孫六還坐在樹下，刀橫放在膝蓋上。）' : '（天快黑了。孫六還坐在樹下，刀橫放在膝蓋上。）'), ...G.LN('c8.10')],
       after: () => [['n_t_human_guard', '哨所的士兵', 1300, 740, ['隊長叫我們把面具全燒了。我偷留一副，要拿來嚇冬馬。'], { face: -1 }], ['n_vendor_human', '商人', 1080, 720, ['阿岩？他現在幫我們看車。一個晚上兩個飯糰。'], { face: 1 }]],
-      reL: () => [岩('又有人戴那種角。……這次，很多人幫我說話。')], reWho: [U_O, '阿岩', ''] }); }
+      reL: () => G.LN('c8.11'), reWho: [U_O, '阿岩', ''] }); }
 
   /* 第 10 章　海賊的砦 */
-  { const 汀 = t => say('migiwae', t), 漁 = t => say('漁夫', t);
+  { 
     CP.add({ id: 'c10', ch: 10, map: 'CAMP_10', ter: 'harbor', wall: 'jp_3_earth', wallN: '土牆', name: '海賊的砦', road: 'W_R10_01', desc: '漁港的船全被海賊拖走了。', text: '去海賊的砦看看', reward: { gold: 520, exp: 640 },
       need: () => DN('c10_m2'), stand: [760, 680], giverAt: [860, 660], post: [1240, 620],
-      giver: { at: 'center', dx: 20, u: 'n_migiwae', name: '汀江', pid: 'migiwae', lines: () => [nar('（碼頭空空的。漁夫坐在岸邊，沒有人在補網。）'), 汀('船被海賊拖走了。整個漁港，一艘都沒留。'), 蒼('水軍不是散了嗎？'), 汀('散了以後沒地方去的，就跑去當海賊了。')] }, short: () => [漁('他們說，要出海就付錢。……付的錢，比魚還貴。')],
+      giver: { at: 'center', dx: 20, u: 'n_migiwae', name: '汀江', pid: 'migiwae', lines: () => G.LN('c10.1') }, short: () => G.LN('c10.2'),
       wait: S => [S.who('n_migiwae', '汀江', 860, 650, { pid: 'migiwae', face: -1 }), S.who('n_ep_fisher', '漁夫', 940, 670, { face: -1 }), S.who('n_ep_fisher', '漁夫', 1000, 640, { face: -1 })],
       mob: ['bandit_knife', 'nobushi', 'sanzoku'], arc: 'bandit_archer', flag: ['pi_flag', 2760, 900],
       lead: () => [['toma', 'n_toma', '冬馬', 780, 880, { pid: 'toma' }]],
-      boss: { t: 'bandit_leader', n: '黑帆鮫島', sub: '海賊的頭目', k: 7, L: () => [say('黑帆鮫島', '水軍不要我們了。海總不會也不要我們吧。'), 蒼('海沒有不要你們。是你們先搶別人的。')], end: () => [] },
-      out: () => [冬('土牆，很厚。用撞的要撞很久。'), 冬('可是他們把火藥桶放在牆邊。'), ifp('hayate', '誰會把火藥放在牆邊？'), ...(inP('hayate') ? [冬('……怕淋到雨吧。')] : [])], ask: () => [冬('怎麼打？')],
+      boss: { t: 'bandit_leader', n: '黑帆鮫島', sub: '海賊的頭目', k: 7, L: () => G.LN('c10.3'), end: () => [] },
+      out: () => [...G.LN('c10.4'), ifp('hayate', '誰會把火藥放在牆邊？'), ...(inP('hayate') ? G.LN('c10.5') : [])], ask: () => [冬('怎麼打？')],
       capN: '海賊小頭目', capT: 'nobushi', idle: [[0, '這尾魚是我的！'], [7, '船綁緊一點！']], hutN: 'pi_hall', hutB: 'pi_hall_broken', fire: { x: 2050, y: 720, label: '糧倉', n2: 'granary_burnt', line: '魚乾！我們的魚乾！' },
-      plan: () => ({ day: [冬('推車的，跟我來！')], night: [冬('晚上看不到海上的船。……他們會不會從後面來？')] }), dusk: '（等到天黑。海上什麼都看不到，只聽得到划槳的聲音。）', bark: { w2: F => (F.night ? '有划槳的聲音！' : '船！他們坐船過來了！'), w4: '又有船！他們往我們的旗子去了！' },
+      plan: () => ({ day: G.LN('c10.6'), night: G.LN('c10.7') }), dusk: '（等到天黑。海上什麼都看不到，只聽得到划槳的聲音。）', bark: { w2: F => (F.night ? '有划槳的聲音！' : '船！他們坐船過來了！'), w4: '又有船！他們往我們的旗子去了！' },
       wv: WVS.map(W => W.map((w, i) => (i === 1 ? w.map(g => ['sea', g[1], g[2]]) : i === 3 ? w.map(g => (g[0] === 'base' ? ['sea', g[1], { base: 1 }] : g)) : w))),
       /* 坐船靠岸：船從海上划過來，人跳下來 */
       onWave(F, n) { if (n !== 2 && n !== 4) return; const S = F.S, X = n === 2 ? [[1080, 0], [1240, 40]] : [[420, 0]]; F.boat = { x: X[0][0], y: 588 }; X.forEach(([x, w]) => { const b = F.prop('pi_boat_free', x + 760, 500, { wk: 2.1, face: -1, bob: 1 }); S.go(b, x + 60, 520, () => S.go(b, x, 588, () => { SC.shake = 3; S.smoke(x, 600, 1.2); }, 2.4), 7); void w; }); },
-      build(F, o) { const { prop, brk, S } = o; F.huts([[2590, 760]]); prop('pi_anchor', 1660, 700); prop('weapons', 2300, 700); F.gr = prop('granary', 2050, 720); prop('pi_anchor', 2440, 1120);
+      build(F, o) { const { prop, brk } = o; F.huts([[2590, 760]]); prop('pi_anchor', 1660, 700); prop('weapons', 2300, 700); F.gr = prop('granary', 2050, 720); prop('pi_anchor', 2440, 1120);
         F.alarm('mast', 'pi_mast', 'pi_mast_down', 1850, 745, 5, { bh: 3, cry: '有人！左邊也——', off: () => { const p = (G.PARTY && G.PARTY.list || []).find(q => q && q.id === 'hayate'); if (p) CP.fbub(p, '好了，現在他看不到了。', 200); } });
         let n = 0; [[1790, 1120], [2060, 1130], [2330, 1130]].forEach(([x, y], i) => brk('boat' + i, 'pi_boat', 'pi_boat_free', x, y, 2, () => { if (++n === 3) { F.boats = 1; F.sbub('toma', '船都解開了！漁夫也要來幫忙！', 220); F.S.later(300, () => F.help(4)); } }, { bh: 1.2 }));
         F.pw = prop('pi_powder', LX(700) - 74, 716); },
@@ -1488,83 +1445,82 @@
       onGo(F, o) { const S = F.S, p = F.pw; if (o.weak.hp <= 0) return; S.pt('xpow', p.x - 20, p.y + 14, '火藥桶', () => { S.rm('xpow'); const w = (G.PARTY && G.PARTY.list || []).find(q => q && q.id === 'shiro'); if (w) fbub(w, '退遠一點。……再遠一點！', 200); let t = 0; const f = S.every(() => { if (++t % 12 === 0) S.fx('x2_core', 'fx_smoke', { x: p.x + 8, y: p.y - 50, size: 40, by: 'w', tpf: 3, a: 0.8 }); if (t < 190) return; S.off(f); for (let i = 0; i < 5; i++) S.later(4 + i * 5, () => { const a = i * 1.3; elx('fire_burst', p.x + Math.cos(a) * 46, p.y - 20 + Math.sin(a) * 26, 50); }); F.boom(p.x, p.y, 4); SC.shake = 16; if (Math.hypot(H.x - p.x, H.y - p.y) < 190) G.hurtHero(Math.round(H.hpMax * 0.2), p.x); for (const e of F.foes) if (alive(e) && Math.hypot(e.x - p.x, (e.y - p.y) * 1.4) < 210) { e.hp = Math.max(1, e.hp - e.hpMax * 0.8); e.st = 'hurt'; e.t = 0; e.kb = e.x < p.x ? -9 : 9; } F.swap(p, 'pi_powder_done'); if (o.weak.hp > 0) { F.breakP(o.weak); F.hole = F.hole || o.weak; o.entered(); } }); }, { obj: null, free: 1 }); },
       onIn(F) { const S = F.S, h = S.who('n_ep_fisher', '漁夫', 1700, 1130, { face: 1 }); S.act(h, n => { S.bub(h, '砍鍊子就好！別砍到船！', 240); n.armed = 1; }); },
       homeWho: S => { S.here('漁夫'); return [S.who('n_migiwae', '汀江', 860, 650, { pid: 'migiwae', face: 1 }), S.who('n_ep_fisher', '漁夫', 950, 640, { face: -1 }), S.who('n_ep_fisher', '漁夫', 1010, 680, { face: -1 }), S.who('n_toma', '冬馬', 700, 640, { pid: 'toma', face: 1 })]; },
-      home: () => [漁('七艘！都還會浮！'), 汀('那些海賊呢？'), 冬('綁好了。……他們問，漁港缺不缺人手。'), 汀('先洗船。洗乾淨了再說。'), ifp('shion', '船回來了。水拍在船邊的聲音，好久沒聽到了。')],
+      home: () => [...G.LN('c10.8'), ifp('shion', '船回來了。水拍在船邊的聲音，好久沒聽到了。')],
       after: () => [['n_t_human_guard', '哨所的士兵', 1310, 660, ['晚上聽得到船碰在一起的聲音。漁夫說，這樣才睡得著。'], { face: -1 }], ['n_ep_fisher', '前海賊', 1080, 690, ['魚鱗比鎧甲難刷多了……'], { face: 1 }]].concat(DN('c10_b_fest') ? [['n_migiwae', '汀江', 960, 620, ['以前都是在岸上看燈。今年，換海上的看我們。'], { pid: 'migiwae', face: 1 }]] : []),
-      reL: () => [汀('又來一批海賊。上次那批說，他們要一起去趕。')], reWho: ['n_migiwae', '汀江', 'migiwae'] }); }
+      reL: () => G.LN('c10.9'), reWho: ['n_migiwae', '汀江', 'migiwae'] }); }
 
   /* 第 12 章　道摩軍最後的陣地 */
   { const kp = () => !!fl().kappaFriend, on = () => !!fl().oniFriend;
     CP.add({ id: 'c12', ch: 12, calm: ['W_R12_03', 'W_R12_04'], lessK: 0.5, map: 'CAMP_12', ter: 'plain', wall: 'jp_4_stone', wallN: '石牆', name: '道摩軍最後的陣地', road: 'W_R12_02', desc: '道摩軍想從後面包過來。先打掉他們的陣地。', p12: { desc: '仗打完了，還有一群道摩軍守著陣地不肯走。' }, text: '去道摩軍的陣地看看', reward: { gold: 800, exp: 900 },
       need: () => DN('c12_m2'), stand: [760, 730], giverAt: [860, 700], post: [1240, 690],
-      giver: { at: 'center', dx: 20, u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [nar('（冬馬站在路口，身上的鎧甲比以前大了一號。）'), 冬('前面是道摩軍最後一個陣地。石牆，咒壇，還有紙做的兵。'), 冬(G.QST.P12() ? '道摩都不在了，他們還守著。說沒有人來傳令，就不能走。' : '他們想等你們跟道摩打起來，再從後面包過來。'), 蒼('孫六呢？'), 冬('在寫字。他說手拿不了刀，就幫我寫了這個。')] }, short: () => [nar('（一張紙。字很醜。上面寫著：「看路。數人。別逞強。」）')],
+      giver: { at: 'center', dx: 20, u: 'n_toma', name: '冬馬', pid: 'toma', lines: () => [...G.LN('c12.1'), 冬(G.QST.P12() ? '道摩都不在了，他們還守著。說沒有人來傳令，就不能走。' : '他們想等你們跟道摩打起來，再從後面包過來。'), ...G.LN('c12.2')] }, short: () => G.LN('c12.3'),
       wait: S => [S.who('n_toma', '冬馬', 860, 700, { pid: 'toma', face: -1 })],
       mob: ['doma_spear_soldier', 'doma_shield_soldier', 'doma_soldier'], arc: 'doma_archer', more: ['shikigami_doll'], flag: ['dm_flag', 2790, 900], pb: [[2050, 960, 'shikigami_doll'], [2170, 800, 'shikigami_doll'], [2250, 1010, 'shikigami_doll'], [2120, 1090, 'shikigami_doll']],
       lead: () => [['toma', 'n_toma', '冬馬', 780, 880, { pid: 'toma' }]].concat(on() ? [['gon', 'n_t_oni_veteran', '權六', 820, 960, { pid: 'gonroku' }]] : []), noRam: on,
-      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('咒壇的陰陽師', G.QST.P12() ? '道摩大人說過，守住這裡，就不會再有人被忘記。' : '道摩大人說，過了今晚，就不會再有人被忘記。'), 蒼('那你叫什麼名字？'), nar('（他張開嘴，說不出來。）')], end: () => [] },
-      out: () => [kp() ? say('河童大將', '河童從水溝進去。') : null, on() ? say('gonroku', '鬼走前面。') : null].filter(Boolean), ask: () => [冬('劍士，怎麼打？')],
+      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('咒壇的陰陽師', G.QST.P12() ? '道摩大人說過，守住這裡，就不會再有人被忘記。' : '道摩大人說，過了今晚，就不會再有人被忘記。'), ...G.LN('c12.4')], end: () => [] },
+      out: () => [kp() ? say('河童大將', '河童從水溝進去。') : null, on() ? say('gonroku', '鬼走前面。') : null].filter(Boolean), ask: () => G.LN('c12.5'),
       capN: '道摩軍的小隊長', capT: 'doma_soldier', fleeT: '小隊長倒了！撤！', inGoal: '打退道摩軍', idle: [[0, '紙兵不夠，再折一百個。'], [7, '符要貼正。']],
       fire: { x: 2040, y: 730, label: '紙兵架', line: '紙兵！紙兵全燒了！', go(F, done) { const S = F.S; elx('fire_burst', 2040, 690, 60); S.later(40, () => { F.dl = F.swap(F.dl, 'dm_dolls_burnt'); F.lit.push({ x: 2040, y: 730, r: 300 }); for (const e of F.foes) if (alive(e) && e.type === 'shikigami_doll') { elx('fire_burst', e.x, e.y - 30, 40); e.hp = 0; e.st = 'dead'; e.t = 0; } done(); }); } },
-      plan: () => ({ day: [on() ? say('gonroku', '不用推車。給我三下。') : 冬('推車的，跟我來！')], night: [冬('晚上他們要唸咒，外面站的人會少一點。……裡面會多一點。')] }), dusk: '（等到天黑。石牆後面，唸咒的聲音一直沒有停。）',
+      plan: () => ({ day: [on() ? say('gonroku', '不用推車。給我三下。') : 冬('推車的，跟我來！')], night: G.LN('c12.6') }), dusk: '（等到天黑。石牆後面，唸咒的聲音一直沒有停。）',
       build(F, o) { const { prop, brk, S } = o; F.alt = prop('dm_altar', 2600, 770); prop('dm_curtain', 2420, 680); prop('dm_curtain', 2760, 690); prop('dm_table', 2440, 1100); prop('weapons', 1640, 690); F.dl = prop('dm_dolls', 2040, 730);
         let n = 0; [[1900, 1050], [2230, 700], [2360, 960]].forEach(([x, y], i) => brk('pil' + i, 'dm_pillar', 'dm_pillar_off', x, y, 6, () => { n++; F.pil = n; F.sbub('toma', n === 3 ? '現在！全部上！' : n === 1 ? '他們的動作變慢了！' : '', 200); for (const e of F.foes) if (alive(e)) { e.atk = Math.round(e.atk * 0.8); e.db = e.db || {}; e.db.def = (e.db.def || 0) + 12; } }, { bh: 2.3 }));
-        const c = prop('dm_beastcage', 2060, 1130); F.beast = () => S.pt('xbeast', c.x, c.y + 14, '獸籠', () => { S.rm('xbeast'); F.swap(c, 'dm_beastcage_open'); SC.shake = 5; const b = S.pet('gd_mistwolf', c.x, c.y + 16, 0.9, { face: 1 }); S.say([nar('（打開獸籠。妖獸頭也不回地跑進山裡。）'), ifp('hayate', '不咬人嗎？'), 白('關那麼久，牠只想回家。')], () => { b.st = 'walk'; S.go(b, 3060, 700, () => S.drop(b), 5); }); }, { obj: null, free: 1 });
+        const c = prop('dm_beastcage', 2060, 1130); F.beast = () => S.pt('xbeast', c.x, c.y + 14, '獸籠', () => { S.rm('xbeast'); F.swap(c, 'dm_beastcage_open'); SC.shake = 5; const b = S.pet('gd_mistwolf', c.x, c.y + 16, 0.9, { face: 1 }); S.say([...G.LN('c12.7'), ifp('hayate', '不咬人嗎？'), 白('關那麼久，牠只想回家。')], () => { b.st = 'walk'; S.go(b, 3060, 700, () => S.drop(b), 5); }); }, { obj: null, free: 1 });
         if (kp()) { const k = S.star('河童大將', 900, 1040, { face: 1 }); S.later(420, () => { if (k.n) { elx('water_jet', k.n.x, k.n.y, 50); S.smoke(k.n.x, k.n.y, 1.6); S.drop(k.n); } }); } },
       onGo(F, o) { if (kp()) o.weak.h9 = 8; },
       onIn(F) { F.beast(); },
       /* 紙兵架沒燒掉：紙兵一直補；權六自己去敲門 */
       step(F) { if (!F.fired && F.w > 0 && F.t % 540 === 0 && (F.ph === 'in' || F.ph === 'boss') && F.live() < 20) for (let i = 0; i < 2; i++) { const e = F.foe('shikigami_doll', 2010 + i * 60, 790 + i * 20); if (e) elx('holy_glint', e.x, e.y - 40, 26); } if (on() && F.ph === 'go' && F.wo && F.w > 0 && !F.wo.p9.open && alive(F.wo)) { const h = F.L.gon, n = h && h.n; if (n) { if (!F.gn) { F.gn = 1; F.gk = 0; n._go = 1; F.S.walk(h, LX(862) - 120, 880, () => { F.gn = 2; }, 1.9); } else if (F.gn === 2 && F.t % 70 === 0) { const o = F.wo; F.boom(LX(870) - 60, 880, 2.4); elx('stomp', LX(870) - 70, 880, 30); o.hp -= o.hpMax / 3 + 1; o.flash = 10; if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; n._go = 0; } } } } },
-      onBoss(F) { F.alt9 = 1; }, win: F => { if (F.alt) F.alt = F.swap(F.alt, 'dm_altar_broken'); return [冬('旗子倒了！……大家都在嗎？報數！'), nar('（一、二、三……最後一個聲音喊完，冬馬才把手放下來。）'), 冬('都在。一個都沒少。'), 冬(G.QST.P12() ? '都打完了。……這次是真的打完了。' : '後面我們守著。你們往前走，不用回頭看。')]; },
+      onBoss(F) { F.alt9 = 1; }, win: F => { if (F.alt) F.alt = F.swap(F.alt, 'dm_altar_broken'); return [...G.LN('c12.8'), 冬(G.QST.P12() ? '都打完了。……這次是真的打完了。' : '後面我們守著。你們往前走，不用回頭看。')]; },
       home: () => [], after: () => [['n_t_human_guard', '哨所的士兵', 1310, 730, ['隊長每隔一個時辰就數一次人。我們現在都會先自己報了。'], { face: -1 }]],
-      reL: () => [冬('還有幾個不肯回家的。……去叫他們回家吧。')], reWho: ['n_toma', '冬馬', 'toma'], reNeed: () => !!fl().gameClear }); }
+      reL: () => G.LN('c12.9'), reWho: ['n_toma', '冬馬', 'toma'], reNeed: () => !!fl().gameClear }); }
 
   /* 北歐外傳　異國亡者的營地 */
-  { const 兵9 = t => say('gd_soldier|士兵', t), 武 = t => say('武士', t), 與 = t => say('與力', t);
+  { const 武 = t => say('武士', t);
     CP.add({ id: 'gd', ch: 13, map: 'CAMP_GD', ter: 'nordic', wall: 'no_2_stockade', wallN: '木柵', gateN: '鯨骨門', gateGoal: '打破鯨骨門', name: '異國亡者的營地', road: 'G05', desc: '海邊撿到一把刀，是之前派出去的武士的。', text: '去亡者的營地看看', reward: { gold: 700, exp: 800 },
       need: () => !!fl().gd_end, stand: [900, 660], giverAt: [1010, 640], post: [1330, 600],
-      giver: { at: 'center', dx: -40, u: 'n_gd_soldier', name: '守路障的士兵', lines: () => [兵9('大人，有人在海邊撿到這個。'), nar('（一把刀。刀柄上刻著港口的印。握著，一點都沒有變暖。）'), 兵9('是之前派出去的武士的刀。刀在，人說不定也在。'), 蒼('在哪裡？')] }, short: () => [兵9('海邊有艘大船翻過來，被當成屋頂。亡者都住在那裡。')],
+      giver: { at: 'center', dx: -40, u: 'n_gd_soldier', name: '守路障的士兵', lines: () => G.LN('gd.1') }, short: () => G.LN('gd.2'),
       wait: S => [S.who('n_gd_soldier', '守路障的士兵', 1010, 640, { face: -1 })],
       mob: ['gd_draugr', 'gd_einherjar_axe', 'gd_draugr'], flag: ['no_banner', 2780, 900], men: () => ['n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier', 'n_gd_soldier_gun', 'n_gd_soldier_gun', 'n_gd_soldier_gun', 'n_gd_soldier_gun'],
       lead: () => [['cap', 'n_gd_soldier', '士兵', 780, 880, {}]], cap: 'cap',
-      boss: { t: 'gd_einherjar_great', n: '亡者的首領', sh: '……有人……上船了……', sub: '還以為自己在船上', k: 6, L: () => [say('亡者的首領', '划……再划……就要到家了……'), 白('他們以為自己還在船上。')], end: () => [] },
-      out: () => [兵9('打倒了，過一會兒又會站起來。'), 兵9('那邊有艘船一直在燒，燒不完。火亮一次，就有一個站起來。')], ask: () => [兵9('大人，怎麼打？')],
+      boss: { t: 'gd_einherjar_great', n: '亡者的首領', sh: '……有人……上船了……', sub: '還以為自己在船上', k: 6, L: () => [...G.LN('gd.3'), 白('他們以為自己還在船上。')], end: () => [] },
+      out: () => G.LN('gd.4'), ask: () => G.LN('gd.5'),
       owl: 1, tor: 0, capN: '亡者的隊長', capT: 'gd_einherjar_axe', sh: 'gd_einherjar_axe', fade: 1, fleeT: '……靠岸了……', idle: [[0, '划……再划……'], [7, '起風了……']],
       fire: { x: 2060, y: 740, label: '燒著的船', go(F, done) { F.out(); done(); } },
-      plan: () => ({ day: [兵9('好！港口的，跟上！')], night: [兵9('晚上？……大人，牠們晚上比較有精神。'), 兵9('好，聽大人的！')] }), dusk: '（等到天黑。燒著的船，火一下子變得很高。）', bark: { w1: '門開了！圍住車子！', w2: '下面也有！', w3: '前面有一排！散開！', ram: '車子壞了！等我一下！' },
+      plan: () => ({ day: G.LN('gd.6'), night: G.LN('gd.7') }), dusk: '（等到天黑。燒著的船，火一下子變得很高。）', bark: { w1: '門開了！圍住車子！', w2: '下面也有！', w3: '前面有一排！散開！', ram: '車子壞了！等我一下！' },
       build(F, o) { const { prop, S } = o; prop('no_hall', 2590, 760); prop('no_ribs', 1650, 790); prop('no_shields', 1700, 1110); prop('no_shields', 2340, 690); const tb = prop('no_table', 2380, 1090); F.py = prop('no_pyre', 2060, 740); F.burn = 1;
         F.out = () => { F.burn = 0; F.S.rm('xpyre'); elx('water_jet', 2060, 730, 60); F.S.smoke(2060, 720, 3); F.py = F.swap(F.py, 'no_pyre_out'); SC.shake = 5; };
-        F.exam = () => { S.pt('table', tb.x, tb.y + 14, '長桌', () => { S.rm('table'); S.say([nar('（長桌上擺滿了杯子，杯子裡結了冰。）'), ifp('ibaraki', '連酒都凍住了。……可惜。')]); }, { obj: null, free: 1 }); };
-        [[1860, 960, 1], [2180, 1130, 0], [2300, 930, 0]].forEach(([x, y, first], i) => { const j = F.jail('cage' + i, 'no_frozen', 'no_frozen_open', x, y, '冰裡的武士', [], () => { if (F.fz) return [武('……冷死了。')]; F.fz = 1; return [nar('（冰裡的武士還舉著刀。）'), 武('——看刀！……咦？'), 武('怪物呢？'), 兵9('打完了。'), 武('……我才剛拔刀。')]; }), op = j.open; j.open = q => { op(q); if (q) S.pet('bushi', x, y + 6, 1, { face: 1 }); else F.join('bushi', x, y + 6); return []; }; if (!first) j.mute = 1; }); },
+        F.exam = () => { S.pt('table', tb.x, tb.y + 14, '長桌', () => { S.rm('table'); S.say([...G.LN('gd.8'), ifp('ibaraki', '連酒都凍住了。……可惜。')]); }, { obj: null, free: 1 }); };
+        [[1860, 960, 1], [2180, 1130, 0], [2300, 930, 0]].forEach(([x, y, first], i) => { const j = F.jail('cage' + i, 'no_frozen', 'no_frozen_open', x, y, '冰裡的武士', [], () => { if (F.fz) return [武('……冷死了。')]; F.fz = 1; return G.LN('gd.9'); }), op = j.open; j.open = q => { op(q); if (q) S.pet('bushi', x, y + 6, 1, { face: 1 }); else F.join('bushi', x, y + 6); return []; }; if (!first) j.mute = 1; }); },
       onIn(F) { F.exam(); },
       /* 那艘船還在燒：倒下的亡者過一會兒會再站起來一次 */
       step(F) { if (F.fired || F.ph === 'end' || F.ph === 'talk') return; for (const e of F.foes) if (e.st === 'dead' && !e._re9 && !e.elite && e.alpha > 0 && e.hp <= 0) { e._re9 = 1; if ((F.rs = F.rs || {})[e.wv] >= 6) continue; F.rs[e.wv] = (F.rs[e.wv] || 0) + 1; const x = e.x, y = Math.min(1160, e.y), t = e.type, w = e.wv; F.S.later(150, () => { if (F.fired || F.ph === 'end' || F.live() > 24) return; const q = F.foe(t, x, y); if (!q) return; q._re9 = 1; q.wv = w; q.hp = Math.round(q.hpMax * 0.5); q.alpha = 0.3; elx('grudge_fire', x, y - 30, 36); if (!F.rz) { F.rz = 1; F.sbub('cap', '又站起來了！先把那艘船弄熄！', 240); } }); } },
-      win: F => { if (F.burn) F.out(); return [nar('（船上的火熄了。亡者一個一個坐下來，化成了白色的霧。）'), 白('這樣也算靠岸了吧。')]; },
+      win: F => { if (F.burn) F.out(); return [...G.LN('gd.10'), 白('這樣也算靠岸了吧。')]; },
       homeWho: S => { S.here('武士'); for (let i = 0; i < 7; i++) S.pet('bushi', 1030 + (i % 4) * 56, 610 + Math.floor(i / 4) * 56, 1, { face: -1 }); return [S.who('n_gd_magistrate', '與力', 940, 640, { face: 1 })]; },
-      home: () => [與('（一個一個看過去）……七個。都回來了。'), 武('大人，我們去了多久？'), 與('夠久了。先吃飯。'), 與('……然後，我要去睡覺。')],
+      home: () => G.LN('gd.11'),
       after: () => [['n_gd_soldier', '守路障的士兵', 1270, 650, ['從冰裡出來的那幾個，現在一看到火爐就不肯走了。'], { face: -1 }]],
-      reL: () => [兵9('又有亡者爬上岸了。這次，與力大人睡飽了才來的。')], reWho: ['n_gd_soldier', '守路障的士兵', ''] }); }
-  function S0(F, x, y) { elx('fire_burst', x, y - 40, 50); }
+      reL: () => G.LN('gd.12'), reWho: ['n_gd_soldier', '守路障的士兵', ''] }); }
 
   /* 終章　失控的沙鬼 */
-  { const 蒙 = t => say('蒙驍', t), 官 = t => say('官兵', t), 老 = t => say('商隊老闆', t), U_M = 'n_sz_meng_xiao', U_G = 'n_sz_frontier_soldier', U_A = 'n_sz_frontier_archer', CLM = { attack: 'atk1' };
+  { const 蒙 = t => say('蒙驍', t), U_M = 'n_sz_meng_xiao', U_G = 'n_sz_frontier_soldier', U_A = 'n_sz_frontier_archer', CLM = { attack: 'atk1' };
     CP.add({ id: 'sz', ch: 17, map: 'CAMP_SZ', ter: 'desert', wall: 'cn_3_earth', wallN: '土牆', name: '失控的沙鬼', road: 'SZ23', desc: '一隊商人進了山谷，沒有出來。', text: '去山谷裡的寨子看看', reward: { gold: 1500, exp: 1800 },
       need: () => !!fl().sz7_helian, stand: [700, 680], giverAt: [820, 660], post: [1250, 640],
-      giver: { at: 'center', dx: 0, u: U_M, name: '蒙驍', lines: () => [蒙('有一隊商人昨天進了山谷，沒有出來。'), nar('（一個受傷的官兵，被人扶著走過來。）'), 官('是沙鬼……可是不對勁。眼睛是綠的，見人就砍。'), 蒙('以前的沙鬼不會這樣。')] }, short: () => [蒼('……是相柳的毒，滲進沙裡了。')],
+      giver: { at: 'center', dx: 0, u: U_M, name: '蒙驍', lines: () => G.LN('sz.1') }, short: () => G.LN('sz.2'),
       wait: S => [S.who(U_M, '蒙驍', 820, 650, { face: -1 }), S.who(U_G, '官兵', 900, 680, { face: -1 })],
       mob: ['sz_shagui_blade'], arc: 'sz_shagui_bow', flag: ['sg_flag', 2060, 760], men: () => [U_G, U_G, U_G, U_G, U_G, U_G, U_G, U_G, U_A, U_A, U_A, U_A], menCl: CLM,
       lead: () => [['meng', U_M, '蒙驍', 800, 880, { cl: { attack: 'atk1' } }]], cap: 'meng',
-      boss: { t: 'sz_shagui_rider', n: '失控的沙鬼將', sh: '守住……', sub: '連自己的兵都不認得', k: 6, L: F => [say('沙鬼將', '守住……守住……'), { do: () => { const p = F.pets.c[0]; if (p) { F.pets.c.splice(0, 1); F.boss0.act = 'attack'; elx('cross_cut', p.x, p.y - 40, 30); F.S.off2(p, -1, null, 0.4); } } }, nar('（他旁邊的沙鬼動了一下。他回頭就是一刀。）'), 蒙('連自己的兵都砍……不用跟他說話了，打！')], end: () => [] },
-      out: () => [蒙('土牆、囚車、崗哨。排法跟以前一樣，裡面的已經不一樣了。')], ask: () => [蒙('怎麼打？')],
+      boss: { t: 'sz_shagui_rider', n: '失控的沙鬼將', sh: '守住……', sub: '連自己的兵都不認得', k: 6, L: F => [...G.LN('sz.3'), { do: () => { const p = F.pets.c[0]; if (p) { F.pets.c.splice(0, 1); F.boss0.act = 'attack'; elx('cross_cut', p.x, p.y - 40, 30); F.S.off2(p, -1, null, 0.4); } } }, ...G.LN('sz.4')], end: () => [] },
+      out: () => G.LN('sz.5'), ask: () => [蒙('怎麼打？')],
       noFlee: 1, tor: 0, inGoal: '打退沙鬼', idle: [[0, '……綠……'], [7, '守住……守住……']],
       /* 沒有小隊長，也不會怕；從四面八方來 */
       wv: [0, 2].map(n => [[['gate', 6 + n, { ram: 1 }], ['down', 6], ['gate', 6]], [['down', 6 + n], ['base', 6], ['down', 6, { arc: 3 }]], [['yard', 7 + n], ['yard', 5, { arc: 3 }], ['right', 6]], [['right', 6], ['base', 8], ['down', 4 + n]], [['right', 7], ['down', 6], ['right', 7, { arc: 2 }]]]),
       fire: { x: 2060, y: 760, label: '沙鬼的旗', go(F, done) { const f = F.flag; F.boom(f.x, f.y, 2); F.flag = F.swap(f, 'sg_flag_down'); F.flagD = 1; done(); } },
-      plan: () => ({ day: [蒙('拒馬關的，跟我來！')], night: [蒙('晚上好認。眼睛發綠光的，就是。')] }), dusk: '（等到天黑。土牆後面，一對一對的綠光。）', bark: { w1: '門開了！圍住車子！', w2: F => (F.night ? '後面也有綠光！' : '後面有沙塵！繞過來了！'), w3: '別追，他們不會退！', w4: '有人往我們的旗子去了！' },
+      plan: () => ({ day: G.LN('sz.6'), night: G.LN('sz.7') }), dusk: '（等到天黑。土牆後面，一對一對的綠光。）', bark: { w1: '門開了！圍住車子！', w2: F => (F.night ? '後面也有綠光！' : '後面有沙塵！繞過來了！'), w3: '別追，他們不會退！', w4: '有人往我們的旗子去了！' },
       preBoss(F, put) { put('c', [[2430, 800]]); },
-      build(F, o) { const { prop } = o; prop('weapons', 1640, 690); prop('weapons', 2380, 700); F.jail('cage', 'sg_wagon', 'sg_wagon_open', 1960, 1080, '囚車', [['n_sz_caravan_boss', '商隊老闆', -30, 26], ['n_sz_folk_driver', '商人', 40, 30]], () => [nar('（商人全擠在囚車裡，門從裡面鎖上了。）'), 老('是我們自己躲進來的！鎖起來，他們砍不到！'), 老('小聲點！一有聲音，他們就會過來！')]).on = () => F.S.later(420, () => F.help(4)); prop('sg_wagon', 2520, 1110); },
+      build(F, o) { const { prop } = o; prop('weapons', 1640, 690); prop('weapons', 2380, 700); F.jail('cage', 'sg_wagon', 'sg_wagon_open', 1960, 1080, '囚車', [['n_sz_caravan_boss', '商隊老闆', -30, 26], ['n_sz_folk_driver', '商人', 40, 30]], () => G.LN('sz.8')).on = () => F.S.later(420, () => F.help(4)); prop('sg_wagon', 2520, 1110); },
       aura: '110,235,100',
-      win: () => [nar('（沙鬼將倒下，化成了沙。綠色的霧散了。）'), 蒼('……這次，真的可以休息了。'), 老('車還在！貨也還在！……誰來扶我一下，我腿軟。'), 蒙('寨子留著，換我們的人來守。')],
+      win: () => G.LN('sz.9'),
       home: () => [], after: () => [[U_G, '哨所的官兵', 1320, 690, ['晚上沙子一動，我們就先看有沒有綠光。……還好，大部分都是風。'], { face: -1 }], ['n_sz_caravan_boss', '商隊老闆', 1080, 700, ['現在走這段路，安心多了。哨所還會給我們水喝。'], { face: 1 }]],
-      reL: () => [官('山谷裡又有綠光了。這次有十幾個。')], reWho: [U_G, '哨所的官兵', ''] }); }
+      reL: () => G.LN('sz.10'), reWho: [U_G, '哨所的官兵', ''] }); }
 
   /* ---------- 又被占走 ----------
    * 打下來 25 分鐘以後，再經過那條路時有機會被新的一批占走（同時最多一處）；路上有人來說，再打一次。 */
@@ -1583,10 +1539,10 @@
  *   守過的場次：奪回兩岸城時看得到（157_hubwar w7b 讀 G.KSTORY.won）。台詞：2026-12-25_1155_DIALOGUE_B3_WAR_CAMPS_v1 第一節。
  * ========================================================================== */
 (function bootK() {
-  if (!G.KASSEN || !G.KASSEN._s || !G.CAMP || !G.CAMP.X || !G.QST || !G.QST.add || !G.QSTAGE || !G.WARP || !G.drawWorld) return setTimeout(bootK, 120);
-  const SC = G.SC, H = G.H, Q = G.QST, K = G.KASSEN, KS = K._s, ctx = G.ctx, { say, nar, 蒼, 孫, 冬, ifp, fell, Lx } = G.CAMP.X, KT = G.KSTORY = { dawn: 0 };
-  const DN = id => Q.isDone(id), won = KT.won = id => DN('kz_' + id) || DN('kz_' + id + '2'), peace = () => Q.choice('c8_feast') === 'peace';
-  const GU = 'n_t_human_guard', ON = 'n_t_oni_veteran', TM = 'n_toma', st = () => G.SAVE.data.kstory || (G.SAVE.data.kstory = {}), 權 = t => say('gonroku', t), 岩 = t => say('阿岩', t), 景 = t => say('kagetsuna', t);
+  if (!G.KASSEN || !G.KASSEN._s || !G.CAMP || !G.CAMP.X || !G.QST || !G.QST.add || !G.QSTAGE || !G.WARP || !G.drawWorld) return G.WAIT(bootK, 120);
+  const SC = G.SC, H = G.H, Q = G.QST, K = G.KASSEN, KS = K._s, ctx = G.ctx, { ifp, fell, Lx } = G.CAMP.X, KT = G.KSTORY = { dawn: 0 };
+  const DN = G.FN.isDone, won = KT.won = id => DN('kz_' + id) || DN('kz_' + id + '2'), peace = () => Q.choice('c8_feast') === 'peace';
+  const GU = 'n_t_human_guard', ON = 'n_t_oni_veteran', TM = 'n_toma', st = () => G.SAVE.data.kstory || (G.SAVE.data.kstory = {});
   KT.go = id => { const D = KT.D[id]; G.SAVE.data.war = { map: D.map, mode: 'home', diff: Object.assign({ i: 0 }, G.WARP.DIFF[0]), story: id }; delete G.SAVE.data.diff; G.SAVE.markDirty(); G.HUB.travel(0, '', [], D.map); };
 
   /* ---------- 進場：合戰本體準備好以後開始演 ---------- */
@@ -1622,15 +1578,15 @@
   KT.D = {
     mo: { map: 'WAR_MOMIJI', home: 'hub_city',
       run(S, c, T, again) { const SN = S.who(GU, '孫六', 296, 402, { pid: 'magoroku', face: 1 }), TO = S.who(TM, '冬馬', 372, 470, { pid: 'toma', face: 1 }); T.post = [[SN, 296, 402, 1], [TO, 372, 470, 1]];
-        S.later(40, () => S.say(again ? [冬('先圍柵欄。他們一定走這條路，擋在正中間就對了。')] : [冬('這面旗後面就是路，過了路就是城。旗子不能倒。'), 冬('先圍柵欄。他們一定走這條路，擋在正中間就對了。')], fence));
-        const fence = () => T.build('fence', 2 * KS.bCostOf('fence'), [[700, 300], [700, 500]], 0, () => c.st.some(b => b.wall && b.hp > 0), () => S.say([冬('米要省著用。蓋東西要米，叫人來也要米。'), 冬('再蓋一座高台，讓弓手站上去。')], tower));
-        const tower = () => T.build('tower', KS.bCostOf('tower'), [[560, 380]], 0, () => c.st.some(b => b.k === 'tower' && b.hp > 0), () => S.say([孫('這些是誰教你的？'), 冬('隊長教的。'), 孫('……教得不錯。')], () => T.next(w1)));
-        const w1 = () => S.later(20, () => S.say([冬('來了！叫槍兵出來，站在柵欄後面！')], () => { T.need(80); T.glow('u', 'spear'); T.wait(() => T.has('spear') || c.ph !== 'wave', () => { T.off(); const f = c.st.find(b => b.wall && b.hp > 0); if (f) T.men('spear', f.x - 80, f.y + 30); S.bub(TO, '柵欄擋著他們，我們從後面刺。不要衝出去！', 260); T.rest(r1); }); }));
-        const r1 = () => { T.men(); S.later(50, () => S.say([冬('手在抖。……打贏了，手還是會抖嗎？'), 孫('會。我到現在還會。'), 孫('趁他們還沒來，把壞掉的柵欄補好。')], () => T.fix(() => { if (c.ph === 'wave') w2(); else T.next(w2); }))); };
-        const w2 = () => S.later(20, () => S.say([冬('下面那條路也有人！劍士，那邊拜託你！'), 冬('敲太鼓！大家聽到鼓聲，會打得比較快！')], () => { T.need(KS.oRice('rally')); T.glow('s', '鼓'); T.wait(() => (c.cdS.rally || 0) > 0 || c.ph !== 'wave', () => { T.off(); T.rest(() => S.later(50, () => T.next(w3))); }); }));
-        const w3 = () => T.wait(() => c.bossE, () => S.later(70, () => S.say([nar('（對岸走出一個穿紅鎧甲的大將。鎧甲很重，走路卻沒有聲音。）'), 冬('隊長……那個人的臉，是空的。'), 孫('別看臉。看刀。')]))); },
-      win: () => Lx([nar('（紅鎧甲散了一地。裡面什麼都沒有，只有一張黑符。）'), 蒼('跟雷原那些鎮釘，是一樣的符。'), 孫('難怪挑今天。他們知道城裡沒人。'), 冬('可是我們有七個半！'), 孫('（看了他一眼）……八個。'), 冬('劍士，還想守河的話，去找時雨。那邊一直缺人。')])(),
-      lose: () => [孫('退！……人都在嗎？在就好。喘口氣，再來一次。')] },
+        S.later(40, () => S.say(again ? G.LN('93_kassen.4') : G.LN('93_kassen.5'), fence));
+        const fence = () => T.build('fence', 2 * KS.bCostOf('fence'), [[700, 300], [700, 500]], 0, () => c.st.some(b => b.wall && b.hp > 0), () => S.say(G.LN('93_kassen.6'), tower));
+        const tower = () => T.build('tower', KS.bCostOf('tower'), [[560, 380]], 0, () => c.st.some(b => b.k === 'tower' && b.hp > 0), () => S.say(G.LN('93_kassen.7'), () => T.next(w1)));
+        const w1 = () => S.later(20, () => S.say(G.LN('93_kassen.8'), () => { T.need(80); T.glow('u', 'spear'); T.wait(() => T.has('spear') || c.ph !== 'wave', () => { T.off(); const f = c.st.find(b => b.wall && b.hp > 0); if (f) T.men('spear', f.x - 80, f.y + 30); S.bub(TO, '柵欄擋著他們，我們從後面刺。不要衝出去！', 260); T.rest(r1); }); }));
+        const r1 = () => { T.men(); S.later(50, () => S.say(G.LN('93_kassen.9'), () => T.fix(() => { if (c.ph === 'wave') w2(); else T.next(w2); }))); };
+        const w2 = () => S.later(20, () => S.say(G.LN('93_kassen.10'), () => { T.need(KS.oRice('rally')); T.glow('s', '鼓'); T.wait(() => (c.cdS.rally || 0) > 0 || c.ph !== 'wave', () => { T.off(); T.rest(() => S.later(50, () => T.next(w3))); }); }));
+        const w3 = () => T.wait(() => c.bossE, () => S.later(70, () => S.say(G.LN('93_kassen.11')))); },
+      win: () => Lx(G.LN('93_kassen.12'))(),
+      lose: () => G.LN('93_kassen.13') },
     mn: { map: 'WAR_MOON', home: 'W_R08_01',
       run(S, c, T, again) { const pc = peace(), men = [], oni = [], nm = []; let held = 0;
         /* 孫六的人站右邊（槍、弓），鬼站左邊；每一波開始前補滿 */
@@ -1638,22 +1594,22 @@
         const GR = S.who(ON, '鬼鍛冶權六', 1040, 322, { pid: 'gonroku', face: 1 }), IW = S.who(ON, '阿岩', 965, 350, { pid: 'oni_keeper', face: 1 }); oni.push(GR, IW); if (pc) for (const [x, y] of [[900, 318], [880, 376], [812, 340], [1010, 392]]) { const h = S.who(ON, '', x, y, { face: 1 }); oni.push(h); nm.push(h); }
         const SN = S.who(GU, '孫六', 1398, 322, { pid: 'magoroku', face: -1 }), TO = S.who(TM, '冬馬', 1326, 352, { pid: 'toma', face: -1 }); for (const [x, y] of [[1470, 338], [1440, 392], [1530, 360], [1372, 402]]) { const h = S.who(GU, '', x, y, { face: -1 }); men.push(h); nm.push(h); }
         T.post = [[GR, 1040, 322, 1], [IW, 965, 350, 1], [SN, 1398, 322, -1], [TO, 1326, 352, -1]];
-        S.later(40, () => S.say(again ? [] : pc ? [nar('（權六帶著五個鬼站在門的左邊。孫六的人站在右邊。中間空了一大塊。）'), 冬('隊長，權六大叔問，左邊的柵欄要不要他們幫忙蓋。'), 孫('跟他說，不用。'), 冬('權六大叔！隊長說謝謝，麻煩你們了！'), 孫('……我不是那樣說的。')]
-          : [nar('（來的鬼只有兩個。權六，還有阿岩。）'), 權('別人不肯來。那天晚上是誰衝上山的，他們都還記得。'), 岩('我想來。宿場那次，你們有去看清楚。')], () => { if (pc) wall(); S.say([冬('今晚要守的是門。門破了，裡面的米就沒了。'), 冬('晚上看不到忍者。多點幾盆火，火旁邊他們藏不住。')], fire); }));
+        S.later(40, () => S.say(again ? [] : pc ? G.LN('93_kassen.14')
+          : G.LN('93_kassen.15'), () => { if (pc) wall(); S.say(G.LN('93_kassen.16'), fire); }));
         /* 鬼族蓋好的左邊柵欄 */
         const wall = () => { const r = c.rice; c.rice = 9999; for (const i of [7, 8, 9]) { const sl = { i: c.slots.length, x: (i + 0.5) * 100, y: 500, b: null, wall: { d: 'h', i, j: 5 } }; c.slots.push(sl); KS.build(c, sl, 'fence'); if (!sl.b) c.slots = c.slots.filter(q => q !== sl); } c.rice = r; };
-        const fire = () => T.build('brazier', 2 * KS.bCostOf('brazier'), [[1040, 450], [1215, 480]], 1, () => c.st.filter(b => b.k === 'brazier' && b.hp > 0).length >= 2, () => S.say([冬('還有人會架梯子爬上來。看到梯子就去砍！')], () => T.next(w1)));
+        const fire = () => T.build('brazier', 2 * KS.bCostOf('brazier'), [[1040, 450], [1215, 480]], 1, () => c.st.filter(b => b.k === 'brazier' && b.hp > 0).length >= 2, () => S.say(G.LN('93_kassen.17'), () => T.next(w1)));
         const w1 = () => { const f = men[1]; nm.splice(nm.indexOf(f), 1); army(); S.walk(f, 1130, 330, () => S.face(f, -1)); S.later(150, () => { S.bub(f, '鬼、鬼站在我旁邊……', 220); S.later(190, () => { S.bub(GR, '人站在我旁邊，我都沒說話。', 230); nm.push(f); }); }); T.rest(() => S.later(40, () => T.next(w2))); };
         /* 破城槌：撞到門就演頂門那一段；路上被打壞，壞掉的車還是會衝上去（objStep 的 roll）。場上沒有車才補一台 */
         const w2 = () => { army(); c.onRoll = () => S.bub(TO, '車壞了還在衝！快讓開！', 200); T.wait(() => { if (!held && !G.E.some(e => e.wo === 'ram' && e.st !== 'dead') && c.ph === 'wave') { const e = KS.spawnRam(c); if (e) e.y -= 200; } return c.ramHit > 0 || c.ph !== 'wave'; }, () => { if (!c.ramHit) return T.rest(r2); held = 1; push(); }); };
-        const push = () => { T.post = []; SC.shake = 8; S.cam(1215, 330); H.inv = Math.max(H.inv || 0, 460); S.walk(IW, 1180, 262, () => S.face(IW, 1), 3.4); S.say([nar('（破城槌撞上城門。門閂裂了。）'), 岩('讓開。我頂著。')], () => { c.hold9 = 0.25; S.later(78, () => S.say([nar('（阿岩用肩膀頂住城門，跟那天頂住木車的時候一樣。）'), 冬('還有誰有力氣的！一起頂！')], () => {
+        const push = () => { T.post = []; SC.shake = 8; S.cam(1215, 330); H.inv = Math.max(H.inv || 0, 460); S.walk(IW, 1180, 262, () => S.face(IW, 1), 3.4); S.say(G.LN('93_kassen.18'), () => { c.hold9 = 0.25; S.later(78, () => S.say(G.LN('93_kassen.19'), () => {
               const more = [[GU, 1420, 330], [GU, 1470, 350], [GU, 1380, 380]].concat(pc ? [[ON, 1000, 330], [ON, 950, 360], [ON, 1040, 380]] : []).map(([u, x, y]) => { const h = S.who(u, '', x, y); nm.push(h); return h; }), P = [TO, GR].concat(more), W = [[1236, 264], [1262, 274], [1206, 282], [1290, 268], [1152, 270], [1130, 288], [1222, 296], [1182, 296], [1258, 300]]; P.forEach((h, i) => { const q = W[i % W.length]; S.walk(h, q[0], q[1], () => S.face(h, q[0] < 1215 ? 1 : -1), 2.8); });
-              S.later(135, () => S.say([nar('（人跟鬼，擠在同一扇門後面。）')], () => { S.cam(); T.rest(r2); })); })); }); };
+              S.later(135, () => S.say(G.LN('93_kassen.20'), () => { S.cam(); T.rest(r2); })); })); }); };
         const r2 = () => S.later(40, () => T.next(w3));
-        const w3 = () => army() || T.wait(() => c.bossE, () => S.later(60, () => S.say([say('道摩的陰陽大將', '鬼跟人站在一起？三百年前就有人試過了。沒有成功。'), 蒼('那就再試一次。')])));
+        const w3 = () => army() || T.wait(() => c.bossE, () => S.later(60, () => S.say(G.LN('93_kassen.21'))));
         void SN; },
-      win: () => { KT.dawn = 0.01; return Lx([nar('（天亮了。城門歪了一邊，可是沒有倒。）'), nar('（孫六盛了一碗湯，走到權六面前，放下，又走回來。）'), 權('……太淡。'), 冬('隊長！權六大叔說很好喝！'), 孫('我聽得見。')])(); },
-      lose: () => [權('門還在！先退進來！'), 冬('……門是你們的木頭，難怪撞不壞。再來一次！')] } };
+      win: () => { KT.dawn = 0.01; return Lx(G.LN('93_kassen.22'))(); },
+      lose: () => G.LN('93_kassen.23') } };
   /* 天亮：畫面慢慢變暖變亮 */
   { const d0 = G.drawWorld; G.drawWorld = function () { d0.apply(this, arguments); if (!KT.dawn || SC.id !== 'WAR_MOON') return; KT.dawn = Math.min(1, KT.dawn + 0.01); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = KT.dawn * 0.75; ctx.fillStyle = '#FFE0B0'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = KT.dawn * 0.16; ctx.fillStyle = '#FFB98A'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }; }
 
@@ -1662,17 +1618,18 @@
       if (V && V.won) { V.won = 0; G.SAVE.markDirty(); return after ? S.later(30, () => S.say(after(), () => S.end())) : S.end(); }
       let gone = 0; const n = G.D.scenes[map].nodes[giver.at || 'center'] || [800, 600], x = n[0] + (giver.dx || 0), y = n[1] + (giver.dy || 0); wait(S, x, y); const ask = L => { if (gone || G.DLG.active()) return; S.ask(L, [[opts[0], [], 1], [opts[1], [], 0]], v => { if (!v) return; gone = 1; S.rm('go'); KT.go(k); }); }; S.pt('go', x, y, giver.name, () => ask(short), { obj: null, kind: 'talk' }); S.later(12, () => ask(short)); }) }] });
   quest('kz_mo', 'mo', 4, '七個半', '紅葉河原對面聚了一批人。城裡能拿槍的，只有八個。', { gold: 260, exp: 340 }, 'hub_city',
-    { at: 'gate', dx: 70, dy: 40, u: GU, name: '孫六', pid: 'magoroku', lines: () => Lx([孫('劍士。你手上有沒有空？'), 孫('紅葉河原對面聚了一批人，看樣子今天就要過河。'), 蒼('城裡的兵呢？'), 孫('都去雷原抬人了。現在能拿槍的，算上冬馬，只有八個。'), 冬('隊長！我昨天有練！'), 孫('……算七個半。'), ifp('shiro', '……半個，也比沒來的強。'), ifp('shion', '布跟藥我都帶了。受傷了就過來，不要硬撐。')])() },
-    (S, x, y) => { S.who(GU, '孫六', x, y, { pid: 'magoroku', face: -1 }); S.who(TM, '冬馬', x + 56, y + 14, { pid: 'toma', face: -1 }); }, [孫('都去雷原抬人了。現在能拿槍的，只有八個。')], ['一起去', '等一下再來'], null, () => DN('c4_m1') && !fell());
+    { at: 'gate', dx: 70, dy: 40, u: GU, name: '孫六', pid: 'magoroku', lines: () => Lx([...G.LN('93_kassen.24'), ifp('shiro', '……半個，也比沒來的強。'), ifp('shion', '布跟藥我都帶了。受傷了就過來，不要硬撐。')])() },
+    (S, x, y) => { S.who(GU, '孫六', x, y, { pid: 'magoroku', face: -1 }); S.who(TM, '冬馬', x + 56, y + 14, { pid: 'toma', face: -1 }); }, G.LN('93_kassen.25'), ['一起去', '等一下再來'], null, () => DN('c4_m1') && !fell());
   quest('kz_mn', 'mn', 8, '同一扇門', '兩邊要分的米，都堆在月夜城。昨晚，城外的樹上被人掛了黑符。', { gold: 460, exp: 560 }, 'W_R08_01',
-    { at: 'center', dx: 90, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', lines: () => [景('山路上有一座舊城，叫月夜城。鹽、木頭，還有兩邊要分的米，現在都堆在那裡。'), 景('昨晚，城外的樹上被人掛了黑符。'), 蒼('他們想把東西燒掉。'), 景('東西一燒，兩邊又會開始吵是誰的錯。……道摩最喜歡這樣。')] },
-    (S, x, y) => { S.who('n_kagetsuna', '景綱', x, y, { pid: 'kagetsuna', face: -1 }); }, [景('月夜城的樹上，被人掛了黑符。')], ['今晚我去守', '先準備一下'], () => [景('米一袋都沒少。門要修，木頭兩邊各出一半。')], () => !!(G.SAVE.data.camp && G.SAVE.data.camp.c8 && G.SAVE.data.camp.c8.n) && !fell());
+    { at: 'center', dx: 90, u: 'n_kagetsuna', name: '景綱', pid: 'kagetsuna', lines: () => G.LN('93_kassen.26') },
+    (S, x, y) => { S.who('n_kagetsuna', '景綱', x, y, { pid: 'kagetsuna', face: -1 }); }, G.LN('93_kassen.27'), ['今晚我去守', '先準備一下'], () => G.LN('93_kassen.28'), () => !!(G.SAVE.data.camp && G.SAVE.data.camp.c8 && G.SAVE.data.camp.c8.n) && !fell());
   const memo = (S, x, y) => { S.who(TM, '冬馬', x, y, { pid: 'toma', face: -1 }); }, GT = { at: 'gate', dx: 70, dy: 40, u: TM, name: '冬馬', pid: 'toma' };
-  quest('kz_mo2', 'mo', 11, '七個半', '冬馬想起守紅葉河原的那一天。', { gold: 260, exp: 340 }, 'hub_city', Object.assign({ lines: [冬('劍士，你還記得紅葉河原那次嗎？那時候我還只能算半個。')] }, GT), memo, [冬('紅葉河原那次，你還記得嗎？')], ['回想那一天', '等一下再來'], null, () => fell() && DN('hw9') && !DN('kz_mo'));
-  quest('kz_mn2', 'mn', 11, '同一扇門', '冬馬想起守月夜城的那一晚。', { gold: 460, exp: 560 }, 'hub_city', Object.assign({ lines: [冬('月夜城那晚的湯，真的很淡。……可是我到現在還記得。')] }, GT), memo, [冬('月夜城那晚的湯，真的很淡。')], ['回想那一天', '等一下再來'], null, () => fell() && DN('hw9') && won('mo') && !DN('kz_mn'));
+  quest('kz_mo2', 'mo', 11, '七個半', '冬馬想起守紅葉河原的那一天。', { gold: 260, exp: 340 }, 'hub_city', Object.assign({ lines: G.LN('93_kassen.29') }, GT), memo, G.LN('93_kassen.30'), ['回想那一天', '等一下再來'], null, () => fell() && DN('hw9') && !DN('kz_mo'));
+  quest('kz_mn2', 'mn', 11, '同一扇門', '冬馬想起守月夜城的那一晚。', { gold: 460, exp: 560 }, 'hub_city', Object.assign({ lines: G.LN('93_kassen.31') }, GT), memo, G.LN('93_kassen.32'), ['回想那一天', '等一下再來'], null, () => fell() && DN('hw9') && won('mo') && !DN('kz_mn'));
   /* 景綱在等你（還沒去、或剛打完）的時候，那條路不出堵路、妖怪等事件 */
   { const w0 = G.CAMP.waits; G.CAMP.waits = id => w0(id) || (id === 'W_R08_01' && !fell() && (!!(st().mn || {}).won || !!(Q.avail && Q.avail(Q.by.kz_mn)) || !!Q.active('kz_mn'))); }
   /* 之後：城門邊多了一句話 */
   G.QSTAGE.DECO.push({ map: 'hub_city', when: () => DN('kz_mo') && !fell() && !(Q.avail && (Q.avail(Q.by.c8_s_kota) || Q.active('c8_s_kota'))), who: [[TM, '冬馬', 880, 306, ['隊長叫我去領一支新的槍。不是練習用的那種！'], { pid: 'toma', face: -1 }]] });
   G.QSTAGE.DECO.push({ map: 'hub_city', when: () => DN('kz_mn') && !fell(), who: [[GU, '足輕', 968, 330, ['昨晚跟我一起頂門的那個鬼，叫什麼名字？……我忘了問。'], { face: 1 }]] });
 })();
+}));

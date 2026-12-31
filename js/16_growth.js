@@ -1,18 +1,19 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 16_growth.js
- * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
- * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.832.0  (2026-12-23)　戰鬥成長改制（裝備點數、會心、修練、武技係數）；白丸護衛改頭目減傷；困難以上舊章節敵人跟上主角等級；傷害數字重新設計；圖鑑補齊外傳與守護之龍；四套舊外觀換 400px
- * 變更    : r3.10.1 地圖選單傳送：頭目戰中禁止。
- * 變更    : r3.8.2 地圖頁據點加「神社後山」。
- * 變更    : r3.6.0 地圖頁：據點兩欄＋未到訪的據點標出位置（例：兩岸城＝第七章）；章節頁列出本章路線與到訪狀態。
- * 變更    : r3.5.0 地圖頁合戰分頁開放（說明找傳送役）、副本說明更新。
- * 變更    : r3.4.0 修練改成上方子選項（基礎／進階／輔助／身法）一次只列一類；背包部位篩選子選項。
- * 變更    : r3.3.0 地圖頁：第 7～12 章、兩岸城／曙火營地、副本分頁開放；分頁圖示接 P8。
- * 變更    : r3.1.0 新增。職業（7 職、特性／基本／特殊／極意／覺醒、外掛 3 格、陣營共鳴、總等級獎勵、外觀、頭像）、
+ * 神諭之地 — 16_growth.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 成長：職業、修練、巔峰、稱號、掉落進度
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            120　16_growth
+ *           1020　103_title
+ *           1160　118_progress
+ *           1220　126_peak
+ *           1660　180_train10
+ *           2250　243_job2
+ * ========================================================================== */
+
+/* ■ 16_growth
+ * 說明    : 職業（7 職、特性／基本／特殊／極意／覺醒、外掛 3 格、陣營共鳴、總等級獎勵、外觀、頭像）、
  *           修練（共用技能點 26 項）、地圖分頁（章節移動＋未來章節／合戰／副本預留）、BGM／音效。
  * 說明    : 數值依「神諭之地 成長與裝備數值」職業／技能點頁。
  *           靜態加成只在 recalc 時合併進 G.RPG.S（不在每格重算）；觸發型效果走下列掛鉤：
@@ -22,11 +23,11 @@
  *             onDodge/onSkill ← 03_actors 出招
  *             step()          ← heroStep 包裝（本檔，每格 1 次、無配置）
  *           「未生效」：目前遊戲還沒有對應系統（完美閃避、倒地、藥水、同伴戰鬥、復活、職業終極主動技），UI 會標示。
- * ========================================================================== */
-'use strict';
-(function () {
+ */
+G.MOD(120, '16_growth', (function () {
+  'use strict';
   const H = G.H, M = G.MENU;
-  const R = () => G.RPG, d = () => G.RPG.d(), S = () => G.SAVE.data;
+  const R = () => G.RPG, d = G.FN.rpg, S = G.FN.save;
   /* ---------- 職業資料 ---------- */
   const J = (id, n, fac, max, req, trait, ab) => ({ id, n, fac, max, req, trait, ab });
   const JOBS = [
@@ -45,13 +46,7 @@
       [7, '基本', '夜行', '移速 +3%', { spd: 3 }], [10, '特殊', '月影步', '閃避後 1.5 秒攻速 +20%', { rt: 'tsukihokage' }],
       [11, '基本', '虛影', '閃避無敵 +0.05 秒', { dodgeInv: 3 }], [15, '特殊', '満ち欠け', '會心命中回復 2 氣力', { rt: 'michikake' }],
       [20, '極意', '滿月', '每第 5 次閃避：周圍敵人緩速 40%、所有冷卻 −2 秒', { rt: 'mangetsu' }]]),
-    J('amaterasu', '天照', '光', 30, ['tsukuyomi', 20, 8], ['日輪', '受傷 −10%、全抗 +10%', { dr: 10, res: 10 }], [
-      [3, '基本', '日光', '生命 +6%', { hpP: 6 }], [5, '特殊', '日輪之守', '每 15 秒護盾（最大生命 15%）', { rt: 'shield' }],
-      [7, '基本', '神光', '全抗 +5%', { res: 5 }], [10, '特殊', '御光', '擊殺回復自己與同伴 2% 生命', { rt: 'mikou' }],
-      [11, '基本', '暖陽', '生命回復 0.5%／秒', { regen: 0.5 }], [15, '特殊', '神鏡', '防禦時反射 30% 傷害', { rt: 'shinkyo' }],
-      [20, '極意', '天岩戶', '致命傷時無敵 2 秒並回復 30%（冷卻 120 秒）', { rt: 'iwato' }],
-      [25, '覺醒', '日輪光環', '周圍敵人受傷 +10%、我方受傷 −10%', { rt: 'sunaura' }],
-      [30, '終極', '天照大御神', '自動：生命低於 30% 時發動，10 秒全隊無敵＋周圍淨化（每秒 300%），冷卻 180 秒', { rt: 'ultA' }]]),
+    J('amaterasu', '天照', '光', 30, ['tsukuyomi', 20, 8], ['日輪', '受傷 −10%、全抗 +10%', { dr: 10, res: 10 }], G.DATA['16_growth'].JOBS),
     J('shura', '修羅', '闇', 20, ['samurai', 10, 1], ['闘魂', '攻速 +12%、受傷 +5%', { aspd: 12, dr: -5 }], [
       [3, '基本', '猛攻', '攻擊 +3%', { atkP: 3 }], [5, '特殊', '修羅道', '每次命中攻速 +1%（疊 15 層）', { rt: 'shuradou' }],
       [7, '基本', '疾風', '攻速 +3%', { aspd: 3 }], [10, '特殊', '鬥氣', '擊殺後 3 秒移速 +20%、攻擊 +10%', { rt: 'touki' }],
@@ -62,13 +57,7 @@
       [7, '基本', '鬼力', '攻擊 +4%', { atkP: 4 }], [10, '特殊', '啃食', '擊殺回復 5% 生命', { rt: 'konshoku' }],
       [11, '基本', '徹骨', '會心傷害 +10%', { critD: 10 }], [15, '特殊', '鬼面', '會心時對周圍濺射 50%', { rt: 'kimen' }],
       [20, '極意', '羅剎天', '生命低於 30% 時吸血 ×3、不受定身暈眩', { rt: 'rasetsuten' }]]),
-    J('myoo', '明王', '闇', 30, ['rakshasa', 20, 8], ['憤怒相', '攻擊 +12%、防禦 −10%', { atkP: 12, defP: -10 }], [
-      [3, '基本', '剃力', '攻擊 +5%', { atkP: 5 }], [5, '特殊', '怒氣', '每受傷疊 1 層怒氣（上限 10），每層攻擊 +2%', { rt: 'rage' }],
-      [7, '基本', '忿怒', '會心傷害 +15%', { critD: 15 }], [10, '特殊', '憤怒一擊', '怒氣滿時下一個武技 +60%（消耗怒氣）', { rt: 'rageHit' }],
-      [11, '基本', '金剛身', '生命 +4%', { hpP: 4 }], [15, '特殊', '不動之構', '施放武技時霸體', { rt: 'fudou' }],
-      [20, '極意', '明王降臨', '怒氣滿時狂暴 8 秒：攻擊 +30%、攻速 +20%、受傷 +15%（冷卻 45 秒）', { rt: 'berserk' }],
-      [25, '覺醒', '迴樓羅炎', '周圍敵人每秒 100%、狂暴時敵人防禦 −20%', { rt: 'fireaura' }],
-      [30, '終極', '倶利伽羅', '施放奧義時發動：火焰巨劍 8 秒，每秒 600% 範圍、吸血 +10%，冷卻 180 秒', { rt: 'ultB' }]])];
+    J('myoo', '明王', '闇', 30, ['rakshasa', 20, 8], ['憤怒相', '攻擊 +12%、防禦 −10%', { atkP: 12, defP: -10 }], G.DATA['16_growth'].JOBS_2)];
   const JB = {}; JOBS.forEach(j => JB[j.id] = j);
   const TOTAL = [[20, '攻擊、防禦、生命 +2%', { atkP: 2, defP: 2, hpP: 2 }], [40, '職業點獲得 +20%', { jxpP: 20 }], [60, '攻擊、防禦、生命 +3%', { atkP: 3, defP: 3, hpP: 3 }],
     [80, '「氣」獲得 +15%', { qiP: 15 }], [100, '攻擊、防禦、生命 +5%', { atkP: 5, defP: 5, hpP: 5 }], [120, '特殊能力格 +1（3 → 4 格）', { slot: 1 }],
@@ -325,11 +314,11 @@
   /* r3.203.0：設定頁改版——分「畫面／聲音／遊戲」三區、兩欄；選項少的直接把全部選項攤開（目前的亮起），點哪個就是哪個，不用一直點著輪；
    * 其他模組加進來的設定（難度、夥伴指令…）維持「點一下換下一個」，但樣式統一；存檔／回標題縮成底部一排。 */
   /* r3.827.0：設定改水墨頁（441）；這裡給每一列的資料：opts＋cur＋set（選一個）或 v＋f（點了換下一個） */
-  M.setRows = function () { const s = S(), D = G.SAVE.data, dirty = () => G.SAVE.markDirty();
+  M.setRows = function () { const s = S(), D = G.SAVE.data, dirty = G.FN.dirty;
     const seg = (n, opts, cur, set) => ({ n, opts, cur, set }), cyc = (n, v, f, ic) => ({ n, v, f, ic });
     const SCR = [seg('視角', G.ZOOMS.map(z => z.n), G.ZI(), i => G.setZI(i)), seg('鏡頭微調', ['更遠', '遠', '標準', '近', '更近'], D.zk === undefined ? 2 : D.zk, i => { D.zk = i; dirty(); }), seg('字體大小', ['小', '中', '大'], D.font, i => { D.font = i; dirty(); G.UI.layout(); }),
       ...(G.DEV === 'phone' ? [] : [seg('介面大小', ['小', '標準', '大'], D.uis === undefined ? 1 : D.uis, i => { D.uis = i; dirty(); G.resize(); })]),
-      seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), ...(G.GLR && G.GLR.hdSet && !G.GLR.hdNo() ? [seg('立體模型感', ['關', '淡', '標準'], [0, 2, 1][G.GLR.hdSet()], i => { D.hd2 = [0, 2, 1][i]; dirty(); })] : []), seg('天候效果', ['關', '少', '標準', '多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
+      seg('畫質', ['低', '中', '高'], D.gfx === undefined ? (G.DEV === 'tab' ? 1 : 2) : D.gfx, i => { D.gfx = i; dirty(); G.resize(); }), ...(G.GLR && G.GLR.hdSet && !G.GLR.hdNo() ? [seg('立體模型感', ['關', '淡', '標準'], [0, 2, 1][G.GLR.hdSet()], i => { D.hd2 = [0, 2, 1][i]; dirty(); })] : []), seg('天候效果', ['關', '少', '標準', '多', '超多'], D.amb === undefined ? 2 : D.amb, i => { D.amb = i; dirty(); }), seg('打擊演出', ['關', '開'], D.juice === 0 ? 0 : 1, i => { D.juice = i; dirty(); }),   /* r3.330.0：215 天候粒子、214 鏡頭震／拉近／慢動作／地面墨跡 */ seg('按鍵位置', ['標準', '1', '2', '3', '貼角'], D.pad || 0, i => { D.pad = i; dirty(); G.UI.layout(); }), seg('全螢幕', ['關', '開'], document.fullscreenElement ? 1 : 0, i => { if (!!document.fullscreenElement !== !!i) G.UI.fullscreen(); })];
     const SND = [seg('背景音樂', ['關', '小', '中', '大'], s.bgm === undefined ? 2 : s.bgm, i => { s.bgm = i; dirty(); AU.setVol(); }), seg('音效', ['關', '開'], (s.sfx === undefined || s.sfx) ? 1 : 0, i => { s.sfx = !!i; dirty(); if (i) AU.sfx('ui'); }), seg('音效音量', ['小', '中', '大'], D.sfxV === undefined ? 1 : D.sfxV, i => { D.sfxV = i; dirty(); AU.sfx('ui'); })];   /* r3.332.0：216_sfx 讀 D.sfxV */
     const GAME = [seg('對話速度', ['慢', '普通', '快'], D.textSpeed, i => { D.textSpeed = i; dirty(); })];
     const PERF = []; for (const f of G.SET_EXTRA || []) { const r = f(); (/音樂/.test(r[0]) ? SND : /效能|角色圖片|顯示卡|圖形加速/.test(r[0]) ? PERF : GAME).push(cyc(r[0], r[1], r[2], r[3])); }   /* r3.789.0：效能監看、圖片尺寸、顯示卡、WebGL 改到「效能」分頁 */
@@ -338,4 +327,506 @@
   setInterval(() => { if (G.mode === 'title') AU.play('title'); }, 1000);
   GR.JOBSKIN_OFF = true;   /* r3.344.0：職業外觀先不接入；里歐（145）與純外觀（176，例：拉薩姆）不受影響 */
   GR.init = function () { jd(); const sk = jd().skin || 'samurai'; if (GR.JOBSKIN_OFF && sk !== 'samurai' && JB[sk]) { GR.setSkin('samurai'); return; } if (sk !== 'samurai') GR.setSkin(sk); else GR.portrait(); };
-})();
+}));
+
+/* ■ 103_title
+ * 說明    : 稱號系統：18 個稱號，達成條件就解鎖；角色頁點稱號可更換，同時只能戴一個，各有小加成。
+ *           ・計數：擊殺總數、鬼族擊殺、到過的探索區（rpg.tt）。擊殺時只加數字，不即時檢查；開稱號頁與進場時才檢查解鎖（避免每格判斷）。
+ * 存檔    : rpg.title（目前稱號）、rpg.titles（已解鎖）、rpg.tt { k, oni, ex: {} }。
+ * 依賴    : 07_rpg（recalc／onKill）、08_menu（角色頁、M.ui）、102_fstory（SHARD）、93_kassen（KS best）、100_meibutsu、28_trial。
+ */
+G.MOD(1020, '103_title', (function () {
+  'use strict';
+  const R = G.RPG, M = G.MENU, F = G.FN.flags; if (!R || !M) return;
+  const d = () => R.d(), tt = () => d().tt || (d().tt = { k: 0, oni: 0, ex: {} }), KS = () => G.SAVE.data.kz || {};
+  const ONI = /oni|kijo|shuten|ibaraki|hannya|onryo/;
+  const own = () => { const L = Object.values(d().eq || {}).concat(d().bag || []).filter(it => it && it.uq); return new Set(L.map(it => it.uq)).size; };
+  const trials = () => ['komakin', 'kinhannya', 'akaorochi', 'yorimitsu', 'owl', 'takemikazuchi', 'enno', 'katashiro', 'chigaeshi'].filter(k => F()['trial_' + k]).length;
+  /* [代號, 名稱, 條件說明, 判斷, 加成, 加成說明] */
+  const T = [
+    ['ronin', '流浪劍客', '一開始就有', () => true, {}, '—'],
+    ['kappa', '河童之友', '第 2 章和河童結為朋友', () => !!F().kappaFriend, { hpP: 3 }, '生命 +3%'],
+    ['fox', '狐之盟約', '打倒第 3 章頭目', () => !!F().boss_W_R03_07, { crit: 2 }, '會心率 +2%'],
+    ['oni100', '斬鬼者', '打倒鬼族 300 隻', () => tt().oni >= 300, { atkP: 3 }, '攻擊 +3%'],
+    ['k1000', '千人斬', '打倒敵人 1000 隻', () => tt().k >= 1000, { atkP: 4, critD: 5 }, '攻擊 +4%、會心傷害 +5%'],
+    ['k5000', '修羅', '打倒敵人 5000 隻', () => tt().k >= 5000, { atkP: 6, critD: 10 }, '攻擊 +6%、會心傷害 +10%'],
+    ['explore', '踏遍山河', '到過 12 個探索區', () => Object.keys(tt().ex).length >= 12, { gf: 10, mf: 10 }, '金錢、寶物發現 +10%'],
+    ['kassen', '防衛大將', '防衛合戰勝利', () => Object.keys(KS().clr || {}).length > 0, { defP: 3 }, '防禦 +3%'],
+    ['endless', '無限之壁', '無限防衛撐到第 20 波', () => Object.values(KS().best || {}).some(v => v >= 20), { defP: 5, hpP: 5 }, '防禦、生命 +5%'],
+    ['meibutsu', '名物收藏家', '同時擁有 5 種名物', () => own() >= 5, { mf: 15 }, '寶物發現 +15%'],
+    ['trial', '試煉踏破', '後山 9 場試煉全部達成', () => trials() >= 9, { atkP: 3, defP: 3, hpP: 3 }, '攻擊、防禦、生命 +3%'],
+    ['peak', '巔峰之人', '巔峰等級 10', () => (d().pk || 0) >= 10, { cdr: 3 }, '冷卻 −3%'],
+    ['guard', '寶珠守護者', '第 12 章時沒有任何碎片被奪', () => !!F().ch12 && G.SHARD && G.SHARD.count().stolen === 0, { atkP: 3, defP: 3, hpP: 3, crit: 2 }, '攻防血 +3%、會心率 +2%'],
+    ['majin', '魔化見證者', '走上魔化路線', () => !!F().majinSeen, { atkP: 6, defP: -3 }, '攻擊 +6%、防禦 −3%'],
+    ['true', '第三條路', '看到真結局', () => !!F().endSeen_true, { atkP: 5, defP: 5, hpP: 5 }, '攻擊、防禦、生命 +5%'],
+    ['storm', '暴雨歸來', '看到暴雨結局', () => !!F().endSeen_storm, { critD: 15 }, '會心傷害 +15%'],
+    ['nameless', '無名的守護者', '看到無名結局', () => !!F().endSeen_nameless, { hpP: 8 }, '生命 +8%'],
+    ['oracle', '神諭者', '三種結局都看過', () => !!(F().endSeen_true && F().endSeen_storm && F().endSeen_nameless), { atkP: 6, defP: 6, hpP: 6, crit: 3 }, '攻防血 +6%、會心率 +3%'],
+    ['hyakki', '百鬼之數', '百鬼夜行數完一百', () => !!F().hk_s1, { atkP: 3 }, '攻擊 +3%'],   /* r3.745.0：百鬼夜行（343） */
+    ['yakou', '夜行頭', '百鬼夜行 3 分鐘內數完', () => (F().hk_best || 1e9) <= 180000, { atkP: 3, crit: 2 }, '攻擊 +3%、會心率 +2%'] ];
+  const BY = {}; for (const t of T) BY[t[0]] = t;
+  function check(silent) { const D = d(); D.titles = D.titles || { ronin: 1 }; let n = 0;
+    for (const t of T) if (!D.titles[t[0]] && t[3]()) { D.titles[t[0]] = 1; n++; if (!silent) G.UI.banner('獲得稱號', '「' + t[1] + '」・' + t[5]); }
+    if (n) G.SAVE.markDirty(); return n; }
+  const cur = () => BY[d().title] && (d().titles || {})[d().title] ? d().title : 'ronin';
+  /* 加成：recalc 時套用 */
+  const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments), S = R.S, b = BY[cur()][4]; if (!S || !b) return r;
+    if (b.atkP) R.addAtkP(b.atkP); if (b.defP) S.def = Math.round(S.def * (1 + b.defP / 100)); if (b.hpP) { S.hp = Math.round(S.hp * (1 + b.hpP / 100)); if (G.H) G.H.hpMax = S.hp; }
+    for (const k of ['crit', 'critD', 'cdr', 'mf', 'gf']) if (b[k]) S[k] = (S[k] || 0) + b[k]; S.crit = Math.min(75, S.crit); S.cdr = Math.min(40, S.cdr); S.mf = Math.min(300, S.mf); S.gf = Math.min(300, S.gf); return r; };   /* r3.313.0：稱號加成也遵守上限 */
+  /* 計數 */
+  const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (!e || e.kz) return; const c = tt(); c.k++; if (ONI.test(e.type || '')) c.oni++; };
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); const sd = G.D.scenes[id]; if (sd && sd.explore) tt().ex[id] = 1; G.STORY.later(120, () => { try { check(); } catch (e) {} }); };
+  /* 稱號頁 */
+  const TL = G.TITLE = { T, check, name: () => BY[cur()][1], cur, sel: 0,
+    add(t) { if (!t || BY[t[0]]) return; T.push(t); BY[t[0]] = t; },   /* r3.646.0：其他模組加稱號（325 妖怪圖鑑） */
+    open() { check(true); TL.sel = Math.max(0, T.findIndex(t => t[0] === cur())); M.title = 1; } };
+  const close0 = M.close.bind(M); M.close = function () { M.title = 0; close0(); };
+  /* r3.827.0：稱號頁改水墨（441 IP.titlePage） */
+  TL.prog = k => k === 'oni100' || k === 'k1000' || k === 'k5000' ? '擊殺 ' + tt().k + '・鬼族 ' + tt().oni : k === 'explore' ? Object.keys(tt().ex).length + '／12' : '';
+  TL.wear = k => { const t = BY[k]; if (!t || !(d().titles || {})[k]) return; d().title = k; R.recalc(); G.SAVE.markDirty(); G.UI.toast('稱號：「' + t[1] + '」'); };
+  const draw0 = M.draw; M.draw = function () { if (!M.title) return draw0.apply(this, arguments); G.INKP.frame(G.INKP.titlePage); };
+}));
+
+/* ■ 118_progress
+ * 說明    : 掉落與進度（待辦 D1～D3）：
+ *           D2 掉落等級：敵人／頭目掉的裝備等級＝max（地圖等級，主角等級＋巔峰等級）＋全遊戲難度加成（困難 +5、修羅 +12、無間 +20）。
+ *              副本、合戰、名物原本的加成不動（它們自己傳入較高的等級時取較高者）。
+ *           D3 裝備階級：每部位加 4 階（共 12 階），需求等級 52／68／84／100；圖示沿用同部位圖示換色（每階一色）。
+ *           D1 跳章：選單測試跳章時，前面章節已標完成的任務會補跑「完成處理」（例：五條大橋 → flags.gojoDone，弁慶再戰、五條月夜才會出現）；補跑期間不跳橫幅。
+ * 依賴    : 07_rpg（R.roll／onKill／TPL／make）、69_items（R.roll 包裝、R.icon、BOSS.onEnd）、73_diff（GDIFF）、72_testui（G.TEST.jump）、53_quest（G.QST）。
+ */
+G.MOD(1160, '118_progress', (function () {
+  'use strict';
+  const R = G.RPG; if (!R || !R.TPL) return;
+  const T = R.TPL, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  /* ---------- D3：新增 4 階（每階 2 款，換色） ---------- */
+  const NEW = {
+    weapon: ['天羽羽斬', '布都御魂', '十拳劍', '天之尾羽張', '大典太', '數珠丸', '三日月宗近', '童子切安綱'],
+    head: ['天狗兜', '雷神冠', '月讀面', '八幡兜', '金剛冠', '鬼神兜', '天照冠', '須佐兜'],
+    body: ['天狗羽織', '雷神鎧', '月讀衣', '八幡大鎧', '金剛具足', '鬼神鎧', '天照衣', '須佐具足'],
+    hands: ['天狗手甲', '雷神籠手', '月讀籠手', '八幡籠手', '金剛籠手', '鬼神腕', '天照籠手', '須佐籠手'],
+    feet: ['天狗下駄', '雷神脛當', '月讀履', '八幡脛當', '金剛履', '鬼神足', '天照履', '須佐脛當'],
+    charm: ['天狗之扇', '雷神之鼓', '月讀之鏡', '八幡之矢', '金剛杵', '鬼神之角', '天照之玉', '須佐之勾玉'] };
+  const REQ = [1, 6, 11, 16, 21, 26, 31, 36, 52, 68, 84, 100], TINT = { 8: '70,190,200', 9: '160,110,230', 10: '220,70,70', 11: '235,190,80' };
+  const HI = {};   // HI[slot][tier] = [id, id]
+  for (const s of Object.keys(NEW)) { HI[s] = {}; NEW[s].forEach((n, i) => { const tier = 8 + (i >> 1), id = T.length; T.push({ id, slot: s, n, tier, req: REQ[tier] }); (HI[s][tier] = HI[s][tier] || []).push(id); }); }
+  const tierOf = lv => { let t = 0; for (let i = 0; i < REQ.length; i++) if (lv >= REQ[i]) t = i; return t; };
+  /* 掉落：等級夠高時換成高階款式（同部位；35% 機率低一階，與原本規則相同） */
+  const rl0 = R.roll.bind(R); R.roll = function (lv, region) { let L = lv; if (inDrop > 0) L = dropLv(lv); const it = rl0(L, region); try { const t = T[it.t]; if (t && t.tier <= 7 && !t.jingi) { let tier = tierOf(L) - (Math.random() < 0.35 ? 1 : 0); if (tier >= 8 && HI[t.slot] && HI[t.slot][tier]) { const ids = HI[t.slot][tier]; it.t = ids[rnd(0, ids.length - 1)]; } } } catch (x) {} return it; };
+  /* 圖示：高階沿用同部位圖示，疊一層該階顏色（只染在圖示本身） */
+  const ic0 = R.icon; if (ic0) R.icon = it => { const n = ic0(it), t = it && T[it.t]; return t && t.tier >= 8 && TINT[t.tier] && n ? n + '#' + t.tier : n; };
+  (function di() { if (!G.drawIcon || !G.UI8) return G.WAIT(di, 50); const d0 = G.drawIcon, U = G.UI8, cache = {};
+    G.drawIcon = function (name, x, y, s, alpha) { if (typeof name !== 'string' || name.indexOf('#') < 0) return d0.apply(this, arguments); const [base, tr] = name.split('#');
+      if (!U.ready || !U.img.icons) return d0.call(this, base, x, y, s, alpha); const k = U.resolve(base), I = U.J.icons, p = I.i[k]; if (!p) return d0.call(this, base, x, y, s, alpha);
+      const key = k + '#' + tr; let c = cache[key]; if (!c) { c = document.createElement('canvas'); c.width = c.height = I.s; const g = c.getContext('2d'); g.drawImage(U.img.icons, p[0], p[1], I.s, I.s, 0, 0, I.s, I.s);
+        g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(' + TINT[tr] + ',.45)'; g.fillRect(0, 0, I.s, I.s); cache[key] = c; }   // 換色：只染圖示本身
+      const ctx = G.ctx; if (alpha !== undefined) { ctx.save(); ctx.globalAlpha *= alpha; } ctx.drawImage(c, x, y, s, s); if (alpha !== undefined) ctx.restore(); return true; }; })();
+  /* ---------- D2：掉落等級 ---------- */
+  const DB = [0, 0, 5, 12, 20];   // 輕鬆／普通／困難／修羅／無間
+  let inDrop = 0;
+  R.effLv = () => { const d = R.d() || {}; return (d.lv || 1) + (d.pk || 0); };   /* r3.268.0：有效等級＝本級＋全部巔峰（敵人、掉落、名物成長、事件共用） */
+  function dropLv(lv) { void lv; void DB; return R.effLv(); }   /* r3.795.0：擊殺／頭目掉落等級只看主角有效等級（本級＋巔峰），不看敵人等級；難度加成（困難 +5／修羅 +12／無間 +20）由 73_diff 加一次（原本這裡也加，等於加兩次） */
+  const ok0 = R.onKill.bind(R); R.onKill = function () { inDrop++; try { return ok0.apply(this, arguments); } finally { inDrop--; } };
+  (function be() { if (!G.BOSS || !G.BOSS.onEnd) return G.WAIT(be, 100); const oe = G.BOSS.onEnd; G.BOSS.onEnd = function () { inDrop++; try { return oe.apply(this, arguments); } finally { inDrop--; } }; })();
+  R.dropLv = dropLv;
+  /* ---------- D1：跳章補跑任務完成處理 ---------- */
+  let quietT = -1;
+  (function bn() { if (!G.UI || !G.UI.banner) return G.WAIT(bn, 50); const b0 = G.UI.banner; G.UI.banner = function () { if (G.t < quietT) return; return b0.apply(this, arguments); }; })();
+  (function jw() { const TU = G.TEST || G.TESTUI; const T0 = TU && TU.jump; if (!T0) return G.WAIT(jw, 100);
+    TU.jump = function (q) { const r = T0.apply(this, arguments); const Q = G.QST, qs = G.SAVE.data.qs || {}; quietT = G.t + 400;
+      for (const o of Q.L) { if (o === q || o.id === 'c12_end' || !(qs[o.id] && qs[o.id].done) || typeof o.done !== 'function') continue;   /* r3.372.0：結局的 done 會切到片尾畫面，跳到外傳時不執行 */ try { o.done(); } catch (x) { console.warn('jump done', o.id, x); } }
+      if (G.DLG) G.DLG.list = null; G.SAVE.markDirty(); return r; }; })();
+}));
+
+/* ■ 126_peak
+ * 說明    : 巔峰點數（平衡第 6 步）。
+ *           ・取得：巔峰每升 1 級＋1 點（07_rpg），舊存檔補發＝目前巔峰等級。
+ *           ・用途：
+ *             武器技能 6～10 級：費用 3／4／5／6／8 點；每級傷害 +10%（以 Lv5 倍率為底）；Lv10 極：範圍 +20%、多 1 段（15_skill）、冷卻 −15%。
+ *             修練 6～10 級：每級 2 點；6～9 級效果為 1～5 級的一半，Lv10 極：效果翻倍（＝Lv5 的 2 倍）。
+ *             天命 8 項（角色 › 天命）：每級 3 點、最多 10 級；10 級有極效果（部分等勾玉、精英詞綴系統上線後生效）。
+ *           ・洗點：神社找小雪「巔峰點數重置」，退回全部巔峰點數；每週第一次免費，之後 錢 300 × 巔峰等級。
+ * 存檔    : rpg.pp（未用點數）、rpg.fate{ id: lv }、rpg.ppWeek（本週已免費重置的週次）。
+ * 依賴    : 13_weapons（W.lv／learn／mult／cd）、16_growth（GR.apply／tLearn／tReset）、15_skill、58_forge（shrineCh、同伴強化）、21_shop、49_party、122_bal（heroDown）、26_boss（onEnd）。
+ */
+G.MOD(1220, '126_peak', (function () {
+  'use strict';
+  const R = G.RPG, W = G.WPN, GR = G.GROW, M = G.MENU; if (!R || !W || !GR) return;
+  const d = () => R.d(), dirty = G.FN.dirty, free = () => G.CHEAT && G.CHEAT.on.free;
+  const pp = () => d().pp || 0, fate = () => d().fate || (d().fate = {}), fl = id => fate()[id] || 0;
+  function migrate() { const r = d(); if (!r) return; if (r.pp === undefined) { r.pp = r.pk || 0; dirty(); } }
+  const SKC = [0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 8];
+  W.ppCost = lv => SKC[lv] || 0;
+
+  /* ---------- 武器技能 6～10 ---------- */
+  const can0 = W.canLearn.bind(W), learn0 = W.learn.bind(W), mult0 = W.mult.bind(W), cd0 = W.cd.bind(W);
+  /* r3.231.0：武器技能直接用一般技能點升到 Lv10（不再用巔峰點數） */
+  W.canLearn = function (s) { const lv = W.lv(s.id), cap = G.DOJO ? G.DOJO.cap() : 10; return W.unlocked(s) && lv < cap && (d().sp > 0 || free()); };   /* r3.700.0：等級上限跟道場段位（G.DOJO.cap） */
+  W.learn = function (s) { if (!W.canLearn(s)) { const cap = G.DOJO ? G.DOJO.cap() : 10; if (W.unlocked(s) && W.lv(s.id) >= cap && cap < 10) G.UI.toast('等級上限 ' + cap + '：道場升段後才能再升'); else if (W.lv(s.id) < 10 && W.unlocked(s)) G.UI.toast('技能點不足'); return false; } return learn0(s); };
+  W.mult = function (s, lv) { lv = lv || 1; return lv <= 5 ? mult0(s, lv) : mult0(s, 5) * (1 + 0.1 * (Math.min(10, lv) - 5)); };
+  W.cd = function (s) { const v = cd0(s); return s && W.lv(s.id) >= 10 ? v * 0.85 : v; };
+
+  /* ---------- 修練 6～10 ---------- */
+  GR.tMax = () => 10;   /* r3.261.0：修練一律可升到 10 級（6～10 級每級 2 個技能點，跟武器技能一樣不用巔峰點數） */
+  GR.tEff = lv => lv <= 5 ? lv : lv >= 10 ? 10 : 5 + 0.5 * (lv - 5);
+  const tl0 = GR.tLearn.bind(GR);
+  GR.tLearn = function (id) { const lv = GR.tLv(id); if (lv < 5) return tl0(id); if (lv >= 10) return; if (d().lv < (GR.TB[id].req || 0)) return;
+    const r = d(); if ((r.sp || 0) < 2 && !free()) { G.UI.toast('技能點不足（需要 2）'); return; } if (!free()) { r.sp -= 2; r.tsp = (r.tsp || 0) + 2; } r.train[id] = lv + 1; R.recalc(); dirty();
+  };   /* r3.261.0：升到 Lv10 不跳提示（擋畫面），極效果看右側說明 */
+  const tr0 = GR.tReset.bind(GR);
+  GR.tReset = function () { const r = d(); let back = 0; for (const k in r.train) if (r.train[k] > 5) { back += 2 * (r.train[k] - 5); r.train[k] = 5; }   /* 6～10 級：用技能點升的退技能點，舊存檔用巔峰點數升的退巔峰點數 */
+    if (back) { const s = Math.min(back, r.tsp || 0); r.sp = (r.sp || 0) + s; r.tsp = 0; if (back - s) r.pp = pp() + back - s; G.UI.toast('修練 6～10 級點數退回 ' + back); } return tr0(); };
+
+  /* ---------- 天命 ---------- */
+  /* [id, 名稱, 每級說明, 極說明, 極是否已生效] */
+  const FATE = G.DATA['126_peak'].FATE;
+  const FB = {}; FATE.forEach(f => FB[f[0]] = f);
+  const ap0 = GR.apply.bind(GR);
+  GR.apply = function (s) { const r = ap0(s), A = GR.A || (GR.A = {});
+    s.res = (s.res || 0) + 4 * fl('antimagic'); s.dr = Math.min(50, (s.dr || 0) + fl('antimagic')); s.hp *= 1 + 0.02 * fl('tenacity');
+    A.allyDmg = (A.allyDmg || 0) + 6 * fl('command'); return r; };
+  /* 尋寶：掉落品質（精品以上權重 ×(1＋12%×等級)） */
+  const rl0 = R.roll.bind(R); R.roll = function () { const L = fl('treasure'); if (!L) return rl0.apply(this, arguments); const Q = R.QUAL, w0 = Q.map(q => q.w);
+    for (let i = 2; i < Q.length; i++) Q[i].w = w0[i] * (1 + 0.12 * L * (i >= 4 ? 1 / 3 : 1));   /* r3.506.0：傳說／神話只吃 1/3 */ try { return rl0.apply(this, arguments); } finally { Q.forEach((q, i) => { q.w = w0[i]; }); } };
+  /* 疾風：全技能冷卻（技、招式） */
+  const cdG = W.cd; W.cd = function (s) { return cdG.call(W, s) * (1 - 0.03 * fl('gale')); };
+  if (GR.mvCdMul) { const mc0 = GR.mvCdMul.bind(GR); GR.mvCdMul = function () { return mc0() * (1 - 0.03 * fl('gale')); }; }
+  /* 疾風：連續發動——第一次出招結束後，同一招（技／奧義／秘傳）再自動放一次，不耗冷卻與氣 */
+  let prevA = null, rep = null, repNext = false;
+  const hsG = G.heroStep; G.heroStep = function () { const r = hsG.apply(this, arguments), H = G.H, a = H.act, L = fl('gale');
+    if (a && a !== prevA) { if (repNext) { a._rep = 1; repNext = false; }
+      else if (L && !a._rep && !rep) { const ch = 0.03 * L + (L >= 10 ? 0.1 : 0); let c = null;
+        if (a.mvx && a.mvx.hiden && a.mvx.def && a.mvx.def.id) c = { t: 'hd', id: a.mvx.def.id, n: a.mvx.def.n };
+        else if (a.sk && (a.kind === 'skill' || a.kind === 'ult')) c = { t: 'sk', s: a.sk };
+        if (c && Math.random() < ch) rep = c; } }
+    prevA = a;
+    if (rep && !H.act && !G.DLG.active()) { const c = rep; rep = null; repNext = true;
+      if (c.t === 'hd' && G.MV2 && G.MV2.play) { G.MV2.play(c.id); G.UI.banner('疾風・連發', '秘傳・' + (c.n || '')); }
+      else if (c.t === 'sk') { const s = c.s, sl = W.slots(), key = s.t === '奧義' ? 'ult' : sl.A === s.id ? 'skA' : sl.B === s.id ? 'skB' : null;
+        if (key) { H.cd[s.id] = 0; if (key === 'ult') R.d().qi = 100; G.IN[key] = true; G.UI.toast('疾風・連發：' + s.n); } else repNext = false; } }
+    return r; };
+  if (G.PARTY && G.PARTY.stats) { const ps0 = G.PARTY.stats; G.PARTY.stats = function (id) { const s = ps0.apply(this, arguments), L = fl('command'); if (!L || !s) return s; return Object.assign({}, s, { hp: s.hp * (1 + 0.06 * L) }); }; }
+  const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st !== 'dead' && !(opt && opt.party)) {
+      if (e.elite && fl('breaker')) G.DZ.add(0.06 * fl('breaker')); if ((e.boss || e.bb) && fl('slayer')) G.DZ.add(0.05 * fl('slayer')); }
+    return dm0.apply(this, arguments); };
+  (function hq() { const S = G.SHOP; if (!S || !S.quick) return G.WAIT(hq, 50); const q0 = S.quick; S.quick = function () { const h0 = G.H.hp, r = q0.apply(this, arguments), L = fl('tenacity');
+      if (L && G.H.hp > h0) G.H.hp = Math.min(G.H.hpMax, Math.round(h0 + (G.H.hp - h0) * (1 + 0.06 * L))); return r; }; })();
+  /* 不撓 10：每場第 2 次站起 */
+  (function hd() { if (!G.heroDown || !G.BAL) return G.WAIT(hd, 50); const h0 = G.heroDown; G.heroDown = function () { const B = G.BAL;
+      if (!B.revUsed) B._r2 = 0; else if (fl('tenacity') >= 10 && !B._r2 && (GR.tLv('revive') || 0) > 0) { B._r2 = 1; B.revUsed = false; } return h0.apply(this, arguments); }; })();
+  /* 尋寶 10：頭目額外掉裝備 */
+  if (G.BOSS) { const oe0 = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { oe0 && oe0.apply(this, arguments); try { if (fl('treasure') >= 10 && enc && !(G.KASSEN && G.KASSEN.c)) { const lv = Math.max(d().lv, enc.lv || 1);
+        G.LOOT.push({ x: G.H.x + 40, y: G.H.y + 8, t: 0, kind: 'item', it: R.roll(lv, (G.SC.def && G.SC.def.region) || 'wind') }); } } catch (x) { console.warn('fate drop', x); } }; }
+  function fLearn(id) { const L = fl(id); if (L >= 10) return; if (pp() < 3 && !free()) { G.UI.toast('巔峰點數不足（需要 3）'); return; }
+    if (!free()) d().pp -= 3; fate()[id] = L + 1; R.recalc(); dirty(); G.UI.toast(FB[id][1] + ' Lv' + (L + 1) + (L + 1 === 10 ? '　極：' + FB[id][3] : '')); }
+
+  /* ---------- 洗點（神社小雪） ---------- */
+  const week = () => Math.floor((Date.now() / 864e5 + 3) / 7);
+  function spentPP() { const r = d(); let n = 0; for (const k in r.fate || {}) n += 3 * r.fate[k]; for (const k in r.train || {}) if (r.train[k] > 5) n += 2 * (r.train[k] - 5);
+    return n; }
+  const ppResetCost = () => d().ppWeek === week() ? 300 * (d().pk || 0) : 0;
+  function ppReset() { const r = d(), n = spentPP(); if (!n) { G.UI.toast('目前沒有使用中的巔峰點數'); return; } const c = ppResetCost(); if (r.gold < c) { G.UI.toast('錢不足（需要 ' + c + '）'); return; }
+    r.gold -= c; if (!c) r.ppWeek = week(); r.fate = {}; for (const k in r.train || {}) if (r.train[k] > 5) r.train[k] = 5;
+    r.pp = pp() + n; R.recalc(); dirty(); G.UI.toast('巔峰點數已重置　+' + n + ' 點'); }
+  (function sh() { const F = G.FORGE; if (!F || !F.shrineCh) return G.WAIT(sh, 50); const s0 = F.shrineCh.bind(F);
+    F.shrineCh = function () { return s0.apply(this, arguments) || []; }; void ppReset; void ppResetCost; })();   /* r3.277.0：G01 取消巔峰重置（小雪不再提供） */
+  /* r3.148.0：統御 Lv10＝大連攜集氣 +15%（夥伴集氣條增加時多加 15%） */
+  (function lk() { if (!G.lootStep) return G.WAIT(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], on = fl('command') >= 10;   /* 每格比對集氣量，增加的部分多加 15% */
+      for (const P of L) { if (on && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * 0.15); P._lk = P.link; } return r; }; })();
+  /* r3.250.0：修練分類加「天命」：選到時右邊整頁換成天命頁 */
+  (function hookTrain() { const O = M && M.OPTS && M.OPTS['修練']; if (!O) return G.WAIT(hookTrain, 200); if (O._pk) return; O._pk = 1;
+    const l0 = O.list; O.list = () => l0().concat([['天命', '#c095f0']]); 
+    })();
+  G.PEAK = { FATE, fl, fLearn, ppReset, spentPP, ppResetCost };
+
+
+  (function wait() { if (!G.SAVE || !G.SAVE.data || !d()) return G.WAIT(wait, 100); migrate(); })();
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { migrate(); } catch (x) {} };
+}));
+
+/* ■ 180_train10
+ * 內容    : ・身法：可儲存次數的特殊能力（每 N 秒獲得 1 次，最多存 M 次），技能鍵「閃」上方顯示剩餘次數。
+ *             閃避強化＝見切（必定完美閃避）、衝刺＝疾風（穿過的敵人 150%＋硬直）、誘敵分身＝替身（抵銷一次傷害）、
+ *             疾走＝勢（移動累積，滿了下一個武技 +40%）、身輕＝輕身（閃避後冷卻最長的武技 −50%）、踏跳＝飛燕（後跳時往前飛出兩道刃 120%）。
+ *           ・基礎：金剛（每 45 秒護盾 12%）、會心一閃（會心 10% 再斬 100%）、不動（每 20 秒完全格擋 1 次，存 2）、明鏡（每 40 秒 1 個武技不進冷卻）、
+ *             滿溢（氣滿時，命中轉成護盾）、吐納（擊殺回 3% 生命）、看破（同一目標第 6 擊 +100%）、不壞（每 30 秒抵銷 1 次重擊）。
+ *           ・進階：終擊（連段最後一擊衝擊波 150%）、殘心（完美閃避後 3 秒傷害 +25%）、氣刃（氣滿施放武技多一道氣斬 200%）、
+ *             崩勢（擊倒硬直／破綻中的敵人，周圍敵人硬直 1 秒）、連環（連續 4 個不同武技：全部武技冷卻 −30%）、餘韻（奧義後 5 秒武技冷卻 −50%）。
+ *           ・輔助：妙藥（用藥多回 15%＋5 秒回血）、連心（擊倒時同伴回 5%）、慧眼（精英／頭目 15% 多掉勾玉）、溫故（精英／頭目職業點 ×2）、財運（10% 錢 ×3）、再起（低血無敵 3 秒＋回 15%，60 秒一次）。
+ *           ・r3.261.0：拿掉「閃」鍵上方的次數顯示（畫面放不下）；觸發時頭上跳字。
+ * 依賴    : 16_growth（GR.TRAIN／effects／F／st／taken／dmgMul／onHit／onSkill／onKill／onDodge）、126_peak（Lv10）、109_katana（G.BODY.perfect）、168_wfx（WFX.arc）。
+ */
+G.MOD(1660, '180_train10', (function () {
+  'use strict';
+  const GR = G.GROW, H = G.H, SC = G.SC; if (!GR || !GR.TB) return;
+  const rd = G.FN.rpg, HH = () => G.HERO_H * SC.depth(H.y), sec = G.FN.frames;
+  /* [修練, 旗標, 說明, 儲存：{每幾秒, 最多}] */
+  const X = G.DATA['180_train10'].X;
+  for (const id in X) { const t = GR.TB[id]; if (t) { t.lv10 = X[id][0]; t.d10 = X[id][1]; } }
+  /* ---------- 儲存次數 ---------- */
+  const CH = {}; const chOf = id => CH[id] || (CH[id] = { n: 0, t: 0 });
+  const on = k => !!(GR.F && GR.F[k]);
+  function use(id) { const c = chOf(id); if (c.n <= 0) return false; c.n--; return true; }
+  /* r3.724.0：補上沒有實裝的 Lv5 效果
+     護體 Lv5：異常狀態時間 −50%（暈眩 _stn 多扣一格；其他異常的計時減半）
+     連段延伸 Lv5：普攻連段多 1 段（在收招前多插一次第二段動作） */
+  (function wardCombo() { if (!G.heroStep || !G.HDEB || !G.WPN) return G.WAIT(wardCombo, 120); const lvOf = id => (((rd() && rd().train) || {})[id] || 0);
+    const hs0 = G.heroStep; G.heroStep = function () { if (lvOf('ward') >= 5 && H._stn > 0) H._stn = Math.max(0, H._stn - 1);
+      try { const w = G.WPN.cur(); if (w && w.combo) { if (!w._combo0) w._combo0 = w.combo.slice(); const want = lvOf('combo') >= 5 && w._combo0.length >= 3 ? w._combo0.slice(0, -1).concat([w._combo0[1], w._combo0[w._combo0.length - 1]]) : w._combo0; if (w.combo.length !== want.length && !(H.act && H.act.kind === 'atk')) w.combo = want.slice(); } } catch (x) {}
+      return hs0.apply(this, arguments); };
+    const st0 = G.HDEB.set; G.HDEB.set = function (k, f) { return st0.call(this, k, lvOf('ward') >= 5 ? Math.ceil(f / 2) : f); }; })();
+  G.TRAIN10 = { mikiri: () => ((rd().train || {}).dodge || 0) >= 10 && use('dodge') };   /* 其他身法 10 級效果在 342 */
+  const ST = { mv: 0, last: null, pf: 0, zan: 0, kin: 0, ren: 0, yoin: 0, ins: null, insN: 0, ton: 0, kongo: 0, cdFix: [] };
+  function lane(f, len, w, mult, col) { const k = HH(), x0 = H.x, y0 = H.y; let n = 0; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const dx = (e.x - x0) * f; if (dx < -k * 0.2 || dx > k * len || Math.abs(e.y - y0) > k * w) continue; G.damageOni(e, mult, true); n++; }
+    try { G.WFX && G.WFX.arc && G.WFX.arc({ x: x0 + f * k * len * 0.45, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: len * 0.5, dur: 8 }, 1); } catch (x) {} return n; }
+  function tick() { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const tr = rd().train || {};
+    for (const id in X) { const c = X[id][2]; if (!c || (tr[id] || 0) < 10) continue; const s = chOf(id); if (s.n >= c.m) { s.t = 0; continue; } if (++s.t >= sec(c.s)) { s.t = 0; s.n++; } }
+    /* 金剛：每 45 秒護盾 */
+    if (on('x_kongo') && ++ST.kongo >= sec(45)) { ST.kongo = 0; const st = GR.st, v = Math.round(H.hpMax * 0.12); if ((st.shield || 0) < v) { st.shield = v; G.FX.push({ k: 'lvup', x: H.x, y: H.y, t: 0, life: 30 }); } }
+    /* 殘心：完美閃避次數變化 */
+    const B = G.BODY; if (B && B.pf !== ST.pf) { if (on('x_zanshin') && B.pf > ST.pf) ST.zan = G.t + sec(3); ST.pf = B.pf; }
+    if (ST.cdFix.length) { for (const [k, m] of ST.cdFix) if (H.cd[k] > 0) H.cd[k] = Math.round(H.cd[k] * m); ST.cdFix = []; }
+    if (ST.kin > 0) ST.kin--; if (ST.ren > 0) ST.ren--; if (ST.ton > 0) ST.ton--;
+  }
+  (function inst(n) { n = n || 0; if (!G.heroStep || (!(G.BODY && G.BODY.perfect) && n < 100)) return G.WAIT(() => inst(n + 1), 60);   /* 等 109 先包好（後跳旗標 a.back 由 109 設） */
+    const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { tick(); } catch (x) { console.warn('train10', x); } return r; }; })();
+  /* ---------- 受傷 ---------- */
+  const tk0 = GR.taken.bind(GR); GR.taken = function (d0, e) {
+    if (on('x_fudo') && use('guard')) { G.UI.toast('不動：完全格擋'); return 0; }
+    const v = tk0(d0, e); if (on('x_fue') && v > H.hpMax * 0.2 && use('ward')) { G.UI.toast('不壞：抵銷重擊'); return 0; } return v; };
+  /* ---------- 造成傷害 ---------- */
+  const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e);
+    if (on('x_zanshin') && G.t < ST.zan) m += 0.25;
+    if (on('x_kanpa') && e && ST.ins === e && ST.insN >= 5) { m += 1; ST.insN = 0; G.NUMS.push({ x: e.x, y: e.y - HH() - 10, v: '看破', t: 0, col: '#ffd76a' }); }
+    return m; };
+  const oh0 = GR.onHit.bind(GR); GR.onHit = function (e, crit, big) { oh0(e, crit, big); try {
+      if (on('x_kanpa') && e) { if (ST.ins === e) ST.insN++; else { ST.ins = e; ST.insN = 1; } }
+      if (on('x_isshen') && crit && !ST.iss && Math.random() < 0.1 && e && e.st !== 'dead') { ST.iss = 1; G.damageOni(e, 1.0, true); ST.iss = 0; G.NUMS.push({ x: e.x, y: e.y - HH() - 10, v: '會心一閃', t: 0, col: '#ffcf6a' }); }
+      if (on('x_mann') && rd().qi >= 100) { const st = GR.st, cap = Math.round(H.hpMax * 0.2); st.shield = Math.min(cap, (st.shield || 0) + Math.round(H.hpMax * 0.01)); }
+      const a = H.act, wp = G.WPN.cur(); if (on('x_shugeki') && a && a.kind === 'atk' && wp && H.combo === wp.combo.length - 1 && !a._shu) { a._shu = 1; G.STORY.later(2, () => lane(H.face, 3.2, 0.5, 1.5)); }
+    } catch (x) { console.warn(x); } };
+  /* ---------- 武技 ---------- */
+  const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { const rq = rd().qi; os0(a, s, key); try { const isU = s && s.t === '奧義';
+      if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
+      if (on('x_kijin') && !isU && rq >= 100 && ST.kin <= 0) { ST.kin = sec(6); const f = H.face; G.STORY.later(8, () => lane(f, 5, 0.5, 2.0)); }
+      if (on('x_renkan') && !isU && ST.ren <= 0) { const c = GR.st.chain || []; if (c.length >= 4 && new Set(c.slice(-4)).size === 4) { ST.ren = sec(10); for (const k in H.cd) if (!/^m:/.test(k) && k !== s.id) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：武技冷卻 −30%'); } }
+      if (isU && on('x_yoin')) ST.yoin = G.t + sec(5);
+      else if (s && on('x_yoin') && G.t < ST.yoin) ST.cdFix.push([s.id, 0.5]);
+    } catch (x) { console.warn(x); } };
+  /* ---------- 擊殺 ---------- */
+  const ok0 = GR.onKill.bind(GR); GR.onKill = function (e) { ok0(e); try {
+      if (on('x_tonou') && ST.ton <= 0) { ST.ton = 60; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.03); }
+      if (on('x_hosei') && e && ((e.stun || 0) > 0 || (e.open || 0) > 0)) { const k = HH(); for (const o of G.E) if (o !== e && o.st !== 'dead' && !o.ally && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * 2.5) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? 20 : 60); }
+    } catch (x) { console.warn(x); } };
+  /* ---------- 輔助 Lv10 ---------- */
+  const PY = () => (G.PARTY && G.PARTY.list) || [];
+  const ok1 = GR.onKill.bind(GR); GR.onKill = function (e) { ok1(e); try {
+      if (on('x_renshin')) for (const P of PY()) if (P && P.hp > 0 && P.hpMax) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.05);
+      if (on('x_keigan') && e && (e.elite || e.boss) && Math.random() < 0.15 && G.MAGA && G.MAGA.rollGem && G.MAGA.give) G.MAGA.give(G.MAGA.rollGem(e.lv || rd().lv, { elite: 1 }));
+      if (on('x_onko') && e && (e.elite || e.boss)) GR.gainJxp((e.boss ? 30 : 5) * 2);
+      if (on('x_zaiun') && Math.random() < 0.1) for (let i = G.LOOT.length - 1; i >= Math.max(0, G.LOOT.length - 6); i--) { const L = G.LOOT[i]; if (L && L.kind === 'gold' && !L._z) { L._z = 1; L.v *= 3; G.NUMS.push({ x: L.x, y: L.y - 20, v: '財運 ×3', t: 0, col: '#ffd76a' }); break; } }
+    } catch (x) { console.warn(x); } };
+  (function hq(n) { n = n || 0; const S = G.SHOP; if (!S || !S.quick) { if (n < 200) setTimeout(() => hq(n + 1), 80); return; } const q0 = S.quick; S.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments);
+      try { if (on('x_myoyaku') && H.hp > h0) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); ST.potT = sec(5); } } catch (x) {} return r; }; })();
+  (function reg() { const st = (function step() { try { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
+      if (ST.potT > 0) { ST.potT--; if (ST.potT % 60 === 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.02); }
+      if (ST.saiki > 0) ST.saiki--; else if (on('x_saiki') && H.hp > 0 && H.hp < H.hpMax * 0.25) { ST.saiki = sec(60); H.inv = Math.max(H.inv, 180); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); G.UI.toast('再起：無敵 3 秒並回復 15%'); }
+    } catch (x) {} }); const hs = G.heroStep; if (!hs || !(G.BODY && G.BODY.perfect)) return G.WAIT(reg, 120); G.heroStep = function () { const r = hs.apply(this, arguments); st(); return r; }; })();
+  Object.assign(G.TRAIN10, { X, CH, ST });
+}));
+
+/* ■ 243_job2
+ * 說明    : 一、五職：武士（初始）、劍聖、修羅、天照、明王；各 Lv1～100。每級固定加成（只在目前職業）；每 10 級一個能力（7 被動＋3 專屬）。
+ *               劍聖、修羅、天照、明王：第 2 章起可以轉職（在神社）。月讀、羅剎移除（舊存檔：月讀→劍聖、羅剎→修羅，等級 ×2）。
+ *           二、兼修能力：從其他職業「已學會的被動」選，3 格；本職 Lv50、Lv100 各 +1 格（最多 5）。
+ *           三、突破上限：職業給的會心率／會心傷害／冷卻／減傷／吸血，另外加在一般上限之外；絕對上限：會心率 100%、冷卻 60%、減傷 80%、吸血 30%。
+ *           四、職業頁：上排五張職業卡；左下等級加成合計＋轉職；右側能力路線（10 點）＋點選說明；右下兼修格（點＋選、點卡片卸下）。
+ *               外觀分頁：原本外觀（武士）、里歐、斯特恩、蒙特、拉薩姆（沿用原本的外觀清單畫法）。
+ * 存檔    : rpg.job：{ cur, lv, xp, ext[5], skin, v2 }
+ * 依賴    : 16_growth（GROW：JOBS／JB 原地替換、effects／apply／dmgMul／onSkill…包裝）、58_forge（mvMul）、186_tune（會心傷害上限＋JX）、
+ *           17_menu2（GROUPS）、145_leon、176_skin2（外觀清單）、111_katana_fx（KF 特效）、49_party（PY.hurt）
+ */
+G.MOD(2250, '243_job2', (function () {
+  'use strict';
+  const GR = G.GROW, M = G.MENU, R = () => G.RPG, H = G.H, HH = G.FN.hh; if (!GR || !M) return;
+  const d = () => R().d();
+  /* ============================ 一、資料 ============================ */
+  const P = (lv, n, desc, eff, ex) => [lv, ex ? '專屬' : '被動', n, desc, eff];
+  const NJ = [
+    { id: 'samurai', n: '武士', fac: '中', role: '均衡・熟練', max: 100, req: null, per: { atkP: 0.2, defP: 0.2, hpP: 0.2, jxpP: 0.15 }, perT: '攻擊、防禦、生命 +0.2%；職業經驗 +0.15%', ab: [
+      P(10, '鍛體', '生命 +5%', { hpP: 5 }, 1), P(20, '構え', '站定 1 秒後，下一擊傷害 +40%', { rt: 'kamae' }, 1), P(30, '武者修行', '職業經驗獲得 +15%', { jxpP: 15 }, 1),
+      P(40, '刀術', '攻擊 +5%', { atkP: 5 }, 1), P(50, '堅忍', '防禦 +8%', { defP: 8 }, 1), P(60, '一意專心', '同一把武器連續用 30 秒後，全傷害 +20%、招式冷卻 −20%', { rt: 'ichii' }, 1),
+      P(70, '不屈', '受到致命傷害時留 1 點生命（冷卻 90 秒）', { rt: 'fukutsu' }, 1), P(80, '百戰', '全抗 +10%', { res: 10 }, 1), P(90, '一心一念', '職業經驗獲得 +30%', { jxpP: 30 }),
+      P(100, '心技體', '攻擊、防禦、生命 +5%', { atkP: 5, defP: 5, hpP: 5 }, 1)] },
+    { id: 'kensei', n: '劍聖', fac: '光', role: '技巧・會心', max: 100, req: ['samurai', 1, 2], per: { crit: 0.1, critD: 0.3, cdr: 0.05 }, perT: '會心率 +0.1%、會心傷害 +0.3%、冷卻 −0.05%', ab: [
+      P(10, '明鏡', '會心率 +5%', { crit: 5 }), P(20, '流水', '用身法後 2 秒內，下一擊必定會心', { rt: 'j2_ryusui' }), P(30, '心眼', '對頭目的會心傷害 +20%', { rt: 'j2_shingan' }, 1),
+      P(40, '疾風', '冷卻縮減 +8%', { cdr: 8 }), P(50, '連綿', '普攻最後一段傷害 +20%', { rt: 'j2_renmen' }), P(60, '一刀', '每 10 秒，下一個招式必定會心，傷害 +50%', { rt: 'j2_itto' }, 1),
+      P(70, '破綻', '會心時 15% 讓敵人破防 2 秒（受到傷害 +15%）', { rt: 'j2_haten' }), P(80, '殘心', '擊殺時所有招式冷卻 −1 秒', { rt: 'j2_zanshin' }), P(90, '達人', '會心傷害 +15%', { critD: 15 }),
+      P(100, '劍聖之境', '會心時追加一道藍白水刃斬擊（50%）', { rt: 'j2_mizu' }, 1)] },
+    { id: 'shura', n: '修羅', fac: '闇', role: '狂攻・吸血', max: 100, req: ['samurai', 1, 2], per: { atkP: 0.3, ls: 0.03 }, perT: '攻擊 +0.3%、吸血 +0.03%', ab: [
+      P(10, '怒氣', '生命每少 10%，傷害 +3%', { rt: 'j2_ikari' }), P(20, '嗜血', '擊殺時回 2% 生命', { rt: 'j2_shiketsu' }), P(30, '血祭', '招式消耗 3% 生命，傷害 +25%', { rt: 'j2_kessai' }, 1),
+      P(40, '猛攻', '攻擊速度 +15%', { aspd: 15 }), P(50, '捨身', '防禦 −10%，攻擊 +12%', { defP: -10, atkP: 12 }), P(60, '死戰', '受到致命傷害時留 1 點生命（每場戰鬥 1 次）', { rt: 'j2_shisen' }, 1),
+      P(70, '追擊', '對生命低於 30% 的敵人傷害 +20%', { rt: 'j2_tsuigeki' }), P(80, '狂血', '吸血 +3%', { ls: 3 }), P(90, '破軍', '對精英、頭目傷害 +15%', { rt: 'j2_hagun' }),
+      P(100, '修羅暴走', '生命低於 30% 時暴走 10 秒：攻速 +30%、吸血加倍（冷卻 90 秒）', { rt: 'j2_bousou' }, 1)] },
+    { id: 'amaterasu', n: '天照', fac: '光', role: '守護・支援', max: 100, req: ['samurai', 1, 2], per: { hpP: 0.5, regen: 0.002, allyDmg: 0.2 }, perT: '生命 +0.5%、每秒回復 +0.002%、夥伴傷害 +0.2%', ab: [
+      P(10, '日輪', '受到的傷害 −10%', { dr: 10 }), P(20, '慈光', '夥伴受到的傷害 −10%', { rt: 'j2_jikou' }), P(30, '天岩戶', '生命低於 40% 時展開光盾，吸收最大生命 20%（冷卻 60 秒）', { rt: 'j2_iwato' }, 1),
+      P(40, '晨曦', '藥水回復量 +30%', { rt: 'j2_shoko' }), P(50, '堅守', '受擊後 2 秒內受到的傷害 −15%', { rt: 'j2_kenshu' }), P(60, '御光', '每 15 秒自動淨化一次負面狀態', { rt: 'j2_mikou' }, 1),
+      P(70, '照拂', '附近夥伴每秒回 1% 生命', { rt: 'j2_shoufu' }), P(80, '暖光', '使用藥水時，附近夥伴也回復一半的量', { rt: 'j2_danko' }), P(90, '長生', '生命 +15%', { hpP: 15 }),
+      P(100, '大御神', '倒下時復活一次（50%），腳下留日輪 8 秒：敵人灼傷、我方回血', { rt: 'j2_omikami' }, 1)] },
+    { id: 'myoo', n: '明王', fac: '闇', role: '坦・鎮壓', max: 100, req: ['samurai', 1, 2], per: { dr: 0.3, hpP: 0.5 }, perT: '減傷 +0.3%（突破上限）、生命 +0.5%', ab: [
+      P(10, '鐵身', '生命 +8%', { hpP: 8 }), P(20, '怒目', '命中時 5% 讓敵人暈眩 1.5 秒（頭目 0.5 秒）', { rt: 'j2_dokume' }), P(30, '金剛不壞', '生命低於 50% 時，受到的傷害再 −15%', { rt: 'j2_kongou' }, 1),
+      P(40, '調息', '每 5 秒回 2% 生命', { rt: 'j2_chosoku' }), P(50, '不動', '不會被擊退，受到的控制時間 −50%', { rt: 'j2_fudo' }), P(60, '降魔印', '每 15 秒，下一擊讓周圍敵人暈眩 1 秒', { rt: 'j2_gomain' }, 1),
+      P(70, '威壓', '周圍有敵人時，受到的傷害 −10%', { rt: 'j2_iatsu' }), P(80, '重甲', '防禦 +20%', { defP: 20 }), P(90, '怒相', '對暈眩中的敵人傷害 +25%', { rt: 'j2_nusou' }),
+      P(100, '倶利伽羅', '生命低於 30% 時 8 秒：受到傷害 −50%、每秒回 5% 生命、背後火輪（冷卻 120 秒）', { rt: 'j2_kurikara' }, 1)] }];
+  for (const j of NJ) j.trait = [j.role, j.perT, {}];
+  const OLD = { tsukuyomi: 'kensei', rakshasa: 'shura' };
+  /* 原地替換（16_growth 的閉包都指向同一個陣列／物件） */
+  GR.JOBS.length = 0; NJ.forEach(j => GR.JOBS.push(j)); for (const k in GR.JB) delete GR.JB[k]; NJ.forEach(j => { GR.JB[j.id] = j; });
+  const JB = GR.JB, jd = GR.jd, jlv = id => (jd().lv[id] || 0);
+  const learned = (job, a) => jlv(job.id) >= a[0];
+  /* 經驗曲線：Lv100 ≈ 長期目標（一般怪 1、精英 5、頭目 30） */
+  const need = L => Math.round(12 + 1.6 * Math.pow(L, 1.45));
+  GR.need = need;
+
+  /* ============================ 舊存檔轉換 ============================ */
+  function migrate() { const r = d(); if (!r) return; const j = jd(); if (j.v2) return;
+    const lv = {}, xp = {};
+    for (const k in j.lv) { if (k === 'leon') { lv.leon = j.lv.leon; continue; } const to = OLD[k] || k; if (!JB[to]) continue; lv[to] = Math.max(lv[to] || 0, Math.min(100, (j.lv[k] || 0) * 2)); xp[to] = 0; }
+    lv.samurai = Math.max(1, lv.samurai || 1); j.lv = lv; j.xp = Object.assign({}, xp, { leon: (j.xp || {}).leon }); j.cur = OLD[j.cur] || j.cur; if (!JB[j.cur]) j.cur = 'samurai';
+    if (j.skin && JB[j.skin] && j.skin !== 'samurai') j.skin = 'samurai'; if (j.skin && OLD[j.skin]) j.skin = 'samurai';
+    j.ext = [null, null, null, null, null]; j.v2 = 1; G.SAVE.markDirty(); try { R().recalc(); } catch (x) {} }
+  setInterval(() => { try { if (G.SAVE && G.SAVE.data && G.mode !== 'title') migrate(); } catch (x) {} }, 500);
+
+  /* ============================ 二、規則覆寫 ============================ */
+  GR.reqOk = job => !job.req || (G.DOJO && G.DOJO.gated() ? G.DOJO.jobOk(job.id) || jlv(job.id) > 0 : GR.chapter() >= job.req[2]);   /* r3.700.0：道場制度下轉職看段位／劍豪（已練過的職業保留） */
+  GR.reqText = job => !job.req ? '初始職業' : G.DOJO && G.DOJO.gated() ? G.DOJO.jobText(job.id) : '第 ' + job.req[2] + ' 章開放';
+  GR.extSlots = () => { const L = jlv(jd().cur); return 3 + (L >= 50 ? 1 : 0) + (L >= 100 ? 1 : 0); };
+  GR.extList = () => { const out = []; for (const j of NJ) if (j.id !== jd().cur) j.ab.forEach((a, i) => { if (a[1] === '被動' && learned(j, a)) out.push(j.id + ':' + i); }); return out; };
+  GR.gainJxp = function (n) { const j = jd(), id = j.cur, job = JB[id]; if (!job) return; if (G.LEON && G.LEON.on && G.LEON.on()) return;
+    j.xp[id] = (j.xp[id] || 0) + n; j.lv[id] = j.lv[id] || 1; let up = false;
+    while (j.lv[id] < job.max && j.xp[id] >= need(j.lv[id])) { j.xp[id] -= need(j.lv[id]); j.lv[id]++; up = true; }
+    if (j.lv[id] >= job.max) j.xp[id] = 0;
+    if (up) { const L = j.lv[id], a = job.ab.find(x => x[0] === L); G.UI.banner(job.n + '　職業 Lv ' + L, a ? '習得【' + a[2] + '】' + a[3] : '每級加成提升'); R().recalc(); }
+    G.SAVE.markDirty(); };
+  /* 生效的效果：目前職業每級加成＋本職能力＋兼修＋修練。會破上限的屬性另外收進 GR.JX */
+  const BRK = ['crit', 'critD', 'cdr', 'dr', 'ls'];
+  GR.JX = {};
+  GR.effects = function () { const j = jd(), cj = GR.cur(), E = [], lo = !!(G.LEON && G.LEON.on && G.LEON.on()), JX = { crit: 0, critD: 0, cdr: 0, dr: 0, ls: 0 };
+    const push = e => { const o = {}; for (const k in e) { if (BRK.includes(k)) JX[k] += e[k]; else o[k] = e[k]; } E.push(o); };
+    if (!lo) { const L = jlv(cj.id), o = {}; for (const k in cj.per) o[k] = cj.per[k] * L; push(o);
+      for (const a of cj.ab) if (learned(cj, a)) push(a[4]);
+      for (let i = 0; i < GR.extSlots(); i++) { const k = j.ext[i]; if (!k || !GR.extList().includes(k)) continue; const [, a] = GR.abOf(k); push(a[4]); } }
+    for (const t of GR.TRAIN) { const lv = d().train[t.id] || 0; if (!lv || t.na) continue; const o = {}; for (const k in t.per) o[k] = t.per[k] * (GR.tEff ? GR.tEff(lv) : lv); if (lv >= 5 && t.lv5) o.rt = t.lv5; E.push(o); const l10 = (GR.TB && GR.TB[t.id] && GR.TB[t.id].lv10) || t.lv10; if (lv >= 10 && l10) E.push({ rt: l10 }); }   /* r3.720.0：滿級特效原本在這裡被洗掉 */
+    GR.JX = JX; return E; };
+  /* 突破上限：所有 recalc 包裝之後再加（延後安裝，確保在最外層） */
+  setTimeout(function hr() { const R0 = R(); if (!R0 || !R0.recalc) return G.WAIT(hr, 100); const rc0 = R0.recalc;
+    R0.recalc = function () { const r = rc0.apply(this, arguments), S = R0.S, X = GR.JX || {}; if (!S) return r;
+      S.crit = Math.min(100, (S.crit || 0) + (X.crit || 0)); S.critD = (S.critD || 0) + (X.critD || 0); S.cdr = Math.min(60, (S.cdr || 0) + (X.cdr || 0));
+      S.dr = Math.min(80, (S.dr || 0) + (X.dr || 0)); S.ls = Math.min(30, (S.ls || 0) + (X.ls || 0)); S._jx = X; return r; };
+    try { R0.recalc(); } catch (x) {} }, 1500);
+
+  /* ============================ 三、能力效果 ============================ */
+  const F = () => GR.F || {}, A = () => GR.A || {}, st = GR.st;
+  const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally;
+  const KU = (pal, fn) => { const K = G.KF; if (K && K.use) try { K.use(pal, fn); } catch (x) {} };
+  const isYokai = e => { const t = e.type || ''; if (/^(ashigaru|samurai|ronin|sanzoku|sohei|h_|teppo|yumi|ninja|bushi|gd_|ts_yuan|rg_)/.test(t)) return false; return !(G.ENEMY_IDX && G.ENEMY_IDX[t] && /soldier|human/.test(G.ENEMY_IDX[t].cls || '')); };
+  const brk = (e, f) => { const was = e._j2b && e._j2b > G.t; e._j2b = Math.max(e._j2b || 0, G.t + f); if (!was) G.NUMS.push({ x: e.x, y: e.y - HH() * SC().depth(e.y) * (e.ratio || 1) * 1.1, v: '破防', t: 0 }); };
+  const SC = () => G.SC;
+  st.j2 = { last: null, tenkaT: 0, ryuT: 0, ittoCd: 0, hurtT: -999, shisen: 0, omi: 0, omiT: 0, bouT: 0, bouCd: 0, iwCd: 0, mkT: 0, kaenT: 0, kaenOn: 0, goma: 0, mzT: 0 };
+  const J = st.j2;
+  /* 傷害倍率 */
+  const dm0 = GR.dmgMul; GR.dmgMul = function (e) { let m = dm0.apply(this, arguments) - 1; const f = F(), a = H.act;
+    if (f.j2_tenka && J.tenkaT > G.t) m += 0.3;
+    if (f.j2_renmen && a && a.kind === 'atk') { const wp = G.WPN.cur(); if (wp && H.combo === wp.combo.length - 1) m += 0.2; }
+    if (f.j2_ikari) m += 0.03 * Math.floor((1 - H.hp / H.hpMax) * 10);
+    if (e && f.j2_tsuigeki && e.hp < e.hpMax * 0.3) m += 0.2;
+    if (e && f.j2_hagun && (e.elite || e.boss || e.bb)) m += 0.15;
+    if (e && f.j2_chinkon && isYokai(e)) m += 0.12;
+    if (e && e._j2b > G.t) m += 0.15;
+    if (e && f.j2_nusou && (e.stun > 0 || e.dizzy)) m += 0.25;
+    if (a && a._j2h && a._j2h.size >= 2 && A().aoeP) m += A().aoeP / 100;
+    return 1 + m; };
+  /* 命中：強制會心、心眼、破綻、水刃、廣目、破防率、範圍計數 */
+  let inner = 0;
+  (function hd() { if (!G.damageOni) return G.WAIT(hd, 50); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
+      const hero = e && alive(e) && !(opt && (opt.party || opt.rune)) && !inner; if (!hero) return d0.apply(this, arguments);
+      const f = F(), a = H.act, S = R().S; let cd0 = null;
+      if (f.j2_ryusui && J.ryuT > G.t) { fc = true; J.ryuT = 0; }
+      if (a && a._itto) fc = true;
+      if (f.j2_shingan && (e.boss || e.bb) && S) { cd0 = S.critD; S.critD += 20; }
+      const n0 = G.NUMS.length, h0 = e.hp; let r;
+      try { r = d0.call(this, e, mult, big, fc, opt); } finally { if (cd0 !== null) S.critD = cd0; }
+      try { if (!(e.hp < h0)) return r; const num = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(num && num.crit);
+        if (a) { a._j2h = a._j2h || new Set(); a._j2h.add(e); if (f.j2_goma && (a.kind === 'skill' || a.kind === 'ult') && a._j2h.size >= 3 && !a._j2g) { a._j2g = 1; J.goma = 1; } }
+        if (crit && f.j2_haten && Math.random() < 0.15) brk(e, 120);
+        if (f.j2_dokume && Math.random() < 0.05) { e.stun = Math.max(e.stun || 0, e.boss || e.bb ? 30 : 90); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '暈眩', t: 0 }); }
+        if (f.j2_gomain && G.t >= (J.gmCd || 0)) { J.gmCd = G.t + 900; for (const q of G.E) if (alive(q) && Math.hypot(q.x - e.x, (q.y - e.y) * 1.4) < HH() * 2) q.stun = Math.max(q.stun || 0, 60); KU('ember', () => G.KF.burst(e.x, e.y - HH() * 0.4, HH() * 0.3, 1.4, 0)); }
+        if (big && f.j2_saikou) brk(e, 300);
+        if (A().brkC && Math.random() < A().brkC / 100) brk(e, 180);
+        inner = 1;
+        if (crit && f.j2_mizu && G.t - J.mzT > 20) { J.mzT = G.t; G.damageOni(e, 0.5, false, false, { rune: 1 }); KU('moon', () => G.KF.scar(e.x, e.y - HH() * 0.5, H.face, 1.4)); }
+        if (f.j2_koumoku) { let b = null, bd = HH() * 1.6; for (const q of G.E) if (q !== e && alive(q)) { const dd = Math.hypot(q.x - e.x, (q.y - e.y) * 1.6); if (dd < bd) { bd = dd; b = q; } } if (b) G.damageOni(b, mult * 0.3, false, false, { rune: 1 }); }
+      } catch (x) {} finally { inner = 0; }
+      return r; }; })();
+  /* 招式 */
+  const os0 = GR.onSkill; GR.onSkill = function (a, s, key) { const r = os0.apply(this, arguments); const f = F();
+    try { if (f.j2_tenka && s && J.last && J.last !== s.id) { J.tenkaT = G.t + 300; KU('holy', () => G.KF.aura(40)); } if (s) J.last = s.id;
+      if (f.j2_kessai && H.hp > H.hpMax * 0.05) { H.hp -= Math.round(H.hpMax * 0.03); a.gm = (a.gm || 1) + 0.25; }
+      if (f.j2_itto && G.t >= J.ittoCd) { a._itto = 1; a.gm = (a.gm || 1) + 0.5; J.ittoCd = G.t + 600; }
+      if (J.goma && key) { J.goma = 0; G.STORY.later(1, () => { if (H.cd && H.cd[key]) H.cd[key] = Math.round(H.cd[key] * 0.5); }); }
+      if (f.j2_shinsetsu && s && (s.t === '奧義' || /秘傳/.test(s.t || ''))) G.STORY.later(40, () => { for (const q of G.E) if (alive(q) && Math.hypot(q.x - H.x, q.y - H.y) < HH() * 3) q.stun = Math.max(q.stun || 0, 60); });
+    } catch (x) {} return r; };
+  /* 擊殺 */
+  const ok0 = GR.onKill; GR.onKill = function (e) { ok0.apply(this, arguments); const f = F();
+    if (f.j2_shiketsu) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02));
+    if (f.j2_zanshin && H.cd) for (const k in H.cd) H.cd[k] = Math.max(0, H.cd[k] - 60); };
+  /* 閃身 */
+  const od0 = GR.onDodge; GR.onDodge = function () { od0.apply(this, arguments); if (F().j2_ryusui) J.ryuT = G.t + 120; };
+  /* 受傷 */
+  const near = r => G.E.filter(q => alive(q) && Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) < HH() * r).length;
+  const tk0 = GR.taken; GR.taken = function (d0, e) { const f = F(); let k = 1;
+    if (f.j2_kenshu && G.t - J.hurtT < 120) k *= 0.85; if (f.j2_iatsu && near(2) > 0) k *= 0.9; if (f.j2_kongou && H.hp < H.hpMax * 0.5) k *= 0.85; if (J.kuriT > G.t) k *= 0.5; if (f.j2_kongo && near(2.5) >= 3) k *= 0.85;
+    return tk0.call(this, d0 * k, e); };
+  const oh0 = GR.onHurt; GR.onHurt = function () { oh0.apply(this, arguments); const f = F(); J.hurtT = G.t;
+    if (H.hp <= 0 && f.j2_shisen && !J.shisen) { J.shisen = 1; H.hp = 1; H.inv = Math.max(H.inv || 0, 40); G.UI.toast('死戰：保留 1 點生命'); KU('ember', () => G.KF.aura(40)); }
+    if (H.hp <= 0 && f.j2_omikami && !J.omi) { J.omi = 1; H.hp = Math.round(H.hpMax * 0.5); H.inv = Math.max(H.inv || 0, 90); J.omiT = G.t + 480; J.omiX = H.x; J.omiY = H.y; G.UI.banner('大御神', '日輪升起——再站起來'); KU('holy', () => G.KF.light(H.x, H.y, 2.2, 40, 1)); }
+    const ring = () => { inner = 1; try { for (const q of G.E) if (alive(q) && Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) < HH() * 1.8) G.damageOni(q, 1.2, true, false, { rune: 1 }); } finally { inner = 0; } KU('ember', () => G.KF.burst(H.x, H.y, HH() * 0.5, 1.6, 0)); };
+    if (H.hp > 0 && f.j2_fudomyo && Math.random() < 0.15) ring();
+    else if (H.hp > 0 && A().ctrC && Math.random() < A().ctrC / 100) ring(); };
+  const ls0 = GR.lsMul; GR.lsMul = function () { return ls0.apply(this, arguments) * (J.bouT > G.t ? 2 : 1); };
+  const reset = () => { J.shisen = 0; J.omi = 0; J.omiT = 0; J.kaenOn = 0; };
+  { const en0 = G.SC.enter; G.SC.enter = function () { reset(); return en0.apply(this, arguments); }; }
+  (function hb() { const B = G.BOSS; if (!B || !B.start) return G.WAIT(hb, 80); const bs0 = B.start; B.start = function () { J.shisen = 0; J.omi = 0; return bs0.apply(this, arguments); }; })();
+  (function hk() { if (!G.knockHero) return G.WAIT(hk, 80); const k0 = G.knockHero; G.knockHero = function () { if (F().j2_fudo) return; return k0.apply(this, arguments); }; })();
+  (function hp() { const PY = G.PARTY; if (!PY || !PY.hurt) return G.WAIT(hp, 80); const h0 = PY.hurt; PY.hurt = function (Pp, atk) { if (F().j2_jikou) arguments[1] = atk * 0.9; return h0.apply(this, arguments); }; })();
+  (function hs() { const SH = G.SHOP; if (!SH || !SH.quick) return G.WAIT(hs, 120); const q0 = SH.quick; SH.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments); const gain = H.hp - h0; if (F().j2_shoko && gain > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(gain * 0.3));
+      if (F().j2_danko && gain > 0 && G.PARTY && G.PARTY.list) for (const Pp of G.PARTY.list) { if (!Pp || Pp.st === 'down') continue; const mx = Pp.hpMax || (G.PARTY.stats && G.PARTY.stats(Pp.id).hp) || 0; if (mx && Math.hypot(Pp.x - H.x, Pp.y - H.y) < HH() * 4) Pp.hp = Math.min(mx, Pp.hp + gain * 0.5); } return r; }; })();
+  /* 每格 */
+  const sp0 = GR.step; GR.step = function () { sp0.apply(this, arguments); if (G.mode !== 'play' || G.MENU.open) return; const f = F();
+    try {
+      if (f.j2_chosoku && G.t % 300 === 0 && H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.02));
+      if (f.j2_kurikara && H.hp > 0 && H.hp < H.hpMax * 0.3 && G.t >= (J.kuriCd || 0)) { J.kuriCd = G.t + 7200; J.kuriT = G.t + 480; G.UI.banner('倶利伽羅', '8 秒：受到傷害減半、持續回血'); }
+      if (J.kuriT > G.t) { if (G.t % 60 === 0) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.05)); if (G.t % 18 === 0) KU('ember', () => G.KF.aura(24)); }
+      if (f.j2_fudo && H._ys) { const Y = H._ys, P0 = J.ys0 || (J.ys0 = {}); for (const k in Y) { if (k === 'psnA') continue; const v = Y[k] || 0, o = P0[k] || 0; if (v > o + 1) Y[k] = o + Math.round((v - o) / 2); P0[k] = Y[k]; } }
+      if (f.j2_iwato && H.hp > 0 && H.hp < H.hpMax * 0.4 && G.t >= J.iwCd) { J.iwCd = G.t + 3600; st.shield = Math.max(st.shield || 0, Math.round(H.hpMax * 0.2)); G.UI.toast('天岩戶：光盾'); KU('holy', () => G.KF.light(H.x, H.y, 1.4, 30, 0.9)); }
+      if (f.j2_mikou && ++J.mkT >= 900) { J.mkT = 0; const Y = H._ys; let n = 0; if (Y) for (const k in Y) if (Y[k] > 0 && k !== 'psnA') { Y[k] = 0; n++; } if (n) { G.UI.toast('御光：淨化'); KU('holy', () => G.KF.glint(H.x, H.y - HH() * 0.6, 0, 1, 16)); } }
+      if (f.j2_shoufu && G.t % 60 === 0 && G.PARTY && G.PARTY.list) for (const Pp of G.PARTY.list) { if (!Pp || Pp.st === 'down' || !(Pp.hp > 0)) continue; const mx = Pp.hpMax || (G.PARTY.stats && G.PARTY.stats(Pp.id).hp) || 0; if (mx && Math.hypot(Pp.x - H.x, Pp.y - H.y) < HH() * 4) Pp.hp = Math.min(mx, Pp.hp + mx * 0.01); }
+      if (f.j2_bousou && H.hp > 0 && H.hp < H.hpMax * 0.3 && G.t >= J.bouCd) { J.bouCd = G.t + 5400; J.bouT = G.t + 600; G.BUFF.add('aspd', 30, 600); G.UI.banner('修羅暴走', '10 秒：攻速 +30%、吸血加倍'); }
+      if (J.bouT > G.t && G.t % 20 === 0) KU('ember', () => G.KF.aura(22));
+      if (J.tenkaT > G.t && G.t % 24 === 0) KU('holy', () => G.KF.aura(26));
+      if (J.omiT > G.t) { if (G.t % 30 === 0) { inner = 1; try { for (const q of G.E) if (alive(q) && Math.hypot(q.x - J.omiX, (q.y - J.omiY) * 1.4) < HH() * 2.2) G.damageOni(q, 0.5, false, false, { rune: 1 }); } finally { inner = 0; }
+          if (Math.hypot(H.x - J.omiX, H.y - J.omiY) < HH() * 2.2) H.hp = Math.min(H.hpMax, H.hp + Math.round(H.hpMax * 0.01)); }
+        if (G.t % 40 === 0) KU('holy', () => G.KF.light(J.omiX, J.omiY, 2.2, 44, 0.7)); }
+      const foes = G.E.some(q => alive(q) && Math.hypot(q.x - H.x, q.y - H.y) < HH() * 6);
+      if (f.j2_kaen && foes && ++J.kaenT >= 1200) { J.kaenT = 0; J.kaenOn = G.t + 300; G.UI.toast('火焰光'); }
+      if (J.kaenOn > G.t) { if (G.t % 30 === 0) { inner = 1; try { for (const q of G.E) if (alive(q) && Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) < HH() * 1.9) G.damageOni(q, 0.4, false, false, { rune: 1 }); } finally { inner = 0; } }
+        if (G.t % 15 === 0) KU('ember', () => G.KF.burst(H.x, H.y - HH() * 0.6, HH() * 0.3, 1, 0)); }
+    } catch (x) { console.warn('job2', x); } };
+
+  /* ============================ 四、職業頁 ============================ */
+  /* 兼修選單（蓋在職業頁上） */
+  /* 外觀分頁：原本的清單頁，只留武士（原本外觀）＋里歐＋純外觀 */
+  if (!M.TABS.includes('外觀')) { const i = M.TABS.indexOf('修練'); M.TABS.splice(i < 0 ? M.TABS.length : i + 1, 0, '外觀'); }
+  if (M.GROUPS && M.GROUPS[0] && !M.GROUPS[0][1].some(s => s[1] === '外觀')) M.GROUPS[0][1].push(['外觀', '外觀']);
+  G.JOB2 = { NJ, need, migrate, J };
+}));

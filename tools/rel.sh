@@ -48,12 +48,18 @@ if [ "$SKIP" != "--skip-check" ]; then
   (curl -s -o /dev/null http://localhost:8777/test.html) || { (python3 tools/serve.py 8777 >/dev/null 2>&1 &); sleep 1; }
   node tools/check_smoke.js || { echo '發佈前檢查失敗：開機／出招（未提交）'; exit 1; }
   # 只檢查這次改到的部分（Laymu 2026-12-25）；改動本身另外要實際試跑過才發佈
-  hit() { echo "$FILES" | grep -qE "$1"; }; data() { git diff --name-only | grep -qE "$1"; }
-  if hit 'js/(03|09|1[0-9]|2[0-9]|3[0-9]|2[0-9][0-9]|30[0-9])_'; then node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }; fi
+  # 依 js/manifest.json 的分類（area）決定要跑哪些；data/ 有改也算
+  AREA=$(python3 - $FILES <<'PY'
+import sys, json
+M = {'js/' + x['f']: x['area'] for x in json.load(open('js/manifest.json', encoding='utf8'))['files']}; print(' '.join(sorted({M.get(f, '') for f in sys.argv[1:]})))
+PY
+); echo "改到的分類：$AREA"
+  area() { echo "$AREA" | grep -qE "$1"; }; hit() { echo "$FILES" | grep -qE "$1"; }; data() { (git diff --name-only; git ls-files --others --exclude-standard) | grep -qE "$1"; }
+  if area '引擎|主角|成長裝備|敵人|夥伴' || data '^data/table/'; then node tools/check_combat.js || { echo '發佈前檢查失敗：實戰行為（未提交）'; exit 1; }; fi
   # 任務、對話、站位、換圖有改：手機模式實跑任務劇情，每一版抽 60 步（抽的不一樣），抓「播兩次／跳步／演完沒往下／同一個人站兩個」
-  if hit 'js/(05|06|18|20|28|5[0-9]|6[0-9]|87|93|104|149|15[0-9]|16[0-9]|19[0-9]|23[0-9]|2[4-9][0-9]|33[0-9]|34[0-9]|35[0-9])_' || data 'a/text/'; then node tools/check_flow.js --n 60 --seed $(date +%j) || { echo '發佈前檢查失敗：任務劇情（未提交）'; exit 1; }; fi
-  if hit 'js/436_' || data 'a/tk/(cards|skills)\.json'; then node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }; node tools/check_tk_fx.js || { echo '發佈前檢查失敗：天下爭霸招式畫面看不清楚（未提交）'; exit 1; }; fi
-  if hit 'js/4(0[0-9]|1[0-9]|2[0-9]|3[45])_'; then node tools/check_tk_inv.js 60 3 || { echo '發佈前檢查失敗：天下爭霸存讀檔／工程／城主／資源不變量（未提交）'; exit 1; }; fi
+  if area '劇情任務地圖|外傳|終章|夥伴|介面|引擎' || data 'a/text/|^data/text/'; then node tools/check_flow.js --n 60 --seed $(date +%j) || { echo '發佈前檢查失敗：任務劇情（未提交）'; exit 1; }; fi
+  if hit 'js/436_' || data 'a/tk/(cards|skills)\.json|data/table/436_'; then node tools/check_tk_kits.js || { echo '發佈前檢查失敗：天下爭霸武將招式／圖檔（未提交）'; exit 1; }; node tools/check_tk_fx.js || { echo '發佈前檢查失敗：天下爭霸招式畫面看不清楚（未提交）'; exit 1; }; fi
+  if area '天下爭霸'; then node tools/check_tk_inv.js 60 3 || { echo '發佈前檢查失敗：天下爭霸存讀檔／工程／城主／資源不變量（未提交）'; exit 1; }; fi
 fi
 git add -A && git commit -q -m "$MSG
 

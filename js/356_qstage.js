@@ -1,11 +1,11 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 356_qstage.js
- * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
- * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.856.0  (2026-12-28)　進圖自動開演的任務改成排隊，一張圖一次只演一件（礁灣的海賊＋汐音的母親互卡）；前一段對話沒說完，後來的排隊，不再蓋掉；玩家追蹤哪件先演哪件；退潮、追海賊加箭頭
+ * 神諭之地 — 356_qstage.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 任務現場戲共用工具
+ * ========================================================================== */
+
+/* ■ 356_qstage
  * 內容    : 一、施法守點 G.QSTAGE.ritual(o, done)
  *              ・施法者（小雪等）站在陣中央做施法動作；地上法陣隨進度變亮、四周光點升起、遠處的力量光團一路飛回施法者身上。
  *              ・畫面上方「進度條」（0→100%，25／50／75% 刻度）；刻度到了：光柱＋修補光爆＋台詞泡泡。
@@ -21,14 +21,14 @@
  * 依賴    : 53_quest（fn 步驟 run(q, done)）、20_npc（AMB.add／bubble）、68_xue（小雪圖、X.act）、88_rune（G.AFX）、111_katana_fx（G.KF）、49_party、139_foeai。
  * 素材    : x2_core（fx_sigil_shrine／fx_pillar／fx_dust／fx_smoke／fx_hit_blunt）、fx_common（skill_light_pillar_a／b、skill_light_glyph_a）、
  *           x2_ling（fx_magatama）、x2_st（aura_b／aura_f）、fx_seal_big（mend／shatter）、fx_foeorb（wisp／fox／dark）、fx_c3fox（lantern）。
- * ========================================================================== */
-'use strict';
-(function () {
-  const SC = G.SC, ctx = G.ctx, H = G.H; if (!SC) return;
-  const HH = y => G.HERO_H * SC.depth(y), AF = () => G.AFX, KF = () => G.KF;
+ */
+G.MOD(3220, '356_qstage', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H; if (!SC) return;
+  const HH = G.FN.hhAt, AF = () => G.AFX, KF = () => G.KF;
   const node = k => { const n = SC.def && SC.def.nodes; return (n && n[k]) || [SC.def ? SC.def.w / 2 : 800, 600]; };
   const snap = (x, y, r) => (SC.snap && SC.snap(x, y, 'walk', r || 140)) || [x, y];
-  const alive = e => e && e.st !== 'dead' && e.hp > 0;
+  const alive = G.FN.alive;
   const play = (u, c, o) => { const A = AF(); return A ? A.play(u, c, Object.assign({ fb: () => {} }, o)) : false; };
   const frm = (u, c, i, x, y, o) => { const A = AF(); return A ? A.fr(u, c, i, x, y, o) : false; };
   const pre = L => { for (const k of L) if (G.ANIM && !G.ANIM.get(k)) G.ANIM.load(k).catch(() => {}); };
@@ -64,7 +64,7 @@
       SC.auto = !!(SC.def && SC.def.spawn && !SC.def.safe); SC.respawnT = 0; } }
   /* 演出中冒出來的敵人（史萊姆分裂、召喚）也算這場的：一樣衝施法者／隊伍、收尾一起消散 */
   let OWN = 0; const own = f => { OWN++; try { return f(); } finally { OWN--; } };   /* 自己生的怪不重複收進名單 */
-  (function hkS() { if (!G.spawnOni) return setTimeout(hkS, 60); const s0 = G.spawnOni; G.spawnOni = function () { const e = s0.apply(this, arguments); const st = R || C || K;
+  (function hkS() { if (!G.spawnOni) return G.WAIT(hkS, 60); const s0 = G.spawnOni; G.spawnOni = function () { const e = s0.apply(this, arguments); const st = R || C || K;
     if (e && st && !e._qstg && !OWN && SC.id === st.o.map) { e._lure = 1; e._qstg = 1; e._seenT = G.t; st.list.push(e); } return e; }; })();
   const lvNow = () => Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1);
 
@@ -136,7 +136,7 @@
     for (const m of (r.o.marks || [25, 50, 75])) if (r.prog >= m && !r.ms[m]) { r.ms[m] = 1; r.lock = m; milestone(r, m); }   /* 收回的段落鎖住，不會再掉 */
     if (r.prog >= 100) ritFinish(); }
   function milestone(r, m) { const k = HH(r.p[1]), [x, y] = r.p, L = r.o.lines || {};
-    if (r.o.wrap) { for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, sx = x, sy = y - k * 0.5, life = 30; play('b_tsuchigumo', 'tsuchigumo_silk', { x: sx, y: sy, size: k * 0.5, by: 'w', tpf: 3, a: 0.9, at: u => [sx + Math.cos(a) * u * k * 0.05, sy + Math.sin(a) * u * k * 0.03 + u * u * 0.04, 0] }); } }
+    if (r.o.wrap) { for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, sx = x, sy = y - k * 0.5; play('b_tsuchigumo', 'tsuchigumo_silk', { x: sx, y: sy, size: k * 0.5, by: 'w', tpf: 3, a: 0.9, at: u => [sx + Math.cos(a) * u * k * 0.05, sy + Math.sin(a) * u * k * 0.03 + u * u * 0.04, 0] }); } }
     else if (r.o.bolts) { play('fx_common', 'skill_lightning_strike_b', { x, y, size: k * 2.6, by: 'h', anc: 'b', tpf: 2, add: 1 }); play('b_ol_zeus', 'fx_thunder_ring', { x, y: y - k * 0.1, size: k * 2.2, by: 'w', tpf: 3, add: 1 }); }
     else if (!r.o.wrap) play('fx_common', m === 75 ? 'skill_light_pillar_b' : 'skill_light_pillar_a', { x, y, size: k * (1.8 + m / 100), by: 'h', anc: 'b', tpf: 3, add: 1 });
     play('fx_seal_big', 'mend', { x, y: y - k * 0.5, size: k * 1.8, by: 'w', tpf: 3, add: 1 });
@@ -239,7 +239,7 @@
   /* 船：敵人／主角都在岸上，所以「隊伍位置」對岸上來說是船正下方的岸邊 */
   function shoreOf(c) { return c.o.boat ? snap(c.lx, c.ly + (c.o.boat.shore || 70), 200) : [c.lx, c.ly]; }
   const SIL = new Map(); function silOf(im) { let c = SIL.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0c18'; g.fillRect(0, 0, c.width, c.height); SIL.set(im, c); return c; }
-  (function hkN() { if (!G.drawNpc) return setTimeout(hkN, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.qsdraw) { try { n.qsdraw(n); } catch (x) {} return; } if (!n || !n.qsimg) return d0.apply(this, arguments);
+  (function hkN() { if (!G.drawNpc) return G.WAIT(hkN, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.qsdraw) { try { n.qsdraw(n); } catch (x) {} return; } if (!n || !n.qsimg) return d0.apply(this, arguments);
     const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); const c = G.ctx; c.save();
     if (n.a !== undefined) c.globalAlpha *= n.a;   /* r3.843.0：a 透明度、rot 旋轉（繞圖中心，水車用） */
     if (n.shd) { const q = silOf(im); c.save(); c.globalAlpha *= n.shd; c.transform(1, 0, -0.75, -0.42, x, y); c.drawImage(q, -w / 2, -h * n.base, w, h); c.restore(); }   /* r3.847.0：shd＝把自己的形狀當影子，斜斜投在地上 */
@@ -529,7 +529,7 @@
        * o：{ idle, walk, atk 動作名（正規式也可以）, rg 遠程, every 幾格一次, dmg, fx(e, n) 特效 }；回傳 star 的把手 */
       friend(name, x, y, o) { o = o || {}; const h = S.star(name, x, y, { face: H.x < x ? -1 : 1 }), x0 = x, y0 = y; S.here(name); let cd = 50, act = 0, tg = null, dur = 40; const find = (u, re) => !re ? null : u.act[re] || (re.test ? u.act[Object.keys(u.act).filter(k => re.test(k)).sort((a, b) => a.length - b.length)[0]] : null);
         h.off = () => { S.off(f); const n = h.n; if (n) { S.smoke(n.x, n.y, 1.6); S.drop(n); } h.n = null; };
-        const f = S.every(() => { const n = h.n, u = n && n.u; if (!u) return; if (!n._fi) { n._fi = 1; n._idle = find(u, o.idle) || n._idle; n._walk = find(u, o.walk) || n._walk; n._atk = find(u, o.atk) || n._idle; n.clip = n._idle; } const k = HH(n.y), nat = o.nat || 1, go = (tx, ty) => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d < 6) { n.clip = n._idle; return 1; } const v = Math.min(d, (d > k * 4 ? 3.8 : 2.4) * SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v * 0.8; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.clip = n._walk; };
+        const f = S.every(() => { const n = h.n, u = n && n.u; if (!u) return; if (!n._fi) { n._fi = 1; n._idle = find(u, o.idle) || n._idle; n._walk = find(u, o.walk) || n._walk; n._atk = find(u, o.atk) || n._idle; n.clip = n._idle; } const k = HH(n.y), go = (tx, ty) => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d < 6) { n.clip = n._idle; return 1; } const v = Math.min(d, (d > k * 4 ? 3.8 : 2.4) * SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v * 0.8; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.clip = n._walk; };
             if (act > 0) { act--; if (act === (dur >> 1) && alive(tg)) { try { G.damageOni(tg, o.dmg || 2.2, true, false, { party: { face: n.face } }); } catch (x2) {} if (o.fx) try { o.fx(tg, n); } catch (x2) {} } if (!act) n.clip = n._idle; return; }
             let e = null, bd = 1e9; for (const q of G.E) { if (!alive(q) || q.ally || q.train || q.delay > 0) continue; const d = Math.hypot(q.x - n.x, (q.y - n.y) * 1.4); if (d < bd) { bd = d; e = q; } }
             if (!e) return go(x0, y0); n.face = e.x < n.x ? -1 : 1; if (cd > 0) cd--; if (bd < k * (o.rg ? 6 : 1.9)) { n.clip = n._idle; if (cd <= 0) { cd = o.every || 80; tg = e; dur = act = Math.max(24, Math.min(80, Math.round((G.ANIM.dur(n._atk) || 600) / 16.7))); n.clip = n._atk; n.t0 = G.t; } } else go(e.x - n.face * k * (o.rg ? 3.4 : 1.2), e.y + 4); });
@@ -541,7 +541,7 @@
           if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
           const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
           n.x += dx / D * v; n[n.gy ? 'gy' : 'y'] += dy / D * v; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; if (h.n) n.spd = 0; }); return { stop() { S.off(f); }, get i() { return i; } }; },
-      /* r3.847.0：這段戲的天色（217 MAPFX.sky）：{ night:1, rain:1 }；收場自動恢復 */
+      /* r3.847.0：這段戲的天色（217 MAPFX.sky）：{ night:1 入夜／0 天亮, rain:1 }；雨收場就停，時間照常走 */
       sky(o) { if (!G.MAPFX || !G.MAPFX.sky) return; G.MAPFX.sky(o); if (!z.sky) { z.sky = 1; S.onEnd(() => G.MAPFX.sky(null)); } },
       /* r3.847.0：全黑一下再亮（中間換佈景、換位置） */
       fade(mid, cb, col, hold) { z.fd = { t: 0, mid, cb, col, hold }; },   /* col＝不是黑的（出口的白光）；hold＝蓋滿以後不退，直到換圖 */
@@ -622,7 +622,7 @@
       if (G.t % 60 === 30 && it.P && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) && !Z) for (const n of it.P) if (!G.NPC.includes(n) && !G.NPC.some(q => q && q.name === n.name && q.x > -900)) { n.alpha = 0; G.NPC.push(n); if (!G.AMB.list.includes(n)) G.AMB.list.push(n); } } }
 
   /* ---------- 每格、畫面條 ---------- */
-  (function hk() { if (!G.STORY || !G.STORY.step || !G.UI || !G.UI.draw) return setTimeout(hk, 60); const st0 = G.STORY.step.bind(G.STORY);
+  (function hk() { if (!G.STORY || !G.STORY.step || !G.UI || !G.UI.draw) return G.WAIT(hk, 60); const st0 = G.STORY.step.bind(G.STORY);
     G.STORY.step = function () { st0(); try { ritStep(); convStep(); chaseStep(); sceneStep(); mateStep(); decoStep(); for (const f of TICK.slice()) if (f() === false) TICK.splice(TICK.indexOf(f), 1); } catch (x) { console.warn('qstage', x); } };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { bars(); } catch (x) {} }; })();
   function bar(label, v, col, marks) { if (G.mode !== 'play' || G.DLG.active()) return; const bad = col === '#f07a5a'; G.SUMI.task({ n: label, r: Math.floor(v) + '%', rc: bad ? '#FF8A6A' : null, v: v / 100, col: bad ? null : '#E8BB60', w: 300, marks: (marks || []).map(m => [m / 100]) }); }
@@ -634,7 +634,7 @@
     if (K && !K.fin) bar((K.o.barLabel || '抓到') + '　' + K.got + '／' + K.need + (K.esc ? '　跑掉 ' + K.esc + ' 次' : ''), K.got / K.need * 100, '#f0a060');
     if (R && !R.fin && (R.o.guard || R.o.wave)) {} else if (R && !R.fin) bar(R.o.barLabel || '寶珠之力', R.prog, R.hitFx > 0 ? '#c890ff' : '#9fd8ff', R.o.marks || [25, 50, 75]); if (C) bar(C.o.barLabel || '隊伍安危', C.hp, C.hp < 40 ? '#f07a5a' : '#e3c27a'); }
   /* 現場戲自己處理倒下（z.onDown）：不算輸、不送回神社，由那場戲決定從哪裡重來 */
-  (function hd() { if (!G.heroDown) return setTimeout(hd, 90); const h0 = G.heroDown; G.heroDown = function () { if (Z && Z.onDown && SC.id === Z.map) { H.hp = 1; H.inv = Math.max(H.inv || 0, 90); Z.onDown(); return true; } return h0.apply(this, arguments); }; })();
+  (function hd() { if (!G.heroDown) return G.WAIT(hd, 90); const h0 = G.heroDown; G.heroDown = function () { if (Z && Z.onDown && SC.id === Z.map) { H.hp = 1; H.inv = Math.max(H.inv || 0, 90); Z.onDown(); return true; } return h0.apply(this, arguments); }; })();
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { WQ = []; G.QST.tapQ = null; if (R && id !== R.o.map) ritEnd(true); if (C && id !== C.o.map) convEnd(true); if (K && id !== K.o.map) chaseEnd(true); if (Z) sceneEnd(); dOn = []; const r9 = en0.apply(this, arguments); runIn(id); G.STORY.later(4, () => { if (SC.id === id) try { decoOn(id); } catch (x) { console.warn('deco', x); } }); return r9; };
 
   { const h0 = G.STAGEHERE; G.STAGEHERE = () => (h0 ? h0() : []).concat((Z && Z.map === SC.id && Z.here) || [], MATES.filter(m => m.has()).map(m => m.o.name)); }
@@ -718,4 +718,4 @@
   const rockHit = c => (S, x, y, k) => { S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: c[0] }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: c[1] }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); };
 
   G.QSTAGE = { leave, takeBack, runTo, runTry, deadHands, rockHit, manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
-})();
+}));

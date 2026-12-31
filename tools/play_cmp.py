@@ -5,7 +5,7 @@
 import json,glob,os,re,sys,collections
 import gzip,hashlib
 T=os.path.dirname(os.path.abspath(__file__)); D=os.environ.get('PLAYDIR','/tmp/oracle_play'); BF=T+'/play_base.json.gz'
-CORE=['20_npc','20_npcdata','53_quest','59_stage','61_qwave','67_cast','87_story2','356_qstage']   # 決定「誰站在哪裡、誰收走誰」的檔
+CORE=['20_npc','53_quest','59_stage','149_main1','356_qstage']   # 決定「誰站在哪裡、誰收走誰」的檔
 def sig():
     import re as r; h=hashlib.md5()
     for c in CORE: h.update(r.sub(r'^/\*.*?\*/','',open(T+'/../js/'+c+'.js',encoding='utf8').read(),count=1,flags=r.S).encode())   # 檔頭的版本說明不算

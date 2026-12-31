@@ -1,33 +1,21 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 06_story_ch1.js
- * Version : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.851.0  (2026-12-26)　第七批任務 45 件、獵魔人亞瑟與塞拉（主線、支線、同行）、道場每件一條規則、終章夜晚、擊退任務補怪
- * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 變更    : r3.12.0 劇情固定互動點（如神社小雪）在同位置有任務互動點時讓位（不畫、不選），避免雙記號且觸發到舊台詞。
- * 變更    : r3.11.1 第一章劇情整理：失蹤名冊／刮名字改為「尋人告示」；主線因果＝黑衣人偷走鎌鼬的風玉 → 山風失控、鎌鼬翻人包袱找風玉，
- *           小太餵過受傷的鎌鼬而被藏進風裡躲過赤鬼；燒焦的紙改為黑衣人的「收貨單」（伏筆）。小雪改指引去兩岸城找景綱；
- *           阿松在聚落接續城裡的對話（不再重新見面）；權爺改為目擊黑衣人。走位：主角先走到定位，對話才開始（序幕、聚落）。
- * 變更    : r3.11.0 神社出口改往兩岸城；第一章頭目後改為「章節完成」（不再進結尾畫面），由 52_hub 接續下一章開場。
- * 變更    : r3.10.0 白丸改由夥伴出戰系統（49_party）帶領：入隊後不再用靜態跟隨圖；序幕石像醒來後交給出戰位。
- * 變更    : r3.9.1 序幕走位：蒼真從鳥居走進來 → 告示板前與小雪對話 → 小雪帶到拜殿左側石狛犬 → 石像褪色醒來成白丸入隊；
- *           開場前白丸是石像（灰階、不動）；新增過場 cutStep（暫停玩家輸入，主角／NPC 自動走位，7 秒保險就位）。
- * 變更    : r3.8.0 風口河灘：開場對話後與鎌鼬三兄弟（26_boss）交戰，勝利後短對話再結束第一章。
- * 變更    : r3.5.1 修正：第二章以後（沒有劇本的地圖）白丸不見 → 加入後任何地圖都跟隨；神社名冊可重複查看。
- * 變更    : r3.0.3 權爺／阿松／勘婆／鐵心談完後不再消失，可重複對話（輪流閒話）。
- * 變更    : r2.1.0 台詞白話化（原底冊、朱印、壓人的誓等難懂用詞改成一般說法）。
- * 變更    : r2.0.0 劇本全面擴寫（對齊故事聖經 S01「空碗旁的名字」：空碗、阿鈴的船路圖、胸印、藍火與風聲的矛盾證詞、
- *           由內割開的草鞋、摺好的包布、化狸與誓紙、鎌鼬護著孩子）；權爺改回神社名冊見證人、聚落水車改由鐵心；
- *           互動標記分「談／調查」、主線目標 target() 供畫面外箭頭；權爺、鐵心給裝備；清場後地圖可自動生怪。
- *           r1.1.0 序幕改在環谷神社；白丸於神社入隊。
+ * 神諭之地 — 06_story_ch1.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 第一章劇本與新遊戲開場
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *             70　06_story_ch1
+ *           2650　283_ch1_intro
+ * ========================================================================== */
+
+/* ■ 06_story_ch1
  * 說明    : 第一章「風切之巢」序段劇本與場景事件——
  *           hub_shrine 環谷神社（序幕）→ 鳥居石階 → W_R01_01 水車村（打聽）→ 03 杉林溪橋（赤鬼、藥籃）
  *           → 04 竹林舊社（赤鬼、草鞋與誓紙）→ 07 風口河灘（鎌鼬登場懸念，接第五批 Boss 戰）。
  *           旗標寫在 SAVE.data.flags；只在對話結束／換場景／清場時寫入。
- * ========================================================================== */
-'use strict';
+ */
+G.MOD(70, '06_story_ch1', (function () {
+  'use strict';
 /* r3.0.3：NPC 談過一次後不再消失——之後輪流說閒話（買賣／打造下一批開放） */
 const AGAIN = {
   '權爺': ['告示上的孩子，一個都不能少。', '年輕人，路上小心，風切之巢的風可不講道理。', '累了就回神社，拜殿的燈一直亮著。'],
@@ -37,212 +25,50 @@ const AGAIN = {
 const AGAIN_I = {};
 function nextAgain(who) { const L = AGAIN[who]; const i = AGAIN_I[who] = ((AGAIN_I[who] === undefined ? -1 : AGAIN_I[who]) + 1) % L.length; return L[i]; }   // r3.166.0：店家對話共用
 /* r3.212.0：權爺的閒話跟著章節換（原本不管打到第幾章，都只講第一章那三句）。以「目前開到的最新一章」為準，每章三句輪流。 */
-const AGAIN_CH = { '權爺': {
-  2: ['兩岸的人為了水吵了幾代，河童也在那條河裡住了幾代。', '上游的封印石是老東西了。動它之前，先弄清楚當年為什麼要立。', '水能載人，也能淹村。當年那場大水，我到現在還記得。'],
-  3: ['狐嫁的隊伍經過時，老一輩都叫孩子別數燈籠。', '沒有影子的東西，未必就是壞東西。看清楚再動手。', '跟狐族打交道，說出口的話就是契約，別隨口答應。'],
-  4: ['雷原那邊的井，是先人拿來鎮雷的，不是拿來取水的。', '打雷的日子，神社的銅鈴會自己響。這幾天響得特別勤。', '有人困在裡面，就先救人。井的事，之後再說。'],
-  5: ['共灶的火，從我爺爺那一代就沒熄過。火滅了，人心也跟著冷。', '鬼不是生來就是鬼的。書庫裡的舊記錄，寫得比傳說難看多了。', '火種要有人願意守，才叫火種。'],
-  6: ['古約的殘卷，書庫裡只剩半頁。剩下的，得你們自己去找回來。', '八岐不是能「打倒」的東西。先人當年求的，是讓牠願意承認。', '來避難的人越來越多了。神社還收得下，叫他們別怕。'],
-  7: ['紙閣那位守著的東西，比城裡任何人都老。對她要有禮數。', '寫在紙上的東西會留下來，所以落筆要比說話更小心。', '兩岸城的事我管不著，可神社的門一直開著。'],
-  8: ['跟鬼同桌喝酒？……我年輕時想都不敢想。去吧，記得留一條退路。', '宴席上最危險的不是酒，是坐在暗處不動筷子的人。', '盟約這種東西，立的時候容易，守的時候才見真章。'],
-  9: ['封印絲斷一條，後山的風就變一次味道。我聞得出來。', '道摩這個名字，書庫的舊記錄裡提過不只一次，每次都沒好事。', '蜘蛛織網是為了活下去。該不該清，你親眼看過再決定。'],
-  10: ['海神開口要的東西，從來不便宜。別讓任何人替你答應。', '城那邊要是出了事，就把人往神社帶。燈我會一直點著。', '潮有漲的時候，就有退的時候。撐住。'],
-  11: ['避難的人都安頓好了。夜裡有人哭，小雪一個一個去陪。', '亡者的聲音，聽見了也別回頭。這是老規矩，不是迷信。', '黃泉那位守的是生與死的界線。對她，不能只想著贏。'],
-  12: ['我活了這把年紀，沒想過能看到人和妖一起站在鳥居下面。', '最後的約要怎麼立，你們年輕人決定。我只負責把它記下來。', '去吧。回來的時候，拜殿的燈還會亮著。'] } };
+const AGAIN_CH = G.DATA['06_story_ch1'].AGAIN_CH;
 /* r3.214.0：阿松、勘婆、鐵心的閒話也跟著章節換（第 2～12 章各三句） */
-AGAIN_CH['阿松'] = {
-  2: ['聽說兩岸為了水又吵起來了。吃飽了再去勸架，餓著肚子的人講不出好話。', '河童愛吃小黃瓜，這個我小時候就聽說了。要不要帶幾條去？', '水車今天轉得特別急，上游是不是出了什麼事？'],
-  3: ['迎親的隊伍？真好啊……可是這個時節嫁娶，總覺得哪裡怪怪的。', '狐狸嫁女兒會下太陽雨。你們路上要是遇到，記得躲一躲。', '新娘子不管是人是狐，出嫁那天都該吃頓飽的。'],
-  4: ['雷打得這麼兇，我把晾的衣服都收了。你們還要往雷原去？', '困在礦場的工人，家裡人天天來問。拜託你們了。', '打雷的時候別站在樹下，這個連小太都知道。'],
-  5: ['共灶的火熄了？那邊的人要怎麼煮飯……我多蒸一籠，你們順路帶過去。', '火這種東西，一家一家分出去才不會斷。', '鬼也會肚子餓吧。餓著的時候，誰的脾氣都不好。'],
-  6: ['來避難的人越來越多，我把倉裡的米都搬出來了。', '八岐大蛇……我只在奶奶的故事裡聽過。你們真的要去？', '別擔心村子。有我在，沒人會餓著。'],
-  7: ['兩岸城好熱鬧啊，就是東西貴。飯糰還是我做的實在吧？', '紙做的扇子真漂亮，可是一下雨就完了。人也是，要顧好身體。', '出門在外，三餐要定時。這句話我說幾次都不嫌多。'],
-  8: ['要去跟鬼吃飯？……那我的飯糰就不帶了，免得比輸。', '宴席上的菜別每樣都吃，留點肚子，有事才跑得動。', '能坐下來一起吃飯的，就不算真的仇人。'],
-  9: ['蜘蛛我是不怕，可是那麼大的……還是算了。', '織娘的手藝我聽說過，一匹布要織上好幾個月。', '後山的風最近有股霉味，被子都曬不香。'],
-  10: ['海我沒看過。聽說比河大很多很多？', '城那邊要是有人逃過來，就帶到我這裡，鍋一直熱著。', '潮水會退的，日子也是。先吃飽，再想辦法。'],
-  11: ['夜裡避難的人睡不著，我就煮粥。熱的東西下肚，人會安心一點。', '聽見過世的人叫你，千萬別應。我奶奶是這麼教的。', '你們每次出門我都多做一份飯糰，等你們回來吃。這次也一樣。'],
-  12: ['妖怪也來幫忙搬米了。力氣真大，就是吃得也多。', '等這一切結束，全村一起吃一頓。人也好妖也好，都來。', '去吧。飯我會留著，涼了就再熱。'] };
-AGAIN_CH['勘婆'] = {
-  2: ['河邊的水蓼這陣子長得亂，水裡的東西不太平靜。', '河童的藥膏治跌打是一絕，可惜他們不外傳。', '被水裡的東西拖過的人，回來先喝薑湯，再來找我。'],
-  3: ['狐火燒到的傷不能用水沖，要用灰。記住了。', '狐族的東西別亂吃，吃了也別亂答應事情。', '沒有影子的人，脈象也摸不到。我年輕時遇過一次。'],
-  4: ['被雷打到的人，身上會留下樹枝一樣的紋。看到了就趕快帶回來。', '雷原的草帶電，採的時候要用木夾。', '耳朵嗡嗡叫？那是雷氣入耳，休息一晚就好。'],
-  5: ['火熄了的地方，寒氣會從腳底上來。多穿一雙襪子。', '鬼的傷口好得比人快，可是心裡的好得比人慢。', '燒傷藥我多備了幾罐，你們帶著。'],
-  6: ['八岐的瘴氣，聞到甜味就要閉氣。', '逃難來的人多半是嚇出來的病，藥不如一句安心的話。', '我這把年紀，沒想過還要一次熬這麼多藥。'],
-  7: ['紙閣那一帶濕氣重，關節不好的人別久待。', '城裡的藥鋪賣得貴，東西倒是真的。', '墨跡沾到傷口要洗乾淨，不然會留疤。'],
-  8: ['鬼的酒烈，人喝三杯就倒。真要喝，先吃我這顆解酒丸。', '刺客用的毒多半走血脈，被劃到就先把傷口上方綁緊。', '宴席上不舒服別硬撐，硬撐的人最先倒。'],
-  9: ['蜘蛛絲止血很好用——乾淨的話。', '被蛛毒咬到會先麻後痛，麻的時候就要處理。', '後山的草藥這陣子都長歪了，妖氣又重了。'],
-  10: ['海邊回來的人，傷口要用清水洗過再上藥，鹽會咬肉。', '海裡的東西我不熟，藥只能照著書配，你們自己多小心。', '潮濕的地方待久了，記得把濕衣服換掉。'],
-  11: ['黃泉的東西吃不得，一口都不行。這不是嚇你。', '從那邊回來的人，先來讓我看過，別逞強。', '亡者的冷，藥治不了。靠近活人的火堆坐一會兒。'],
-  12: ['妖怪也來拿藥了。劑量我還在試，先給一半。', '這麼多年，我第一次同時替人和妖熬藥。', '該備的藥都備好了。你們只要記得回來。'] };
-AGAIN_CH['鐵心'] = {
-  2: ['河童的甲殼又韌又輕，拿來做護手正好。', '泡過水的刀要馬上擦乾上油，別等回來才弄。', '封印石那種老東西，鑿子是鑿不動的，別白費力氣。'],
-  3: ['狐火煉出來的鐵帶一點青色，我只見過一次。', '嫁妝裡的刀是不開刃的，圖個吉利。', '跟狐族談事情，刀收在鞘裡，但手別離太遠。'],
-  4: ['雷打過的鐵會帶磁，做箭頭不準，做刀倒是利。', '去雷原別穿一身鐵，除非你想當避雷針。', '礦場的工具多半是我爹那一代打的，還能用，就是老了。'],
-  5: ['共灶的火熄了，我這爐子也跟著燒得不旺，怪事。', '鬼的金棒是整塊鍛的，沒有接縫。那手藝，我服氣。', '火小的時候別硬打，鐵會裂。'],
-  6: ['八岐的鱗片？要是真能帶回來，我想試試拿它淬火。', '來避難的人裡有幾個鐵匠，爐子這陣子不寂寞。', '刀身上的舊傷我都幫你記著，該補的時候會跟你說。'],
-  7: ['城裡的刀鋪花樣多，中看不中用。真要用的還是拿來我這裡。', '紙能擋刀？那得看是誰摺的。', '扇骨用的竹子比我想的講究。'],
-  8: ['鬼的酒宴上別亮刀，但刀要磨好。', '酒吞那一族的兵器重得離譜，人拿不動的。', '刺客的刀都很薄，擋的時候用刀背。'],
-  9: ['蛛絲比同粗細的鐵線還韌，我試著纏過刀柄。', '封印用的絲斷了要重織，鐵是幫不上忙的。', '洞裡濕，出來記得把刀擦乾。'],
-  10: ['海水最傷鐵。去海邊回來，裝備全部拿來我這裡過一遍油。', '水軍的錨是我見過最大的鐵件。', '城要是守不住，我就把爐子搬上神社，照樣打。'],
-  11: ['黃泉沒有火。帶去的刀，靠的是你自己的氣。', '避難所的鍋破了十幾口，這幾天我都在補鍋。', '打了一輩子刀，我只希望它們都能跟著主人回來。'],
-  12: ['妖怪送來的材料我都收下了。這一把，是人和妖一起打的。', '爐子我會一直燒著，直到你們回來。', '該磨的都磨好了。去吧。'] };
+AGAIN_CH['阿松'] = G.DATA['06_story_ch1'].AGAIN_CH______;
+AGAIN_CH['勘婆'] = G.DATA['06_story_ch1'].AGAIN_CH_______2;
+AGAIN_CH['鐵心'] = G.DATA['06_story_ch1'].AGAIN_CH_______3;
 G.CH1SAY = { AGAIN, AGAIN_CH };   /* 給 292（路人依章節說的話）用；打包後檔案之間看不到彼此最外層的 const */
 let okanGift = () => {}, okanTalk = () => {};   /* r3.507.0：勘婆（在 W_R01_01 進場時設定） */
 function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; if (CHL) { const f = G.SAVE.data.flags; let c = 1; for (let k = 2; k <= 12; k++) if (f['ch' + k]) c = k; if (CHL[c]) { L = CHL[c]; key = who + c; } }
   const i = AGAIN_I[key] = ((AGAIN_I[key] === undefined ? -1 : AGAIN_I[key]) + 1) % L.length; G.DLG.start([{ who, text: L[i] }]); }
 (function () {
-  const S = () => G.SAVE.data, F = () => G.SAVE.data.flags, say = (who, text) => ({ who, text });
+  const S = G.FN.save, F = G.FN.flags;
   const N = id => G.SC.def.nodes[id];
   let marks = [], shiro = null;
   const gift = (tid, q, lv, msg) => { const R = G.RPG, it = R.make(tid, q, lv, q ? [['atk', 2]] : [], null); if (R.addItem(it)) G.UI.toast('獲得【' + R.QUAL[q].n + '】' + R.name(it) + (msg || '')); };
 
   /* ======================= 劇本 ======================= */
   const T = {
-    prologue0: [
-      say('', '雨停在天亮前。環谷神社的晨鐘還沒響，社務所的燈卻亮了一整夜。'),
-      say('', '神社的告示板上，貼著三張尋人告示。最新的一張墨跡還沒乾：「小太，九歲，水車村人。」')
-    ],
-    prologue: [
-      say('xue', '蒼真，你來了。……又多了一張。'),
-      say('soma', '這個月第三個了。是誰家的孩子？'),
-      say('xue', '小太。山腳水車村，阿松家的孩子。昨晚替他娘上山取藥，到現在還沒回來。'),
-      say('xue', '前兩個孩子，也是入夜後在山路上不見的。村裡的人都說——是被風搶走的。'),
-      say('soma', '風會搶人？'),
-      say('xue', '最近山裡的風很怪。走夜路的人，包袱常被一陣風捲走，翻得亂七八糟丟在路邊——東西一樣沒少。'),
-      say('xue', '就像那陣風……在找什麼東西。'),
-      say('', '蒼真從行囊裡取出一本殘冊，攤在告示板旁。冊子裡夾著一張發黃的船路圖，角落有一行歪歪的字：「先畫歸路，再放船。」'),
-      say('soma', '阿鈴寫的。三年前，我們蹲在渡口畫這條線……她說，不知道怎麼回來的路，就不該出發。'),
-      say('xue', '……你的胸口，最近還會痛嗎？'),
-      say('soma', '起風的時候會。'),
-      say('xue', '那道印記，跟三年前那場大水有關。三年前的事我還沒查清楚……在弄清楚之前，我不想再亂猜、再替你做一次決定。'),
-      say('xue', '我得留在神社，等著來問消息的家屬，走不開。……你一個人上山不行。跟我來。')
-    ],
-    prologue2: [
-      say('xue', '白丸，醒醒。有孩子走丟了。')
-    ],
-    prologue3: [
-      say('shiro', '（拜殿前的石狛犬甩了甩頭，石耳上的青苔沾著露水。）……吵死了。我聽見了。'),
-      say('shiro', '外頭有那孩子的氣味。還有兩種不是他的腳印。你要找人，我能帶到岔口。'),
-      say('xue', '穿過鳥居就是兩岸城。我寫了信給巡檢的景綱大人，阿松也在城裡等你——跟她回聚落，先把事情問清楚。'),
-      say('xue', '慌亂的人，最容易漏掉要緊的事。'),
-      say('soma', '我會把知道的，跟猜的，分開說。')
-    ],
-    xueAgain: [
-      say('xue', '告示這邊我會顧著。你只管把小太帶回來。'),
-      say('xue', '……還有，別讓白丸離你太遠。牠嘴硬，鼻子比我們誰都靈。'),
-      say('shiro', '我聽得見。')
-    ],
-    gen: [
-      say('gen', '是蒼真啊。來看告示？……老頭子守了四十年鐘，一個月貼三張，還是頭一回。'),
-      say('gen', '前兩張貼出去之後，夜裡我在鐘樓上看見過人影——穿黑衣的，不打燈，專挑山路走。'),
-      say('soma', '權爺，昨晚您有聽見什麼嗎？'),
-      say('gen', '有。藍火一亮，我就聽見那陣風——呼地一聲，從竹林那頭過來。一定是一起來的。'),
-      say('gen', '……黑衣人的事，你先別跟社務所說。沒憑沒據，只會嚇壞那些等孩子的家屬。'),
-      say('soma', '……我記下了。'),
-      say('gen', '謝什麼。這御守你帶著，我家老太婆縫的，擋不了刀，擋得住心慌。')
-    ],
-    hall: [
-      say('', '拜殿的鈴繩被晨風吹得輕輕搖晃。你搖響了鈴，合掌片刻。'),
-      say('', '（生命完全恢復。）')
-    ],
-    archive: [
-      say('', '告示板上貼著三張尋人告示，最舊的一張已經被雨水泡皺了。'),
-      say('', '三個孩子，都是在入夜後走山路時不見的。'),
-      say('soma', '三個人、三條路……可最後都經過杉影古道。')
-    ],
-    village: [
-      say('', '水車村的水車照常轉著。曬藥的竹篩擺了一路，空氣裡有退熱草的苦味。'),
-      say('matsu', '蒼真大人，我家就在前面。我先回去，把小太出門前的東西找出來。'),
-      say('shiro', '（白丸把鼻子貼著地面走了幾步）……他昨晚往東走。走得很急，又停了好幾次。'),
-      say('soma', '停下來做什麼？'),
-      say('shiro', '不知道。去問人。問清楚了，我再聞給你看。')
-    ],
+    prologue0: G.LN('06_story_ch1.1'),
+    prologue: G.LN('06_story_ch1.2'),
+    prologue2: G.LN('06_story_ch1.3'),
+    prologue3: G.LN('06_story_ch1.4'),
+    xueAgain: G.LN('06_story_ch1.5'),
+    gen: G.LN('06_story_ch1.6'),
+    hall: G.LN('06_story_ch1.7'),
+    archive: G.LN('06_story_ch1.8'),
+    village: G.LN('06_story_ch1.9'),
     matsu: [
-      say('matsu', '（阿松從屋裡捧出一只空碗，手還在抖。）這是他出門前吃的……他說天亮前一定回來的……'),
-      say('soma', '阿松，慢慢說。他是走哪條路上山的？'),
-      say('matsu', '我叫他走大路，可那孩子嫌遠……八成又抄了杉影古道。'),
-      say('matsu', '他出門前還多捏了一個飯糰，用我的包布包著。我問他帶那麼多做什麼，他只是笑。'),
-      say('matsu', '最近夜裡風好怪，像有人在屋頂上笑。我不該讓他去的……都是我的錯……'),
-      say('soma', '不是妳的錯。他是去替妳取藥的——這件事，他會想親口告訴妳。'),
+      ...G.LN('06_story_ch1.10'),
       { choice: [
-        { label: '請村民到竹林岔口等', set: 'gather', then: [say('soma', '請大家帶著燈籠到竹林岔口等。我找到人，會先把他帶到那裡。'), say('matsu', '好……好！我這就去叫人！'), say('shiro', '人多也好。受了傷的孩子，總得有人揹。')] },
-        { label: '不必聲張，我一個人去', set: 'alone', then: [say('soma', '人多反而會驚動山裡的東西。妳在家等，把灶火燒旺一點。'), say('matsu', '……嗯。我煮好粥等他。'), say('shiro', '一個人去？……哼，算上我是兩個。')] }
+        { label: '請村民到竹林岔口等', set: 'gather', then: G.LN('06_story_ch1.11') },
+        { label: '不必聲張，我一個人去', set: 'alone', then: G.LN('06_story_ch1.12') }
       ] }
     ],
-    herb: [
-      say('okan', '小太？昨晚來過，買了退熱草，說他娘咳了三天。'),
-      say('okan', '我跟他說古道入夜不能走，那孩子笑著說：「我跑得比風快。」'),
-      say('soma', '他離開時，有什麼不對勁嗎？'),
-      say('okan', '……風。他走沒多久，竹林那邊的風就變了調，像三個人在輪流吹口哨。'),
-      say('okan', '老身活了七十年，只聽過一次那種聲音。那年，山裡也少了好幾個孩子。'),
-      say('okan', '不過啊——那年的孩子，後來是自己走回來的。說是被「風」藏起來了。沒人信。')
-    ],
-    smith: [
-      say('smith', '要上古道？這陣子橋頭常有赤鬼晃蕩，皮厚得跟磨盤一樣。'),
-      say('soma', '權爺說，昨晚藍火和風聲是一起來的。'),
-      say('smith', '權爺耳朵好，可他站在神社上頭。昨晚我這水車一直轉到半夜——坡下的聲音，全被水聲蓋過去了。'),
-      say('smith', '他聽見的是樹梢的風。藍火在坡下，不一定跟風同時。……別把一個人聽到的，當成全部。'),
-      say('soma', '……我記下了。'),
-      say('smith', '拿著，這把刀我磨了三天，本來要賣給城下町的武士老爺。你比他更需要。')
-    ],
-    shiro: [
-      say('shiro', '（白丸繞著水車打轉，忽然停住，鼻尖貼上一塊濕石頭。）'),
-      say('shiro', '這裡。他在這裡坐過，還分了東西出去——飯的味道，混著……鼬的味道。受傷的鼬。'),
-      say('soma', '他在餵什麼東西。'),
-      say('shiro', '往東，杉影古道。氣味很新，跟我來。')
-    ],
-    bridge: [
-      say('soma', '橋板上有小小的腳印……旁邊還有一串大得多的。'),
-      say('shiro', '（白丸背上的石紋泛起微光，喉嚨裡滾出低吼。）赤鬼。三隻……不，兩隻。'),
-      say('soma', '牠們也在找他？'),
-      say('shiro', '牠們在找吃的。小太在牠們眼裡，就是吃的。——上了。')
-    ],
-    basket: [
-      say('', '供奉台下，藥籃翻倒在一旁。退熱草撒了一地，還帶著露水。'),
-      say('soma', '籃子的背帶斷了……切口平整得像被刀削過，可附近沒有半點刀痕。'),
-      say('', '藥籃旁擱著阿松的包布。飯糰不見了，布卻摺得整整齊齊，四個角對得好好的。'),
-      say('soma', '被追的人，不會停下來摺布。他是自己把飯糰拿出去的——給了誰。'),
-      say('shiro', '（白丸對著切口嗅了嗅，打了個噴嚏。）……是風。風割斷的。'),
-      say('soma', '往竹海那邊去了。')
-    ],
-    shrine: [
-      say('soma', '竹林舊社……連神社都廢了，赤鬼才敢在這裡築窩。'),
-      say('shiro', '（竹葉沙沙作響。白丸壓低身子。）不是風。是腳步——三道。')
-    ],
-    shoe: [
-      say('', '古社旁的泥地裡，躺著一隻小小的草鞋。鞋繩是從內側被割斷的。'),
-      say('soma', '不是被拖走的……鞋卡住了，有人從裡面替他割開——讓他能跑。'),
-      say('', '泥地上還有另一種腳印：短短的，像狸。腳印旁落著半張燒焦的紙——燒掉了一大半，看得出是張單據，字太小認不出來。'),
-      say('soma', '……先收著。回去請權爺看看，他認得城裡的字據。'),
-      say('shiro', '狸的氣味往山下去了，還混著黑布和硃砂的味道。孩子的氣味——往風口。'),
-      say('soma', '先救人。'),
-      say('shiro', '（白丸叼起草鞋，往竹林深處跑了兩步，回頭看你。）'),
-      say('soma', '好，帶路。')
-    ],
-    gatherLine: [say('', '（遠處竹林岔口，隱約有燈籠的光在晃。阿松他們已經到了。）'), say('soma', '大家都在等。得在天黑前把他帶回去。')],
-    aloneLine: [say('soma', '阿松一個人在家等著。……灶火應該已經燒旺了吧。'), say('shiro', '那就快點。粥涼了不好吃。')],
-    nest: [
-      say('', '風口下的灘地，竹枝被編成一圈一圈的巢。巢裡堆滿了東西——草鞋、髮繩、木雕的小馬、一只缺角的碗。'),
-      say('soma', '這些……全是孩子的東西。'),
-      say('shiro', '（白丸的毛全豎了起來。）……別動。上面。'),
-      say('？？？', '大哥，又有人類來搶我們的東西了。'),
-      say('？？？', '嘻嘻，搜搜看，他身上有沒有風玉？'),
-      say('？？？', '……都安靜。先看看他想做什麼。'),
-      say('', '三道風同時落地。竹海在一瞬間全部倒伏，像是向什麼東西低頭。'),
-      say('？？？', '人類。你身上……有「那一夜」的味道。'),
-      say('soma', '我只是來帶一個孩子回家。'),
-      say('kota', '不要過來！蒼真哥哥，你不可以傷害他們——他們、他們不是壞——'),
-      say('？？？', '穿黑衣的人類偷走了我們的風玉。沒有風玉，我們管不住風……只好一個一個翻人類的包袱找。'),
-      say('', '話沒說完，狂風捲起了整片灘地。')
-    ],
-    kamaWin: [
-      say('', '風停了。三隻鎌鼬縮回普通鼬鼠的大小，蜷在巢邊喘著氣。'),
-      say('kota', '蒼真哥哥，不要再打了！他們只是在找風玉……那天晚上，是他們把我藏進風裡，赤鬼才沒找到我。'),
-      say('kota', '我分飯糰給受傷的小鎌鼬吃……牠哥哥們就一直護著我。'),
-      say('？？？', '……風玉……被黑衣人拿走了……沒有它，風停不下來……'),
-      say('soma', '（蒼真摸了摸懷裡那張燒焦的紙。）……黑衣人。風玉，我幫你們找回來。'),
-      say('shiro', '先把孩子帶回家。阿松的粥要涼了。')
-    ]
+    herb: G.LN('06_story_ch1.13'),
+    smith: G.LN('06_story_ch1.14'),
+    shiro: G.LN('06_story_ch1.15'),
+    bridge: G.LN('06_story_ch1.16'),
+    basket: G.LN('06_story_ch1.17'),
+    shrine: G.LN('06_story_ch1.18'),
+    shoe: G.LN('06_story_ch1.19'),
+    gatherLine: G.LN('06_story_ch1.20'),
+    aloneLine: G.LN('06_story_ch1.21'),
+    nest: G.LN('06_story_ch1.22'),
+    kamaWin: G.LN('06_story_ch1.23')
   };
 
   /* ======================= 各場景事件 ======================= */
@@ -264,7 +90,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         const xue = npc('xue', '小雪', 'xue_stand', -1); pushN(xue, live('gen', '權爺', 'archive_stand', 1, 60));
         if (!F().prologue) prologue(xue);
         marks = [
-          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([{ who: 'xue', text: '蒼真。……今天也平安回來了呢。' }, { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
+          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([...G.LN('xue.1'), { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
           { id: 'gen', pid: 'gen', calm: () => F().gen, node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
           { id: 'archive', node: 'archive_stand', dx: -40, label: '尋人告示', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(T.archive, () => { F().archive = true; }) },
           { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => { const N9 = G.NIGHT, L = N9 && N9.ok() ? T.hall.map(l => N9.on() ? Object.assign({}, l, { text: l.text.replace('晨風', '夜風') }) : l).concat([{ choice: [N9.ch(), { label: '離開', then: [] }] }]) : T.hall; G.DLG.start(L, () => { G.H.hp = G.H.hpMax; }); } }
@@ -277,7 +103,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       enter() {
         const okanShop = () => G.SHOP && G.SHOP.open('med_village', { name: '勘婆', pid: 'okan' });
         okanGift = () => { const c = G.SHOP && G.SHOP.cons ? G.SHOP.cons() : null; if (!c || F().okanGift) return; F().okanGift = 1; c.herb = Math.min(20, (c.herb || 0) + 5); G.SAVE.markDirty();
-          G.STORY.later(10, () => G.DLG.start([{ who: 'okan', text: '等等。……這幾帖止血草藥，你帶著。' }, { who: 'okan', text: '受了傷就嚼一帖，血很快就止住。不夠了來找我買，我這裡一直有。' }, { who: '', text: '（得到 止血草藥 ×5）' }])); };
+          G.STORY.later(10, () => G.DLG.start(G.LN('06_story_ch1.24'))); };
         okanTalk = () => G.SHOPTALK ? G.SHOPTALK({ name: '勘婆', pid: 'okan' }, { chat: () => [{ who: 'okan', text: nextAgain('勘婆') }], acts: [{ label: '買藥', run: okanShop }] })
           : G.DLG.start([{ choice: [{ label: '買藥', then: [{ do: okanShop }] }, { label: '閒聊', then: [{ do: () => again('勘婆') }] }, { label: '離開', then: [] }] }]);
         followShiro();
@@ -407,3 +233,107 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     }
   };
 })();
+}));
+
+/* ■ 283_ch1_intro
+ * 說明    : 新遊戲的流程改成：
+ *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
+ *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，走近就自動開始對話（每人一次）——
+ *              守門衛兵（現況）、藥舖蓬庵（商店介紹）、鬼鍛冶權六（操作教學，可選「知道了」跳過）、笹音（傳聞：孩子失蹤、黑衣人）、冬馬（傳聞：不明大船）。
+ *           3. 都說完 → 旁白「天色暗了……該回神社了」；往西穿過鳥居回神社。
+ *           4. 神社夜晚旁白 → 字幕「翌日」→ 接原本的第一章序幕（小雪、尋人告示）。
+ *           ・只影響新遊戲（flags.intro0，新存檔才有）；舊存檔照原本從神社開始。
+ * 旗標    : intro0（新遊戲）、introSub（字幕看過）、introT{n}（各 NPC 談過）、introCity（城裡談完）、introDone（過夜完成）
+ * 依賴    : 00_core（SAVE.fresh）、06_story_ch1（STORY.onEnter 神社序幕）、20_npc（AMB.add／remove／bubble）、05_dialog、04_ui（banner）
+ */
+G.MOD(2650, '283_ch1_intro', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H, F = () => (G.SAVE.data && G.SAVE.data.flags) || {};
+  const say = G.FN.say, act = G.FN.act;
+  /* ---------- 新遊戲從兩岸城南邊開始 ---------- */
+  const f0 = G.SAVE.fresh.bind(G.SAVE); G.SAVE.fresh = function () { const d = f0(); d.scene = 'hub_city'; d.x = 810; d.y = 880; d.flags.intro0 = 1; return d; };
+  const active = () => F().intro0 && !F().introDone && !F().prologue;
+  /* ---------- 字幕畫面 ---------- */
+  const SUBS = ['很久以前，眾神把「神諭」刻進了這片土地。', '人與妖，各守其界，互不相犯——\n各地的神社立起結界，守著這份古老的約定。', '人們把這裡，叫做「神諭之地」。',
+    '千百年來，妖怪偶爾也會傷人。\n但市集裡有河童賣魚，山路上有天狗指路，\n人與妖，大體上相安無事。', '直到這一年。', '各地的妖怪接連狂暴，襲擊村莊。\n結界的光，一處接一處地黯淡下去。',
+    '秋天，一位結束修行的年輕武士，\n回到了兩岸城。'];
+  /* r3.465.0：字幕改成蓋在畫布上的網頁層（原本畫在畫布上，跟 WebGL 層交錯時會閃） */
+  let SUB = null, el = null, tm = null;
+  function ensure() { if (el) return el; el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;background:#060406;display:none;z-index:60;align-items:center;justify-content:center;transition:opacity .6s;opacity:1;user-select:none;-webkit-user-select:none';
+    el.innerHTML = '<div class="t" style="text-align:center;white-space:pre-line;line-height:1.9;color:#efe2c4;font-family:\'Noto Serif TC\',serif;font-weight:700;font-size:clamp(15px,4.4vh,24px);transition:opacity .45s;opacity:0;padding:0 24px"></div><div style="position:absolute;right:16px;bottom:10px;font-size:11px;color:#cdbf9f;opacity:.5;font-family:sans-serif">點一下繼續</div>';
+    document.body.appendChild(el); return el; }
+  const T_ = () => el.querySelector('.t');
+  function arm() { clearTimeout(tm); tm = setTimeout(subNext, 4600); }
+  function subStart(L, done) { ensure(); SUB = { L, i: 0, done, t0: Date.now(), out: 0 }; el.style.display = 'flex'; el.style.opacity = 1; const t = T_(); t.style.opacity = 0; t.textContent = L[0]; setTimeout(() => { t.style.opacity = 1; }, 60); arm(); }
+  function subNext() { if (!SUB || SUB.out || Date.now() - SUB.t0 < 400) return; SUB.t0 = Date.now(); const t = T_();
+    if (SUB.i < SUB.L.length - 1) { SUB.i++; t.style.opacity = 0; const k = SUB.i; setTimeout(() => { if (!SUB || SUB.i !== k) return; t.textContent = SUB.L[k]; t.style.opacity = 1; }, 380); arm(); }
+    else { SUB.out = 1; clearTimeout(tm); el.style.opacity = 0; setTimeout(() => { el.style.display = 'none'; const d = SUB && SUB.done; SUB = null; if (d) d(); }, 650); } }
+  const tap = e => { if (!SUB || G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; e.stopImmediatePropagation(); e.preventDefault(); subNext(); };
+  window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
+  /* ---------- 兩岸城：走近自動對話 ---------- */
+  const TALK = [
+    { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 830], lines: [...G.LN('283_ch1_intro.1'),
+      { choice: [{ label: '我先去找她。', then: G.LN('283_ch1_intro.2') }, { label: '城裡還有什麼要注意的？', then: G.LN('283_ch1_intro.3') }] }] },   /* r3.713.0：先提孩子失蹤，說明改成主動詢問 */   /* r3.507.2：委託告示牌、守城（合戰） */
+    { k: 2, u: 'n_hoan', name: '藥舖・蓬庵', at: [760, 705], lines: [...G.LN('283_ch1_intro.4'),
+      { choice: [{ label: '受傷了再來。', then: G.LN('283_ch1_intro.5') }, { label: '城裡的店，還在原來的地方嗎？', then: G.LN('283_ch1_intro.6') }] }] },
+    { k: 3, u: 'n_t_oni_veteran', name: '鬼鍛冶・權六', at: [855, 705], lines: () => [...G.LN('283_ch1_intro.7'),
+      { choice: [{ label: '當然，不用操心。', then: G.LN('283_ch1_intro.9') },
+        { label: '……你幫我提點一下吧。', then: G.LN('283_ch1_intro.10') }] },
+      ...G.LN('283_ch1_intro.8')] },
+    { k: 4, u: 'n_sasane', name: '笹音', at: [640, 625], lines: G.LN('283_ch1_intro.11') },
+    { k: 5, u: 'n_toma', name: '冬馬', at: [420, 625], lines: G.LN('283_ch1_intro.12') }];
+  const NS = []; let talking = 0, lastId = null;
+  function spawnTalkers() { if (NS.length || !G.AMB) return; for (const t of TALK) { if (F()['introT' + t.k]) continue; const q = (SC.snap && SC.snap(t.at[0], t.at[1], 'walk', 160)) || t.at;
+      G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; n.introAt = q; n.x = q[0]; n.y = q[1]; n.px = q[0]; n.py = q[1]; n.pace = 0; NS.push(n); }); } }
+  function clearTalkers() { for (const n of NS) G.AMB && G.AMB.remove(n); NS.length = 0; }
+  function cityStep() { if (G.DLG.active() || talking || SUB) return;
+    pin(); for (const n of NS) { const t = TALK.find(q => q.k === n.introK); if (!t || F()['introT' + t.k]) continue; if (Math.hypot(n.x - H.x, (n.y - H.y) * 1.4) > G.HERO_H * 2.3) continue;
+      talking = 1; n.face = H.x < n.x ? -1 : 1; F()['introT' + t.k] = 1; G.SAVE.markDirty();
+      G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { talking = 0; checkAll(); }); return; }
+    if (!(G.t % 300) && G.AMB && G.AMB.bubble) { const n = NS.find(q => !F()['introT' + q.introK]); if (n) G.AMB.bubble(n, '……', 90); } }
+  /* r3.502.0：還沒談的人釘在原位（不會晃走；城裡原本就有的店主也拉過來站好） */
+  function pin() { for (const n of NS) { if (F()['introT' + n.introK] || !n.introAt) continue; const [x, y] = n.introAt; if (Math.hypot(n.x - x, n.y - y) > 6) { n.x = x; n.y = y; n.px = x; n.py = y; n.tx = null; n.ty = null; n.path = null; if (n.st === 'walk') n.st = 'idle'; } n.pace = 0; n.hold = 1; } }
+  const left = () => TALK.filter(t => !F()['introT' + t.k]);
+  /* 頭上「！」（還沒談的人） */
+  const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.apply(G.STORY, arguments); try { if (SC.id !== 'hub_city' || !active() || F().introCity) return; const ctx = G.ctx, Z = SC.zoom();
+    for (const n of NS) { if (F()['introT' + n.introK]) continue; const dp = SC.depth ? SC.depth(n.y) : 1, y0 = n.y - G.HERO_H * 1.45 * dp, y = (G.markTop ? G.markTop(n.x, n.y, y0) : y0) - Math.sin(G.t * 0.1) * 3;
+      if (n.alpha < 0.05) continue; SC.over(n, y, () => { ctx.globalAlpha *= n.alpha === undefined ? 1 : n.alpha; ctx.fillStyle = '#ffd65a'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3; ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText('！', 0, 0); ctx.fillText('！', 0, 0); }); } } catch (e) {} };
+  /* 右上主線欄：打招呼進度 */
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { if (active() && SC.id === 'hub_city') { if (!F().introCity) { const L = left(); return '【主線】跟大家打聲招呼 ' + (TALK.length - L.length) + '／' + TALK.length + (L.length ? '（還沒：' + L.map(t => t.name.replace(/^.*・/, '')).join('、') + '）' : ''); } return '【主線】回神社休息：往西穿過鳥居'; } return ob0(); };
+  function checkAll() { if (F().introCity || !TALK.every(t => F()['introT' + t.k])) return;
+    G.STORY.later(30, () => G.DLG.start([...G.LN('283_ch1_intro.13'), act(() => { F().introCity = 1; G.SAVE.markDirty(); })],
+      () => G.UI.banner('回神社休息', '往西走，穿過鳥居回到環谷神社'))); }
+  /* ---------- 進場 ---------- */
+  const en0 = G.STORY.onEnter.bind(G.STORY);
+  G.STORY.onEnter = function (id) {
+    if (id === 'hub_shrine' && active() && F().introCity) {   /* 回到神社：夜晚 → 翌日 → 原本序幕 */
+      /* r3.504.0：這一夜不跑神社的進場流程，前一張圖（城裡／上一輪留在記憶裡）的人物與互動點要先清掉，不然會站在神社裡 */
+      G.NPC = G.NPC.filter(n => n && !n.nav && !n.deco && (n.party || n.ally || n.follow || n.comp)); if (G.AMB && G.AMB.list) G.AMB.list.length = 0; if (G.NAV) G.NAV.list = []; if (G.HUB) G.HUB.marks = []; NS.length = 0;
+      G.STORY.later(20, () => G.DLG.start([...G.LN('283_ch1_intro.14'),
+          ...(F().tsuba ? [] : [...G.LN('283_ch1_intro.15'), act(() => { F().tsuba = 1; G.SAVE.markDirty(); })])],   /* r3.710.0：刀鍔（與鐵心還刀擇一，先到先演） */
+        () => subStart(['翌日'], () => { F().introDone = 1; G.SAVE.markDirty(); en0(id); })));
+      return; }
+    if (id === 'hub_shrine' && active() && !F().introCity) { G.STORY.later(5, () => { SC.trans = { t: 0, to: 'hub_city', at: [810, 880] }; }); return; }   /* 城裡還沒走完：先回城 */
+    const r = en0(id); lastId = id;
+    if (id === 'hub_city' && active()) { if (SC.snap && !SC.walkable(H.x, H.y)) { const q = SC.snap(H.x, H.y, 'walk', 400); if (q) { H.x = q[0]; H.y = q[1]; } }
+      if (!F().introSub) subStart(SUBS, () => { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* 字幕播到一半進了天下爭霸合戰：不在合戰裡跳，下次進城再播 */ F().introSub = 1; G.SAVE.markDirty(); G.UI.banner('兩岸城', '在城裡走走，跟大家打聲招呼'); });
+      G.STORY.later(30, spawnTalkers); }
+    else clearTalkers();
+    return r; };
+  setInterval(() => { try { if (G.mode === 'play' && SC.id === 'hub_city' && active() && !F().introCity) cityStep(); } catch (x) {} }, 100);
+  /* r3.501.0：城裡還沒談完 → 往神社的出口走不過去（不切圖），蒼真自己說一句；記住上一個安全位置推回去 */
+  let safe = null, sayT = 0;
+  const inPortal = p => { const h = G.H; if (p.rect) { const [x0, y0, x1, y1] = p.rect; return h.x >= x0 - 30 && h.x <= x1 + 30 && h.y >= y0 - 30 && h.y <= y1 + 30; }
+    const [[lx, ya], [, yb]] = p.line, inY = h.y >= Math.min(ya, yb) - 20 && h.y <= Math.max(ya, yb) + 20; return inY && (p.id === 'west' ? h.x < lx + 40 : h.x > lx - 40); };
+  const cp0 = SC.checkPortals.bind(SC);
+  SC.checkPortals = function () {
+    if (!this.trans && this.id === 'hub_city' && active() && !F().introCity && this.def) { const p = (this.def.portals || []).find(q => q.to === 'hub_shrine');
+      if (p && inPortal(p)) { if (safe) { G.H.x = safe[0]; G.H.y = safe[1]; } else G.H.x += p.id === 'west' ? 24 : -24;
+        if (!G.DLG.active() && Date.now() - sayT > 6000) { sayT = Date.now(); const lf = left().map(t => t.name.replace(/^.*・/, ''));
+          G.DLG.start([...G.LN('283_ch1_intro.16'), say('soma', '（還沒打過招呼：' + lf.join('、') + '）')]); }
+        return; }
+      safe = [G.H.x, G.H.y]; }
+    return cp0(); };
+  G.INTRO = { active, subStart, TALK, sub: () => SUB };
+}));

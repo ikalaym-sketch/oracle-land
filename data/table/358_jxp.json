@@ -1,0 +1,13 @@
+{
+ "_註": {"T":["r3.798.0：雜貨舖依等級上架（21_shop）"]},
+ "T": {
+  "jx_book_s": {"n":"修行之書・小","jb":0.05,"d":"讀了：目前職業等級所需經驗 +5%","cur":"kz","p":40,"ic":"ic_sz_storybook"},
+  "jx_book_m": {"n":"修行之書・中","jb":0.15,"d":"讀了：目前職業等級所需經驗 +15%","cur":"kz","p":120,"ic":"ic_sz_storybook"},
+  "jx_book_l": {"n":"修行之書・大","jb":0.4,"d":"讀了：目前職業等級所需經驗 +40%","cur":"kz","p":300,"ic":"ic_sz_storybook"},
+  "jx_charm": {"n":"職業經驗符","e":"jxp","v":100,"m":30,"d":"職業經驗 +100%，30 分鐘","cur":"kz","p":100,"ic":"item_jx_charm"},
+  "g_incense": {"n":"經驗香","e":"exp","v":30,"m":15,"d":"經驗 +30%，15 分鐘","cur":"gd","ic":"item_g_incense"},
+  "g_buun": {"n":"武運符","e":"atkdef","v":12,"m":10,"d":"攻擊 +12%、防禦 +12%，10 分鐘","cur":"gd","ic":"item_g_buun"},
+  "g_whet": {"n":"熟練砥石","e":"prof","v":50,"m":10,"d":"武器熟練 +50%，10 分鐘","cur":"gd","ic":"item_g_whet"},
+  "g_omamori": {"n":"護身符","e":"revive","v":50,"m":30,"d":"30 分鐘內倒下時自動站起來一次（回 50% 生命）","cur":"gd","ic":"item_g_omamori"}
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "TAB": {
+  "omagatsuhi": {
+   "omagatsuhi:mirror": [66,1.2,1],
+   "omagatsuhi:rain": [54,0.9,1],
+   "omagatsuhi:volley": [54,1,1],
+   "omagatsuhi:shard": [69,0.8,1],
+   "omagatsuhi:combo": [27,1.3,1],
+   "omagatsuhi:ult": [75,1,1]
+  },
+  "ezo": {
+   "bear:bite": [42,1.2,1],
+   "bear:shove": [45,1.1,1],
+   "hearth:bolt": [60,0.9,0],
+   "bear:claw": [36,1.1,1],
+   "bear:roar": [42,0.8,1],
+   "hearth:pillar": [54,1.2,1],
+   "bear:charge": [74,1.5,1]
+  },
+  "raiju": {"raijuo:rain":[63,1.2,1],"raijuo:dash":[53,1.5,1],"raijuo:cloud":[48,1.2,1]},
+  "watatsumi": {"watatsumi:pillars":[66,1.1,1],"watatsumi:sweep":[36,1.1,1],"watatsumi:thrust":[48,1.2,1],"watatsumi:ult":[221,2.2,0]},
+  "susanoo": {"susanoo:thrust":[35,1.2,1],"susanoo:slash1":[33,1,1],"susanoo:overhead":[48,1.4,1],"susanoo:tornado":[48,0.7,1],"susanoo:bolt":[60,1,1]},
+  "kappa": {"kappataisho:push":[42,1.3,1],"kappataisho:roll":[61,1.5,1],"kappataisho:falls":[72,1.2,1],"kappataisho:ult":[175,2,1]},
+  "shuten": {"shuten:combo":[31,1.4,1],"shuten:drunk":[53,1.2,1],"shuten:toss":[48,1,1],"shuten:ult":[126,1.6,0]},
+  "doma": {"doma:stamp":[55,0.9,1],"doma:edict":[56,1,1]},
+  "ezo_shadow2": {"hearth:sweep":[36,1,0],"hearth:bolt":[51,0.9,0],"hearth:pillar":[54,1.2,1]},
+  "kyubi": {"kyubi:beam":[62,1.6,1],"kyubi:fire":[71,0.9,1],"kyubi:charm":[2,0.7,1],"kyubi:ult":[135,2.2,0]},
+  "tsuchigumo": {"tsuchigumo:stab":[36,1.1,1],"tsuchigumo:spit":[42,0.8,1],"tsuchigumo:drop":[179,1.4,1]},
+  "yoshitsune": {"yoshitsune:combo":[27,0.9,1],"yoshitsune:iai":[42,1.3,1],"yoshitsune:praying":[86,1.1,0]},
+  "oni": {"oniking:chain":[44,0.8,1],"oniking:sweep":[44,1.4,1],"oniking:slam":[48,1.5,1]},
+  "izanami": {"izanami:thunder":[48,1,1],"izanami:wisps":[60,0.8,0],"izanami:ult":[210,2.2,0]},
+  "seimei": {"seimei:fan":[36,1,0],"seimei:talisman":[50,0.7,0],"seimei:crane":[84,1,1]},
+  "kama": {
+   "kama2:boom": [97,1,1],
+   "kama1:spin": [48,1.6,1],
+   "kama1:trio": [34,0.4,1],
+   "kama3:trio": [20,0.25,0],
+   "kama2:bamboo": [50,1.2,1],
+   "kama3:heal": [25,0.25,0]
+  },
+  "osakabe": {"osakabe:fan":[60,0.8,1],"osakabe:needle":[51,1,1],"osakabe:shadow":[120,0.8,1],"osakabe:ult":[132,2.2,0]},
+  "ibaraki": {"ibaraki:jump":[99,1.3,1],"ibaraki:throw":[59,1.1,1],"ibaraki:slam":[42,1,1],"ibaraki:claw":[31,1,1],"ibaraki:ult":[171,0.6,0]},
+  "ezo_shadow": {"bear:bite":[42,1.2,1],"bear:shove":[45,1.1,1],"bear:claw":[36,1.1,1],"bear:slam":[37,1.2,1],"bear:roar":[42,0.8,1]}
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "PAL": {
+  "shiro": {"c":"235,200,140","c2":"255,240,200","kind":"blunt","ground":1},
+  "hayate": {"c":"170,240,255","c2":"240,255,255","kind":"pierce","wind":1},
+  "kuzuha": {"c":"120,170,255","c2":"220,235,255","kind":"pierce","sigil":"onmyo"},
+  "ibaraki": {"c":"255,110,60","c2":"255,220,150","kind":"blunt","fire":1},
+  "shion": {"c":"110,220,240","c2":"220,255,255","kind":"blunt","water":1},
+  "yorimitsu": {"c":"190,215,255","c2":"255,255,255","kind":"cut","blade":1},
+  "takemikazuchi": {"c":"255,230,140","c2":"255,255,230","kind":"cut","blade":1,"thunder":1},
+  "enno": {"c":"190,140,255","c2":"230,255,220","kind":"blunt","sigil":"onmyo"}
+ }
+}

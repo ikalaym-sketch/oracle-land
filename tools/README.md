@@ -4,7 +4,6 @@
 | rel.sh | 發佈：更新改到的檔頭與 js/manifest.json 版本 → 產生 index/test 載入區 → 發佈前檢查（不過就中止）→ 提交推送 |
 | hdr.py | 檔頭版本行（今天日期；舊版最多 5 行） |
 | gen_index.py | 依 js/manifest.json 產生 index.html、test.html 的 `<script>` 載入區 |
-| manifest_init.py | 一次性建立 manifest（已用過） |
 | check_smoke.js | 檢查 1：正式頁開得起來；六把武器普攻／招式／技出手、普攻打得到、沒有錯誤 |
 | check_combat.js | 檢查 2：實戰行為（敵人會動）——鐵炮隊、大砲、金戒指分身（含訓練場怪）都要打中 |
 | play_run.sh／play_all.js／play_batches.txt | 整份任務重演：351 件任務照順序自動演，逐句記下說話的人在不在、幾個、用哪張圖（38 批、兩線、約 80 分鐘；中斷可接續） |
@@ -12,7 +11,12 @@
 | _boot.js | 檢查共用的開機流程 |
 
 ## 規則
-- 新增 JS 必須先加進 js/manifest.json（決定順序與負責範圍），否則發佈會被擋。
+- 一個功能一個檔（87 檔，見 js/manifest.json 的 area、purpose）。改功能一律改原檔；要新增一段，寫在同功能的檔裡：`G.MOD(順位, '段名', (function () { … }));`，順位取在它要接的那幾段後面。
+- 執行先後只看 G.MOD 的順位號碼，跟檔案順序無關；順位或段名重複、有程式寫在 G.MOD 外面，打包會擋下來。
+- 要等別的段落準備好才能接：用 `return G.WAIT(函式, 毫秒)`，不要用 setTimeout（開機時先後會跟著手機快慢變）。
+- 共用小工具在 00_core 的 `G.FN`（存檔旗標、身高、台詞、隨機…），不要每檔各抄一份。
+- 大表和台詞放 data/（見 data/README.md）。
+- 新增 JS 必須先加進 js/manifest.json，否則發佈會被擋。
 - 停用＝manifest 的 on 改 false（檔案移到 js/_off/ 保留），可隨時改回。
 - 整支重寫／合併：複製成新檔改，舊檔停用保留；小修正直接改負責檔，還原靠 git 版本。
 

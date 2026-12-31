@@ -1,19 +1,19 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 22_event.js
- * Version : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.845.0  (2026-12-25)　攻寨 8 場、引導合戰 2 場、26 張半身像
- * 舊版    : r3.844.0  (2026-12-25)　任務改版第一批（第 1、2、8、9 章、東村）與第二批（地圖上的妖怪、變異的人和劍豪、整條路堵住、千代丸和鈴）
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 變更    : r3.10.1 世界頭目改「宣告制」：劇情旗標 flags.wbOpen 開啟後每 60 分鐘宣告一次地點（已到訪＋該章已通關），
- *           30 分鐘內進該圖才出現，逾時未交戰自動消失；取消「進圖必出、1 小時復活」。世界事件只挑已到訪的地圖／城鎮；
- *           進場即記錄到訪（seen）。新增 EV.bossLock()：頭目戰中禁止換圖（02_scene 出口、選單傳送）。
- * 變更    : r3.9.1 序幕結束前（flags.prologue）不觸發隨機／世界事件（原本開場走位時跳出「世界事件：討伐委託」）。
- * 變更    : r3.9.0 世界頭目可出現在章節頭目地圖：頭目戰進行中先等，打完才出現。
- * 變更    : r3.8.0 單隻頭目血條略過 P3 頭目（26_boss 自畫群組血條）。
- * 變更    : r3.7.0 事件生成點改用可走遮罩的寬敞區（不再生在水面／牆上）。
- * 變更    : r3.5.0 新增。隨機事件（野外 13 種＋各章專屬）、世界事件（每 20 分鐘輪替）、世界頭目（1 小時復活）、
+ * 神諭之地 — 22_event.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 隨機事件、世界事件、副本與合戰入口、陣地
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            220　22_event
+ *            230　23_warp
+ *           1310　136_fort
+ *           1350　140_events
+ *           1360　141_wboss
+ *           2620　280_wev_gate
+ * ========================================================================== */
+
+/* ■ 22_event
+ * 說明    : 隨機事件（野外 13 種＋各章專屬）、世界事件（每 20 分鐘輪替）、世界頭目（1 小時復活）、
  *           事件寶箱／地藏（P7 道具圖）、妖玉（新貨幣）、難度倍率（副本／合戰用，23_warp 設定）。
  * 說明    : ・隨機事件：進野外地圖 25%（連續兩張圖不會都有），頭目圖、副本、劇情首次通過時不觸發。
  *           ・事件期間一般妖怪暫停（只出事件怪）；完成後恢復。目標顯示在 HUD 上方。
@@ -21,11 +21,12 @@
  *           ・敵人等級＝max(地圖等級, 主角等級)（世界事件／世界頭目）；一般隨機事件用地圖等級。
  *           ・道具（寶箱、地藏、營寨）用 G.NPC 排序繪製（n.prop），點擊走 G.UI.near。
  * 依賴    : 20_npc（G.AMB.add／remove／bubble）、02_scene、03_actors（spawnOni）、07_rpg、18_world、21_shop。
- * ========================================================================== */
-'use strict';
+ */
+G.MOD(220, '22_event', (function () {
+  'use strict';
 (function () {
-  const ctx = G.ctx, SC = G.SC, AM = G.AMB, S = () => G.SAVE.data, F = () => G.SAVE.data.flags, rd = () => G.RPG.d();
-  const rnd = a => a[Math.floor(Math.random() * a.length)], has = t => G.ENEMY_IDX && G.ENEMY_IDX[t];
+  const ctx = G.ctx, SC = G.SC, AM = G.AMB, S = G.FN.save, F = G.FN.flags, rd = G.FN.rpg;
+  const rnd = G.FN.pick, has = t => G.ENEMY_IDX && G.ENEMY_IDX[t];
   const EV = G.EV = { cur: null, cool: 0, mul: null, props: [] };
   const PSC = { chest_village_normal_closed: 22, chest_village_normal_open: 22, chest_village_rare_closed: 24, chest_village_rare_open: 30, chest_village_legend_closed: 28, chest_village_legend_open: 27,
     save_shrine_village_idle: 50, warp_village_disabled: 26, lost_parcel_static: 34, rice_cargo_static: 36, broken_wheel_static: 34, break_village_crate_intact: 24, break_village_barrel_intact: 24, wood_barrier_close: 58, sign_village_idle: 40 };
@@ -69,10 +70,7 @@
     if (n.glow) { const a = 0.35 + 0.25 * Math.sin(G.t * 0.12); const rx = f[2] * sc * 0.8; ctx.save(); ctx.translate(n.x, n.y); ctx.scale(1, 0.32); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(255,224,130,${a})`); gg.addColorStop(0.6, `rgba(255,214,120,${a * 0.5})`); gg.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); if (G.t % 14 === 0 && G.KF && G.KF.use) G.KF.use('holy', () => G.KF.motes(n.x + (Math.random() - 0.5) * rx, n.y, 0.05, 1, { up: 1.2, sp: 0.15, life: 36, sz: 0.7 })); }   /* r3.196.0：可互動物件地光改柔邊光暈＋上升光點 */
     G.ANIM.draw(PR, f, n.x, n.y, sc, false, n.alpha); };
   /* ---------- 事件定義（野外隨機） ---------- */
-  const SPEC = { 1: ['竹林騷動', ['bamboo', 'kodama'], 'yamawaro'], 2: ['河童鬧水', ['aokappa', 'akakappa'], 'mizuchi'], 3: ['狐火夜行', ['kitsunebi', 'chadanuki', 'baketanuki'], 'nekomata'],
-    4: ['雷獸出沒', ['muraiju', 'enemy_raiju'], 'naruikazuchi'], 5: ['爐火妖', ['onichochin', 'chochin', 'akachochin'], 'kasha'], 6: ['八岐的眷屬', ['nozuchi', 'mizuchi'], 'wani'],
-    7: ['紙妖亂舞', ['karakasa', 'ittan', 'kinkasa'], 'nurikabe'], 8: ['山中鬼宴', ['kurooni', 'midorioni', 'yoioni'], 'ushioni'], 9: ['蛛網蔓延', ['kogumo', 'kumohei'], 'jorogumo'],
-    10: ['海坊主浮現', ['isoonna', 'umibozu'], 'oumibozu'], 11: ['黃泉軍', ['yomigun', 'skel', 'skelgun', 'gaki'], 'skelred'], 12: ['道摩親衛', ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer'], 'doma_ritualist'] };
+  const SPEC = G.DATA['22_event'].SPEC;
   const BANDIT = ['bandit_knife', 'bandit_axe', 'bandit_archer', 'sanzoku'], RONIN = ['nobushi', 'yariron', 'kengo'], DOMA = ['doma_spear_soldier', 'doma_shield_soldier', 'doma_archer', 'doma_soldier'];
   /* 多波推進：W＝[[types,count,opt]...] */
   function waves(c, W, onDone) { c.W = W; c.wi = -1; c.next = () => { c.wi++; if (c.wi >= W.length) return onDone(); const [t, n, o] = W[c.wi]; wave(c, t, n, o); if (c.wi > 0) G.UI.toast('第 ' + (c.wi + 1) + '／' + W.length + ' 波'); };
@@ -82,7 +80,7 @@
     { k: 'peddler', n: '行商路過', w: 10, quiet: 1, start(c) { const p = spot(120, 260); const pu = rnd(['n_stall_vendor', 'n_vendor_human', 'n_old_man']);   /* 路上的人用通用的人物圖，不借城裡住戶的（原本吉次用砂狐的圖，看起來砂狐多一個） */ AM.add(pu, p[0], p[1], { name: '行商・' + ({ n_stall_vendor: '小鈴', n_vendor_human: '吉次', n_old_man: '與平' })[pu], shop: 'peddler_' + Date.now(), hold: 1 })
       .then(n => { if (n) { c.npc = n; AM.bubble(n, '走過路過別錯過！', 140); } }); c.obj = () => '行商人在附近：可以買特殊貨品'; G.UI.banner('行商路過', '附近有走商人，貨品城裡買不到'); } },
     { k: 'child', n: '迷路小孩', w: 7, quiet: 1, start(c) { const p = spot(150, 300); AM.add(rnd(['n_renta', 'n_yuzukichi']), p[0], p[1], { hold: 1, name: '迷路的孩子', noMerge: 1, own: 1, onTalk: n => {
-        G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, { who: 'soma', text: '別哭。我帶妳去最近的村子。' }, { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {
+        G.DLG.start([{ who: n.name, text: '嗚……我找不到回村子的路了……' }, ...G.LN('22_event.1'), { who: n.name, text: '真的嗎？你不會丟下我吧？' }], () => {
           n.follow = true; n.onTalk = m => AM.bubble(m, '要到村子了嗎？', 90); EV.escort = { u: n.u, name: n.name, lv: c.lv }; finish(c, '迷路小孩', '帶他到任何一個城鎮或村莊'); }); } })
       .then(n => { if (n) AM.bubble(n, '嗚嗚……', 160); }); c.obj = () => '有個孩子在哭……'; } },
     { k: 'ronin', n: '浪人挑戰', w: 8, start(c) { const t = RONIN.filter(has); if (!t.length) return c.skip = 1; load(t).then(() => { if (EV.cur !== c) return;
@@ -101,8 +99,8 @@
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },
     { k: 'injured', n: '受傷旅人', w: 6, quiet: 1, start(c) { const p = spot(140, 280); AM.add(rnd(['n_t_human_carrier', 'n_t_human_townswoman']), p[0], p[1], { hold: 1, name: '受傷的旅人', noMerge: 1, own: 1, onTalk: n => {
         const cs = G.SHOP && G.SHOP.cons(); if (c.done) return AM.bubble(n, '多虧了你，我好多了。', 100);
-        if (cs && (cs.herb > 0 || cs.herb2 > 0)) { const k = cs.herb > 0 ? 'herb' : 'herb2'; G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '拿去，先止血。（交出 1 份藥）' }, { who: n.name, text: '謝謝……這是我身上最值錢的東西，收下吧。' }], () => { cs[k]--; reward(c, 1.8, 2); finish(c, '幫助了受傷的旅人'); }); }
-        else G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, { who: 'soma', text: '（身上沒有藥。城鎮的藥舖買得到。）' }]); } })
+        if (cs && (cs.herb > 0 || cs.herb2 > 0)) { const k = cs.herb > 0 ? 'herb' : 'herb2'; G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, ...G.LN('22_event.2'), { who: n.name, text: '謝謝……這是我身上最值錢的東西，收下吧。' }], () => { cs[k]--; reward(c, 1.8, 2); finish(c, '幫助了受傷的旅人'); }); }
+        else G.DLG.start([{ who: n.name, text: '被妖怪抓傷了……你有藥嗎？' }, ...G.LN('22_event.3')]); } })
       .then(n => { if (n) AM.bubble(n, '好痛……', 160); }); c.obj = () => c.done ? '' : '有人倒在路邊'; } },
     { k: 'jizo', n: '地藏祈福', w: 6, quiet: 1, start(c) { const p = spot(140, 300), j = prop('save_shrine_village_idle', p[0], p[1], { glow: 1, label: '路邊地藏' });
       j.run = () => { if (c.done) return G.UI.toast('已經祈福過了'); G.H.hp = G.H.hpMax; G.BUFF.add('atk', 10, 18000); G.BUFF.add('crit', 5, 18000); j.glow = 0; finish(c, '地藏祈福', '生命全滿，5 分鐘內攻擊 +10%、會心 +5%'); };
@@ -146,12 +144,7 @@
   };
   EV.WEV = WEV; EV.RAND = RAND;   /* r3.305.0：給 201_majin 加地圖事件 */
   EV.H = { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd, prop, unprop, begin: (d, x) => begin(d, x), DOMA, BANDIT, RONIN };   /* r3.113.0：給 140_events 用 */
-  const nm = id => (G.D.scenes[id] || {}).name || id;
-  /* 世界頭目：章節 → 地圖、妖怪、名字；擊敗後 1 小時復活 */
-  const WBOSS = [[2, 'W_R02_04', 'mizuchi', '河之主・蛟'], [3, 'W_R03_04', 'yokyubi', '妖狐・九尾幻影'], [4, 'W_R04_04', 'kuroikazuchi', '黑雷'], [5, 'W_R05_04', 'wanyudo', '輪入道'],
-    [6, 'W_R06_04', 'kioni', '鬼王'], [7, 'W_R07_05', 'kagemusha', '影武者'], [8, 'W_R08_05', 'ushioni', '牛鬼'], [9, 'W_R09_05', 'jorogumo', '絡新婦'], [10, 'W_R10_05', 'oumibozu', '綿津見大神'],
-    [11, 'W_R11_04', 'skelred', '赤骨將'], [12, 'W_R12_04', 'hoikazuchi', '火雷大神']];
-  EV.WBOSS = WBOSS;
+  const nm = G.FN.mapName;
   /* r3.767.0：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖，不放世界事件 */
   const busyX = id => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id) || (G.QSTAGE && G.QSTAGE.Z && SC.id === id)); };   /* r3.844.0：地圖上正在演一段戲，世界事件先等 */
   EV.busyX = busyX;
@@ -165,23 +158,7 @@
     w = s.wev = { k, map, until: now + 20 * 60000, done: 0 }; G.SAVE.markDirty();
     if (G.mode === 'play') G.UI.banner('世界事件：' + WEV[k].n, WEV[k].d(map));
     return w; };
-  EV.worldText = () => { const w = EV.world(), m = Math.max(0, Math.ceil((w.until - Date.now()) / 60000)); let t = !w.k ? '暫無' : (w.done ? '（已完成）' : '') + WEV[w.k].n + '・' + nm(w.map) + '　剩 ' + m + ' 分'; const b = EV.wbNow();
-    if (b) t += '　｜　世界頭目：' + b.n + '・' + nm(b.map) + '　剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分'; return t; };
-  /* 世界頭目宣告：flags.wbOpen（後段劇情開啟）→ 每 60 分鐘宣告一次，30 分鐘內有效 */
-  const WB_GAP = 60 * 60000, WB_LIFE = 30 * 60000;
-  EV.wbNow = () => { const b = S().wbe; return b && !b.done && b.until > Date.now() ? b : null; };
-  EV.wbWorld = function (force) { if (!F().wbOpen) return null; const s = S(), now = Date.now(); let b = s.wbe;
-    if (b && now < b.next && !force) return EV.wbNow();
-    const P = AM.P(), seen = s.seen || {}, L = WBOSS.filter(q => P > q[0] && seen[q[1]] && has(q[2]) && G.D.scenes[q[1]]);   // 該章已通關＋到訪過
-    if (!L.length) { s.wbe = { next: now + 5 * 60000, done: 1, until: 0 }; return null; }
-    const q = rnd(L); b = s.wbe = { i: WBOSS.indexOf(q), map: q[1], n: q[3], until: now + WB_LIFE, next: now + WB_GAP, done: 0 }; G.SAVE.markDirty();
-    if (G.mode === 'play') G.UI.banner('世界頭目現身：' + q[3], '出現在「' + nm(q[1]) + '」・30 分鐘內有效');
-    if (SC.id === q[1]) wbSpawn(q[1]); return b; };
-  function wbSpawn(id) { const b = EV.wbNow(); if (!b || b.map !== id || G.E.some(e => e.wb && e.st !== 'dead')) return; const wb = WBOSS[b.i], d = G.D.scenes[id], lv = Math.max(d.lv || 1, heroLv()) + 3;
-    const go = () => { if (G.SC.id !== id || !EV.wbNow()) return; if (G.BOSS && G.BOSS.enc) { setTimeout(go, 2000); return; }   // 章節頭目戰進行中：打完再出現
-      const p = spot(260, 380), e = G.spawnOni(p[0], p[1], 30, lv, wb[2]);
-      e.wb = wb[3]; e.boss = true; e.ratio *= 1.5; e.hp = e.hpMax = Math.round(e.hpMax * 25); e.atk = Math.round(e.atk * 1.8); G.UI.banner('世界頭目　' + wb[3], '強大的氣息……'); };
-    load([wb[2]]).then(() => setTimeout(go, 2400)); }
+  EV.worldText = () => { const w = EV.world(), m = Math.max(0, Math.ceil((w.until - Date.now()) / 60000)); let t = !w.k ? '暫無' : (w.done ? '（已完成）' : '') + WEV[w.k].n + '・' + nm(w.map) + '　剩 ' + m + ' 分'; return t; };
   /* 頭目戰中禁止換圖：章節頭目進行中，或頭目已交戰（受過傷） */
   EV.bossLock = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0 && e.hp < e.hpMax) ? '頭目戰中，無法離開' : null;
   /* r3.466.0：五條大橋：場上還有敵人（弁慶、牛若丸、五條月夜）時出口鎖住，避免一碰就離開 */
@@ -207,8 +184,6 @@
     /* 世界事件 */
     const w = EV.world();
     if (w.map === id && !w.done && !busyX(id) && (P >= 2 || F().nest) && (d.safe || G.STORY.autoSpawnOk(id))) { const def = WEV[w.k]; const c = begin(def, { n: def.n, lv: Math.max(d.lv || 1, H), world: 1 }); if (c) { G.UI.banner('世界事件：' + def.n, def.d(id)); return; } }
-    /* 世界頭目 */
-    EV.wbWorld(); wbSpawn(id);   // 只在宣告的地圖、有效時間內出現
     if (EV.force) { const def = RAND.find(e => e.k === EV.force); EV.force = null; if (def) { begin(def); return; } }   // 測試用
     /* r3.844.0：地圖上的妖怪（355 G.MYE）先抽；抽到就不再抽下面原本的隨機事件 */
     if (G.MYE && G.MYE.enter(id)) { EV.cool = 1; return; }
@@ -235,17 +210,13 @@
   /* 每格 */
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); const c = EV.cur; if (G.MENU.open) return;
     if (c && !c.done) { c.t++; c.wstep && c.wstep(); c.step && c.step(); }
-    if (G.t % 600 === 0) { EV.world(); EV.wbWorld(); }
+    if (G.t % 600 === 0) EV.world();
     if (G.t % 90 === 45) EV.tryWorld();
-    if (G.t % 60 === 0) { const b = S().wbe; if (b && !b.done && Date.now() >= b.until) {   // 逾時：未交戰就消失
-      const i = G.E.findIndex(e => e.wb && e.st !== 'dead'), e = G.E[i];
-      if (!e || e.hp >= e.hpMax) { if (e) G.E.splice(i, 1); b.done = 1; G.SAVE.markDirty(); if (e || SC.id === b.map) G.UI.banner('世界頭目　' + b.n, '氣息遠去了……'); } } }
     if (!G.NPC.includes(EV.props[0]) && EV.props.length) G.NPC.push(...EV.props.filter(n => !G.NPC.includes(n))); };
-  /* 擊殺：事件計數、世界頭目、掉寶倍率、難度加掉 */
+  /* 擊殺：事件計數、掉寶倍率、難度加掉 */
   const kill0 = G.RPG.onKill;
   G.RPG.onKill = function (e) { kill0(e); const c = EV.cur;
     if (c && !c.done && c.onKill) c.onKill(e);
-    if (e.wb) { const b = S().wbe; if (b) b.done = 1; G.SAVE.markDirty(); const cc = { lv: e.lv }; reward(cc, 6, 3, 5); G.UI.banner('世界頭目　' + e.wb + '　討伐', '妖玉 +5'); }
     const k = (c && c.drop ? c.drop - 1 : 0) + (EV.mul ? EV.mul.drop : 0); if (k > 0 && Math.random() < 0.06 * k * (1 + (G.RPG.S.mf || 0) / 100)) G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'item', it: itemQ(e.lv, EV.mul ? EV.mul.q : 0) }); };
   /* 難度倍率：生成時套用 */
   const sp0 = G.spawnOni; G.spawnOni = function (x, y, delay, lv, type) { const e = sp0(x, y, delay, lv, type), m = EV.mul; if (m && m.off === undefined) {   // r3.107.0：副本、合戰難度只疊等級（m.off），不再乘血／攻
@@ -274,7 +245,7 @@
  * EV.fort(p, kind, c)：camp＝拒馬×2、逆茂木×2、竹束、篝火×2、敵旗×2；invade＝村民的拒馬／竹束／篝火（擋在主角與敵人之間）；
  * doma＝敵旗×3、篝火、大筒（每 7 秒預告 1 秒後砲擊主角位置；走到大筒旁＝破壞）；ronin＝篝火×2、敵旗。換圖清掉。 */
 (function init() {
-  if (!G.VX || !G.EV) return setTimeout(init, 30);   // 76_vfx 在後面才載入
+  if (!G.VX || !G.EV) return G.WAIT(init, 30);   // 76_vfx 在後面才載入
   const EV = G.EV, SC = G.SC, H = G.H, VX = G.VX, ctx = G.ctx;
   function wp(s, x, y, k, o) { let q = [x, y]; if (SC.snap) q = SC.snap(x, y, 'open', 140) || q; const n = Object.assign({ wp: 1, s, x: q[0], y: q[1], k: k || 1, face: 1, t0: G.t }, o || {}); G.NPC.push(n); EV.wprops.push(n); return n; }
   EV.wprops = [];
@@ -302,3 +273,317 @@
     return md0.apply(this, arguments); };
   const en0 = EV.enter; EV.enter = function (id) { G.NPC = G.NPC.filter(n => !n.wp); EV.wprops = []; return en0.call(EV, id); };
 })();
+}));
+
+/* ■ 23_warp
+ * 說明    : 傳送役（各城鎮＋神社）：副本／合戰入口，難度 普通／困難／地獄／無間（＝主角等級 +0／+10／+20／+30）。
+ * 說明    : ・副本：選副本＋難度 → 傳到第 1 張；難度存 G.SAVE.data.diff，離開副本即清除（22_event 套用等級與倍率）。
+ *           ・合戰：殲滅戰（5 波）／守城戰（守住陣旗 120 秒）／限時討伐（150 秒內擊敗大將）；戰場＝已到過章節的地圖。
+ *             合戰中出口封住；完成或失敗後解除。存 G.SAVE.data.war，換地圖即清除。
+ *           ・畫面借用選單框架（M.warp 有值時改畫傳送頁）。
+ * 依賴    : 08_menu／17_menu2（M.ui）、18_world（WORLD）、20_npc（AMB.P）、22_event（EV、事件工具）。
+ */
+G.MOD(230, '23_warp', (function () {
+  'use strict';
+  const M = G.MENU, S = G.FN.save;
+  /* r3.107.0：副本難度改疊等級（敵人等級＝主角＋off）：困難 +12、地獄 +28、無間 +45，換算原本的血／攻倍率；不再另乘血量攻擊 */
+  const DIFF = [{ n: '普通', off: 0, hp: 1, atk: 1, drop: 0, q: 0, c: '#cdbf9c', t: '敵人和你差不多強。', dt: '一般' }, { n: '困難', off: 12, hp: 1, atk: 1, drop: 0.5, q: 1, c: '#e3b56a', t: '敵人比你強一截，要用心打。', dt: '比較好' },
+    { n: '修羅', off: 28, hp: 1, atk: 1, drop: 1, q: 2, c: '#e08a55', t: '需要好裝備和技巧。', dt: '很好，一定有好東西' }, { n: '無間', off: 45, hp: 1, atk: 1, drop: 2, q: 3, c: '#d0605a', t: '極限挑戰，稍有閃失就會倒下。', dt: '最好，一定有精品' }];
+  const DUNG = [['EZO', '雪原', '雪女、白鬼與熊。爐火女神和熊靈住在暖爐小屋。'], ['FUJI', '樹海火山', '天狗與山姥的地盤，源義經守在山頂鳥居。'], ['IZUMO', '出雲神域', '陰陽師與式神守著大繩神殿，安倍晴明在最深處。'], ['SKY', '天空', '浮島上的雷神眾，須佐之男在天空神殿。']];
+  const MODE = [['home', '防衛', '第 8 波敵將出陣。'], ['wipe', '殲滅戰', '最後一波大將出陣。'], ['timed', '限時討伐', '打倒敵方大將。']];
+  const WMAP = [['WAR_MOMIJI', '紅葉河原', 0, '白天・守本陣'], ['WAR_MOON', '月夜城', 0, '夜晚・守城門']];   // r3.60.0：一開始就能打（強度跟主角等級）
+  const ARMY = ['ashigun', 'ashiyumi', 'bushi', 'yaribushi', 'onihei', 'sohei', 'akazonae'], LEAD = ['murataisho', 'taisho', 'kengo', 'kagemusha'];
+  const W = G.WARP = { tab: 0, sel: 0, diff: 0, ch: 1, wm: 0, npc: null, DIFF,
+    open(n, kind) { W.npc = n; W.sel = 0; W.fl = null; W.kind = kind || 'war'; W.tab = W.kind === 'war' ? 1 : 0; M.warp = 1; M.show(); },   /* r3.668.0：kind＝'hikyo'（祕境，河童長者）／'war'（合戰，時雨） */
+    go(id, data) { const L = G.EV && G.EV.bossLock(); if (L) { G.UI.toast(L); return; } M.close(); if (data.war) S().war = data.war; else delete S().war; if (data.diff) S().diff = data.diff; else delete S().diff; G.SAVE.markDirty(); G.SC.trans = { t: 0, to: id, at: null }; }
+  };
+  const close0 = M.close.bind(M); M.close = function () { M.warp = 0; close0(); };
+  const lvH = () => G.RPG.d().lv;
+  const P = G.FN.ambient;
+  /* ---------- 畫面 ---------- */
+  const draw0 = M.draw;
+  /* ---------- r3.827.0：畫面改水墨（447 IP.warp）；這裡只留資料 ---------- */
+  const floors = k => [1, 2, 3, 4].map(i => 'D_' + k + '_0' + i).filter(m => G.D.scenes[m]);
+  W.X = { DUNG, MODE, WMAP, floors, P, lvH };
+  M.draw = function () { if (!M.warp) return draw0(); G.INKP.frame(G.INKP.warp); };
+  /* ---------- r3.668.0：妖怪村河童長者＝祕境帶路人（副本從時雨移過來） ---------- */
+  (function hkK() { if (!G.STORY || !G.STORY.step) return G.WAIT(hkK, 80); let tk = 0; const s0 = G.STORY.step.bind(G.STORY);
+    G.STORY.step = function () { s0(); if (++tk % 30 || G.SC.id !== 'T_yokai') return; try { for (const n of G.NPC) { if (n.name !== '河童長者') continue; if (n._hik) { if (!n.onTalk && n.ferTalk) n.onTalk = n.ferTalk; continue; } n._hik = 1; n.fer = 1; n.hold = true;   /* fer＋ferTalk：67_cast 收回借用時改還原成祕境對話 */
+          n.onTalk = n.ferTalk = () => { const f = S().flags, first = !f.hik_kappa, say = (t) => ({ who: 'kappa_elder', text: t }), rnd = G.FN.pick;
+            const open = () => { f.hik_kappa = 1; G.SAVE.markDirty(); W.open(n, 'hikyo'); };
+            const L = first ? G.LN('23_warp.1')
+              : [say(rnd(['又想去祕境？河童的皿今天很亮，帶路沒問題。', '祕境裡的東西不講理。打不贏就回來，河童不笑你。', '要哪一處？河童記得每一條水路。']))];
+            G.DLG.start(L.concat([{ choice: [{ label: '帶我去祕境', then: [{ do: open }] }, { label: '祕境是什麼地方', then: G.LN('23_warp.2') }, { label: '走了', then: [] }] }])); }; } } catch (e) {} }; })();
+  /* ---------- 合戰本體（由 22_event 進場時呼叫） ---------- */
+  W.battle = function (w, h) {
+    if (w.tk && G.TK && G.TK.KZ) { w.mode = 'home'; return G.TK.KZ.start(w, h); }   /* 天下爭霸的仗（430／431） */
+    if (w.mode === 'home' || w.mode === 'hold') { if (G.KASSEN) { w.mode = 'home'; const k = G.KASSEN.start(w, h); if (k) return k; } return null; }
+    const SC = G.SC, d = SC.def, lv = G.BAL ? Math.round(lvH() * G.BAL.wmul(w.diff)) : lvH() + w.diff.off, i = w.diff.i,   /* r3.472.0：等級倍率 */ mode = MODE.find(m => m[0] === w.mode);
+    const c = { n: mode[1], k: 'war', lv, t: 0, war: 1 }; G.EV.cur = c;
+    SC.lock.east = SC.lock.west = '合戰中，無法離開'; SC.auto = false;
+    const army = ARMY.concat(h.foesOf(d)), lead = LEAD.filter(h.has);
+    const end = ok => { delete SC.lock.east; delete SC.lock.west; delete S().war; G.SAVE.markDirty();
+      if (ok) { h.reward(c, 3 * (1 + i * 0.7), Math.min(4, 1 + i), 1 + i * 2); h.finish(c, mode[1] + '　勝利', DIFF[i].n + '・妖玉 +' + (1 + i * 2)); } else h.fail(c, '出口已解除'); };
+    G.UI.banner('合戰　' + mode[1], DIFF[i].n + '・敵人 Lv ' + lv);
+    if (w.mode === 'wipe') { h.waves(c, [[army, 6], [army, 7], [army, 8], [army, 9], [army, 5, { elite: lead[0] || army[0], ek: 8 }]], () => end(true)); c.obj = () => '殲滅戰（第 ' + (c.wi + 1) + '／5 波）'; }
+    else if (w.mode === 'hold') { const p = h.spot(0, 40, d.w / 2, (SC.y0 + SC.y1) / 2); c.flag = { x: p[0], y: p[1] }; c.T = 7200; c.out = 0;
+      G.NPC.push(Object.assign({ prop: 1, k: 'sign_village_idle', x: p[0], y: p[1], face: 1, alpha: 0, glow: 1 })); G.EV.props.push(G.NPC[G.NPC.length - 1]);
+      h.load(army).then(() => { c.spawned = 1; });
+      c.step = () => { c.T--; const far = Math.hypot(G.H.x - c.flag.x, (G.H.y - c.flag.y) * 1.5) > 170; if (!far || c.T < 7200 - 1500) c.reached = 1; c.out = far && c.reached ? c.out + 1 : 0;   // 先走到陣旗（最多 25 秒寬限）才開始算
+        if (c.out > 480) return end(false); if (c.spawned && c.T % 300 === 0 && h.alive() < 10) h.wave(c, army, 3, { cx: c.flag.x, cy: c.flag.y, r0: 260, r1: 380 });
+        if (c.T <= 0) end(true); };
+      c.obj = () => '守城戰：守住陣旗 ' + Math.ceil(c.T / 60) + ' 秒' + (c.out > 60 ? '（離太遠！' + Math.ceil((480 - c.out) / 60) + '）' : ''); }
+    else { c.T = 9000; h.load(army.concat(lead)).then(() => { if (G.EV.cur !== c) return; h.wave(c, army, 6, { elite: lead[0] || army[0], ek: 9 }); c.spawned = 1; });
+      c.step = () => { c.T--; if (c.spawned && c.bossE && c.bossE.st === 'dead') return end(true); if (c.T <= 0) end(false); };
+      c.obj = () => '限時討伐：打倒大將（剩 ' + Math.ceil(c.T / 60) + ' 秒）'; }
+    return c;
+  };
+}));
+
+/* ■ 136_fort
+ * 說明    : 事件陣地重做、封印石、雜物特殊效果。
+ *           一、事件陣地（取代 22_event 的 EV.fort；山賊據點／浪人團／道摩軍；妖怪入侵不再擺）：
+ *             ・以出怪中心為圓心「布陣」：前排路障（拒馬／逆茂木／竹束）呈弧形面向主角來的方向，後排敵旗，中央篝火；種類與數量隨機但有上限（篝火最多 1、敵旗最多 2）。
+ *             ・效果只對敵人：敵旗＝半徑內敵人受到傷害 −25%；篝火＝半徑內敵人每秒回 2% 生命；路障＝主角過不去，要打破；大筒（道摩）照舊砲擊。
+ *             ・血量很低：路障 4 下、敵旗 3 下、篝火 2 下（走到旁邊按攻擊鍵＝敲一下）。第一次靠近會說明作用。
+ *             ・事件結束（完成、失敗、時間到）：還沒打破的陣地物件淡出消失，並提示「陣地撤走了」。
+ *           二、封印石（obj_hidden_boss_seal）：野外地圖 30% 機率出現 1 座（村莊、城鎮、神社、頭目地圖不出現）；敲 3 下解開，
+ *             放出「封印精英」（血 ×6、攻 ×1.5、比難度多 1 條詞綴、體型 ×1.3）；打倒必掉稀品以上裝備＋難度素材。本次遊玩同一地點只出現一次。
+ *           三、雜物特殊效果（24_nav 打破時呼叫 G.BRKFX）：陶甕 15% 跳出小妖、竹籬 50% 掉精品以上裝備、石燈籠回 10% 生命、
+ *             注連繩柱削掉附近精英 1 條詞綴、冰柱凍住周圍敵人 1 秒、雪堆加倍素材（20% 靈砂）、熔岩石爆炸（太近也會炸到自己）、
+ *             枯木燃燒周圍敵人、雲石落下錢雨、破損石像喚醒守護精英。每種第一次打破時說明。
+ * 存檔    : flags.fortSeen{}、flags.brkSeen{}（說明只出現一次）。
+ * 依賴    : 22_event（EV.cur／wprops、drawNpc 的 wp 繪製、大筒邏輯）、24_nav（breakable／BRKFX）、131_foes（initAff）、134_econ（ECON）、
+ *           86_fx2（VX）、130_icons（ICO.burst）、03_actors（damageOni／spawnOni／heroStep）。
+ */
+G.MOD(1310, '136_fort', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H, HH = G.FN.hh, S = G.FN.depth, ctx = G.ctx, rnd = G.FN.rnd, pick = G.FN.pick;
+  const F = G.FN.flags, gi = G.FN.diff, seen = (box, k, msg) => { const f = F(), b = f[box] || (f[box] = {}); if (b[k]) return; b[k] = 1; G.SAVE.markDirty(); G.UI.toast(msg); };
+  /* ======================= 一、事件陣地 ======================= */
+  const T = { fence: ['war_fence', '拒馬', 'bar', 4, 0.95], abatis: ['war_abatis', '逆茂木', 'bar', 4, 1], bamboo: ['war_bamboo', '竹束', 'bar', 4, 1], banner: ['war_banner_enemy', '敵旗', 'ban', 3, 0.75], brazier: ['war_brazier', '篝火', 'fire', 2, 0.9] };
+  const INFO = { bar: '路障：打破才能通過', ban: '敵旗：附近的敵人受到的傷害 −25%', fire: '篝火：附近的敵人每秒回復生命' };
+  let FT = [];
+  function put(t, x, y, o) { const D = T[t]; let q = [x, y]; if (SC.snap) q = SC.snap(x, y, 'open', 120) || q; const n = Object.assign({ wp: 1, ft: 1, t, s: D[0], name: D[1], role: D[2], hp: D[3], hpM: D[3], k: D[4], x: q[0], y: q[1], face: 1, t0: G.t }, o || {});
+    G.NPC.push(n); if (G.EV.wprops) G.EV.wprops.push(n); FT.push(n); return n; }
+  /* 布陣：f＝朝主角的方向（前排面向主角） */
+  function layout(kind, x, y, c) { const f = Math.sign(H.x - x) || 1, L = [], arc = (n, R) => { const sp = n === 1 ? [0] : n === 2 ? [-0.5, 0.5] : [-0.75, 0, 0.75]; return sp.map(a => [x + f * R * Math.cos(a), y + R * 0.5 * Math.sin(a)]); };
+    if (kind === 'camp') { arc(2 + (Math.random() < 0.5 ? 1 : 0), 170).forEach(p => L.push(put(pick(['fence', 'abatis', 'bamboo']), p[0], p[1]))); const nb = 1 + (Math.random() < 0.5 ? 1 : 0);
+      (nb === 1 ? [[x - f * 70, y - 40]] : [[x - f * 70, y - 70], [x - f * 70, y + 30]]).forEach(p => L.push(put('banner', p[0], p[1]))); if (Math.random() < 0.6) L.push(put('brazier', x, y)); }
+    else if (kind === 'ronin') { arc(1 + (Math.random() < 0.5 ? 1 : 0), 150).forEach(p => L.push(put(pick(['fence', 'bamboo']), p[0], p[1]))); L.push(put('banner', x - f * 60, y - 50)); if (Math.random() < 0.5) L.push(put('brazier', x, y + 10)); }
+    else if (kind === 'doma') { arc(2, 180).forEach(p => L.push(put(pick(['fence', 'abatis']), p[0], p[1]))); L.push(put('banner', x - f * 40, y - 80), put('banner', x - f * 40, y + 50));
+      let q = [x - f * 90, y]; if (SC.snap) q = SC.snap(q[0], q[1], 'open', 120) || q; const cn = { wp: 1, s: 'war_cannon', x: q[0], y: q[1], k: 1, face: -f < 0 ? -1 : 1, cannon: 1, cd: 300, t0: G.t }; G.NPC.push(cn); G.EV.wprops.push(cn); if (c) c.cannon = cn; }
+    return L; }
+  (function hookFort() { const EV = G.EV; if (!EV || !EV.fort || !G.VX) return G.WAIT(hookFort, 60); if (EV._ft) return; EV._ft = 1;
+    EV.fort = function (p, kind, c) { if (kind === 'invade') return []; return layout(kind, p[0], p[1], c); }; })();
+  const alive = o => o && !o.dead && FT.includes(o);
+  function hitObj(o) { if (!alive(o)) return; o.hp--; o.fl = 8; SC.shake = Math.max(SC.shake || 0, 3); G.AU && G.AU.sfx && G.AU.sfx('hit'); if (G.VX && G.VX.debris2) G.VX.debris2({ x: o.x, y: o.y, n: 3, spd: 0.6, k: 0.7 });
+    if (o.hp > 0) return; o.dead = 1; o.deadT = G.t; G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 20 }); G.UI.toast('打破了' + o.name); }
+  /* 互動：靠近陣地物件＝攻擊鍵敲一下 */
+  (function hookStep() { if (!G.STORY || !G.STORY.step) return G.WAIT(hookStep, 60); const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
+      if (G.UI.near && !G.UI.near.amb) return; let best = 62, pk = null;
+      for (const o of FT) { if (!alive(o)) continue; const d = Math.hypot(H.x - o.x, (H.y - o.y) * 1.6); if (d < best) { best = d; pk = o; } }
+      if (SEAL && !SEAL.dead) { const d = Math.hypot(H.x - SEAL.x, (H.y - SEAL.y) * 1.6); if (d < Math.max(best, 70)) { pk = SEAL; } }
+      if (!pk) return; if (pk.ft) seen('fortSeen', pk.role, INFO[pk.role]); else seen('fortSeen', 'seal', '封印石：敲 3 下會解開封印，放出強大的精英');
+      G.UI.near = { label: '破壞・' + pk.name + '（' + pk.hp + '）', kind: 'look', run: () => pk.ft ? hitObj(pk) : hitSeal() }; }; })();
+  /* 效果：只對敵人 */
+  const inR = (e, o, r) => Math.hypot(e.x - o.x, (e.y - o.y) * 1.6) < r * S(o.y);
+  const dm0 = G.damageOni; G.damageOni = function (e, mult) { if (e && FT.length && !e.bb) for (const o of FT) if (o.role === 'ban' && alive(o) && inR(e, o, 230)) { arguments[1] = mult * 0.75; break; } return dm0.apply(this, arguments); };
+  (function hookHero() { if (!G.heroStep) return G.WAIT(hookHero, 60); const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); if (!FT.length) return r;
+      for (const o of FT) { if (!alive(o)) continue;
+        if (o.role === 'bar') { const rr = 34 * S(o.y) * o.k, dx = H.x - o.x, dy = (H.y - o.y) * 2.2, d = Math.hypot(dx, dy); if (d < rr && d > 0.01) { const nx = o.x + dx / d * rr, ny = o.y + dy / d * rr / 2.2; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } }
+        if (o.role === 'fire' && G.t % 60 === 0) for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && e.hp < e.hpMax && !e.bb && inR(e, o, 190)) { const v = Math.round(e.hpMax * 0.02); e.hp = Math.min(e.hpMax, e.hp + v); G.NUMS.push({ x: e.x, y: e.y - HH() * S(e.y) * (e.ratio || 1) - 6, v: '+' + v, heal: true, t: 0 }); } }
+      /* 事件結束：還沒打破的淡出消失 */
+      const c = G.EV && G.EV.cur; if (G.t % 20 === 0 && (!c || c.done)) { let any = 0; for (const o of FT) if (!o.dead) { o.dead = 1; o.deadT = G.t; o.gone = 1; any = 1; } if (any) G.UI.toast('事件結束，陣地撤走了'); if (G.NPC.some(n => n.cannon)) { G.NPC = G.NPC.filter(n => !n.cannon); if (G.EV.wprops) G.EV.wprops = G.EV.wprops.filter(n => !n.cannon); } }
+      for (const o of FT.slice()) if (o.dead && G.t - o.deadT > 40) { FT.splice(FT.indexOf(o), 1); G.NPC = G.NPC.filter(n => n !== o); if (G.EV.wprops) G.EV.wprops = G.EV.wprops.filter(n => n !== o); }
+      return r; }; })();
+  /* 繪製：效果範圍柔光（無外框線）＋受擊閃白＋淡出 */
+  function aura(o, r, col) { const s = S(o.y), R = r * s; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(o.x, o.y); ctx.scale(1, 0.34); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    const a = 0.16 + 0.06 * Math.sin(G.t * 0.06 + o.x); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(0.7, 'rgba(' + col + ',' + a * 0.5 + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill(); ctx.restore(); }
+  (function hookDraw() { if (!G.drawNpc || !G.EV || !G.EV._ft) return G.WAIT(hookDraw, 60); const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n.ft) return dn0.apply(this, arguments);
+      if (!n.dead) { if (n.role === 'ban') aura(n, 230, '230,80,60'); else if (n.role === 'fire') aura(n, 190, '255,150,70'); }
+      const a = n.dead ? Math.max(0, 1 - (G.t - n.deadT) / 40) : 1; ctx.save(); ctx.globalAlpha *= a; const r = dn0.apply(this, arguments); ctx.restore();
+      if (n.fl > 0) { n.fl--; } if (!n.dead && Math.hypot(H.x - n.x, H.y - n.y) < 160) { const s = S(n.y); for (let i = 0; i < n.hpM; i++) { ctx.fillStyle = i < n.hp ? 'rgba(240,200,120,.95)' : 'rgba(60,40,30,.7)'; G.rr(n.x + (i - (n.hpM - 1) / 2) * 9 * s - 3 * s, n.y - HH() * s * 1.1 * n.k, 6 * s, 4 * s, 1.5); ctx.fill(); } }
+      return r; }; })();
+  /* ======================= 二、封印石 ======================= */
+  let SEAL = null; const GONE = {}, IMG = new Image(); IMG.src = 'a/p/objs/obj_hidden_boss_seal.webp?v=' + G.VER;
+  const meta = id => (G.WORLD && G.WORLD.meta && G.WORLD.meta[id]) || {};
+  const okMap = (id, d) => d && !d.safe && !d.town && !meta(id).town && !meta(id).safe && !d.hub && !d.boss && !d.quest && (d.spawn || meta(id).spawn || (G.STORY.autoSpawnOk && G.STORY.autoSpawnOk(id))) && !/^(hub_|T_|X_|A_|WAR_)/.test(id) && !(G.HUB && G.HUB.bossOf && G.HUB.bossOf(G.HUB.chOf ? G.HUB.chOf(id) : 0) === id);
+  function placeSeal(id, force) { SEAL = null; const d = G.D.scenes[id]; if (!okMap(id, d) || GONE[id] || (!force && Math.random() >= 0.3)) return;
+    G.STORY.later(50, () => { if (SC.id !== id) return; const avoid = [[H.x, H.y]].concat((d.portals || []).map(p => p.line ? [p.line[0][0], p.line[0][1]] : [0, 0])); const q = SC.randSpot && SC.randSpot('edge', null, avoid, 220); if (!q) return;
+      SEAL = { seal: 1, name: '封印石', x: q[0], y: q[1], hp: 3, hpM: 3, t: 0, map: id }; G.NPC.push(SEAL); }); }
+  function hitSeal() { const o = SEAL; if (!o || o.dead) return; o.hp--; o.fl = 10; SC.shake = Math.max(SC.shake || 0, 4); if (G.ICO) G.ICO.burst({ x: o.x, y: o.y }, 'fxp_talisman', 3, { z: 0.8 });
+    if (o.hp > 0) return; o.dead = 1; o.deadT = G.t; GONE[o.map] = 1; if (G.ICO) G.ICO.burst({ x: o.x, y: o.y }, 'fxp_rock_chip', 8, { z: 0.6, k: 1.3 }); SC.shake = 8; spawnSeal(o); }
+  function spawnSeal(o) { const d = SC.def, L = (d.foes || []).filter(t => G.enemyUnit(t)), pref = L.filter(t => G.FOES && /giant|armor|assault/.test(G.FOES.classOf(t))), ty = pick(pref.length ? pref : L.length ? L : ['akaoni']);
+    const e = G.spawnOni(o.x + 30, o.y + 10, 30, (d.lv || 1) + 3, ty); if (!e) return; e.elite = '封印精英'; e._seal = 1; e.hp = e.hpMax = Math.round(e.hpMax * 6); e.atk = Math.round(e.atk * 1.5); e.ratio = (e.ratio || 1) * 1.3;
+    if (G.FOES && G.FOES.initAff) G.FOES.initAff(e, 1); G.UI.banner('封印解開', '被封住的妖怪醒了——' + (e._af && G.FOES ? e._af.map(k => G.FOES.AFX[k]).join('・') : '')); }
+  const R = G.RPG, k0 = R.onKill; R.onKill = function (e) { const r = k0.apply(this, arguments); try { if (e && e._seal && !e._sealDone) { e._sealDone = 1; let it = null; for (let i = 0; i < 80; i++) { it = R.roll((e.lv || 1) + 2, SC.def.region || 'wind'); if (it.q >= 3) break; } if (it.q < 3) it.q = 3;
+        G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'item', it }); const g = gi(); const dm = g >= 3 ? 'shura' : g >= 2 ? 'yosho' : g >= 1 ? 'reisa' : null; if (dm) G.LOOT.push({ x: e.x + 20, y: e.y + 6, t: 0, kind: 'dm', id: dm, n: 1 + (dm === 'reisa' ? 1 : 0) });
+        G.UI.banner('封印精英　討伐', '得到了稀品以上的裝備'); } } catch (x) { console.warn('seal', x); } return r; };
+  (function hookSealDraw() { if (!G.drawNpc) return G.WAIT(hookSealDraw, 60); const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !n.seal) return dn0.apply(this, arguments); if (!IMG.complete || !IMG.naturalWidth) return;
+      const s = S(n.y), sc = HH() * s / 256, w = IMG.naturalWidth * sc, h = IMG.naturalHeight * sc, a = n.dead ? Math.max(0, 1 - (G.t - n.deadT) / 30) : Math.min(1, ++n.t / 20); if (n.dead && a <= 0) { G.NPC = G.NPC.filter(q => q !== n); return; }
+      ctx.save(); ctx.translate(n.x, n.y); ctx.scale(1, 0.28); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.5); sg.addColorStop(0, 'rgba(25,16,8,.5)'); sg.addColorStop(1, 'rgba(25,16,8,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, w * 0.5, 0, 6.283); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= a; if (n.fl > 0) { n.fl--; ctx.translate((Math.random() - 0.5) * 3, 0); } ctx.drawImage(IMG, n.x - w / 2, n.y - h, w, h); ctx.restore();
+      if (!n.dead) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gy = n.y - h * 0.55, R2 = w * 0.6, g = ctx.createRadialGradient(n.x, gy, 0, n.x, gy, R2), p = 0.12 + 0.08 * Math.sin(G.t * 0.05); g.addColorStop(0, 'rgba(200,60,50,' + p + ')'); g.addColorStop(1, 'rgba(200,60,50,0)'); ctx.fillStyle = g; ctx.fillRect(n.x - R2, gy - R2, R2 * 2, R2 * 2); ctx.restore(); } }; })();
+  /* 換圖：清陣地、放封印石 */
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { FT = []; SEAL = null; const r = en0(id); try { placeSeal(id); } catch (x) { console.warn('seal place', x); } return r; };
+  /* ======================= 三、雜物特殊效果 ======================= */
+  const BI = { jar: '陶甕：有時候裡面躲著小妖', bamboo_fence: '竹籬：後面常藏著好東西', stone_lantern: '石燈籠：打破會放出狐火，回復生命', shimenawa_post: '注連繩柱：打破會削弱附近精英（少 1 條詞綴）',
+    ice_pillar: '冰柱：碎裂時凍住周圍的敵人', snow_pile: '雪堆：常挖出加倍的素材', lava_rock: '熔岩石：會爆炸——離太近也會被炸到', dead_wood: '枯木：燒起來，燒傷周圍的敵人', cloud_stone: '雲石：打破會落下錢雨', damaged_statue: '破損石像：會喚醒守護精英' };
+  const near = (o, r) => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.bb && Math.hypot(e.x - o.x, (e.y - o.y) * 1.6) < r * S(o.y));
+  G.BRKFX = function (o) { const ty = o.base.replace(/^break_[a-z]+_/, ''), d = SC.def, lv = d.lv || 1; if (BI[ty]) seen('brkSeen', ty, BI[ty]);
+    try {
+      if (ty === 'jar' && Math.random() < 0.15) { const L = (d.foes || []).filter(t => G.enemyUnit(t) && G.FOES && /swarm|grunt/.test(G.FOES.classOf(t))); const e = G.spawnOni(o.x + 20, o.y, 6, lv, pick(L.length ? L : ['akaoni'])); if (e) G.UI.toast('陶甕裡跳出了妖怪！'); }
+      else if (ty === 'bamboo_fence' && Math.random() < 0.5) { let it = null; for (let i = 0; i < 60; i++) { it = R.roll(lv, d.region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; G.LOOT.push({ x: o.x + 18, y: o.y + 6, t: 0, kind: 'item', it }); }
+      else if (ty === 'stone_lantern') { const v = Math.round(H.hpMax * 0.1); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 8, v: '+' + v, heal: true, t: 0 }); if (G.RUNE && G.RUNE.E) G.RUNE.E.push({ k: 'soul', x: o.x, y: o.y - HH() * S(o.y) * 0.5, t: 0, life: 40, sd: Math.random() * 6 }); }
+      else if (ty === 'shimenawa_post') { const e = G.FOES && G.FOES.AF.filter(q => q.st !== 'dead' && q._af && q._af.length && Math.hypot(q.x - o.x, q.y - o.y) < 420)[0]; if (e) { const k = e._af.pop(); if (k === 'iron') { e._dr = 0; e._kbk = 1; } if (k === 'swift') e._csp = (e._csp || 1) / 1.35; if (k === 'shield') e._sh = 0; G.UI.toast('注連繩斷了——精英失去「' + G.FOES.AFX[k] + '」'); } }
+      else if (ty === 'ice_pillar') { for (const e of near(o, 170)) e.stun = Math.max(e.stun || 0, 60); if (G.ICO) G.ICO.burst({ x: o.x, y: o.y }, 'fxp_ice_shard', 8, { z: 0.5 }); }
+      else if (ty === 'snow_pile') { const ks = Object.keys(R.MATS); G.LOOT.push({ x: o.x - 14, y: o.y + 4, t: 0, kind: 'mat', id: pick(ks), n: 2 }); if (gi() >= 1 && Math.random() < 0.2) G.LOOT.push({ x: o.x + 14, y: o.y + 4, t: 0, kind: 'dm', id: 'reisa', n: 1 }); }
+      else if (ty === 'lava_rock') { if (G.VX && G.VX.blast) G.VX.blast({ x: o.x, y: o.y, r: 1.2 }); for (const e of near(o, 150)) G.damageOni(e, 2.5, true); if (Math.hypot(H.x - o.x, (H.y - o.y) * 1.6) < 75 * S(o.y)) G.hurtHero(Math.round(H.hpMax * 0.1 / Math.max(0.2, 1 - G.RPG.S.def / (G.RPG.S.def + G.DEFK()))), o.x); }
+      else if (ty === 'dead_wood') { if (G.VX && G.VX.burn2) G.VX.burn2({ x: o.x, y: o.y, r: 1, life: 240 }); for (const e of near(o, 130)) e.bleed = Math.max(e.bleed || 0, 240); }
+      else if (ty === 'cloud_stone') { for (let i = 0; i < 6; i++) G.LOOT.push({ x: o.x + rnd(-50, 50), y: o.y + rnd(-14, 14), t: -i * 4, kind: 'gold', v: Math.round(4 + lv * 2) }); }
+      else if (ty === 'damaged_statue') { const L = (d.foes || []).filter(t => G.enemyUnit(t)); const e = G.spawnOni(o.x + 24, o.y, 20, lv + 2, pick(L.length ? L : ['akaoni'])); if (e) { e.elite = '守護精英'; e.hp = e.hpMax = Math.round(e.hpMax * 3); e.atk = Math.round(e.atk * 1.3); e.ratio = (e.ratio || 1) * 1.15; e._guard = 1; G.UI.toast('石像裡的守護者醒了！'); } }
+    } catch (x) { console.warn('brkfx', x); } };
+  const k1 = R.onKill; R.onKill = function (e) { const r = k1.apply(this, arguments); try { if (e && e._guard && !e._gd2) { e._gd2 = 1; let it = null; for (let i = 0; i < 60; i++) { it = R.roll(e.lv || 1, SC.def.region || 'wind'); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; G.LOOT.push({ x: e.x, y: e.y, t: 0, kind: 'item', it }); } } catch (x) {} return r; };
+}));
+
+/* ■ 140_events
+ * 說明    : 世界事件改版＋2 種新世界事件。
+ *           1. 世界事件分類型：防衛（妖怪入侵）／剿滅（山賊據點、浪人團、道摩軍）／討伐（討伐委託）／救援（士兵討伐精英）／奪還（道摩抓捕妖怪）。
+ *              輪替時避開上一次的類型（同類型不連續），再從該類型隨機挑；每輪 10 分鐘（原 20 分）。
+ *           2. 點畫面右上的世界事件提醒＝直接傳送到該地圖，到了就開始（頭目戰中、已完成時不傳送）。
+ *           3. 救援・士兵討伐精英：4 名士兵圍攻 1 隻強化精英（等級 +3、血 ×5）。精英活著時士兵每秒輪流受傷，倒下就退場；
+ *              打倒精英＝依存活士兵數給獎勵；士兵全滅＝精英帶傷逃走（失敗）。開始／結束都有對話。
+ *           4. 奪還・道摩抓捕妖怪：道摩兵押著被綁的小妖，150 秒內擊退 2 波（第 2 波有道摩術士精英）＝放走小妖（勾玉原石 ×2、妖玉）；
+ *              超時＝小妖被帶走（失敗）。開始／結束都有對話。
+ * 依賴    : 22_event（EV.WEV／EV.H／EV.world／tryWorld）、20_npc（AMB.add／remove／bubble）、05_dialog、52_hub（travel）。
+ */
+G.MOD(1350, '140_events', (function () {
+  'use strict';
+  const EV = G.EV, SC = G.SC, AM = G.AMB; if (!EV || !EV.WEV || !EV.H) return;
+  const X = EV.H, WEV = EV.WEV, S = G.FN.save, nm = G.FN.mapName, rd = G.FN.rpg;
+  const say = G.FN.say;
+  /* ---------- 新事件：救援 ---------- */
+  WEV.rescue = { n: '士兵討伐精英', T: '救援', d: m => '「' + nm(m) + '」的士兵正在圍攻強大的妖怪', start(c) {
+      const p = X.spot(220, 340), f = X.foesOf(SC.def); c.sold = []; c.obj = () => '救援：擊倒精英（士兵 ' + c.sold.filter(s => s.hp > 0).length + '／4）';
+      /* r3.463.0：士兵改成地圖友軍（281：槍足輕×3＋武者隊長，有攻擊／受擊動作；生命照地圖等級×2，跟合戰士兵同一套成長），自己找精英打、被打會掉血 */
+      for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.4, x = p[0] + Math.cos(a) * 120, y = p[1] + Math.sin(a) * 50, q = (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
+        const n = G.MALLY.spawn({ map: SC.id, u: i ? 'yaribushi' : 'bushi', x: q[0], y: q[1], lv: c.lv, hpK: 2, atkK: 0.6, mortal: 1, leash: G.HERO_H * 9, face: q[0] < p[0] ? 1 : -1, name: i ? '士兵' : '士兵隊長' });
+        c.sold.push({ n, get hp() { return n.hp; } }); }
+      X.load(f).then(() => { if (EV.cur !== c) return; const e = X.elite(G.spawnOni(p[0], p[1], 30, c.lv + 3, X.rnd(f.length ? f : ['akaoni'])), 5); e.ev = 1; c.e = e; c.spawned = 1;
+        G.DLG.start(G.LN('140_events.1')); });
+      c.step = () => { if (c.done || !c.e) return; const e = c.e, live = c.sold.filter(s => s.hp > 0);
+        if (e.st === 'dead' || !(e.hp > 0)) { const n = live.length; X.reward(c, 2 + n * 0.6, n >= 3 ? 2 : 1, n); const cap = c.sold[0].n && c.sold[0].hp > 0 ? '士兵隊長' : '士兵';
+          G.DLG.start([say(cap, n ? '倒了……真的倒了！' : '……'), say(cap, n >= 3 ? '弟兄們都還站著，這份恩情我記下了。' : '要不是你，我們全都回不去。'), ...G.LN('140_events.2')]); X.finish(c, '救援成功', '存活士兵 ' + n + '／4'); return; }
+        /* r3.463.0：士兵的移動、攻擊、受傷都交給 281 地圖友軍 */
+        if (!live.length) { e.hp = 0; e.st = 'dead'; G.UI.toast('精英帶著傷逃走了'); G.DLG.start(G.LN('140_events.3')); X.fail(c, '士兵全滅，精英逃走了'); } }; } };
+  /* r3.127.2：士兵圍住精英（跟著移動）、約每 1.2 秒輪流攻擊一次，每次精英最大血量 1%（主角仍是主力） */
+  /* ---------- 新事件：奪還 ---------- */
+  WEV.capture = { n: '道摩抓捕妖怪', T: '奪還', p: 2, d: m => '道摩兵在「' + nm(m) + '」抓了小妖', start(c) {
+      const p = X.spot(240, 360), u = X.rnd(['n_a_tanuki', 'n_a_fox']); c.T = 150 * 60; c.fk = G.FUMU ? X.rnd(G.FUMU.KEYS) : null;   /* r3.256.0：第 2 波由封務眾帶隊 */
+      AM.add(u, p[0], p[1], { hold: 1, name: '被綁住的小妖', pid: 'bound_imp' }).then(n => { if (n) { c.cap = n; AM.bubble(n, '放開我……！', 180); } });
+      G.DLG.start(G.LN('140_events.4'));
+      X.waves(c, [[X.DOMA, 6, { cx: p[0], cy: p[1] }], [X.DOMA, 6, Object.assign({ cx: p[0], cy: p[1], elite: 'doma_ritualist', ek: 5 }, c.fk ? G.FUMU.boss(c.fk, 1) : {})]], () => { if (c.done) return;
+        rd().mats.jade = (rd().mats.jade || 0) + 2; X.reward(c, 3, 2, 3); if (c.cap) AM.bubble(c.cap, '謝謝……！', 140);
+        G.DLG.start([...(c.fk ? [G.FUMU.loseLine(c.fk)] : []), ...G.LN('140_events.5')], () => { if (c.cap) setTimeout(() => AM.remove(c.cap), 600); });
+        X.finish(c, '小妖得救了', '勾玉原石 ×2、妖玉 +3'); });
+      c.obj = () => '奪還：擊退道摩兵（第 ' + (c.wi + 1) + '／2 波）　剩 ' + Math.max(0, Math.ceil(c.T / 60)) + ' 秒';
+      c.step = () => { if (c.done) return; if (--c.T > 0) return; if (c.cap) AM.remove(c.cap); for (const e of G.E) if (e.ev && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; }
+        G.DLG.start([c.fk && c.wi > 0 ? say(G.FUMU.R[c.fk].n, '撤。貨到手了。') : say('doma_soldier', '撤！貨到手了！'), ...G.LN('140_events.6')]); X.fail(c, '小妖被帶走了'); }; } };
+  /* ---------- 類型、輪替、10 分鐘 ---------- */
+  const TY = { invade: '防衛', camp: '剿滅', ronins: '剿滅', doma: '剿滅', hunt: '討伐', gojo: '挑戰' };   /* r3.265.0：五條月夜沒有分類 → 畫面出現【undefined】 */
+  const tag = k => (WEV[k] && WEV[k].T ? '【' + WEV[k].T + '】' : ''); for (const k in TY) if (WEV[k] && !WEV[k].T) WEV[k].T = TY[k];
+  const w0 = EV.world; EV.world = function () { const s = S(), now = Date.now(), had = s.wev; if (had && had.until > now) return had;
+    const lastT = had && had.k && WEV[had.k] ? WEV[had.k].T : s.wevT; let w = null;
+    /* 用原本的挑選（地圖與條件）最多試 6 次，挑到不同類型為止 */
+    const bn = G.UI.banner; G.UI.banner = () => {}; try { for (let i = 0; i < 6; i++) { s.wev = null; w = w0.call(EV); if (!w.k || !lastT || WEV[w.k].T !== lastT) break; } } finally { G.UI.banner = bn; }
+    if (w && w.k) { w.until = now + 10 * 60000; s.wevT = WEV[w.k].T; G.SAVE.markDirty(); if (G.mode === 'play') G.UI.banner('世界事件' + (tag(w.k) || '：') + WEV[w.k].n, WEV[w.k].d(w.map)); } return w; };
+  const wt0 = EV.worldText; EV.worldText = function () { const w = EV.world(), t = wt0.call(EV); return w && w.k && WEV[w.k] ? tag(w.k) + t : t; };
+  /* ---------- 點提醒直接前往 ---------- */
+  EV.goWorld = function () { const w = EV.world(); if (!w || !w.k) return G.UI.toast('目前沒有世界事件'); if (w.done) return G.UI.toast('這一輪的世界事件已完成');
+    const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開'); if (EV.cur && !EV.cur.done && !EV.cur.quiet) return G.UI.toast('目前的事件還沒結束');
+    if (SC.id === w.map) { if (EV.tryWorld) EV.tryWorld(); return; }
+    G.HUB.travel(0, '你們趕往「' + nm(w.map) + '」……（' + (WEV[w.k].T ? WEV[w.k].T + '・' : '') + WEV[w.k].n + '）', [], w.map); };
+  G.EVX = { WEV, TY };
+}));
+
+/* ■ 141_wboss
+ * 說明    : 世界頭目重做（舊版 22_event 是放大的一般妖怪、開放旗標從未打開，整套停用）。
+ *           ・改用頭目引擎的真頭目（有專屬招式／預警）：
+ *             1. 副本小頭目：富士（弁慶組、龜井組）、天空（白虎朱雀、青龍玄武）、出雲（前鬼後鬼）——到訪過該副本才會出現。
+ *             2. 章節頭目幻影：已擊敗的章節頭目，名稱加「幻影・」，出現在該章野外地圖。
+ *             3. 終局：主線通關後加入形代御前（第 7 章地圖）、道反之大神・荒魂（第 11／12 章地圖）。
+ *           ・r3.850.0：每 30 分鐘自動宣告關掉（使用者要求）；目前只有妖怪村委託「追蹤」（142）會叫出頭目。announce 留給測試頁。
+ *           ・點右上提醒：只有世界頭目＝直接傳送；同時有世界事件＝先選要去哪一個。到了 2.5 秒後開打。
+ *           ・強度：等級＝地圖等級 +3（困難以上再套 139 的公式）、血量 ×1.5。獎勵：錢、裝備、妖玉 +5、難度素材（134 頭目掉落照常）。
+ *           ・頭目戰進行中不換圖（沿用 EV.bossLock）。
+ * 存檔    : save.wb2 = { id, map, n, until, next, done }。
+ * 依賴    : 26_boss（DEF／load／start／enc）、22_event（EV.H.reward）、140_events（EV.goWorld）、139_foeai（等級）、52_hub（travel）。
+ */
+G.MOD(1360, '141_wboss', (function () {
+  'use strict';
+  const EV = G.EV, B = G.BOSS, SC = G.SC, H = G.H; if (!EV || !B || !EV.H) return;
+  const S = G.FN.save, F = G.FN.flags, nm = G.FN.mapName, rnd = G.FN.pick;
+  const GAP = 30 * 60000, LIFE = 15 * 60000, MINI = [['mb_fuji2', 'D_FUJI_02'], ['mb_fuji3', 'D_FUJI_03'], ['mb_sky2', 'D_SKY_02'], ['mb_sky3', 'D_SKY_03'], ['mb_izumo3', 'D_IZUMO_03']];
+  const CHB = { kama: 1 }, END = [['h_katashiro', [7]], ['h_chigaeshi', [11, 12]]], P = () => (G.AMB && G.AMB.P ? G.AMB.P() : 1), done = () => !!F().boss_W_R12_06;
+  const fieldMaps = chs => { const s = S().seen || {}, out = []; for (const c of chs) for (const id of (G.WORLD.chapters[c] || (c === 1 ? ['W_R01_03', 'W_R01_04'] : []))) { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && !d.town && s[id] && (c === 1 || G.STORY.autoSpawnOk(id)) && !(G.QST.mapBusy && G.QST.mapBusy(id))) out.push(id); } return out; };   /* r3.767.0：有任務在進行的圖不挑 */
+  function chOf(id, D) { if (CHB[id]) return CHB[id]; const m = D && D.map && /^W_R(\d\d)_/.exec(D.map[0] || ''); return m ? +m[1] : 0; }
+  function pool() { const L = [], seen = S().seen || {}, all = []; for (let c = 2; c <= Math.min(12, P()); c++) all.push(c);
+    for (const [id, dm] of MINI) if (B.DEF[id] && seen[dm]) { const maps = fieldMaps(all); if (maps.length) L.push({ id, maps, ph: 0 }); }
+    for (const id in B.DEF) { if (/^(h_|t_|mb_)/.test(id)) continue; const D = B.DEF[id], c = chOf(id, D); if (!c) continue; const bm = id === 'kama' ? 'W_R01_07' : D.map[0]; if (!F()['boss_' + bm] && !(id === 'kama' && F().kamaBeat)) continue;
+      const maps = fieldMaps([c]); if (maps.length) L.push({ id, maps, ph: 1 }); }
+    if (done()) for (const [id, chs] of END) if (B.DEF[id]) { const maps = fieldMaps(chs); if (maps.length) L.push({ id, maps, ph: 0, end: 1 }); }
+    return L; }
+  const open = () => P() >= 3;
+  const nameOf = q => (q.ph ? '幻影・' : '') + (B.DEF[q.id] ? B.DEF[q.id].name : q.id);
+  /* r3.850.0：不再每 30 分鐘自動宣告。只剩妖怪村的委託「追蹤」（142，b.ally）會用到這裡；存檔裡沒打完的自動頭目直接失效 */
+  function now() { const b = S().wb2; return b && b.ally && !b.done && b.until > Date.now() ? b : null; }
+  function announce(force) { if (!open()) return null; const s = S(), t = Date.now(); let b = s.wb2; if (b && t < b.next && !force) return now();
+    const L = pool(); if (!L.length) { s.wb2 = { next: t + 5 * 60000, until: 0, done: 1 }; return null; } const last = b && b.id; let q = rnd(L); if (L.length > 1 && q.id === last) q = rnd(L.filter(x => x.id !== last));
+    b = s.wb2 = { id: q.id, map: rnd(q.maps), n: nameOf(q), ph: q.ph, until: t + LIFE, next: t + GAP, done: 0 }; G.SAVE.markDirty();
+    if (G.mode === 'play') G.UI.banner('世界頭目現身：' + b.n, '出現在「' + nm(b.map) + '」・15 分鐘');
+    if (SC.id === b.map) arm(b.map); return b; }
+  /* ---------- 開打 ---------- */
+  let armT = 0;
+  function arm(id) { const b = now(); if (!b || b.map !== id || armT) return; armT = 1; G.STORY.later(150, () => { armT = 0; fight(id); }); }
+  const evHere = id => { const w = S().wev, c = EV.cur; return !!((c && !c.done && c.world) || (w && !w.done && w.until > Date.now() && w.map === id && c && !c.done)); };
+  function fight(id) { const b = now(); if (!b || b.map !== id || SC.id !== id || (B.enc && !B.enc.done)) return; const D = B.DEF[b.id]; if (!D) return;
+    if ((G.QST.mapBusy && G.QST.mapBusy(id)) || evHere(id) || (G.KENGO && G.KENGO.on) || G.DLG.active()) { G.STORY.later(600, () => { if (SC.id === id) arm(id); }); return; }   /* r3.767.0：這張圖有任務、世界事件或劍豪在進行：等做完再出 */
+    G.UI.toast('強大的氣息逼近了……'); const want = SC.id;
+    Promise.resolve(B.load(b.id)).then(() => G.ASSET.enemies(D.foes || [])).then(() => { if (SC.id !== want || !now()) return; const p = (SC.snap && SC.snap(H.x + 260, H.y, 'open', 320)) || [H.x + 260, H.y];
+      const lv = (SC.def.lv || 1) + 3, enc = B.start(b.id, { x: p[0], y: p[1], lv, sub: '世界頭目', onWin: () => win(b) }); if (!enc) return;
+      enc.name = b.n; enc.wb2 = 1;   /* r3.665.0：血量改走 284 頭目契約（依級別秒數），拿掉 ×1.5 */
+      G.UI.banner('世界頭目　' + b.n, b.ph ? '敗者的執念化成了幻影' : '「來吧，讓我看看你的本事。」'); }).catch(e => { console.warn('wboss', e); G.UI.toast('世界頭目載入失敗'); }); }
+  function win(b) { const s = S(); if (s.wb2 === b) b.done = 1; G.SAVE.markDirty(); const lv = Math.max(SC.def.lv || 1, G.RPG.effLv ? G.RPG.effLv() : (G.RPG.d().lv || 1));
+    try { EV.H.reward({ lv }, 4, 3, 5); } catch (e) {} G.UI.banner('擊敗世界頭目', b.n + '　妖玉 +5'); try { G.JXP && G.JXP.wbWin && G.JXP.wbWin(); } catch (e) {} }   /* r3.797.0：修行之書 */
+  /* ---------- 進圖、計時 ---------- */
+  (function hk() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hk, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { armT = 0; const r = en0(id); arm(id); return r; }; })();
+  /* ---------- 提醒文字、點擊前往 ---------- */
+  const wt0 = EV.worldText; EV.worldText = function () { const t = wt0.call(EV), b = now(); return b ? t + '　｜　世界頭目：' + b.n + '・' + nm(b.map) + '　剩 ' + Math.max(0, Math.ceil((b.until - Date.now()) / 60000)) + ' 分' : t; };
+  function goBoss() { const b = now(); if (!b) return G.UI.toast('目前沒有世界頭目'); const lk = EV.bossLock && EV.bossLock(); if (lk) return G.UI.toast(typeof lk === 'string' ? lk : '頭目戰中，不能離開');
+    if (SC.id === b.map) return arm(b.map); G.HUB.travel(0, '你們趕往「' + nm(b.map) + '」……（世界頭目・' + b.n + '）', [], b.map); }
+  const go0 = EV.goWorld; EV.goWorld = function () { const b = now(), w = EV.world && EV.world(), we = w && w.k && !w.done; if (!b) return go0 && go0.call(EV); if (!we) return goBoss();
+    G.DLG.start([...G.LN('141_wboss.1'), { choice: [{ label: '世界事件', then: [{ do: () => go0.call(EV) }] }, { label: '世界頭目・' + b.n, then: [{ do: goBoss }] }, { label: '取消', then: [] }] }]); };
+  G.WB2 = { pool, announce, now, fight, goBoss };
+}));
+
+/* ■ 280_wev_gate
+ * 說明    : ・第一章（主線還在第 1 章）不出世界事件；測試頁（test.html）照常出，方便測試。
+ *           ・世界事件／世界頭目的「出現提示」橫幅：對話中、換場中、合戰中、頭目戰中、場上有敵人時不跳，
+ *             先記著，等沒有戰鬥、沒有對話時再跳（同時右上「事件」頁本來就會閃）。超過 3 分鐘還沒機會跳就不跳了。
+ * 依賴    : 22_event／140_events（EV.world）、52_hub（HUB.cur）、04_ui（UI.banner）、161_hud2（事件頁閃爍）
+ */
+G.MOD(2620, '280_wev_gate', (function () {
+  'use strict';
+  const TEST = /test\.html$/.test(location.pathname);
+  const gated = () => !TEST && G.HUB && G.HUB.cur && G.HUB.cur() < 2;
+  (function hk() { const EV = G.EV; if (!EV || !EV.world || !G.HUB || !G.UI || !G.UI.banner) return G.WAIT(hk, 100);
+    const w0 = EV.world; EV.world = function () { if (gated()) return { k: null, until: Date.now() + 60000 }; return w0.apply(this, arguments); };
+    const war = () => (G.CAMP && G.CAMP.on) || (G.KASSEN && G.KASSEN.on && G.KASSEN.c && !G.KASSEN.c.done) || (G.RGWAR && G.RGWAR.on && G.RGWAR.on()) || (G.WARLITE && G.WARLITE());
+    const calm = () => G.mode === 'play' && !(G.DLG && G.DLG.active()) && !(G.SC && G.SC.trans) && !war() && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done)
+      && !(G.E || []).some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0);
+    const Q = []; const b0 = G.UI.banner;
+    G.UI.banner = function (t, s) { const ann = typeof t === 'string' && (/^世界頭目現身/.test(t) || /^世界事件【/.test(t));
+      if (ann && !calm()) { Q.length = 0; Q.push({ a: [...arguments], t: Date.now() }); return; } return b0.apply(this, arguments); };
+    setInterval(() => { if (!Q.length || !calm()) return; const q = Q.shift(); if (Date.now() - q.t < 180000) b0.apply(G.UI, q.a); }, 1000); })();
+}));

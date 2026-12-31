@@ -1,0 +1,21 @@
+{
+ "EXP": {
+  "1": ["breeze","breeze3","breeze4"],
+  "2": ["winds_embrace","limpid_water","overworld_folk"],
+  "3": ["otogi4","hanagoyomi2","awayuki"],
+  "4": ["ancient_gust","twilight_gallop","zephyr_fields"],
+  "5": ["overworld_folk","otogi4","twilight_gallop"],
+  "6": ["dungeon_tower","time_and_pray","dual_illusions"],
+  "7": ["winds_embrace","hanagoyomi2","breeze3"],
+  "8": ["overworld_folk","breeze3","forest_sage"],
+  "9": ["cryptic_canvas","silent_shadows","dual_illusions"],
+  "10": ["sea_breeze","mystic_tides","limpid_water"],
+  "11": ["entangle","silent_shadows","cryptic_canvas"],
+  "12": ["zephyr_fields","ancient_gust","twilight_gallop"],
+  "FUJI": ["twilight_gallop","dungeon_tower","lost_place6"],
+  "EZO": ["morning_snowfields","frozen_forest","snowchill"],
+  "SKY": ["zephyr_fields","ancient_gust","overworld_folk"],
+  "IZUMO": ["otogi4","hanagoyomi2","time_and_pray"],
+  "SEAL": ["time_and_pray","entangle","dual_illusions"]
+ }
+}

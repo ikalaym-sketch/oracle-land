@@ -1,0 +1,16 @@
+{
+ "SPEC": {
+  "1": ["竹林騷動",["bamboo","kodama"],"yamawaro"],
+  "2": ["河童鬧水",["aokappa","akakappa"],"mizuchi"],
+  "3": ["狐火夜行",["kitsunebi","chadanuki","baketanuki"],"nekomata"],
+  "4": ["雷獸出沒",["muraiju","enemy_raiju"],"naruikazuchi"],
+  "5": ["爐火妖",["onichochin","chochin","akachochin"],"kasha"],
+  "6": ["八岐的眷屬",["nozuchi","mizuchi"],"wani"],
+  "7": ["紙妖亂舞",["karakasa","ittan","kinkasa"],"nurikabe"],
+  "8": ["山中鬼宴",["kurooni","midorioni","yoioni"],"ushioni"],
+  "9": ["蛛網蔓延",["kogumo","kumohei"],"jorogumo"],
+  "10": ["海坊主浮現",["isoonna","umibozu"],"oumibozu"],
+  "11": ["黃泉軍",["yomigun","skel","skelgun","gaki"],"skelred"],
+  "12": ["道摩親衛",["doma_spear_soldier","doma_shield_soldier","doma_archer"],"doma_ritualist"]
+ }
+}

@@ -1,11 +1,57 @@
 /* ==========================================================================
- * 檔案    : js/219_glr.js
- * 版本    : r3.874.0  (2026-12-30)　換天氣（晴陰雨霧、雪地大風雪、沙漠風沙、打雷）；粒子全部換成手繪圖、分前後層、會落地；葉子各四款、每片大小明暗不同；同種妖怪每隻大小明暗差一點
- * 舊版    : r3.873.0  (2026-12-30)　打怪卡頓修正：大圖背景解碼、分段上傳，腳底陰影不再重讀原圖，精英金邊改顯示卡染色；草木、布簾的動拿掉，只留水面；介面字型放進遊戲
- * 舊版    : r3.872.0  (2026-12-30)　水面不再出現白斑、樹葉和草隨風擺動；蒼真六把武器去背全部重修；景綱換新圖
- * 舊版    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
- * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
- * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
+ * 神諭之地 — 219_glr.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 顯示卡繪圖與效能：雙層畫布、受擊邊緣光、量測、減量
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *           2000　218_perfmon
+ *           2010　219_glr
+ *           2020　220_glfx
+ *           2540　272_war_lite
+ *           2580　276_hitfx_cap
+ * ========================================================================== */
+
+/* ■ 218_perfmon
+ * 說明    : 量的是 JS 下指令的時間（不含顯示卡實際畫的時間）；「整格」＝兩次畫面更新的間隔，顯示卡慢會反映在這裡。
+ *           欄位：fps／整格 ms（最差）、邏輯（G.step）、場景（drawWorld，含角色、特效、數字）、數字（DNUM.draw）、介面（UI.draw）、
+ *           數字個數、敵人數、音效聲道數、自動畫質等級。每 0.5 秒更新一次平均值。
+ * 存檔    : SAVE.data.perf（1＝開）。
+ * 依賴    : 00_core（G.render／G.step）、03_actors（G.drawWorld）、04_ui（G.UI.draw）、208_dmgnum（G.DNUM）、216_sfx（G.SFX）、217_mapfx（G.AQ）、16_growth（G.SET_EXTRA）
+ */
+G.MOD(2000, '218_perfmon', (function () {
+  'use strict';
+  const on = () => !!(G.SAVE && G.SAVE.data && G.SAVE.data.perf);
+  const now = () => performance.now();
+  const A = { step: 0, world: 0, num: 0, ui: 0, up: 0 }, S = { fps: 0, fr: 0, worst: 0, step: 0, world: 0, num: 0, ui: 0, ups: 0, tx: 0, half: 0 };
+  let n = 0, t0 = now(), lastF = 0, worst = 0, sumF = 0;
+  const wrap = (obj, key, slot) => { const f0 = obj[key]; if (typeof f0 !== 'function' || f0._pm) return false; const f = function () { if (!on()) return f0.apply(this, arguments); const a = now(); try { return f0.apply(this, arguments); } finally { A[slot] += now() - a; } }; f._pm = 1; obj[key] = f; return true; };
+  (function hk() {
+    if (!G.render || !G.step || !G.drawWorld || !G.UI || !G.UI.draw) return G.WAIT(hk, 200);
+    /* 等其他模組都掛完再包在最外層 */
+    setTimeout(() => {
+      wrap(G, 'step', 'step'); wrap(G, 'drawWorld', 'world'); wrap(G.UI, 'draw', 'ui'); if (G.INK && G.INK.late) wrap(G.INK, 'late', 'num'); else if (G.DNUM) wrap(G.DNUM, 'draw', 'num');
+      const r0 = G.render; G.render = function () { const r = r0.apply(this, arguments); if (on()) { try { tick(); draw(); } catch (e) {} } return r; };
+    }, 1500);
+  })();
+  function tick() { const t = now(); if (lastF) { const d = t - lastF; sumF += d; worst = Math.max(worst, d); } lastF = t; n++; 
+    if (t - t0 >= 500) { const k = 1 / n; S.fps = Math.round(n * 1000 / (t - t0)); S.fr = sumF * k; S.worst = worst; S.step = A.step * k; S.world = A.world * k; S.num = A.num * k; S.ui = A.ui * k;
+      const ui = (G.GLR && G.GLR.upI) || 0; S.ups = Math.round((ui - (S._ui || 0)) * 1000 / (t - t0) * 10) / 10; S._ui = ui; S.tx = 0; S.half = 0; if (G.GLR && G.GLR._TX) for (const [im, e] of G.GLR._TX) if (e.live) { S.tx++; if (im.__hs) S.half++; }   /* r3.642.0：每秒上傳張數、貼圖張數（半尺寸幾張） */
+      A.step = A.world = A.num = A.ui = A.up = 0; n = 0; sumF = 0; worst = 0; t0 = t; } }
+  function draw() { const c = G.ctx, f = v => v.toFixed(1);
+    const l1 = S.fps + ' fps　整格 ' + f(S.fr) + '（最差 ' + Math.round(S.worst) + '）ms', l2 = '邏輯 ' + f(S.step) + '　場景 ' + f(S.world) + '（數字 ' + f(S.num) + '）　介面 ' + f(S.ui),
+      l3 = '數字 ' + G.NUMS.length + '　敵 ' + G.E.length + '　音 ' + ((G.SFX && G.SFX.voices.length) || 0) + '　畫質 ' + (G.AQ ? G.AQ.lv : '-') + '　DPR ' + (G.DPR || 1) + '　GL ' + (G.GLR && G.GLR.on ? G.GLR.n + '張／' + G.GLR.calls + '批' : '關');
+    /* r3.642.0：記憶體行：手機記憶體、顯示卡圖片 用量／上限（超上限橘、超 1.5 倍紅）、張數（半尺寸）、每秒上傳、JS 記憶體（只有 Chrome 讀得到） */
+    const R = G.GLR, mem = R ? R.mem / 1e6 : 0, bud = R ? R.BUD / 1e6 : 0, pm = performance.memory, dm = navigator.deviceMemory;
+    const l4 = '記憶體 ' + (dm ? dm + 'GB' : '讀不到') + '　圖片 ' + Math.round(mem) + '／' + Math.round(bud) + 'MB　' + S.tx + '張（半 ' + S.half + '）　載圖 ' + S.ups + '/秒' + (pm ? '　JS ' + Math.round(pm.usedJSHeapSize / 1e6) + 'MB' : '');
+    c.save(); c.setTransform(G.cv.width / G.LW, 0, 0, G.cv.height / G.LH, 0, 0); c.globalAlpha = 1; c.font = '700 10px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+    const w = Math.max(c.measureText(l1).width, c.measureText(l2).width, c.measureText(l3).width, c.measureText(l4).width) + 12, x = (G.LW - w) / 2, y = 4;
+    c.fillStyle = 'rgba(0,0,0,.62)'; c.fillRect(x, y, w, 52); c.fillStyle = S.fps < 40 ? '#ff8a6a' : '#9ff09a'; c.fillText(l1, x + 6, y + 3); c.fillStyle = '#f3e8d2'; c.fillText(l2, x + 6, y + 15); c.fillText(l3, x + 6, y + 27);
+    c.fillStyle = !R ? '#f3e8d2' : mem > bud * 1.5 ? '#ff6a5a' : mem > bud ? '#ffb05a' : '#9ff09a'; c.fillText(l4, x + 6, y + 39); c.restore(); }
+  (G.SET_EXTRA = G.SET_EXTRA || []).push(() => ['效能監看', on() ? '開' : '關', () => { G.SAVE.data.perf = on() ? 0 : 1; G.SAVE.markDirty(); }]);
+  G.PERFMON = { S };
+}));
+
+/* ■ 219_glr
  * 說明    : 雙層畫布——
  *           下層 #glcv（WebGL）：畫場景期間（G.drawWorld 內）所有「從圖片貼圖」的 drawImage，依呼叫順序批次畫；同一張圖只上傳一次貼圖。
  *           上層 #cv（原本的 2D）：線條、文字、漸層、程式做的小畫布（傷害數字、白閃剪影、色調層）、介面全部照舊，背景改透明。
@@ -15,8 +61,8 @@
  *           ・WebGL2 有縮圖鏈（mipmap，縮小不閃爍），沒有就用 WebGL1 線性插值。顯示卡內容遺失時自動退回 2D。
  *           ・開關：設定→遊戲「WebGL 繪圖」（SAVE.data.glr：0＝關，預設開）；G.GLR.on 看目前是否生效。
  * 依賴    : 00_core（G.cv／G.ctx／G.render／G.LW／G.LH）、03_actors（G.drawWorld）、02_scene（SC.begin 底色）、16_growth（G.SET_EXTRA）
- * ========================================================================== */
-(function () {
+ */
+G.MOD(2010, '219_glr', (function () {
   'use strict';
   const cv = G.cv, ctx = G.ctx; if (!cv || !ctx) return;
   const want = () => !(G.SAVE && G.SAVE.data && G.SAVE.data.glr === 0);
@@ -113,7 +159,7 @@
   const HDK = [null, { far: 6.2, near: 9, f0: 0.045, f1: 0.255, n0: 0.036, n1: 0.13, tilt: 2.4 }, { far: 2.6, near: 4.6, f0: 0.07, f1: 0.3, n0: 0.05, n1: 0.16, tilt: 1 }, { far: 0, near: 0, f0: 1, f1: 1, n0: 1, n1: 1, tilt: 0 }];   /* 3＝只要光、不糊（立體模型感關著、但現在是晚上） */
   /* 光：am＝陰影處、su＝照到的地方；gl＝燈火往外照多強（夜晚、洞裡） */
   const HDL = { day: { am: [0.36, 0.42, 0.55], su: [0.84, 0.71, 0.48], sh: 0.9, gl: 0, bl: 0.17 }, cool: { am: [0.42, 0.5, 0.63], su: [0.7, 0.67, 0.54], sh: 0.55, gl: 0, bl: 0.14 }, night: { am: [0.56, 0.6, 0.8], su: [0, 0, 0], sh: 0.7, gl: 1, bl: 0.95 }, dark: { am: [0.9, 0.93, 1.02], su: [0, 0, 0], sh: 0, gl: 0.8, bl: 0.8 }, moon: { am: [0.2, 0.285, 0.56], su: [0, 0, 0], sh: 0.8, gl: 0, bl: 0.015, nt: 1 } };   /* moon＝白天的圖轉成晚上（217 MF.dn） */   /* dark＝洞裡、黃泉、劇情夜晚：畫面本來就壓暗過，不再壓 */
-  function hdPre() { const M = G.MAPFX, id = G.SC.id; const c = M && M.sid === id ? M.cur : null, tn = (c && c.tone) || (M && M.nt === id ? 'story' : 'day');
+  function hdPre() { const M = G.MAPFX, id = G.SC.id; const c = M && M.sid === id ? M.cur : null, tn = (c && c.tone) || 'day';
     return /story|yakou|night2|cave|under|violet|interior/.test(tn) ? 'dark' : /night|_n$/i.test(id) || tn === 'night' || (id === 'hub_city' && G.HUBV && G.HUBV.cur === 'night') || (id === 'hub_mountain' && G.HILLN && G.HILLN.cur) ? 'night' : /overcast|rainy|storm|cool|snow/.test(tn) ? 'cool' : 'day'; }
   GLR.hdSet = () => { const D = G.SAVE && G.SAVE.data; return !D || D.hd2 === undefined ? 1 : D.hd2 | 0; };   /* 沒設定過＝像模型 */
   const hdWant = () => { if (!GL2 || hdBad || G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return 0; const M = G.MAPFX, nt = M && M.dn && M.dn(), v = (G.KASSEN && G.KASSEN.c) || (G.AQ && G.AQ.lv >= 3) ? 0 : GLR.hdSet(); return v || (nt ? 3 : 0); };   /* 自動畫質降到最低時不糊；晚上的光照樣要 */
@@ -141,6 +187,8 @@
   function fxLit(im, x, y, area, add, k, u0, v0, uw, vh) { const W = gc.width, H = gc.height; if (x < -W * 0.1 || x > W * 1.1 || y < -H * 0.2 || y > H * 1.2) return; const a = fxAvg(im, u0, v0, uw, vh), a3 = add ? a[3] : a[4]; if (!(a3 > 0.004)) return; const w = Math.min(area, W * H * 0.3) * k * a3, B = FXB[Math.max(0, Math.min(3, x / W * 4 | 0))], s = Math.max(a[0], a[1], a[2]) - Math.min(a[0], a[1], a[2]), c = w * (0.08 + s * s); B.w += w; B.x += x * w; B.y += y * w; B.cw += c; B.r += a[0] * c; B.g += a[1] * c; B.b += a[2] * c; }   /* 顏色以有顏色的那幾張為主，白光只加亮度 */
   /* 收成燈：亮度慢慢跟上，不會一閃一閃 */
   function fxLamps() { const q = gc.width / G.LW, hh = G.HERO_H * G.SC.zAt(G.H.y) * q, ref = hh * hh * 0.42; for (const B of FXB) { const w = B.w, T = w > ref * 0.012 ? Math.min(1, Math.sqrt(w / ref) * 2) : 0; if (T) { const k = B.I < 0.05 ? 1 : 0.4; B.X += (B.x / w - B.X) * k; B.Y += (B.y / w - B.Y) * k; const c = B.c, n = [B.r / B.cw, B.g / B.cw, B.b / B.cw]; for (let i = 0; i < 3; i++) c[i] += (n[i] - c[i]) * k; B.R += (hh * (1.6 + Math.min(1.6, Math.sqrt(w / ref) * 1.4)) - B.R) * k; } B.I += (T - B.I) * (T > B.I ? 0.6 : 0.22); if (B.I < 0.02) B.I = 0; B.w = B.cw = B.x = B.y = B.r = B.g = B.b = 0; } return FXB; }
+  /* 特效自己報「站在哪一排、清不清楚」（s＝1 像人物、2 像招式）：沒報的會跟著後面的背景一起糊，大招的岩柱、花瓣旋風上半截就糊掉了 */
+  GLR.sharp = function (y, s, fn) { const f = ZF; GLR.zset(y, s); try { fn(); } finally { ZF = f; } };
   GLR.depth = function (y, k, fn) { if (!HD.on || !GLR.pass || clipN) return; const t = TNT, f = ZF; GLR.zset(y, 0); const z = Math.round(ZF * 270); ZF = Math.round(z + (32 - z) * k) / 270; TNT = DPQ; try { fn(); } finally { TNT = t; ZF = f; } };
   /* 天上的光（太陽、月亮）從背景那邊照過來，影子一律往前、往畫面下方倒：背景畫得到太陽、月亮的（217 MF.SUN）從那裡往外散開，其他的從左上方來。→ [往右多少, 往下多少]（身高的倍數） */
   /* 一天（r3.870.0）：太陽從左走到右、月亮再從左走到右（217 MF.cyc），這裡慢慢跟上，休息、劇情跳時刻不會一格就換。on＝這張圖有早晚、u 光在左 0～右 1、a 影子濃淡、moon 月光、su／am 光色 */
@@ -162,7 +210,7 @@
     if (m.a > 0.03 && m.s) SVS.push([m.x, Math.abs(m.y) < 0.13 ? (m.y < 0 ? -0.13 : 0.13) : m.y, m.s === 'sky' ? m.a * GLR.skyA() : m.a]); return SVS; };
   /* 腳底接觸陰影：量這一格圖靠近地面那一段，實際碰到地的有幾段、各多寬、最低到哪（兩隻腳＝兩小片、坐著的裙擺＝一大片、躺著＝整個身體），每一格量一次記起來。騰空、飄著的照離地多高變淡、變大 */
   const FTM = new WeakMap(), FTQ = new WeakMap(); let FTI = null; const FTW = 64, FTH = 12;
-  function footOf(im, fr) { let M = FTM.get(im); if (!M) FTM.set(im, M = new Map()); const k = fr[0] + ',' + fr[1] + ',' + fr[2] + ',' + fr[3]; let o = M.get(k); if (o) return o; const hs = im.__hs || 1, T = smallOf(im); if (!T) return null;   /* 還沒解好：先不畫，幾格後就有 */
+  function footOf(im, fr) { let M = FTM.get(im); if (!M) FTM.set(im, M = new Map()); const k = fr[0] + ',' + fr[1] + ',' + fr[2] + ',' + fr[3]; let o = M.get(k); if (o) return o; const T = smallOf(im); if (!T) return null;   /* 還沒解好：先不畫，幾格後就有 */
     const w = fr[2], h = fr[3], bd = Math.max(10, Math.min(h, h * 0.16)); o = []; M.set(k, o); const lo = new Int8Array(FTW).fill(-1), X = []; for (let x = 0; x < FTW; x++) X.push(Math.min(T.w - 1, Math.floor((fr[0] + (x + 0.5) / FTW * w) * T.k)));
     for (let y = FTH - 1; y >= 0; y--) { const r = Math.min(T.h - 1, Math.floor((fr[1] + h - bd + (y + 0.5) / FTH * bd) * T.k)) * T.w; for (let x = 0; x < FTW; x++) if (lo[x] < 0 && T.a[r + X[x]] > 110) lo[x] = y; }
     let mx = -1; for (const v of lo) if (v > mx) mx = v; if (mx < 0) return o; const S = []; let a = -1; for (let x = 0; x <= FTW; x++) { const on = x < FTW && lo[x] >= 0 && lo[x] >= mx - 5; if (on && a < 0) a = x; if (!on && a >= 0) { S.push([a, x]); a = -1; } } for (let i = 1; i < S.length; i++) if (S[i][0] - S[i - 1][1] <= 2) { S[i - 1][1] = S[i][1]; S.splice(i--, 1); }
@@ -241,7 +289,7 @@
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); hdFree(); hdBad = 1; return false; } return true; }
   /* 焦點（r3.869.0）：平常對準主角那一排。說話時對準正在說話的人（56 SC.speaker），背景更糊、離焦點遠的人也跟著糊一點；大招、奧義、秘傳時對準出招的地方，背景糊到最大、敵人照樣清楚；劇情鏡頭看向哪裡就對準哪裡。慢慢移過去，不會跳 */
   function focStep(snap) { const H9 = G.H, D = G.DLG, C = G.CINE, L = G.CAMLOOK, a = H9.act && H9.act.mvx; let y = H9.y, k = 0, p = 0, r = 0, v = 0.07; HD.lk = 0;
-    if ((C && C.on) || (a && a.hd)) { k = 1; v = 0.2; if (C && C.on && C.f) { const q = C.f(); if (q && q[1] && Math.abs(q[1] - y) < 260) y = q[1]; } HD.mv = 1; }
+    if ((C && C.on) || (a && a.hd)) { k = 1; v = 0.2; if (C && C.on && C.f) { const q = C.f(); if (q && q[1]) { const g = q[2] === undefined ? q[1] : q[2]; if (Math.abs(g - y) < 260) y = g; } } HD.mv = 1; }
     else { HD.mv = 0; if (D && D.active()) { const o = SC9.speaker && SC9.speaker(); k = 1; p = 1; if (o) { r = Math.abs(o.y - y) * 0.42; y = y + (o.y - y) * 0.62; } } else if (L && !L.dl && typeof L.y === 'number') { y = L.y; k = 0.7; p = 0.6; r = 60; HD.lk = 1; } else if (G.STORY && G.STORY.cut) { k = 0.5; p = 0.5; } }
     if (snap || HD.fy === undefined) { HD.fy = y; HD.fK = k; HD.fp = p; HD.fr = r; return; } HD.fy += (y - HD.fy) * v; HD.fK += (k - HD.fK) * (k > HD.fK ? v : 0.05); HD.fp += (p - HD.fp) * 0.06; HD.fr += (r - HD.fr) * 0.08; }
   const SC9 = G.SC;
@@ -257,7 +305,7 @@
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N * c, Y = y / N * c, i = X | 0, j = Y | 0, u = X - i, v = Y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), i1 = (i + 1) % c, j1 = (j + 1) % c; A[y * N + x] += w * ((R[j * c + i] * (1 - a) + R[j * c + i1] * a) * (1 - b) + (R[j1 * c + i] * (1 - a) + R[j1 * c + i1] * a) * b); } } let lo = 9, hi = -9; for (const v of A) { if (v < lo) lo = v; if (v > hi) hi = v; } for (let i = 0; i < A.length; i++) A[i] = (A[i] - lo) / (hi - lo); return A; };
     const a = f(3), b = f(11); for (let i = 0; i < N * N; i++) { D[i * 4] = a[i] * 255; D[i * 4 + 1] = b[i] * 255; D[i * 4 + 3] = 255; } GLR.nzD = D;   /* 215 的粒子跟樹葉吹同一陣風 */ const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, D); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v); NTX = { t, c: gl }; return t; }
-  function fogStep(near) { const A = G.AMBX, M = G.MAPFX, P = SC9.P3, c = M && M.sid === SC9.id ? M.cur : null; let a = 0; if (HD.on < 3 && A && A.on !== false && G.SAVE.data.amb !== 0 && A.fogN !== 0 && P && P.w > 0.5 && !(M && M.indoor && M.indoor(SC9.id))) { const n = HD.ntk || (/night|dark/.test(hdPre()) ? 0.6 : 0); a = Math.max(0, Math.min(1, ((A.fog || 0) - 0.09) / 0.34 + 0.16 * n)); }
+  function fogStep(near) { const A = G.AMBX, M = G.MAPFX, P = SC9.P3; let a = 0; if (HD.on < 3 && A && A.on !== false && G.SAVE.data.amb !== 0 && A.fogN !== 0 && P && P.w > 0.5 && !(M && M.indoor && M.indoor(SC9.id))) { const n = HD.ntk || (/night|dark/.test(hdPre()) ? 0.6 : 0); a = Math.max(0, Math.min(1, ((A.fog || 0) - 0.09) / 0.34 + 0.16 * n)); }
     HD.fT = (HD.fT || 0) + 1 + Math.min(4, Math.abs((A && A.wind) || 0) * 1.6); const t = a * (near ? 0.55 : HD.lk ? 0.4 : 1);   /* 鏡頭特地看過去的東西，不要被霧蓋住 */ HD.fa = HD.fS !== SC9.id ? t : HD.fa + (t - HD.fa) * 0.03; HD.fS = SC9.id; HD.fg = HD.on < 3 && P && P.w > 0.5 && !(A && A.fogN === 0) ? 1 : 0; }
   function fogPass(t, go, bind) { if (!(HD.fg && HD.fa > 0.02)) return 0; const P = HP.fo, P3 = SC9.P3, H9 = G.H; const h0 = SC9.toScreen(H9.x, H9.y, H9.y), S = 190, yt = P3.yt || 0, c = (HD.fy - yt - 10) / S, Hs = HD.hs || P3.s(HD.fy), i0 = Math.floor(c) - 1;
     for (let i = i0; i < i0 + 4; i++) { const k = ((i % 4) + 4) % 4, y = yt + 10 + i * S, w = i < 0 || y > SC9.def.h ? 0 : Math.min(1, Math.max(0, (2 - Math.abs(i - c)) / 0.6)), s = P3.s(y), z = P3.Z * s, fr = y > H9.y ? 0.72 : 1; F4.gy[k] = P3.Y(y) / G.LH; F4.gh[k] = (70 + 95 * HD.fa) * fr * z / G.LH; F4.ox[k] = P3.cx(s) - G.LW / 2 / z + i * 137; F4.kx[k] = G.LW / z; F4.al[k] = w * (0.3 + 0.5 * HD.fa) * Math.min(1, HD.fa * 5) * fr; F4.z[k] = Math.max(1, Math.min(63, 32 + Math.log(s / Hs) * 62)) / 63; }
@@ -342,7 +390,7 @@
   /* r3.358.0：顯示卡記憶體上限（約 160MB）：超過就從最久沒用的貼圖開始釋放（本格與上一格用過的不動） */
   /* r3.459.0：上限依手機記憶體：8GB 以上 320MB、4～6GB 240MB、其他（含讀不到）160MB；目前武器的圖頁永遠不釋放 */
   const DM = navigator.deviceMemory || 0, BUD = DM >= 8 ? 450e6 : DM >= 4 ? 240e6 : 160e6; GLR.mem = 0; GLR.BUD = BUD; GLR._TX = TX;
-  const CHR = /^(w_|e_|b_|n_|p_|j_|lv_)/, curW = () => { try { return 'w_' + G.WPN.curId(); } catch (x) { return ''; } };
+  const CHR = /^(w_|e_|b_|n_|p_|j_|lv_|rest_)/, curW = () => { try { return 'w_' + G.WPN.curId(); } catch (x) { return ''; } };
   /* r3.481.0：原本超過上限就把 2 格前才用過的圖也丟掉 → 夥伴 2 隻＋多種妖怪時，正在用的圖每幾格就被丟、再重新上傳（大卡頓）。
    *  改成：先丟 2 秒沒用的（武器圖頁 30 秒沒用才丟）；都還在用就容許超出，到上限 1.5 倍才丟最近沒用的 */
   function evict() { const cw = curW(), HARD = BUD * 1.5;
@@ -422,7 +470,7 @@
   gc.addEventListener('webglcontextlost', ev => { ev.preventDefault(); GLR.ok = false; GLR.on = false; show(false); }, false);
   gc.addEventListener('webglcontextrestored', () => { try { init(); } catch (x) { GLR.ok = false; } }, false);
   try { init(); } catch (x) { console.warn('glr', x); GLR.ok = false; return; }
-  (function hk() { if (!G.render || !G.drawWorld) return setTimeout(hk, 200);
+  (function hk() { if (!G.render || !G.drawWorld) return G.WAIT(hk, 200);
     setTimeout(() => {   /* 等其他模組都掛完，包在最外層 */
       const dw0 = G.drawWorld; G.drawWorld = function () { if (!GLR.frame) return dw0.apply(this, arguments); begin(); GLR.pass = 1; GLR.drew = 1;
         try { return dw0.apply(this, arguments); } finally { GLR.pass = 0; flush(); GLR.hdl = GLR.hdp; if (GLR.hdp) { GLR.hdp = false; let out = null; if (GLR.post && postBuf()) out = fbo; else GLR.post = false; hdEnd(out); } if (GLR.post) { GLR.post = false; postEnd(); } } };
@@ -445,4 +493,102 @@
   /* r3.641.0：設定頁：角色圖尺寸（自動＝8GB 以下或讀不到記憶體就用半尺寸；重開生效）＋顯示卡記憶體狀況 */
   (G.SET_EXTRA = G.SET_EXTRA || []).push(() => { const v = (G.SAVE.data.halfres | 0), L = ['自動', '半尺寸', '原尺寸']; return ['角色圖片', L[v], () => { G.SAVE.data.halfres = (v + 1) % 3; G.SAVE.markDirty(); G.UI.toast('重開後生效'); }]; });
   (G.SET_EXTRA = G.SET_EXTRA || []).push(() => ['圖形加速', want() ? (GLR.ok ? '開' : '不支援') : '關', () => { G.SAVE.data.glr = want() ? 0 : 1; G.SAVE.markDirty(); }]);
-})();
+}));
+
+/* ■ 220_glfx
+ * 說明    : 1. 受擊邊緣光：原本受擊是整張染色剪影（每次重畫一張小畫布），WebGL 時改成角色內緣亮一圈＋淡淡染色（顏色沿用 162 的受擊色，會心偏金）。
+ *              2D 模式維持原本剪影。
+ *           2. 黑白瞬間：一閃（209 IK.flash）約 0.4 秒、奧義發動約 0.5 秒，場景轉黑白、只留紅色（血、朱印）；介面不受影響。
+ *           3. 衝擊波：重擊命中（damageOni 第三參數 big）、大筒／爆炸等，以命中點往外漾一圈；同 8 格內只出一圈，最多同時 4 圈。
+ *           8. 水墨暈染換場：換地圖的淡出淡入改成墨從幾個點暈開蓋滿、再收回（1/4 解析度遮罩放大，邊緣自然柔化）；2D 模式也適用。
+ *           ・WebGL 關閉時 1～3 不出現（2D 畫不了）；設定「打擊演出」關＝1～3 都不出。
+ *           r3.358.0：點光源——爆炸、火焰特效、會心／重擊命中短暫照亮周圍（WebGL 後製）。
+ * 依賴    : 219_glr（G.GLR.rim／ring／mono／light／flash）、162_fx3（受擊色 e._hf、e._fx3）、209_inkfx（G.INK.flash）、02_scene（SC.end 換場遮罩）
+ */
+G.MOD(2020, '220_glfx', (function () {
+  'use strict';
+  const SC = G.SC, R = () => G.GLR, juice = () => !(G.SAVE && G.SAVE.data && G.SAVE.data.juice === 0);
+  /* r3.364.0：秘傳期間不出黑白（藍色劍氣會被洗成灰）；黑白至少隔 90 格（1.5 秒）才再出 */
+  let monoAt = -999; const hdOn = () => { const a = G.H && G.H.act; return !!(a && a.mvx && a.mvx.hd); };
+  const mono = n => { { const Z = G.TK && G.TK.KZ; if (Z && (Z.hAI || (Z.c && Z.c.tk && Z.c.tk.watch))) return; }   /* 天下爭霸：蒼真由電腦操作、自動作戰時，整個畫面不變黑白 */ if (hdOn() || G.t - monoAt < 90) return; monoAt = G.t; R().mono(n); };
+  /* ---------- 2. 黑白：一閃、奧義 ---------- */
+  (function hkI() { if (!G.INK || !G.INK.flash) return G.WAIT(hkI, 100); const f0 = G.INK.flash; G.INK.flash = function () { if (R() && juice()) mono(22); return f0.apply(this, arguments); }; })();
+  let lastUlt = null;
+  (function hkU() { if (!G.UI || !G.UI.step) return G.WAIT(hkU, 100); const us = G.UI.step; G.UI.step = function () { const r = us.apply(this, arguments);
+      try { const a = G.H && G.H.act; if (a && a.kind === 'ult' && a !== lastUlt && !(G.TK && G.TK.KZ && G.TK.KZ.hAI) && G.mode === 'play' && R() && juice()) { lastUlt = a; mono(30); const q = SC.toScreen(G.H.x, G.H.y - G.HERO_H * 0.5 * SC.depth(G.H.y), G.H.y); R().ring(q.x, q.y, 220, 14, 30); } else if (!a) lastUlt = null; } catch (x) {}
+      return r; }; })();
+  /* ---------- 3. 衝擊波：重擊命中 ---------- */
+  let ringT = -99;
+  (function hkD() { if (!G.damageOni) return G.WAIT(hkD, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const h0 = e && e.hp, r = d0.apply(this, arguments);
+      try { if (big && e && e.hp < h0 && G.t - ringT >= 8 && R() && R().on && juice() && !G.AOE) { ringT = G.t; const k = SC.depth(e.y), q = SC.toScreen(e.x, e.y - G.HERO_H * 0.45 * k * (e.ratio || 1), e.y), Z = SC.view().Z; R().ring(q.x, q.y, 120 * k * Z * Math.min(1.6, e.ratio || 1), 9, 20); } } catch (x) {}
+      return r; }; })();
+  /* ---------- r3.358.0 點光源：爆炸、火焰特效、重擊閃光 ---------- */
+  (function hkV() { const VX = G.VX; if (!VX || !VX.s2) return G.WAIT(hkV, 120); const s0 = VX.s2; VX.s2 = function (n, o) { const r = s0.apply(this, arguments);
+      try { const L = R(); if (L && L.on && !L.hdl && o && typeof n === 'string' && o.x !== undefined) { const k = o.k || 1, hh = G.HERO_H * SC.depth(o.y || 0);
+          if (/blast|boom|explo|bomb/.test(n)) L.flash(o.x, o.y - hh * 0.3, hh * 2.0 * k, [1, 0.78, 0.45], 0.9, 16);
+          else if (/burn|fire|flame|ember/.test(n)) L.flash(o.x, o.y - hh * 0.2, hh * 1.3 * k, [1, 0.5, 0.18], 0.5, Math.min(40, o.life || 20)); } } catch (x) {} return r; }; })();
+  (function hkH() { if (!G.damageOni) return G.WAIT(hkH, 120); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const h0 = e && e.hp, n0 = G.NUMS.length, r = d0.apply(this, arguments);
+      try { const L = R(); if (L && L.on && e && e.hp < h0 && !G.AOE && juice() && !(opt && (opt.party || opt.rune))) { const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, cr = nn && nn.crit, k = SC.depth(e.y), hy = e.y - G.HERO_H * 0.5 * k * (e.ratio || 1);
+          if (cr || big) L.flash(e.x, hy, G.HERO_H * k * (big ? 1.8 : 1.3), cr ? [1, 0.85, 0.45] : [1, 0.95, 0.85], big ? 0.9 : 0.6, 9); } } catch (x) {} return r; }; })();
+  /* ---------- 8. 水墨暈染換場 ---------- */
+  const IC = document.createElement('canvas'), IG = IC.getContext('2d'); let F = null, fW = 0, fH = 0, fT = null, img = null;
+  const hash = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  function noise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+  function field(T) { fW = Math.ceil(G.LW / 4); fH = Math.ceil(G.LH / 4); IC.width = fW; IC.height = fH; img = IG.createImageData(fW, fH); F = new Float32Array(fW * fH); const sd = Math.random() * 100;
+    const B = Array.from({ length: 4 + (Math.random() * 3 | 0) }, () => [Math.random() * fW, Math.random() * fH, 0.6 + Math.random() * 0.6]), D = Math.hypot(fW, fH);
+    let mn = 9, mx = -9; for (let y = 0; y < fH; y++) for (let x = 0; x < fW; x++) { let d = 9; for (const b of B) d = Math.min(d, Math.hypot(x - b[0], (y - b[1]) * 1.3) / D / b[2]);
+      const n = noise(x / 14, y / 14, sd) * 0.6 + noise(x / 6, y / 6, sd + 9) * 0.3 + noise(x / 3.2, y / 3.2, sd + 3) * 0.1, v = d * 1.6 + n * 0.5; F[y * fW + x] = v; mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    for (let i = 0; i < F.length; i++) F[i] = (F[i] - mn) / (mx - mn); fT = T; }
+  G.inkVeil = function (a) { a = Math.max(0, Math.min(1, a)); const T = SC.trans; if (!T) return G.veil(a); if (fT !== T || fW !== Math.ceil(G.LW / 4)) field(T);
+    if (a >= 0.985) return G.veil(1); if (a <= 0.01) return;
+    const th = a * 1.2 - 0.05, d = img.data; for (let i = 0, j = 0; i < F.length; i++, j += 4) { const v = (th - F[i]) / 0.13, al = v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+      /* 墨邊略帶褐（暈開的淡墨），中心是墨黑 */ d[j] = 8 + (1 - al) * 22; d[j + 1] = 5 + (1 - al) * 14; d[j + 2] = 8 + (1 - al) * 10; d[j + 3] = al * 255 | 0; }
+    IG.putImageData(img, 0, 0); const c = G.ctx; c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium'; c.drawImage(IC, 0, 0, G.LW, G.LH); c.restore(); };
+  /* ---------- 1. 受擊邊緣光：給 162 用 ---------- */
+  const SETS = new WeakMap(); G.GLFX = { rimSet: u => { let s = SETS.get(u); if (!s || s.size !== u.imgs.length) { s = new Set(u.imgs); SETS.set(u, s); } return s; }, on: () => !!(R() && R().on && R().pass && juice()) };
+}));
+
+/* ■ 272_war_lite
+ * 說明    : ・G.WARLITE()＝合戰進行中（93 KASSEN 或 235 RGWAR）。
+ *           ・畫質固定最低（217 讀 WARLITE → 3 級：不畫光影、霧帶，粒子 30%；丘陵的雪跟著變少）。
+ *           ・一般妖怪受擊不畫白閃剪影（03 讀 WARLITE；頭目、精英照畫）。
+ *           ・傷害數字同時最多 10 個（舊的先拿掉）；鏡頭震動不跳。
+ *           ・實測（丘陵合戰第 8 波、CPU 降速 4 倍）：畫場景 85～125 → 30～50 ms／格。
+ * 依賴    : 93_kassen（G.KASSEN）、235_rg_war（G.RGWAR）、217_mapfx（AQ）、03_actors（drawOni 白閃、G.NUMS）、00_core（G.render）
+ */
+G.MOD(2540, '272_war_lite', (function () {
+  'use strict';
+  const SC = G.SC;
+  G.WARLITE = function () { const K = G.KZA(); if (K && K.c && !K.c.done) return true; const R = G.RGWAR, W = R && R.W && R.W(); return !!(W && !W.done && SC.id === 'G12'); };
+  (function hk() { if (!G.render || !G.fxStep) return G.WAIT(hk, 80);
+    const fs0 = G.fxStep; G.fxStep = function () { const r = fs0.apply(this, arguments); if (G.WARLITE()) { const N = G.NUMS; if (N && N.length > 10) N.splice(0, N.length - 10); } return r; };
+    const r0 = G.render; G.render = function () { if (G.WARLITE()) SC.shake = 0; return r0.apply(this, arguments); }; })();
+  /* 夥伴：合戰開始收起、結束放回 */
+  (function hkP() { const PY = G.PARTY; if (!PY || !PY.sync) return G.WAIT(hkP, 80); const s0 = PY.sync; PY.sync = function () { const r = s0.apply(this, arguments); if (G.WARLITE() && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) PY.list = []; return r; };   /* 天下爭霸：夥伴類武將要上場 */
+    let was = false; setInterval(() => { try { const on = G.WARLITE(); if (on !== was) { was = on; PY.sync(); } } catch (e) {} }, 300); })();
+}));
+
+/* ■ 276_hitfx_cap
+ * 說明    : ・實測：一刀打中 12 隻 → 同一格新增約 50 個刀光／火花、33 個傷害數字、85 團地面揚塵，每隻還要做白閃剪影 → 卡頓。
+ *           ・做法：每格記下主角打中的敵人；這一格結束時，依離主角遠近排序，只留最近 4 隻的
+ *             傷害數字（G.NUMS）、火花與刀光（G.VX.L、G.FX）、揚塵（MAPFX.puffs）；其他隻的這些都拿掉、白閃取消。
+ *           ・傷害照算、擊退照算，只減畫面效果。夥伴、士兵、英靈的攻擊不受影響。
+ * 依賴    : 09_main（G.step）、03_actors（damageOni、G.NUMS、G.FX）、76_vfx（G.VX.L）、217_mapfx（MAPFX.puffs）
+ */
+G.MOD(2580, '276_hitfx_cap', (function () {
+  'use strict';
+  const N = 4, R = 46;
+  let hit = null, base = null;
+  const arrs = () => [G.NUMS, G.FX, G.VX && G.VX.L, G.MAPFX && G.MAPFX.puffs];
+  (function hk() { if (!G.step || !G.damageOni || !G.VX) return G.WAIT(hk, 100);
+    const dm = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (hit && e && !(opt && opt.party) && !hit.includes(e)) hit.push(e); return dm.apply(this, arguments); };
+    const st0 = G.step; G.step = function () { if (G.mode !== 'play') return st0.apply(this, arguments); hit = []; base = arrs().map(a => a ? a.length : 0);
+      const r = st0.apply(this, arguments);
+      try { if (hit.length > N) { const H = G.H; hit.sort((a, b) => Math.hypot(a.x - H.x, a.y - H.y) - Math.hypot(b.x - H.x, b.y - H.y)); const keep = hit.slice(0, N), drop = hit.slice(N);
+          const near = o => { if (!o || o.x === undefined) return true; return keep.some(e => Math.abs(o.x - e.x) < R && Math.abs((o.y || e.y) - e.y) < G.HERO_H * 2.2); };
+          const farD = o => o && o.x !== undefined && drop.some(e => Math.abs(o.x - e.x) < R && Math.abs((o.y || e.y) - e.y) < G.HERO_H * 2.2);
+          arrs().forEach((a, i) => { if (!a) return; for (let j = a.length - 1; j >= base[i]; j--) { const o = a[j]; if (farD(o) && !near(o)) a.splice(j, 1); } });
+          for (const e of drop) e.flash = 0; } } catch (x) {}
+      hit = null; return r; }; })();
+}));

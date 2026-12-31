@@ -1,0 +1,180 @@
+{
+ "BEH": {
+  "katana": {
+   "iai": {"t":"dash","d":3,"m":2,"fx":"hero_katana_iai_fx_a","m3":{"dist":1.5,"pierce":1},"m5":{"burst":1}},
+   "issen": {"t":"dash","d":2.2,"m":2.4,"charge":12,"fx":"hero_katana_iai_fx_b","m3":{"resetDodge":1},"m5":{"crit":1}},
+   "sakura": {
+    "t": "spin",
+    "n": 4,
+    "r": 1.6,
+    "m": 0.7,
+    "fx": "hero_katana_sakura_fx_a",
+    "fx2": "hero_katana_sakura_fall",
+    "m3": {"dot":{"t":180,"m":0.25}},
+    "m5": {"home":1}
+   },
+   "tsubame": {"t":"multi","n":2,"m":1.1,"r":1.4,"fx":"fx_tier_katana_basic","m3":{"n":1},"m5":{"wave":1}},
+   "special_breath": {"t":"qi","v":30,"fx":"skill_light_glyph_a","m3":{"qiX":1.5},"m5":{"buff":{"aspd":15,"t":300}}},
+   "special_home": {"t":"stance","dur":60,"m":2.2,"fx":"feedback_guard_a","m3":{"dur":30},"m5":{"crit":1}},
+   "special_return": {"t":"back","d":1.2,"m":1.4,"fx":"fx_tier_katana_basic","m3":{"dist":1.5},"m5":{"burst":1}},
+   "special_tide": {"t":"multi","n":3,"m":0.8,"r":1.6,"adv":0.6,"fx":"skill_water_break_a","m3":{"knock":1.5},"m5":{"pull":1}},
+   "sakuramai": {
+    "t": "blink",
+    "n": 6,
+    "m": 1.1,
+    "fx": "hero_katana_sakura_fx_b",
+    "fx2": "hero_katana_sakura_fall",
+    "m3": {"n":3},
+    "m5": {"rain":{"t":180,"m":2,"fx":"hero_katana_sakura_fall"}}
+   }
+  },
+  "nodachi": {
+   "skill_daisharin": {"t":"spin","n":3,"r":1.8,"m":0.9,"fx":"fx_tier_nodachi_basic","m3":{"n":1},"m5":{"wave":1,"ring":1}},
+   "skill_getsurin": {"t":"wave","n":1,"d":5,"m":1.6,"fx":"skill_wind_blade_a","m3":{"n":1},"m5":{"pierce":1,"ret":1}},
+   "skill_haousan": {
+    "t": "leap",
+    "d": 0.6,
+    "r": 1.6,
+    "m": 2.4,
+    "charge": 18,
+    "fx": "weapon_blunt_b",
+    "m3": {"armor":1},
+    "m5": {"dot":{"t":120,"m":0.3,"fx":"skill_fire_ground_a"}}
+   },
+   "skill_zantetsu": {"t":"multi","n":1,"m":2.6,"r":1.8,"ignoreDef":50,"fx":"fx_tier_nodachi_basic","m3":{"ignoreDef":80},"m5":{"boss":50}},
+   "special_backline": {"t":"turn","m":1.6,"r":1.6,"fx":"fx_tier_nodachi_basic","m3":{"buff":{"dr":20,"t":120}},"m5":{"stun":60}},
+   "special_break": {"t":"multi","n":1,"m":1.8,"r":1.6,"defdown":20,"fx":"weapon_blunt_a","m3":{"defdown":30},"m5":{"debuffT":2}},
+   "special_drawline": {"t":"trap","d":3,"m":1.6,"delay":40,"fx":"skill_wind_blade_b","m3":{"dist":1.5},"m5":{"twice":1}},
+   "special_leave": {"t":"back","d":1.5,"m":1.4,"fx":"fx_tier_nodachi_basic","m3":{"dist":1.5},"m5":{"ring":1}},
+   "ultimate_tenchi": {
+    "t": "rain",
+    "n": 8,
+    "r": 3.5,
+    "m": 1.4,
+    "fx": "hero_nodachi_ultimate_fx",
+    "fx2": "skill_light_pillar_a",
+    "m3": {"r":1.3},
+    "m5": {"field":{"t":300,"m":0.3,"buff":{"crit":20,"t":300}}}
+   }
+  },
+  "kanabo": {
+   "skill_ganseki": {"t":"shard","n":5,"m":0.9,"d":2.5,"fx":"projectile_stone_a","m3":{"n":2},"m5":{"stun":50}},
+   "skill_jiretsu": {"t":"line","d":4,"m":1.5,"fx":"weapon_blunt_b","m3":{"dist":1.5},"m5":{"side":1}},
+   "skill_meido": {"t":"pull","r":2.5,"m":2.2,"fx":"skill_dark_core_a","m3":{"r":1.3},"m5":{"dot":{"t":180,"m":0.3,"fx":"skill_dark_strike_a"}}},
+   "skill_onikudaki": {"t":"multi","n":3,"m":1,"r":1.4,"last":1.5,"fx":"weapon_blunt_a","m3":{"last":1.5},"m5":{"down":1}},
+   "special_bell": {"t":"nova","r":2,"m":0.8,"stun":60,"fx":"skill_light_glyph_b","m3":{"stun":90},"m5":{"vuln":20}},
+   "special_quake": {"t":"nova","r":1.6,"m":1.3,"fx":"weapon_blunt_b","m3":{"r":1.3},"m5":{"twice":1}},
+   "special_rebound": {"t":"stance","dur":50,"m":1.6,"fx":"feedback_guard_b","m3":{"qi":10},"m5":{"reflect":1}},
+   "special_retreat": {"t":"back","d":1.3,"m":1.3,"fx":"weapon_blunt_a","m3":{"inv":1},"m5":{"wall":1}},
+   "ultimate_kishin": {"t":"frenzy","n":6,"r":1.8,"m":1.3,"dur":150,"fx":"hero_kanabo_ultimate_fx","m3":{"dur":120},"m5":{"armor":1,"ls":10}}
+  },
+  "ono": {
+   "skill_daichiwari": {"t":"leap","d":1.5,"r":1.6,"m":2.2,"fx":"weapon_blunt_b","m3":{"r":1.3},"m5":{"dot":{"t":180,"m":0.3,"fx":"skill_fire_ground_a"}}},
+   "skill_kabutowari": {"t":"multi","n":1,"m":2.2,"r":1.5,"defdown":25,"fx":"weapon_cut_b","m3":{"defdown":35},"m5":{"critBroken":1}},
+   "skill_onosenpu": {"t":"spin","n":5,"r":1.5,"m":0.6,"move":1,"fx":"fx_tier_ono_basic","m3":{"move":2},"m5":{"gather":1}},
+   "skill_senpuono": {"t":"throw","n":1,"d":4,"m":1.3,"fx":"hero_ono_projectile_flight","m3":{"n":1},"m5":{"ret":1}},
+   "special_drop": {"t":"leap","d":0.8,"r":1.3,"m":1.8,"fx":"weapon_blunt_a","m3":{"r":1.3},"m5":{"stun":50}},
+   "special_pursuit": {"t":"dash","d":2.5,"m":1.4,"fx":"fx_tier_ono_basic","m3":{"dist":1.5},"m5":{"dot":{"t":120,"m":0.25,"fx":"weapon_claw_b"}}},
+   "special_reverse": {"t":"launch","m":1.6,"r":1.4,"fx":"weapon_cut_a","m3":{"m":1.2},"m5":{"vuln":30}},
+   "special_wedge": {"t":"trap","d":1.5,"m":1,"delay":10,"root":60,"fx":"skill_dark_core_b","m3":{"root":90},"m5":{"burst":1}},
+   "ultimate_yamakuzushi": {"t":"quake","n":3,"r":1.6,"m":2,"fx":"hero_ono_ultimate_fx","m3":{"grow":1},"m5":{"screen":1}}
+  },
+  "naginata": {
+   "skill_arashi": {"t":"spin","n":5,"r":1.6,"m":0.6,"fx":"skill_wind_vortex_a","m3":{"n":2},"m5":{"dot":{"t":120,"m":0.25,"fx":"skill_wind_vortex_b"}}},
+   "skill_chidori": {"t":"dash","d":3,"m":1.6,"fx":"skill_lightning_strike_a","m3":{"twice":1},"m5":{"dot":{"t":120,"m":0.3,"fx":"skill_lightning_strike_b"}}},
+   "skill_enbu": {"t":"multi","n":4,"m":0.7,"r":1.6,"fx":"fx_tier_naginata_basic","m3":{"n":2},"m5":{"qiHit":1}},
+   "skill_senpu": {"t":"sweep","m":1.4,"r":2.4,"fx":"skill_wind_vortex_a","m3":{"r":1.3},"m5":{"pull":1}},
+   "special_current": {"t":"side","d":1.5,"m":1.2,"r":1.6,"fx":"fx_tier_naginata_basic","m3":{"dist":1.5},"m5":{"inv":1}},
+   "special_double": {"t":"cross","n":2,"m":1,"r":1.6,"fx":"weapon_cut_b","m3":{"n":1},"m5":{"burst":1}},
+   "special_openpath": {"t":"sweep","m":1.1,"r":2,"knock":2,"fx":"skill_wind_blade_a","m3":{"knock":1.5},"m5":{"buff":{"spd":30,"t":180}}},
+   "special_upright": {"t":"stance","dur":70,"m":1.3,"fx":"feedback_guard_a","m3":{"dur":60},"m5":{"reflect":1}},
+   "ultimate_daikufu": {"t":"storm","dur":240,"r":1.8,"m":0.7,"fx":"hero_naginata_ultimate_fx","fx2":"skill_wind_vortex_b","m3":{"follow":1},"m5":{"burst":1}}
+  },
+  "yari": {
+   "skill_ryusei": {"t":"leap","d":2,"r":1.3,"m":2,"fx":"skill_light_beam_a","m3":{"r":1.3},"m5":{"dot":{"t":150,"m":0.3,"fx":"skill_light_glyph_a"}}},
+   "skill_senso": {"t":"multi","n":6,"m":0.45,"r":2.2,"line":1,"fx":"weapon_thrust_a","m3":{"n":4},"m5":{"pierce":1}},
+   "skill_shoryu": {"t":"launch","m":1.8,"r":1.5,"fx":"weapon_thrust_b","m3":{"m":1.2},"m5":{"wave":1,"fx5":"skill_light_pillar_a"}},
+   "skill_sorin": {"t":"line","d":3.5,"m":1.2,"spikes":1,"fx":"weapon_thrust_b","m3":{"rows":2},"m5":{"dot":{"t":120,"m":0.3,"fx":"weapon_thrust_a"}}},
+   "special_backpierce": {"t":"turn","m":1.6,"r":2,"line":1,"fx":"weapon_thrust_a","m3":{"m":1.3},"m5":{"crit":1}},
+   "special_deny": {"t":"stance","dur":60,"m":1.5,"fx":"feedback_guard_b","m3":{"dur":60},"m5":{"m":1.5}},
+   "special_lane": {"t":"dash","d":3,"m":1.2,"fx":"weapon_thrust_a","m3":{"dist":1.5},"m5":{"slow":1}},
+   "special_return": {"t":"nova","r":1.8,"m":1.2,"fx":"fx_tier_yari_basic","m3":{"r":1.3},"m5":{"qi":10}},
+   "ultimate_ryuga": {"t":"charge","d":8,"m":2.4,"fx":"hero_yari_ultimate_fx","m3":{"back":1},"m5":{"markBurst":1}}
+  },
+  "kusarigama": {
+   "skill_kamaitachi": {"t":"wave","n":1,"d":4,"m":1.2,"fx":"skill_wind_blade_a","m3":{"n":2},"m5":{"dot":{"t":120,"m":0.25,"fx":"skill_wind_vortex_a"}}},
+   "skill_kusabiki": {"t":"pull","r":3.5,"m":1.3,"one":1,"fx":"weapon_claw_a","m3":{"two":1},"m5":{"crit":1}},
+   "skill_sabaku": {"t":"dash","d":1.8,"m":1.3,"inv":1,"fx":"weapon_cut_a","m3":{"inv":1},"m5":{"echo":1}},
+   "skill_sensa": {"t":"spin","n":4,"r":1.8,"m":0.6,"fx":"weapon_claw_b","m3":{"r":1.3},"m5":{"stun":60}},
+   "special_cross": {"t":"cross","n":2,"m":1,"r":2,"fx":"weapon_claw_a","m3":{"dist":1.5},"m5":{"stun":60}},
+   "special_escape": {"t":"back","d":2,"m":0.8,"fx":"weapon_claw_b","m3":{"dist":1.5},"m5":{"nextUp":50}},
+   "special_pullcut": {"t":"pull","r":3,"m":1.4,"fx":"weapon_cut_b","m3":{"m":1.3},"m5":{"twice":1}},
+   "special_return": {"t":"throw","n":1,"d":3,"m":1,"fx":"projectile_knife_a","m3":{"m":1.3},"m5":{"slow":1,"ret":1}},
+   "ultimate_hyakki": {
+    "t": "frenzy",
+    "n": 8,
+    "r": 2.6,
+    "m": 0.9,
+    "dur": 150,
+    "fx": "hero_kusarigama_ultimate_fx",
+    "fx2": "skill_dark_strike_a",
+    "m3": {"dur":120},
+    "m5": {"field":{"t":180,"m":0.3}}
+   }
+  },
+  "staff": {
+   "skill_haja": {"t":"shot","n":1,"m":1.4,"d":5,"img":"skill_light_beam_a","m3":{"n":2},"m5":{"yokai":50}},
+   "skill_kekkai": {"t":"zone","r":2.2,"dur":300,"dr":30,"fx":"skill_light_glyph_a","m3":{"r":1.3},"m5":{"slow":1}},
+   "skill_shinrai": {"t":"rain","n":3,"r":2.5,"m":1.4,"fx":"skill_lightning_strike_a","m3":{"n":2},"m5":{"chain":1}},
+   "skill_yuko": {"t":"orbit","n":2,"r":1.3,"m":0.5,"dur":300,"fx":"skill_light_glyph_b","m3":{"n":2},"m5":{"healHit":1}},
+   "special_reflect": {"t":"stance","dur":60,"m":1.2,"fx":"skill_light_glyph_a","m3":{"dur":60},"m5":{"m":2}},
+   "special_resonance": {"t":"buff","buff":{"atk":15,"t":480},"fx":"skill_light_pillar_b","m3":{"atkX":25},"m5":{"buffCdr":20}},
+   "special_sealretreat": {"t":"trap","d":1.5,"m":1,"delay":5,"root":0,"back":1.5,"fx":"skill_light_glyph_b","m3":{"root":60},"m5":{"burst":1}},
+   "special_support": {"t":"heal","v":10,"fx":"skill_water_column_a","m3":{"v":15},"m5":{"buff":{"dr":15,"t":300}}},
+   "ultimate_nichirin": {"t":"rain","n":10,"r":4,"m":1.2,"dur":200,"fx":"hero_staff_ultimate_fx","fx2":"skill_light_pillar_a","m3":{"dur":120},"m5":{"healFull":1}}
+  },
+  "yumi": {
+   "skill_bakuretsu": {"t":"bomb","n":1,"m":1.8,"r":1.2,"d":5,"img":"projectile_arrow_a","fx":"skill_fire_ball_a","m3":{"r":1.3},"m5":{"split":1}},
+   "skill_sanrenya": {"t":"shot","n":3,"m":0.8,"d":6,"img":"projectile_arrow_a","seq":6,"m3":{"n":2},"m5":{"pierceLast":1}},
+   "skill_tenkyu": {"t":"rain","n":8,"r":2.2,"m":0.6,"dur":120,"far":3,"fx":"projectile_arrow_b","m3":{"dur":60},"m5":{"followHero":1}},
+   "skill_tsuikon": {"t":"shot","n":1,"m":1.6,"d":7,"img":"projectile_arrow_b","home":1,"m3":{"n":1},"m5":{"mark":20}},
+   "special_backshot": {"t":"back","d":1.5,"m":1.2,"shoot":1,"img":"projectile_arrow_a","m3":{"dist":1.5},"m5":{"inv":1}},
+   "special_fan": {"t":"shot","n":5,"m":0.7,"d":5,"spread":0.5,"img":"projectile_arrow_a","m3":{"n":2},"m5":{"knock":1.5}},
+   "special_marked": {"t":"mark","mark":15,"dur":300,"d":6,"fx":"skill_light_glyph_b","m3":{"mark":25},"m5":{"transfer":1}},
+   "special_tracking": {"t":"buff","buff":{"home":3,"t":600},"fx":"skill_light_glyph_a","m3":{"homeN":5},"m5":{"homeCrit":1}},
+   "ultimate_tenkyu": {"t":"rain","n":16,"r":4,"m":0.8,"dur":150,"fx":"hero_yumi_ultimate_fx","fx2":"projectile_arrow_b","m3":{"n":8},"m5":{"pillar":1}}
+  },
+  "teppo": {
+   "skill_horoku": {
+    "t": "bomb",
+    "n": 1,
+    "m": 2,
+    "r": 1.4,
+    "d": 4,
+    "img": "skill_fire_ball_a",
+    "fx": "skill_fire_rim_a",
+    "lob": 1,
+    "m3": {"n":1},
+    "m5": {"dot":{"t":180,"m":0.3,"fx":"skill_fire_ground_a"}}
+   },
+   "skill_rensha": {"t":"shot","n":3,"m":0.9,"d":8,"img":"projectile_bullet_a","seq":8,"m3":{"n":2},"m5":{"downLast":1}},
+   "skill_sandan": {"t":"shot","n":3,"m":1,"d":7,"img":"projectile_bullet_a","seq":14,"m3":{"fast":1},"m5":{"scatterLast":1}},
+   "skill_sogeki": {"t":"shot","n":1,"m":3.4,"d":10,"img":"projectile_bullet_b","charge":24,"ignoreDef":0,"m3":{"ignoreDef":50},"m5":{"crit":1,"pierce":1}},
+   "special_guardshot": {"t":"stance","dur":50,"m":1.6,"shot":1,"fx":"feedback_guard_b","m3":{"qi":10},"m5":{"m":2}},
+   "special_precision": {"t":"buff","buff":{"nextCrit":50,"t":600},"fx":"skill_light_glyph_a","m3":{"nextCrit":80},"m5":{"critD":50}},
+   "special_reloadshot": {"t":"shot","n":2,"m":0.8,"d":6,"img":"projectile_bullet_a","seq":10,"m3":{"n":1},"m5":{"buff":{"freeShots":3,"t":600}}},
+   "special_scatterback": {"t":"back","d":1.2,"m":0.6,"shoot":5,"spread":0.6,"img":"projectile_bullet_a","m3":{"n":2},"m5":{"inv":1}},
+   "ultimate_hyakuren": {
+    "t": "barrage",
+    "n": 20,
+    "m": 0.4,
+    "d": 8,
+    "dur": 110,
+    "img": "projectile_bullet_a",
+    "fx": "hero_teppo_ultimate_fx",
+    "m3": {"dur":120},
+    "m5": {"bigLast":1}
+   }
+  }
+ }
+}

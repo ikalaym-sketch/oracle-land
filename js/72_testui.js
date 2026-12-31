@@ -1,12 +1,35 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 72_testui.js
- * 版本    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
- * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.866.0  (2026-12-29)　五段一直跑的地圖（第7章追長壁姬、第10章逃往神社、外傳黑松林、終章地宮崩塌、龍的體內）、14張分層地圖縮圖修正
- * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
- * 變更    : r3.31.0 新增。選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
+ * 神諭之地 — 72_testui.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 測試頁
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            130　14_cheat
+ *            740　72_testui
+ * ========================================================================== */
+
+/* ■ 14_cheat
+ * 說明    : 「動作檢視」：列出目前武器全部動作，點選即播放（檢查錨點／特效位置用）。
+ * 說明    : 選單「測試」分頁（舊版測試模式擴充版）：開關類＋一鍵指令。
+ * 說明    : 開關（只存在記憶體，重新整理即關閉，不寫入存檔）：
+ *             無敵 god／秒殺 kill／技能無冷卻 nocd／氣永遠滿 qi／免費學習 free／奧義免 Lv40 unlock／顯示 FPS fps
+ *           指令（會改存檔，關選單時一次寫入）：等級 +10／滿級、技能點 +20、目前武器熟練度滿、全武器熟練度滿、
+ *             目前武器技能全 Lv5、錢 +10000、素材 +50、生成裝備（選品質）、清除敵人、生成妖怪 ×5、傳送場景、快速換武器。
+ */
+G.MOD(130, '14_cheat', (function () {
+  'use strict';
+  const ctx = G.ctx, M = G.MENU;
+  const CH = G.CHEAT = { on: { god: false, kill: false, nocd: false, qi: false, free: false, unlock: false, fps: false }, q: 3,
+    fpsV: 0, _fc: 0, _ft: 0,
+    drawFps() { if (!CH.on.fps) return; const t = performance.now(); CH._fc++; if (t - CH._ft >= 500) { CH.fpsV = Math.round(CH._fc * 1000 / (t - CH._ft)); CH._fc = 0; CH._ft = t; }
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(G.LW / 2 - 70, 2 + G.SAFE.t, 140, 18);
+      G.txt('FPS ' + CH.fpsV + '　敵 ' + G.E.length + '　效 ' + G.FX.length, G.LW / 2, 11 + G.SAFE.t, 10, CH.fpsV >= 55 ? '#8fd38f' : CH.fpsV >= 40 ? '#f3d98a' : '#e07a6a', 'center', G.FONT, 700); } };
+  M.TABS.push('測試');
+  /* r3.748.0：測試頁的內容全部在 72_testui（舊的單頁清單：等級、錢、素材、生成裝備、傳送、換武器、動作檢視 已在 72 有對應，刪除） */
+}));
+
+/* ■ 72_testui
+ * 說明    : 選單「測試」分頁重新設計（取代 14_cheat 的單頁長清單；開關沿用 G.CHEAT.on）。
  *           ・左側直排子分頁：開關／劇情／數值／武器／夥伴／地圖／生成／道具。
  *           ・按鈕高 ≥44px、字 14px；手機 2 欄、平板 3 欄。測試功能藍色；會改存檔的橘色，按一次變「再按一次確認」（2 秒內再按才執行）。
  *           ・劇情：選章 → 選任務 → 選步驟，直接跳到該步（前面章節的任務、頭目、夥伴加入自動補齊）並傳送到該步地圖；抉擇值可直接設定。
@@ -17,13 +40,13 @@
  *           ・生成：一般怪、精英、本圖頭目重生、世界事件；清除敵人。
  *           ・道具：等級、技能點、錢、素材、生成裝備（品質＋武器種類）、三神器。
  * 依賴    : 08_menu（M.ui、M.PAGE）、14_cheat（G.CHEAT）、53_quest、52_hub、13_weapons、49_party、69_items、22_event。
- * ========================================================================== */
-'use strict';
-(function () {
+ */
+G.MOD(740, '72_testui', (function () {
+  'use strict';
   const ctx = G.ctx, C = G.C, M = G.MENU, CH = G.CHEAT; if (!M || !CH) return;
-  const R = () => G.RPG, W = () => G.WPN, Q = () => G.QST, F = () => G.SAVE.data.flags, HUB = () => G.HUB;
+  const R = () => G.RPG, W = () => G.WPN, Q = () => G.QST, F = G.FN.flags, HUB = () => G.HUB;
   const T = G.TESTUI = { tab: 0, ch: 1, q: null, mg: 0, conf: null, confT: 0, wk: null, ts: 1, step1: 0, anchor: false };
-  const TABS = ['開關', '進度', '戰鬥', '角色', '裝備', '素材', '地圖', '刀光'];   /* r3.748.0：角色道具拆成角色／裝備／素材 */   /* r3.656.0：刀光（304 依屬性調外圈） */   /* r3.306.0：10 頁合併成 5 頁（內容不變，只搬位置） */
+  const TABS = ['開關', '進度', '戰鬥', '角色', '裝備', '素材', '地圖', '天候'];
   const done = t => { G.SAVE.markDirty(); G.UI.toast(t); };
   /* ---------- 按鈕：藍＝測試、橘＝改存檔（要確認）、金＝選中 ---------- */
   let VIS = null;
@@ -154,11 +177,10 @@
     const hit0 = M.ui.hit; M.ui.hit = function (hx, hy, hw, hh, fn) { const t = Math.max(hy, VIS[0]), b = Math.min(hy + hh, VIS[1]); if (b - t < 4) return; return hit0.call(this, hx, t, hw, b - t, fn); };   /* r3.749.0：按鈕被捲到上方膠囊／下緣底下時，只在看得到的那一段才能按（原本點上方膠囊會連按到被蓋住的按鈕） */
     try { const y0 = yy; PAGES[i].draw( { cx, cw, cols, RH, gap, head, grid, text, get y() { return yy; }, set y(v) { yy = v; } }); T.hh[i] = yy - y0; } finally { M.ui.hit = hit0; }
     ctx.restore(); VIS = null; };
-  (function hkO() { if (!M.OPTS) return setTimeout(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
+  (function hkO() { if (!M.OPTS) return G.WAIT(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const OLD = [
     { draw(u) {
-        { const v = G.GLR && G.GLR.hdSet ? G.GLR.hdSet() : 0, ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k));
-          const M9 = G.MAPFX, m9 = M9.clk(); u.head('時間　第 ' + (m9 | 0) + ' 分（20 分一輪）'); u.grid([['清晨', 0.5], ['中午', 5], ['黃昏', 9.2], ['入夜', 11.5], ['半夜', 15], ['天快亮', 19.2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M9.setTod(M9.nightAt(k), 0, k); }, Math.abs(m9 - k) < 0.4 ? 'on' : 'test', 'td' + k)); }
+        { const v = G.GLR && G.GLR.hdSet ? G.GLR.hdSet() : 0, ok = G.GLR && G.GLR.ok && G.GLR.hd && !G.GLR.hdNo(); u.head('立體模型感' + (ok ? '' : '　這台手機不支援')); u.grid([['關', 0], ['像模型', 1], ['淡一點', 2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { G.SAVE.data.hd2 = k; G.SAVE.markDirty(); G.UI.toast(k ? '立體模型感：' + n : '立體模型感：關'); }, v === k ? 'on' : ok ? 'test' : 'off', 'hd' + k)); }
         u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
@@ -207,7 +229,7 @@
           const P = PY.list.find(p => p.id === id), act = n => () => { if (!P) return G.UI.toast('先設出戰並關選單'); M.close(); G.STORY.later(6, () => PY.cast(P, n, 'tap')); };
           u.grid([[on ? '退出' : '加入', () => { if (on) { delete f[jk]; const i = s.indexOf(id); if (i >= 0) PY.setSlot(i, null); } else { f[jk] = 1; PY.onJoin(id); } done(D.name + (on ? ' 退出' : ' 加入')); }, 'save'], ['出戰 1', () => PY.setSlot(0, id), on ? 'test' : 'off'], ['出戰 2', () => PY.setSlot(1, id), on ? 'test' : 'off'], ['普攻', act('ordinary'), P ? 'test' : 'off'], ['指令', act('command'), P ? 'test' : 'off'], ['大招', act('grandCombo'), P ? 'test' : 'off']], u.cols === 3 ? 6 : 3,
             ([n, fn, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, fn, k, 'p' + id + n)); } } },
-    { draw(u) { const S = G.D.scenes, WD = G.WORLD, grp = [['城鎮', Object.keys(S).filter(i => /^(hub_|T_)/.test(i))]];
+    { draw(u) { const S = G.D.scenes, grp = [['城鎮', Object.keys(S).filter(i => /^(hub_|T_)/.test(i))]];
         for (let c = 1; c <= 12; c++) grp.push(['第 ' + c + ' 章', HUB().ids(c).filter(i => S[i])]); grp.push(['外傳', Object.keys(S).filter(i => /^[GTEO]\d\d$/.test(i)).sort()]);   /* r3.391.0：外傳地圖（北歐 G、對馬 T、吸血鬼 E、希臘 O） */
         grp.push(['副本', Object.keys(S).filter(i => /^D_/.test(i))], ['任務地圖', Object.keys(S).filter(i => S[i].quest && !(G.RUNMAPS || {})[i] && !/^(hub_|T_|D_)/.test(i))]);
         u.head('一直跑的地圖'); u.grid(Object.keys(G.RUNMAPS || {}).map(k => [G.RUNMAPS[k].name, () => { M.close(); G.DLG.list = null; G.QSTAGE.runTry(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'test'));
@@ -342,7 +364,7 @@
   ];
   /* r3.306.0：新分頁＝舊頁依序接起來；ID＝編號工具（202_ids 提供） */
   const IDP = k => ({ draw(u) { const I = G.ID; if (I && I.page) I.page(k, u, btn); } });
-  const [P_TOG, P_JUMP, P_CHOICE, P_WPN, P_PARTY, P_MAP, P_SPAWN, P_CHAR, P_GEAR, P_MATS, P_WORLD, P_ARC, P_NG2] = OLD;   /* r3.748.0：8 頁（開關／進度／戰鬥／角色／裝備／素材／地圖／刀光） */
+  const [P_TOG, P_JUMP, P_CHOICE, P_WPN, P_PARTY, P_MAP, P_SPAWN, P_CHAR, P_GEAR, P_MATS, P_WORLD, P_ARC, P_NG2] = OLD;   /* r3.748.0：8 頁（開關／進度／戰鬥／角色／裝備／素材／地圖／天候） */
   /* r3.782.0：終章與守護之龍篇，依分頁拆開（地圖／戰鬥／裝備／素材） */
   /* r3.785.0：八岐異常紀錄（蛇頭被判死／消失／沒有頭打得到時自動記；回報用） */
   const P_ORO = { draw(u) { const L = G.SAVE.data.oroLog || []; u.head('八岐大蛇異常紀錄（' + L.length + ' 筆）');
@@ -363,8 +385,8 @@
         u.grid([['黎鳶', 'n_sz_liyuan'], ['李長歌', 'n_sz_li_changge'], ['洛千機', 'n_sz_luo_qianji'], ['裴文正', 'n_sz_pei_wenzheng'], ['屠剛（劇情用）', 'n_sz_tu_gang'], ['港口官員', 'n_sz_port_official'], ['船行老闆', 'n_sz_ship_owner'],
           ['碼頭工頭', 'n_sz_dock_foreman'], ['守門官', 'n_sz_gate_officer'], ['茶館老闆', 'n_sz_teahouse_owner'], ['書吏', 'n_sz_clerk'], ['商隊老闆', 'n_sz_caravan_boss'], ['被擄的青年', 'n_sz_hostage_m'], ['被擄的姑娘', 'n_sz_hostage_f']],
           u.cols, ([n, id], bx, by, bw) => btn(bx, by, bw, u.RH, n, pv(id, n), 'test', 'szp' + id));
-        u.grid([['半身像：洛千機（正氣→冷笑）', () => G.DLG.start([{ who: 'luo_qianji', text: '在下洛千機。路過而已。' }, { who: 'luo_qianji_sneer', text: '……路過而已。' }])],
-          ['半身像：屠剛（附身→清醒）', () => G.DLG.start([{ who: 'sz_tu_gang_possessed', text: '吼——！' }, { who: 'sz_tu_gang', text: '……我、我剛剛在做什麼？' }])]],
+        u.grid([['半身像：洛千機（正氣→冷笑）', () => G.DLG.start(G.LN('72_testui.1'))],
+          ['半身像：屠剛（附身→清醒）', () => G.DLG.start(G.LN('72_testui.2'))]],
           u.cols, ([n, fn], bx, by, bw) => btn(bx, by, bw, u.RH, n, go(fn), 'test', 'szx' + n)); } };
   const P_SZWAR = { draw(u) { const Z = G.SZM; if (!Z) return; u.head('終章・神州大陸：頭目與世界事件');
         const go = fn => () => { M.close(); G.DLG.list = null; fn(); };
@@ -391,6 +413,16 @@
   const P_ACT = { draw(u) { const un = W().unit(), acts = un ? Object.keys(un.act).sort() : []; if (!acts.length) return; u.head('動作檢視（點了關選單並播放 1 次，不造成傷害）'); T.actO = T.actO || 0;
       u.grid([['動作清單（' + acts.length + '）' + (T.actO ? '　▲' : '　▼'), () => { T.actO = !T.actO; }]], 1, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, T.actO ? 'on' : 'test'));
       if (T.actO) u.grid(acts, u.cols + 1, (n, bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { M.close(); G.H.face = G.H.face || 1; G.heroStartAct(n, 'skill', { ev: [] }); })); } };
-  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, P_ORO, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [IDP('slash')]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
+  /* 天候：時間、天氣、天候效果的數量、地圖粒子。天氣和粒子只在這次遊玩有效，換地圖也照選的；時間和數量會存檔 */
+  const PTS = [['綠葉', 'leaf', 'leafG'], ['枯葉', 'leaf', 'leafD'], ['竹葉', 'leaf', 'bamG'], ['枯竹葉', 'leaf', 'bamD'], ['松針', 'leaf', 'pine'], ['柳葉', 'leaf', 'wil'], ['銀杏', 'leaf', 'gink'], ['紅楓', 'maple', 'mapR'], ['橘楓', 'maple', 'mapO'], ['櫻花', 'petal', 'sak'], ['桃花', 'petal', 'momo'], ['白梅', 'petal', 'ume'],
+    ['芒草', 'fluff', 'susu'], ['蒲公英', 'fluff', 'dand'], ['稻殼', 'fluff', 'husk'], ['稻草', 'fluff', 'straw'], ['黑羽', 'fluff', 'fthB'], ['白羽', 'fluff', 'fthW'], ['白蝶', 'bug', 'btW'], ['黃蝶', 'bug', 'btY'], ['藍蝶', 'bug', 'btB'], ['蜻蜓', 'bug', 'drg'], ['螢火蟲', 'fly', ''], ['光點', 'mote', ''],
+    ['灰燼', 'ash', 'ash'], ['熱灰', 'ash', 'ashH'], ['炭屑', 'ash', 'coal'], ['符紙', 'ash', 'fuda'], ['火星', 'ember', ''], ['藍鬼火', 'wisp', 'wspB'], ['紫鬼火', 'wisp', 'wspP'], ['綠鬼火', 'wisp', 'wspG'], ['雪', 'snow', ''], ['冰晶', 'ice', ''], ['雨', 'rain', ''], ['貼地霧', 'mist', ''], ['風沙', 'sand', ''], ['水珠', 'spray', ''], ['浮塵', 'dust', ''], ['細絲', 'silk', '']];
+  const P_SKY = { draw(u) { const MF = G.MAPFX, AX = G.AMBX, D = G.SAVE.data, m = MF.clk(), re = () => { AX.sid = ''; };
+      u.head('時間　第 ' + (m | 0) + ' 分（20 分一輪）'); u.grid([['清晨', 0.5], ['中午', 5], ['黃昏', 9.2], ['入夜', 11.5], ['半夜', 15], ['天快亮', 19.2]], 3, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { MF.setTod(MF.nightAt(k), 0, k); }, Math.abs(m - k) < 0.4 ? 'on' : 'test'));
+      u.head('天氣' + (MF.wxCan(G.SC.id) ? '' : '　這張圖不變天')); u.grid([['照遊戲'], ['晴', '', 0], ['陰', 'c', 0], ['雨', 'r', 0], ['雷雨', 'r', 1], ['霧', 'f', 0]], 3, ([n, w, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { MF.wxT = w; MF.wxF = f; re(); }, MF.wxT === w && (w === undefined || MF.wxF === f) ? 'on' : 'test'));
+      u.head('天候效果'); const v = D.amb === undefined ? 2 : D.amb; u.grid(['關', '少', '標準', '多', '超多'].map((n, i) => [n, i]), 5, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { D.amb = i; G.SAVE.markDirty(); }, v === i ? 'on' : 'test'));
+      const T = AX.tp || (AX.tp = []), at = p => T.findIndex(q => q[0] === p[1] && q[1] === p[2]); u.head('地圖粒子' + (T.length ? '　選了 ' + T.length + ' 種' : ''));
+      u.grid([['照地圖']].concat(PTS), 4, (p, bx, by, bw) => btn(bx, by, bw, u.RH, p[0], p[1] ? () => { const i = at(p); if (i >= 0) T.splice(i, 1); else T.push([p[1], p[2]]); re(); } : () => { T.length = 0; re(); }, (p[1] ? at(p) >= 0 : !T.length) ? 'on' : 'test')); } };
+  const GROUP = [[P_TOG, IDP('tools')], [P_JUMP, P_CHOICE, P_ARC, P_NG2, IDP('prog'), IDP('dojo')], [P_WPN, P_ACT, P_PARTY, P_SPAWN, P_WORLD, P_SZWAR, P_ORO, IDP('combat')], [P_CHAR], [P_GEAR, P_SZGEAR, IDP('gear')], [P_MATS, P_SZMATS], [P_MAP, P_SZMAP, IDP('list')], [P_SKY]];   /* r3.782.0：終章／龍篇拆到對應分頁 */
   const PAGES = GROUP.map(L => ({ draw(u) { for (const pg of L) pg.draw(u); } }));
-})();
+}));

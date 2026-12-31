@@ -1,0 +1,31 @@
+{
+ "_註": {"TEA":["r3.809.0：20 種茶食各自圖示 ic_tea_*（a/ic2）","r3.798.0：新增 8 種（兩種效果；b2／v2）","r3.868.0：晚上的烤魚攤（nt＝只有夜攤賣）：吃法、背包、時間都跟茶食一樣，效果高一截"]},
+ "TEA": [
+  {"k":"dango","c":"food","n":"三色糰子","b":"atk","v":8,"u":"攻擊 +{v}%","ic":"ic_tea_dango","L":1},
+  {"k":"onigiri","c":"food","n":"梅子飯糰","b":"crit","v":6,"u":"會心率 +{v}%","ic":"ic_tea_onigiri","L":1},
+  {"k":"matcha","c":"drink","n":"熱抹茶","b":"cdr","v":8,"u":"冷卻時間 −{v}%","ic":"ic_tea_matcha","L":1},
+  {"k":"mugicha","c":"drink","n":"冰麥茶","b":"dr","v":8,"u":"受到傷害 −{v}%","ic":"ic_tea_mugicha","L":1},
+  {"k":"taiyaki","c":"food","n":"鯛魚燒","b":"critD","v":20,"u":"會心傷害 +{v}%","ic":"ic_tea_taiyaki","L":1},
+  {"k":"kashiwa","c":"food","n":"柏餅","b":"exp","v":15,"u":"經驗 +{v}%","ic":"ic_tea_kashiwa","L":1},
+  {"k":"amazake","c":"drink","n":"甘酒","b":"aspd","v":10,"u":"攻速 +{v}%","ic":"ic_tea_amazake","L":3},
+  {"k":"kusamochi","c":"food","n":"草餅","b":"ls","v":3,"u":"吸血 +{v}%","ic":"ic_tea_kusamochi","L":3},
+  {"k":"kuzuyu","c":"drink","n":"葛湯","b":"regen","v":2,"u":"每 5 秒回復生命 {v}%","ic":"ic_tea_kuzuyu","L":5},
+  {"k":"kintsuba","c":"food","n":"金鍔","b":"gold","v":25,"u":"金錢 +{v}%、寶物發現 +{h}%","ic":"ic_tea_kintsuba","L":5},
+  {"k":"warabi","c":"food","n":"蕨餅","b":"mspd","v":12,"u":"移動速度 +{v}%","ic":"ic_tea_warabi","L":7},
+  {"k":"yokan","c":"food","n":"栗羊羹","b":"armorP","v":10,"u":"防禦 +{v}%","ic":"ic_tea_yokan","L":7},
+  {"k":"sakuramochi","c":"food","n":"櫻餅","b":"atk","v":5,"b2":"crit","v2":3,"u":"攻擊 +{v}%、會心率 +{v2}%","ic":"ic_tea_sakuramochi","L":2},
+  {"k":"genmaicha","c":"drink","n":"玄米茶","b":"exp","v":8,"b2":"gold","v2":8,"u":"經驗 +{v}%、金錢 +{v2}%","ic":"ic_tea_genmaicha","L":2},
+  {"k":"mitarashi","c":"food","n":"御手洗糰子","b":"aspd","v":6,"b2":"mspd","v2":6,"u":"攻速 +{v}%、移動速度 +{v2}%","ic":"ic_tea_mitarashi","L":4},
+  {"k":"hojicha","c":"drink","n":"焙茶","b":"dr","v":5,"b2":"regen","v2":1,"u":"受到傷害 −{v}%、每 5 秒回復生命 {v2}%","ic":"ic_tea_hojicha","L":4},
+  {"k":"daifuku","c":"food","n":"大福","b":"armorP","v":8,"b2":"dr","v2":4,"u":"防禦 +{v}%、受到傷害 −{v2}%","ic":"ic_tea_daifuku","L":6},
+  {"k":"umekobu","c":"drink","n":"梅昆布茶","b":"cdr","v":6,"b2":"critD","v2":10,"u":"冷卻時間 −{v}%、會心傷害 +{v2}%","ic":"ic_tea_umekobu","L":6},
+  {"k":"konpeito","c":"food","n":"金平糖","b":"gold","v":15,"b2":"exp","v2":10,"u":"金錢 +{v}%、經驗 +{v2}%","ic":"ic_tea_konpeito","L":8},
+  {"k":"ujikintoki","c":"drink","n":"宇治金時","b":"atk","v":5,"b2":"cdr","v2":5,"b3":"crit","v3":5,"b4":"dr","v4":5,"u":"攻擊 +{v}%、冷卻 −{v2}%、會心率 +{v3}%、受到傷害 −{v4}%","ic":"ic_tea_ujikintoki","L":10},
+  {"k":"y_ayu","nt":1,"c":"food","n":"鹽烤香魚","b":"atk","v":12,"b2":"crit","v2":4,"u":"攻擊 +{v}%、會心率 +{v2}%","ic":"ic_yatai_fish","L":1},
+  {"k":"y_saba","nt":1,"c":"food","n":"味噌烤鯖魚","b":"armorP","v":12,"b2":"dr","v2":6,"u":"防禦 +{v}%、受到傷害 −{v2}%","ic":"ic_yatai_fish","L":1},
+  {"k":"y_ika","nt":1,"c":"food","n":"醬烤魷魚","b":"aspd","v":10,"b2":"mspd","v2":8,"u":"攻速 +{v}%、移動速度 +{v2}%","ic":"ic_yatai_fish","L":1},
+  {"k":"y_unagi","nt":1,"c":"food","n":"蒲燒鰻魚","b":"ls","v":4,"b2":"regen","v2":2,"u":"吸血 +{v}%、每 5 秒回復生命 {v2}%","ic":"ic_yatai_fish","L":1},
+  {"k":"y_hone","nt":1,"c":"drink","n":"魚骨酒","b":"cdr","v":10,"b2":"critD","v2":15,"u":"冷卻時間 −{v}%、會心傷害 +{v2}%","ic":"gift_daiginjo","L":1},
+  {"k":"y_jiru","nt":1,"c":"drink","n":"鬼族辣魚湯","b":"atk","v":7,"b2":"crit","v2":5,"b3":"cdr","v3":5,"u":"攻擊 +{v}%、會心率 +{v2}%、冷卻時間 −{v3}%","ic":"ic_tea_kuzuyu","L":1}
+ ]
+}

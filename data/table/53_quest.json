@@ -1,0 +1,39 @@
+{
+ "QTXT": {
+  "Q_post_seki": "驛馬沿著東海道一路疾行……",
+  "Q_road_pine": "驛馬沿著松林古道前進……",
+  "Q_road_willow": "你們沿著河堤往東走……",
+  "Q_post_nikko": "驛馬往北，穿過杉林……",
+  "Q_road_cedar": "你們走進晨霧中的杉林……",
+  "Q_road_rice": "金色的稻浪在風裡起伏……",
+  "Q_post_hakone": "驛馬往西，石坂越來越陡……",
+  "Q_road_moss": "青苔石坡在林間蜿蜒……",
+  "Q_road_fuji": "翻過峠道，富士就在眼前……",
+  "Q_mountain_cedar": "修驗者的山路，越走越深……",
+  "Q_mountain_redcliff": "赤色的岩壁下，雲海翻湧……",
+  "Q_mountain_valley": "你們走進深山的谷底……",
+  "Q_coast_supply_camp": "水軍的船駛出河口……",
+  "Q_coast_cliff_muster": "船靠上海崖……",
+  "Q_reef_naval_base": "船朝著礁島駛去……",
+  "Q_gojo_bridge_duel": "月光下，你們走向五條大橋……",
+  "Q_night_rice": "入夜。你們走進月下的稻田……",
+  "Q_night_susuki": "入夜。芒草在月光下發亮……"
+ },
+ "BODY": {
+  "武藏坊弁慶": ["b_mb_benkei",1.3,"benkei_idle_right3q"],
+  "弁慶": ["b_mb_benkei",1.3,"benkei_idle_right3q"],
+  "源義經": ["b_yoshitsune",1,"yoshitsune_p1_idle_right3q"],
+  "牛若丸": ["b_yoshitsune",1,"yoshitsune_p1_idle_right3q"],
+  "九尾": ["b_kyubi_h",1.1,"kyubih_idle_right3q"],
+  "道摩": ["b_doma",1],
+  "時雨": ["n_t_human_clerk",1,null,1],
+  "酒吞童子": ["b_shuten",1.1],
+  "玄朔": ["b_fumu_gensaku",1],
+  "鐵藏": ["b_fumu_tetsuzo",1],
+  "朱鷺": ["b_fumu_toki",1],
+  "鎌鼬三兄弟": ["b_kama",0.9,"kama1_idle_left3q",-1],
+  "傘妖": ["e:karakasa",0.75],
+  "仙鶴": ["b_enno",1.6,"enno_ao_wing_guard"],
+  "無名武士": ["e:skel",0.5]
+ }
+}

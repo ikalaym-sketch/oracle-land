@@ -1,0 +1,51 @@
+{
+ "GD": {
+  "gd_tyrfing": [
+   ["魔劍・提爾鋒","weapon","katana",["crit","critD","atk","atk","spd"],[["ikari",3],["zan",3]],"必定會心，但會心傷害 −50%；每次出手扣自己 1% 生命；生命低於 30% 時傷害 +40%"],
+   120,
+   "gd_loki",
+   "擊敗洛基"
+  ],
+  "gd_gram": [
+   ["屠龍劍・格拉墨","weapon","nodachi",["atk","critD","hp","crit","cdr"],[["zan",3],["shin",3]],"對頭目傷害 +12%；頭目破綻、暈眩中命中時追加一斬 100%（3 秒一次）"],
+   120,
+   "gd_fenrir",
+   "擊敗芬里爾"
+  ],
+  "gd_helscythe": [
+   ["冥冰鐮","weapon","naginata",["atk","hp","critD","def","crit"],[["hyo",3],["kon",3]],"重擊在地上留下冰痕 2 秒：踩到的敵人被冰霜減速、每 0.3 秒受 30% 傷害"],
+   120,
+   "gd_hel",
+   "擊敗赫爾"
+  ],
+  "gd_gungnir": [
+   ["永恆之槍・昆古尼爾","weapon","yari",["atk","atk","critD","crit","cdr"],[["rai",3],["ha",3]],"裝備技「天槍」（冷卻 60 秒）：槍升上天空，往前方砸下，中範圍炸裂 800%（地裂碎石）"],
+   200,
+   "gd_trial_all",
+   "奧丁試煉全勝"
+  ],
+  "gd_ullr": [
+   ["烏勒爾之弓","weapon","yumi",["atk","crit","critD","spd","mf"],[["kaze",3],["un",3]],"普攻改為追魂箭（自動追蹤）；越遠的敵人傷害越高（最多 +40%）"],
+   120,
+   "gd_summit",
+   "擊敗赫拉斯瓦爾格"
+  ],
+  "gd_mjolnir": [
+   ["雷神之鎚（雷彈）","weapon","teppo",["atk","cdr","critD","crit","gf"],[["rai",3],["den",3]],"子彈化為雷彈：命中時連鎖電擊附近 3 名敵人，各 60%"],
+   120,
+   "gd_jorm",
+   "擊敗耶夢加得"
+  ],
+  "gd_aegis": [["恐懼之盔","head",null,["hp","def","hp","cdr","ls"],[["goho",3],["kon",3]],"受擊時，周圍每名敵人 10% 機率陷入恐懼 1 秒（停止行動）【英靈殿套裝】"],80,"gd_meadow","擊敗希格倫"],
+  "gd_jarn": [["雷神鐵手套","hands",null,["atk","crit","critD","def","hp"],[["rai",3],["den",3]],"連段第 4 下起，每下追加落雷 20%【英靈殿套裝】"],80,"gd_jorm","擊敗耶夢加得"],
+  "gd_megin": [["力量腰帶","body",null,["def","hp","atk","hp","ls"],[["ikari",3],["goho",3]],"生命越低傷害越高（最多 +30%）【英靈殿套裝】"],80,"gd_crystal","擊敗奧斯林"],
+  "gd_sleipnir": [["八足神駒蹄","feet",null,["spd","cdr","hp","def","crit"],[["kaze",3],["toki",3]],"翻滾距離 +30%；翻滾後 1 秒移動速度 +20%【英靈殿套裝】"],80,"gd_hel","擊敗赫爾"],
+  "gd_draupnir": [["金環・德羅普尼爾","charm",null,["mf","gf","atk","crit","hp"],[["un",3],["en",3]],"擊殺時 20% 機率多掉一份錢"],60,"gd_end","外傳通關"],
+  "gd_norn": [
+   ["諾倫之線","charm",null,["atk","hp","cdr","crit","def"],[["toki",3],["un",3]],"裝備技「命運女神」（冷卻 60 秒）：隨機召喚一位命運女神助戰 30 秒（用她自己的招式）"],
+   250,
+   "gd_norns_win",
+   "在奧丁試煉打贏命運三女神"
+  ]
+ }
+}

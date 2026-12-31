@@ -4,7 +4,7 @@ from fontTools.ttLib import TTCollection
 from fontTools import subset
 def chars():
     S=set(map(chr,range(0x20,0x7f)))|set('　、。，．・：；？！「」『』（）《》〈〉【】〔〕—…‧～％＋－×÷＝／＜＞○●◎◇◆□■△▲▽▼☆★→←↑↓↗↘↙↖⇄⇆ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ①②③④⑤⑥⑦⑧⑨⑩°·–“”‘’々〆〇ー０１２３４５６７８９')
-    for f in glob.glob('js/*.js')+glob.glob('a/**/*.json',recursive=True)+['index.html','test.html']:
+    for f in glob.glob('js/*.js')+glob.glob('data/**/*.json',recursive=True)+glob.glob('a/**/*.json',recursive=True)+['index.html','test.html']:
         if f.endswith(('hash.json','packs.json')): continue
         t=open(f,encoding='utf8',errors='ignore').read()
         if f.endswith('.js'): t=re.sub(r'/\*.*?\*/','',t,flags=re.S); t=re.sub(r'(?m)(^|\s)//.*$','',t)

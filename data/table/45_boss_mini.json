@@ -1,0 +1,173 @@
+{
+ "DEF": {
+  "benkei": {
+   "u": "b_mb_benkei",
+   "size": 1.4,
+   "walk": "walk",
+   "range": 1.6,
+   "moves": [
+    {"t":"arc","c":"sweep","r":1.6,"at":0.7,"m":1.2,"f":"benkei_sweep_arc","kb":0.8},
+    {"t":"ring","c":"stamp","r":2,"at":0.8,"m":1.1,"f":"benkei_stamp_dust"},
+    {"t":"guard","c":"vow","r":2,"at":1.6,"m":1.3,"f":"benkei_vow_pressure"}
+   ]
+  },
+  "ise_yoshimori": {
+   "u": "b_mb_ise",
+   "size": 1.1,
+   "walk": "walk",
+   "range": 4,
+   "moves": [
+    {"t":"lane","c":"aim","c2":"shot_first","len":7,"w":0.7,"at":0.8,"m":1,"f":"ise_yoshimori_arrow_trail","n":2,"gap":0.5,"proj":"ise_yoshimori_arrow"},
+    {"t":"shift","c":"sidestep","f":"ise_yoshimori_sidestep_wind"}
+   ]
+  },
+  "kamei_shigekiyo": {
+   "u": "b_mb_kamei",
+   "size": 1.15,
+   "walk": "walk",
+   "range": 1.5,
+   "moves": [
+    {"t":"lane","c":"downslash","len":2.8,"w":0.9,"at":0.6,"m":1.2,"f":"kamei_shigekiyo_downslash_streak","dash":1},
+    {"t":"ring","c":"returncut","r":1.6,"at":0.7,"m":1.1,"f":"kamei_shigekiyo_return_arc"},
+    {"t":"arc","c":"turncut","r":1.5,"at":0.6,"m":1,"f":"kamei_shigekiyo_turn_arc"}
+   ]
+  },
+  "hitachibo_kaison": {
+   "u": "b_mb_kaison",
+   "size": 1.1,
+   "walk": "walk",
+   "range": 3.2,
+   "moves": [
+    {"t":"drop","c":"staff_tap","r":1,"at":0.9,"m":0.9,"f":"hitachibo_kaison_ring_cue","n":3,"gap":0.45},
+    {"t":"lane","c":"echo","len":6,"w":0.9,"at":0.9,"m":1,"f":"hitachibo_kaison_old_trace"},
+    {"t":"ring","c":"seal","r":1.8,"at":0.8,"m":0.9,"f":"hitachibo_kaison_dream_release"}
+   ]
+  },
+  "byakko": {
+   "u": "b_mb_byakko",
+   "size": 1.35,
+   "walk": "walk",
+   "range": 1.8,
+   "moves": [
+    {"t":"drop","c":"pounce","r":1.2,"at":0.8,"m":1.2,"f":"byakko_landing_dust","jump":1},
+    {"t":"lane","c":"rush","len":4.5,"w":1,"at":0.6,"m":1.1,"f":"byakko_rush_streak","dash":1},
+    {"t":"arc","c":"turn_claw","r":1.5,"at":0.55,"m":1,"f":"byakko_claw_arc"}
+   ]
+  },
+  "suzaku": {
+   "u": "b_mb_suzaku",
+   "size": 1.3,
+   "walk": "step",
+   "range": 3,
+   "moves": [
+    {"t":"lane","c":"skim","len":5,"w":1,"at":0.7,"m":1.1,"f":"suzaku_skim_trail","dash":1},
+    {"t":"fan","c":"feather_cast","len":6,"w":0.6,"at":0.8,"m":0.9,"f":"suzaku_feather_fire","n":3},
+    {"t":"ring","c":"flare","r":1.8,"at":0.7,"m":1,"f":"suzaku_ember_release"}
+   ]
+  },
+  "seiryu": {
+   "u": "b_mb_seiryu",
+   "size": 1.4,
+   "walk": "coil_step",
+   "range": 2.4,
+   "moves": [
+    {"t":"lane","c":"dragon_lance","len":6,"w":1,"at":0.8,"m":1.2,"f":"seiryu_lance_wake","dash":1},
+    {"t":"arc","c":"tail_wave","r":1.8,"at":0.65,"m":1,"f":"seiryu_tail_arc","kb":0.6},
+    {"t":"ring","c":"coil_release","r":2,"at":0.8,"m":1,"f":"seiryu_coil_wave"}
+   ]
+  },
+  "genbu": {
+   "u": "b_mb_genbu",
+   "size": 1.45,
+   "walk": "step",
+   "range": 1.8,
+   "moves": [
+    {"t":"ring","c":"stomp","r":2.1,"at":0.85,"m":1.2,"f":"genbu_stomp_wave"},
+    {"t":"lane","c":"serpent_strike","len":3.4,"w":0.9,"at":0.6,"m":1,"f":"genbu_serpent_arc"},
+    {"t":"guard","c":"brace","r":2.2,"at":1.6,"m":1.1,"f":"genbu_ward_wave"}
+   ]
+  },
+  "zenki": {
+   "u": "b_mb_zenki",
+   "size": 1.35,
+   "walk": "walk",
+   "range": 1.6,
+   "moves": [
+    {"t":"arc","c":"cleave","r":1.5,"at":0.75,"m":1.3,"f":"zenki_cleave_slash"},
+    {"t":"lane","c":"rush","len":3.6,"w":1,"at":0.6,"m":1.1,"f":"zenki_rush_dust","dash":1},
+    {"t":"guard","c":"guard","r":1.8,"at":1.4,"m":1.1,"f":"zenki_stone_release"}
+   ]
+  },
+  "goki": {
+   "u": "b_mb_goki",
+   "size": 1.25,
+   "walk": "step",
+   "range": 3,
+   "moves": [
+    {"t":"lane","c":"pour","len":5.5,"w":1,"at":0.8,"m":1,"f":"goki_water_line"},
+    {"t":"drop","c":"flow","r":1.1,"at":0.9,"m":0.9,"f":"goki_pour_arc","n":2,"gap":0.5},
+    {"t":"ring","c":"seal","r":1.7,"at":0.75,"m":0.9,"f":"goki_vessel_cue"}
+   ]
+  },
+  "oniking": {
+   "u": "b_oni",
+   "size": 1.5,
+   "walk": "walk",
+   "range": 1.9,
+   "moves": [
+    {"t":"arc","c":"sweep","r":1.9,"at":0.75,"m":1.3,"f":"oniking_sweep_wake","kb":0.8},
+    {"t":"ring","c":"slam","r":2,"at":0.85,"m":1.3,"f":"oniking_ground_impact"},
+    {"t":"ring","c":"roar","r":2.4,"at":0.7,"m":0.9,"f":"oniking_roar_wave","kb":1.2}
+   ]
+  },
+  "kyubi": {
+   "u": "b_kyubi",
+   "size": 1.25,
+   "walk": "run",
+   "range": 2.6,
+   "tails": 9,
+   "moves": [
+    {"t":"arc","c":"whip","r":1.6,"at":0.6,"m":1.1,"f":"kyubi_whip_arc"},
+    {"t":"drop","c":"cast","r":1,"at":0.8,"m":0.9,"f":"kyubi_fox_fire","n":3,"gap":0.35},
+    {"t":"lane","c":"beam","len":6,"w":0.9,"at":0.8,"m":1.1,"f":"kyubi_whip_arc"}
+   ]
+  }
+ },
+ "GP": {
+  "b_mb_benkei": ["#c8a070","#fff0d0","#241a10"],
+  "b_mb_ise": ["#d8c890","#fffbe8","#2a2414"],
+  "b_mb_kamei": ["#a8b4d8","#ffffff","#161a28"],
+  "b_mb_kaison": ["#9a88c8","#f0e8ff","#1c1630"],
+  "b_mb_byakko": ["#e0e4f0","#ffffff","#1c1e28"],
+  "b_mb_suzaku": ["#ff7a30","#fff0b0","#3a1008"],
+  "b_mb_seiryu": ["#3fb0b8","#e0fffa","#0c2a2c"],
+  "b_mb_genbu": ["#5a8a70","#e0f4e8","#10201a"],
+  "b_mb_zenki": ["#c07850","#ffe8d0","#2a1408"],
+  "b_mb_goki": ["#4a90d0","#e8f6ff","#0c1c30"],
+  "b_mb_komakin": ["#e0b040","#fff6d0","#2e2008"],
+  "b_mb_kinhannya": ["#b070d8","#f6e4ff","#22102e"],
+  "b_mb_akaorochi": ["#e04a28","#ffe0b0","#2e0c06"],
+  "b_fumu_toki": ["#8aa8d0","#f0f6ff","#141c2a"],
+  "b_fumu_tetsuzo": ["#c89a58","#fff0d0","#2a1c0c"],
+  "b_fumu_gensaku": ["#d8c070","#fffae0","#2a2410"]
+ },
+ "KBOSS": {
+  "yoshitsune": {"hasso":[1.2,0.6],"iai":[3,0.4],"combo":[2,0],"leap":[1.5,1.2],"sheath":[2,0.5]},
+  "susanoo": {"thrust":[2.5,0],"wave":[2.2,0.5],"tornado":[1.5,1.2],"bolt":[1,1],"yakumo":[3,1.2],"storm":[2.5,0.6]},
+  "seimei": {"talisman":[1.2,0],"fan":[1.5,0],"crane":[1.6,0.4],"taizan":[1.5,1.5],"array":[0.8,0.8],"summon":[1,0]},
+  "ezo": {
+   "dualSlam": [2,1.4],
+   "dualFire": [1.2,1.2],
+   "roar": [2.4,0],
+   "bite": [2,0],
+   "shove": [3,0.4],
+   "charge": [3,0.8],
+   "slam": [1.6,1.2],
+   "bolt": [1.2,0],
+   "sweep": [1.8,0],
+   "pillar": [0.6,1.3],
+   "ember": [2,0.6],
+   "serpent": [1.5,0.5]
+  }
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "_註": {"SPR":["異國兵種（ChatGPT 2026-12-19 交付，wide 版，大小全套共用 vm）"]},
+ "SPR": {
+  "jp": {"yari":"e:yaribushi","tate":"e:doma_shield_soldier","yumi":"e:ashiyumi","teppo":"e:ashigun","nin":"e:ninja","musha":"e:bushi"},
+  "no": {
+   "yari": "n_gd_soldier",
+   "tate": "e:rg_einherjar_sword",
+   "yumi": "e:rg_einherjar_axe",
+   "teppo": "n_gd_soldier_gun",
+   "nin": "e:rg_einherjar_twin",
+   "musha": "e:rg_einherjar_great"
+  },
+  "cn": {"yari":"tk_cn_spear","tate":"tk_cn_shield","yumi":"tk_cn_bow","teppo":"tk_cn_gun","nin":"tk_cn_scout","musha":"tk_cn_heavy"},
+  "gr": {"yari":"tk_gr_spear","tate":"tk_gr_shield","yumi":"tk_gr_bow","teppo":"tk_gr_gun","nin":"tk_gr_scout","musha":"tk_gr_heavy"},
+  "wild": {"yari":"e:onihei","musha":"e:kurooni"}
+ },
+ "WSD": {
+  "cn1": ["fence",[187,390],56,90],
+  "cn2": ["stockade",[187,350],76,110],
+  "cn3": ["earth",[187,330],86,120],
+  "cn4": ["stone",[187,290],106,140],
+  "cn5": ["bastion",[187,250],126,160],
+  "go1": ["fence",[187,390],56,90],
+  "go2": ["stockade",[187,350],76,110],
+  "go3": ["earth",[187,330],86,120],
+  "go4": ["stone",[187,290],106,140],
+  "go5": ["bastion",[187,250],126,160],
+  "gr1": ["fence",[187,390],56,90],
+  "gr2": ["stockade",[187,350],76,110],
+  "gr3": ["earth",[187,330],86,120],
+  "gr4": ["stone",[187,290],106,140],
+  "gr5": ["bastion",[187,250],126,160],
+  "jp1": ["fence",[187,390],56,90],
+  "jp2": ["stockade",[187,350],76,110],
+  "jp3": ["earth",[187,330],86,120],
+  "jp4": ["stone",[198,303],112,140],
+  "jp5": ["bastion",[187,250],126,160],
+  "no1": ["fence",[187,390],56,90],
+  "no2": ["stockade",[187,350],76,110],
+  "no3": ["earth",[187,330],86,120],
+  "no4": ["stone",[187,290],106,140],
+  "no5": ["bastion",[187,250],126,160]
+ }
+}

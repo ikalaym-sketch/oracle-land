@@ -1,0 +1,20 @@
+{
+ "KB": {
+  "advancing_weight": {"kb":1.6,"hs":7,"sh":3},
+  "side_path": {"kb":1.3,"hs":6,"sh":2},
+  "dawn_draw": {"up":0.7,"hs":7,"sh":3},
+  "dragging_line": {"kb":1,"hs":6,"sh":2},
+  "low_ridge": {"up":0.9,"hs":7,"sh":3},
+  "back_turn": {"kb":2,"hs":8,"sh":4},
+  "retreat_peak": {"kb":1.8,"up":0.5,"hs":8,"sh":4,"quake":1},
+  "planted_break": {"kb":2.4,"up":0.5,"hs":9,"sh":5},
+  "falling_ridge": {"kb":2,"up":0.8,"hs":9,"sh":5},
+  "sinking_charge": {"kb":2.6,"hs":10,"sh":5},
+  "long_line": {"kb":1.4,"hs":7,"sh":3},
+  "opening_brace": {"kb":2.4,"up":0.6,"hs":10,"sh":6},
+  "special_backline": {"kb":2.2,"hs":9,"sh":4},
+  "special_break": {"kb":2,"up":0.4,"hs":9,"sh":4},
+  "special_drawline": {"kb":1.6,"hs":8,"sh":3},
+  "special_leave": {"kb":2,"hs":8,"sh":4}
+ }
+}

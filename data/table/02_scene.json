@@ -1,0 +1,10 @@
+{
+ "_註": {"META":["lv＝敵人基準等級；region＝稀品以上掉落的套裝；spawn＝[最少,最多] 隻（重新進入時）；safe＝不生怪"]},
+ "META": {
+  "hub_shrine": {"safe":true,"region":"wind"},
+  "W_R01_01": {"safe":true,"region":"wind"},
+  "W_R01_03": {"lv":1,"region":"wind","spawn":[4,6],"mats":["iron","bone","cloth"],"foes":["karakasa","chochin","kodama","gaki"]},
+  "W_R01_04": {"lv":2,"region":"wind","spawn":[4,7],"mats":["bone","cloth","jade"],"foes":["akakappa","baketanuki","kogumo","onihei"]},
+  "W_R01_07": {"lv":3,"region":"wind","spawn":[5,7],"mats":["bone","jade","iron"],"foes":["kurooni","midorioni","kioni","onihei"]}
+ }
+}

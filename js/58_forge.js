@@ -1,23 +1,18 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 58_forge.js
- * Version : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.861.0  (2026-12-29)　新鏡頭用到全部地圖（第 2～12 章、探索、任務、副本、外傳、守護之龍、終章；城鎮用等比例縮小）；橋的前排欄杆會遮住人、不能站在欄杆上；地面斜線不再有鋸齒、地圖兩端不再有對稱花紋；59 張地圖改名
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.850.0  (2026-12-26)　道場師父親自傳授：入門與每次升段有對話、示範、當場練習；12 招與招式等級改看段位；熟練度提示修正；定時世界頭目關閉
- * 舊版    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
- * 變更    : r3.20.3 妖怪村訓練場（難度選擇、經驗倍率、持續隨機生怪）。
- * 變更    : r3.20.2 妖怪村只收善良頭目（移除鬼王、土蜘蛛）；頭目會走動、頭上泡泡說話。
- * 變更    : r3.20.1 頭目委託完成後搬到妖怪村（夥伴告知）；妖怪村房屋障礙加大。
- * 變更    : r3.20.0 新地圖：妖怪村 T_yokai（兩岸城前往）、古都晝／夜任務地圖 Q_kyoto_day／Q_kyoto_night。
- * 變更    : r3.19.4 職業技能「未生效」實裝（見切／天照／倶利伽羅／氣獲得）；藥舖／茶食／珍品可升級（藥效／茶食時間／貨架品質）。
- * 變更    : r3.19.3 地圖可走範圍修正（W_R03_01 岔路、葦穗村東出口改到木橋）。
- * 變更    : r3.19.2 修練效果實裝（誘敵分身／身輕／踏跳／自動服藥／同伴強化／復甦）。
- * 變更    : r3.19.0 鍛冶舖介面重做：部位篩選、自繪裝備卡（點詞綴鎖定、勾玉孔圖示）、雙行動作格、勾玉選擇彈窗、移轉雙格；
- *           打造：套裝卡片（未解鎖章節灰階）、部位／保底品質／指定詞綴晶片、區域素材、預覽、需求對照；賣出改品質晶片＋確認。
- * 變更    : r3.18.4 神社後山與封印禁林合併為同一張地圖（底圖／可走範圍用封印禁林）。
- * 變更    : r3.18.2 神社奉納改由小雪對話（shrineCh）；店舖升級頁只顯示本店等級。
- * 變更    : r3.18.0 新增。成長與鍛冶：
+ * 神諭之地 — 58_forge.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 鍛冶：打造、強化、詞條、訓練場、經濟
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            600　58_forge
+ *            710　69_items
+ *           1040　105_forge2
+ *           1230　127_forge3
+ *           1300　134_econ
+ * ========================================================================== */
+
+/* ■ 58_forge
+ * 說明    : 成長與鍛冶：
  *           ・招式等級改跟職業等級（修正 55 寫死 Lv1）；招式倍率 1.0／1.25／1.5／1.8／2.2，職業 30 級 2.6。
  *           ・攻擊成長：角色每級 +4（原 +3）；武器熟練每級 攻擊 +2 且 +3%；神社每級 攻擊 +1.5%。
  *           ・強化 +1～+15（固定值，依物品等級）：武器攻擊 +(2＋Lv×0.3)／級；防具防禦 +(1.5＋Lv×0.25)、生命 +(6＋Lv×1.2)／級。
@@ -30,10 +25,11 @@
  *           ・單次受傷上限：最大生命 40%（最高難度也不會一招斃命）。
  *           ・賣出頁：依品質一鍵賣出（套裝、鎖定不賣）；裝備可鎖定。
  * 依賴    : 07_rpg、13_weapons、16_growth、21_shop（G.SHOP.xtabs／xpage）、24_nav（stoneCh）。
- * ========================================================================== */
-'use strict';
+ */
+G.MOD(600, '58_forge', (function () {
+  'use strict';
 (function () {
-  const R = G.RPG, W = G.WPN, GR = G.GROW, rd = () => R.d(), dirty = () => G.SAVE.markDirty();
+  const R = G.RPG, W = G.WPN, GR = G.GROW, rd = () => R.d(), dirty = G.FN.dirty;
   const QM = [1, 1.1, 1.25, 1.45, 1.7, 2.0], GEMS = { atk: ['攻', 6], def: ['守', 5], hp: ['命', 40], crit: ['會心', 1.5], critD: ['會傷', 6], ls: ['吸血', 0.6] };
   const holes = it => Math.min(6, (it.q >= 4 ? 3 : it.q >= 3 ? 2 : it.q >= 2 ? 1 : 0) + ((it.en || 0) >= 10 ? 1 : 0) + ((it.en || 0) >= 30 ? 1 : 0) + (it.awl || 0));   // r3.101.0：+30 再一孔、穿玉錐（it.awl）、上限 6
   const shopLv = ty => ((rd().shopLv || {})[ty]) || 1, shrineLv = () => rd().shrine || 1;
@@ -42,7 +38,6 @@
   const MK5 = ['iron', 'bone', 'cloth', 'jade', 'ember'], mats5 = k => MK5.reduce((o, m) => (o[m] = k, o), {});
   const shopCost = n => n < 5 ? { g: 800 * n * n, m: {} } : { g: 3000 * n * n, m: mats5(12 * (n - 4)) };
   const shrCost = n => n < 10 ? { g: 500 * n * (n + 1), m: {} } : { g: 800 * n * (n + 1), m: mats5(15 * (n - 9)) };
-  const costTxt = c => '錢 ' + c.g + (Object.keys(c.m).length ? '・五種素材各 ' + c.m.iron : '');
   const canPay = c => rd().gold >= c.g && Object.keys(c.m).every(k => (rd().mats[k] || 0) >= c.m[k]);
   /* ---------- 招式等級與倍率 ---------- */
   W.mvLv = () => W._mvLv || GR.mvLv();
@@ -105,7 +100,7 @@
       const nx = Object.keys(F.SHRMS).map(Number).find(k => k > n);
       void nx; if (n >= 20) return [];   /* r3.277.0：選項只寫「奉納」，不顯示等級、費用、效果 */
       const c = shrCost(n), d = rd(), ok = d.gold >= c.g && Object.keys(c.m || {}).every(k => (d.mats[k] || 0) >= c.m[k]);
-      return [{ label: '奉納', then: ok ? [{ do: () => F.upShrine() }, { who: 'xue', text: '……謝謝。神社的空氣，好像又乾淨了一點。' }] : [{ who: 'xue', text: '心意我收到了。……不過，等你準備好再來吧，不用勉強。' }] }]; },
+      return [{ label: '奉納', then: ok ? [{ do: () => F.upShrine() }, ...G.LN('58_forge.1')] : G.LN('58_forge.2') }]; },
     sellQ(q) { const d = rd(); let g = 0, n = 0; d.bag = d.bag.filter(it => { if (it.q <= q && !it.set && !it.lk) { g += R.value(it); n++; return false; } return true; }); d.gold += g; dirty(); G.UI.toast(n ? '賣出 ' + n + ' 件　錢 +' + g : '沒有可賣的'); }
   };
   /* ---------- 商店分頁（r3.19.0 介面重做） ---------- */
@@ -114,7 +109,6 @@
   /* 雙行動作格：標題＋費用 */
   const SL = [['all', '全部']].concat(R.SLOT.map(k => [k, R.GLYPH[k]])).concat([['eq', '身上']]);
   F.slot = 'all';
-  const allItems = () => { const d = rd(); return R.SLOT.map(k => d.eq[k]).filter(Boolean).concat(d.bag); };
   function itemsOf() { const d = rd(), eq = R.SLOT.map(k => d.eq[k]).filter(Boolean), all = eq.concat(d.bag);
     return F.slot === 'all' ? all : F.slot === 'eq' ? eq : all.filter(it => R.TPL[it.t].slot === F.slot); }
   /* r3.827.0：店舖升級頁改到 440（水墨）；這裡給效果文字與費用 */
@@ -173,7 +167,7 @@
  * 自動服藥：生命低於（10＋2×等級）% 自動用藥；Lv5 無敵 1 秒。同伴強化：同伴傷害 +6%×等級；Lv5 同伴受傷 −20%。
  * 復甦：生命低於 25% 時每秒回復 1%×等級；Lv5 倒下站起時 3 秒無敵並震退周圍敵人。 */
 (function () {
-  const GR = G.GROW, H = G.H, PY = G.PARTY, A = () => GR.A || {}, Fl = () => GR.F || {}, lv = id => ((G.RPG.d().train || {})[id] || 0);
+  const GR = G.GROW, H = G.H, PY = G.PARTY, A = () => GR.A || {}, Fl = () => GR.F || {};
   G.DECOY = () => null;   /* r3.848.0：誘敵分身改成「受身」（342），不再留誘餌；其他模組照舊往這裡掛 */
   const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30); };
   if (PY) { const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') return false;   /* r3.832.0：同一招的第二下打到已經消失的分身，原本會出錯、中斷頭目那一格的動作 */
@@ -231,17 +225,7 @@
 /* ---------- r3.20.0：新地圖——妖怪村（T_yokai，由兩岸城前往）＋古都晝／夜任務地圖（Q_kyoto_day／Q_kyoto_night） ----------
  * 可走範圍用外框多邊形＋障礙（房屋、河）；妖怪村西出口回兩岸城；兩岸城加「往妖怪村」互動點。古都兩張為任務地圖（無出口，任務結束返回）。 */
 (function () {
-  const SCN = {
-    T_yokai: { name: '妖怪村', w: 1672, h: 941,
-      outer: [[0, 560], [130, 540], [140, 330], [200, 270], [320, 250], [450, 270], [600, 330], [780, 345], [980, 315], [1250, 315], [1300, 345], [1150, 415], [1010, 455], [1080, 525], [1110, 600], [1150, 670], [1500, 690], [1672, 690], [1672, 745], [1450, 748], [1440, 772], [1110, 772], [1100, 748], [960, 760], [900, 830], [300, 830], [180, 720], [0, 700]],
-      obstacles: [[[140, 300], [530, 300], [545, 512], [150, 518]], [[460, 640], [870, 640], [870, 830], [460, 830]], [[0, 700], [200, 700], [300, 830], [0, 830]]],
-      nodes: { west_arrival: [90, 610], center: [760, 560], east_arrival: [1580, 718], plaza: [700, 470] }, start: [90, 610],
-      portals: [{ id: 'west', to: 'hub_city', line: [[24, 565], [24, 695]], arrival: [90, 610] }],
-      meta: { ch: 7, region: 'wind', town: true, safe: true } },
-    Q_kyoto_day: { name: '古都・白天', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
-      nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'wind', quest: 1, safe: true } },
-    Q_kyoto_night: { name: '古都・夜晚', w: 1672, h: 941, outer: [[0, 605], [1672, 605], [1672, 760], [1410, 768], [1400, 880], [330, 880], [320, 790], [0, 790]], obstacles: [],
-      nodes: { west_arrival: [80, 700], center: [836, 720], east_arrival: [1590, 680] }, start: [80, 700], portals: [], meta: { ch: 9, region: 'yomi', quest: 1, lv: 30, safe: true } } };
+  const SCN = G.DATA['58_forge'].SCN;
   function reg() { const S = G.D.scenes, WD = G.WORLD; for (const id in SCN) { if (S[id]) continue; const d = Object.assign({}, SCN[id]); const m = d.meta; delete d.meta; S[id] = Object.assign(d, m); if (WD && WD.meta) WD.meta[id] = m; }
     if (G.NPCD && G.NPCD.CAST && !G.NPCD.CAST.T_yokai) G.NPCD.CAST.T_yokai = { h: ['n_t_tengu_elder', 'n_t_kappa_mentor', 'n_kozueha'], s: [['n_sagitsune', 'curio_yokai'], ['n_hoan', 'med_yokai'], ['n_t_fox_elder', 'yg_yokai']], a: ['n_a_fox', 'n_a_tanuki', 'n_a_crow'] }; }
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { reg(); return r; });
@@ -250,18 +234,8 @@
  * 只收善良頭目（企劃 v3.2）：鎌鼬、河童、九尾、雷獸、須佐之男、長壁姬（封印紙閣才有委託）、酒吞童子（和談才有委託）、綿津見。
  * 鬼王（溫羅）、土蜘蛛、八岐不進村。委託完成後由夥伴（或主角）告知，之後出現在妖怪村，在家附近慢慢走動，不時說話。 */
 (function () {
-  const VIL = [
-    ['c1_b_patrol', '鎌鼬長兄', 'b_kama', 'kama1_idle_left3q', null, -1, 1.1, [560, 385], ['巡山的時候，順便看看你們人類的村子。', '弟弟們又跑去偷柿子了……', '赤鬼最近少了，多虧你。']],
-    ['c1_b_patrol', '鎌鼬次兄', 'b_kama', 'kama2_idle_left3q', null, -1, 1.0, [640, 410], ['大哥巡山，我守家。', '風玉被那個黑衣人拿走了……可是你答應過我們。', '小太說要來玩，什麼時候來？']],   // r3.39.0：三兄弟一起搬來
-    ['c1_b_patrol', '鎌鼬三弟', 'b_kama', 'kama3_idle_left3q', null, -1, 0.95, [500, 420], ['藥我調好了，受傷就來找我。', '飯糰……好吃。', '哥哥們都很兇，可是很溫柔。']],
-    ['c2_b_mud', '河童大將', 'b_kappa', 'kappataisho_idle_right3q', 'kappataisho_walk_right3q', 1, 1.1, [1000, 560], ['這條河的水很乾淨，我喜歡。', '要不要來比一場相撲？', '黃瓜……有人帶黃瓜來嗎？']],
-    ['c3_b_gift', '九尾', 'b_kyubi_h', 'kyubih_idle_right3q', 'kyubih_walk_right3q', 1, 1.1, [330, 610], ['狐火今晚會很美。', '那孩子（葛葉）還好嗎？', '人與妖住在同一片天下，也不錯。']],
-    ['c4_b_guard', '雷獸', 'b_raiju', 'raijuo_idle_right3q', null, 1, 1.0, [820, 420], ['……（尾巴劈啪作響）', '雷脈安靜了，我也睡得著。', '別摸我，會麻。']],
-    ['c6_b_sword', '須佐之男', 'b_susanoo', 'susanoo_p1_idle', 'susanoo_p1_walk', 1, 1.15, [1250, 712], ['八岐的事，是我欠這片土地的。', '劍要常試，人也一樣。', '這裡的河，讓我想起出雲。', '大蛇睡著了。……睡著，不等於不在。']],
-    ['c7_b_pages', '長壁姬', 'b_osakabe', 'osakabe_idle_right3q', null, 1, 1.05, [620, 525], ['紙閣的書，我會好好守著。', '這裡沒有人會把紙人當成官員。', '要借書嗎？記得要還。']],
-    ['c8_b_sake', '酒吞童子', 'b_shuten', 'shuten_idle_right3q', 'shuten_walk_right3q', 1, 1.15, [980, 385], ['好酒！……這是妖怪村的酒嗎？', '跟人類喝酒，比打架有意思。', '茨木那傢伙，跟著你還習慣吧？']],
-    ['c10_b_fest', '綿津見', 'b_watatsumi', 'watatsumi_idle_right3q', null, 1, 1.15, [1420, 716], ['河會流進海，海會記得一切。', '潮汐祭的時候，記得來。', '那位小巫女（汐音），長大了。']]];
-  const F = () => G.SAVE.data.flags, LIVE = [];
+  const VIL = G.DATA['58_forge'].VIL;
+  const F = G.FN.flags, LIVE = [];
   let chk = 0; const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
     if (G.SC.id === 'T_yokai') for (const o of LIVE) { if (!o.u) continue; o.t++;
       if (o.say && --o.sayT <= 0) o.say = null; if (!o.say && Math.random() < 0.002) { o.say = o.lines[Math.floor(Math.random() * o.lines.length)]; o.sayT = 200; }
@@ -297,8 +271,8 @@
   const boot0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => boot0().then(r => { reg(); return r; });
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); TR.on = false; if (id !== 'D_TRAIN') return;
     /* r3.325.0：先選「一般挑戰／挑戰不明妖氣」再選難度；不明妖氣＝整場都是西方或都是中國妖怪（還沒放進一般地圖，先在這裡試手感） */
-    const diff = alt => [{ who: '天狗長老', text: '要多強的？' }, { choice: TD.map(([n], i) => ({ label: n, then: [{ do: () => { TR.d = i; TR.alt = alt ? altPool() : null; TR.on = true; TR.cd = 30; G.UI.banner((alt ? '不明妖氣・' : '訓練開始・') + n, '從左邊出口離開'); } }] })) }];
-    TR.ask = () => G.DLG.start([{ who: '天狗長老', text: '有幾股不屬於這裡的妖氣……你要挑戰看看嗎？' }, { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }, { label: '不挑戰', then: [{ who: '天狗長老', text: '想打的時候再來。' }] }] }]); };   /* r3.500.0：進場不自動問；改找天狗長老（295） */
+    const diff = alt => [...G.LN('58_forge.3'), { choice: TD.map(([n], i) => ({ label: n, then: [{ do: () => { TR.d = i; TR.alt = alt ? altPool() : null; TR.on = true; TR.cd = 30; G.UI.banner((alt ? '不明妖氣・' : '訓練開始・') + n, '從左邊出口離開'); } }] })) }];
+    TR.ask = () => G.DLG.start([...G.LN('58_forge.4'), { choice: [{ label: '一般挑戰', then: diff(0) }, { label: '挑戰不明妖氣', then: diff(1) }, { label: '不挑戰', then: G.LN('58_forge.5') }] }]); };   /* r3.500.0：進場不自動問；改找天狗長老（295） */
   G.TRAIN = TR;   /* r3.480.0：可以不開打（要走妖氣之縫等） */
   function altPool() { const Y = G.YK; if (!Y || !Y.pool) return null; const L = Math.random() < 0.5 ? Y.pool({ org: '歐美', art: 1 }) : Y.pool({ org: '神州大陸', art: 1 }); return L && L.length ? L : null; }
   const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (!TR.on || G.SC.id !== 'D_TRAIN' || G.DLG.active()) return;
@@ -321,3 +295,345 @@
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { return hh0.call(this, lv() >= 15 ? atk * 0.92 : atk, srcX); };
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (opt && opt.party && lv() >= 20) G.DZ.add(0.2); return dm0.call(this, e, mult, big, fc, opt); };
 })();
+}));
+
+/* ■ 69_items
+ * 說明    : 武器只留 6 種＋武器道具分種類＋套裝／三神器掉落。
+ *           ・武器：打刀、野太刀、薙刀、槍、和弓、鐵砲。金棒、斧、鎖鎌、錫杖移除；舊存檔用到的換成打刀（熟練度取較高者）。
+ *           ・武器道具加 wk（種類）：名稱、圖示依種類；裝備哪一把就換成那種武器。選單「換上某武器」＝裝上背包裡最強的那一類。
+ *             舊存檔的武器道具一律當打刀；每個存檔送一把凡品的其他 5 種（只送一次），可以馬上換著用。
+ *           ・掉落／商店：武器種類 6 選 1（目前用的那種 40%）。
+ *           ・套裝：新地圖沒有地區欄位，原本只會掉「風切」→ 改依章節（副本依副本）決定套裝。章節頭目必掉一件精品以上、帶該章套裝。
+ *           ・三神器：後山試煉三守門（金狛犬→八咫鏡、金般若→八尺瓊勾玉、赤大蛇→草薙劍）第一次必掉，之後 10%。神話品質，數值高一階。
+ * 存檔    : rpg.itemV（轉換版本，只轉一次）、rpg.wkGift、flags.jingi_<代號>。
+ * 依賴    : 07_rpg（G.RPG）、13_weapons（G.WPN）、26_boss（onEnd）、08_menu（裝備格圖示）。
+ */
+G.MOD(710, '69_items', (function () {
+  'use strict';
+  const R = G.RPG, W = G.WPN, SC = G.SC, F = G.FN.flags; if (!R || !W) return;
+  const KEEP = ['katana', 'nodachi', 'naginata', 'yari', 'yumi', 'teppo'], GONE = ['kanabo', 'ono', 'kusarigama', 'staff'];
+  for (let i = W.LIST.length - 1; i >= 0; i--) if (GONE.includes(W.LIST[i].id)) W.LIST.splice(i, 1);
+  const KN = k => (W.BY[k] || W.BY.katana).n;
+  /* ---------- 三神器（TPL 96～98） ---------- */
+  const T = R.TPL, J0 = T.length;
+  T.push({ id: J0, slot: 'weapon', n: '草薙劍', tier: 8, req: 40, ic: 'item_weapon_kusanagi', jingi: 'akaorochi' },
+    { id: J0 + 1, slot: 'body', n: '八咫鏡', tier: 8, req: 30, ic: 'item_accessory_yata', jingi: 'komakin' },
+    { id: J0 + 2, slot: 'charm', n: '八尺瓊勾玉', tier: 8, req: 36, ic: 'item_accessory_yasakani', jingi: 'kinhannya' });
+  const JG = { t_komakin: J0 + 1, t_kinhannya: J0 + 2, t_akaorochi: J0 };
+  /* ---------- 名稱與圖示 ---------- */
+  const isW = it => it && T[it.t] && T[it.t].slot === 'weapon';
+  const nm0 = R.name.bind(R); R.name = function (it) { const t = T[it.t]; if (!isW(it) || t.jingi || !it.wk || it.wk === 'katana') return nm0(it);
+    const base = t.n, k = KN(it.wk), i = t.id % 16, n = i < 2 ? base.replace('打刀', k) : base + '・' + k; return (it.set ? R.SETS[it.set].n + '・' : '') + n; };
+  R.icon = it => { const t = it && T[it.t]; if (!t) return null; return t.ic || (t.slot === 'weapon' ? 'wpn:' + (it.wk || 'katana') : 'slot_' + t.slot); };
+  /* ---------- 產生：種類、套裝 ---------- */
+  const CHSET = { 1: 'wind', 2: 'mirror', 3: 'foxfire', 4: 'thunder', 5: 'onibi', 6: 'onibi', 7: 'tide', 8: 'onibi', 9: 'yomi', 10: 'tide', 11: 'yomi', 12: 'tenmon' };
+  const DSET = { FUJI: 'onibi', EZO: 'yomi', IZUMO: 'thunder', SKY: 'tenmon' };
+  R.setHere = () => { const d = SC.def || {}; if (d.dungeon && DSET[d.dungeon]) return DSET[d.dungeon]; const c = (G.HUB && G.HUB.chOf(SC.id)) || d.explore || (!d.hub && !d.quest && !d.safe && d.ch) || (G.HUB && G.HUB.cur ? Math.min(12, G.HUB.cur()) : 1); return CHSET[c] || d.region || 'wind'; };   // r3.83.0（D4）：支線小地圖依章節、其他地圖（任務、合戰、試煉、隱藏、神社、後山、修練場）依目前進度章節
+  const pickWk = () => Math.random() < 0.4 ? W.curId() : KEEP[Math.floor(Math.random() * KEEP.length)];
+  const mk0 = R.make.bind(R); R.make = function (tid, q, lv, aff, set) { const it = mk0(tid, q, lv, aff, set); if (isW(it) && !it.wk) it.wk = 'katana'; return it; };
+  const rl0 = R.roll.bind(R); R.roll = function (lv, region) { if (region && region === ((SC.def && SC.def.region) || 'wind')) region = R.setHere();
+    const it = rl0(lv, region); if (isW(it)) it.wk = KEEP.includes(W.curId()) ? pickWk() : KEEP[Math.floor(Math.random() * KEEP.length)]; return it; };
+  /* ---------- 裝備＝換武器種類 ---------- */
+  let inner = 0;
+  const eq0 = R.equip.bind(R); R.equip = function (i) { const it = R.d().bag[i], r = eq0(i); if (r && isW(it)) { const k = it.wk || 'katana'; if (k !== W.curId()) { inner++; try { W.equip(k); } finally { inner--; } } } return r; };
+  const we0 = W.equip.bind(W); W.equip = function (id) { if (inner || !KEEP.includes(id)) return KEEP.includes(id) || inner ? we0(id) : undefined;
+    const d = R.d(), cur = d && d.eq && d.eq.weapon; if (cur && (cur.wk || 'katana') !== id) { let bi = -1, bp = -1; d.bag.forEach((it, i) => { if (isW(it) && (it.wk || 'katana') === id && R.reqOf(it) <= d.lv) { const p = R.power(it); if (p > bp) { bp = p; bi = i; } } });
+      if (bi < 0) { G.UI.toast('背包裡沒有可用的' + KN(id)); return; } inner++; try { eq0(bi); } finally { inner--; } }
+    return we0(id); };
+  /* ---------- 存檔轉換（只做一次） ---------- */
+  function migrate(d) { if (!d || d.itemV >= 1) return; d.itemV = 1; let sw = false;
+    if (GONE.includes(d.weapon)) { const o = d.wp && d.wp[d.weapon], k = d.wp && (d.wp.katana || (d.wp.katana = { lv: 1, exp: 0 })); if (o && k && o.lv > k.lv) { k.lv = o.lv; k.exp = o.exp; } d.weapon = 'katana'; sw = true; }
+    if (d.wsk) for (const key in d.wsk) { const [w, s] = key.split(':'); if (GONE.includes(w)) { const kk = 'katana:' + s; if (W.BY.katana.SK[s]) d.wsk[kk] = Math.max(d.wsk[kk] || 0, d.wsk[key]); delete d.wsk[key]; } }
+    if (d.wslot) for (const w of GONE) delete d.wslot[w];
+    for (const it of [d.eq && d.eq.weapon].concat(d.bag || [])) if (isW(it) && !it.wk) it.wk = 'katana';
+    if (!d.wkGift) { d.wkGift = 1; for (const k of KEEP) { if (k === 'katana') continue; const it = mk0(0, 0, 1, [], null); it.wk = k; d.bag.push(it); } }
+    G.SAVE.markDirty(); if (sw && G.mode === 'play') setTimeout(() => we0('katana'), 0); }
+  const d0 = R.d.bind(R); R.d = function () { const d = d0(); if (d && !(d.itemV >= 1)) try { migrate(d); } catch (e) { console.warn('items', e); } return d; };
+  /* r3.348.0：八咫鏡改成胴（原本御守）——舊存檔戴在御守格的移到胴格，原本的胴放回背包 */
+  const d2 = R.d; R.d = function () { const d = d2.apply(this, arguments); if (d && d.eq && !(d.jgV >= 1)) { d.jgV = 1; try { const c = d.eq.charm; if (c && T[c.t] && T[c.t].jingi === 'komakin') { const b = d.eq.body; d.eq.body = c; d.eq.charm = null; if (b) (d.bag = d.bag || []).push(b); setTimeout(() => { try { R.recalc(); G.SAVE.markDirty(); } catch (e) {} }, 0); } } catch (e) { console.warn('jgV', e); } } return d; };
+  /* ---------- 頭目掉落：章節頭目保底、三神器 ---------- */
+  const oe0 = G.BOSS && G.BOSS.onEnd; if (G.BOSS) G.BOSS.onEnd = function (enc) { oe0 && oe0(enc); try { const d = R.d(), lv = Math.max(1, d.lv), id = enc && enc.id;
+    const jt = JG[id];
+    if (jt !== undefined) { const k = T[jt].jingi, first = !F()['jingi_' + k]; if (first || Math.random() < 0.1) { F()['jingi_' + k] = 1;
+        const keys = Object.keys(R.AFF), aff = []; for (let i = 0; i < 5; i++) { const a = keys[Math.floor(Math.random() * keys.length)]; aff.push([a, R.affVal(a, lv, 1.2)]); }   /* r3.607.0：等級基本值 ±20% */
+        const it = mk0(jt, 5, Math.max(lv, T[jt].req), aff, null); if (T[jt].slot === 'weapon') it.wk = 'katana'; R.addItem(it); G.UI.banner('三神器　' + T[jt].n, first ? '第一次擊敗必定取得' : '再次取得'); } return; }
+    const chapterBoss = G.BOSS.MAP && G.BOSS.MAP[SC.id] === id && G.HUB && G.HUB.chOf(SC.id);
+    if (chapterBoss) { let it = null; for (let k = 0; k < 120; k++) { it = R.roll(lv + 1, R.setHere()); if (it.q >= 2) break; } if (it.q < 2) it.q = 2; if (!it.set) it.set = R.setHere();
+      if (R.addItem(it)) G.UI.toast('頭目掉落【' + R.QUAL[it.q].n + '】' + R.name(it)); } } catch (e) { console.warn('items', e); } };
+  G.ITEMS = { KEEP, GONE, JG, migrate };
+}));
+
+/* ■ 105_forge2
+ * 說明    : 強化／賣出分解／商店補強。
+ *           1. 強化改成倍率成長：攻擊、防禦、生命 ×1.0665^等級（+10≈1.9 倍、+25≈5 倍）；百分比詞條每級 +2%。
+ *              里程碑：+5 詞條 +10%／+10 多一孔（原有）／+15 多一條詞條／+20 靈紋 +1 級（最高 3）／+25「極」覺醒（武器傷害 +10%、無視 30% 防禦；防具每件受傷 −3%）。
+ *              +11 起要精煉石；+16 起失敗會掉 1 級（用保護符就不掉）；幸運符成功率 +20%。強化頁顯示強化前後數值與下一個里程碑。
+ *           2. 批次賣出／分解：品質 6 種、等級（全部／低 5／低 10／低 20）、部位、只選比身上弱、含套裝、含強化過；賣錢或分解（分解給精煉石）。
+ *              含傳說／神話時要再按一次確認；鎖定的裝備永遠不會被選到。可開「背包滿時自動賣普通／良品」。
+ *           3. 商店：鍛冶舖賣精煉石、保護符、幸運符；行商可殺價一次（7 折或漲 1 成）。
+ *           ・效能：批次清單只在面板開啟、條件改變時重算；強化數值在 itemStats 內算（沿用原本呼叫時機）。
+ * 存檔    : 物品 it.en（等級）、it.affX（+15 追加詞條）；rpg.fm { stone, guard, luck }、rpg.autoSell；rpg.shop[peddler_*].disc。
+ * 依賴    : 58_forge（F.ui、enhance 委派、itemStats）、21_shop（sellPage→F.sellBar、S.xrows、S.disc）、88_rune（+20 靈紋）、07_rpg。
+ */
+G.MOD(1040, '105_forge2', (function () {
+  'use strict';
+  const R = G.RPG, F = G.FORGE, S = G.SHOP, M = G.MENU; if (!R || !F) return;
+  const rd = () => R.d(), dirty = G.FN.dirty, fm = () => rd().fm || (rd().fm = { stone: 0, guard: 0, luck: 0 });
+  const MAIN = { atk: 1, def: 1, hp: 1 }, mulOf = en => { en = en || 0; return 1 + 0.04 * Math.min(en, 20) + 0.02 * Math.max(0, en - 20); }, pctOf = () => 1;   // r3.101.0：+1～20 每級 +4%、+21～50 每級 +2%；只加攻防血，詞條不隨強化成長
+  /* ---------- 1. 數值 ---------- */
+  const is58 = R.itemStats; R.itemStats = function (it) { const en = it.en || 0; if (!en && !it.affX) return is58(it);
+    const b = is58(Object.assign({}, it, { en: 0, sock: [], aff: it.affX ? it.aff.concat([it.affX]) : it.aff })), b0 = is58(Object.assign({}, it, { en: 0, sock: [], aff: [] })), m = mulOf(en), o = {};
+    for (const k in b) o[k] = b[k] + (MAIN[k] ? (b0[k] || 0) * (m - 1) : 0);   // r3.101.0：只有裝備基礎的攻防血吃強化倍率，詞條不成長
+    for (const g of it.sock || []) if (g) { const [ty, t] = g.split(':'); o[ty] = (o[ty] || 0) + F.GEMS[ty][1] * +t; }
+    for (const k in o) o[k] = Math.round(o[k] * 10) / 10; return o; };
+  const tierOf = en => (en || 0) >= 50 ? 3 : (en || 0) >= 40 ? 2 : (en || 0) >= 20 ? 1 : 0, TN = ['', '極・', '極貳・', '神鍛・'];
+  const nm0 = R.name; R.name = it => (it ? TN[tierOf(it.en)] : '') + nm0(it);
+  /* +25 極：武器傷害 +10%、無視 30% 防禦；防具每件受傷 −3% */
+  const kyoku = () => { const d = rd(); let w = 0, a = 0; for (const s in d.eq || {}) { const it = d.eq[s]; if (it) { const t = tierOf(it.en); if (s === 'weapon') w = t; else a += t; } } return { w, a }; };
+  let KY = { w: 0, a: 0 }; const rc0 = R.recalc.bind(R); R.recalc = function () { const r = rc0.apply(this, arguments); KY = kyoku(); return r; };
+  const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (KY.w && e && !(opt && (opt.party || opt.rune)) && !e.kz) { G.DZ.add(0.05 * KY.w); if (KY.w >= 3) { opt = Object.assign({}, opt || {}); opt.ign = Math.max(opt.ign || 0, 30); } } return do0.call(this, e, mult, big, fc, opt); };
+  const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { if (KY.a) atk *= 1 - 0.01 * KY.a; return hh0.call(this, atk, srcX); };
+  /* ---------- 2. 強化 ---------- */
+  const MK = Object.keys(R.MATS), matOf = it => MK[(R.SLOT.indexOf(R.TPL[it.t].slot) + it.lv) % MK.length];
+  const F2 = G.FORGE2 = { useG: false, useL: false, mul: mulOf, pct: pctOf,
+    cost(it) { const n = (it.en || 0) + 1; return { g: Math.round(150 * n * (1 + it.lv / 10) * (n > 20 ? 1.6 : 1) * (n > 40 ? 1.6 : 1)), m: { [matOf(it)]: 2 * n }, st: n > 10 ? Math.ceil((n - 10) / 2) : 0 }; },
+    rate(it) { const n = (it.en || 0) + 1; let r = n <= 10 ? 1 : n <= 20 ? 0.9 - 0.04 * (n - 11) : n <= 30 ? 0.5 - 0.02 * (n - 21) : n <= 40 ? 0.3 - 0.01 * (n - 31) : 0.2 - 0.008 * (n - 41);
+      r += 0.1 * (it.fail || 0) + 0.02 * Math.max(0, F.shopLv('smith') - 5) + (F2.useL && fm().luck > 0 ? 0.2 : 0); return Math.min(1, r); },
+    enhance(it) { if ((it.en || 0) >= F.enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + F.enCap()); const c = F2.cost(it), d = rd(), f = fm();
+      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); for (const k in c.m) if ((d.mats[k] || 0) < c.m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + c.m[k] + '）');
+      if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
+      const r = F2.rate(it); d.gold -= c.g; for (const k in c.m) d.mats[k] -= c.m[k]; f.stone -= c.st; if (F2.useL && f.luck > 0) f.luck--;
+      if (Math.random() < r) { it.en = (it.en || 0) + 1; it.fail = 0; milestone(it); G.UI.toast('強化成功　' + R.name(it)); }
+      else { it.fail = (it.fail || 0) + 1; const n = (it.en || 0) + 1;
+        if (n > 20) { if (F2.useG && f.guard > 0) { f.guard--; G.UI.toast('強化失敗——保護符碎了，裝備沒有掉級'); } else { it.en--; G.UI.toast('強化失敗，掉到 +' + it.en + '（下次成功率提高）'); } }
+        else G.UI.toast('強化失敗（下次成功率提高）'); }
+      R.recalc(); dirty(); } };
+  function milestone(it) { const en = it.en, wp = R.TPL[it.t].slot === 'weapon';   // r3.101.0：新里程碑
+    if (en === 10 || en === 30) G.UI.banner('強化 +' + en, '可以多打一個孔');
+    if (en === 20) G.UI.banner('「極壹」', (wp ? '武器傷害 +5%' : '受到的傷害 −1%') + '・靈紋 +1 級');
+    if (en === 40) G.UI.banner('「極貳」', wp ? '武器傷害 +10%' : '受到的傷害 −2%');
+    if (en === 50) G.UI.banner('「神鍛」', wp ? '武器傷害 +15%、無視 30% 防禦' : '受到的傷害 −3%'); }
+  /* +15 追加詞條也顯示在物品卡 */
+  (function hl() { if (!G.RUNE || !G.RUNE.lines) return G.WAIT(hl, 50); const l0 = G.RUNE.lines; G.RUNE.lines = function (it) { const L = l0.apply(this, arguments) || [];
+      if (it && it.affX) L.unshift(['◆ +15 追加詞條：' + R.AFF[it.affX[0]][0] + ' +' + it.affX[1], '#ffd27a']); if (it && (it.en || 0) >= 20 && it.rn) L.unshift(['◆ +20：靈紋各 +1 級', '#c8a8ff']); return L; }; })();
+  /* ---------- 3. 分解給精煉石 ---------- */
+  const STQ = [0, 0, 1, 2, 4, 8], stOf = it => STQ[it.q] + Math.floor((it.en || 0) / 5);
+  const sv0 = R.salvage.bind(R); R.salvage = function (i) { const it = rd().bag[i]; const g = sv0(i); if (g && it && F2.salvNow) { const n = stOf(it); fm().stone += n; } return g; };
+  /* ---------- 4. 批次面板 ---------- */
+  const B = F2.batch = { on: false, q: { 0: 1, 1: 1, 2: 1 }, lv: 0, sl: {}, weak: false, set: false, en: false, mode: 'sell', arm: 0 };
+  const power = it => { if (!it) return 0; const s = R.itemStats(it); return (s.atk || 0) * 3 + (s.def || 0) * 2 + (s.hp || 0) * 0.3 + R.rtPct(s.crit) * 8 + (s.critD || 0) * 2; };
+  function pick() { const d = rd(), lvH = d.lv, LV = [0, 5, 10, 20][B.lv], anySl = !Object.values(B.sl).some(Boolean);
+    return d.bag.filter(it => !it.lk && B.q[it.q] && (B.set || !it.set) && (B.en || !it.en) && !it.uq && !it.kzg && (!LV || it.lv <= lvH - LV) && (anySl || B.sl[R.TPL[it.t].slot]) && (!B.weak || power(it) < power(d.eq[R.TPL[it.t].slot]))); }
+  /* r3.262.0：設定存進存檔（rd().sellCfg），一鍵賣出照設定直接處理 */
+  const CFK = ['q', 'lv', 'sl', 'weak', 'set', 'en', 'mode']; let cfS = '';
+  function cfLoad() { const c = rd().sellCfg; if (c && !B._ld) { for (const k of CFK) if (c[k] != null) B[k] = JSON.parse(JSON.stringify(c[k])); } B._ld = 1; }
+  function cfSave() { const o = {}; for (const k of CFK) o[k] = B[k]; const s = JSON.stringify(o); if (s !== cfS) { cfS = s; rd().sellCfg = JSON.parse(s); dirty(); } }
+  function doBatch(ok) { const d = rd(), L = F2.only || pick(); if (!L.length) return; if (!ok && L.some(it => it.q >= 4) && !B.arm) { B.arm = 1; return G.UI.toast('裡面有傳說／神話裝備，再按一次確認'); }
+    let g = 0, st = 0; F2.salvNow = B.mode === 'salv'; for (const it of L) { const i = d.bag.indexOf(it); if (i < 0) continue; if (F2.salvNow) st += stOf(it); g += R.salvage(i); }
+    F2.salvNow = false; B.arm = 0; dirty(); G.UI.toast((B.mode === 'salv' ? '分解 ' : '賣出 ') + L.length + ' 件　錢 +' + g + (B.mode === 'salv' ? '　精煉石 +' + st : '')); }
+  /* r3.827.0：賣出頁、條件頁改到 449（水墨） */
+  F2.X = { pick, doBatch, cfLoad, cfSave, stOf, fm };   /* r3.827.0：給水墨賣出頁（449）用 */
+  /* 背包滿自動賣普通／良品 */
+  const ai0 = R.addItem.bind(R); R.addItem = function (it) { const d = rd(); if (d.autoSell && d.bag.length >= d.bagMax) { const i = d.bag.findIndex(x => x.q <= 1 && !x.lk && !x.set && !x.en); if (i >= 0) R.salvage(i); } return ai0(it); };
+  /* ---------- 5. 商店 ---------- */
+  const P = G.FN.ambient;
+  const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : [], f = fm();
+    if (ty === 'smith') L.push({ n: '精煉石 ×5', d: '強化 +11 以上使用', ic: 'item_material_tamahagane', p: 1500 + 360 * P(), sub: '持有 ' + f.stone, buy: () => { if (!pay(1500 + 360 * P())) return; f.stone += 5; dirty(); G.UI.toast('精煉石 +5'); } },
+      { n: '保護符', d: '+16 以上強化失敗時不掉級', ic: 'item_consumable_anchorincense', p: 9000 + 1200 * P(), sub: '持有 ' + f.guard, buy: () => { if (!pay(9000 + 1200 * P())) return; f.guard++; dirty(); G.UI.toast('保護符 +1'); } },
+      { n: '幸運符', d: '強化成功率 +20%', ic: 'item_consumable_anchorincense', p: 4500 + 600 * P(), sub: '持有 ' + f.luck, buy: () => { if (!pay(4500 + 600 * P())) return; f.luck++; dirty(); G.UI.toast('幸運符 +1'); } });
+    if (ty === 'peddler') { const s = S.stock(id); if (s && !s.disc) L.push({ n: '殺價', d: '一半機率全部 7 折，一半機率漲 1 成', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.disc = Math.random() < 0.5 ? 0.7 : 1.1; dirty(); G.UI.toast(s.disc < 1 ? '行商嘆了口氣：「好吧，7 折。」' : '行商哼了一聲：「那就貴一成。」'); } }); }
+    return L; };
+  S.disc = ty => { if (ty !== 'peddler' || !M.shop) return 1; const s = rd().shop && rd().shop[M.shop]; return ((s && s.disc) || 1) * ((S.npc && S.npc.disc) || 1); };   /* npc.disc：熟客價 */
+}));
+
+/* ■ 127_forge3
+ * 說明    : 裝備詞條鍛鍊（平衡第 7 步後半）＋新詞條。
+ *           ・新詞條（會出現在掉落、打造）：減傷（全身合計上限 25%）、招式減傷（頭目招式，上限 30%）、增傷、對頭目、對精英（各上限 40%）。
+ *           ・鍛冶舖新分頁「鍛鍊」：
+ *             淬鍊：單條詞條 0～5 級，每級該詞條 +10%；升到 3 級以上會失敗，Lv3 以上失敗掉 1 級。費用：錢＋精煉石。
+ *             重鑄：單條詞條換成另一種（數值重抽、淬鍊歸零）。費用：妖玉 2。
+ *             洗鍊：整件的詞條數值重抽（種類、淬鍊等級不變）。費用：錢＋精煉石 2。
+ *             覺醒：稀品以上，每件一次，多一條詞條。費用：錢＋妖玉 5。
+ *             （移轉、銘刻、鎖定仍在「強化」頁。）
+ *           ・強化不再加詞條（105_forge2）；淬鍊加成在 itemStats 內計算（沿用原本呼叫時機，不每格重算）。
+ * 存檔    : 物品 it.aq（各詞條淬鍊等級）、it.aw（已覺醒）；rpg.fm.stone（精煉石）。
+ * 依賴    : 07_rpg（AFF／STATN／itemStats／recalc）、21_shop（xtabs／xpage）、58_forge／105_forge2、16_growth（apply）、03_actors（damageOni／hurtHero）。
+ */
+G.MOD(1230, '127_forge3', (function () {
+  'use strict';
+  const R = G.RPG, S = G.SHOP, M = G.MENU, GR = G.GROW; if (!R || !S || !M) return;
+  const rd = () => R.d(), dirty = G.FN.dirty, fm = () => rd().fm || (rd().fm = { stone: 0, guard: 0, luck: 0 });
+  /* ---------- 新詞條 ---------- */
+  const NEW = { gdr: ['減傷', 0.15, '%'], gsdr: ['招式減傷', 0.25, '%'], gdmg: ['增傷', 0.35, '%'], gboss: ['對頭目', 0.45, '%'], gelite: ['對精英', 0.45, '%'] };
+  for (const k in NEW) { R.AFF[k] = NEW[k]; R.STATN[k] = NEW[k][0]; }
+  const CAP = { gdr: 25, gsdr: 30, gdmg: 40, gboss: 40, gelite: 40 };
+  const cap = k => Math.min(CAP[k], (R.S && R.S[k]) || 0);
+  /* 淬鍊加成：在 itemStats 加上（詞條值 × 10% × 等級） */
+  const is0 = R.itemStats; R.itemStats = function (it) { const o = is0.apply(this, arguments); if (!it || !it.aq) return o;
+    (it.aff || []).forEach(([k, v], i) => { const L = it.aq[i] || 0; if (L) o[k] = Math.round(((o[k] || 0) + v * 0.1 * L) * 10) / 10; }); return o; };
+  /* 屬性：減傷併入 S.dr（全身上限 25%，總上限 50%） */
+  const ap0 = GR.apply.bind(GR); GR.apply = function (s) { const r = ap0(s); s.dr = Math.min(50, (s.dr || 0) + Math.min(CAP.gdr, s.gdr || 0)); return r; };
+  /* 傷害：增傷／對頭目／對精英（增傷區） */
+  const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st !== 'dead' && !(opt && opt.party) && R.S) {
+      G.DZ.add(cap('gdmg') / 100); if (e.boss || e.bb) G.DZ.add(cap('gboss') / 100); if (e.elite) G.DZ.add(cap('gelite') / 100); }
+    return dm0.apply(this, arguments); };
+  /* 受傷：頭目招式減傷 */
+  const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { const B = G.BOSS, v = cap('gsdr');
+    if (v && B && B.enc && !B.enc.done && B.enc.units.some(u => Math.abs(u.x - srcX) < 0.01)) atk *= 1 - v / 100; return hh0.call(this, atk, srcX); };
+
+  /* ---------- 鍛鍊動作 ---------- */
+  const affRoll = (k, lv) => R.affVal(k, lv);   /* r3.607.0：等級基本值 ±20% */   /* r3.506.0：±25% */
+  const QRATE = [1, 1, 0.9, 0.7, 0.5, 0.35];   // 升到 L 的成功率
+  const F3 = G.FORGE3 = { sel: null, ai: 0,
+    tCost(it, i) { const L = ((it.aq || [])[i] || 0) + 1; return { g: Math.round(150 * L * (1 + it.lv / 10)), st: L }; },
+    temper(it, i) { it.aq = it.aq || []; const L = it.aq[i] || 0; if (L >= 5) return G.UI.toast('已淬鍊到最高 5 級'); const c = F3.tCost(it, i), d = rd(), f = fm();
+      if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
+      d.gold -= c.g; f.stone -= c.st; const ok = Math.random() < QRATE[L + 1];
+      if (ok) { it.aq[i] = L + 1; G.UI.toast('淬鍊成功　' + R.AFF[it.aff[i][0]][0] + ' Lv' + (L + 1)); }
+      else if (L >= 3) { it.aq[i] = L - 1; G.UI.toast('淬鍊失敗，掉到 Lv' + (L - 1)); } else G.UI.toast('淬鍊失敗'); R.recalc(); dirty(); },
+    recast(it, i) { const d = rd(); if ((d.yg || 0) < 2) return G.UI.toast('妖玉不夠（需要 2）'); const have = it.aff.map(a => a[0]), ks = Object.keys(R.AFF).filter(k => !have.includes(k));
+      if (!ks.length) return; d.yg -= 2; const k = ks[Math.floor(Math.random() * ks.length)]; it.aff[i] = [k, affRoll(k, it.lv)]; it.aq = it.aq || []; it.aq[i] = 0;
+      G.UI.toast('重鑄：' + R.AFF[k][0] + ' +' + it.aff[i][1]); R.recalc(); dirty(); },
+    wCost: it => ({ g: Math.round(300 * (1 + it.lv / 10)), st: 2 }),
+    wash(it) { const c = F3.wCost(it), d = rd(), f = fm(); if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); if ((f.stone || 0) < c.st) return G.UI.toast('精煉石不夠（需要 2）');
+      d.gold -= c.g; f.stone -= c.st; it.aff = it.aff.map(([k]) => [k, affRoll(k, it.lv)]); G.UI.toast('洗鍊完成：詞條數值重抽'); R.recalc(); dirty(); },
+    aCost: it => ({ g: Math.round(1000 * (1 + it.lv / 10)), y: 5 }),
+    awaken(it) { if (it.aw) return G.UI.toast('這件已經覺醒過了'); if (it.q < 3) return G.UI.toast('稀品以上才能覺醒'); const c = F3.aCost(it), d = rd();
+      if (d.gold < c.g || (d.yg || 0) < c.y) return G.UI.toast('需要 錢 ' + c.g + '・妖玉 ' + c.y); const have = it.aff.map(a => a[0]), ks = Object.keys(R.AFF).filter(k => !have.includes(k)); if (!ks.length) return;
+      d.gold -= c.g; d.yg -= c.y; const k = ks[Math.floor(Math.random() * ks.length)]; it.aff.push([k, Math.round(affRoll(k, it.lv) * 1.2 * 10) / 10]); it.aw = 1;
+      G.UI.banner('覺醒', R.name(it) + '：' + R.AFF[k][0] + ' +' + it.aff[it.aff.length - 1][1]); R.recalc(); dirty(); } };
+
+  /* ---------- 鍛冶舖分頁「鍛鍊」 ---------- */
+  const xt0 = S.xtabs; S.xtabs = ty => { const L = xt0 ? xt0(ty).slice() : []; if (ty === 'smith' && !L.includes('鍛鍊')) L.splice(1, 0, '鍛鍊'); return L; };
+  function items() { const d = rd(), eq = R.SLOT.map(s => d.eq[s]).filter(Boolean); return eq.concat(d.bag).filter(it => it.aff && it.aff.length); }
+  F3.X = { items, QRATE, fm };   /* r3.827.0：給水墨工坊頁（449）用 */
+}));
+
+/* ■ 134_econ
+ * 說明    : 平衡第 10 步（經濟）＋掉落物改圖。
+ *           ・收入：打怪錢不依等級差遞減（使用者決議）；頭目擊敗另掉「30 隻同級怪」的錢（分 6 堆）；巔峰每 1 級，打怪與頭目的錢 +0.5%。
+ *           ・難度素材（rpg.dm）：
+ *             靈砂（普通以上：精英 15%、頭目 2～3）、妖晶（困難以上：精英 10%、頭目 1～2）、
+ *             修羅之魂（修羅以上：精英 3%、頭目 1）、無間之核（無間：頭目 1，隱藏頭目 2）。
+ *             用途：強化 +21～30 每級靈砂 2、+31～40 妖晶 2、+41～50 修羅之魂 2，升到 +50 另需無間之核 1；
+ *                   勾玉淬鍊 Lv4 靈砂 2、Lv5 妖晶 2；升品到傳說／神話 妖晶 2；7～8 階勾玉的淬鍊／升品／合成 修羅之魂 2、9 階 無間之核 1；
+ *                   新配方「穿玉錐」：無間之核 2＋玉屑 60＋錢 5000。
+ *           ・掉落物：錢＝銅錢圖示（翻轉）；其他全部畫成寶箱（凡～精品＝一般箱、稀品＝精緻箱、傳說以上與難度素材＝豪華箱），
+ *             箱子後面是品質色的柔邊光暈，稀品以上加一道柔光；撿起時箱子打開、往上淡出。
+ *           ・選單 › 裝備 › 素材：改列打造素材、妖玉、精煉石、難度素材（附圖示）。
+ * 存檔    : rpg.dm { reisa, yosho, shura, mugen }。
+ * 依賴    : 03_actors（G.LOOTDRAW 掛點、lootStep）、07_rpg、26_boss（onEnd）、73_diff（GDIFF.i）、105_forge2（FORGE2.cost／enhance）、
+ *           58_forge（強化按鈕顯示、素材頁）、129_magatama（OPS／RECIPE 的 dm: 費用）、130_icons、19_ui8（ui_icon_coin）、pr_village（寶箱圖）。
+ */
+G.MOD(1300, '134_econ', (function () {
+  'use strict';
+  const R = G.RPG, H = G.H, HH = G.FN.hh, S = G.FN.depth, ctx = G.ctx; if (!R) return;
+  const gi = G.FN.diff, rnd = G.FN.rnd, ri = (a, b) => Math.floor(rnd(a, b + 1));
+  const DM = { reisa: ['靈砂', 'mat_reisa', '#9fd8ff'], yosho: ['妖晶', 'mat_yoshou', '#c095f0'], shura: ['修羅之魂', 'mat_shura_soul', '#f0624f'], mugen: ['無間之核', 'mat_mugen_core', '#b98cff'] };
+  const dm = () => { const d = R.d(); return d.dm || (d.dm = { reisa: 0, yosho: 0, shura: 0, mugen: 0 }); };
+  const key = k => String(k).replace(/^dm:/, ''), have = k => dm()[key(k)] || 0, name = k => DM[key(k)][0];
+  const dmOk = c => !c || Object.keys(c).every(k => have(k) >= c[k]), dmPay = c => { if (!dmOk(c)) return false; for (const k in c || {}) dm()[key(k)] -= c[k]; G.SAVE.markDirty(); return true; };
+  const dmTxt = c => Object.keys(c || {}).map(k => name(k) + ' ' + c[k] + '（有 ' + have(k) + '）').join('・');
+  /* ---------- 用途 ---------- */
+  function enDM(it) { const n = (it.en || 0) + 1, c = {}; if (n >= 21 && n <= 30) c.reisa = 2; else if (n >= 31 && n <= 40) c.yosho = 2; else if (n >= 41) c.shura = 2; if (n === 50) c.mugen = 1; return Object.keys(c).length ? c : null; }
+  function gemDM(g, op) { const c = {}; if (op === 'temper') { const L = (g.lv || 0) + 1; if (L === 4) c['dm:reisa'] = 2; if (L === 5) c['dm:yosho'] = 2; }
+    if (op === 'rank' && g.q + 1 >= 4) c['dm:yosho'] = 2;
+    if (op === 'temper' || op === 'rank' || op === 'fuse') { if (g.t >= 9) c['dm:mugen'] = 1; else if (g.t >= 7) c['dm:shura'] = 2; }
+    return c; }
+  /* 強化（105_forge2） */
+  (function hookForge() { const F2 = G.FORGE2; if (!F2) return G.WAIT(hookForge, 60); if (F2._dm) return; F2._dm = 1;
+    const c0 = F2.cost.bind(F2); F2.cost = function (it) { const c = c0(it), x = enDM(it); if (x) c.dm = x; return c; };
+    const e0 = F2.enhance.bind(F2); F2.enhance = function (it) { const c = F2.cost(it); if (c.dm && !dmOk(c.dm)) return G.UI.toast(dmTxt(c.dm).replace(/（有/g, '（只有') + '：難度素材不夠');
+      const g0 = R.d().gold, r = e0(it); if (c.dm && R.d().gold < g0) dmPay(c.dm); return r; }; })();
+  /* ---------- 掉落 ---------- */
+  const pk = () => (R.d() && R.d().pk) || 0;
+  function dropDM(x, y, k, n) { if (n > 0) G.LOOT.push({ x: x + rnd(-24, 24), y: y + rnd(-8, 8), t: 0, kind: 'dm', id: k, n }); }
+  const k0 = R.onKill; R.onKill = function (e) { const n0 = G.LOOT.length, r = k0.apply(this, arguments);
+    try { const b = 1 + 0.005 * pk(); if (b > 1) for (let i = n0; i < G.LOOT.length; i++) { const L = G.LOOT[i]; if (L && L.kind === 'gold') L.v = Math.round(L.v * b); }
+      if (e && e.elite && !e.bb && !e.boss && !e._summ) { const g = gi(); if (g >= 1 && Math.random() < 0.15) dropDM(e.x, e.y, 'reisa', 1); if (g >= 2 && Math.random() < 0.10) dropDM(e.x, e.y, 'yosho', 1); if (g >= 3 && Math.random() < 0.03) dropDM(e.x, e.y, 'shura', 1); } } catch (x) { console.warn('econ kill', x); }
+    return r; };
+  (function hookBoss() { const B = G.BOSS; if (!B) return G.WAIT(hookBoss, 60); if (B._econ) return; B._econ = 1; const oe0 = B.onEnd; B.onEnd = function (enc) { const r = oe0 && oe0.apply(this, arguments);
+      try { const u = (enc.units || []).slice(-1)[0] || H, lv = (u && u.lv) || R.d().lv, x = u.x, y = u.y, g = gi(), hid = enc.tier === 3 || /^(h_|t_)/.test(enc.id || '');
+        const each = Math.round(30 * (4.5 + lv * 2) * (1 + (R.S ? R.S.gf : 0) / 100) * (1 + 0.005 * pk()) * ((G.GDIFF && G.GDIFF.cur && G.GDIFF.cur().gold) || 1) / 6);
+        for (let i = 0; i < 6; i++) G.LOOT.push({ x: x + rnd(-50, 50), y: y + rnd(-14, 14), t: -i * 3, kind: 'gold', v: each });
+        if (g >= 1) dropDM(x, y, 'reisa', ri(2, 3)); if (g >= 2) dropDM(x, y, 'yosho', ri(1, 2)); if (g >= 3) dropDM(x, y, 'shura', 1); if (g >= 4) dropDM(x, y, 'mugen', hid ? 2 : 1); } catch (x) { console.warn('econ boss', x); }
+      return r; }; })();
+  /* ---------- 撿取：難度素材＋開箱演出 ---------- */
+  const OPEN = [];
+  (function hookLoot() { if (!G.lootStep) return G.WAIT(hookLoot, 50); const ls0 = G.lootStep; G.lootStep = function () { if (!G.LOOT.length) return ls0.apply(this, arguments);
+      for (const l of G.LOOT) if (l.kind === 'dm' && !l.got && l.t >= 24 && Math.hypot(l.x - H.x, (l.y - H.y) * 1.6) <= 30) { l.got = 1; dm()[l.id] = (dm()[l.id] || 0) + l.n; G.UI.toast('獲得 ' + DM[l.id][0] + ' ×' + l.n); G.SAVE.markDirty(); }
+      const before = G.LOOT.slice(), r = ls0.apply(this, arguments);
+      for (const l of before) if (l.got && l.kind !== 'gold' && OPEN.length < 12) OPEN.push({ x: l.x, y: l.y, t: 0, tier: tierOf(l), col: colOf(l) });
+      return r; }; })();
+  /* ---------- 畫掉落物：錢＝銅錢、其他＝寶箱 ---------- */
+  let BU = null; const need = () => { if (!BU && G.ANIM) { const u = G.ANIM.get('pr_village'); if (u) BU = u; else if (!need.t) { need.t = 1; G.ANIM.load('pr_village').then(v => { BU = v; }, () => { need.t = 0; }); } } return BU; };
+  const tierOf = l => l.kind === 'dm' ? (l.id === 'reisa' ? 'rare' : 'legend') : l.kind === 'key' ? 'rare' : l.kind === 'item' ? (l.it.q >= 4 ? 'legend' : l.it.q >= 3 ? 'rare' : 'normal') : 'normal';
+  const colOf = l => l.kind === 'dm' ? DM[l.id][2] : l.kind === 'mat' ? '#d8c8a8' : l.kind === 'key' ? '#c08cff' : ((l.it && R.QUAL[l.it.q]) || { c: '#ccc' }).c;
+  const HK = { normal: 0.26, rare: 0.3, legend: 0.36 };
+  function rgb(c) { const n = parseInt(c.slice(1), 16); return (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255); }
+  function glow(x, y, r, col, a, beam) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const c = rgb(col);
+    ctx.translate(x, y); ctx.scale(1, 0.55); let g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(' + c + ',' + 0.7 * a + ')'); g.addColorStop(0.5, 'rgba(' + c + ',' + 0.28 * a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.restore();
+    if (beam) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y - r * 1.6); ctx.scale(0.22, 2.4); g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(' + c + ',' + 0.45 * a + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.restore(); } }
+  const XR = { china: 1, norse: 1, greek: 1, gothic: 1 };   /* r3.658.0：外傳地圖掉的寶箱換成該地區的箱子 */
+  function chest(U, tier, st, x, y, a) { const P = G.PROPS, rx = P && P.crg ? P.crg() : 'village';
+    if (XR[rx]) { const U2 = G.ANIM.get('pr_' + rx), r2 = U2 && U2.act['chest_' + rx + '_' + tier + '_' + st], c2 = U2 && U2.act['chest_' + rx + '_' + tier + '_closed']; if (!U2 && P.need) P.need('pr_' + rx);
+      if (r2 && c2 && U2.imgs[0]) { const f = r2.f[0], sc = HH() * S(y) * HK[tier] / c2.f[0][3]; ctx.save(); ctx.fillStyle = `rgba(30,20,10,${0.3 * a})`; ctx.beginPath(); ctx.ellipse(x, y, c2.f[0][2] * sc * 0.42, c2.f[0][2] * sc * 0.12, 0, 0, 6.283); ctx.fill(); ctx.restore(); G.ANIM.draw(U2, f, x, y, sc, false, a); return f[2] * sc; } }
+    const r = U.act['chest_village_' + tier + '_' + st], sh = U.act['chest_village_' + tier + '_shadow']; if (!r) return 0; const f = r.f[0], hk = HK[tier], sc = HH() * S(y) * hk / f[3];
+    if (sh && st === 'closed') G.ANIM.draw(U, sh.f[0], x, y, sc, false, 0.8 * a); G.ANIM.draw(U, f, x, y, sc, false, a); return f[2] * sc; }
+  const LB = []; let LBF = -1; G.LOOTDRAW = function (l, Z) { const s = S(l.y), b = Math.max(0, 1 - l.t / 20), bob = Math.abs(Math.sin(l.t * 0.08 + l.x)) * 2, y = l.y - b * 26 - (l.t > 20 ? bob : 0), a = 0.55 + 0.45 * Math.sin(G.t * 0.12 + l.x);
+    if (l.kind === 'gold') { if (!G.UI8 || !G.UI8.ready) return false; const sz = HH() * s * 0.3; ctx.save(); const sg = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, sz * 0.5); sg.addColorStop(0, 'rgba(30,20,10,.3)'); sg.addColorStop(1, 'rgba(30,20,10,0)');
+      ctx.translate(l.x, l.y); ctx.scale(1, 0.3); ctx.translate(-l.x, -l.y); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(l.x, l.y, sz * 0.5, 0, 6.283); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(l.x, y - sz * 0.15); ctx.scale(Math.max(0.12, Math.abs(Math.cos(G.t * 0.09 + l.x))), 1); const ok = G.drawIcon('ui_icon_coin', -sz / 2, -sz, sz); ctx.restore(); return ok; }
+    const U = need(); if (!U) return false; const tier = tierOf(l), col = colOf(l), hk = HK[tier], r0 = HH() * s * hk;
+    glow(l.x, y - r0 * 0.35, r0 * 1.05, col, 0.55 + 0.45 * a, tier !== 'normal');
+    const w = chest(U, tier, 'closed', l.x, y, 1); if (!w) return false;
+    if ((l.kind === 'item' && l.it.q >= 3) || l.kind === 'key' || l.kind === 'dm') { const lab =   /* r3.145.0：裝備只有稀品以上顯示名字（凡品～精品看寶箱顏色） */ l.kind === 'item' ? R.name(l.it) : l.kind === 'dm' ? DM[l.id][0] + ' ×' + l.n : l.name; ctx.font = `700 ${11 * G.FS()}px ${G.FONT}`; const tw = ctx.measureText(lab).width + 12; let ly = l.y - b * 26 - r0 * 1.15 - 8;   /* 箱子會輕輕彈，名牌不跟著彈 */
+      if (LBF !== G.RN) { LBF = G.RN; LB.length = 0; } for (let k = 0; k < 8 && LB.some(q => Math.abs(q[0] - l.x) * Z < (q[2] + tw) / 2 + 4 && Math.abs(q[1] - ly) * Z < 22); k++) ly -= 22 / Z; LB.push([l.x, ly, tw]);   /* 掉落名牌：同一處的往上疊開，不重疊 */
+      G.SC.over(l, ly, () => { ctx.fillStyle = 'rgba(12,8,10,.75)'; G.rr(-tw / 2, -10, tw, 20, 10); ctx.fill();
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, 0, 1); }); }
+    return true; };
+  /* 開箱：打開的箱子往上淡出（畫在地面層之上） */
+  (function hookDraw() { if (!G.drawLoot) return G.WAIT(hookDraw, 50); const dl0 = G.drawLoot; G.drawLoot = function (Z) { const r = dl0.apply(this, arguments); const U = need();
+      for (let i = OPEN.length - 1; i >= 0; i--) { const o = OPEN[i]; o.t++; if (o.t > 22 || !U) { OPEN.splice(i, 1); continue; } const q = o.t / 22;
+        glow(o.x, o.y - 10 - q * 14, HH() * S(o.y) * 0.4 * (1 + q * 0.5), o.col, 1 - q, false); chest(U, o.tier, 'open', o.x, o.y - q * 14, 1 - q); }
+      return r; }; })();
+  /* ---------- 選單 › 裝備 › 素材 ---------- */
+  /* ---------- r3.748.0：素材總表——所有素材／貨幣／禮物／重要道具登記在這裡；素材頁、測試頁都從這裡讀 ----------
+   * 每項：id、n 名稱、cat 分類、ic 圖示（ui 圖集／x3 圖集／ic2 名／'ic2x:檔名'＝a/ic2/檔名.webp）、fb 缺圖時的替代圖、get() 數量、add(n)、use 用途、src 哪裡取得。
+   * 存檔欄位不動（各系統原本存哪就存哪），這裡只是統一讀寫。 */
+  const CATS = ['打造素材', '通用材料', '難度素材', '勾玉材料', '外傳兌換', '篇章素材', '妖怪村禮物', '重要道具'];
+  const REG = [], reg = o => { if (!REG.some(q => q.id === o.id)) REG.push(o); };
+  const RD = () => R.d(), MG = () => (G.MAGA && G.MAGA.data ? G.MAGA.data() : null), YF = () => G.YAFF;
+  { const MI = { iron: 'item_material_tamahagane', bone: 'item_material_ceramic', cloth: 'item_material_fiber', jade: 'item_key_jade_light', ember: 'item_material_ember' };
+    for (const k of Object.keys(R.MATS)) reg({ id: k, n: R.MATS[k].n, c: R.MATS[k].c, cat: '打造素材', ic: MI[k], get: () => RD().mats[k] || 0, add: n => { RD().mats[k] = (RD().mats[k] || 0) + n; },
+      use: '強化、打造、升級鍛冶舖', src: k === 'ember' ? '野外寶箱' : '野外的妖怪、寶箱' });
+    reg({ id: 'yg', n: '妖玉', c: '#9fe0ef', cat: '通用材料', ic: 'item_key_jade_water', get: () => RD().yg || 0, add: n => { RD().yg = (RD().yg || 0) + n; }, use: '妖玉交換所、重鑄詞條、商店立即換貨', src: '世界事件、合戰、兇獸懸賞' });
+    reg({ id: 'stone', n: '精煉石', c: '#cfd8e0', cat: '通用材料', ic: 'item_material_radiance', get: () => (RD().fm && RD().fm.stone) || 0, add: n => { const d = RD(); d.fm = d.fm || {}; d.fm.stone = (d.fm.stone || 0) + n; }, use: '強化 +11 以上', src: '分解精品以上的裝備、鍛冶舖購買' });
+    const DI = { reisa: ['強化 +21 以上、高階勾玉', '普通以上難度的頭目'], yosho: ['強化 +21 以上、高階勾玉', '困難以上難度的頭目'], shura: ['強化 +21 以上、高階勾玉', '修羅以上難度的頭目'], mugen: ['強化 +21 以上、高階勾玉', '無間難度的頭目'] };
+    for (const k of Object.keys(DM)) reg({ id: k, n: DM[k][0], c: DM[k][2], cat: '難度素材', ic: DM[k][1], get: () => dm()[k] || 0, add: n => { dm()[k] = (dm()[k] || 0) + n; }, use: DI[k][0], src: DI[k][1] });
+    const GI = { whet: ['玉砥石', 'item_gem_whetstone'], marrow: ['玉髓', 'item_gem_marrow'], fuse: ['合玉符', 'item_gem_fuse_charm'], wash: ['洗玉水', 'item_gem_wash'], guard: ['護玉符', 'item_gem_guard_charm'], incense: ['純化香', 'item_gem_purify_incense'], seal: ['轉銘印', 'item_gem_transfer_seal'] };
+    reg({ id: 'dust', n: '玉屑', c: '#bfe8cf', cat: '勾玉材料', ic: 'ic2x:item_gem_dust', fb: 'item_gem_marrow', get: () => { const m = MG(); return m ? m.dust || 0 : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.dust = (m.dust || 0) + n; } }, use: '勾玉淬鍊、升品、合成、刻印', src: '分解勾玉、砂狐鑑定' });
+    GI.awl = ['穿玉錐', 'item_awl_gem'];
+    for (const k in GI) reg({ id: 'g_' + k, n: GI[k][0], c: '#cfe7d8', cat: '勾玉材料', ic: GI[k][1], get: () => { const m = MG(); return m ? (m.it[k] || 0) : 0; }, add: n => { const m = MG(); if (m) { m.on = 1; m.it[k] = (m.it[k] || 0) + n; } }, use: '勾玉精煉', src: '砂狐製作' });
+    reg({ id: 'vpk', n: '獵魔徽章', c: '#e0b0b0', cat: '外傳兌換', ic: 'icon_cur_hunter_badge', get: () => RD().vpk || 0, add: n => { RD().vpk = (RD().vpk || 0) + n; }, use: '吸血鬼外傳：亞瑟兌換', src: '吸血鬼外傳的任務與頭目' });
+    reg({ id: 'olk', n: '神諭石', c: '#cfe0ff', cat: '外傳兌換', ic: 'icon_cur_oracle_stone', get: () => RD().olk || 0, add: n => { RD().olk = (RD().olk || 0) + n; }, use: '希臘外傳：雅典娜兌換', src: '希臘外傳的任務與頭目' });
+    reg({ id: 'eiyu', n: '英靈之證', c: '#f0d08a', cat: '外傳兌換', ic: 'ic2x:icon_cur_eiyu', fb: 'item_accessory_yata', get: () => RD().eiyu || 0, add: n => { const d = RD(); d.eiyu = (d.eiyu || 0) + n; d.eiyuTot = (d.eiyuTot || 0) + n; }, use: '北歐外傳：芙蕾雅的商店', src: '北歐外傳的任務與頭目' });
+    const DRM = k => { const d = RD(); return d.drm || (d.drm = { scale: 0, cry: 0, wick: 0 }); };
+    reg({ id: 'dr_scale', n: '磐鱗片', c: '#d8c8a0', cat: '篇章素材', ic: 'ic2x:ic_iwa_scale', fb: 'item_material_mythic_core', get: () => DRM().scale || 0, add: n => { DRM().scale += n; }, use: '淵音：強化光劍陣、再鍛磐守の龍鎧', src: '龍身上的腐化妖怪' });
+    reg({ id: 'dr_cry', n: '腐化結晶', c: '#c095f0', cat: '篇章素材', ic: 'ic2x:ic_corrupt_crystal', fb: 'mat_yoshou', get: () => DRM().cry || 0, add: n => { DRM().cry += n; }, use: '淵音：再鍛磐守の龍鎧', src: '腐化人形、結界守備' });
+    reg({ id: 'dr_wick', n: '百鬼燈芯', c: '#bfe4ff', cat: '篇章素材', ic: 'ic2x:ic_hyakki_wick', fb: 'item_accessory_lantern', get: () => DRM().wick || 0, add: n => { DRM().wick += n; }, use: '滑瓢：換八岐飾品、宵鳴', src: '百鬼夜行、結界守備' });
+    const GF = { '鎌鼬長兄': 'onigiri', '河童大將': 'cucumber', '九尾': 'aburaage', '雷獸': 'thunder_candy', '須佐之男': 'izumo_sake', '長壁姬': 'washi', '酒吞童子': 'daiginjo', '綿津見': 'coral' };
+    for (const who in GF) reg({ id: 'gift_' + GF[who], who, nf: () => { const Y = YF(); return ((Y && Y.GIFT && Y.GIFT[who]) || '禮物'); }, n: null, c: '#f0c8a0', cat: '妖怪村禮物', ic: 'ic2x:gift_' + GF[who], fb: 'ui_icon_material_bag',
+      get: () => { const Y = YF(); return Y && Y.gifts ? Y.gifts()[who] || 0 : 0; }, add: n => { const Y = YF(); if (Y && Y.gifts) { const g = Y.gifts(); g[who] = (g[who] || 0) + n; } }, use: '送給' + who, src: who + '出現的章節、天狗長者' }); }
+  const nameOf = q => q.n || (q.nf ? q.nf() : q.id);
+  /* 圖示：x3 圖集（G.ICO）→ ui 圖集／ic2（G.drawIcon）→ a/ic2/ 新圖（ic2x:）→ 替代圖 */
+  const IX = {}; const ixImg = n => { let o = IX[n]; if (!o) { o = IX[n] = { im: new Image(), bad: 0 }; o.im.onerror = () => { o.bad = 1; }; o.im.src = 'a/ic2/' + n + '.webp?v=' + G.VER; } return o.bad ? false : (o.im.complete && o.im.naturalWidth ? o.im : null); };
+  function drawIc(ic, cx, cy, sz, a, fb) { if (!ic) return false;
+    if (ic.startsWith('ic2x:')) { const im = ixImg(ic.slice(5)); if (im) { const a0 = ctx.globalAlpha; if (a !== undefined) ctx.globalAlpha = a0 * a; ctx.drawImage(im, cx - sz / 2, cy - sz / 2, sz, sz); ctx.globalAlpha = a0; return true; } return fb ? drawIc(fb, cx, cy, sz, a) : false; }
+    if (G.ICO && G.ICO.has && G.ICO.has(ic)) return G.ICO.drawC(ic, cx, cy, sz, a);
+    return !!G.drawIcon(ic, cx - sz / 2, cy - sz / 2, sz, a) || (fb ? drawIc(fb, cx, cy, sz, a) : false); }
+  const MATREG = { CATS, REG, reg, nameOf, drawIc, of: cat => REG.filter(q => q.cat === cat), add: (q, n) => { q.add(n); G.SAVE.markDirty(); } };
+  G.ECON = { DM, dm, have, name, dmOk, dmPay, dmTxt, enDM, gemDM, MATREG };
+}));

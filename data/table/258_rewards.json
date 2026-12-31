@@ -1,0 +1,29 @@
+{
+ "RW": {
+  "ol_laurel": [["阿波羅的月桂冠","head",null,["def","hp","hp","cdr","crit"],[["goho",3],["kaze",3]],"【奧林匹斯的庇護】"],10,"olk","ol_temple","在奧林匹斯神殿聽完眾神的委託"],
+  "ol_cuirass": [["阿基里斯的胸甲","body",null,["def","hp","def","hp","ls"],[["goho",3],["ikari",3]],"【奧林匹斯的庇護】"],10,"olk","ol_temple","在奧林匹斯神殿聽完眾神的委託"],
+  "ol_bracer": [["赫菲斯托斯的護臂","hands",null,["def","atk","atk","crit","hp"],[["rai",3],["zan",3]],"【奧林匹斯的庇護】"],10,"olk","ol_temple","在奧林匹斯神殿聽完眾神的委託"],
+  "ol_greaves": [["赫耳墨斯的脛甲","feet",null,["def","spd","spd","hp","cdr"],[["kaze",3],["toki",3]],"【奧林匹斯的庇護】"],10,"olk","ol_temple","在奧林匹斯神殿聽完眾神的委託"],
+  "ol_pelion": [
+   ["佩利翁之槍","weapon","yari",["atk","atk","critD","crit","spd"],[["rai",3],["ha",3]],"阿基里斯的長槍。重擊（第三段）固定連續發動三次（後兩下各 40%）；普攻擊退 ×1.5、判定範圍 +20%"],
+   20,
+   "olk",
+   "ol_temple",
+   "在奧林匹斯神殿聽完眾神的委託"
+  ],
+  "vp_alucard": [
+   ["阿魯卡多之劍","weapon","katana",["atk","crit","critD","spd","ls"],[["zan",3],["ikari",3]],"細劍。攻擊速度 +30%；重擊命中回復 5% 生命"],
+   20,
+   "vpk",
+   "vp_end",
+   "外傳二通關"
+  ],
+  "vp_ring": [
+   ["閃爍的金戒指","charm",null,["crit","hp","critD","atk","hp"],[["un",3],["en",3]],"一枚有著紅寶石的金戒指。普攻命中時 30% 召喚分身 10 秒（自動攻擊、傷害 50%，冷卻 15 秒）"],
+   15,
+   "vpk",
+   "vp_end",
+   "外傳二通關"
+  ]
+ }
+}

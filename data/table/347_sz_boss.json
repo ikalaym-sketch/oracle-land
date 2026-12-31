@@ -1,0 +1,640 @@
+{
+ "_註": {"T_13":["r3.769.1：半血變身成大白牛（同一場，血量補滿成第二條）"],"T_15":["r3.769.1：三階段＝白羽 → 黑羽（半血換圖）→ 黑羽半血後加「審判」"]},
+ "T": {
+  "pre": "tg",
+  "name": "屠剛",
+  "size": 1.3,
+  "pal": "steel",
+  "rageTip": "連斬三段——第一刀之後還有兩刀，別急著貼上去",
+  "sub": "黑虎寨主",
+  "near": 1.9,
+  "bust": "bust_sz_tu_gang_possessed",
+  "hpK": 16,
+  "close": ["attack1","attack2","attack3","skill2"],
+  "far": ["skill1","attack3","skill1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.2,"r":1.2,"m":1,"fx":"slash","pal":"steel"},
+   "attack2": {"an":"attack2","k":"front","ev":[4],"cx":1.2,"r":1.3,"m":1.1,"kb":0.5,"up":0.8,"fx":"slash","pal":"steel"},
+   "attack3": {"an":"attack3","k":"front","ev":[7],"cx":1.4,"r":1.5,"m":1.4,"kb":1.2,"fx":["slash","impact"],"pal":"steel","sh":5},
+   "skill1": {"an":"skill1","k":"lane","ev":[7],"L":4,"w":0.9,"m":1.5,"kb":1.4,"fx":["slash","stomp"],"pal":"steel","sh":7,"n":"猛虎劈","a":"往上下閃開"},
+   "skill2": {"an":"roar","k":"self","ev":[7],"r":2.4,"m":0.8,"kb":2.2,"fx":["roar","stomp"],"pal":"blood","sh":6,"n":"虎嘯","a":"離開紅圈"},
+   "enrage": {"an":"enrage","k":"front","ev":[3,6,9],"cx":1.3,"r":1.4,"m":0.8,"kb":0.6,"fx":"slash","pal":"blood","n":"連斬","a":"退開，等三刀砍完"}
+  }
+ },
+ "T_2": {
+  "pre": "hl",
+  "name": "赫連漠",
+  "size": 1.33,
+  "pal": "earth",
+  "sub": "沙王",
+  "near": 1.9,
+  "bust": "bust_sz_helian_mo",
+  "hpK": 16,
+  "foes": ["sz_shagui_blade"],
+  "rageAn": "skill2",
+  "rageTip": "沉沙——他沉進沙裡，會從你腳下冒出來，一直移動",
+  "close": ["attack1","attack2","attack3","skill1"],
+  "far": ["skill1","skill2","skill3"],
+  "rageL": ["skill3"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.2,"r":1.2,"m":1,"fx":"slash","pal":"earth"},
+   "attack2": {"an":"attack2","k":"front","ev":[4],"cx":1.2,"r":1.3,"m":1.1,"kb":0.5,"fx":"slash","pal":"earth"},
+   "attack3": {"an":"attack3","k":"front","ev":[6],"cx":1.4,"r":1.5,"m":1.3,"kb":1,"fx":["slash","impact"],"pal":"earth","sh":5},
+   "skill1": {"an":"skill1","k":"lane","ev":[7],"L":4.2,"w":0.9,"m":1.5,"kb":1.2,"fx":["slash","stomp"],"pal":"earth","sh":7,"n":"沙暴斬","a":"往上下閃開"},
+   "skill2": {
+    "an": "skill2",
+    "k": "self",
+    "ev": [5],
+    "r": 1.8,
+    "m": 0.6,
+    "kb": 1.6,
+    "fx": ["stomp","roar"],
+    "pal": "earth",
+    "sh": 5,
+    "sum": {"t":"sz_shagui_blade","n":2},
+    "n": "召沙鬼",
+    "a": "離開紅圈，先清沙鬼"
+   },
+   "skill3": {"an":"sinkrise","k":"burrow","ev":[8,11,15],"r":1.4,"m":1.4,"up":0.8,"fx":"stomp","pal":"earth","sh":6,"n":"沉沙","a":"一直移動"}
+  }
+ },
+ "T_3": {
+  "pre": "hg",
+  "name": "壺公",
+  "size": 0.96,
+  "pal": "jade",
+  "sub": "煉妖壺",
+  "near": 1.8,
+  "bust": "bust_hugong",
+  "hpK": 14,
+  "foes": ["sz_huashe"],
+  "rageAn": "skill3",
+  "rageTip": "壺中天地——坐上壺頂轉起來，離開紅圈",
+  "close": ["attack1","attack2","attack3","skill3"],
+  "far": ["skill1","skill2","skill1"],
+  "rageL": ["skill3"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1,"r":1.1,"m":0.9,"fx":"impact","pal":"jade"},
+   "attack2": {"an":"attack2","k":"front","ev":[4],"cx":1.1,"r":1.2,"m":1,"kb":0.6,"fx":"impact","pal":"jade"},
+   "attack3": {"an":"attack3","k":"front","ev":[6],"cx":1.3,"r":1.4,"m":1.2,"kb":1,"fx":["impact","stomp"],"pal":"jade","sh":4},
+   "skill1": {"an":"skill1","k":"pull","ev":[5,10],"pw":0.8,"m":1.2,"kb":1.4,"fx":["inward_vortex","impact"],"pal":"dark","n":"收","a":"往外跑，別被吸進壺口"},
+   "skill2": {
+    "an": "skill2",
+    "k": "self",
+    "ev": [6],
+    "r": 1.5,
+    "m": 0.5,
+    "kb": 1.2,
+    "fx": ["dark_wave"],
+    "pal": "dark",
+    "sum": {"t":"sz_huashe","n":2},
+    "n": "放",
+    "a": "先清吐出來的妖"
+   },
+   "skill3": {"an":"skill3","k":"self","ev":[4,8],"r":2,"m":0.8,"kb":1,"fx":["spin_gust","impact"],"pal":"jade","sh":4,"n":"壺中天地","a":"離開紅圈"}
+  }
+ },
+ "T_4": {
+  "pre": "df",
+  "name": "大風",
+  "size": 3,
+  "pal": "wind",
+  "rageTip": "全場強風——逆著風往牠身邊靠",
+  "near": 2.6,
+  "close": ["attack1","attack2","skill1","skill3"],
+  "far": ["skill2","skill2","skill3","skill1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.7,"r":1.7,"m":1.1,"kb":1,"fx":"slash","pal":"steel"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.4,"r":2,"m":1,"kb":1.6,"fx":["wing_gust","impact"],"pal":"wind"},
+   "skill1": {"an":"skill1","k":"self","ev":[6],"r":3.4,"m":0.8,"kb":2.6,"fx":["whirlwind","stomp"],"pal":"wind","sh":6,"n":"振翅颶風","a":"離開紅圈"},
+   "skill2": {"an":"skill2","k":"dash","ev":[3,7],"L":6.5,"w":0.9,"m":1.4,"kb":1.4,"up":0.8,"fx":"stomp","pal":"wind","sh":8,"n":"高空俯衝","a":"往側邊閃開"},
+   "skill3": {"an":"skill3","k":"aim","ev":[6,9,11],"r":0.9,"m":0.7,"up":0.9,"fx":"whirlwind","pal":"wind","n":"召龍捲","a":"一直移動，別停下"},
+   "enrage": {
+    "an": "enrage",
+    "k": "gust",
+    "ev": [5],
+    "dur": 100,
+    "push": 0.6,
+    "r": 3,
+    "m": 0.9,
+    "fx": ["roar","whirlwind"],
+    "pal": "wind",
+    "sh": 8,
+    "n": "全場強風",
+    "a": "逆著風往牠身邊靠"
+   }
+  }
+ },
+ "T_5": {
+  "pre": "fx",
+  "name": "封豨",
+  "size": 2.6,
+  "pal": "earth",
+  "rageTip": "連續衝鋒兩次——第一次閃開後別放鬆",
+  "sub": "十大兇獸",
+  "near": 2.4,
+  "close": ["attack1","attack2","skill2","skill3"],
+  "far": ["skill1","skill1","skill2"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.6,"r":1.6,"m":1.1,"up":1,"fx":"slash","pal":"steel"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.4,"r":1.6,"m":1.2,"kb":0.8,"fx":"stomp","sh":5},
+   "skill1": {"an":"skill1","k":"dash","ev":[4,6,9],"L":7,"w":0.9,"m":1.5,"kb":1.8,"fx":"stomp","sh":8,"n":"長距離衝鋒","a":"往側邊閃開"},
+   "skill2": {"an":"skill2","k":"self","ev":[6],"r":3.2,"m":1.3,"up":1.2,"fx":["stomp","stomp_wave"],"sh":10,"n":"人立踏地","a":"離開紅圈"},
+   "skill3": {"an":"skill3","k":"front","ev":[3,6,8],"cx":1.6,"r":1.6,"m":0.6,"up":0.6,"fx":"slash","pal":"steel"},
+   "enrage": {"an":"enrage","k":"dash","ev":[4,9],"L":8,"w":1,"m":1.7,"kb":2,"up":0.8,"fx":"stomp","sh":9,"n":"連續衝鋒","a":"往側邊閃開"}
+  }
+ },
+ "T_6": {
+  "pre": "xs",
+  "name": "修蛇",
+  "size": 3.6,
+  "pal": "poison",
+  "rageTip": "牠會鑽進地底——看到腳下的紅圈立刻跑開",
+  "near": 3,
+  "close": ["attack1","attack2","skill1","skill3","skill2"],
+  "far": ["skill3","skill2","attack1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"lane","ev":[5],"L":4,"w":0.8,"m":1.2,"kb":1,"fx":"impact","pal":"poison"},
+   "attack2": {"an":"attack2","k":"self","ev":[5],"r":2.8,"m":1,"kb":1.4,"fx":["tail_dust","impact"]},
+   "skill1": {"an":"skill1","k":"grab","ev":[6,8,10],"cx":1.8,"m":0.8,"fx":"impact","pal":"poison","n":"吞噬","a":"別站在牠嘴前"},
+   "skill2": {
+    "an": "skill2",
+    "k": "ring",
+    "ev": [4,6,10],
+    "r": 5,
+    "safe": 1.6,
+    "m": 1.2,
+    "fx": ["stomp","poison_pool"],
+    "pal": "poison",
+    "sh": 8,
+    "n": "盤身圍場",
+    "a": "貼到牠身邊，站進綠圈"
+   },
+   "skill3": {"an":"skill3","k":"lane","ev":[6],"L":5.5,"w":1.1,"m":1.3,"up":1,"fx":["stomp","stone_crack"],"sh":8,"n":"甩尾掀地","a":"往側邊閃開"},
+   "enrage": {"an":"enrage","k":"burrow","ev":[2,6,8],"r":1.4,"m":1.7,"up":1.4,"fx":"stomp","sh":10,"n":"鑽地突現","a":"看腳下紅圈，立刻跑開"}
+  }
+ },
+ "T_7": {
+  "pre": "tt",
+  "name": "饕餮",
+  "size": 2.6,
+  "pal": "dark",
+  "rageTip": "吸入接連咬——被拉近時往反方向跑",
+  "sub": "四凶",
+  "near": 2.4,
+  "close": ["attack1","attack2","skill2","skill3"],
+  "far": ["skill1","skill1","skill2"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.6,"r":1.6,"m":1.2,"kb":0.8,"fx":"impact","pal":"dark"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.5,"r":1.5,"m":1.2,"fx":"impact","pal":"dark"},
+   "skill1": {"an":"skill1","k":"pull","ev":[7,11],"pw":1,"m":1.5,"kb":1.4,"fx":"impact","pal":"dark","n":"吸入漩渦","a":"往反方向跑"},
+   "skill2": {"an":"skill2","k":"pull","ev":[4,8],"pw":0.8,"m":1.3,"kb":1,"fx":"impact","pal":"dark","n":"吸入後咬合","a":"往反方向跑"},
+   "skill3": {"an":"skill3","k":"front","ev":[3,6,9],"cx":1.6,"r":1.6,"m":0.6,"fx":"impact","pal":"dark"},
+   "enrage": {
+    "an": "enrage",
+    "k": "pull",
+    "ev": [3,6,9],
+    "pw": 1.3,
+    "m": 0.9,
+    "kb": 1.2,
+    "fx": ["impact","inward_vortex"],
+    "pal": "dark",
+    "sh": 6,
+    "n": "吸入連咬",
+    "a": "往反方向跑"
+   }
+  }
+ },
+ "T_8": {
+  "pre": "qq",
+  "name": "窮奇",
+  "size": 2.6,
+  "pal": "blood",
+  "rageTip": "振翅連撲——落點會跟著你",
+  "sub": "四凶",
+  "near": 2.4,
+  "close": ["attack1","attack2","skill2","skill3"],
+  "far": ["skill1","skill3","attack2"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.6,"r":1.5,"m":1.1,"fx":"slash","pal":"blood"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.8,"r":1.7,"m":1.2,"kb":0.8,"fx":["slash","impact"],"pal":"blood"},
+   "skill1": {"an":"skill1","k":"aim","ev":[7,9],"r":1.2,"m":0.9,"kb":1,"fx":["wing_gust","impact"],"pal":"blood","sh":6,"n":"振翅俯衝","a":"一直移動，別停下"},
+   "skill2": {"an":"skill2","k":"self","ev":[6],"r":3,"m":1.1,"kb":1.6,"fx":["wing_gust","stomp"],"pal":"wind","sh":7,"n":"雙翼下壓","a":"離開紅圈"},
+   "skill3": {"an":"skill3","k":"aim","ev":[4,8],"r":1.1,"m":0.9,"fx":["wing_gust","slash"],"pal":"blood","n":"翼風追撲","a":"一直移動，別停下"},
+   "enrage": {"an":"enrage","k":"aim","ev":[2,4,9],"r":1.2,"m":0.9,"kb":0.8,"fx":["wing_gust","impact"],"pal":"blood","sh":6,"n":"振翅連撲","a":"一直移動，別停下"}
+  }
+ },
+ "mv": {
+  "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.6,"r":1.6,"m":1.2,"kb":1,"fx":"impact"},
+  "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.6,"r":1.6,"m":1.1,"up":1,"fx":"impact"},
+  "harden": {"an":"skill1","k":"self","ev":[7],"r":0.01,"m":0,"fx":"stone_crack"},
+  "skill2": {"an":"skill2","k":"dash","ev":[4,6,9],"L":6,"w":0.9,"m":1.4,"kb":1.6,"fx":"stomp","sh":8,"n":"壓肩衝撞","a":"往側邊閃開"},
+  "skill3": {"an":"skill3","k":"front","ev":[4,8],"cx":1.6,"r":1.7,"m":0.8,"kb":0.8,"fx":"impact"},
+  "enrage": {"an":"enrage","k":"dash","ev":[3,6,9],"L":7,"w":1,"m":1.6,"kb":1.8,"up":0.6,"fx":["stomp","stone_crack"],"sh":9,"n":"硬化衝撞","a":"往側邊閃開"}
+ },
+ "T_9": {
+  "pre": "hd",
+  "name": "混沌",
+  "size": 2.6,
+  "pal": "blood",
+  "rageTip": "換位亂流——被換到牠身邊後立刻跑開",
+  "sub": "四凶",
+  "near": 2.4,
+  "close": ["attack1","attack2","skill2","skill3"],
+  "far": ["skill1","skill3","skill1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[4],"cx":1.5,"r":1.6,"m":1.2,"kb":1,"fx":"impact"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.4,"r":1.8,"m":1.1,"up":0.8,"fx":"impact"},
+   "skill1": {"an":"skill1","k":"swap","ev":[7],"r":1.6,"m":0,"fx":"chaos_swap","n":"混亂換位","a":"注意你的位置被換走"},
+   "skill2": {"an":"skill2","k":"self","ev":[6],"r":3,"m":1.1,"kb":1.4,"fx":["whirlwind","stomp"],"pal":"wind","sh":7,"n":"四翼亂流","a":"離開紅圈"},
+   "skill3": {"an":"skill3","k":"swap","ev":[4,8],"r":1.8,"m":1.3,"kb":1.2,"fx":["chaos_swap","impact"],"n":"換位撞擊","a":"換位後立刻跑開"},
+   "enrage": {"an":"enrage","k":"swap","ev":[4,7,9],"r":2.6,"m":0.9,"kb":1.4,"fx":["whirlwind","impact"],"pal":"wind","sh":8,"n":"換位亂流","a":"換位後立刻跑開"}
+  }
+ },
+ "T_10": {
+  "pre": "kk",
+  "name": "夔王",
+  "size": 3,
+  "pal": "thunder",
+  "sub": "守護巨獸",
+  "near": 2.6,
+  "bust": "bust_kui_king",
+  "rageTip": "擊腹如鼓——雷會連續落在你腳下，一直移動",
+  "close": ["attack1","attack2","skill1","skill3"],
+  "far": ["skill2","skill1","skill3"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.6,"r":1.5,"m":1.2,"kb":1.2,"fx":["impact","kick_impact"],"pal":"steel","sh":5},
+   "attack2": {"an":"attack2","k":"self","ev":[6],"r":2.6,"m":1.1,"up":0.8,"fx":["stomp","stomp_wave"],"pal":"earth","sh":8,"n":"單足踏地","a":"離開紅圈"},
+   "skill1": {
+    "an": "skill1",
+    "k": "lane",
+    "ev": [4],
+    "L": 5,
+    "w": 1.2,
+    "m": 1.3,
+    "kb": 1.4,
+    "fx": ["thunder_call","thunderbolt"],
+    "pal": "thunder",
+    "sh": 6,
+    "n": "雷吼",
+    "a": "往上下閃開"
+   },
+   "skill2": {"an":"skill2","k":"aim","ev":[5,10,15],"r":1.4,"m":1,"up":0.8,"fx":["stomp","stomp_wave"],"pal":"earth","sh":8,"n":"連跳三次","a":"一直移動，別停下"},
+   "skill3": {"an":"skill3","k":"aim","ev":[3,8],"r":1.1,"m":0.9,"fx":["lightning_strike","thunderbolt"],"pal":"thunder","n":"擊腹如鼓","a":"一直移動，別停下"},
+   "enrage": {"an":"enrage","k":"self","ev":[8],"r":3.6,"m":1.2,"kb":1.8,"fx":["thunder_call","stomp_wave"],"pal":"thunder","sh":10,"n":"狂雷","a":"離開紅圈"}
+  }
+ },
+ "T_11": {
+  "pre": "ca",
+  "name": "蚩尤",
+  "size": 2.2,
+  "pal": "blood",
+  "sub": "盤古斧",
+  "near": 2,
+  "bust": "bust_chiyou_axe",
+  "hpK": 26,
+  "rageTip": "混沌劈——他會消失再出現在你身邊，看到殘影立刻跑開",
+  "close": ["attack1","attack2","skill2","skill3"],
+  "far": ["skill1","skill1","skill4"],
+  "rageL": ["skill4","enrage"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.3,"r":1.4,"m":1.2,"kb":0.8,"fx":["slash","fk_chop"],"pal":"blood"},
+   "attack2": {"an":"attack2","k":"front","ev":[5],"cx":1.1,"r":1.8,"m":1.1,"kb":1,"fx":["slash","fk_sweep"],"pal":"blood"},
+   "skill1": {
+    "an": "skill1",
+    "k": "lane",
+    "ev": [6],
+    "L": 5.5,
+    "w": 1,
+    "m": 1.6,
+    "kb": 1.4,
+    "fx": ["stone_crack","fk_chop"],
+    "pal": "earth",
+    "sh": 9,
+    "n": "開天一斧",
+    "a": "往上下閃開"
+   },
+   "skill2": {"an":"skill2","k":"self","ev":[4,9,14],"r":2.1,"m":0.7,"kb":0.6,"fx":["spin_gust","slash"],"pal":"blood","n":"斧旋三連","a":"退開，等三圈轉完"},
+   "skill3": {"an":"skill3","k":"self","ev":[8],"r":3.2,"m":1.4,"up":1.2,"fx":["stone_crack","stomp_wave"],"pal":"earth","sh":10,"n":"天地分","a":"離開紅圈"},
+   "skill4": {"an":"skill4","k":"swap","ev":[5,8],"r":1.8,"m":1.5,"kb":1.4,"fx":["chaos_swap","fk_chop"],"pal":"dark","n":"混沌劈","a":"換位後立刻跑開"},
+   "enrage": {"an":"enrage","k":"self","ev":[7],"r":3,"m":1,"kb":2,"fx":["roar","blood_burst"],"pal":"blood","sh":8,"n":"戰神怒吼","a":"離開紅圈"}
+  }
+ },
+ "T_12": {
+  "pre": "jc",
+  "name": "機關衛士・首",
+  "size": 3,
+  "pal": "steel",
+  "sub": "機關城",
+  "near": 2.6,
+  "bust": "bust_jiguan_chief",
+  "rageTip": "外殼脫落——動作變快，胸口的爐火噴得更遠",
+  "close": ["attack1","attack2","skill1","skill3"],
+  "far": ["skill2","skill3","skill2"],
+  "rageL": ["skill2","skill1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.6,"r":1.5,"m":1.3,"kb":1,"fx":["fk_hammer","impact"],"pal":"steel","sh":6},
+   "attack2": {"an":"attack2","k":"front","ev":[4],"cx":1.4,"r":1.9,"m":1.1,"kb":0.8,"fx":["fk_sweep","slash"],"pal":"steel"},
+   "skill1": {"an":"skill1","k":"self","ev":[3,9],"r":2.4,"m":0.9,"kb":1,"fx":["spin_gust","impact"],"pal":"steel","sh":5,"n":"四臂旋轉","a":"離開紅圈"},
+   "skill2": {"an":"skill2","k":"lane","ev":[4,6,8,10],"L":4.6,"w":1,"m":0.6,"fx":["fire_wave","heat_wave"],"pal":"fire","n":"開爐噴火","a":"往上下閃開"},
+   "skill3": {"an":"skill3","k":"grab","ev":[6,7,8],"cx":2.6,"m":0.9,"fx":["impact","coil_pressure"],"pal":"steel","n":"鎖鏈抓人","a":"別站在牠正前方"},
+   "enrage": {"an":"enrage","k":"self","ev":[5],"r":3,"m":1,"kb":1.6,"fx":["blast","fire_burst"],"pal":"fire","sh":9,"n":"外殼炸開","a":"離開紅圈"}
+  }
+ },
+ "T_13": {
+  "pre": "nm",
+  "name": "牛魔王",
+  "size": 2.6,
+  "pal": "fire",
+  "sub": "平天大聖",
+  "near": 2.2,
+  "bust": "bust_niumo",
+  "hpK": 24,
+  "rageTip": "混鐵棍連擊——三下打完才能貼上去",
+  "next": {"id":"niumo_bull","at":0.5,"an":"transform","f":12,"fx":["fire_burst","heat_wave"],"tip":"現出原形"},
+  "close": ["attack1","attack2","skill1"],
+  "far": ["skill2","skill3","skill2"],
+  "rageL": ["skill1","skill3"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[5],"cx":1.4,"r":1.8,"m":1.2,"kb":1,"fx":["club_sweep","slash"],"pal":"steel"},
+   "attack2": {"an":"attack2","k":"front","ev":[6],"cx":1.5,"r":1.6,"m":1.4,"up":1,"fx":["stomp","stone_crack"],"pal":"earth","sh":7},
+   "skill1": {
+    "an": "skill1",
+    "k": "front",
+    "ev": [3,7,12],
+    "cx": 1.4,
+    "r": 1.7,
+    "m": 0.7,
+    "kb": 0.6,
+    "fx": ["club_sweep","impact"],
+    "pal": "steel",
+    "n": "混鐵棍連擊",
+    "a": "退開，等三下打完"
+   },
+   "skill2": {"an":"skill2","k":"lane","ev":[5,7,9],"L":5,"w":1,"m":0.6,"fx":["fire_wave","firebreath"],"pal":"fire","n":"噴火","a":"往上下閃開"},
+   "skill3": {"an":"skill3","k":"aim","ev":[6],"r":1.6,"m":1.3,"kb":0.8,"fx":["drop_dust","eruption"],"pal":"earth","sh":8,"n":"落石","a":"離開腳下的圈"}
+  }
+ },
+ "T_14": {
+  "pre": "nb",
+  "name": "大白牛",
+  "size": 3.6,
+  "pal": "fire",
+  "sub": "牛魔王・真身",
+  "near": 3,
+  "bust": "bust_niumo_bull",
+  "hpK": 28,
+  "introAn": "stomp",
+  "rageTip": "火場——整片地都在燒，看準空檔衝過去",
+  "close": ["stomp","horn_toss","fire_breath"],
+  "far": ["charge","fire_breath","charge"],
+  "rageL": ["enrage","charge"],
+  "mv": {
+   "stomp": {"an":"stomp","k":"self","ev":[7],"r":3.2,"m":1.4,"up":1,"fx":["stomp","stomp_wave"],"pal":"earth","sh":10,"n":"踏地","a":"離開紅圈"},
+   "horn_toss": {"an":"horn_toss","k":"front","ev":[6],"cx":1.8,"r":1.7,"m":1.3,"up":1.6,"fx":["impact","shoulder_impact"],"pal":"steel","sh":6},
+   "fire_breath": {"an":"fire_breath","k":"lane","ev":[5,7,9,11],"L":5.5,"w":1.2,"m":0.6,"fx":["firebreath","fire_wave"],"pal":"fire","n":"噴火","a":"往上下閃開"},
+   "charge": {"an":"charge","k":"dash","ev":[0,7],"L":7.5,"w":1.1,"m":1.6,"kb":2,"fx":["rush_dust","stomp"],"pal":"earth","sh":8,"n":"衝撞","a":"往側邊閃開"},
+   "enrage": {"an":"enrage","k":"self","ev":[5,10],"r":4,"m":0.9,"kb":1.2,"fx":["fire_burst","heat_wave"],"pal":"fire","sh":10,"n":"火場","a":"離開紅圈"}
+  }
+ },
+ "T_15": {
+  "pre": "st",
+  "name": "撒旦",
+  "size": 3.6,
+  "pal": "holy",
+  "sub": "白羽",
+  "near": 2.8,
+  "bust": "bust_satan",
+  "hpK": 28,
+  "rageAn": "phase_shift",
+  "rageAt": 11,
+  "rageWord": "　羽色轉黑",
+  "rageTip": "翅膀燒黑了——羽刃會更密",
+  "next": {"id":"satan_fallen","at":0.5,"an":"phase_shift","f":12,"fx":["dark_wave","blast"],"tip":"羽色轉黑"},
+  "close": ["attack1","attack2","skill1"],
+  "far": ["skill1","skill1","attack2"],
+  "rageL": ["skill1"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[6],"cx":1.6,"r":1.8,"m":1.3,"kb":0.8,"fx":["slash","holy_glint"],"pal":"holy"},
+   "attack2": {"an":"attack2","k":"front","ev":[7],"cx":1.6,"r":2.2,"m":1.1,"kb":1.6,"fx":["wing_gust","holy_burst"],"pal":"holy","sh":6},
+   "skill1": {"an":"skill1","k":"aim","ev":[4,7,10],"r":1,"m":0.8,"fx":["holy_strike","holy_glint"],"pal":"holy","n":"羽刃","a":"一直移動，別停下"}
+  }
+ },
+ "T_16": {
+  "pre": "sf",
+  "name": "撒旦",
+  "size": 3.6,
+  "pal": "dark",
+  "sub": "黑羽",
+  "near": 2.8,
+  "bust": "bust_satan_fallen",
+  "hpK": 30,
+  "rageTip": "審判——貼到他身邊，站進綠圈才躲得掉",
+  "close": ["attack1","attack2","skill2"],
+  "far": ["skill2","skill3","skill3"],
+  "rageL": ["skill4","enrage"],
+  "mv": {
+   "attack1": {"an":"attack1","k":"front","ev":[6],"cx":1.6,"r":1.8,"m":1.4,"kb":0.8,"fx":["slash","dark_wave"],"pal":"dark"},
+   "attack2": {"an":"attack2","k":"front","ev":[7],"cx":1.6,"r":2.2,"m":1.2,"kb":1.6,"fx":["wing_gust","dark_wave"],"pal":"dark","sh":6},
+   "skill2": {"an":"skill2","k":"aim","ev":[5,7],"r":1.4,"m":1,"fx":["dark_wave","gd_shadow_bind"],"pal":"dark","n":"深淵之門","a":"一直移動，別停下"},
+   "skill3": {"an":"skill3","k":"aim","ev":[11],"r":2.6,"m":1.8,"kb":1.4,"fx":["blast","dark_wave"],"pal":"dark","sh":10,"n":"黑日","a":"離開腳下的大圈"},
+   "skill4": {
+    "an": "skill4",
+    "k": "ring",
+    "ev": [3,9],
+    "r": 6,
+    "safe": 1.8,
+    "m": 1.6,
+    "fx": ["holy_burst","dark_wave"],
+    "pal": "dark",
+    "sh": 12,
+    "n": "審判",
+    "a": "貼到他身邊，站進綠圈"
+   },
+   "enrage": {"an":"enrage","k":"self","ev":[5],"r":3.4,"m":1,"kb":1.8,"fx":["roar","dark_wave"],"pal":"dark","sh":9,"n":"墮天怒吼","a":"離開紅圈"}
+  }
+ },
+ "T_17": {
+  "skill1": {"an":"skill1","k":"aim","ev":[6],"r":1.4,"m":1.4,"up":0.8,"fx":["stomp","gd_rune"],"pal":"jade","sh":7,"n":"落印","a":"離開腳下的圈"},
+  "skill2": {"an":"skill2","k":"lane","ev":[6],"L":5.5,"w":1,"m":1.3,"kb":1.2,"fx":["water_jet","waterspout"],"pal":"water","n":"龍息","a":"往上下閃開"},
+  "skill3": {"an":"skill3","k":"front","ev":[5],"cx":1.4,"r":1.7,"m":1.3,"kb":1.4,"fx":["impact","stomp_wave"],"pal":"jade"},
+  "skill4": {
+   "an": "skill4",
+   "k": "aim",
+   "ev": [8],
+   "r": 2.4,
+   "m": 1.8,
+   "up": 1,
+   "fx": ["stomp_wave","gd_rune","stone_crack"],
+   "pal": "jade",
+   "sh": 12,
+   "n": "鎮山五印",
+   "a": "離開腳下的大圈"
+  }
+ },
+ "T_18": {
+  "skill1": {"an":"skill1","k":"self","ev":[6],"r":3,"m":0.8,"fx":["rot_mist","poison_pool"],"pal":"poison","n":"毒霧","a":"離開紅圈"},
+  "skill2": {"an":"skill2","k":"aim","ev":[8],"r":1.3,"m":1.1,"fx":["bamboo_spikes","regrowth"],"pal":"poison","n":"藤蔓","a":"離開腳下的圈"},
+  "skill3": {"an":"skill3","k":"aim","ev":[7],"r":1.6,"m":1.5,"up":1,"fx":["stomp","toad_venom"],"pal":"poison","sh":8,"n":"鼎落","a":"離開腳下的圈"},
+  "skill4": {"an":"skill4","k":"self","ev":[8],"r":4,"m":1.2,"fx":["shrine_heal","rot_mist"],"pal":"poison","sh":6,"n":"百草煉藥","a":"離開紅圈"}
+ },
+ "T_19": {
+  "skill1": {"an":"skill1","k":"lane","ev":[4],"L":5.5,"w":1.1,"m":1.1,"kb":1.4,"fx":["silence_cry","spin_gust"],"pal":"wind","n":"音波","a":"往上下閃開"},
+  "skill2": {"an":"skill2","k":"aim","ev":[6],"r":1.5,"m":1,"fx":["hair_snare","gd_rune"],"pal":"wind","n":"弦網","a":"離開腳下的圈"},
+  "skill3": {"an":"skill3","k":"self","ev":[5],"r":3.2,"m":1.2,"kb":1.6,"fx":["gd_rune","whirlwind"],"pal":"wind","sh":6,"n":"八卦和弦","a":"離開紅圈"},
+  "skill4": {"an":"skill4","k":"ring","ev":[3,6],"r":5.5,"safe":1.6,"m":1.5,"fx":["wail","spin_gust"],"pal":"wind","sh":8,"n":"心曲","a":"貼到樂君身邊，站進綠圈"}
+ },
+ "T_20": {
+  "skill1": {"an":"skill1","k":"aim","ev":[6],"r":1.3,"m":1.2,"up":0.8,"fx":["drop_dust","holy_burst"],"pal":"holy","sh":6,"n":"天石","a":"離開腳下的圈"},
+  "skill2": {"an":"skill2","k":"lane","ev":[8],"L":6,"w":0.8,"m":1.4,"kb":1,"fx":["holy_trail","holy_strike"],"pal":"holy","n":"五色光","a":"往上下閃開"},
+  "skill3": {"an":"skill3","k":"front","ev":[7],"cx":1.6,"r":1.8,"m":1,"kb":2,"fx":["stone_skin","stomp_wave"],"pal":"earth","n":"石壁","a":"退開"},
+  "skill4": {
+   "an": "skill4",
+   "k": "aim",
+   "ev": [8],
+   "r": 2.6,
+   "m": 1.8,
+   "up": 1,
+   "fx": ["holy_burst","drop_dust","stone_crack"],
+   "pal": "holy",
+   "sh": 12,
+   "n": "補天",
+   "a": "離開腳下的大圈"
+  }
+ },
+ "T_21": {
+  "skill1": {"an":"skill1","k":"lane","ev":[4],"L":5.5,"w":0.8,"m":1.2,"kb":1,"fx":["holy_glint","cross_cut"],"pal":"water","n":"鏡刃","a":"往上下閃開"},
+  "skill2": {"an":"skill2","k":"swap","ev":[6,9],"r":1.8,"m":1.2,"kb":1.2,"fx":["chaos_swap","holy_glint"],"pal":"water","n":"鏡步","a":"換位後立刻跑開"},
+  "skill3": {"an":"skill3","k":"self","ev":[7],"r":3,"m":1.3,"kb":1.4,"fx":["shield_contact","blast"],"pal":"water","sh":8,"n":"鏡碎","a":"離開紅圈"},
+  "skill4": {
+   "an": "skill4",
+   "k": "swap",
+   "ev": [6,10],
+   "r": 2.6,
+   "m": 1.5,
+   "kb": 1.6,
+   "fx": ["reverse_curse","chaos_swap"],
+   "pal": "water",
+   "sh": 8,
+   "n": "時光倒轉",
+   "a": "換位後立刻跑開"
+  }
+ },
+ "T_22": {
+  "skill1": {"an":"skill1","k":"pull","ev":[4,8],"pw":1,"m":1.3,"kb":1.4,"fx":["inward_vortex","impact"],"pal":"dark","n":"吸入","a":"往反方向跑"},
+  "skill2": {"an":"skill2","k":"aim","ev":[6],"r":1.4,"m":1.1,"fx":["grudge_fire","dark_wave"],"pal":"dark","n":"吐妖","a":"離開腳下的圈"},
+  "skill3": {"an":"skill3","k":"dash","ev":[3,5,9],"L":6,"w":1,"m":1.4,"kb":1.6,"fx":["rush_dust","impact"],"pal":"earth","sh":7,"n":"滾壺","a":"往側邊閃開"},
+  "skill4": {
+   "an": "skill4",
+   "k": "pull",
+   "ev": [4,8],
+   "pw": 1.4,
+   "m": 1.6,
+   "kb": 1.8,
+   "fx": ["inward_vortex","dark_wave"],
+   "pal": "dark",
+   "sh": 8,
+   "n": "煉妖界",
+   "a": "往反方向跑"
+  }
+ },
+ "T_23": {
+  "skill1": {"an":"skill1","k":"aim","ev":[6],"r":1.6,"m":1.6,"up":1,"fx":["stomp","stone_crack"],"pal":"earth","sh":9,"n":"塔落","a":"離開腳下的圈"},
+  "skill2": {"an":"skill2","k":"lane","ev":[6],"L":5.5,"w":0.8,"m":1.2,"kb":1,"fx":["cross_cut","holy_glint"],"pal":"holy","n":"簷刃","a":"往上下閃開"},
+  "skill3": {"an":"skill3","k":"aim","ev":[7],"r":1.2,"m":1,"fx":["holy_strike","holy_burst"],"pal":"holy","n":"星珠","a":"離開腳下的圈"},
+  "skill4": {
+   "an": "skill4",
+   "k": "aim",
+   "ev": [8],
+   "r": 2.6,
+   "m": 1.8,
+   "up": 1,
+   "fx": ["holy_burst","lightning_strike"],
+   "pal": "holy",
+   "sh": 12,
+   "n": "七曜星印",
+   "a": "離開腳下的大圈"
+  }
+ },
+ "T_24": {
+  "skill1": {"an":"skill1","k":"self","ev":[4],"r":3.2,"m":1.1,"kb":2,"fx":["stomp_wave","silence_cry"],"pal":"steel","sh":7,"n":"鐘波","a":"離開紅圈"},
+  "skill2": {"an":"skill2","k":"self","ev":[6],"r":1.6,"m":0.8,"kb":2.4,"fx":["protective_ward","shield_contact"],"pal":"steel","n":"鐘罩","a":"退開"},
+  "skill3": {"an":"skill3","k":"dash","ev":[3,5,9],"L":6,"w":1,"m":1.4,"kb":1.8,"fx":["shield_rush","stomp"],"pal":"steel","sh":7,"n":"撞鐘","a":"往側邊閃開"},
+  "skill4": {"an":"skill4","k":"ring","ev":[3,8],"r":6,"safe":1.6,"m":1.7,"fx":["stomp_wave","blast"],"pal":"steel","sh":12,"n":"吞天","a":"貼到她身邊，站進綠圈"}
+ },
+ "T_25": {
+  "skill1": {
+   "an": "skill1",
+   "k": "lane",
+   "ev": [6],
+   "L": 5.5,
+   "w": 1.1,
+   "m": 1.6,
+   "kb": 1.4,
+   "fx": ["fk_chop","stone_crack"],
+   "pal": "earth",
+   "sh": 9,
+   "n": "開天",
+   "a": "往上下閃開"
+  },
+  "skill2": {"an":"skill2","k":"self","ev":[6],"r":3,"m":0.9,"fx":["leaf_smoke","dark_wave"],"pal":"dark","n":"混沌霧","a":"離開紅圈"},
+  "skill3": {"an":"skill3","k":"aim","ev":[5],"r":1.4,"m":1.3,"kb":1,"fx":["spin_gust","fk_sweep"],"pal":"steel","n":"飛斧","a":"離開腳下的圈"},
+  "skill4": {
+   "an": "skill4",
+   "k": "lane",
+   "ev": [8],
+   "L": 8,
+   "w": 1.4,
+   "m": 2,
+   "up": 1.2,
+   "fx": ["eruption","stone_crack","stomp_wave"],
+   "pal": "earth",
+   "sh": 14,
+   "n": "裂地",
+   "a": "往上下閃開"
+  }
+ },
+ "T_26": {
+  "attack1": {
+   "an": "attack1",
+   "k": "front",
+   "ev": [3,6,9],
+   "cx": 1.2,
+   "r": 1.4,
+   "m": 0.6,
+   "kb": 0.4,
+   "fx": ["slash","cross_cut"],
+   "pal": "holy",
+   "n": "三段連斬",
+   "a": "退開，等三刀砍完"
+  },
+  "attack2": {"an":"attack2","k":"dash","ev":[3,5,7],"L":5,"w":0.8,"m":1.2,"kb":1,"fx":["lightning_dash","slash"],"pal":"holy","n":"突進","a":"往側邊閃開"},
+  "skill1": {"an":"skill1","k":"dash","ev":[2,4,8],"L":6,"w":0.8,"m":1.3,"kb":1.2,"fx":["holy_trail","cross_cut"],"pal":"holy","n":"穿步","a":"往側邊閃開"},
+  "skill2": {"an":"skill2","k":"lane","ev":[6],"L":6,"w":0.9,"m":1.4,"kb":1.2,"fx":["holy_trail","holy_strike"],"pal":"holy","n":"劍氣","a":"往上下閃開"},
+  "skill3": {"an":"skill3","k":"front","ev":[5],"cx":1.5,"r":2.2,"m":1.3,"kb":1.6,"fx":["blade_dance","slash"],"pal":"holy","sh":6},
+  "skill4": {"an":"skill4","k":"swap","ev":[6,9],"r":2.4,"m":1.7,"kb":1.6,"fx":["holy_glint","cross_cut"],"pal":"holy","sh":9,"n":"日月分身","a":"換位後立刻跑開"}
+ },
+ "T_27": {
+  "pre": "ld",
+  "name": "洛千機",
+  "sub": "切磋",
+  "size": 1,
+  "pal": "blood",
+  "near": 1.6,
+  "bust": "bust_luo_qianji",
+  "hpK": 6,
+  "atkK": 0.9,
+  "duel": 0.3,
+  "introAn": "roar",
+  "close": ["attack1","attack2","attack3","skill2"],
+  "far": ["skill1","skill3","attack3"],
+  "mv": {
+   "attack1": {"an":"atk1","k":"front","ev":[4],"cx":1,"r":1,"m":0.8,"fx":"slash","pal":"blood"},
+   "attack2": {"an":"atk2","k":"front","ev":[4],"cx":1,"r":1.1,"m":0.8,"kb":0.4,"fx":"slash","pal":"blood"},
+   "attack3": {"an":"atk3","k":"lane","ev":[6],"L":2.6,"w":0.5,"m":1,"kb":0.8,"fx":["fk_thrust","impact"],"pal":"steel"},
+   "skill1": {"an":"skill1","k":"lane","ev":[6],"L":3.6,"w":0.6,"m":1.1,"kb":1,"fx":["fk_thrust","fire_burst"],"pal":"fire","n":"龍頭突刺","a":"往上下閃開"},
+   "skill2": {"an":"skill2","k":"self","ev":[5,7,8],"r":1.6,"m":0.5,"kb":0.4,"fx":["spin_gust","slash"],"pal":"blood","n":"紅纓連掃","a":"退開"},
+   "skill3": {"an":"skill3","k":"aim","ev":[9],"r":1,"m":1.2,"up":0.8,"fx":["stomp","fire_burst"],"pal":"fire","n":"落槍","a":"離開腳下的圈"}
+  }
+ }
+}

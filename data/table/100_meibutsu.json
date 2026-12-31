@@ -1,0 +1,19 @@
+{
+ "UQ": {
+  "dojigiri": ["童子切安綱","weapon","katana",["atk","critD","crit","cdr","hp"],[["zan",3],["shin",3]],"對鬼族傷害 +40%；重擊時 25% 斬出「鬼切」（目標周圍 60%）"],
+  "onimaru": ["鬼丸國綱","weapon","katana",["atk","ls","crit","hp","def"],[["kon",3],["ha",3]],"擊殺時回血 5%，攻擊 +12%（8 秒，最多 3 層）"],
+  "raikiri": ["雷切","weapon","katana",["atk","crit","critD","spd","cdr"],[["rai",3],["den",3]],"會心時落雷 50%（每秒最多一次）"],
+  "tonbo": ["蜻蛉切","weapon","yari",["atk","critD","hp","def","crit"],[["kaze",3],["ha",3]],"每次命中，目標後方一名敵人受 60% 貫穿傷害"],
+  "mikazuki": ["三日月宗近","weapon","nodachi",["crit","critD","atk","cdr","spd"],[["zan",3],["toki",3]],"會心時 20% 再斬一次 70%"],
+  "iwatoshi": ["岩融","weapon","naginata",["atk","hp","def","critD","ls"],[["shin",3],["ikari",3]],"重擊震地 160%（範圍 1.4 身高，4 秒一次）"],
+  "yoichi": ["與一之弓","weapon","yumi",["atk","crit","critD","spd","mf"],[["un",3],["kaze",3]],"每隻敵人的第一擊必定會心，傷害 +50%"],
+  "inatomi": ["種子島・稻富","weapon","teppo",["atk","cdr","critD","crit","gf"],[["un",3],["en",3]],"每第 5 次命中引爆火藥 50%（範圍）"],
+  "muramasa": ["村正","weapon","katana",["atk","atk","critD","ls","crit"],[["ikari",3],["en",3]],"攻擊 +12%、吸血 +6%；但受到的傷害 +15%"],
+  "akaito": ["赤糸威大鎧","body",null,["def","hp","hp","def","ls"],[["goho",3],["mi",3]],"受擊時把 60% 傷害反彈給最近的敵人；防禦大幅提升"],
+  "tengu": ["天狗下駄","feet",null,["spd","crit","hp","def","cdr"],[["kaze",3],["toki",3]],"閃避後 3 秒移速 +30%，下一擊必定會心"],
+  "kappa": ["河童之皿","head",null,["hp","def","hp","ls","cdr"],[["kon",3],["goho",3]],"每 5 秒回復 3% 生命"],
+  "yukionna": ["雪女之手甲","hands",null,["atk","crit","critD","def","hp"],[["hyo",3],["den",3]],"命中 20% 附上冰霜；對冰凍中的敵人傷害 +30%"],
+  "kyubi": ["九尾之玉","charm",null,["atk","crit","cdr","mf","gf"],[["kitsu",3],["tsuru",3]],"每 8 秒放出 3 顆狐火追擊敵人，各 120%"],
+  "shuten": ["酒吞之瓢","charm",null,["hp","atk","ls","def","critD"],[["ikari",3],["kon",3]],"血量低於 40% 時攻擊 +40%、受傷 −25%"]
+ }
+}

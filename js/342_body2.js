@@ -1,11 +1,47 @@
 /* ==========================================================================
- * 檔案    : js/342_body2.js
- * 版本    : r3.848.0  (2026-12-26)　身法改 8 系 27 招、身法天賦 7 項重做、劍聖判定補上；第一章加 5 種小型怪與等級調整；33 段任務開場；修幻步三閃飛到地圖邊、招式衝出邊界、合戰大將不下令
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.838.0  (2026-12-24)　劇情模式特效全面換新：頭目 98、劍豪對決、龍篇、夥伴 8、一般妖怪改用天下爭霸同一套特效；裝備技 29 招照說明修正效果並換新特效；裝備技頁補說明、圖示、強度
- * 舊版    : r3.751.0  (2026-12-14)　身法：閃身反擊備用短居合、完美閃身白閃、貼近光痕、火花改用素材；霧隱的霧改用素材（九尾分身煙＋酒吞霧），有裝霧隱才預載
- * 舊版    : r3.738.0  (2026-12-13)　打刀刀光重寫：還原到換包前，交接元件改照交接表原圖顯示（不變形、寬×1.2且不超過普攻、照表不透明度與格數），上色照普攻（墨底＋屬性漸層＋乾筆墨紋＋亮芯）；各招在原呼叫處直接換交接元件；白色動作圖斬擊（03／207）兩個出口都擋；分支提示光跟屬性色；舊檔備份 js/_off/bak_r3737
- * 舊版    : r3.723.0  (2026-12-13)　身法第四批：打刀閃身反擊改短居合＋薄線、身法中保留招式連段與秘傳配方時間（最多 24 格）、長槍落地不補步、和弓落地面向原目標、鐵砲裝填中閃避保留機會＋亮區外按＝反擊
+ * 神諭之地 — 342_body2.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 身法
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *           1240　128_bunshin
+ *           3080　342_body2
+ * ========================================================================== */
+
+/* ■ 128_bunshin
+ * 說明    : 身法「分身」（所有武器）。
+ *           ・後跳：每次距離 1.0～1.6 倍、往後上或後下隨機偏移（不會每次落在同一點）。
+ *           ・落地時留下 2 個分身：一個在落點上方約一個人高、一個在下方約一個人高，左右也錯開（不排成直線）。
+ *           ・分身存在 3 秒，敵人會優先攻擊分身；分身被打 1 下或時間到就爆開（80% 範圍傷害）。冷卻 8 秒。
+ *           ・效能：分身只存在 G.NPC 排序清單（跟角色一起依 y 排序繪製），沒有額外迴圈；敵人選目標沿用夥伴 targetOf。
+ * 依賴    : 03_actors（身法：wp.BD／startAct／H.lastBody）、13_weapons（body 清單）、16_growth（onDodge）、49_party（targetOf／hurt）、58_forge（G.DECOY）。
+ */
+G.MOD(1240, '128_bunshin', (function () {
+  'use strict';
+  const W = G.WPN, H = G.H, GR = G.GROW, PY = G.PARTY, A = G.ANIM, HH = G.FN.hh, S = G.FN.depth; if (!W || !GR) return;
+  const CL = [];   // CL：場上的分身
+  const rm = c => { const i = CL.indexOf(c); if (i >= 0) CL.splice(i, 1); G.NPC = G.NPC.filter(n => n !== c); };
+  function puff(c) { const k = HH() * S(c.y); if (G.AFX) G.AFX.play('b_kyubi', 'kyubi_clone_smoke', { x: c.x, y: c.y + 0.1 * k, size: 1.7 * k, anc: 'b', tpf: 4, a: 0.9 }); G.FX.push({ k: 'dust', x: c.x, y: c.y, t: 0, life: 20 }); }
+  function kill(c) { if (CL.indexOf(c) < 0) return; rm(c); puff(c); }   /* r3.848.0：分身被打到只化成煙，不再爆炸 */
+  const clear = smoke => { for (const c of CL.slice()) { rm(c); if (smoke) puff(c); } };
+  /* 幻象（342）：在這些位置留下分身，姿勢＝主角此刻的樣子 */
+  function put(pts, life) { clear(); for (const [x, y, f] of pts) { const c = { bunshin: 1, st: 'decoy', x, y, face: f || H.face, t: 0, life, u: W.unit && W.unit() && W.unit().key, fr: G.heroFrame && G.heroFrame(), hp: 1, hpMax: 1, sk: G.SKIN2 && G.SKIN2.pose() }; CL.push(c); G.NPC.push(c); } }
+  const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); for (const c of CL.slice()) if (++c.t >= c.life) rm(c); return r; };
+  /* 敵人優先打分身 */
+  if (G.DECOY) { const dc0 = G.DECOY; G.DECOY = () => dc0() || CL[0] || null; } else G.DECOY = () => CL[0] || null;
+  if (PY && PY.targetOf) { const tg0 = PY.targetOf.bind(PY); PY.targetOf = e => { let b = null, bd = 300; for (const c of CL) { const d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; b = c; } } return b || tg0(e); };
+    const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, ...r) { if (P && P.bunshin) { kill(P); return true; } return hu0(P, ...r); }; }
+  /* 畫分身：主角落地姿勢的半透明殘影（淡青） */
+  const dN = G.drawNpc; G.drawNpc = function (n) { if (!n.bunshin) return dN.apply(this, arguments); const u = n.sk ? n.sk.u : n.u && A.get(n.u); if (!u || !n.fr) return;
+    const s = S(n.y), k = Math.min(1, n.t / 4) * Math.min(1, (n.life - n.t) / 14) * 1.55, ctx = G.ctx;   /* r3.848.0：幻象的分身看起來跟本尊一樣清楚，最後才淡掉 */
+    if (G.shE) G.shE(ctx, n.x, n.y, HH() * s * 0.22, HH() * s * 0.06, null, 0.18);
+    if (n.sk) { A.draw(u, n.sk.fr, n.x, n.y, HH() * s * n.sk.k, n.face < 0, 0.55 * k); return; } A.draw(u, n.fr, n.x, n.y, HH() * s * W.actK(H.act && H.act.name) / (u.refH || 130), n.face < 0, 0.55 * k); };
+  /* 換地圖清空 */
+  const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { CL.length = 0; return en0(id); };
+  G.BUNSHIN = { CL, put, clear };
+}));
+
+/* ■ 342_body2
  * 說明    : 身法 8 系（r3.848.0 重寫）。兩顆鍵各裝一系，一系裡的招用「點、再點、按住、往後推」分出來；第一招直接會，其他在戰鬥中多用就學會。
  *           ・格擋：按住格擋／反擊；按兩下、第二下按住＝超反擊；按住＋推方向＝格擋衝刺。
  *           ・衝刺：點＝衝刺；往後推＋點＝向後衝刺；按住＝幻象；衝刺中再點＝滑鏟。
@@ -17,26 +53,18 @@
  *           ・霧隱：點＝霧隱；按住＝伏身；按兩下＝挑釁。
  *           完美閃避、身法天賦 7 項、劍聖的判定 +50% 也在這裡。動作用武器現有的圖擺（77 的 mvx 時間軸），不另外畫。
  * 依賴    : 03_actors（press／anyTime／air／blocked／pfo／FOEHIT）、55_wpn_v2（8 系清單、舊存檔轉換）、77_moves（mvx、MX）、128_bunshin（幻象的分身）、16_growth／180_train10（天賦等級）、25_walk
- * ========================================================================== */
-(function () {
+ */
+G.MOD(3080, '342_body2', (function () {
   'use strict';
-  const W = G.WPN, H = G.H, SC = G.SC, GR = G.GROW, PI = Math.PI, HH = () => G.HERO_H, S = y => SC.depth(y), K = y => HH() * S(y), rnd = (a, b) => a + Math.random() * (b - a);
+  const W = G.WPN, H = G.H, SC = G.SC, GR = G.GROW, PI = Math.PI, S = G.FN.depth, K = G.FN.hhAt, rnd = G.FN.rnd;
   if (!W || !GR) return;
   /* 系 → [招, 名字, 按法, 說明]，順序＝學會的順序 */
-  const SYS = {
-    guard: [['guard', '格擋', '按住', '擋下正面的近身攻擊。箭和頭目的招只能擋掉七成。'], ['counter', '反擊', '按住', '被打時自動還手，威力是普攻的 2 倍。'], ['jolt', '超反擊', '按兩下，第二下按住', '威力是重擊的 4 倍。沒等到攻擊，會露出破綻。'], ['gdash', '格擋衝刺', '按住＋推方向', '擋著箭往前衝，被打也不停。']],
-    dash: [['dash', '衝刺', '點一下', '追上敵人，撞到就停。'], ['bdash', '向後衝刺', '往後推＋點', '馬上拉開距離，臉還是朝著敵人。'], ['illusion', '幻象', '按住', '出現三個分身，本尊在其中一個。分身消失前無敵，出手就結束。推搖桿選位置。'], ['slide', '滑鏟', '衝刺中再點', '從敵人腳邊滑過去，把牠絆倒。']],
-    roll: [['froll', '前滾翻', '點一下', '閃過揮砍，貼到敵人面前。'], ['broll', '後滾翻', '往後推＋點', '閃過揮砍，往後退開。'], ['moon', '月面空翻', '按住', '翻過敵人頭頂，落在背後。下降時無敵。'], ['bflip', '後空翻', '往後推＋按住', '往後高高翻開。上升時無敵。']],
-    jump: [['jump', '跳躍', '點一下', '躲過地上的招。箭還是會中。'], ['hjump', '大跳躍', '按住', '跳得更高、更久。'], ['djump', '兩段跳', '空中再點', '在空中再跳一次，可以換方向。']],
-    shunpo: [['shunpo', '瞬步', '點一下', '穿過敵人，停在背後。8 個方向都可以。'], ['shunpo2', '二連瞬步', '再點一下', '往另一個方向再衝一次。'], ['mawari', '繞背', '按住', '穿過一整排，被穿過的敵人會轉錯邊。']],
-    shukuchi: [['shukuchi', '縮地', '點一下', '移到遠程敵人的背後。推搖桿可以指定哪一邊。'], ['renshuku', '連縮', '3 秒內再點', '不用等冷卻，直接到下一個敵人背後。'], ['dasshin', '脫身', '按住', '移到離敵人最遠的空地。']],
-    shikku: [['shikku', '疾驅', '按住', '往前跑，打散正面的箭，可以隨意轉彎。'], ['ram', '衝撞', '疾驅時', '把小型敵人撞開。大型的和頭目撞不動。'], ['nonstop', '不停步', '疾驅時', '每撞開一個，或閃過一招，多跑 0.5 秒。最長 3 秒。']],
-    kiri: [['kiri', '霧隱', '點一下', '敵人 2 秒內找不到你。'], ['fuse', '伏身', '按住', '躲在霧裡蹲著回復生命。霧散就停。'], ['lure', '挑釁', '按兩下', '敵人全部圍到霧那裡，你可以走開。']] };
+  const SYS = G.DATA['342_body2'].SYS;
   const NAME = {}, OF = {}; for (const s in SYS) for (const m of SYS[s]) { NAME[m[0]] = m[1]; OF[m[0]] = s; }
-  const TL = id => (((G.RPG && G.RPG.d && G.RPG.d().train) || {})[id] || 0), sec = s => Math.round(s * 60);
+  const TL = id => (((G.RPG && G.RPG.d && G.RPG.d().train) || {})[id] || 0);
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !(e.delay > 0), onScr = e => (G.FOES_ONSCR ? G.FOES_ONSCR(e) : true), bx = e => (G.bodyX ? G.bodyX(e) : 0);
   const bigE = e => !!(e.boss || e.bb || e._fc === 'giant' || e._fc === 'armor' || (e.ratio || 1) >= 1.7), nofx = () => {};
-  const NF = () => G.NDFX || { dust: nofx, fly: nofx }, MX = () => G.MV2.mx, held = i => { const IN = G.IN; return !!(IN && ((IN.down && IN.down('m' + (i + 1))) || (IN.keys && (i ? IN.keys.has('l') : IN.keys.has('k') || IN.keys.has('shift'))))); };
+  const NF = () => G.NDFX || { dust: nofx, fly: nofx }, held = i => { const IN = G.IN; return !!(IN && ((IN.down && IN.down('m' + (i + 1))) || (IN.keys && (i ? IN.keys.has('l') : IN.keys.has('k') || IN.keys.has('shift'))))); };
   const stick = () => { const IN = G.IN || {}, x = IN.mx || 0, y = IN.my || 0, m = Math.hypot(x, y); return m > 0.25 ? [x / m, y / m] : null; };
   const foes = () => G.E.filter(e => alive(e) && onScr(e)), dist = e => Math.hypot(e.x - H.x, (e.y - H.y) * 1.5);
   function near(R, ok) { const k = K(H.y); let b = null, bd = R * k; for (const e of foes()) { if (ok && !ok(e)) continue; const d = dist(e); if (d < bd) { bd = d; b = e; } } return b; }
@@ -56,7 +84,7 @@
   const ck = s => 'm:' + s, FLOOR = { kiri: 240 };   /* 霧隱最短 4 秒；其他沒有下限 */
   function setCd(sys, base, fix) { const b = W.cur().BD[sys], v = G.CHEAT && G.CHEAT.on.nocd ? 0 : fix ? base : Math.max(FLOOR[sys] || 6, Math.round(base * GR.dodgeMul())); H.cd[ck(sys)] = v; if (b) b.cd1 = v; }
   const lift = () => 1 + 0.03 * TL('leap');
-  let RUN = 0, INV = -99, CHAIN = { n: 0, t: -999 }, LAST = null, ILL = null, FOG = { until: 0, x: 0, y: 0, lure: 0 }, LURE = null, HP = { d: 0, t: -99, v: 0 }, UK = -9999, SLOW = 0;
+  let RUN = 0, INV = -99, CHAIN = { n: 0, t: -999 }, LAST = null, ILL = null, FOG = { until: 0, x: 0, y: 0, lure: 0 }, HP = { d: 0, t: -99, v: 0 }, UK = -9999, SLOW = 0;
   const CTR = { until: 0, chase: 0 };
 
   /* ---------- 開始一招 ---------- */
@@ -238,7 +266,7 @@
   let CB = null; const sync = () => { if (CB && H.act !== CB) { leave(CB); CB = null; } if (H.act && H.act.bx) CB = H.act; };   /* 身法被打斷（受傷、換招）也要收尾 */
   let pa = null; const isMelee = () => !/yumi|teppo/.test(W.curId ? W.curId() : '');
   function nearIn(f, maxK, dyK) { const k = K(H.y); let b = null, bd = 1e9; for (const e of foes()) { const rel = (e.x - H.x) * f, dy = Math.abs(e.y - H.y); if (rel < 0.1 * k || rel > maxK * k || dy > (dyK || 0.8) * k) continue; if (rel < bd) { bd = rel; b = e; } } return b; }
-  (function hkH() { if (!G.heroStep || !(G.MV2 && G.MV2.mx)) return setTimeout(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN || {}, atk0 = !!IN.atk, a0 = H.act, mode = G.mode === 'play'; if (mode && G.RPG.d()) BA(); hpSee(); sync();   /* 被打中的那幾格畫面會停住，所以進來先看一次血量 */
+  (function hkH() { if (!G.heroStep || !(G.MV2 && G.MV2.mx)) return G.WAIT(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN || {}, atk0 = !!IN.atk, a0 = H.act, mode = G.mode === 'play'; if (mode && G.RPG.d()) BA(); hpSee(); sync();   /* 被打中的那幾格畫面會停住，所以進來先看一次血量 */
       if (H._stn > 0 && mode) for (const i of [0, 1]) if (IN['m' + (i + 1)]) { IN['m' + (i + 1)] = false; press(i, true); }
       const r = s0.apply(this, arguments);
       try { const a = H.act; sync();
@@ -259,7 +287,7 @@
   function thinLine() { const k = K(H.y), f = H.face || 1, y = H.y - 0.55 * k, AF = G.AFX; if (!AF) return; AF.play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: H.x + f * 0.9 * k, y, size: k * 2.2, flip: f < 0, add: 1, tpf: 3 }); }
   (function hkDm(n) { n = n || 0; if (!G.damageOni) { if (n < 300) setTimeout(() => hkDm(n + 1), 60); return; } const d0 = G.damageOni; G.damageOni = function (e, m) { const a = H.act; if (a && (a._ctr || a._chase) && typeof m === 'number') { const L = Array.from(arguments); L[1] = m * (a._ctr ? 1.8 : 1.2); return d0.apply(this, L); } return d0.apply(this, arguments); }; })(0);
   /* 敵人這一格：霧裡找不到人、被引到霧那裡、轉錯邊、完美閃避後變慢 */
-  (function hkO() { if (!G.oniStep) return setTimeout(hkO, 80); const o0 = G.oniStep; G.oniStep = function (e) { if (!e || e.ally) return o0.apply(this, arguments);
+  (function hkO() { if (!G.oniStep) return G.WAIT(hkO, 80); const o0 = G.oniStep; G.oniStep = function (e) { if (!e || e.ally) return o0.apply(this, arguments);
       if (G.t < SLOW && !e.boss && !e.bb && e.st !== 'dead' && G.t % 3) return;
       if (e._kiriT && G.t < e._kiriT) { e.cd = Math.max(e.cd || 0, 2); e._fireT = Math.max(e._fireT || 0, G.t + 2);
         if (e._lureT > G.t && alive(e) && e.st !== 'atk') { const x = H.x, y = H.y, j = (e.idx || 0) % 6 / 6 * 2 * PI, k = K(FOG.y); const dx = FOG.x + Math.cos(j) * 0.55 * k - e.x, dy = FOG.y + Math.sin(j) * 0.22 * k - e.y, d = Math.hypot(dx, dy); H.x = FOG.x; H.y = FOG.y; try { o0.apply(this, arguments); if (d > 6) { const v = Math.min(d, 0.04 * k); G.tryMove(e, dx / d * v, dy / d * v); if (Math.abs(dx) > 4) e.face = Math.sign(dx); } } finally { H.x = x; H.y = y; } return; } }
@@ -284,4 +312,4 @@
   if (GR.tResetCost && GR.tReset) { const rc0 = GR.tResetCost.bind(GR), rs0 = GR.tReset.bind(GR), FL = () => (G.SAVE && G.SAVE.data && G.SAVE.data.flags) || {};
     GR.tResetCost = function () { return FL().tFree848 ? rc0() : 0; }; GR.tReset = function () { const free = !FL().tFree848; const r = rs0.apply(this, arguments); if (free) { FL().tFree848 = 1; G.SAVE.markDirty && G.SAVE.markDirty(); } return r; }; }
   G.BODY2 = { SYS, NAME, NEED, SURE, CTR, press, anyTime, air, blocked, pfo, perfect, pfW, got, nextOf, count: s => BA().n[s] || 0, learn: id => { BA().got[id] = 1; }, forget: () => { G.RPG.d().bart = { got: {}, n: {} }; }, last: () => LAST, get FOG() { return FOG; } };
-})();
+}));

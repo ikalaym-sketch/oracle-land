@@ -1,0 +1,30 @@
+{
+ "EVI": {
+  "ronin": "visitor",
+  "rchal": "visitor",
+  "rtea": "visitor",
+  "rband": "visitor",
+  "rgrudge": "visitor",
+  "rblade": "visitor",
+  "rbroker": "visitor",
+  "scholar": "visitor",
+  "doctor": "visitor",
+  "missionary": "visitor",
+  "master": "visitor",
+  "caravan": "trade_cart",
+  "escort": "cart_raid",
+  "seized": "cart_raid",
+  "bandit": "bandit_camp",
+  "yokai": "yokai_den",
+  "refugee": "refugee_boat",
+  "pirates": "pirate_boat",
+  "smuggle": "pirate_boat",
+  "foxfire": "fox_lights",
+  "foxwed": "fox_lights",
+  "ghostmkt": "ghost_market",
+  "tomb": "old_tomb",
+  "oldblade": "old_tomb",
+  "meteor": "fallen_star",
+  "lost": "lost_child"
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "BASE": {
+  "E03": ["vp_villager_m","vp_villager_f","vp_bats"],
+  "E04": ["vp_werewolf","vp_ghoul","vp_bats"],
+  "E05": ["vp_knight","vp_gargoyle","vp_bats"],
+  "E06": ["vp_knight","vp_bats"],
+  "T01": ["ts_yuan_spear","ts_yuan_bow","ts_yuan_bomb","skel"],
+  "T02": ["qiongqi","taowu","ts_yuan_spear","ts_yuan_bow"],
+  "T03": ["hundun","xingtian","ts_yuan_spear","ts_yuan_bomb"],
+  "T04": ["hone_onna","fuhai","ts_yuan_spear","ts_yuan_bow"],
+  "T05": ["skel","gashadokuro","hanba","skelred"],
+  "T06": ["gaki","onryo","taotie","gaki"]
+ }
+}

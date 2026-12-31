@@ -13,9 +13,17 @@ try{(function(){
 
 
 
-'use strict';
-(function () {
-  const ctx = G.ctx, SU = G.SUMI = {}, H = G.H, A = G.ANIM;
+
+
+
+
+
+
+
+
+G.MOD(3670, '437_story_hud', (function () {
+  'use strict';
+  const ctx = G.ctx, SU = G.SUMI = {}, H = G.H;
   const COL = SU.COL = { ink: '#181512', txt: '#FFF0D0', sub: '#CDBFA2', hp: '#D63C26', loss: '#E8A46A', qi: '#44D7C9', ally: '#7FD36B', gold: '#E8BB60', bad: '#87251E', warn: '#FF8A6A' };
    
   const IM = new Image(); let ok = 0; IM.onload = () => { ok = 1; PC.clear(); }; IM.src = 'a/ui/sumi_ink.webp?v=' + G.VER;
@@ -74,7 +82,7 @@ try{(function(){
   SU.eb = () => G.t - ebT < 120 && G.t >= ebT;    
   SU.task = function (o) { const MD = SU.mid(o.min || 230, 12, 1), w = Math.min(o.w || 260, MD.w - 40), r = SU.card(MD.cx - w / 2, topOf(MD.top), w, o); put(r.bot); mark(r.x - 16, r.ny - 12, w + 32, r.bot - r.ny + 12); if (o.eb) ebT = G.t; return r; };
   SU.note = function (t, col, z, t2, col2) { z = z || 14; const k = G.FS(), MD = SU.mid(230, 12, 1), w = Math.min(Math.max(wd(t, z), t2 ? wd(t2, 12) : 0) + 28, Math.max(MD.w, 240)), h = (t2 ? 43 : 25) * k, y = topOf(MD.top); SU.both(MD.cx - w / 2 - 12, y, w + 24, h, 20); fitT(t, MD.cx, y + 12.5 * k + 1, w - 20, z, col || COL.txt, 'center'); if (t2) fitT(t2, MD.cx, y + 31 * k, w - 20, 12, col2 || COL.txt, 'center'); put(y + h - 4); mark(MD.cx - w / 2 - 8, y, w + 16, h); };
-  (function hk() { if (!G.UI || !G.UI.draw) return setTimeout(hk, 60); const u0 = G.UI.draw; G.UI.draw = function () { stk = 0; fr++; RP = RC; RC = []; return u0.apply(this, arguments); }; })();
+  (function hk() { if (!G.UI || !G.UI.draw) return G.WAIT(hk, 60); const u0 = G.UI.draw; G.UI.draw = function () { stk = 0; fr++; RP = RC; RC = []; return u0.apply(this, arguments); }; })();
   SU.bubY = y => Math.max(y, G.UI.ban && G.UI.banB > SU.low() ? G.UI.banB + 44 * G.FS() : SU.low() + 56 * G.FS());    
    
   SU.bub = function (x, y, t, o) { o = o || {}; const z = o.z || 11.5, fs = z * G.FS(); ctx.save(); ctx.globalAlpha *= o.a === undefined ? 1 : Math.max(0, Math.min(1, o.a)); ctx.font = `700 ${fs}px ${G.FONT_S}`; const L = G.wrap(t, o.max || 190 * G.FS()), w = Math.max(...L.map(l => ctx.measureText(l).width)) + 34, h = L.length * fs * 1.42 + 13; let bx = x - w / 2; if (o.keep) bx = Math.max(4 + G.SAFE.l, Math.min(G.LW - w - 4 - G.SAFE.r, bx));
@@ -146,7 +154,7 @@ try{(function(){
     SU.top = iy + ih; return { x: x - 6, y: Math.max(0, y - 6), w: 92 * k, h: iy + ih - y + 4 }; };
 
    
-  const NMW = {};   const PITCH = () => 45 * K(), rowY = i => (SU.top || G.SAFE.t + 73) + 19 * K() + i * PITCH();
+    const PITCH = () => 45 * K(), rowY = i => (SU.top || G.SAFE.t + 73) + 19 * K() + i * PITCH();
   let WR = 64;
    
   function row(i, o) { const k = K(), x = X0(), y = rowY(i), bx = x + 52 * k, bw = WR; ctx.save(); if (o.down) ctx.globalAlpha *= .6;
@@ -163,10 +171,7 @@ try{(function(){
     L.forEach((o, i) => { const P = o.P, b = row(i, { im: bustOf(P.id, o.D.face), nm: o.D.name, st: o.st, stc: o.stc, hp: P.hp / Math.max(1, P.hpMax), link: P.link, down: o.down }); BTN.push({ x: b.x, y: b.y, w: b.w, h: b.h, P }); bubble(P, b.r + 2, b.m); });
     SU.bot = rowY(L.length); };
   SU.ally = function (i, o) { WR = Math.max(WR, 66 * K(), tw(o.nm, 11.5, 900, G.FONT_S) + 4); row(i, o); SU.bot = rowY(i + 1); };
-})();
-
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("437_story_hud.js："+(e&&e.message));console.error("437_story_hud.js",e)}
-try{(function(){
+}));
 
 
 
@@ -176,13 +181,8 @@ try{(function(){
 
 
 
-
-
-
-
-
-'use strict';
-(function () {
+G.MOD(3680, '438_ink_page', (function () {
+  'use strict';
   const ctx = G.ctx, M = G.MENU, UV = G.UIV2, SU = G.SUMI, A = G.ANIM; if (!M || !UV || !SU) return;
   const IP = G.INKP = {}, F = () => G.FONT_S, C = IP.C = { ink: '#2A1C12', sub: '#6A4E36', dim: '#A58C70', red: '#A02E1E', gold: '#E0AC58', cream: '#FFF0D0', up: '#2F6B36', line: 'rgba(140,100,70,.42)' };
 
@@ -291,13 +291,9 @@ try{(function(){
 
    
   const BI = new Map(); function bust(k) { let o = BI.get(k); if (o) { BI.delete(k); BI.set(k, o); return o; } o = { im: new Image(), ok: 0, bad: 0 }; o.im.onload = () => { o.ok = 1; }; o.im.onerror = () => { o.bad = 1; }; o.im.src = 'a/bust/bust_' + k + '.webp?v=' + G.VER; BI.set(k, o); if (BI.size > 8) BI.delete(BI.keys().next().value); return o; }
-  const ST = { ezo: ['hearth_goddess'], ezo_shadow2: ['hearth_goddess'], orochi: ['b_orochi'], omagatsuhi: ['b_omagatsuhi'], tsuchigumo: ['b_tsuchigumo'], kyubi_h: ['kyubi'], oni: ['oniou'], kappa: ['kappa_general'], kama: ['kamaitachi'], gojo_benkei: ['benkei'], fumu_toki: ['toki'], fumu_tetsuzo: ['tetsuzo'], fumu_gensaku: ['gensaku'], mb_izumo3: ['zenki', 'goki'], sz_tu_gang: ['sz_tu_gang'], sz_helian_mo: ['sz_helian_mo'], sz_ab_fenrir: ['gd_fenrir_abyss'], sz_ab_surtr: ['gd_surtr_abyss'], sz_ab_loki: ['gd_loki_abyss'], sz_luo_duel: ['luo_qianji'], taotie: ['taotie'], taowu: ['taowu'],
-    ezo_shadow: [], mb_fuji3: [], mb_sky2: [], mb_sky3: [] };
+  const ST = G.DATA['438_ink_page'].ST;
    
-  const MB = { w_bear: [{ b: 'bear_spirit', u: 'b_ezo', p: 'bear' }], w_hearth: [{ b: 'hearth_goddess', u: 'b_ezo', p: 'hearth' }], w_ise: [{ b: 'ise_yoshimori', u: 'b_mb_ise' }], w_kamei: [{ b: 'kamei_shigekiyo', u: 'b_mb_kamei' }], w_kaison: [{ b: 'hitachibo_kaison', u: 'b_mb_kaison' }], w_byakko: [{ b: 'byakko', u: 'b_mb_byakko' }], w_suzaku: [{ b: 'suzaku', u: 'b_mb_suzaku' }], w_seiryu: [{ b: 'seiryu', u: 'b_mb_seiryu' }], w_genbu: [{ b: 'genbu', u: 'b_mb_genbu' }], w_zenki: [{ b: 'zenki', u: 'b_mb_zenki' }], w_goki: [{ b: 'goki', u: 'b_mb_goki' }], w_kama1: [{ b: 'kamaitachi', u: 'b_kama', p: 'kama1' }], w_kama2: [{ b: 'kama2', u: 'b_kama', p: 'kama2' }], w_kama3: [{ b: 'kama3', u: 'b_kama', p: 'kama3' }], w_hel: [{ b: 'gd_hel', u: 'b_gd_hel', p: 'hel' }], w_garm: [{ u: 'b_gd_hel', p: 'garm' }], w_urd: [{ u: 'b_gd_norns', p: 'urd' }], w_verdandi: [{ u: 'b_gd_norns', p: 'ver' }], w_skuld: [{ u: 'b_gd_norns', p: 'sku' }],    
-    ezo: [{ n: '爐火女神', b: 'hearth_goddess', u: 'b_ezo', p: 'hearth' }, { n: '熊靈', b: 'bear_spirit', u: 'b_ezo', p: 'bear' }], ezo_shadow: [{ b: 'bear_spirit', u: 'b_ezo', p: 'bear' }], ezo_shadow2: [{ b: 'hearth_goddess', u: 'b_ezo', p: 'hearth' }],
-    mb_fuji2: [{ n: '武藏坊弁慶', b: 'benkei', u: 'b_mb_benkei' }, { n: '伊勢義盛', b: 'ise_yoshimori', u: 'b_mb_ise' }], mb_fuji3: [{ n: '龜井重清', b: 'kamei_shigekiyo', u: 'b_mb_kamei' }, { n: '常陸坊海尊', b: 'hitachibo_kaison', u: 'b_mb_kaison' }], mb_sky2: [{ n: '白虎', b: 'byakko', u: 'b_mb_byakko' }, { n: '朱雀', b: 'suzaku', u: 'b_mb_suzaku' }], mb_sky3: [{ n: '青龍', b: 'seiryu', u: 'b_mb_seiryu' }, { n: '玄武', b: 'genbu', u: 'b_mb_genbu' }],
-    mb_izumo3: [{ n: '前鬼', b: 'zenki', u: 'b_mb_zenki' }, { n: '後鬼', b: 'goki', u: 'b_mb_goki' }], kama: [{ n: '長兄', b: 'kamaitachi', u: 'b_kama', p: 'kama1' }, { n: '次兄', b: 'kama2', u: 'b_kama', p: 'kama2' }, { n: '三弟', b: 'kama3', u: 'b_kama', p: 'kama3' }], kyubi: [{ u: 'b_kyubi' }] };
+  const MB = G.DATA['438_ink_page'].MB;
    
   const SB = new WeakMap(); IP.sub = (u, p) => { if (!u || !p) return u; let m = SB.get(u); if (!m) SB.set(u, m = {}); if (!m[p]) { const act = {}; for (const k in u.act) if (k.indexOf(p + '_') === 0) act[k] = u.act[k]; m[p] = Object.assign(Object.create(u), { act }); } return m[p]; };
    
@@ -410,10 +406,7 @@ try{(function(){
       const bh = IP.BH(), by = a.bot - bh - 4 * z; let y = IP.name(it.n, rx, a.y + 48 * z, rw, it.seal, 20); const rh = Math.min(IP.rh() + 1 * z, (by - y - 4 * z) / Math.max(4, it.rows.length)); for (const [l, v, c] of it.rows) y = IP.row(l, v, rx, y, rw, rh, c);
       if (!mid && it.text) { const lh = 18 * G.FS(), mx = Math.floor((by - y - 8 * z) / lh); if (mx > 0) IP.para(it.text, rx, y + 5 * z, rw, 12.5, C.sub, 18, 700, mx); }
       const n = it.btns.length, bw = Math.min((rw - 8 * z * (n - 1)) / n, 170 * z), x0 = rx + (rw - bw * n - 8 * z * (n - 1)) / 2; it.btns.forEach((b, i) => IP.btn(x0 + i * (bw + 8 * z), by, bw, bh, b.t, b.f, b.k || 'main')); } }); };
-})();
-
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("438_ink_page.js："+(e&&e.message));console.error("438_ink_page.js",e)}
-try{(function(){
+}));
 
 
 
@@ -465,25 +458,20 @@ try{(function(){
 
 
 
-
-
-
-
-
-
-'use strict';
-
+G.MOD(3690, '441_ink_menu', (function () {
+  'use strict';
+ 
 (function () {
   const IP = G.INKP, M = G.MENU, Q = G.QST, QP = G.QPAGE; if (!IP || !M || !Q || !QP) return; const C = IP.C, ctx = G.ctx;
   const KC = { main: '#8A5414', side: '#4A7434', boss: '#33608A' }, KS = { main: '主線', side: '支線', boss: '委託' };
-  const QI = {}; { const T = {"q_oldsword":"c6_s_warrior hs_1 hs_2 hs_3 c12_s_kota hs_4 hs_5 c8_s_legend pt_yorimitsu dj_d4 kga_ittosai","q_bokken":"c8_s_kota hwp_yorimitsu dj_d1 dj_d2 dj_d3 dj_d6 dj_m1 dj_m3 kga_hayashizaki kga_togo kga_nobutsuna","q_bounty":"c9_s_bounty c1_s2_a c5_s2_a c6_s2_a c9_s2_a c10_s2_a c12_s2_a c6_x_seki","q_talisman":"dm_mem1 dm_mem2 dm_mem3 dm_mem4 dm_mem5 c3_x_trail c7_s2_a hwd_gensaku","q_kappa":"c2_s_kid c2_s2_a c2_s2_b c10_s_kappa c2_x_patrol c2_x_move hwp_shion","q_foxmask":"c3_s_dance c3_s2_b c3_x_wed c3_x_kuzuha c3_s2_a dj_d5","q_lantern":"c11_s_souls c11_s2_a c5_x_trail port_lantern hwp_kuzuha hwx_storm","q_letter":"c4_s_letter c7_s_envoy c8_s2_b c11_s2_b hwx_break","q_thunderstone":"c4_s_thunder c5_s_thunder c4_s2_a pt_takemi c4_x_trail","q_oldbook":"c7_s_book c6_s2_b c12_s_record c6_s_record c5_s_impostor","q_festival":"c7_s_xue c8_s_market xs_4 c10_s2_b hwr2","q_pinwheel":"c1_s_lost c3_s_kota hw_kijo c8_s_curfew","q_rebuild":"hwr1 hwd_tetsuzo hwp_hayate c1_s2_b hw9","q_shell":"c10_s_shion c10_s_mermaid c2_sh1 c2_sh2 c2_sh3","q_feather":"c4_s_feather c9_s_hayate c4_x_hayate","q_loom":"c9_s_song c7_s2_b c9_s2_b","q_mikobox":"c11_s_relic c2_x_coin xs_3","q_gatebar":" c6_s_shiro hwp_shiro","q_onimask":"c12_s_march pt_enno hwp_ibaraki","q_nameplate":"hw_names hwx_true hwx_nameless","q_boundary":"hwx_yuki ts_pray dj_m2","q_oldbox":"c2_s_box port_ledger","q_oar":"c2_s_song c2_x_ferry","q_tengufan":"c4_s_valley c4_x_div","q_futon":"c5_s_longhouse c5_s2_b","q_charcoal":"c5_s_kappacoal c5_x_coal","q_pickaxe":"c7_s_workers c4_x_seal","q_camp":"c8_s_akebi c12_s_home","q_cart":"c10_s_salt c6_x_trail","q_hearth":"c5_s_kuzuha c5_x_seat_t","q_compass":"port_race port_feast","q_snowshrine":"yk_m1 yk_move","q_gear":"sz1_dock mo","q_omamori":"c4_s2_b c12_s2_b","p_porridge":"c1_s_porridge xs_1 c5_x_seat_s hwp_enno","p_ore":"c1_s_ore c4_s_tools","p_herb":"c1_s_herbbox c3_s_medicine hwd_doman dj_d7","p_magatama":"sg_research","p_snow":"ng2","q_cat":"c9_s_cat hw_kuro hwd_toki port_cat","q_crane":"c6_s_crane c3_s_ascetic","q_oxbell":"c2_s_cow","q_scarecrow":"c3_s_scarecrow","q_umbrella":"c6_s_umbrella","q_tanabata":"c7_s_tanabata","q_flute":"c12_s_yoshitsune","q_surveymap":"side_atlas","q_nogiku":"c11_s_ibaraki","q_twocups":"xs_2","q_sapling":"hwp_take","q_cage":"c8_x_cave","q_arraydisc":"wr","q_hearthbear":"dg_ezo","m_seal":"c1_after c2_m3 c11_m3","m_kama":"c1_post c1_b_patrol c1_s_weasel","m_onigiri":"c1_x1","m_burnt":"c1_x2","m_komainu":"c1_x3","m_sluice":"c2_m1","m_rope":"c2_m2","m_kappageneral":"c2_m4 c2_post c2_b_mud","m_newbridge":"c2_after","m_palanquin":"c3_m1 c3_after","m_veil":"c3_m2","m_toriirow":"c3_m3","m_kyubi":"c3_m4 c3_post c3_b_gift","m_shed":"c4_m1","m_thunderseal":"c4_m2 c4_m3","m_raiju":"c4_m4 c4_post c4_b_guard","m_derrick":"c4_after","m_dream":"c4_dream","m_coldhearth":"c5_m1","m_twinwell":"c5_m2","m_ember":"c5_m3","m_oniking":"c5_m4 c5_post c5_b_forge","m_firefest":"c5_after","m_scrolls3":"c6_m1 story_main c6_after","m_travel":"c6_m2 c8_m4","m_mirror":"c6_m3","m_orochi":"c6_m4 c6_b_sword dg_sky","m_paperdoll":"c7_m1 dg_izumo","m_blackpaper":"c7_m2","m_pages":"c7_m3 c7_post c7_b_pages","m_moonferry":"c7_m4 c7_after","m_naginata":"dg_fuji c7_s_benkei","m_negotiate":"c8_m1","m_assassin":"c8_m2","m_sakecup":"c8_m3 c8_after c8_post c8_b_sake c8_s2_a","m_threads":"c9_m1 c9_b_thread","m_snowloom":"c9_m2","m_kujikiri":"c9_m3","m_biwa":"c9_m4 c9_post c9_after","m_tide":"c10_m1 c10_after c10_b_fest","m_navy":"c10_m2","m_watatsumi":"c10_m3 c10_m4 c10_post","m_alarm":"hw1 hw3","m_shrinelight":"hw2 c11_def","m_miasma":"hw4","m_seimei":"hw5","m_warbanner":"hw6 hw7 hw8","m_yokaivillage":"c10_def","m_shelter":"c11_m1","m_echo":"c11_m2","m_yomi":"c11_m4 c11_after","m_brokentorii":"c12_m1","m_allies":"c12_m2","m_orb":"c12_m3","m_pact":"c12_m4","m_blacksun":"c12_m5","m_dawn":"c12_end","m_westship":"gd_m1 vp_p1","m_barricade":"gd_m2","m_smallboat":"gd_m3","m_ribbon":"gd_m4","m_leyrune":"gd_ley1 gd_ley2 gd_ley3","m_raven":"gd_ley4 gd_ley5 rg_m2","m_clues":"gd_m5","m_bellflower":"gd_m6 gd_ley6","m_crystal":"gd_m7","m_worldtree":"gd_m8 gd_m9","m_fenrir":"gd_m10a","m_jorm":"gd_m10b","m_hel":"gd_m10c","m_loki":"gd_m11","m_odin":"gd_m12 rg_m3 rg_m6","m_fimbul":"rg_m1 rg_m1a rg_m1b","m_einherjar":"rg_m4","m_surtr":"rg_m5","m_oldisland":"ts_m1","m_southchariot":"ts_m2","m_islandfire":"ts_m4","m_kaneda":"ts_m3","m_tomb":"ts_m5","m_dice":"vp_p2","m_waxletter":"vp_p3","m_wreck":"vp_m1","m_tavern":"vp_m2","m_church":"vp_m3","m_wolfwood":"vp_m4","m_castle":"vp_m5","m_throne":"vp_m6","m_shipbell":"vp_m7","m_holystone":"ol_m1","m_olympus":"ol_m2 ol_m4","m_threebeasts":"ol_m3","m_arena":"ol_m5","m_pattern":"sz_pre","m_permit":"sz1","m_tianjing":"sz2","m_tiger":"sz3","m_icelotus":"sz4 sz13","m_herbbasket":"sz5 sz9","m_kunlun":"sz6 sz15","m_month":"szm","m_desert":"sz7","m_jiuli":"sz8","m_pill":"sz10","m_yaobell":"sz11","m_lakechess":"sz12 szep","m_axe":"sz14","m_plateau":"sz16","m_shangrila":"sz17","m_abyss":"sz18","m_gate":"sz19"}; for (const k in T) for (const q of T[k].split(' ')) QI[q] = k; }
+  const QI = {}; { const T = G.DATA['441_ink_menu'].T; for (const k in T) for (const q of T[k].split(' ')) QI[q] = k; }
   const XI = { '稽古掛札': 'q_bokken', '劍豪傳聞': 'q_oldsword', '守護之龍': 'q_festival' };
   const chImg = c => { const q = Q.L.find(q => q.main && QP.chOf(q) === c && QI[q.id]); return q ? QI[q.id] : 'm_seal'; };
   const imgOf = q => QI[q.id] || chImg(QP.chOf(q) || QP.cur()); IP.questImg = imgOf;
-  const d = () => G.RPG.d(), dirty = () => G.SAVE.markDirty(), st = { ch: 0, g: 0, c: null, o: null };
+  const d = G.FN.rpg, dirty = G.FN.dirty, st = { ch: 0, g: 0, c: null, o: null };
   const gdOff = () => d().track === 'off', trk = () => { const t = d().track; return t && t !== 'off' ? t : (Q.pinned && Q.pinned() ? Q.pinned().id : null); };
 
-
+   
   function data() { const D = d(), TABS = QP.tabs(), tab = TABS.find(t => t[0] === D.qtab) || TABS[0], all = Q.L.filter(QP.started), C0 = QP.cur(), tr = trk(), chOf = QP.chOf;
     const chs = [...new Set(all.map(chOf).concat([C0]))].filter(k => k).sort((a, b) => a - b);
     const autoAll = !D.qch && tab[0] !== 'open' && tab[0] !== 'book' && !all.some(q => tab[2](q) && (chOf(q) === C0 || !chOf(q))) && all.some(q => tab[2](q));
@@ -492,17 +480,17 @@ try{(function(){
     return { D, TABS, tab, all, C0, tr, chs, selCh, L, older, XT: tab[0] === 'all' ? extras() : [], nOpen: k => all.filter(q => chOf(q) === k && !QP.done(q)).length }; }
   const extras = () => [].concat(...(Q.extra || []).map(f => { try { return f() || []; } catch (x) { return []; } }));
   const cnt = (k, f) => k === 'open' ? (G.HEART ? G.HEART.openCount() : 0) : Q.L.filter(QP.started).filter(f).length + (k === 'all' ? extras().length : 0);
-
+   
   let CN = { t: -1 }; const counts = () => { const n = performance.now(); if (CN.t < 0 || n - CN.t > 500) { CN = { t: n, c: {} }; for (const [k, , f] of QP.tabs()) if (k !== 'book') CN.c[k] = cnt(k, f); } return CN.c; };
   let RW = { t: -1, L: [] }; const openRows = () => { const n = performance.now(); if (RW.t < 0 || n - RW.t > 500) RW = { t: n, L: G.HEART ? G.HEART.openRows().map((r, i) => Object.assign(r, { i })).sort((a, b) => G.HEART.qRank(a) - G.HEART.qRank(b) || (a.ch || 0) - (b.ch || 0) || a.i - b.i) : [] }; return RW.L; };
 
-
+   
   function detail(key, x, y, w, h, f) { const U = M.ui, T = M.cardTot = M.cardTot || {}, off = U.scrollArea(key, x, y, w, h, Math.max(h, T[key] || 0)); U.clip(x - 4, y, w + 8, h); const y1 = f(y + off); T[key] = y1 - y - off + 4; ctx.restore(); IP.more(x + w / 2, y + h - 1, -off + h < T[key] - 6); }
   const bar = (x, y, w, a, b) => { const h = 4 * IP.z; ctx.fillStyle = 'rgba(110,74,48,.22)'; G.rr(x, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = C.red; G.rr(x, y, Math.max(h, w * Math.min(1, a / Math.max(1, b))), h, h / 2); ctx.fill(); };
   const step = (cur, t, x, y, w) => { const z = IP.z, s = cur ? 14 : 12.5; if (cur) IP.dia(x + 5 * z, y + s * .78 * G.FS(), 3.8 * z); else IP.txt('✓', x, y + s * .78 * G.FS(), 12, C.dim, 'left', 900); return IP.para(t, x + 18 * z, y, w - 18 * z, s, cur ? C.ink : C.dim, s * 1.5, cur ? 900 : 700) + 2 * z; };
   const rewards = q => { const R = q.reward || {}, L = []; if (R.gold || R.exp || R.item) L.push('經驗', '錢'); if (R.item) L.push(q.main ? '稀品以上裝備' : '精品以上裝備'); if (R.title) L.push('稱號'); return L.join('、'); };
 
-
+   
   function drawList(a) { const z = a.z, X = data(), D = X.D, { lw, rx, rw, hy } = IP.cols(a), dn0 = X.tab[0] === 'done', by = a.bot - IP.BH() - 4 * z;
     const rows = X.L.map(q => ({ q })).concat(X.XT.map((e, i) => ({ e, id: 'x' + i })), X.older.length ? [{ more: 1 }].concat(D.qold ? X.older.map(q => ({ q, old: 1 })) : []) : []);
     let cur = rows.findIndex(r => (r.q && r.q.id === D.qsel) || (r.e && r.id === D.qsel)); if (cur < 0) cur = rows.findIndex(r => !r.more);
@@ -521,7 +509,7 @@ try{(function(){
     const bw = Math.min(rw, 184 * z), bx = rx + (rw - bw) / 2;
     if (btnOn) IP.btn(bx, by, bw, IP.BH(), isTr ? '取消追蹤' : '追蹤這個任務', () => { D.track = isTr ? null : q.id; dirty(); }, isTr ? 'sub' : 'main'); }
 
-
+   
   function drawOpen(a) { const z = a.z, HT = G.HEART, L = openRows(), { lw, rx, rw, hy } = IP.cols(a), top = IP.head('等著你的人', a.x, hy, lw, L.length ? L.length + ' 件' : ''); if (!L.length) { IP.txt('目前沒有等著你的委託', a.x + a.w / 2, a.y + a.h * .54, 16, C.sub, 'center'); return; }
     const id = r => r.heart ? 'h' + r.heart : r.q.id; let cur = L.findIndex(r => id(r) === st.o); if (cur < 0) cur = 0; const r = L[cur], q = r.q, hq = r.heart && HT.by[r.heart];
     IP.list('inkqo', a.x, top, lw, a.bot - top - 14 * z, L.map(r => ({ n: r.t, tag: r.k, tagc: r.heart ? C.red : r.k === '委託' ? KC.boss : KC.side })), cur, i => { st.o = id(L[i]); M.scroll.inkqd = 0; });
@@ -532,8 +520,7 @@ try{(function(){
     const bw = Math.min(rw, 184 * z), bx = rx + (rw - bw) / 2; if (r.heart) return IP.btn(bx, by, bw, IP.BH(), '去夥伴頁', () => { const ids = Object.keys(G.PARTY.DEF); M.sel.pt = ids.indexOf(r.heart); M.sel.ptab = 4; const i = M.TABS.indexOf('夥伴'); if (i >= 0) M.show(i); }, 'main');
     const why = HT.goWhy(q); IP.btn(bx, by, bw, IP.BH(), why ? '無法前往' : G.SC.id === q.giver.map ? '找委託人　〉' : '前往　〉', () => why ? G.UI.toast(why) : HT.goGiver(q), why ? 'off' : 'main'); }
 
-
-  const GN = ['本篇', '外傳', '終章'];
+   
   function drawCh(a) { const z = a.z, X = data(), G0 = groups(X), g = G0[Math.min(st.g, G0.length - 1)], { lw, rx, rw, hy } = IP.cols(a), top = IP.head(g.name, a.x, hy, lw, g.chs.length + ' 章'); let cur = g.chs.indexOf(st.c); if (cur < 0) cur = Math.max(0, g.chs.indexOf(X.selCh)); const c = g.chs[cur], P = k => QP.chLab(k).split('　');
     IP.list('inkqc', a.x, top, lw, a.bot - top - 14 * z, g.chs.map(k => { const n = X.nOpen(k), [p, t] = P(k); return { n: t ? p.replace(/^第|章$/g, '') + '　' + t : p, tag: n ? n + ' 件' : '', dim: !n }; }), cur, i => { st.c = g.chs[i]; });
     const mw = rx - a.x - lw; if (mw > 90 * z) IP.sumi(chImg(c), a.x + lw + mw / 2 - 2 * z, a.y + a.h * .56, Math.min(mw * 1.12, 200 * z));
@@ -543,12 +530,12 @@ try{(function(){
   const groups = X => { const r = QP.chGrp(X.chs, X.nOpen).groups; return r.map(g => ({ name: g.name, chs: g.idx.map(i => X.chs[i]), n: g.idx.reduce((s, i) => s + X.nOpen(X.chs[i]), 0) })); };
   const pickCh = (c, X) => { const D = d(); D.qch = c === 'all' ? 'all' : c === X.C0 ? null : c; D.qsel = null; M.scroll.inkq = 0; st.ch = 0; dirty(); };
 
-
-
+   
+   
   IP.book = function (a, R) { if (!R) return; const z = a.z, V = G.BOOK.pages(R), i = Math.min(st.bk || 0, V.length - 1), { lw, hy } = IP.cols(a), t = G.BOOK.text(i, R), x = a.x + lw + 20 * z, w = Math.min(a.x + a.w - x, 460 * z), top = IP.head('卷目', a.x, hy, lw);
     IP.list('inkbk', a.x, top, lw, a.bot - top - 14 * z, V.map(v => ({ n: v.n, tag: v.v })), i, j => { st.bk = j; }); const y0 = IP.name(t.name, x, a.y + 48 * z, w, '第 ' + (R.n || 1) + ' 次旅程', 22); IP.scroll('inkbk' + i, x, y0, w, a.bot - y0 - 6 * z, y => { y += 3 * z; for (const l of t.L) y = IP.para(l, x, y, w, 14, C.ink, 22) + 7 * z; return y; }); };
 
-
+   
   IP.MP = IP.MP || {}; IP.MP['任務'] = { icon: 'quest', get title() { return st.ch ? '選章' : '任務'; }, get pine() { return true; },
     tabs() { if (st.ch) { const X = data(), G0 = groups(X); if (st.g >= G0.length) st.g = 0; return G0.map((g, i) => ({ t: g.name + (g.n ? ' ' + g.n : ''), on: i === st.g, f: () => { st.g = i; st.c = null; M.scroll.inkqc = 0; } })); }
       const D = d(), c = counts(), T = QP.tabs(), on = T.some(t => t[0] === D.qtab) ? D.qtab : T[0][0]; return T.map(([k, n]) => ({ t: k === 'book' ? n : n + ' ' + c[k], on: k === on, f: () => { D.qtab = k; D.qsel = null; M.scroll.inkq = M.scroll.inkqd = 0; dirty(); } })); },
@@ -560,21 +547,21 @@ try{(function(){
   { const cl = M.close; M.close = function () { st.ch = 0; CN.t = RW.t = -1; return cl.apply(this, arguments); }; }
 })();
 
-
+ 
 (function () {
   const IP = G.INKP, M = G.MENU, UV = G.UIV2, SU = G.SUMI; if (!IP || !M || !M.groupsNow) return; const C = IP.C, ctx = G.ctx, R = () => G.RPG, num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
-
+   
   const FL = { soma_katana: [8, 260, 405, 124], soma_nodachi: [8, 524, 407, 150], soma_naginata: [8, 566, 403, 224], soma_yari: [8, 651, 403, 280], soma_yumi: [8, 268, 499, 143], soma_teppo: [8, 422, 409, 149], norse: [8, 274, 412, 125], hoplite: [8, 310, 403, 154], hunter: [8, 325, 408, 125], dragon: [8, 295, 409, 156], sterne: [8, 435, 411, 183], mont: [8, 330, 406, 191], ramza: [8, 267, 403, 179], leon: [8, 456, 409, 192] }, FI = {};
   const full = k => { let o = FI[k]; if (!o) { for (const q in FI) delete FI[q]; o = FI[k] = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; }; o.im.src = 'a/full/' + k + '.webp?v=' + G.VER; } return o.ok ? o.im : null; };
-
-
+   
+   
   let SCR = null, SKY = ''; const soft = (im, sx, sw, sh, x, y, w, hh, x0, x1) => { const D = G.DPR || 2, W = Math.ceil((x1 - x0) * D), H = Math.ceil(hh * D), key = [im.src, sx, W, H, Math.round((x - x0) * D)].join(); if (!SCR) SCR = document.createElement('canvas'); if (SKY === key) { ctx.drawImage(SCR, x0, y, x1 - x0, hh); return; } SKY = key; if (SCR.width !== W || SCR.height !== H) { SCR.width = W; SCR.height = H; } const g = SCR.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(im, sx, 0, sw, sh, (x - x0) * D, 0, w * D, H); g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.12, '#000'); q.addColorStop(.88, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); ctx.drawImage(SCR, x0, y, x1 - x0, hh); };
   IP.hero = function (cx, by, h, mw, a, look, wid) { const l = look || SU.look(), k = l === 'samurai' ? 'soma_' + (wid || G.WPN.curId()) : l, f = FL[k], z = IP.z; h = Math.max(h, Math.min(h * (IP.tall || 1), by - G.SAFE.t - 26 * z, mw ? mw * 2.5 : 1e4, mw && f ? (mw + 14 * z) * 406 / f[1] : 1e4));     ctx.save(); if (a !== undefined) ctx.globalAlpha *= a; const g = ctx.createRadialGradient(0, 0, 1, 0, 0, h * .3); g.addColorStop(0, 'rgba(30,20,12,.42)'); g.addColorStop(1, 'rgba(30,20,12,0)'); ctx.save(); ctx.translate(cx, by - 2 * z); ctx.scale(1, .16); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, h * .3, 0, 6.283); ctx.fill(); ctx.restore(); ctx.imageSmoothingQuality = 'high';
     if (f) { const im = full(k); if (im) { let s = Math.min(h / 406, (by - G.SAFE.t - 8 * z) / f[2]); const w = f[1] * s, c0 = cx; if (mw && w > mw * 1.6) s *= mw * 1.6 / w; if (mw) { const L = f[3] * s - mw / 2, Rr = (f[1] - f[3]) * s - mw / 2, m0 = mw * .2; if (L > 0 || Rr > 0) cx += Math.max(-m0, Math.min(m0, Math.max(-Math.max(0, Rr), Math.min(Math.max(0, L), (L - Rr) / 2)))); }     const i = Math.floor(performance.now() / 150) % f[0]; if (mw && f[1] * s > mw + 16 * z) soft(im, i * f[1], f[1] - 2, f[2], cx - f[3] * s, by - f[2] * s, (f[1] - 2) * s, f[2] * s, c0 - mw / 2 - 8 * z, c0 + mw / 2 + 8 * z); else ctx.drawImage(im, i * f[1], 0, f[1] - 2, f[2], cx - f[3] * s, by - f[2] * s, (f[1] - 2) * s, f[2] * s); } }
     else { const uk = l === 'leon' ? 'lv_base' : (G.SKIN2 && G.SKIN2.IDS[l] || {}).key, u = uk && G.ANIM.get(uk), p = { u }; if (uk && !u && !IP['_q' + uk]) { IP['_q' + uk] = 1; G.ANIM.load(uk).catch(() => { IP['_q' + uk] = 0; }); } if (p.u && p.u.act) { const r = p.u.act.idle || p.u.act.walk || p.u.act[Object.keys(p.u.act)[0]], q = G.ANIM.frameAt ? G.ANIM.frameAt(r, performance.now()) : r.f[0], im = p.u.imgs[q[7] || 0]; if (im) { const s = Math.min(h * .8 / r.f[0][3], 2.2 / (G.DPR || 2) * 1.2); ctx.drawImage(im, q[0], q[1], q[2], q[3], cx - q[4] * s, by - q[5] * s, q[2] * s, q[3] * s); } } }
     ctx.restore(); };
 
-
+   
   const GI = { 角色: 'chara', 裝備: 'equip', 技能: 'battle', 夥伴: 'partner', 任務: 'quest', 圖鑑: 'codex', 系統: 'system' };
   const upN = () => M.upSlots && Object.keys(M.upSlots()).length;
   const hub = { icon: null, title: '', tabs: () => [], bare: 1,
@@ -582,13 +569,13 @@ try{(function(){
       GS.forEach(([n], i) => { const cy = y0 + i * ph, on = i === M.grp; if (on) IP.brush('cream', lx + is + 2 * z, cy - th / 2, mr + 26 * z - lx - is, th, 40 * z, 'flip'); IP.icon(GI[n] || 'chara', lx, cy - is / 2, is); if (on) IP.dia(lx + is + 15 * z, cy, 4 * z); IP.fit(n, lx + is + 26 * z, cy + 2, mr - lx - is - 24 * z, 19, on ? C.ink : C.cream, 'left', 900);
         if (n === '裝備' && upN()) IP.txt('▲', lx + is + 26 * z + IP.wid(n, 19, 900) + 5 * z, cy + 1, 12, on ? '#2F8F3A' : '#7FE08A', 'left', 900); M.hits.push({ x: 0, y: cy - ph / 2, w: mr + 24 * z, h: ph, f: () => { M.grp = i; M.hub = 0; } }); });
       const cx = a.x + a.w * .44; IP.hero(cx, a.bot + 6 * z, Math.min(268 * z, a.bot - G.SAFE.t - 22 * z), a.w * .7);
-
+       
       const sc = G.SC && G.SC.def || {}, nm = String(sc.name || (G.D.scenes[G.SC.id] || {}).name || '').replace(/[・　 ]/g, ''), ch = G.HUB && G.HUB.chOf ? G.HUB.chOf(G.SC.id) : 0, cl = (ch && G.HUB.chName ? G.HUB.chName(ch) : '').split('　')[0], s = 21, vh = s * 1.16 * G.FS(), vx = a.x + a.w - 14 * z, vy = a.y + 46 * z; [...nm].slice(0, Math.floor((a.bot - vy - 6 * z) / vh)).forEach((c, i) => IP.txt(c, vx, vy + i * vh, s, C.ink, 'center', 900)); if (nm) { const n = Math.min(nm.length, Math.floor((a.bot - vy - 6 * z) / vh)); ctx.fillStyle = 'rgba(110,74,48,.55)'; ctx.fillRect(vx - 17 * z * Math.max(1, G.FS0()), vy - vh * .5, 1, vh * n); }
       if (cl) [...cl].forEach((c, i) => IP.txt(c, vx - 29 * z * Math.max(1, G.FS0() * .95), vy + i * 15 * G.FS(), 13, C.sub, 'center', 900));
-
+       
       const H = G.H, d = R().d(), bx = g.x + 6 * z, by = g.base; IP.txt('蒼真', bx, by + 1, 18, C.cream, 'left', 900); let x = bx + IP.wid('蒼真', 18, 900) + 9 * z; const lv = 'Lv ' + d.lv; IP.txt(lv, x, by + 1, 13, C.gold, 'left', 900); x += IP.wid(lv, 13, 900) + 18 * z; const bw = Math.min(170 * z, g.r - x - 110 * z); if (bw > 60 * z) { IP.txt('生命', x, by - 5 * z, 11, '#CDBFA2'); IP.txt(num(H.hp) + ' / ' + num(H.hpMax), x + bw, by - 5 * z, 12, C.cream, 'right', 900); ctx.fillStyle = 'rgba(255,240,208,.2)'; ctx.fillRect(x, by + 6 * z, bw, 3 * z); ctx.fillStyle = '#C8402C'; ctx.fillRect(x, by + 6 * z, bw * Math.max(0, Math.min(1, H.hp / H.hpMax)), 3 * z); } } };
 
-
+   
   const N = {};     IP.MP = IP.MP || {};
   const cur = () => { const GS = M.groupsNow(); if (M.grp >= GS.length) M.grp = 0; const g = GS[M.grp], i = Math.min(M.sub[M.grp] || 0, g[1].length - 1); return { gn: g[0], subs: g[1], i, page: g[1][i][1] }; };
   IP.popup = (items, c, set) => { const z = IP.z || 1; UV.dd = { x: IP._fx || 200, y: G.LH - 40 * z, w: 130 * z, h: 30, items, cur: c, set }; };
@@ -601,14 +588,14 @@ try{(function(){
     back() { const p = N[cur().page]; if (p && p.back && p.back()) return true; M.hub = 1; return true; },
     strip() { const p = N[cur().page]; return p && p.strip ? p.strip() : null; },
     draw(a) { const c = cur(), p = N[c.page]; if (p) return p.draw(a); IP.pageIn(a, c.page); } };
-
+   
   IP.pageIn = (a, name, minW) => { const z = a.z, x0 = a.x - 2 * z, y0 = Math.max(G.SAFE.t + 10 * z, a.brush(x0 + 12 * z) - 10 * z); IP.fitIn(x0, y0, a.x + a.w - x0, a.bot - y0 - 2 * z, (minW || 640) * z, (x, y, w, h) => M.PAGE[name](x, y, w, h)); };
   Object.defineProperty(IP, 'menu', { get() { if (M.hub) return hub; const c = cur(); return IP.MP[c.page] || page; } });
   { const k0 = M.close; M.close = function () { const r = k0.apply(this, arguments); if (!M.open) { M.hub = 0; for (const k in FI) delete FI[k]; } return r; }; }
-
+   
   if (IP.MP['任務']) { const Q = IP.MP['任務'], b0 = Q.back, l0 = Q.link; Q.back = () => { if (b0()) return true; M.hub = 1; return true; }; Q.link = () => { const l = l0(); return l && l.t === '選單' ? null : l; }; }
 
-
+   
   const SV = { v: 0, t: 0 }; const more = a => { const z = a.z, { lw, rx, hy } = IP.cols(a), Rr = R(), top = IP.head('詳細能力', a.x, hy, lw); IP.list('inkhsl', a.x, top, lw, a.bot - top - 14 * z, ['能力', '詞條', '套裝'].map(n => ({ n })), SV.t, i => { SV.t = i; M.scroll.inkhs = 0; });
     const x = Math.max(a.x + lw + 16 * z, a.x + a.w - 400 * z), w = a.x + a.w - x, mw = x - a.x - lw; if (mw > 110 * z) IP.hero(a.x + lw + mw / 2, a.bot + 4 * z, 214 * z, mw); void rx; let y0;
     if (SV.t === 0) { const { sp, KN, fmt } = UV.heroStat(), x1 = x + w * .54, x2 = x + w * .77, x3 = x + w; [['本身', x1], ['裝備', x2], ['合計', x3]].forEach(([t, q]) => IP.txt(t, q, hy, 12.5, C.sub, 'right')); IP.line(x, top - 7 * z, w, 'rgba(110,74,48,.6)', 1); y0 = top; IP.scroll('inkhs', x, y0, w, a.bot - y0 - 6 * z, y => { const rh = IP.rh(); for (const k of Object.keys(KN)) { const b = sp.base[k] || 0, t = sp.tot[k] || 0, g = t - b, cy = y + rh / 2 + 1; IP.txt(KN[k], x, cy, 13, C.sub); IP.txt(fmt(k, b), x1, cy, 13, C.ink, 'right'); IP.txt(Math.abs(g) < .05 ? '—' : (g > 0 ? '+' : '') + fmt(k, g), x2, cy, 13, Math.abs(g) < .05 ? C.dim : g > 0 ? C.up : C.red, 'right', 900); IP.txt(fmt(k, t), x3, cy, 13.5, C.ink, 'right', 900); IP.line(x, y + rh - .5, w); y += rh; } return y; }); return; }
@@ -621,27 +608,27 @@ try{(function(){
       const bw = Math.min(rw, 176 * z); IP.btn(rx + (rw - bw) / 2, by, bw, IP.BH(), '詳細能力　〉', () => { SV.v = 1; M.scroll.inkhs = 0; }, 'main'); },
     foot: () => [{ t: '稱號', v: G.TITLE ? G.TITLE.name() : '—', f: () => G.TITLE && G.TITLE.open() }, { t: '錢', v: num(R().d().gold) }] };
 
-
+   
   IP.titlePage = { icon: 'chara', title: '稱號', tabs: () => [], stat: () => { const D = R().d().titles || {}; return ['解鎖', G.TITLE.T.filter(t => D[t[0]]).length + '／' + G.TITLE.T.length]; }, back: () => { M.title = 0; return true; },
     draw(a) { const z = a.z, TL = G.TITLE, T = TL.T, own = R().d().titles || {}, c = TL.cur(), { lw, rx, rw, hy } = IP.cols(a), top = IP.head('全部稱號', a.x, hy, lw); IP.list('inktl', a.x, top, lw, a.bot - top - 14 * z, T.map(t => ({ n: t[1], dim: !own[t[0]], tag: c === t[0] ? '配戴' : '', tagc: C.red })), TL.sel, i => { TL.sel = i; });
       const t = T[TL.sel], ok = own[t[0]], mw = rx - a.x - lw; if (mw > 90 * z) IP.hero(a.x + lw + mw / 2, a.bot + 2 * z, 214 * z, mw, ok ? 1 : .55); const by = a.bot - IP.BH() - 4 * z; let y = IP.name(t[1], rx, a.y + 48 * z, rw, ok ? (c === t[0] ? '配戴中' : '已解鎖') : '未解鎖', 21) + 4 * z;
       const sec = (h, v, col) => { IP.dia(rx + 5 * z, y + 9 * z, 3.6 * z); IP.txt(h, rx + 14 * z, y + 10 * z, 13, C.red, 'left', 900); y = IP.para(v, rx + 14 * z, y + 20 * z * Math.max(1, G.FS0() * .95), rw - 14 * z, 13.5, col) + 7 * z; }; sec('條件', t[2], C.ink); sec('加成', t[5], ok ? C.up : C.sub); const pr = TL.prog && TL.prog(t[0]); if (pr) sec('目前', pr, C.sub);
       const bw = Math.min(rw, 176 * z); IP.btn(rx + (rw - bw) / 2, by, bw, IP.BH(), c === t[0] ? '配戴中' : ok ? '配戴這個稱號' : '還沒解鎖', ok && c !== t[0] ? () => TL.wear(t[0]) : null, ok && c !== t[0] ? 'main' : 'off'); } };
 
-
+   
   const save = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗'); };
   N['設定'] = { link: () => ({ t: '回到標題', f: () => { M.close(); G.toTitle(); } }), foot: () => [{ t: '立即存檔', f: save }],
     draw(a) { const z = a.z, GR = M.setRows(), i = Math.max(0, Math.min(GR.length - 1, M.sel.setAcc || 0)), rows = GR[i][1], hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), top = IP.head(GR[i][0], a.x, hy, Math.min(a.w, 420 * z)), vh0 = a.bot - top - 8 * z, RH = Math.max(30 * z, 27 * G.FS(), Math.min(38 * z, vh0 / rows.length)), vh = rows.length * RH > vh0 + 1 ? Math.floor((vh0 + 1) / RH) * RH : vh0, W = Math.min(a.w, 600 * z), off = M.ui.scrollArea('setAcc', a.x, top, a.w, vh, rows.length * RH), hit = (x, y, w, h, f) => { const t = Math.max(y, top), b = Math.min(y + h, top + vh); if (b > t) M.hits.push({ x, y: t, w, h: b - t, f }); };
-      const iwOf = r => { const n = r.opts.length; return Math.min(66 * z * Math.max(1, G.FS0() * .95), (W - 26 * z - Math.max(IP.wid(r.n, 15, 700), 78 * z)) / n); }, os = Math.min(14, ...rows.filter(r => r.opts).map(r => IP.same(r.opts.map(String), iwOf(r) - 8 * z, 14, 900, 9)));
+      const iwOf = r => { const n = r.opts.length; return Math.min(66 * z * Math.max(1, G.FS0() * .95), (W - 26 * z - Math.max(IP.wid(r.n, 15, 700), 78 * z)) / n); }, os = Math.min(14, ...rows.filter(r => r.opts).map(r => IP.same(r.opts.map(String), iwOf(r) - 8 * z, 14, 900, 9)));    
       M.ui.clip(a.x - 6 * z, top, a.w + 8 * z, vh); rows.forEach((r, k) => { const y = top + off + k * RH, cy = y + RH / 2; if (y > top + vh || y + RH < top) return; IP.txt(r.n, a.x + 12 * z, cy + 1, 15, C.ink, 'left', 700); IP.line(a.x + 4 * z, y + RH - .5, W);
         if (r.opts) { const n = r.opts.length, x1 = a.x + W, iw = iwOf(r); r.opts.forEach((o, j) => { const x = x1 - (n - j) * iw, on = j === r.cur; if (on) IP.brush('red', x, cy - RH * .4, iw - 2 * z, RH * .8, Math.min(16 * z, iw * .28), ''); IP.fit(o, x + iw / 2 - z, cy + 1, iw - 8 * z, os, on ? C.cream : C.sub, 'center', on ? 900 : 700, 9); hit(x, y, iw, RH, () => r.set(j)); }); }
         else { const vt = String(r.v || ''); IP.chev(a.x + W - 12 * z, cy, 4 * z, C.red); IP.fit(vt, a.x + W - 22 * z, cy + 1, W - 60 * z - IP.wid(r.n, 15, 700), 14, C.red, 'right', 900); hit(a.x, y, W, RH, r.f); } }); ctx.restore(); IP.more(a.x + W / 2, top + vh + 4 * z, -off + vh < rows.length * RH - 4); } };
 
-
+   
   const EQ = { cand: 0 }, slotIc = (it, s) => { const r = R(); return it ? (r.icon ? r.icon(it) : r.TPL[it.t].slot === 'weapon' ? 'wpn:' + G.WPN.curId() : 'slot_' + r.TPL[it.t].slot) : s === 'weapon' ? 'wpn:' + G.WPN.curId() : 'slot_' + s; };
   N['裝備'] = { enter: () => { EQ.cand = 0; }, back: () => { if (EQ.cand) { EQ.cand = 0; M.sel.cand = null; return true; } return false; }, pine: () => !EQ.cand,
     draw(a) { const z = a.z, Rr = R(), d = Rr.d(), sl = M.sel.slot || (M.sel.slot = 'weapon'), up = M.upSlots(), { rx, rw, hy } = IP.cols(a);
-
+       
       const gw = Math.min(400 * z, rx - a.x - 20 * z);
       if (EQ.cand) { const iw = Math.min(a.w * .48, 312 * z), ix = a.x + a.w - iw, cw = Math.min(400 * z, ix - a.x - 16 * z), cu = d.eq[sl] ? Rr.power(d.eq[sl]) : 0, L = d.bag.map((it, i) => [it, i]).filter(([it]) => Rr.TPL[it.t].slot === sl).sort((p, q) => Rr.power(q[0]) - Rr.power(p[0])), top = IP.head(Rr.SLOTN[sl] + '候選', a.x, hy, cw, L.length + ' 件'); let k = L.findIndex(([it]) => it.u === M.sel.cand); if (k < 0) k = 0;
         if (!L.length) { IP.txt('背包裡沒有這個部位的裝備', a.x + a.w / 2, a.y + a.h * .5, 16, C.sub, 'center'); IP.btn(a.x + a.w / 2 - 80 * z, a.y + a.h * .5 + 22 * z, 160 * z, IP.BH(), '回到穿戴', () => { EQ.cand = 0; }, 'main'); return; }
@@ -656,12 +643,12 @@ try{(function(){
     foot: () => { const d = R().d(); return EQ.cand ? [{ t: '目前', v: d.eq[M.sel.slot] ? R().name(d.eq[M.sel.slot]) : '空' }] : [{ t: '蒼真', v: 'Lv ' + d.lv }]; } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N) return; const N = IP.N, C = IP.C, ctx = G.ctx, GR = G.GROW, R = () => G.RPG, d = () => G.RPG.d(), dirty = () => G.SAVE.markDirty(), K = () => Math.max(1, G.FS0());
+  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N) return; const N = IP.N, C = IP.C, ctx = G.ctx, GR = G.GROW, R = () => G.RPG, d = G.FN.rpg, dirty = G.FN.dirty, K = () => Math.max(1, G.FS0());
   const right = (a, o) => { const c = IP.cols(a); c.by = a.bot - IP.BH() - 4 * a.z; c.mw = c.rx - a.x - c.lw; c.mx = a.x + c.lw + c.mw / 2; return Object.assign(c, o); };
 
-
+   
   const JV = { v: '', slot: 0 }, STN = { atkP: '攻擊', defP: '防禦', hpP: '生命', profP: '熟練度獲得', crit: '會心率', critD: '會心傷害', cdr: '冷卻縮減', ls: '吸血', regen: '每秒回復', aoeP: '範圍傷害', brkC: '破防率', ctrC: '反擊率', jxpP: '職業經驗', allyDmg: '夥伴傷害', dr: '減傷' };
   const jobs = () => (G.JOB2 && G.JOB2.NJ) || [], jd = () => GR.jd(), jl = id => jd().lv[id] || 0, leon = () => !!(G.LEON && G.LEON.on && G.LEON.on()), extOf = () => { const j = jd(), all = GR.extList(), n = GR.extSlots(); return { all, n, use: j.ext.slice(0, n).filter(k => k && all.includes(k)).length }; };
   N['職業'] = { enter: () => { JV.v = ''; }, back: () => { if (JV.v) { JV.v = ''; return true; } return false; }, pine: () => JV.v !== 'ext',
@@ -681,11 +668,11 @@ try{(function(){
     if (!L.includes(JV.k)) JV.k = cur || L[0]; const t2 = IP.head('可以放進第 ' + (JV.slot + 1) + ' 格', x, hy, w), by = a.bot - IP.BH() - 4 * z, lh = Math.max(84 * z, (by - t2) * .56); IP.list('inkex2', x, t2, w, lh, L.map(k => { const [jb, q] = GR.abOf(k); return { n: q[2], tag: k === cur ? '使用中' : jb.n, tagc: k === cur ? C.red : C.sub }; }), L.indexOf(JV.k), i => { JV.k = L[i]; });
     IP.para(GR.abOf(JV.k)[1][3], x + 8 * z, t2 + lh + 10 * z, w - 16 * z, 13.5, C.ink, 0, 700, 3); const bw = Math.min(w, 250 * z); IP.btns(x + (w - bw) / 2, by, bw, cur === JV.k ? [['卸下', () => set(null), 'main']] : cur ? [['卸下目前', () => set(null)], ['換上', () => set(JV.k), 'main']] : [['放進這一格', () => set(JV.k), 'main']]); }
 
-
+   
   const O = () => M.OPTS['修練'], cat = () => { const L = O().list().map(q => q[0]); return L[O().get()] || L[0]; };
-
+   
   const pips = (x, cy, n, mx, r) => { for (let i = 0; i < mx; i++) { const cx = x + i * (r * 2 + 2.4 * IP.z) + r + (i >= 5 ? 3 * IP.z : 0), c = i >= 5 ? '#B98A2E' : C.red; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); if (i < n) { ctx.fillStyle = c; ctx.fill(); } else { ctx.strokeStyle = i >= 5 ? 'rgba(170,125,40,.75)' : 'rgba(110,74,48,.55)'; ctx.lineWidth = 1; ctx.stroke(); } } }; const pw = (mx, r) => mx * (r * 2 + 2.4 * IP.z) + (mx > 5 ? 3 * IP.z : 0);
-
+   
   function two(a, key, x, y, w, h, L, cur, set) { const z = a.z, U = M.ui, n = Math.ceil(L.length / 2), RH = Math.max(30 * z, 23 * G.FS(), Math.min(54 * z, h / Math.max(1, n))), CW = (w - 8 * z) / 2, vh = n * RH > h + 1 ? Math.floor((h + 1) / RH) * RH : h, off = U.scrollArea(key, x, y, w, vh, n * RH); U.clip(x - 8 * z, y, w + 12 * z, vh); const t2 = t => RH > 40 * z && !t.tag && CW < 190 * z, fs = Math.min(...L.map(t => IP.same([t.n], CW - 18 * z - (t2(t) ? 0 : (t.tag ? IP.wid(t.tag, 11, 700) : pw(t.mx, Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9))) + 6 * z), 15, 900, 10)));
     L.forEach((t, i) => { const cx = x + (i % 2) * (CW + 8 * z), yy = y + off + Math.floor(i / 2) * RH, cy = yy + RH / 2, on = i === cur; if (yy > y + vh || yy + RH < y) return; const bh = RH > 40 * z && !t.tag && CW < 190 * z ? RH - 5 * z : Math.min(RH - 4 * z, 38 * z); if (on) IP.brush('red', cx - 5 * z, cy - bh / 2, CW + 6 * z, bh, 22 * z, ''); else IP.line(cx + 2 * z, yy + RH - .5, CW - 8 * z);
       const two2 = RH > 40 * z && !t.tag && CW < 190 * z, r = Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9), pwz = t.tag ? IP.wid(t.tag, 11, 700) : pw(t.mx, r), ty = two2 ? cy - 7 * z : cy + 1; IP.fit(t.n, cx + 8 * z, ty, CW - 18 * z - (two2 ? 0 : pwz + 6 * z), fs, on ? C.cream : t.dim ? C.dim : C.ink, 'left', on ? 900 : 700);
@@ -703,7 +690,7 @@ try{(function(){
       const lv = GR.tLv(t.id), lock = r.lv < t.req, now = GR.tNow && GR.tNow(t.id, lv), y0 = IP.name(t.n, rx, a.y + 48 * z, rw, 'Lv ' + lv + '／' + mx, 22); IP.scroll('inktrd', rx, y0, rw, by - y0 - 4 * z, y => { y = IP.sec('每級', t.d1, rx, y + 3 * z, rw); if (now) y = IP.sec('目前', now + (lv < mx ? '　→　' + GR.tNow(t.id, lv + 1) : ''), rx, y, rw, C.up); y = IP.sec('Lv 5', t.d5, rx, y, rw, lv >= 5 ? C.up : C.ink); return IP.sec('Lv 10　巔峰' + (mx > 5 ? '' : '　巔峰後開啟'), t.d10 || '效果翻倍', rx, y, rw, lv >= 10 ? C.up : C.sub); });
       const ok = canUp(t); IP.btns(rx, by, rw, [[lock ? '角色 Lv' + t.req + ' 解鎖' : lv >= mx ? '已滿級' : lv >= 5 ? '提升一級　2 點' : '提升一級', ok ? () => GR.tLearn(t.id) : null, ok ? 'main' : 'off']]); } };
 
-
+   
   const looks = () => { const S = G.SKIN2, L = [{ id: 'samurai', n: '武士', ok: 1, d: '紅頭帶、朱紅鎧甲的武士。' }]; if (S) for (const id in S.IDS) { const q = S.IDS[id], ok = S.okId(id); if (!q.lock && !ok) continue; L.push({ id, n: ok ? q.n : '？？？', ok, d: ok ? q.desc : '', f: q.fac, st: ok && q.st }); } if (G.LEON && G.LEON.unlocked && G.LEON.unlocked()) L.push({ id: 'leon', n: '里歐', ok: 1, d: '使雙劍與晶術的劍士。', f: '雙劍・晶術' }); return L; };
   const lookNow = () => G.SUMI.look();
   N['外觀'] = { draw(a) { const z = a.z, L = looks(), now = lookNow(), { lw, rx, rw, hy, by, mw, mx } = right(a); let s = L.findIndex(q => q.id === (M.sel.lk || now)); if (s < 0) s = 0; const q = L[s], use = q.id === now, top = IP.head('外觀', a.x, hy, lw); IP.list('inklook', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, dim: !t.ok, tag: t.id === now ? '使用中' : t.ok ? '' : '未取得', tagc: C.red })), s, i => { M.sel.lk = L[i].id; });
@@ -712,7 +699,7 @@ try{(function(){
       const cc = q.id !== 'leon' || GR.canChange(), go = () => { if (q.id === 'leon') { G.LEON.setOn(1); G.UI.toast('轉職為「里歐」'); return; } if (leon() && G.LEON.setOn) G.LEON.setOn(0); GR.setSkin(q.id); R().recalc(); if (q.id === 'samurai') G.UI.toast('外觀：武士'); };
       IP.btns(rx, by, rw, [[use ? '使用中' : !q.ok ? '未取得' : cc ? '換上' : '到神社才能轉職', use || !q.ok || !cc ? null : go, use || !q.ok || !cc ? 'off' : 'main']]); } };
 
-
+   
   const SO = [['q', '品質'], ['lv', '等級'], ['sl', '部位'], ['new', '最新']], icOf = it => { const r = R(); return r.icon ? r.icon(it) : r.TPL[it.t].slot === 'weapon' ? 'wpn:' + G.WPN.curId() : 'slot_' + r.TPL[it.t].slot; };
   N['背包'] = { pine: () => false, foot: () => { const P = M.OPTS['背包'], L = P.list().map(q => q[0]), so = Math.max(0, SO.findIndex(q => q[0] === (M.sel.bagSort || 'q'))); return [{ t: '部位', v: L[P.get()] || '全部', f: () => IP.popup(L, P.get(), i => { P.set(i); M.scroll.inkbag = 0; }) }, { t: '排序', v: SO[so][1], f: () => IP.popup(SO.map(q => q[1]), so, i => { M.sel.bagSort = SO[i][0]; M.scroll.inkbag = 0; }) }, { t: '分解凡品・良品', f: () => { const g = R().salvageBelow(1); G.UI.toast(g ? '分解完成　錢 +' + g : '沒有可分解的凡品、良品'); } }]; },
     draw(a) { const z = a.z, Rr = R(), e = d(), so = M.sel.bagSort || 'q', eqP = sl => e.eq[sl] ? Rr.power(e.eq[sl]) : 0, SI = Rr.SLOT, rw = Math.max(224 * z, Math.min(292 * z, a.w * .415)), rx = a.x + a.w - rw, lw = rx - a.x - 14 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), by = a.bot - IP.BH() - 4 * z;
@@ -722,10 +709,10 @@ try{(function(){
       const [it, bi] = L[k]; if (it.nw) { it.nw = 0; dirty(); } IP.item(a, rx, rw, it, e.eq[Rr.TPL[it.t].slot], by);
       IP.btns(rx, by, rw, [[it.lk ? '解鎖' : '鎖定', () => { it.lk = !it.lk; dirty(); }], ['分解', () => { if (it.lk) return G.UI.toast('已鎖定，先解鎖才能分解'); const g = Rr.salvage(bi); M.sel.bag = null; G.UI.toast('分解　錢 +' + g); }, it.lk ? 'off' : 'sub'], ['裝備', () => { if (Rr.equip(bi)) { M.sel.bag = null; G.UI.toast('已裝備'); } }, 'main']]); } };
 
-
+   
   const medal = (cx, cy, r, f) => { const g = ctx.createRadialGradient(cx, cy, r * .5, cx, cy, r * 1.6); g.addColorStop(0, 'rgba(60,40,26,.3)'); g.addColorStop(1, 'rgba(60,40,26,0)'); ctx.fillStyle = g; ctx.fillRect(cx - r * 1.7, cy - r * 1.7, r * 3.4, r * 3.4); IP.disc(cx, cy, r, false); f(cx - r * .72, cy - r * .72, r * 1.44); }; IP.medal = medal;
 
-
+   
   const mmss = t => { const s = Math.ceil(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const fxNow = () => { const I = G.ITEMS, b = I.buf(), L = []; for (const e in b) if (b[e].t > 0 && I.IT[b[e].id]) L.push([I.IT[b[e].id].n, b[e].t]); try { const S = G.SHOP2, fd = d().food || {}, BI = G.BUFF && G.BUFF.I; if (S && BI) for (const c of ['food', 'drink']) { const f = S.TEA.find(o => o.c === c && fd[o.k]), o = f && (BI[f.b] || []).find(q => q.src === 'tea:' + c && q.t > 0); if (o) L.push([f.n, o.t]); } } catch (x) {} return L; };
   const itIc = (it, x, y, s) => { const im = (G.IC2 && G.IC2(it.ic)) || G.IMG[it.ic]; if (im) ctx.drawImage(im, x, y, s, s); else if (!(it.ic && G.drawIcon && G.drawIcon(it.ic, x, y, s))) IP.txt(it.n[0], x + s / 2, y + s / 2 + 1, s * .5 / G.FS(), C.cream, 'center', 900); };
@@ -736,7 +723,7 @@ try{(function(){
       if (mw > 90 * z) medal(mx, a.y + a.h * .52, Math.min(46 * z, mw * .36), (x, y, q) => itIc(it, x, y, q)); let y = IP.name(it.n, rx, a.y + 48 * z, rw, it.key ? '劇情' : '道具', 21); y = IP.row('持有', String(c[id]), rx, y, rw, IP.rh() + z) + 5 * z; y = IP.para(it.d, rx, y, rw, 13.5, C.ink, 0, 700, 4) + 6 * z; if (it.key) return; fx(y, by - 6 * z);
       IP.btns(rx, by, rw, [['使用一份', () => I.use(id), 'main']]); } };
 
-
+   
   const PROP = { 打造素材: 'p_ore', 勾玉材料: 'p_magatama' };
   N['素材'] = { foot: () => { const Q = G.ECON.MATREG, L = Q.CATS.filter(c => Q.of(c).length), i = Math.max(0, L.indexOf(M.sel.matc)); return [{ t: '素材分類', v: L[i], f: () => IP.popup(L, i, j => { M.sel.matc = L[j]; M.sel.mat = null; M.scroll.inkmat = 0; }) }]; },
     draw(a) { const z = a.z, Q = G.ECON.MATREG, cs = Q.CATS.filter(c => Q.of(c).length), c = cs.includes(M.sel.matc) ? M.sel.matc : cs[0], L = Q.of(c).map(q => [q, q.get()]).sort((p, q) => (q[1] > 0) - (p[1] > 0)), { lw, rx, rw, hy, mw, mx } = right(a); let s = L.findIndex(q => q[0].id === M.sel.mat); if (s < 0) s = 0; const [q, n] = L[s], dr = (o, x, y, w) => Q.drawIc(o.ic, x + w / 2, y + w / 2, w, 1, o.fb);
@@ -745,13 +732,13 @@ try{(function(){
       let y = IP.name(Q.nameOf(q), rx, a.y + 48 * z, rw, '素材', 22); y = IP.row('持有', q.key ? (n ? '已取得' : '未取得') : String(n), rx, y, rw, IP.rh() + 2 * z, n ? C.ink : C.dim) + 8 * z; if (q.use) y = IP.sec('用途', q.use, rx, y, rw) + 4 * z; if (q.src) IP.sec('哪裡取得', q.src, rx, y, rw); } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N) return; const N = IP.N, C = IP.C, ctx = G.ctx, W = () => G.WPN, d = () => G.RPG.d(), K = () => Math.max(1, G.FS0()), leon = () => !!(G.LEON && G.LEON.on && G.LEON.on()), gated = () => !!(G.DOJO && G.DOJO.gated());
+  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N) return; const N = IP.N, C = IP.C, ctx = G.ctx, W = () => G.WPN, d = G.FN.rpg, K = () => Math.max(1, G.FS0()), leon = () => !!(G.LEON && G.LEON.on && G.LEON.on()), gated = () => !!(G.DOJO && G.DOJO.gated());
   const right = a => { const c = IP.cols(a); c.by = a.bot - IP.BH() - 4 * a.z; c.mw = c.rx - a.x - c.lw; c.mx = a.x + c.lw + c.mw / 2; return c; };
   const sec = n => Math.round(n / 6) / 10 + ' 秒';
 
-
+   
   N['武器'] = { draw(a) { const z = a.z, w = W(), L = w.LIST, cur = w.curId(), { lw, rx, rw, hy, by, mw, mx } = right(a); if (M.sel.wp === undefined) M.sel.wp = Math.max(0, L.findIndex(q => q.id === cur)); const s = Math.min(M.sel.wp, L.length - 1), wp = L[s], p = w.prof(wp.id), use = wp.id === cur;
       const top = IP.head('武器熟練度', a.x, hy, lw); IP.list('inkwp', a.x, top, lw, a.bot - top - 14 * z, L.map(q => ({ n: q.n, tag: q.id === cur ? '使用中' : 'Lv ' + w.prof(q.id).lv, tagc: q.id === cur ? C.red : C.sub, icon: (x, y, t) => G.drawIcon && G.drawIcon('wpn:' + q.id, x, y, t) })), s, i => { M.sel.wp = i; });
       if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw, 1, null, wp.id); const y0 = IP.name(wp.n, rx, a.y + 48 * z, rw, '熟練 Lv ' + p.lv, 23), need = w.profNeed(p.lv), full = p.lv >= w.PROF_MAX;
@@ -759,8 +746,8 @@ try{(function(){
         const rk = Math.max(0, G.DOJO.real()); let si = 0; for (const q of wp.sk) { const l = w.lv(q.id, wp.id), nd = q.t === '奧義' ? 5 : si++, ok = l || rk >= nd; y = IP.row((q.t === '奧義' ? '奧義　' : '') + q.n, l ? 'Lv ' + l : ok ? '可學習' : '道場' + G.DOJO.RANKN[nd], rx, y, rw, IP.rh(), ok ? C.up : C.dim); } return IP.sec('特性', wp.trait, rx, y + 5 * z, rw, C.ink, 12.5); });
       IP.btns(rx, by, rw, [[use ? '使用中' : w.loading === wp.id ? '載入中…' : '換上' + wp.n, use || w.loading ? null : () => w.equip(wp.id), use || w.loading ? 'off' : 'main']]); } };
 
-
-
+   
+   
   const BS = (o, y, rx, rw) => { const B = G.BODY2; if (!B || !B.SYS[o.id]) return y; const nx = B.nextOf(o.id); for (const [id, n, key, d] of B.SYS[o.id]) { if (B.got(id)) y = IP.sec(n + '　' + key, d, rx, y, rw, C.ink, 12.5); else if (nx && nx[0] === id) y = IP.sec(n, '戰鬥中使用　' + B.count(o.id) + '／' + B.SURE, rx, y, rw, C.sub, 12.5); else y = IP.row(n, '未學會', rx, y, rw, IP.rh(), C.dim); } return y; };
   const bcnt = id => { const B = G.BODY2, L = B && B.SYS[id]; return L ? L.filter(m => B.got(m[0])).length + '／' + L.length : ''; };
   N['技能'] = { foot: () => leon() ? IP.leon.foot() : [{ t: '技能點', v: String(d().sp) }, { t: '武器', v: W().cur().n }], draw(a) { if (leon()) return IP.leon.skill(a); const z = a.z, w = W(), wp = w.cur(), sl = w.slots(), { lw, rx, rw, hy, by, mw, mx } = right(a), items = wp.sk.map(s => ({ k: 'sk', o: s })).concat(wp.mv.map(m => ({ k: 'mv', o: m })), wp.body.map(b => ({ k: 'bd', o: b }))), key = q => q.k + ':' + q.o.id; let s = items.findIndex(q => key(q) === M.sel.sk2); if (s < 0) s = 0;
@@ -773,18 +760,18 @@ try{(function(){
         else y = BS(o, y + 2 * z, rx, rw); return y; });
       if (q.k === 'sk') IP.btns(rx, by, rw, [[lv >= 10 ? '已滿級' : lv ? '升級' : f.lock ? '還不能學' : '學習', can ? () => w.learn(o) : null, can ? 'main' : 'off']]); } };
 
-
+   
   N['裝備技'] = { draw(a) { const z = a.z, E = G.ESK, L = E.avail(), cur = E.cur(), rest = E.L.length - L.length, { lw, rx, rw, hy, by, mw, mx } = right(a), top = IP.head('裝備技', a.x, hy, lw, L.length ? L.length + ' 個' : '');
       if (!L.length) { IP.para('還沒有裝備技', a.x + 8 * z, top + 6 * z, lw, 14, C.sub); if (mw > 90 * z) IP.hero(mx, a.bot + 4 * z, 226 * z, mw); let y = IP.name('取得方式', rx, a.y + 48 * z, rw, rest + ' 個', 21); for (const [k, v] of [['套裝', '湊齊 4 件'], ['三神器', '湊齊 3 件'], ['名物', '劍豪、龍鎧、外傳']]) y = IP.row(k, v, rx, y, rw, IP.rh() + 2 * z); return; }
       let s = L.findIndex(q => q.id === M.sel.esk); if (s < 0) s = Math.max(0, L.indexOf(cur)); const q = L[s], on = q === cur; IP.list('inkesk', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, tag: t === cur ? '生效中' : '', tagc: C.red, icon: (x, y, r) => G.drawIcon && G.drawIcon('sk_eq_' + t.id, x, y, r) })), s, i => { M.sel.esk = L[i].id; });
       if (mw > 90 * z) IP.medal(mx, a.y + a.h * .5, Math.min(48 * z, mw * .36), (x, y, r) => G.drawIcon && G.drawIcon('sk_eq_' + q.id, x, y, r)); let y = IP.name(q.n, rx, a.y + 48 * z, rw, on ? '生效中' : '可使用', 21); y = IP.row('來源', q.src, rx, y, rw, IP.rh() + 2 * z); y = IP.row('冷卻', q.cd + ' 秒', rx, y, rw, IP.rh() + 2 * z); { const pw = q.pw && q.pw(); if (pw && pw > 1.005) y = IP.row('強度', '傷害 ×' + pw.toFixed(2), rx, y, rw, IP.rh() + 2 * z); } y += 6 * z; IP.para(E.DESC[q.id] || '', rx, y, rw, 13.5, C.ink);
       IP.btns(rx, by, rw, [[on ? '生效中' : '選這個', on ? null : () => { d().esel = q.id; G.SAVE.markDirty(); }, on ? 'off' : 'main']]); } };
 
-
+   
   const KD = { atk: ['斬', '普攻'], c1: ['招一', '招式鍵一'], c2: ['招二', '招式鍵二'], c3: ['招三', '招式鍵三'], m1: ['身一', '身法一'], m2: ['身二', '身法二'], skA: ['技A', '技能 A'], skB: ['技B', '技能 B'], ult: ['奧', '奧義'] };
   const PO = { atk: [0, 0, 40], c1: [180, 76, 22], c2: [135, 76, 22], c3: [90, 76, 22], m1: [196, 146, 23], m2: [168, 150, 23], skA: [132, 150, 24], skB: [104, 146, 24], ult: [72, 140, 24] };
   const nameOf = k => { const w = W(), wp = w.cur(), sl = w.slots(); if (k[0] === 'c') { const m = wp.MV[w.chain(+k[1] - 1)[0]]; return m && m.n; } if (k === 'skA' || k === 'skB') { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']]; return s && s.n; } if (k === 'm1' || k === 'm2') { const b = wp.BD[sl.M[k === 'm1' ? 0 : 1]]; return b && b.n; } if (k === 'ult') { const u = w.ult(); return u && u.n; } return '普攻'; };
-
+   
   function pad(a, kx, kw, KD, sel, nameOf, chain, set) { const z = a.z;
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k in PO) { const [g, r0, r] = PO[k], x = Math.cos(g * Math.PI / 180) * r0 + (k === 'atk' ? 14 : 0), y = -Math.sin(g * Math.PI / 180) * r0 + (k === 'atk' ? 14 : 0); x0 = Math.min(x0, x - r * 1.16); x1 = Math.max(x1, x + r * 1.16); y0 = Math.min(y0, y - r * 1.16); y1 = Math.max(y1, y + r * 1.16); }
       const kt = G.SAFE.t + 20 * z, kh = a.bot - 8 * z - kt, sc = Math.min(kw / (x1 - x0), kh / (y1 - y0)), ox = kx + (kw - (x1 - x0) * sc) / 2 - x0 * sc, oy = kt + (kh - (y1 - y0) * sc) / 2 - y0 * sc;
@@ -794,7 +781,7 @@ try{(function(){
   IP.pad = pad;
   N['按鍵'] = { pine: () => false, foot: () => leon() ? IP.leon.foot() : [{ t: '武器', v: W().cur().n }], draw(a) { if (leon()) return IP.leon.keys(a); const z = a.z, w = W(), wp = w.cur(), sl = w.slots(), sel = KD[M.sel.key] ? M.sel.key : 'c1', kw = Math.max(210 * z, Math.min(300 * z, a.w * .47)), kx = a.x + a.w - kw, lw = kx - a.x - 10 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2);
       pad(a, kx, kw, KD, sel, nameOf, k => (k[0] === 'c' ? w.chain(+k[1] - 1) : null), k => { M.sel.key = k; M.sel.seg = 0; });
-
+       
       let y = IP.head(KD[sel][1], a.x, hy, lw, sel[0] === 'c' ? '連按出三段' : ''); const list = (L, cur, pick) => IP.list('inkkey', a.x, y, lw, a.bot - y - 14 * z, L, cur, i => { if (!L[i].dim) pick(i); });
       if (sel[0] === 'c') { const ci = +sel[1] - 1, ch = w.chain(ci), seg = M.sel.seg || 0, h = 48 * z * Math.min(1.12, K()), iw = (lw - 8 * z) / 3, fs = IP.same([0, 1, 2].map(j => wp.MV[ch[j]] ? wp.MV[ch[j]].n : '空'), iw - 12 * z, 14.5, 900, 10); for (let j = 0; j < 3; j++) { const m = wp.MV[ch[j]], on = j === seg, x = a.x + j * iw; if (on) IP.brush('red', x - 3 * z, y + 1 * z, iw + 2 * z, h - 4 * z, 18 * z, ''); else IP.line(x + 6 * z, y + h - 3 * z, iw - 14 * z); IP.txt('第' + '一二三'[j] + '段', x + iw / 2, y + h * .29, 11, on ? '#FFDFA8' : C.sub, 'center', 700); IP.fit(m ? m.n : '空', x + iw / 2, y + h * .66, iw - 12 * z, fs, on ? C.cream : m ? C.ink : C.dim, 'center', 900); M.hits.push({ x, y, w: iw, h, f: () => { M.sel.seg = j; } }); } y += h + 4 * z;
         const L = wp.mv.map(m => ({ n: m.n, id: m.id, dim: !w.mvOk(m), tag: w.mvOk(m) ? ((G.MV2 && G.MV2.CATN[m.cat]) || (m.k === 'guard' ? '架勢' : '攻擊')) + '・' + sec(m.cd) : '道場' + G.DOJO.RANKN[m.r], icon: (x, y2, s) => G.drawIcon && G.drawIcon('mv:' + m.id, x, y2, s) })), clr = ch[seg] ? [{ n: '清除第' + '一二三'[seg] + '段', id: null, tag: '' }] : []; const A = L.concat(clr); list(A, A.findIndex(m => m.id && ch[seg] === m.id), i => { if (!A[i].id) { w.setChain(ci, seg, null); return; } w.setChain(ci, seg, A[i].id); if (seg < 2 && !ch[seg + 1]) M.sel.seg = seg + 1; }); }
@@ -802,7 +789,7 @@ try{(function(){
       else if (sel === 'm1' || sel === 'm2') { const i0 = sel === 'm1' ? 0 : 1, L = wp.body.map(b => ({ n: b.n, id: b.id, tag: sl.M[1 - i0] === b.id ? '在身' + (i0 ? '一' : '二') : bcnt(b.id) })); list(L, L.findIndex(b => b.id === sl.M[i0]), i => w.setM(i0, L[i].id)); }
       else { y += 6 * z; const u = w.ult(); if (sel === 'ult') { y = IP.row(u ? u.n : '這把武器還沒有奧義', u ? (w.lv(u.id) ? 'Lv ' + w.lv(u.id) : '未學會') : '', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; y = IP.row('使用', '氣 100', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 2 * z); IP.row('學會', '道場五段', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 2 * z); } else { y = IP.row('普攻', '連按 ' + wp.combo.length + ' 段', a.x + 8 * z, y, lw - 16 * z, IP.rh() + 4 * z) + 8 * z; } } } };
 
-
+   
   N['秘傳書'] = { foot: () => [{ t: '武器', v: W().cur().n }], draw(a) { const z = a.z, w = W(), L = (G.MV2 && G.MV2.HD[w.curId()]) || [], r = d(), hd = r.hiden || {}, hh = r.hhint || {}, { lw, rx, rw, hy, by, mw, mx } = right(a), top = IP.head('秘傳書', a.x, hy, lw, '參悟 ' + L.filter(q => hd[q.id]).length + '／' + L.length); if (!L.length) { IP.txt('這把武器沒有秘傳', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center'); return; }
       let s = L.findIndex(q => q.id === M.sel.hdn); if (s < 0) s = 0; const q = L[s], got = hd[q.id], hint = hh[q.id]; IP.list('inkhd', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t.n, tag: hd[t.id] ? '參悟' : '', tagc: C.red, dim: !hd[t.id] })), s, i => { M.sel.hdn = L[i].id; });
       if (mw > 80 * z) IP.sumi('m_scrolls3', mx, a.y + a.h * .52, Math.min(168 * z, mw * 1.06), got ? 1 : .72);
@@ -811,9 +798,9 @@ try{(function(){
       if (can) { const ok = q.seq.every(id => { const m = w.cur().MV[id]; return m && (!w.mvOk || w.mvOk(m)); }); IP.btns(rx, by, rw, [0, 1, 2].map(k => { const c = w.chain(k) || [], same = q.seq.every((id, j) => c[j] === id); return [same ? '在鍵' + '一二三'[k] : '放鍵' + '一二三'[k], ok && !same ? () => { q.seq.forEach((id, j) => w.setChain(k, j, id)); if (G.H.chainSt) G.H.chainSt = null; G.UI.toast('「' + q.n + '」已放到鍵 ' + (k + 1)); } : null, same ? 'main' : ok ? 'sub' : 'off']; })); } } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU, PY = G.PARTY; if (!IP || !IP.N || !PY) return; const N = IP.N, C = IP.C, ctx = G.ctx, d = () => G.RPG.d(), F = () => G.SAVE.data.flags, dirty = () => G.SAVE.markDirty();
+  const IP = G.INKP, M = G.MENU, PY = G.PARTY; if (!IP || !IP.N || !PY) return; const N = IP.N, C = IP.C, ctx = G.ctx, d = G.FN.rpg, F = G.FN.flags, dirty = G.FN.dirty;
   const ids = () => Object.keys(PY.DEF), si = () => Math.min(ids().length - 1, M.sel.pt || 0), CHN = { p: '被動', ordinary: '普攻', autonomous: '自主', command: '指令', smallCombo: '小連攜', grandCombo: '大連攜' }, NUM = ['一', '二'];
   const face = (id, cx, cy, r) => { const k = PY.DEF[id].face, im = G.IMG[k]; if (!im) { if (!G.IMG['_req_' + k]) { G.IMG['_req_' + k] = 1; G.ASSET.img(k, 'a/' + k + '.webp').catch(() => {}); } return; } ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, cx - r, cy - r, r * 2, r * 2); };
   const right = a => { const rw = Math.max(224 * a.z, Math.min(292 * a.z, a.w * .415)); return { rw, rx: a.x + a.w - rw, by: a.bot - IP.BH() - 4 * a.z, hy: Math.max(a.y + 14 * a.z, a.brush(a.x + 14 * a.z) - 2) }; };
@@ -821,45 +808,45 @@ try{(function(){
   const seal = id => { const i = PY.slots().indexOf(id); return i >= 0 ? '出戰' + NUM[i] : '休息'; };
 
   const T0 = {
-
+     
     0(a, id, def) { const z = a.z, { rw, rx, by } = right(a), c = PY.data(id), s = PY.stats(id), need = G.RPG.need(c.lv), y0 = IP.name(def.name, rx, a.y + 48 * z, rw, seal(id), 24); big(a, id, a.x, rx - 6 * z);
       IP.scroll('inkpt' + id, rx, y0, rw, by - y0 - 4 * z, y => { const rh = IP.rh(); y = IP.row('Lv ' + c.lv + '　第 ' + PY.stage(id) + ' 階', def.role + '・經驗 ' + Math.floor(100 * Math.min(1, c.exp / need)) + '%', rx, y, rw, rh); for (const [k, v] of [['生命', s.hp], ['攻擊', s.atk], ['防禦', s.def]]) y = IP.row(k, String(Math.round(v)), rx, y, rw, rh); y = IP.row('會心率', Math.round(s.crit || 0) + '%', rx, y, rw, rh); if (PY.free(id) > 0) y = IP.row('技能點', String(PY.free(id)), rx, y, rw, rh, C.red); y += 7 * z;
         for (const ch of ['ordinary', 'autonomous', 'command', 'smallCombo', 'grandCombo']) { const sk = G.PKIT[id] && G.PKIT[id][PY.variant(id, ch)]; if (!sk) continue; const t = String((PY.moveText && PY.moveText(id, ch)) || '').replace(/\n/g, '　').replace(/^[^：]*：/, ''); y = IP.sec(CHN[ch] + '　' + sk.name, t || '—', rx, y, rw, C.ink, 12); }
         const SP = PY.SPEC && PY.SPEC[id]; if (SP) SP.forEach((q, i) => { const lv = i ? 50 : 20, on = c.lv >= lv; y = IP.sec('專長' + NUM[i] + '　' + q[0] + (on ? '' : '（Lv ' + lv + ' 開啟）'), q[1], rx, y, rw, on ? C.ink : C.dim, 12); }); return y; });
-
+       
       const sl = PY.slots().indexOf(id), f = F(), MM = G.MAINMORE, H = MM && MM.HOME && MM.HOME[id]; if (f.post_bye && H && (f.post_away || []).includes(id) && !f['post_back_' + id] && sl < 0) { const sc = G.D.scenes[H[0]]; IP.para('人在' + ((sc && sc.name) || H[0]), rx, by, rw, 13, C.red); return; }
       IP.btns(rx, by, rw, [0, 1].map(q => ['出戰' + NUM[q], sl === q ? null : () => PY.setSlot(q, id), sl === q ? 'main' : 'sub']).concat([['休息', sl < 0 ? null : () => PY.setSlot(sl, null), sl < 0 ? 'main' : 'sub']])); },
-
+     
     1(a, id) { const z = a.z, { rw, rx, by, hy } = right(a), tr = PY.TREE[id], c = PY.data(id), lw = rx - a.x - 14 * z, CW = (lw - 8 * z) / 2, K = []; for (let i = 1; i <= 6; i++) K.push('A' + i, 'B' + i); let k = K.includes(M.sel.pnode) ? M.sel.pnode : 'A1'; const nm = q => String(q).split('・')[0], t1 = IP.head(nm(tr.A), a.x, hy, CW), t2 = IP.head(nm(tr.B), a.x + CW + 8 * z, hy, CW), top = Math.max(t1, t2);
       IP.two(a, 'inktree', a.x, top, lw, a.bot - top - 10 * z, K.map(q => { const nd = tr.n[q], L = PY.nodeLv(id, q), ok = !PY.canLearn(id, q); return { n: (nd.ch !== 'p' && c.sel[nd.ch] === q ? '◆' : '') + nd.n, lv: L, mx: PY.nodeMax(id, q), dim: !L && !ok, can: ok }; }), K.indexOf(k), i => { M.sel.pnode = K[i]; });
       const nd = tr.n[k], L = PY.nodeLv(id, k), mx = PY.nodeMax(id, k), why = PY.canLearn(id, k), tx = PY.nodeText ? PY.nodeText(id, k) : [nd.d, nd.d5 || ''], eq = nd.ch !== 'p' && c.sel[nd.ch] === k, y0 = IP.name(nd.n, rx, a.y + 48 * z, rw, CHN[nd.ch] || '招式', 20);
       IP.scroll('inktrd' + id + k, rx, y0, rw, by - y0 - 4 * z, y => { y = IP.row('等級', L + '／' + mx, rx, y, rw, IP.rh() + z); y = IP.row('技能點', String(PY.free(id)), rx, y, rw, IP.rh() + z, PY.free(id) > 0 ? C.red : C.dim); if (nd.ch !== 'p') y = IP.row('裝配', eq ? '使用中' : L ? '未裝配' : '—', rx, y, rw, IP.rh() + z, eq ? C.up : C.sub); y += 6 * z; y = IP.sec('效果', tx[0] || nd.d, rx, y, rw); if (tx[1]) y = IP.sec('滿級', tx[1].replace(/^滿級：/, ''), rx, y, rw, L >= mx ? C.up : C.sub); if (why && why !== '已滿級') y = IP.sec('還不能學', why, rx, y, rw, C.red, 12.5); return y; });
       const B = [[why === '已滿級' ? '已滿級' : L ? '升級' : '學習', why ? null : () => PY.learn(id, k), why ? 'off' : 'main']]; if (nd.ch !== 'p' && L > 0) B.unshift([eq ? '取消裝配' : '裝配', () => { c.sel[nd.ch] = eq ? null : k; dirty(); }, 'sub']); IP.btns(rx, by, rw, B); },
-
-    2(a, id) { const z = a.z, R = G.RPG, { rx, rw, hy } = IP.cols(a), lw = Math.min(400 * z, rx - a.x - 20 * z), by = a.bot - IP.BH() - 4 * z, c = PY.data(id), S = R.SLOT, sl = S.includes(M.sel.pslot) ? M.sel.pslot : 'weapon', top = IP.head(PY.DEF[id].name + '的裝備', a.x, hy, lw), RH = Math.min((a.bot - top - 6 * z) / S.length, 42 * z), best = q => d().bag.filter(it => R.TPL[it.t] && R.TPL[it.t].slot === q).sort((p, r) => R.power(r) - R.power(p))[0];
+     
+    2(a, id) { const z = a.z, R = G.RPG, { rx, rw, hy } = IP.cols(a), lw = Math.min(400 * z, rx - a.x - 20 * z), by = a.bot - IP.BH() - 4 * z, c = PY.data(id), S = R.SLOT, sl = S.includes(M.sel.pslot) ? M.sel.pslot : 'weapon', top = IP.head(PY.DEF[id].name + '的裝備', a.x, hy, lw), RH = Math.min((a.bot - top - 6 * z) / S.length, 42 * z), best = q => d().bag.filter(it => R.TPL[it.t] && R.TPL[it.t].slot === q).sort((p, r) => R.power(r) - R.power(p))[0];    
       const up = {}; for (const q of S) { const b = PY.slotOpen(id, q) && best(q); if (b && (!c.eq[q] || R.power(b) > R.power(c.eq[q]))) up[q] = b; }
       const Q = IP.names('inkpwear', S.map(q => c.eq[q] ? R.name(c.eq[q]) : PY.slotOpen(id, q) ? R.SLOTN[q] : 'Lv ' + PY.SLOTLV[q] + ' 開放'), lw - 56 * z - Math.min(33 * z, RH - 5 * z), 14.5, 13);
       S.forEach((q, i) => { const y = top + i * RH, cy = y + RH / 2, on = q === sl, it = c.eq[q], r = Math.min(16.5 * z, RH / 2 - 2.5 * z), cx = a.x + 10 * z + r; if (on) IP.brush('red', a.x - 6 * z, y + 2 * z, lw + 2 * z, RH - 4 * z, 24 * z, ''); IP.disc(cx, cy, r, false, it ? R.QUAL[it.q].c : null); if (G.drawIcon) G.drawIcon(it ? (R.icon ? R.icon(it) : 'slot_' + q) : q === 'weapon' ? 'wpn:katana' : 'slot_' + q, cx - r * .8, cy - r * .8, r * 1.6, it ? 1 : .3);
         const tx = cx + r + 8 * z; IP.lines(Q, i, tx, cy + 1, on ? C.cream : it ? C.ink : C.dim, 'left', on ? 900 : 700); if (up[q]) IP.txt('▲', a.x + lw - 10 * z, cy + 1, 13, on ? '#8CF09A' : '#2F8F3A', 'right', 900); M.hits.push({ x: a.x - 4 * z, y, w: lw, h: RH, f: () => { M.sel.pslot = q; } }); });
       const it = c.eq[sl], open = PY.slotOpen(id, sl), U = S.filter(q => up[q]); if (it) IP.item(a, rx, rw, it, null, by, 1); else { const y = IP.name(R.SLOTN[sl], rx, a.y + 48 * z, rw, open ? '空' : '未開放', 21) + 4 * z; IP.para(open ? (up[sl] ? '' : '背包裡沒有這個部位的裝備') : '夥伴 Lv ' + PY.SLOTLV[sl] + ' 開放', rx, y, rw, 13.5, C.sub); }
       const B = []; if (it) B.push(['卸下', () => { const D = d(); if (D.bag.length >= D.bagMax) return G.UI.toast('背包已滿'); D.bag.push(it); c.eq[sl] = null; dirty(); G.UI.toast('已卸下'); }, 'sub']); if (U.length > 1) B.push(['全部最強', () => { for (const q of U) PY.equip(id, q); }, 'sub']); B.push([up[sl] ? '換上最強' : it ? '已是最強' : '沒有可用的', up[sl] ? () => PY.equip(id, sl) : null, up[sl] ? 'main' : 'off']); IP.btns(rx, by, rw, B); },
-
+     
     3(a, id, def) { const z = a.z, R = G.RPG, { rw, rx } = right(a), s = PY.stats(id), c = PY.data(id), g = {}; big(a, id, a.x, rx - 6 * z); for (const k in c.eq || {}) if (c.eq[k]) { const st = R.itemStats(c.eq[k]); for (const q of ['hp', 'atk', 'def', 'critD']) g[q] = (g[q] || 0) + (st[q] || 0); } g.crit = R.rtDR(s.rtc || 0);
       let y = IP.name(def.name, rx, a.y + 48 * z, rw, 'Lv ' + c.lv, 24); const x1 = rx + rw * .52, x2 = rx + rw * .745, x3 = rx + rw, rh = Math.min(38 * z, IP.rh() + 7 * z), f = (k, v) => (k === 'crit' || k === 'critD' ? Math.round(v * 10) / 10 + '%' : String(Math.round(v))); [['本身', x1], ['裝備', x2], ['合計', x3]].forEach(([t, x]) => IP.txt(t, x, y + 11 * z, 12, C.sub, 'right')); y += 22 * z;
       for (const k of ['hp', 'atk', 'def', 'crit', 'critD']) { const t = s[k] || 0, e = Math.min(g[k] || 0, t), cy = y + rh / 2 + 1; IP.txt(k === 'crit' ? '會心率' : R.STATN[k] || k, rx, cy, 13.5, C.sub); IP.txt(f(k, t - e), x1, cy, 13.5, C.ink, 'right'); IP.txt(e >= .05 ? '+' + f(k, e) : '—', x2, cy, 13.5, e >= .05 ? C.up : C.dim, 'right', 900); IP.txt(f(k, t), x3, cy, 14.5, C.ink, 'right', 900); IP.line(rx, y + rh - .5, rw); y += rh; } },
-
+     
     4(a, id, def) { const z = a.z, HT = G.HEART, h = HT && HT.by[id], { rw, rx, by } = right(a); big(a, id, a.x, rx - 6 * z); if (!h) { IP.para('沒有心事', rx, IP.name(def.name, rx, a.y + 48 * z, rw, '心事', 22) + 6 * z, rw, 13.5, C.sub); return; }
       const st = HT.state(id), q = h.q, SN = ['還沒到時候', '想跟你說', '進行中', '已解開'], y0 = IP.name(st >= 2 ? h.sub : h.name, rx, a.y + 48 * z, rw, SN[st], 21), hot = (st === 1 && HT.safe()) || st === 2;
       IP.scroll('inkht' + id, rx, y0, rw, (hot ? by : a.bot) - y0 - 4 * z, y => { y += 6 * z; if (st === 0) return IP.para(h.who + '好像有話放在心裡，只是還沒到開口的時候。', rx, y, rw, 13.5, C.ink); if (st === 1) { y = IP.para('「' + h.open[0] + '」', rx, y, rw, 14.5, C.ink, 0, 900) + 8 * z; return HT.safe() ? y : IP.para('回神社或城鎮再聽', rx, y, rw, 12.5, C.sub); }
         if (st === 2) { const s = G.QST.state(h.qid), sp = q.steps[s.s] || {}; if (q.desc) y = IP.para(q.desc, rx, y, rw, 13, C.ink) + 8 * z; return IP.sec('接下來', G.QST.plain(sp.text || sp.label || '繼續前進') + (sp.map && G.D.scenes[sp.map] && !String(sp.text || '').includes(G.D.scenes[sp.map].name) ? '　' + G.D.scenes[sp.map].name : ''), rx, y, rw); } if (q.desc) y = IP.para(q.desc, rx, y, rw, 12.5, C.sub) + 8 * z; y = IP.sec('效果', h.eff, rx, y, rw, C.up); const k = G.ART2 && G.ART2.keepsake && G.ART2.keepsake(id); if (!k) return y; y = IP.sec('信物', k.n, rx, y + 4 * z, rw); const im = k.im, S = 64 * z; if (im.complete && im.naturalWidth) { const s = Math.min(S / im.naturalWidth, S / im.naturalHeight); ctx.drawImage(im, rx, y + 2 * z, im.naturalWidth * s, im.naturalHeight * s); } return y + S + 6 * z; });
       if (st === 1 && HT.safe()) IP.btns(rx, by, rw, [['聽' + h.who + '說', () => { M.close(); HT.talk(id); }, 'main']]); if (st === 2) { const on = d().track === h.qid; IP.btns(rx, by, rw, [[on ? '取消追蹤' : '追蹤這件事', () => { d().track = on ? null : h.qid; dirty(); }, on ? 'sub' : 'main']]); } } };
-
+   
   const spar = id => { const c = PY.data(id), nm = PY.DEF[id].name; if (!(G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id)))) return G.UI.toast('在神社或城鎮才能切磋'); if (!c.prac) { c.prac = 1; dirty(); return G.UI.toast(nm + '：切磋完成，技能點 +1'); } const m = d().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) return G.UI.toast('需要任一素材 ×10'); m[k] -= 10; c.exp += G.RPG.need(c.lv) * .5; dirty(); G.UI.toast('切磋：獲得經驗'); };
   N['夥伴'] = { pine: () => (M.sel.ptab || 0) !== 1, enter: () => {},
     strip() { const L = ids(), HT = G.HEART, id = L[si()], j = PY.joined(id), s = PY.slots(); return { cur: si(), set: i => { M.sel.pt = i; M.sel.pnode = null; }, more: j && M.sel.ptab === 1 ? { t: '切磋・重置', f: () => IP.popup([PY.data(id).prac ? '切磋　素材 ×10' : '首次切磋　技能點 +1', '重置技能樹'], -1, i => (i ? PY.reset(id) : spar(id))) } : null, items: L.map(k => { const on = PY.joined(k); return { ring: s.includes(k) ? '#F0C05A' : null, off: !on, dot: on && ((HT && HT.mark(k)) || PY.free(k) > 0), draw: (x, y, r) => (on ? face(k, x, y, r) : IP.txt('？', x, y + 1, 15, '#A58C70', 'center', 900)) }; }) }; },
     draw(a) { const z = a.z, id = ids()[si()], def = PY.DEF[id]; if (PY.joined(id)) return T0[M.sel.ptab || 0](a, id, def); const { rw, rx } = right(a), q = G.RPG.COMP.find(t => t.id === id), y = IP.name('？？？', rx, a.y + 48 * z, rw, '未加入', 24) + 6 * z; IP.txt('？', (a.x + rx) / 2, a.y + a.h * .52, 90, 'rgba(110,74,48,.3)', 'center', 900); if (q && q.hidden) IP.sec('加入方式', q.hidden, rx, y, rw); else IP.sec('加入方式', '主線途中', rx, y, rw); } };
 
-
+   
   const BF = { li: 'li_changge', luo: 'luo_qianji', vm: 'ep_hunter_m', vs: 'ep_hunter_f' }; let fs1 = 0;
   N['同行'] = { draw(a) { const z = a.z, S = G.SZFOL, { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z; if (!S || !S.open()) { IP.txt('還沒有可以同行的人', a.x + a.w / 2, a.y + a.h * .44, 18, C.ink, 'center', 900); return; }
       const ks = Object.keys(S.WHO).filter(k => S.CAN[k]()), s = Math.min(fs1, ks.length - 1), k = ks[s], met = S.REC[k](), on = met && S.on(k), top = IP.head('同行的人', a.x, hy, lw); IP.list('inkfol', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: S.REC[q]() ? S.WHO[q].name : '？？？', dim: !S.REC[q](), tag: S.on(q) ? '同行' : '', tagc: C.red })), s, i => { fs1 = i; });
@@ -867,25 +854,25 @@ try{(function(){
       y = IP.para(S.DESC[k], rx, y, rw, 13.5, C.ink) + 7 * z; if (!on) IP.row('人在', S.WHO[k].homeN, rx, y, rw, IP.rh() + 2 * z); IP.btns(rx, by, rw, [['請' + (S.WHO[k].she ? '她' : '他') + (on ? '先回去' : '同行'), () => S.setFol(k, !on), on ? 'sub' : 'main']]); } };
 })();
 
-
+ 
 (function () {
   const IP = G.INKP, M = G.MENU; if (!IP || !IP.N) return; const N = IP.N, C = IP.C, ctx = G.ctx, B = () => G.BESTIARY, X = () => G.BESTIARY.X;
   const HAS = new Set('Y171 Y172 Y173 Y174 Y175 Y176 Y177 Y178 Y179 Y180 Y181 Y182 Y183 Y184 Y185 Y186 Y187 Y188 Y189 Y190 Y191 Y192 Y193 Y194 Y195 Y196 Y197 Y198 Y199 Y200 Y201 Y202 Y203 Y204 Y205 Y206 B_hkb_kakushaku B_hkb_sagiri B_hkb_iwamori B_hkb_dragon B_gd_fenrir B_w_hel B_w_garm B_w_urd B_w_verdandi B_w_skuld B_gd_hraes B_gd_jorm B_gd_loki B_gd_oslin B_gd_sigrun B_ol_athena B_ol_chimera B_ol_medusa B_ol_minotaur B_ol_nemean_lion B_ol_polyphemus B_ol_sphinx B_ol_zeus B_sz_ab_fenrir B_sz_ab_loki B_sz_ab_surtr B_sz_av_donghuang B_sz_av_fuxi B_sz_av_haotian B_sz_av_kongtong B_sz_av_kunlun B_sz_av_lianyao B_sz_av_nuwa B_sz_av_pangu B_sz_av_shennong B_sz_av_xuanyuan B_sz_chiyou_axe B_sz_dafeng B_sz_fengxi B_sz_helian_mo B_sz_hugong B_sz_hundun B_sz_hyperion B_sz_iapetus B_sz_jiguan_chief B_sz_jiuying B_sz_kronos B_sz_kui_king B_sz_luo_duel B_sz_niumo B_sz_niumo_bull B_sz_qiongqi B_sz_satan B_sz_satan_fallen B_sz_taotie B_sz_taowu B_sz_tu_gang B_sz_xiangliu B_sz_xiushe B_sz_zaochi B_ts_chiyou B_ts_oni B_vp_dracula Y001 Y002 Y003 Y004 Y005 Y006 Y007 Y008 Y009 Y010 Y011 Y012 Y013 Y014 Y015 Y016 Y017 Y018 Y019 Y020 Y021 Y022 Y023 Y024 Y025 Y026 Y027 Y028 Y029 Y030 Y031 Y032 Y033 Y034 Y035 Y036 Y037 Y038 Y039 Y040 Y041 Y042 Y043 Y044 Y045 Y046 Y047 Y048 Y049 Y050 Y051 Y052 Y053 Y054 Y055 Y056 Y057 Y058 Y059 Y060 Y061 Y062 Y063 Y064 Y065 Y066 Y067 Y068 Y069 Y070 Y071 Y072 Y073 Y074 Y075 Y076 Y077 Y078 Y079 Y080 Y081 Y082 Y083 Y084 Y085 Y086 Y087 Y088 Y089 Y090 Y091 Y092 Y093 Y094 Y095 Y096 Y097 Y098 Y099 Y100 Y101 Y102 Y103 Y104 Y105 Y106 Y107 Y108 Y109 Y110 Y111 Y112 Y113 Y114 Y115 Y116 Y117 Y118 Y119 Y120 Y121 Y122 Y123 Y124 Y125 Y126 Y127 Y128 Y129 Y130 Y131 Y132 Y133 Y134 Y135 Y136 Y137 Y138 Y139 Y140 Y141 Y142 Y143 Y144 Y145 Y146 Y147 Y148 Y149 Y150 Y151 Y152 Y153 Y154 Y155 Y156 Y157 Y158 Y159 Y160 Y161 Y162 Y163 Y164 Y165 Y166 Y167 Y168 Y169 Y170'.split(' '));
   const st = () => M.sel.bst || (M.sel.bst = { reg: 'jp', sel: {}, an: 'idle' }), place = m => (m && G.D.scenes[m] ? G.D.scenes[m].name : '');
-
+   
   const SI = new Map(); const still = c => { const k = c.replace(':', '_'); if (!HAS.has(k)) return null; let o = SI.get(k); if (o) { SI.delete(k); SI.set(k, o); return o; } o = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; o.t = performance.now(); }; o.im.src = 'a/bst/' + k + '.webp?v=' + G.VER; SI.set(k, o); if (SI.size > 4) SI.delete(SI.keys().next().value); return o; };
-
+   
   const TC = new Map(), AT = {}; const atlas = n => { let o = AT[n]; if (!o) { o = AT[n] = { im: new Image(), ok: 0 }; o.im.onload = () => { o.ok = 1; }; o.im.src = 'a/p/' + n + '.webp?v=' + G.VER; } return o.ok ? o.im : null; };
   const thumb = (code, sil) => { const k = code + (sil ? '#' : ''); let c = TC.get(k); if (c) { TC.delete(k); TC.set(k, c); return c; } const T = X().TI, n1 = T.i[code], n2 = X().TI2[code], im = n1 != null ? atlas('bst_thumbs') : n2 != null ? atlas('bst_thumbs2') : null, n = n1 != null ? n1 : n2; if (!im) return null; c = document.createElement('canvas'); c.width = c.height = 112; const g = c.getContext('2d'); g.drawImage(im, (n % 16) * 112, Math.floor(n / 16) * 112, 112, 112, 0, 0, 112, 112); if (sil) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#8A7258'; g.fillRect(0, 0, 112, 112); } TC.set(k, c); if (TC.size > 64) TC.delete(TC.keys().next().value); return c; };
   const pic = (code, sil, cx, cy, r) => { const c = thumb(code, sil); if (c) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cx - r * .86, cy - r * .86, r * 1.72, r * 1.72); } else IP.txt(sil ? '？' : '・', cx, cy + 1, 15, '#A58C70', 'center', 900); };
   { const f0 = IP.free; const k0 = M.close; M.close = function () { const r = k0.apply(this, arguments); if (!M.open) { SI.clear(); TC.clear(); } return r; }; void f0; }
 
   const SM = new WeakMap(); const silOf = im => { let c = SM.get(im); if (!c) { c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5A4634'; g.fillRect(0, 0, c.width, c.height); SM.set(im, c); } return c; };
-
+   
   function bigStill(o, cx, by, w, h, seen) { if (!o.ok) return; const im = seen ? o.im : silOf(o.im), iw = o.im.naturalWidth, ih = o.im.naturalHeight, D = G.DPR || 2, s = Math.min(w / iw, h / ih, 1.3 / D * (IP.z > 1 ? IP.z : 1) * 1.15), p = Math.min(1, (performance.now() - o.t) / 180); ctx.save(); ctx.globalAlpha *= p; ctx.save(); ctx.translate(cx, by); ctx.scale(1, .14); const R = iw * s * .46, g = ctx.createRadialGradient(0, 0, 1, 0, 0, R); g.addColorStop(0, 'rgba(30,20,12,.4)'); g.addColorStop(1, 'rgba(30,20,12,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill(); ctx.restore(); if (!seen) ctx.globalAlpha *= .5; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, cx - iw * s / 2, by - ih * s, iw * s, ih * s); ctx.restore(); }
   const T0 = performance.now();
-
-
+   
+   
   function action(e, cx, by, mw, mh) { const q = e.kind === 'b' && (IP.boss(e.id, e.n).m || [])[0], u = IP.sub(X().unitOf(e, true), q && q.p); if (!u) { IP.txt('載入中…', cx, by - 30 * IP.z, 12, C.sub, 'center'); return; } const a0 = B().actOf(u, e, 'idle'), a1 = B().actOf(u, e, 'atk'), b = X().ubox(u, e), D = G.DPR || 2, bw = 2 * Math.max(b.l, b.r), bh = b.up + b.dn, s = Math.min(1.25 / D, mw / bw, mh / bh), t = performance.now() - T0, ph = a1 && Math.floor(t / 1900) % 2, w = bw * s, h = bh * s;
     if (e.code === 'B:orochi') { X().drawOrochi(u, cx - mw / 2, by - mh, mw, mh, false); return; } X().drawUnit(u, ph ? a1 : a0, cx - w / 2, by - h, w, h, t % 1900, false, b, e, true); }
 
@@ -909,9 +896,9 @@ try{(function(){
     IP.grid('inkbg', a.x, top, a.w, a.bot - top - 6 * z, L.map(e => { const on = seenOf(e), p = typeof e === 'string', k = p ? 0 : X().killE(e); return { n: on ? (p ? B().PL[e].n : e.n) : '？？？', dim: !on, ring: k >= X().KB ? '#F0C05A' : null, draw: (x, y, q) => { ctx.save(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x + q / 2, y + q / 2, q * .66, 0, 6.283); ctx.clip(); if (p) pthumb(e, on, x + q / 2, y + q / 2, q * .66); else pic(e.code, !on, x + q / 2, y + q / 2, q * .62); ctx.restore(); } }; }), curI(L), i => { pickI(i); s.grid = 0; }, { cols, rows: 2 }); }
 
   function beast(a) { const z = a.z, L = entries(), i = curI(L), e = L[i], s = st(), seen = X().seenE(e), kn = X().killE(e), lo = B().LORE[e.code], rw = Math.max(224 * z, Math.min(296 * z, a.w * .42)), rx = a.x + a.w - rw, KB = X().KB, mw = rx - a.x - 10 * z, o = still(e.code), act = s.act && seen && !e.na;
-    const cx = a.x + mw * (act ? .6 : .5), ww = mw * (act ? .8 : .98), hh = a.bot - G.SAFE.t - 34 * z, bo = e.kind === 'b' ? IP.boss(e.id, e.n) : null, up = mw < hh * .9 && (o || (bo && bo.m && !bo.m[0].b)) ? 44 * z : 0;
+    const cx = a.x + mw * (act ? .6 : .5), ww = mw * (act ? .8 : .98), hh = a.bot - G.SAFE.t - 34 * z, bo = e.kind === 'b' ? IP.boss(e.id, e.n) : null, up = mw < hh * .9 && (o || (bo && bo.m && !bo.m[0].b)) ? 44 * z : 0;    
     if (o) bigStill(o, cx, a.bot + 2 * z - up, ww, hh - up, seen); else if (bo && seen) IP.art(bo, a.x, G.SAFE.t + 30 * z, mw, a.bot - G.SAFE.t - 26 * z - up, 1); else IP.txt('？', cx, a.y + a.h * .52, 90, 'rgba(110,74,48,.3)', 'center', 900);
-
+     
     if (seen && !e.na) { const r = (act ? 46 : 21) * z, x = a.x + r + 4 * z, y = a.bot - r - 6 * z; if (!act) { IP.disc(x, y, r, false); IP.txt('動作', x, y + 1, 12 / Math.max(1, G.FS0() * .92), C.gold, 'center', 900); } else { ctx.save(); ctx.fillStyle = 'rgba(255,246,230,.82)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(160,46,30,.75)'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 6.283); ctx.clip(); action(e, x, y + r * .7, r * 1.7, r * 1.45); ctx.restore(); } M.hits.push({ x: x - r - 4 * z, y: y - r - 4 * z, w: r * 2 + 8 * z, h: r * 2 + 8 * z, f: () => { s.act = act ? 0 : 1; } }); }
     const y0 = IP.name(seen ? e.n : '？？？', rx, a.y + 48 * z, rw, e.kind === 'y' ? e.code : '頭目', 24), bot = a.bot - 2 * z; IP.scroll('inkbs' + e.code, rx, y0, rw, bot - y0 - 4 * z, y => { const rh = IP.rh(), d = e.d; if (seen && e.sub) y = IP.row(e.sub, undefined, rx, y, rw, rh); if (seen && lo && lo.r) y = IP.row('讀音', lo.r, rx, y, rw, rh); if (e.kind === 'y' && seen) y = IP.row([X().ROLE[d.role] || d.role, X().SZ[d.sz] || d.sz].join('・'), d.hab.map(q => q + '地').join('、'), rx, y, rw, rh); y = IP.row('討伐', kn ? (e.kind === 'b' ? kn + ' 次' : kn < KB ? kn + '／' + KB : kn + ' 隻') : '—', rx, y, rw, rh, kn ? C.red : C.dim); y = IP.row('初遇', seen ? place(X().firstE(e)) || '—' : '尚未遇見', rx, y, rw, rh, seen ? C.ink : C.dim) + 6 * z;
       if (!seen) return e.kind === 'y' ? IP.sec('常出沒的地方', d.hab.map(q => q + '地').join('、'), rx, y, rw, C.sub) : IP.para('還沒有遇見這個頭目。', rx, y, rw, 13, C.sub); if (lo) { y = IP.sec('傳說', lo.t.join('\n'), rx, y, rw, C.ink, 12.5); y = IP.sec('出處', lo.src, rx, y, rw, C.sub, 12); if (lo.g) y = IP.sec('特徵', lo.g, rx, y, rw, C.ink, 12.5); }
@@ -921,7 +908,7 @@ try{(function(){
     const y0 = IP.name(seen ? q.n : '？？？', rx, a.y + 48 * z, rw, q.c, 24); IP.scroll('inkbp' + id, rx, y0, rw, a.bot - y0 - 6 * z, y => { y = IP.row('初遇', seen ? place(p[id]) || '—' : '尚未相遇', rx, y, rw, IP.rh() + z, seen ? C.ink : C.dim) + 6 * z; if (hid) return IP.para('傳說中的人物。有人說，要走完很長很長的路，才見得到這個人。', rx, y, rw, 13, C.sub); if (!seen) return IP.para('還沒有見過這個人。', rx, y, rw, 13, C.sub);
       for (const t of q.t) { IP.dia(rx + 5 * z, y + 10 * z * Math.max(1, G.FS0()), 3 * z, C.gold); y = IP.para(t, rx + 14 * z, y, rw - 14 * z, 13, C.ink) + 4 * z; } if (q.x && (q.xq ? G.QST && G.QST.isDone(q.xq) : G.SAVE.data.flags.boss_W_R12_06)) y = IP.sec('後記', q.x.join('\n'), rx, y + 3 * z, rw, C.ink, 12.5); if (q.src) y = IP.sec('原型', q.src, rx, y + 3 * z, rw, C.sub, 12); return y; }); }
 
-
+   
   function reward(a) { const Q = X(), z = a.z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), top = IP.head('收集獎勵', a.x, hy, a.w), all = Q.allN(), sn = Math.min(all, Q.allSeen()), got = !!Q.cl()['t:bst_all'], K = Math.max(1, G.FS0()), RH = Math.max(68 * z, 58 * G.FS()); Q.claimAll();
     IP.scroll('inkrw', a.x, top, a.w, a.bot - top - 8 * z, y0 => { let y = y0; const lw = 92 * z * Math.min(1.12, K), cw = (a.w - lw - 6 * z) / 4;
       for (const [reg, nm] of Q.REG) { const n = Q.seenIn(reg), t = B().lists()[reg].length; IP.fit(nm, a.x + 6 * z, y + RH * .34, lw - 12 * z, 15, C.ink, 'left', 900); IP.txt(n + '／' + t, a.x + 6 * z, y + RH * .72, 12, C.sub);
@@ -930,21 +917,21 @@ try{(function(){
       IP.fit('全部收錄 ' + sn + '／' + all, a.x + 6 * z, y + RH * .34, a.w * .5, 15, got ? C.dim : C.ink, 'left', 900); IP.fit('稱號「妖怪博士」　生命 +5%、會心率 +2%', a.x + 6 * z, y + RH * .72, a.w - 90 * z, 12, C.sub); IP.txt(got ? '已獲得' : '未達成', a.x + a.w - 12 * z, y + RH * .5, 13, got ? C.up : C.dim, 'right', 900); return y + RH; }); }
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N || !G.MAGA || !G.MAGA.X) return; const N = IP.N, C = IP.C, ctx = G.ctx, Q = G.MAGA, X = Q.X, R = G.RPG, PY = G.PARTY, S = X.S, K = Q.K, GRP = Q.GRP, dirty = () => G.SAVE.markDirty(), qc = g => G.UIV2.inv(R.QUAL[g.q].c);
+  const IP = G.INKP, M = G.MENU; if (!IP || !IP.N || !G.MAGA || !G.MAGA.X) return; const N = IP.N, C = IP.C, ctx = G.ctx, Q = G.MAGA, X = Q.X, R = G.RPG, PY = G.PARTY, S = X.S, K = Q.K, GRP = Q.GRP, dirty = G.FN.dirty, qc = g => G.UIV2.inv(R.QUAL[g.q].c);
   const gem = (g, cx, cy, s, a) => { ctx.save(); if (a !== undefined) ctx.globalAlpha *= a; if (!(G.ICO && G.ICO.drawC(G.ICO.gem(g.k), cx, cy, s))) X.mag(cx, cy, s * .4, K[g.k][2], K[g.k][0] === 'h'); ctx.restore(); };
   const cols = a => { const rw = Math.max(224 * a.z, Math.min(296 * a.z, a.w * .42)); return { rw, rx: a.x + a.w - rw, lw: a.w - rw - 14 * a.z, by: a.bot - IP.BH() - 4 * a.z, hy: Math.max(a.y + 14 * a.z, a.brush(a.x + 14 * a.z) - 2) }; };
   const FT = () => { const O = M.OPTS['勾玉']; if (!O) return null; const L = O.list().map(q => q[0]), i = O.get(); return { t: '功能', v: L[i], f: () => IP.popup(L, i, j => { O.set(j); S().pk = 0; }) }; };
   const fOpt = () => ['all'].concat(X.FAC).map(k => [k, k === 'all' ? '全部' : GRP[k].n]), eOpt = () => ['all'].concat(X.ELS, ['none']).map(k => [k, k === 'all' ? '全部' : k === 'none' ? '無屬性' : K[k][1]]);
 
-
+   
   function body(g, x, y, w, cmp, hero) { const z = IP.z, rh = IP.rh(), AG = Q.AG(); y = IP.row(X.TN[g.t] + '階・' + R.QUAL[g.q].n, '品相 ' + g.f + '%' + (g.lv ? '　淬鍊 +' + g.lv : ''), x, y, w, rh) + 4 * z; y = IP.para(Q.gMain(g), x, y, w, 13.5, C.ink, 0, 900) + 4 * z;
     if (cmp) { const a = Q.gStats(g), b = Q.gStats(cmp), ks = [...new Set(Object.keys(a).concat(Object.keys(b)))].filter(k => Math.abs((a[k] || 0) - (b[k] || 0)) >= .05); if (ks.length) { y = IP.sec('跟現在這顆比', '', x, y, w); for (const k of ks) { const v = (a[k] || 0) - (b[k] || 0); y = IP.row(X.SN[k], (v > 0 ? '▲' : '▼') + X.fmt(Math.abs(v)) + X.unit(k), x + 14 * z, y, w - 14 * z, rh, v > 0 ? C.up : C.red); } y += 4 * z; } }
     if ((g.a || []).length) { y = IP.sec('詞綴', '', x, y, w); for (const q of g.a) y = IP.row(X.SN[q[0]], '+' + X.fmt(X.affV(g, q)) + X.unit(q[0]), x + 14 * z, y, w - 14 * z, rh, X.SPK.includes(q[0]) ? C.red : C.ink); y += 4 * z; } if (g.m) y = IP.sec('玉銘', X.insTxt(X.INSB[g.m], g.t).replace(/^玉銘・/, ''), x, y, w, C.up);
     const gk = X.GOF[g.k]; if (hero !== false && gk) { const n = (AG.gc || {})[gk] || 0; y = IP.sec('共鳴', GRP[gk].n + '系，身上 ' + n + ' 顆' + (g.el ? '；' + K[g.el][1] + '屬性，身上 ' + ((AG.gc || {})[g.el] || 0) + ' 顆' : '') + '。2／4／6 顆各有效果。', x, y, w, C.sub, 12); } if (K[g.k][0] === 'h') y = IP.para('秘法：每件裝備限 1 顆，同名只算最高。', x, y, w, 12, C.sub); return y; }
 
-
+   
   function mount(a) { const z = a.z, s = S(), m = Q.data(), TG = X.mtTargets(), { lw: L0, by, hy } = cols(a); if (!TG.length) { IP.txt('還沒有裝備', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center'); return; } if (!(s.mt < TG.length)) s.mt = 0; const tg = TG[s.mt], SK = X.mtSocks(tg), hero = tg.k === 'eq'; if (!(s.ms < SK.length) || SK[s.ms].st !== 'open') s.ms = Math.max(0, SK.findIndex(q => q.st === 'open')); const cur = SK[s.ms] && SK[s.ms].st === 'open' ? SK[s.ms].g : null, loc = hero ? { w: 'eq', it: tg.it, i: s.ms } : { w: 'pt', id: tg.id, i: s.ms }, nm = o => (o.k === 'eq' ? R.name(o.it) : PY.DEF[o.id].name);
     if (s.pk) return picker(a, tg, SK, cur, hero);
     const lw = Math.min(L0, 230 * z), x = a.x + lw + 18 * z, w = a.x + a.w - x, top = IP.head('裝備與夥伴', a.x, hy, lw); IP.list('inkmt', a.x, top, lw, a.bot - top - 14 * z, TG.map(o => { const k = X.mtSocks(o).filter(q => q.st === 'open'), f = k.filter(q => q.g).length; return { n: nm(o), tag: f + '／' + k.length, tagc: f < k.length ? C.red : C.sub, ring: o.k === 'eq' ? R.QUAL[o.it.q].c : null, icon: (x0, y0, q) => { if (o.k === 'eq') G.drawIcon && G.drawIcon(R.icon ? R.icon(o.it) : 'slot_weapon', x0, y0, q); else { const im = G.IMG[PY.DEF[o.id].face]; ctx.save(); ctx.beginPath(); ctx.arc(x0 + q / 2, y0 + q / 2, q * .6, 0, 6.283); ctx.clip(); if (im) ctx.drawImage(im, x0 - q * .1, y0 - q * .1, q * 1.2, q * 1.2); else IP.txt(PY.DEF[o.id].name[0], x0 + q / 2, y0 + q / 2 + 1, 12, C.cream, 'center', 900); ctx.restore(); } } }; }), s.mt, i => { s.mt = i; s.ms = 0; s.mpg = null; });
@@ -952,38 +939,38 @@ try{(function(){
       M.hits.push({ x: cx - cw / 2, y: cy - r - 3 * z, w: cw, h: r * 2 + 6 * z, f: () => { if (q.st === 'open') { s.ms = i; s.mpg = null; } else if (q.st === 'drill') G.FORGE.drill(tg.it); else if (q.st === 'awl') { if (m.it.awl > 0) X.useAwl(tg.it); else G.UI.toast('要有穿玉錐才能多開一孔'); } else G.UI.toast('夥伴 Lv' + q.lv + ' 開放'); } }); }); y += r * 2 + 10 * z; IP.line(x, y, w); y += 4 * z;
     if (cur) { IP.fit(Q.gName(cur), x, y + 13 * z, w, 16, qc(cur), 'left', 900); y += 25 * z; IP.scroll('inkmg' + s.mt + '_' + s.ms, x, y, w, by - y - 4 * z, t => body(cur, x, t, w, null, hero)); } else IP.para(SK.some(q => q.st === 'open') ? '空孔' : '還沒有開孔', x, y + 6 * z, w, 13.5, C.sub);
     const open = SK[s.ms] && SK[s.ms].st === 'open', B = []; if (cur) B.push(['卸下　' + X.unCost(cur) + ' 錢', () => Q.sockOut(loc), 'sub']); B.push([cur ? '換一顆' : '挑勾玉', open ? () => { s.pk = 1; s.mpg = null; M.scroll.inkpk = 0; } : null, open ? 'main' : 'off']); const bw = Math.min(w, B.length > 1 ? 330 * z : w); IP.btns(x + (w - bw) / 2, by, bw, B); }
-
+   
   function picker(a, tg, SK, cur, hero) { const z = a.z, s = S(), m = Q.data(), { lw, rx, rw, by, hy } = cols(a), f = s.mf || 'all', e = s.me || 'all', L = X.sorted(m.inv.filter(g => (hero || X.PALLOW.includes(g.k)) && (f === 'all' || X.facG(g) === f) && (e === 'all' || (e === 'none' ? !g.el : g.el === e))), 0), top = IP.head('挑勾玉　第 ' + (s.ms + 1) + ' 孔', a.x, hy, lw, '玉匣 ' + m.inv.length + '／' + X.CAP); if (!L.length) { IP.para(m.inv.length ? '沒有符合的勾玉。' : '玉匣是空的', a.x + 8 * z, top + 8 * z, lw - 16 * z, 14, C.sub); return; }
     const i = Math.max(0, L.indexOf(s.mpg)), g = s.mpg = L[i]; gemGrid('inkpk', a, top, lw, L, i, j => { s.mpg = L[j]; }); const y0 = IP.name(Q.gName(g), rx, a.y + 48 * z, rw, X.TN[g.t] + '階', 18, qc(g)), gc = Q.AG().gc || {}, dl = {}; if (hero) { const add = (q, v) => { if (!q) return; const k = X.facG(q); if (k) dl[k] = (dl[k] || 0) + v; if (q.el) dl[q.el] = (dl[q.el] || 0) + v; }; add(cur, -1); add(g, 1); }
     IP.scroll('inkpkd' + (g.u || i), rx, y0, rw, by - y0 - 4 * z, y => { for (const k in dl) if (dl[k]) { const n = gc[k] || 0; y = IP.row(GRP[k].n + (GRP[k].el ? '屬性' : '系') + '共鳴', n + ' → ' + (n + dl[k]) + ' 顆', rx, y, rw, IP.rh(), dl[k] > 0 ? C.up : C.red); } return body(g, rx, y, rw, cur, false); });
     const why = hero && X.canItem(tg.it, s.ms, g); IP.btns(rx, by, rw, [[why ? why : cur ? '換上（' + X.unCost(cur) + ' 錢）' : '鑲入', why ? null : () => { const ok = hero ? Q.sockIn(tg.it, s.ms, g) : Q.pIn(tg.id, s.ms, g); if (ok) { s.mpg = null; s.pk = 0; const j = X.mtSocks(tg).findIndex(q => q.st === 'open' && !q.g); if (j >= 0) s.ms = j; } }, why ? 'off' : 'main']]); }
   function gemGrid(key, a, top, lw, L, cur, set) { IP.grid(key, a.x, top, lw, a.bot - top - 8 * a.z, L.map(g => ({ n: Q.gName(g).replace(/〔.*$/, '').replace(/^[^・]*・(?=.+(之勾玉|秘玉)$)/, ''), ring: R.QUAL[g.q].c, lk: g.lk, draw: (x, y, s) => { gem(g, x + s / 2, y + s / 2, s); IP.txt(X.TN[g.t], x + s * .94, y + s * .06, 11, C.gold, 'center', 900); if (g.el) X.elIco(g.el, x + s * .04, y + s * .08, 15 * a.z); } })), cur, set, { cols: Math.max(3, Math.min(5, Math.floor(lw / (84 * a.z)))), rows: 2 }); }
 
-
+   
   function box(a) { const z = a.z, s = S(), m = Q.data(), { lw, rx, rw, by, hy } = cols(a), L = X.sorted(X.filt(m.inv, s.f), s.so), top = IP.head('玉匣', a.x, hy, lw, m.inv.length + '／' + X.CAP); if (!L.length) { IP.para(m.inv.length ? '這個分類沒有勾玉。' : '玉匣是空的', a.x + 8 * z, top + 8 * z, lw - 16 * z, 14, C.sub); return; }
     const i = Math.max(0, L.indexOf(s.sel)), g = L[i]; gemGrid('inkmb', a, top, lw, L, i, j => { s.sel = L[j]; s.cfS = null; }); const y0 = IP.name(Q.gName(g), rx, a.y + 48 * z, rw, X.TN[g.t] + '階', 18, qc(g)); IP.scroll('inkmbd' + (g.u || i), rx, y0, rw, by - y0 - 4 * z, y => body(g, rx, y, rw)); const n = X.dustOf(g), arm = s.cfS === g && G.t - (s.cfT || 0) < 180;
     IP.btns(rx, by, rw, [[g.lk ? '解鎖' : '鎖定', () => { g.lk = !g.lk; s.cfS = null; dirty(); }], [arm ? '確定分解' : '分解　+' + n, () => { if (g.lk) return G.UI.toast('鎖定中，先解除鎖定'); if (!arm) { s.cfS = g; s.cfT = G.t; if (g.m || K[g.k][0] === 'h') G.UI.toast(g.m ? '這顆有玉銘，再按一次才分解' : '這顆是秘法，再按一次才分解'); return; } X.take(g); m.dust += n; s.cfS = null; s.sel = null; dirty(); G.UI.toast('已分解 ' + Q.gName(g) + '：玉屑 +' + n); }, g.lk ? 'off' : arm ? 'main' : 'sub']]); }
 
-
+   
   function reso(a) { const z = a.z, s = S(), m = Q.data(), AG = Q.AG(), fL = X.fateL('resonance'), spk = GRP[m.spec] ? m.spec : X.GOF[m.spec], ks = Object.keys(GRP), hi = Object.keys(AG.hi || {}), { lw, rx, rw, hy } = IP.cols(a), by = a.bot - IP.BH() - 4 * z, i = Math.min(s.rs || 0, ks.length), top = IP.head('共鳴派系', a.x, hy, lw); IP.list('inkrs', a.x, top, lw, a.bot - top - 14 * z, ks.map(k => ({ n: GRP[k].n + (GRP[k].el ? '屬性' : '') + (spk === k ? '★' : ''), tag: ((AG.gc || {})[k] || 0) + ' 顆', dim: !((AG.gc || {})[k] || 0) })).concat([{ n: '秘法', tag: hi.length + ' 種', dim: !hi.length }]), i, j => { s.rs = j; });
     const x = Math.max(a.x + lw + 18 * z, a.x + a.w - 380 * z), w = a.x + a.w - x; void rx; void rw; if (i === ks.length) { const y0 = IP.name('秘法', x, a.y + 48 * z, w, hi.length + ' 種', 22); if (!hi.length) { IP.para('身上沒有秘法勾玉', x, y0 + 6 * z, w, 13.5, C.sub); return; } IP.scroll('inkrsh', x, y0, w, a.bot - y0 - 6 * z, y => { for (const k of hi) y = IP.sec(K[k][1], Q.HI[k][2](X.fmt(AG.hi[k])), x, y + 3 * z, w); return y; }); return; }
     const k = ks[i], P = GRP[k], n = (AG.gc || {})[k] || 0, sp = spk === k, mul = sp ? 1 + .03 * fL : 1, can = fL > 0, y0 = IP.name(P.n + (P.el ? '屬性' : '系'), x, a.y + 48 * z, w, '身上 ' + n + ' 顆', 23); IP.scroll('inkrsd' + k, x, y0, w, (can ? by : a.bot) - y0 - 5 * z, y => { P.fx.forEach((o, j) => { const v = (j + 1) * 2, on = n >= v; y = IP.sec(v + ' 顆' + (on ? '（生效中）' : ''), X.fxTxt(o, mul, P.n), x, y + 3 * z, w, on ? C.up : C.dim); }); y = IP.sec('算進這一系的勾玉', P.ks.concat(P.hk).map(q => K[q][1]).join('、'), x, y + 3 * z, w, C.sub, 12.5); return y; });
     if (can) IP.btns(x, by, w, [[sp ? '專精中' : '設為專精（+' + 3 * fL + '%）', sp ? null : () => { m.spec = k; R.recalc(); dirty(); }, sp ? 'off' : 'main']]); }
 
-
+   
   function ins(a) { const z = a.z, s = S(), m = Q.data(), AG = Q.AG(), own = {}, see = g => { if (g && g.m) own[g.m] = Math.max(own[g.m] || 0, g.t); }; m.inv.forEach(see); Q.heroItems().forEach(it => (it.sock || []).forEach(see)); const L = Q.INS, i = Math.min(s.ii || 0, L.length - 1), q = L[i], on = AG.ins[q[0]], o = own[q[0]], { lw, hy } = IP.cols(a), top = IP.head('玉銘', a.x, hy, lw, Object.keys(own).length + '／' + L.length); IP.list('inkins', a.x, top, lw, a.bot - top - 14 * z, L.map(t => ({ n: t[2], tag: AG.ins[t[0]] ? '生效' : own[t[0]] ? '持有' : '', tagc: AG.ins[t[0]] ? C.up : C.sub, dim: !own[t[0]] })), i, j => { s.ii = j; });
     const x = Math.max(a.x + lw + 18 * z, a.x + a.w - 380 * z), w = a.x + a.w - x; let y = IP.name('玉銘・' + q[2], x, a.y + 48 * z, w, on ? '生效中' : o ? '持有' : '未取得', 21); y = IP.row('來自', q[1], x, y, w, IP.rh() + 3 * z); y = IP.row(X.SN[q[3]], '+' + X.fmt(q[4] + q[5] * (on || o || 1)) + X.unit(q[3]) + (on || o ? '（' + X.TN[on || o] + '階）' : ' 起'), x, y, w, IP.rh() + 3 * z, on ? C.up : C.ink) + 7 * z; }
 
-  IP.maga = { gem, body, picker, gemGrid, cols, fOpt, eOpt };
+  IP.maga = { gem, body, picker, gemGrid, cols, fOpt, eOpt };    
   N['勾玉'] = { pine: () => false, enter: () => { S().pk = 0; }, back: () => { const s = S(); if (s.pk) { s.pk = 0; s.mpg = null; return true; } return false; },
     foot: () => { if (!Q.data().on) return []; const s = S(), t = s.tab || 0, F = []; if (t === 0 && s.pk) { const f = fOpt(), e = eOpt(), fi = Math.max(0, f.findIndex(q => q[0] === (s.mf || 'all'))), ei = Math.max(0, e.findIndex(q => q[0] === (s.me || 'all'))); return [{ t: '派系', v: f[fi][1], f: () => IP.popup(f.map(q => q[1]), fi, i => { s.mf = f[i][0]; s.mpg = null; M.scroll.inkpk = 0; }) }, { t: '屬性', v: e[ei][1], f: () => IP.popup(e.map(q => q[1]), ei, i => { s.me = e[i][0]; s.mpg = null; M.scroll.inkpk = 0; }) }]; }
       F.push(FT()); if (t === 1) F.push({ t: '篩選', v: X.FL[s.f], f: () => IP.popup(X.FL, s.f, i => { s.f = i; M.scroll.inkmb = 0; }) }, { t: '排序', v: X.SO[s.so], f: () => IP.popup(X.SO, s.so, i => { s.so = i; }) }); else F.push({ t: '玉屑', v: String(Q.data().dust || 0) }); if (t === 0) F.push({ t: '穿玉錐', v: String(Q.data().it.awl || 0) }); return F; },
     draw(a) { const z = a.z, m = Q.data(); if (!m.on) { IP.sumi('p_magatama', a.x + a.w * .5, a.y + a.h * .42, 150 * z, .55); IP.txt('還沒有開啟', a.x + a.w * .5, a.y + a.h * .78, 18, C.ink, 'center', 900); return; } const s = S(); s.ro = 0; [mount, box, reso, ins][s.tab || 0](a); } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU, LN = G.LEON; if (!IP || !IP.pad || !LN || !LN.X) return; const C = IP.C, X = LN.X, K = () => Math.max(1, G.FS0()), W = () => G.WPN, dirty = () => G.SAVE.markDirty();
+  const IP = G.INKP, M = G.MENU, LN = G.LEON; if (!IP || !IP.pad || !LN || !LN.X) return; const C = IP.C, X = LN.X, K = () => Math.max(1, G.FS0()), W = () => G.WPN, dirty = G.FN.dirty;
   const KD = { atk: ['斬', '普攻'], c1: ['招一', '招式鍵一'], c2: ['招二', '招式鍵二'], c3: ['招三', '招式鍵三'], m1: ['身一', '身法一'], m2: ['身二', '身法二'], skA: ['技A', '技能 A（晶術）'], skB: ['技B', '技能 B（晶術）'], ult: ['奧', '秘奧義'] };
   const st = { cat: 0, sel: null, key: 'c1', seg: 0 }, TC = ['招一', '招二', '招三', '技A', '技B', '奧'], load = c => { LN.LD('lv_' + c).catch(() => {}); if (c === 'majinken_souga') LN.LD('lv_majinken').catch(() => {}); };
   const wait = a => { LN.boot(); if (LN.META) return false; IP.txt('載入中…', a.x + a.w / 2, a.y + a.h / 2, 15, C.sub, 'center'); return true; }, ic = c => (x, y, s) => X.drawIc(c, x, y, s, 1);
@@ -1003,9 +990,7 @@ try{(function(){
   IP.leon = { skill, keys, foot() { const d = LN.SAV(), F = [{ t: '里歐', v: 'Lv ' + d.lv }]; if (M.sub[M.grp] !== undefined && LN.META && cur() === '技能') F.unshift({ t: '類別', v: X.CATS[st.cat], f: () => IP.popup(X.CATS, st.cat, i => { st.cat = i; st.sel = null; }) }); return F; } };
   const cur = () => { const g = M.groupsNow()[M.grp]; return g ? g[1][Math.min(M.sub[M.grp] || 0, g[1].length - 1)][1] : ''; };
 })();
-
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("441_ink_menu.js："+(e&&e.message));console.error("441_ink_menu.js",e)}
-try{(function(){
+}));
 
 
 
@@ -1040,24 +1025,20 @@ try{(function(){
 
 
 
-
-
-
-
-
-'use strict';
-
+G.MOD(3700, '440_ink_shop', (function () {
+  'use strict';
+ 
 (function () {
-  const IP = G.INKP, S = G.SHOP, M = G.MENU, UV = G.UIV2; if (!IP || !S || !S.ui || !M) return; const C = IP.C, ctx = G.ctx, SU = S.ui, R = () => G.RPG;
+  const IP = G.INKP, S = G.SHOP, M = G.MENU; if (!IP || !S || !S.ui || !M) return; const C = IP.C, ctx = G.ctx, SU = S.ui, R = () => G.RPG;
   const PIC = { smith: 'shop_forge', med: 'shop_medicine', tea: 'shop_tea', goods: 'shop_general', curio: 'shop_curio', peddler: 'shop_peddler' }, NM = { smith: '鍛冶舖', med: '藥舖', tea: '茶食攤', goods: '雜貨舖', curio: '珍品屋', peddler: '行商', yg: '妖玉交換' };
   const ty = () => S.type(M.shop || ''), num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
-
+   
   const where = () => { const t = ty(), xt = S.xtabs ? S.xtabs(t) : [], xb = SU.buyOnly(t) ? 1 : 2, fns = xt.filter(n => n !== '升級'), k = S.tab >= xb ? xt[S.tab - xb] : S.tab === 1 ? '賣出' : '購買'; return { t, xt, xb, fns, k, fn: S.tab >= xb && k !== '升級' }; };
   const go = i => { if (IP.forge) IP.forge.enter(); S.tab = i; S.sel = 0; S.qty = 1; S.pop = 0; M.scroll.shopL = M.scroll.inkshop = 0; };
   const itemIcon = it => { const r = R(); return r.icon ? r.icon(it) : r.TPL[it.t].slot === 'weapon' ? 'wpn:' + G.WPN.curId() : 'slot_' + r.TPL[it.t].slot; };
   const icon = (r, x, y, s) => { if (!G.drawIcon || !G.drawIcon(r.it ? itemIcon(r.it) : r.ic, x, y, s)) IP.txt((r.n || '').slice(0, 1), x + s / 2, y + s / 2 + 1, s * .5 / G.FS(), C.gold, 'center', 900); };
-  const lockd = q => q.sold || /🔒/.test(q.n || ''), clean = n => String(n || '').replace(/^［.］/, '').replace(/^【[^】]*】/, '').replace(/\s*🔒/, '');
-
+  const lockd = q => q.sold || /🔒/.test(q.n || ''), clean = n => String(n || '').replace(/^［.］/, '').replace(/^【[^】]*】/, '').replace(/\s*🔒/, '');    
+   
   function buy(a, w) { const X8 = S.XS && S.XS[w.t], z = a.z, rows = SU.list(w.t, M.shop), { lw, rx, rw, hy } = IP.cols(a), cur0 = SU.CUR(w.t), top = IP.head(w.t === 'tea' ? '今天的茶食' : '貨架', a.x, hy, lw, rows.length ? rows.length + ' 樣' : '');
     if (!rows.length) { IP.txt('今天沒有貨了，明天再來', a.x + a.w / 2, a.y + a.h * .54, 16, C.sub, 'center'); return; } S.sel = Math.min(Math.max(0, +S.sel || 0), rows.length - 1); const r = rows[S.sel], cur = r.cur || cur0, have = SU.haveOf(cur), Q = R().QUAL;
     IP.list('inkshop', a.x, top, lw, a.bot - top - 14 * z, rows.map(q => ({ n: clean(q.n), icon: (x, y, s) => icon(q, x, y, s), ring: q.it ? Q[q.it.q].c : null, tag: q.sold ? '售完' : /🔒/.test(q.n || '') ? '未開放' : (q.cur && X8 && X8.day ? q.cur + ' ' : '') + num(q.p), tagc: lockd(q) ? C.dim : SU.haveOf(q.cur || cur0) >= q.p ? '#7A5420' : C.red, dim: lockd(q) })), S.sel, i => { S.sel = i; S.qty = 1; });
@@ -1073,14 +1054,14 @@ try{(function(){
     IP.row('付完剩', have >= pay ? num(have - pay) + ' ' + cur : '還差 ' + num(pay - have), rx, y, rw, rh, have >= pay ? C.ink : C.red);
     const bw = Math.min(rw, 180 * z); IP.btn(rx + (rw - bw) / 2, by, bw, bh, r.lock ? '未開放' : r.sold ? '售完' : verb + (q > 1 ? ' ×' + q : ''), r.sold || r.lock ? null : () => { r.buy(q); S.qty = 1; }, !r.sold && !r.lock && have >= pay ? 'main' : 'off'); }
 
-
+   
   function upg(a, w) { const z = a.z, F = G.FORGE, u = F.shopUp(w.t), n = u.n, E0 = F.shopEff(w.t, n), E1 = n < 10 ? F.shopEff(w.t, n + 1) : [], rw = Math.max(224 * z, Math.min(300 * z, a.w * .44)), rx = a.x + a.w - rw, pw = rx - a.x - 14 * z, ps = Math.min(pw, (a.bot - a.y - 40 * z) * 1.06, 300 * z); IP.sumi(PIC[w.t] || 'shop_general', a.x + pw / 2, a.y + 30 * z + (a.h - 30 * z) / 2, ps);
     const by = a.bot - IP.BH() - 4 * z, d = R().d(), mats = Object.keys(u.c.m || {}); let y = IP.name(NM[w.t] || '店舖', rx, a.y + 48 * z, rw, 'Lv ' + n + '／10', 23); const L = [...new Set(E1.concat(E0).map(e => e[0]))], v = (E, k) => { const e = E.find(e => e[0] === k); return e ? e[1] : '—'; }, nr = L.length + (n < 10 ? 1 + (mats.length ? 1 : 0) : 0), rh = Math.min(IP.rh() + 3 * z, (by - y - 6 * z) / Math.max(1, nr));
     for (const k of L) { const o = v(E0, k), t = v(E1, k); if (n >= 10 || o === t) { y = IP.row(k, o, rx, y, rw, rh); continue; } IP.txt(k, rx, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900); IP.txt(t, rx + rw, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(rx + rw - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, rx + rw - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(rx, y + rh - .5, rw); y += rh; }
     if (n < 10) { y = IP.row('費用', num(u.c.g) + ' 錢', rx, y, rw, rh, d.gold >= u.c.g ? C.ink : C.red); if (mats.length) y = IP.row('五種素材', '各 ' + u.c.m.iron, rx, y, rw, rh, mats.every(k => (d.mats[k] || 0) >= u.c.m[k]) ? C.ink : C.red); }
     const bw = Math.min(rw, 180 * z); IP.btn(rx + (rw - bw) / 2, by, bw, IP.BH(), n >= 10 ? '已達最高等級' : '升級店舖', n >= 10 ? null : () => { if (!u.ok) return G.UI.toast(d.gold < u.c.g ? '錢不夠（需要 ' + num(u.c.g) + '）' : '素材不夠（五種各 ' + u.c.m.iron + '）'); G.FORGE.upShop(w.t); }, u.ok ? 'main' : 'off'); }
 
-
+   
   IP.shop = { get icon() { const w = where(); return w.fn ? (w.t === 'smith' ? 'equip' : 'study') : 'shop'; }, get title() { const w = where(); return w.fn ? SU.WS[w.t] || w.k : NM[w.t] || (S.XS && S.XS[w.t] && !S.XS[w.t].day && S.npc && S.npc.name) || G.NPCD.SHOPN[w.t] || '店舖'; }, get pine() { const w = where(); return !(w.fn || w.k === '賣出'); },
     get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, n = S.npc || {}, k = K && ((n.name && K(n.name)) || (n.pid && K('#' + n.pid))); return k ? String(k).replace(/^bust_/, '') : null; },
     tabs() { const w = where(); if (w.fn) return w.fns.map(n => ({ t: n, on: n === w.k, f: () => go(w.xb + w.xt.indexOf(n)) })); const L = [{ t: '購買', on: S.tab === 0, f: () => go(0) }]; if (w.xb === 2) L.push({ t: '賣出', on: S.tab === 1, f: () => go(1) });
@@ -1091,13 +1072,13 @@ try{(function(){
     draw(a) { const w = where(); if (w.k === '升級') return upg(a, w); if (IP.forge.has(w.k)) return IP.forge.draw(a, w.k); return buy(a, w); } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU; if (!IP) return; const C = IP.C, ctx = G.ctx, F = () => G.SAVE.data.flags, NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'], K = () => Math.max(1, G.FS0());
+  const IP = G.INKP, M = G.MENU; if (!IP) return; const C = IP.C, ctx = G.ctx, F = G.FN.flags, NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'], K = () => Math.max(1, G.FS0());
   const right = a => { const c = IP.cols(a); c.by = a.bot - IP.BH() - 4 * a.z; c.mw = c.rx - a.x - c.lw; c.mx = a.x + c.lw + c.mw / 2; return c; };
   const bossId = m => { const B = G.BOSS, id = B && B.MAP && B.MAP[m]; return id && B.DEF[id] ? id : null; }, thumb = id => (G.ROUTE && G.ROUTE.thumb ? G.ROUTE.thumb(id) : null);
 
-
+   
   const OBJ = { EZO: 'q_snowshrine', FUJI: 'm_brokentorii', IZUMO: 'm_toriirow', SKY: 'm_thunderseal' };
   IP.warp = { get icon() { return G.WARP.kind === 'war' ? 'battle' : 'dungeon'; }, get title() { return G.WARP.kind === 'war' ? '合戰' : '祕境'; },
     tabs() { const W = G.WARP, X = W.X; return (W.kind === 'war' ? X.MODE : X.DUNG).map((r, i) => ({ t: r[1], on: i === W.sel, f: () => { W.sel = i; W.fl = null; } })); },
@@ -1113,7 +1094,7 @@ try{(function(){
       let y = IP.name((G.D.scenes[m] || {}).name || r[1], rx, a.y + 48 * z, rw, won ? '已討伐' : r[1], 22); y = IP.row('第' + NUM[cur + 1] + '層', cur === bi ? '首領層' : bid ? '小頭目層' : '一般層', rx, y, rw, rh); if (bid) y = IP.row(cur === bi ? '首領' : '小頭目', G.BOSS.DEF[bid].name, rx, y, rw, rh, C.red); y += 5 * z; y = IP.para(r[2], rx, y, rw, 13, C.ink);
       IP.btns(rx, by, rw, [[ok ? '出發　〉' : 'Lv 40 才能進入', ok ? () => W.go('D_' + r[0] + '_01', { diff: tag }) : null, ok ? 'main' : 'off']]); } };
 
-
+   
   IP.trial = { icon: 'memory', title: '試煉石', tabs() { const T = G.TRIAL, X = T.X, VA = T.vis(); return X.SEC.map(([k, n, fn]) => { const c = VA.filter(fn).length; return { t: n, on: T.tab === k, off: !c, f: () => { if (c) { T.tab = k; T.sel = 0; } } }; }); }, stat: () => { const L = G.TRIAL.LIST; return ['達成', L.filter(r => F()['trial_' + r[0]]).length + '／' + L.length]; },
     draw(a) { const z = a.z, T = G.TRIAL, X = T.X, P = G.PARTNER, VA = T.vis(); if (!VA.length) { IP.txt('磐座靜靜地立著。', a.x + a.w / 2, a.y + a.h * .42, 20, C.ink, 'center', 900); IP.para('隱約有神秘的力量在呼喚，還聽不清楚是誰的聲音。', a.x + a.w * .15, a.y + a.h * .5, a.w * .7, 14, C.sub); return; }
       const sec = k => X.SEC.find(q => q[0] === k)[2]; if (!T.tab || !VA.some(sec(T.tab))) T.tab = VA.some(X.SEC[0][2]) ? 'god' : 'hid'; const V = VA.filter(sec(T.tab)); if (T.sel >= V.length) T.sel = 0; const r = V[T.sel], k = r[0], ok = X.isOpen(r), o0 = X.isOpen0(r), done = F()['trial_' + k], { lw, rx, rw, hy, by, mw } = right(a), more = T.LIST.filter(sec(T.tab)).length > V.length;
@@ -1124,7 +1105,7 @@ try{(function(){
         if (rec && ok) { if (joined) y = IP.para(rec.n + '已是夥伴', rx, y, rw, 13, C.up); else { y = IP.sec('招募信物', '', rx, y, rw, C.sub, 12.5); for (const it of rec.items) { const [nm, need] = P.ITEM[it], n = P.n(it); y = IP.row(nm, n + '／' + need, rx + 14 * z, y, rw - 14 * z, IP.rh(), n >= need ? C.up : C.ink); } } } return y; });
       const B = []; if (rec && ok && !joined) { const can = done && P.ready(k); B.push(['邀請入隊', can ? () => { M.close(); P.join(k); } : null, can ? 'sub' : 'off']); } B.push([!ok ? (o0 ? '還缺藏寶圖碎片' : '還不能挑戰') : done ? '再次挑戰' : '進入試煉', ok ? () => T.fight(k) : null, ok ? 'main' : 'off']); IP.btns(rx, by, rw, B); } };
 
-
+   
   IP.route = { icon: 'journey', get title() { return G.ROUTE.boat ? '渡船' : '城南街道'; }, tabs: () => [], get host() { return G.ROUTE.boat ? 'shigure' : null; }, foot: () => { const X = G.ROUTE.X; return G.ROUTE.boat ? [] : X.exOf(G.ROUTE.sel).slice(0, 2).map(id => ({ t: '探索', v: X.nm(id), f: () => X.go(id, 0, '你們出了城南，往探索區「' + X.nm(id) + '」去……') })); }, stat: () => ['平定', [...Array(12)].filter((_, i) => G.HUB.done(i + 1)).length + '／12'],
     draw(a) { const RT = G.ROUTE, X = RT.X, H = G.HUB, z = a.z, now = H.cur ? H.cur() : 1, { lw, rx, rw, hy, by, mw } = right(a), nameOf = c => { const q = (H.chName(c) || '').split('　'); return q[1] || q[0]; }, L = [...Array(12)].map((_, i) => i + 1), op = c => H.open(c) && G.D.scenes[H.firstOf(c)], c = RT.sel, f = H.firstOf(c), S = X.stat(c), sd = G.D.scenes[f] || {};
       const top = IP.head('要往哪裡去', a.x, hy, lw); IP.list('inkroute', a.x, top, lw, a.bot - top - 14 * z, L.map(q => ({ n: NUM[q] + '　' + nameOf(q), dim: !op(q), tag: !op(q) ? '未踏' : H.done(q) ? '平定' : q === now ? '進行中' : '', tagc: q === now && op(q) && !H.done(q) ? C.red : C.sub })), c - 1, i => { if (op(i + 1)) RT.sel = i + 1; });
@@ -1132,7 +1113,7 @@ try{(function(){
       IP.scroll('inkrt' + c, rx, y, rw, by - y - 4 * z, q => IP.sec('任務地點', S.spots.join('、') || '目前沒有', rx, q, rw, S.spots.length ? C.ink : C.dim, 12.5));
       IP.btns(rx, by, rw, [['出發　〉', () => X.go(undefined, c, G.ROUTE.boat ? '渡船載著你們離開兩岸城……' : '你們出了城南，沿著街道往「' + X.nm(f) + '」去……'), 'main']]); } };
 
-
+   
   const fate = () => G.ROUTE.tab === 'fate';
   IP.atlas = { icon: 'journey', title: '行旅', pine: false, tabs: () => [{ t: '行旅繪圖', on: !fate(), f: () => { G.ROUTE.tab = ''; } }].concat(G.FATE ? [{ t: '結局走向', on: fate(), f: () => { G.ROUTE.tab = 'fate'; } }] : []), stat: () => { const X = G.ROUTE.X, SN = X.seen(); return ['走過', Object.keys(SN).filter(k => G.D.scenes[k] && (G.HUB.chOf(k) || X.isHub(k))).length + ' 處']; },
     note: () => (fate() || G.ROUTE.X.free() ? '' : '完成時雨的委託後開放'),
@@ -1143,30 +1124,30 @@ try{(function(){
       ids.forEach((q, i) => { const [px, py] = pos[i]; if (py > gt + gh || py + RH < gt) return; const vis = !!SN[q], here = q === G.SC.id, ok = X.canGo(q, c), on = q === id, w1 = cw - 8 * z, im = vis ? RT.thumb(q) : null, d0 = G.D.scenes[q] || {}, qs = vis && X.qOf(q); if (im) IP.scene(im, px + 4 * z, py + 3 * z, w1, th - 2 * z, ok || here ? 1 : .55); else { ctx.fillStyle = 'rgba(110,74,48,.16)'; G.rr(px + 6 * z, py + 5 * z, w1 - 4 * z, th - 6 * z, 5); ctx.fill(); IP.txt('未踏', px + cw / 2, py + th / 2 + 3 * z, 13, C.dim, 'center'); }
         if (on) { ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; G.rr(px + 4 * z, py + 3 * z, w1, th - 2 * z, 5); ctx.stroke(); } const tg = here ? ['現在', '#2E6A9E'] : qs ? [qs.main ? '主線' : '任務', '#9A6A1C'] : d0.boss && vis ? ['頭目', C.red] : null; if (tg) { const tw = IP.wid(tg[0], 10, 900) + 8 * z; ctx.fillStyle = tg[1]; G.rr(px + 6 * z, py + 5 * z, tw, 15 * z * K(), 3); ctx.fill(); IP.txt(tg[0], px + 6 * z + tw / 2, py + 5 * z + 8 * z * K(), 10, C.cream, 'center', 900); }
         IP.lines(Q, i, px + cw / 2, py + th + (Q.L[i].length > 1 ? 15.5 : 9) * z * K(), on ? C.red : vis ? (ok || here ? C.ink : C.sub) : C.dim, 'center', on ? 900 : 700); M.ui.hit(px, py, cw, RH, () => { RT.pick = q; }); }); ctx.restore(); IP.more(x + w / 2, gt + gh + 1 * z, -off + gh < tot - 4);
-
+       
       const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
       IP.btn(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), here ? '你在這裡' : ok ? '前往　〉' : vis ? '還不能去' : '還沒走過', ok ? () => X.goAtlas(id) : vis && !here ? () => G.UI.toast('完成時雨的委託「行旅繪圖」後才能前往') : null, ok ? 'main' : 'off'); } };
 
-
+   
   function fateView(a) { const z = a.z, FX = G.FATE.X, s = G.FATE.state(), S = FX.src(), cur = FX.cur(), WN = { true: '晴', storm: '雨', nameless: '霧' }, rw = Math.max(224 * z, Math.min(330 * z, a.w * .5)), rx = a.x + a.w - rw, mw = rx - a.x - 10 * z, cx = a.x + mw / 2 + 4 * z, top = G.SAFE.t + 26 * z, h = a.bot - top - 6 * z, cy = top + h / 2, r = Math.min(mw * .5, h * .5) - 19 * z, SH = G.SHARD; if (SH) { const cr = Math.min(16 * z, r * .22); for (let i = 1; i <= 12; i++) { const g = -Math.PI / 2 + (i - 1) / 12 * Math.PI * 2, x = cx + Math.cos(g) * r, y = cy + Math.sin(g) * r, k = SH.shardOf(i), J = SH.JW && SH.JW[i]; IP.disc(x, y, cr, false, k === 'stolen' ? '#D8432C' : k === 'given' ? '#C99A3A' : k ? '#6FA8D8' : 'rgba(224,172,88,.4)'); IP.txt(J ? J.k : NUM[i], x, y + 1, 13, k ? '#FFF0D0' : i <= cur ? '#A58C70' : '#6E5C4A', 'center', 900); } }
     { const nr = r < 90 * z; FX.weather(cx, cy - (nr ? 10 : 12) * z, (nr ? 22 : 34) * z, s.end); IP.txt(nr ? WN[s.end] : '天候　' + WN[s.end], cx, cy + (nr ? 26 : 34) * z, 19, C.ink, 'center', 900); } const c0 = SH ? SH.count() : null, y0 = IP.name('結局走向', rx, a.y + 40 * z, rw, WN[s.end], 21);
     IP.scroll('inkfate', rx, y0, rw, a.bot - y0 - 6 * z, y => { const rh = IP.rh(); if (c0) { y = IP.row('寶珠碎片', '守 ' + c0.safe + '　獻 ' + c0.given + '　奪 ' + c0.stolen, rx, y, rw, rh, c0.majin ? C.red : C.ink) + 4 * z; }
-      const HL = (G.HEART && G.HEART.L) || [], D = id => G.QST.isDone(id), rows = [['小雪好感', s.xue, 0, 10, [6], S.xue], ['人妖羈絆', s.bond, -7, 7, [-2, 2], S.bond], ['心結', s.heart, 0, 3, [2], S.heart]]; if (HL.length) rows.push(['八人心事（二周目）', HL.filter(q => D(q.qid)).length, 0, HL.length, [HL.length], []]);
+      const HL = (G.HEART && G.HEART.L) || [], D = G.FN.isDone, rows = [['小雪好感', s.xue, 0, 10, [6], S.xue], ['人妖羈絆', s.bond, -7, 7, [-2, 2], S.bond], ['心結', s.heart, 0, 3, [2], S.heart]]; if (HL.length) rows.push(['八人心事（二周目）', HL.filter(q => D(q.qid)).length, 0, HL.length, [HL.length], []]);
       for (const [t, v, lo, hi, mk, list] of rows) { IP.txt(t, rx, y + rh * .5, 14, C.ink, 'left', 900); IP.txt((v > 0 && lo < 0 ? '+' : '') + v, rx + rw, y + rh * .5, 15, C.ink, 'right', 900); y += rh; const p = q => rx + rw * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), z0 = lo < 0 ? p(0) : rx; ctx.fillStyle = 'rgba(110,74,48,.2)'; ctx.fillRect(rx, y, rw, 5 * z); ctx.fillStyle = v < 0 ? '#5E7390' : '#B8862A'; ctx.fillRect(Math.min(z0, p(v)), y, Math.max(2, Math.abs(p(v) - z0)), 5 * z); for (const q of mk) { ctx.fillStyle = C.red; ctx.fillRect(p(q) - 1, y - 3 * z, 2, 11 * z); } y += 11 * z;
         const sn = {}; let x = rx; const ch = 18 * z * K(); if (list.length) { for (const [cc, , st] of list) { const k = cc + st; if (sn[k]) continue; sn[k] = 1; const tw = IP.wid(NUM[cc] || cc, 11, 900) + 12 * z; if (x + tw > rx + rw) break; ctx.fillStyle = st === 'ok' ? C.up : st === 'no' ? C.red : st === 'half' ? '#B8862A' : 'rgba(110,74,48,.18)'; G.rr(x, y, tw, ch, 3); ctx.fill(); IP.txt(NUM[cc] || String(cc), x + tw / 2, y + ch / 2 + 1, 11, st === 'wait' ? C.sub : C.cream, 'center', 900); x += tw + 5 * z; } y += ch; } y += 9 * z; }
       IP.dia(rx + 5 * z, y + 9 * z, 3.6 * z); IP.txt('妖怪之友', rx + 14 * z, y + 10 * z, 14, C.red, 'left', 900); y += 22 * z; for (const [q, n] of FX.VIL.concat([['oni', '鬼族']])) { const cc = q === 'oni' ? 12 : +q.slice(1, q.indexOf('_')), met = q === 'oni' ? !!F().oniFriend : D(q), YA = G.YAFF, lv = met && q !== 'oni' && YA ? YA.lvOf(YA.aff(n)) : 0; y = IP.row(met || cc <= cur ? n : '？？？', met ? (q === 'oni' ? '並肩出陣' : '◆'.repeat(lv) + '◇'.repeat(3 - lv)) : '第' + NUM[cc] + '章', rx, y, rw, rh, met ? C.red : C.dim); } return y + 4 * z; }); }
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, K = G.KASSEN, M = G.MENU; if (!IP || !K || !K.X) return; const C = IP.C, ctx = G.ctx, X = K.X, d = () => G.RPG.d(), dirty = () => G.SAVE.markDirty();
+  const IP = G.INKP, K = G.KASSEN, M = G.MENU; if (!IP || !K || !K.X) return; const C = IP.C, ctx = G.ctx, X = K.X, d = G.FN.rpg, dirty = G.FN.dirty;
   const S = { tab: 0, si: [0, 0, 0, 0, 0], sg: 0, pick: null, wash: 0, wi: 0 }, TB = ['兵種', '防禦物', '家紋', '合戰商店', '本陣'], SG = ['道具', '裝備', '修行'];
   const cols = a => { const c = IP.cols(a); c.lw = Math.min(a.w * .44, 236 * a.z); c.rx = Math.max(a.x + c.lw + 18 * a.z, a.x + a.w - 360 * a.z); c.rw = a.x + a.w - c.rx; c.by = a.bot - IP.BH() - 4 * a.z; return c; };
   const poor = (g, m) => d().gold < g || (X.KS().gk || 0) < m;
   function listTab(a) { const z = a.z, L = X.itemsOf(S.tab, X.KS()), i = Math.min(S.si[S.tab], L.length - 1), it = L[i], { lw, rx, rw, hy, by } = cols(a), top = IP.head(TB[S.tab] === '本陣' ? '本陣強化' : TB[S.tab], a.x, hy, lw); IP.list('inkarm' + S.tab, a.x, top, lw, a.bot - top - 14 * z, L.map(q => ({ n: q.n, dim: !q.ok, tag: q.ok ? 'Lv ' + q.L : '未開放', icon: q.ico ? (x, y, s) => X.icon(q.ico, x, y, s, s, q.ok ? 1 : .4) : null })), i, j => { S.si[S.tab] = j; });
     const y0 = IP.name(it.n, rx, a.y + 48 * z, rw, it.ok ? 'Lv ' + it.L + '／' + it.max : '未開放', 22), full = it.L >= it.max, p = poor(it.g, it.m); IP.scroll('inkarmd' + S.tab + it.k, rx, y0, rw, by - y0 - 4 * z, y => { y = IP.row(it.role, '', rx, y, rw, IP.rh()); if (S.tab === 0 && X.ubr()[it.k] && it.L < 10) y = IP.row('分支', X.UBR[it.k][X.ubr()[it.k] === 'A' ? 0 : 1][0], rx, y, rw, IP.rh(), C.up); if (!it.ok) y = IP.row('開放條件', it.lock, rx, y, rw, IP.rh(), C.red); if (!full) y = IP.row('升級費用', '錢 ' + it.g + '　軍功 ' + it.m, rx, y, rw, IP.rh(), p ? C.red : C.ink); y = IP.sec('成長', it.grow.replace(/^每升一級：/, '每升一級　'), rx, y + 5 * z, rw, C.ink, 12.5); let lv0 = 0; for (const [lv, t] of it.tr) { const col = it.L >= lv && (S.tab || lv !== 3 || !X.ubr()[it.k] || /^★/.test(t)) ? C.up : C.sub; y = lv === lv0 ? IP.para(t, rx + 14 * z, y - 4 * z, rw - 14 * z, 12.5, col) + 5 * z : IP.sec('Lv ' + lv, t, rx, y, rw, col, 12.5); lv0 = lv; } if (S.tab === 4) { const b = X.KS().best || {}; y = IP.sec('無限防衛最佳', '紅葉河原 ' + (b.WAR_MOMIJI || 0) + ' 波、月夜城 ' + (b.WAR_MOON || 0) + ' 波', rx, y, rw, C.sub, 12.5); } return y; });
     const B = [[full ? '已滿級' : '升級', full ? null : () => { if (!it.ok) return G.UI.toast('尚未開放：' + it.lock); if (poor(it.g, it.m)) return G.UI.toast('錢或軍功不足'); d().gold -= it.g; X.KS().gk -= it.m; const m = it.up(); dirty(); G.UI.toast(m); const n = X.needBr(); if (n) S.pick = n; }, full || !it.ok || p ? 'off' : 'main']]; if (S.tab === 0 && it.ok && it.L >= 3 && it.L < 10 && !X.ubr()[it.k]) B.unshift(['選分支', () => { S.pick = it.k; }, 'sub']); IP.btns(rx, by, Math.min(rw, 330 * z), B); }
-
+   
   function branch(a) { const z = a.z, k = S.pick, U = X.UNIT[k], br = X.ubr(), w = Math.min(a.w, 560 * z), x0 = a.x + (a.w - w) / 2, cw = (w - 18 * z) / 2, y0 = a.y + 34 * z, h = a.bot - y0 - 12 * z; IP.txt(U.n + '　選一條路', a.x + a.w / 2, a.y + 16 * z, 20, C.ink, 'center', 900);
     ['A', 'B'].forEach((b, i) => { const q = X.UBR[k][i], x = x0 + i * (cw + 18 * z), on = br[k] === b; ctx.fillStyle = 'rgba(255,244,228,.4)'; G.rr(x, y0, cw, h, 5); ctx.fill(); ctx.strokeStyle = on ? C.red : 'rgba(110,74,48,.4)'; ctx.lineWidth = on ? 2 : 1; ctx.stroke(); const r = 24 * z; IP.disc(x + cw / 2, y0 + r + 10 * z, r, on); X.icon(U.ico, x + cw / 2 - r * .75, y0 + 10 * z + r * .25, r * 1.5, r * 1.5); let y = y0 + r * 2 + 28 * z; IP.txt(q[0], x + cw / 2, y, 18, C.ink, 'center', 900); y += 14 * z; [3, 6, 10].forEach((lv, j) => { if (y < y0 + h - IP.BH() - 26 * z) y = IP.row('Lv ' + lv, q[1][j], x + 12 * z, y, cw - 24 * z, IP.rh(), C.ink); }); IP.btn(x + cw * .14, y0 + h - IP.BH() - 8 * z, cw * .72, IP.BH(), on ? '使用中' : '選這條', on ? () => { S.pick = null; } : () => { br[k] = b; dirty(); G.UI.toast(U.n + '：' + q[0]); S.pick = X.needBr() || null; if (!S.pick && S.kz) M.close(); }, on ? 'sub' : 'main'); }); }
   function crest(a) { const z = a.z, s = X.KS(), { lw, rx, rw, hy } = cols(a), L = K.KAMON, i = s.kamon | 0, gw = Math.min(a.w * .56, 380 * z), top = IP.head('我方家紋', a.x, hy, gw); void lw; void rx; void rw; IP.grid('inkkm', a.x, top, gw, a.bot - top - 8 * z, L.map((n, j) => ({ n, draw: (x, y, q) => { ctx.fillStyle = 'rgba(255,248,232,.95)'; ctx.beginPath(); ctx.arc(x + q / 2, y + q / 2, q * .6, 0, 6.283); ctx.fill(); const im = X.kamonImg(j); if (im) ctx.drawImage(im, x, y, q, q); } })), i, j => { s.kamon = j; dirty(); G.UI.toast('家紋：' + L[j]); }, { cols: 4, rows: 2 });
@@ -1177,44 +1158,44 @@ try{(function(){
     return [{ n: '靈紋石', c: X.STONE, d: '用一顆，可以把裝備上的一條靈紋重洗。', r: [['持有', String(s.stone || 0)]], ic: (x, y, q) => G.ECON.MATREG.drawIc('item_gem_whetstone', x + q / 2, y + q / 2, q, 1), f: pay(X.STONE, () => { s.stone = (s.stone || 0) + 1; G.UI.toast('換到了 靈紋石'); }) }].concat(['shield', 'gun', 'ninja', 'samurai'].map(k => ({ n: X.UNIT[k].n + '兵種書', c: X.BOOK[k], has: X.unlocked(k), hs: '已解鎖', d: '不用等章節，直接能帶' + X.UNIT[k].n + '上場。', r: [], ic: (x, y, q) => X.icon(X.UNIT[k].ico, x, y, q, q), f: pay(X.BOOK[k], () => { s.book = s.book || {}; s.book[k] = 1; G.UI.toast(X.UNIT[k].n + ' 解鎖'); }) }))); }
   function shop(a) { if (S.wash) return wash(a); const z = a.z, s = X.KS(), L = goods(), { lw, rx, rw, hy, by } = cols(a), dh = 30 * z * Math.min(1.1, Math.max(1, G.FS0())), y1 = IP.diff(a.x, hy - 14 * z, lw, dh, SG.map(t => ({ t })), S.sg, i => { S.sg = i; S.si[3] = 0; }) + 6 * z; if (!L.length) return; const i = Math.min(S.si[3], L.length - 1), it = L[i]; IP.list('inkarms' + S.sg, a.x, y1, lw, a.bot - y1 - 14 * z, L.map(q => ({ n: q.n.replace('足輕兵種書', '兵種書'), tag: q.has ? q.hs : String(q.c), dim: q.has, icon: q.ic })), i, j => { S.si[3] = j; });
     const ok = !it.has && (s.gk || 0) >= it.c; let y = IP.name(it.n, rx, a.y + 48 * z, rw, it.has ? it.hs : ok ? '可以換' : '軍功不足', 21); y = IP.row('軍功', it.c + '（持有 ' + (s.gk || 0) + '）', rx, y, rw, IP.rh() + 2 * z, ok || it.has ? C.ink : C.red); for (const [k, v] of it.r) y = IP.row(k, v, rx, y, rw, IP.rh() + 2 * z); IP.para(it.d, rx, y + 7 * z, rw, 13.5, C.ink); IP.btns(rx, by, Math.min(rw, 330 * z), [[it.has ? it.hs : '交換', it.has ? null : it.f, ok ? 'main' : 'off']]); }
-
+   
   function wash(a) { const z = a.z, R = G.RPG, s = X.KS(), L = X.runeItems(), { lw, rx, rw, hy, by } = cols(a), top = IP.head('靈紋重洗', a.x, hy, lw, '靈紋石 ' + (s.stone || 0)); if (!L.length) { IP.para('身上和背包都沒有帶靈紋的裝備（傳說以上才有）。', a.x + 8 * z, top + 8 * z, lw, 14, C.sub); return; } const i = Math.min(S.wi, L.length - 1), [it, wh] = L[i]; IP.list('inkwash', a.x, top, lw, a.bot - top - 14 * z, L.map(([q, w]) => ({ n: R.name(q), tag: w, ring: R.QUAL[q.q].c, icon: (x, y, t) => G.drawIcon && G.drawIcon(R.icon ? R.icon(q) : 'slot_' + R.TPL[q.t].slot, x, y, t) })), i, j => { S.wi = j; }); void by;
     let y = IP.name(R.name(it), rx, a.y + 48 * z, rw, wh, 20) + 4 * z; const bw = 78 * z, bh = 34 * z; it.rn.forEach(([id, lv], j) => { const r = G.RUNE.RN[id]; IP.fit('◆ ' + r.n, rx, y + 13 * z, rw - bw - 10 * z, 15, C.ink, 'left', 900); IP.txt('Lv ' + lv, rx + 16 * z, y + 32 * z, 12, C.sub); IP.btn(rx + rw - bw, y + 4 * z, bw, bh, '重洗', () => X.reroll(it, j), (s.stone || 0) > 0 ? 'main' : 'off'); y += 46 * z; IP.line(rx, y - 1, rw); }); IP.para('用一顆靈紋石重洗一條，等級依裝備品質重新決定。', rx, y + 5 * z, rw, 12, C.sub); }
   const page = { icon: 'arms', title: '軍備', pine: false, tabs: () => TB.map((t, i) => ({ t, on: i === S.tab, dot: i === 0 && !!X.needBr(), f: () => { S.tab = i; S.wash = 0; S.pick = null; } })), back: () => { if (S.pick) { S.pick = null; return true; } if (S.wash) { S.wash = 0; return true; } return false; },
     foot: () => { const F = [{ t: '軍功', v: String(X.KS().gk || 0) }, { t: '錢', v: String(d().gold) }]; if (S.tab === 3) F.push(S.wash ? { t: '回商店', f: () => { S.wash = 0; } } : { t: '靈紋重洗', f: () => { S.wash = 1; } }); return F; },
     draw(a) { if (S.pick) return branch(a); [listTab, listTab, crest, shop, listTab][S.tab](a); } };
-
+   
   IP.army = o => { o = o || {}; S.tab = o.tab | 0; S.wash = 0; S.pick = o.pick || X.needBr() || null; S.kz = o.kz || 0; IP.open(page); };
 })();
 
-
+ 
 (function () {
   const IP = G.INKP, M = G.MENU; if (!IP || !IP.shop || !IP.maga || !G.FORGE || !G.FORGE.X || !G.MAGA) return;
   const C = IP.C, ctx = G.ctx, R = G.RPG, F = G.FORGE, FX = F.X, F2 = G.FORGE2, F3 = G.FORGE3, Q = G.MAGA, X = Q.X, MG = IP.maga, K = Q.K, inv = c => G.UIV2.inv(c);
-  const rd = () => R.d(), dirty = () => G.SAVE.markDirty(), num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ','), toast = t => G.UI.toast(t), S = () => X.S(), fk = () => Math.max(1, G.FS0());
+  const rd = () => R.d(), dirty = G.FN.dirty, num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ','), toast = t => G.UI.toast(t), S = () => X.S(), fk = () => Math.max(1, G.FS0());
   const st = { sg: 0, ts: 0, cf: 0, op: 'temper', en: 'rnd', cr: 0, jk: 0 };
   const EN = k => (G.ECON ? G.ECON.name(k) : k), eh = k => (G.ECON ? G.ECON.have(k) : 0), icOf = it => (R.icon ? R.icon(it) : R.TPL[it.t].slot === 'weapon' ? 'wpn:' + G.WPN.curId() : 'slot_' + R.TPL[it.t].slot);
 
-
-
+   
+   
   const cols = (a, wide) => { const z = a.z, c = IP.cols(a), rw = Math.min(a.w - c.lw - 14 * z, Math.max(236 * z, Math.min(318 * z, a.w * .455))), rx = a.x + a.w - rw; return { lw: wide ? Math.max(c.lw, Math.min(400 * z, rx - a.x - 20 * z)) : c.lw, hy: c.hy, rw, rx, mid: rx - a.x - c.lw, by: a.bot - IP.BH() - 4 * z }; };
-
+   
   IP.midPic = (a, lw, rx, draw) => { const z = a.z, mw = rx - a.x - lw; if (mw < 90 * z) return; const s = Math.min(mw * .7, 112 * z), cx = a.x + lw + mw / 2 - 2 * z, cy = a.y + a.h * .52, g = ctx.createRadialGradient(cx, cy, s * .1, cx, cy, s * .85); g.addColorStop(0, 'rgba(60,40,26,.36)'); g.addColorStop(.6, 'rgba(60,40,26,.15)'); g.addColorStop(1, 'rgba(60,40,26,0)'); ctx.fillStyle = g; ctx.fillRect(cx - s, cy - s, s * 2, s * 2); draw(cx - s / 2, cy - s / 2, s); };
   const itPic = (a, c, it) => IP.midPic(a, c.lw, c.rx, (x, y, s) => { if (G.drawIcon) G.drawIcon(icOf(it), x, y, s); });
   const eqRow = it => { const on = Object.values(rd().eq).includes(it); return { n: R.name(it), icon: (x, y, s) => G.drawIcon && G.drawIcon(icOf(it), x, y, s), ring: R.QUAL[it.q].c, tag: on ? '身上' : it.lk ? '鎖' : 'Lv ' + it.lv, tagc: on || it.lk ? C.red : C.sub }; };
-
+   
   const costs = (L, x, y, w, rh) => { for (const [n, v, h] of L) y = IP.row(n, num(v) + '（有 ' + num(h) + '）', x, y, w, rh, h >= v ? C.ink : C.red); return y; };
   const lack = L => L.some(([, v, h]) => h < v);
-
+   
   const vs = (n, o, t, x, y, w, rh) => { IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900), z = IP.z; IP.txt(t, x + w, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(x + w - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, x + w - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(x, y + rh - .5, w); return y + rh; };
-
+   
   const pickRow = (n, v, x, y, w, rh, f, col) => { const z = IP.z; IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); IP.chev(x + w - 6 * z, y + rh / 2, 4 * z, C.red); IP.fit(v, x + w - 15 * z, y + rh / 2 + 1, w - 26 * z - IP.wid(n, 13, 700), 13, col || C.red, 'right', 900); IP.line(x, y + rh - .5, w); M.ui.hit(x - 4 * z, y, w + 8 * z, rh, f); return y + rh; };
   const segs = (c, y, L, cur, set) => IP.diff(c.rx - 4 * IP.z, y, c.rw + 8 * IP.z, 30 * IP.z * Math.min(1.12, fk()), L.map(t => ({ t })), cur, set) + 4 * IP.z;
   const none = (a, t) => IP.txt(t, a.x + a.w / 2, a.y + a.h * .52, 16, C.sub, 'center');
   const affTxt = (it, i) => { const [k, v] = it.aff[i], A = R.AFF[k] || [k, 1, '']; const n = R.affShow ? R.affShow(it, i) : v; return [A[0], '+' + n + A[2] + (R.RT[k] ? ' (' + Math.round(R.rtPct(n) * 10) / 10 + '%)' : '')]; };
   const fst = () => F2.X.fm();
 
-
+   
   const B = F2.batch, LVN = ['全部', '比我低 5 級以上', '比我低 10 級以上', '比我低 20 級以上'];
   function sell(a) { F2.X.cfLoad(); const z = a.z, ex = B.ex = B.ex || {}, P = F2.X.pick(), sel = P.filter(it => !ex[it.u]), salv = B.mode === 'salv', val = it => (R.sellValue ? R.sellValue(it) : R.value(it)), g = sel.reduce((p, it) => p + val(it), 0), sn = sel.reduce((p, it) => p + F2.X.stOf(it), 0), rw = Math.max((a.w < 400 * z ? 188 : 214) * z, Math.min(286 * z, a.w * .4)), rx = a.x + a.w - rw, lw = Math.min(a.w - rw - 20 * z, 340 * z), hy = IP.cols(a).hy, by = a.bot - IP.BH() - 4 * z;
     const top = IP.head(salv ? '要分解的裝備' : '要賣掉的裝備', a.x, hy, lw, P.length ? P.length + ' 件' : ''); if (!P.length) IP.para('背包裡沒有符合條件的裝備。', a.x + 10 * z, top + 8 * z, lw - 20 * z, 14, C.sub);
@@ -1222,7 +1203,7 @@ try{(function(){
     const arm = B.one && G.t - B.one < 240, qn = [0, 1, 2, 3, 4, 5].filter(q => B.q[q]).map(q => R.QUAL[q].n).join('、') || '沒有選', sl = R.SLOT.filter(k => B.sl[k]).map(k => R.SLOTN[k]).join('、') || '全部', cf = () => { st.cf = 1; M.scroll.inkcf = 0; };
     const y0 = IP.name(salv ? '分解裝備' : '出售裝備', rx, a.y + 48 * z, rw, sel.length + ' 件', 21); IP.scroll('inkselr', rx, y0, rw, by - y0 - 4 * z, y => { const rh = IP.rh() + z; y = IP.row('可以拿到', num(g) + ' 錢', rx, y, rw, rh, C.up); if (salv) y = IP.row('精煉石', '+' + sn, rx, y, rw, rh, C.up); const hi = sel.filter(it => it.q >= 4).length; if (hi) y = IP.row('含傳說、神話', hi + ' 件', rx, y, rw, rh, C.red); y = pickRow('品質', qn, rx, y, rw, rh, cf, C.ink); y = pickRow('等級', LVN[B.lv], rx, y, rw, rh, cf, C.ink); y = pickRow('部位', sl, rx, y, rw, rh, cf, C.ink); const o = [B.weak && '只選比身上弱的', B.set && '含套裝', B.en && '含強化過的'].filter(Boolean).join('、'); if (o) y = pickRow('其他', o, rx, y, rw, rh, cf, C.ink); return y; });
     IP.btns(rx, by, rw, [[arm ? '再按一次確認' : (salv ? '分解' : '賣出') + (sel.length ? ' ' + sel.length + ' 件' : ''), () => { if (!sel.length) return toast('沒有勾選裝備'); if (!arm) { B.one = G.t; return; } B.one = 0; F2.only = sel; try { F2.X.doBatch(1); } finally { F2.only = null; } B.ex = {}; }, sel.length ? 'main' : 'off']]); }
-
+   
   function cond(a) { const z = a.z, d = rd(), tog = (o, k) => { o[k] = !o[k]; B.arm = B.one = 0; }, rows = [
       { n: '換成', o: ['錢', '精煉石'], on: j => (B.mode === 'salv' ? 1 : 0) === j, set: j => { B.mode = j ? 'salv' : 'sell'; } },
       { n: '品質', o: R.QUAL.slice(0, 6).map(q => q.n), on: j => !!B.q[j], set: j => tog(B.q, j) },
@@ -1235,11 +1216,11 @@ try{(function(){
     rows.forEach((r, k) => { const y = top + off + k * RH, cy = y + RH / 2, n = r.o.length, nw = nwOf(r), iw = iwOf(r); if (y > top + vh || y + RH < top) return; IP.fit(r.n, a.x + 12 * z, cy + 1, nw, 15, C.ink, 'left', 700); IP.line(a.x + 4 * z, y + RH - .5, W);
       r.o.forEach((o, j) => { const x = a.x + W - (n - j) * iw, on = r.on(j); if (on) IP.brush('red', x, cy - RH * .4, iw - 2 * z, RH * .8, Math.min(16 * z, iw * .28), ''); IP.fit(o, x + iw / 2 - z, cy + 1, iw - 7 * z, os, on ? C.cream : C.sub, 'center', on ? 900 : 700, 8.5); M.ui.hit(x, y, iw, RH, () => { r.set(j); B.ex = {}; B.arm = B.one = 0; F2.X.cfSave(); }); }); }); ctx.restore(); IP.more(a.x + W / 2, top + vh + 4 * z, -off + vh < rows.length * RH - 4); }
 
-
+   
   const allEq = () => { const d = rd(); return R.SLOT.map(k => d.eq[k]).filter(Boolean).concat(d.bag); }, SG = ['強化', '打孔', '銘刻', '移轉'];
-  function strong(a) { const z = a.z, d = rd(), c = cols(a, 1), { rx, rw, lw, by } = c, all = allEq(); if (!all.length) return none(a, '還沒有裝備'); let L = FX.itemsOf(); if (!F.sel || !all.includes(F.sel)) F.sel = L[0] || all[0]; const it = F.sel, xf = st.sg === 3, s = S();
+  function strong(a) { const z = a.z, d = rd(), c = cols(a, 1), { rx, rw, lw } = c, all = allEq(); if (!all.length) return none(a, '還沒有裝備'); let L = FX.itemsOf(); if (!F.sel || !all.includes(F.sel)) F.sel = L[0] || all[0]; const it = F.sel, xf = st.sg === 3, s = S();
     if (st.sg === 1 && s.pk) { const SK = X.mtSocks({ k: 'eq', it }), q = SK[s.ms]; if (q && q.st === 'open') return MG.picker(a, { k: 'eq', it }, SK, q.g, true); s.pk = 0; }
-    if (xf) { L = d.bag.filter(o => o !== it && !o.lk && o.aff && o.aff.length); if (!L.includes(F.src)) F.src = null; }
+    if (xf) { L = d.bag.filter(o => o !== it && !o.lk && o.aff && o.aff.length); if (!L.includes(F.src)) F.src = null; }    
     const top = IP.head(xf ? '選素材' : '裝備', a.x, c.hy, lw, L.length + ' 件'), cur = L.indexOf(xf ? F.src : it); if (!L.length) IP.para(xf ? '背包裡沒有能當素材的裝備' : '這個部位沒有裝備', a.x + 8 * z, top + 8 * z, lw - 16 * z, 13.5, C.sub);
     IP.list(xf ? 'inkfgx' : 'inkfg', a.x, top, lw, a.bot - top - 14 * z, L.map(eqRow), cur, i => { if (xf) F.src = L[i]; else { F.sel = L[i]; s.ms = 0; s.pk = 0; } });
     const q = R.QUAL[it.q], y0 = segs(c, IP.name(R.name(it), rx, a.y + 48 * z, rw, q.n, 19, inv(q.c)), SG, st.sg, i => { st.sg = i; s.pk = 0; s.ms = 0; }), rh = IP.rh(); [up, sock, carve, xfer][st.sg](a, c, it, y0, rh); }
@@ -1264,7 +1245,7 @@ try{(function(){
     IP.scroll('inkxf' + it.u, rx, y0, rw, by - y0 - 4 * z, y => { y = IP.row('素材', s ? R.name(s) : '左邊選一件', rx, y, rw, rh, s ? C.ink : C.red); y = IP.row('換掉', o[0] + ' ' + o[1], rx, y, rw, rh, C.red); y = IP.row('換上', t ? t[0] + ' ' + t[1] : '—', rx, y, rw, rh, C.up); y = costs(CL, rx, y, rw, rh); return IP.para('素材會消失', rx, y + 5 * z, rw, 12.5, C.sub); });
     IP.btns(rx, by, rw, [['移轉', () => { if (!s) return toast('先從左邊選素材'); F.transfer(it, s); }, !s || lack(CL) ? 'off' : 'main']]); }
 
-
+   
   function temper(a) { const z = a.z, d = rd(), c = cols(a, 1), { rx, rw, lw, by } = c, L = F3.X.items(); if (!L.length) return none(a, '沒有帶詞條的裝備'); if (!L.includes(F3.sel)) { F3.sel = L[0]; F3.ai = 0; } const it = F3.sel, f = fst(), top = IP.head('裝備', a.x, c.hy, lw, L.length + ' 件'); IP.list('inktp', a.x, top, lw, a.bot - top - 14 * z, L.map(eqRow), L.indexOf(it), i => { F3.sel = L[i]; F3.ai = 0; });
     const q = R.QUAL[it.q], y0 = segs(c, IP.name(R.name(it), rx, a.y + 48 * z, rw, q.n, 19, inv(q.c)), ['淬鍊', '重鑄', '洗鍊', '覺醒'], st.ts, i => { st.ts = i; }), rh = IP.rh(), i = Math.min(F3.ai, it.aff.length - 1), lv = (it.aq || [])[i] || 0, one = st.ts < 2, tc = F3.tCost(it, i), wc = F3.wCost(it), ac = F3.aCost(it), stone = f.stone || 0;
     const M4 = [{ L: [['錢', tc.g, d.gold], ['精煉石', tc.st, stone]], t: lv >= 5 ? '已淬鍊到最高' : '這條詞條的數值 +10%。' + (lv >= 3 ? '失敗會掉 1 級。' : ''), b: lv >= 5 ? '已淬鍊到頂' : '淬鍊到 ' + (lv + 1) + ' 級', ok: lv < 5, f: () => F3.temper(it, i) },
@@ -1274,7 +1255,7 @@ try{(function(){
       y = IP.para(M4.t, rx, y + 5 * z, rw, 12.5, C.sub) + 3 * z; if (st.ts === 0 && lv < 5) y = IP.row('成功率', Math.round(F3.X.QRATE[lv + 1] * 100) + '%', rx, y, rw, rh); return M4.ok ? costs(M4.L, rx, y, rw, rh) : y; });
     IP.btns(rx, by, rw, [[M4.b, M4.f, !M4.ok || lack(M4.L) ? 'off' : 'main']]); }
 
-
+   
   const AFK = () => ['atk', 'def', 'hp', 'crit', 'critD', 'cdr', 'ls'].filter(k => R.AFF[k]), nEq = k => Object.values(rd().eq).filter(it => it && it.set === k).length;
   function craft(a) { const z = a.z, d = rd(), c = cols(a), { rx, rw, lw, by } = c, SK = Object.keys(R.SETS), k = F.cset, s = R.SETS[k], op = FX.setOpen(k), n = nEq(k), sl = R.SLOT[F.cs], e = F.craftCost(), top = IP.head('套裝', a.x, c.hy, lw, '身上件數'); IP.list('inkcs', a.x, top, lw, a.bot - top - 14 * z, SK.map(q => { const o = FX.setOpen(q), m = nEq(q); return { n: R.SETS[q].n, dim: !o, tag: o ? m + '／4' : '第 ' + FX.setCh(R.SETS[q]) + ' 章', tagc: m >= 2 ? C.up : C.sub }; }), SK.indexOf(k), i => { F.cset = SK[i]; });
     const tk = Object.keys(R.TPL).filter(t => R.TPL[t].slot === sl), tp = tk.length ? tk.reduce((p, t) => (Math.abs((R.TPL[t].lv || 1) - d.lv) < Math.abs((R.TPL[p].lv || 1) - d.lv) ? t : p), tk[0]) : null; if (tp) itPic(a, c, { t: tp, q: F.cq, lv: d.lv, set: k, aff: [] });
@@ -1282,7 +1263,7 @@ try{(function(){
     IP.scroll('inkcr' + k, rx, y0, rw, by - y0 - 4 * z, y => { y = IP.row('詞條', q.aff + ' 條' + (F.caff ? '，必有' + R.AFF[F.caff][0] : '，隨機'), rx, y, rw, rh); y = costs(CL, rx, y, rw, rh) + 5 * z; y = IP.sec('2 件效果' + (n >= 2 ? '（生效中）' : ''), s.d2, rx, y, rw, n >= 2 ? C.up : C.ink, 12.5); return IP.sec('4 件效果' + (n >= 4 ? '（生效中）' : ''), s.d4, rx, y, rw, n >= 4 ? C.up : C.ink, 12.5); });
     IP.btns(rx, by, rw, [[op ? '打造' : '第 ' + FX.setCh(s) + ' 章開放', () => F.craft(), !op || lack(CL) ? 'off' : 'main']]); }
 
-
+   
   const unPic = (a, rx) => { const w = rx - a.x - 10 * a.z, s = Math.min(w * .62, a.h * .62, 180 * a.z), cx = a.x + w * .54, cy = a.y + a.h * .5, g = ctx.createRadialGradient(cx, cy, s * .1, cx, cy, s * .8); g.addColorStop(0, 'rgba(60,40,26,.3)'); g.addColorStop(1, 'rgba(60,40,26,0)'); ctx.fillStyle = g; ctx.fillRect(cx - s, cy - s, s * 2, s * 2); if (!(G.ICO && G.ICO.drawC('gem_unpurified', cx, cy, s))) X.mag(cx, cy, s * .4, '#5a5560', false); };
   const wide = a => { const rw = Math.max(236 * a.z, Math.min(330 * a.z, a.w * .5)); return { rw, rx: a.x + a.w - rw, by: a.bot - IP.BH() - 4 * a.z }; };
   function look(a) { const z = a.z, m = Q.data(), n = m.un.length, { rw, rx, by } = wide(a), rh = IP.rh() + 2 * z; unPic(a, rx); let y = IP.name('未淨化勾玉', rx, a.y + 48 * z, rw, n + ' 顆', 22); y = IP.row('玉匣', m.inv.length + '／' + X.CAP, rx, y, rw, rh, m.inv.length >= X.CAP ? C.red : C.ink); y = IP.row('玉屑', num(m.dust || 0), rx, y, rw, rh); IP.para(n ? '「黑殼底下是什麼，敲開才知道。」' : '「沒帶黑勾玉來？打妖怪的時候留意一下。」', rx, y + 8 * z, rw, 13.5, C.sub);
@@ -1290,7 +1271,7 @@ try{(function(){
   function study(a) { const z = a.z, m = Q.data(), r = X.rs(), n = m.un.length, { rw, rx, by } = wide(a), rh = IP.rh() + 2 * z; unPic(a, rx); let y = IP.name('未淨化勾玉', rx, a.y + 48 * z, rw, n + ' 顆', 22); if (r.q) { const v = Math.min(X.RN, r.n); y = IP.row('已經交給砂狐', v + '／' + X.RN, rx, y, rw, rh); ctx.fillStyle = 'rgba(110,74,48,.25)'; ctx.fillRect(rx, y + 7 * z, rw, 4 * z); ctx.fillStyle = C.red; ctx.fillRect(rx, y + 7 * z, rw * v / X.RN, 4 * z); y += 17 * z; }
     IP.para(r.q ? (n ? '「又帶來了？放著，我一顆一顆看。」' : '「身上沒有了？打怪的時候留意一下，牠們身上常帶著。」') : '「你身上那些黑色的勾玉……能借我看看嗎？我想研究一下。」', rx, y + 8 * z, rw, 13.5, C.sub); IP.btns(rx, by, rw, [r.q ? ['交出', () => { if (n) X.hand(); else toast('身上沒有未淨化勾玉'); }, n ? 'main' : 'off'] : ['借給砂狐', X.accept, 'main']]); }
 
-
+   
   const OPN = { temper: '淬鍊', rank: '升品', wash: '洗詞綴', pure: '純化', fuse: '合成', seal: '轉銘' }, OPL = Object.keys(OPN);
   const gemCost = c => Object.keys(c).filter(k => c[k]).map(k => (k === 'g' ? ['錢', c.g, rd().gold] : [X.isDM(k) ? EN(k) : k === 'dust' ? '玉屑' : k === 'yg' ? '妖玉' : X.ITEMS[k][0], c[k], X.hv(k)]));
   function gems() { const s = S(), m = Q.data(), E = []; if (s.inc) { Q.heroItems().forEach(it => (it.sock || []).forEach(g => g && E.push(g))); X.pIds().forEach(id => X.pGems(id).forEach(g => g && E.push(g))); } return X.sorted(E, 0).concat(X.sorted(m.inv, s.so)); }
@@ -1303,16 +1284,16 @@ try{(function(){
     IP.scroll('inkeg' + st.en, rx, y, rw, by - y - 4 * z, t => { t = IP.row('目前', g.el ? K[g.el][1] + '印' : '沒有印', rx, t, rw, rh); if (pk) t = IP.row('刻上', s.pe ? K[s.pe][1] + '印' : '上面選一個', rx, t, rw, rh, s.pe ? C.up : C.red); t = costs(CL, rx, t, rw, rh); if (!pk) t = IP.para(o.d(g) + '。', rx, t + 5 * z, rw, 12.5, C.sub); return IP.para('同屬性 2 顆傷害提升、4 顆武器帶屬性、6 顆追加攻擊。', rx, t + 4 * z, rw, 12.5, C.sub); });
     IP.btns(rx, by, rw, [['刻印', () => { if (pk && !s.pe) return toast('先選一個屬性'); X.engrave(st.en, g, s.pe); }, (pk && !s.pe) || lack(CL) ? 'off' : 'main']]); }
 
-
+   
   function make(a) { const z = a.z, d = rd(), m = Q.data(), c = cols(a), { rx, rw, lw, by } = c, ks = Object.keys(X.RECIPE), i = Math.min(st.cr, ks.length - 1), k = ks[i], r = X.RECIPE[k], ic = (q, x, y, s) => G.ICO && G.ICO.drawC(G.ICO.item(q), x + s / 2, y + s / 2, s), top = IP.head('勾玉道具', a.x, c.hy, lw, '持有'); IP.list('inkmk', a.x, top, lw, a.bot - top - 14 * z, ks.map(q => ({ n: X.ITEMS[q][0], tag: String(X.have(q)), icon: (x, y, s) => ic(q, x, y, s) })), i, j => { st.cr = j; }); IP.midPic(a, lw, rx, (x, y, s) => ic(k, x, y, s));
     const CL = [['玉屑', r.dust, m.dust || 0]].concat(Object.keys(r.m || {}).map(q => [R.MATS[q].n, r.m[q], d.mats[q] || 0])).concat(Object.keys(r.dm || {}).map(q => [EN(q), r.dm[q], eh(q)])).concat(r.y ? [['妖玉', r.y, d.yg || 0]] : []).concat(r.g ? [['錢', r.g, d.gold]] : []), y0 = IP.name(X.ITEMS[k][0], rx, a.y + 48 * z, rw, '持有 ' + X.have(k), 21), rh = IP.rh() + z; IP.scroll('inkmk' + k, rx, y0, rw, by - y0 - 4 * z, y => { y = IP.para(X.ITEMS[k][1], rx, y, rw, 13, C.sub) + 3 * z; y = costs(CL, rx, y, rw, rh); return y; });
     IP.btns(rx, by, rw, [['製作 5 個', () => X.make(k, 5), X.rcOk(r, 5) ? 'sub' : 'off'], ['製作', () => X.make(k, 1), X.rcOk(r, 1) ? 'main' : 'off']]); }
 
-
+   
   function wake(a) { const J = G.NG2 && G.NG2.X; if (!J) return; const z = a.z, c = cols(a), { rx, rw, lw, by } = c, n = G.NG2.unN(), i = Math.min(st.jk, J.JK.length - 1), k = J.JK[i], t = J.target(k), done = J.done(k), top = IP.head('三神器', a.x, c.hy, lw); IP.list('inkjg', a.x, top, lw, a.bot - top - 14 * z, J.JK.map(q => ({ n: J.JN[q], dim: !J.has(q), tag: !J.has(q) ? '沒有' : J.target(q) ? '沉睡' : '已喚醒', tagc: J.has(q) && !J.target(q) ? C.up : C.sub })), i, j => { st.jk = j; }); if (t) itPic(a, c, t);
     const y0 = IP.name((done && !t ? '真・' : '') + J.JN[k], rx, a.y + 48 * z, rw, !J.has(k) ? '沒有' : t ? '沉睡' : '已喚醒', 21), CL = [['未淨化勾玉', J.COST, n]]; let y = t ? costs(CL, rx, IP.row('喚醒後', '詞條數值 +60%', rx, y0, rw, IP.rh() + 2 * z, C.up), rw, IP.rh() + 2 * z) : y0; IP.para(!J.has(k) ? '' : t ? '「要喚醒哪一件神器沉睡的力量？」' : '「它現在是醒著的。別弄丟了。」', rx, y + 7 * z, rw, 13.5, C.sub); IP.btns(rx, by, rw, [['喚醒', () => { if (t) J.upgrade(k); }, t && n >= J.COST ? 'main' : 'off']]); }
 
-
+   
   const PG = { 強化: strong, 鍛鍊: temper, 打造: craft, 鑑定: look, 勾玉研究: study, 精煉: refine, 刻印: engrave, 製作: make, 神器喚醒: wake };
   const gold = () => ({ t: '錢', v: num(rd().gold) }), pop = (t, L, i, f) => ({ t, v: L[Math.max(0, i)], f: () => IP.popup(L, Math.max(0, i), f) }), yg = () => ({ t: '妖玉', v: num(rd().yg || 0) });
   const smash = () => ({ t: '一鍵分解', f: () => { const m = Q.data(), n = q => m.inv.filter(g => g.q <= q && !g.lk && !g.m && K[g.k][0] !== 'h').length; IP.popup([['凡品', 0], ['良品以下', 1], ['精品以下', 2]].map(([t, q]) => t + ' ' + n(q) + ' 顆'), -1, i => X.smashQ(i)); } }), scope = () => pop('範圍', ['玉匣', '含身上的'], S().inc ? 1 : 0, i => { S().inc = i; M.scroll.inkrf = M.scroll.inkeg = 0; });
@@ -1327,14 +1308,14 @@ try{(function(){
     draw(a, k) { if (k === '賣出') return st.cf ? cond(a) : sell(a); return PG[k](a); } };
 })();
 
-
+ 
 (function () {
-  const IP = G.INKP, M = G.MENU; if (!IP) return; const C = IP.C, F = () => G.SAVE.data.flags, D = () => G.RPG.d(), lv = () => (G.RPG.effLv ? G.RPG.effLv() : D().lv || 1), nm = id => ((G.D.scenes[id] || {}).name) || id;
+  const IP = G.INKP, M = G.MENU; if (!IP) return; const C = IP.C, F = G.FN.flags, D = G.FN.rpg, lv = () => (G.RPG.effLv ? G.RPG.effLv() : D().lv || 1), nm = id => ((G.D.scenes[id] || {}).name) || id;
   const BN = n => ((G.DLG && G.DLG.BN) || {})[n];
-
+   
   const today = k => (F()[k + 'Day'] === new Date().toDateString() ? F()[k + 'Today'] || 0 : 0), CAP = 50;
 
-
+   
   const OLK = (id, first) => { const f = F(), won = f['olk_' + id], d1 = f.olkD1 === new Date().toDateString(); return [['神諭石', won ? '+' + (d1 ? 3 : 5) + (d1 ? '' : '（今天第一次）') : '初次 +' + first, won ? C.ink : C.red], ['今天已拿', Math.min(CAP, today('olk')) + '／' + CAP]]; };
   IP.olympus = function (tab) { const A = G.OLA, S = G.OLS; if (!A || !S) return false; const f = F(), open = f.ol_arena || f.ol_end, n = f.ol_ar || 0;
     const ar = () => !open ? [] : A.AR.slice(0, f.ol_end ? 5 : Math.min(5, n + 1)).map((c, i) => ({ k: i, id: c.id, n: c.nm, tag: i < n || f.ol_end ? '勝過' : '第' + '一二三四五'[i] + '戰', tagc: i < n || f.ol_end ? C.sub : C.red }));
@@ -1343,32 +1324,33 @@ try{(function(){
       { t: '三處地方', head: '失控的怪物', items: fd, rows: it => [['地點', it.place]].concat(f[it.id] ? [['狀況', '已經平息'], ['出沒', '一般怪物，偶爾有精英']] : [['狀況', '還在失控', C.red]].concat(OLK(it.id, 10))), btn: '前往　〉', go: it => S.go(it.m) }];
     return IP.rematch({ icon: 'battle', title: '奧林匹斯', host: open ? null : 'ol_athena', tabs: tab ? [T[1], T[0]] : T, stat: () => ['神諭石', String(D().olk || 0)], art: it => IP.boss(it.id, it.n) }); };
 
-
+   
   IP.odin = function () { const S = G.GDSHOP; if (!S || !S.TR) return false; const f = F(), done = id => !!f['gd_tr_' + id];
     return IP.rematch({ icon: 'battle', title: '奧丁的試煉', host: BN('奧丁'), stat: () => ['英靈之證', String(D().eiyu || 0)], tabs: [{ t: '試煉', head: '要試的命運', items: () => S.TR.filter(t => f[t[2]] || t[0] === 'gd_norns').map(t => ({ id: t[0], n: t[1], tag: done(t[0]) ? '勝過' : '', tagc: C.sub })) }],
       rows: it => [['地點', nm(((G.GDB && G.GDB.L[it.id]) || {}).map)], ['等級', 'Lv ' + (lv() + 3)], ['英靈之證', !f['gd_win_' + it.id] ? '初次擊敗 +30' : done(it.id) ? '+' + Math.max(0, Math.min(5, CAP - today('eiyu'))) : '試煉首勝 +20', done(it.id) ? C.ink : C.red], ['今天已拿', Math.min(CAP, today('eiyu')) + '／' + CAP], ['出戰方式', '主角與夥伴']],
       note: () => '試煉勝過　' + S.TR.filter(t => done(t[0])).length + '／' + S.TR.length, art: it => IP.boss(it.id, it.n), go: it => S.challenge(it.id) }); };
 
-
+   
   IP.trips = function (L) { const Q = G.QST, qs = G.SAVE.data.qs || {}, on = to => Q.L.filter(q => { const s = qs[q.id]; if (!s || s.done) return false; const st = q.steps[s.s]; return st && st.map === to; });
     IP.board({ icon: 'quest', title: '任務傳送', host: 'shigure', head: '任務要去的地方', stat: () => ['共', L.length + ' 處'], tabs: [{ t: '', items: () => L.map(m => { const to = m.id.replace(/^(trip|qtp):/, ''), q = on(to)[0], st = q && q.steps[qs[q.id].s];
       return { id: to, n: nm(to), map: to, tag: '', seal: q && q.main ? '主線' : q ? '任務' : null, rows: q ? [['任務', q.title]] : [], text: (st && typeof st.text === 'string' && st.text) || '', btns: [{ t: '出發　〉', f: () => { M.close(); m.trip(); } }] }; }) }] }); };
 
-
-
+   
+   
   IP.testify = function (o) { let cur = 0, done = 0; IP.open({ icon: 'quest', title: '對照證詞', host: 'xue', onClose: () => { if (!done && o.back) o.back(); }, draw(a) { const z = a.z, { lw, rx, rw, hy } = IP.cols(a), it = o.L[cur], bh = IP.BH(), by = a.bot - bh - 4 * z;
       const top = IP.head('五戶人家', a.x, hy, lw); IP.list('inktes', a.x, top, lw, a.bot - top - 14 * z, o.L.map(q => ({ n: q[0] })), cur, i => { cur = i; });
       if (BN(it[0])) IP.art({ b: [BN(it[0])] }, a.x + lw + 2 * z, a.y + 34 * z, rx - a.x - lw - 10 * z, a.h - 32 * z);
       const y = IP.name(it[0], rx, a.y + 48 * z, rw, '證詞'); IP.scroll('inktes' + cur, rx, y, rw, by - y - 6 * z, q => IP.para(it[1], rx, q + 4 * z, rw, 15, C.ink, 25));
       const bw = Math.min(rw, 176 * z); IP.btn(rx + (rw - bw) / 2, by, bw, bh, '這句對不上', () => { done = 1; M.close(); o.pick(cur); }, 'main'); } }); };
 
-
+   
   const TRIP = { '北歐': ['G09', /^G\d\d$/], '對馬・壹岐': ['T01', /^T0\d$/], '吸血鬼': ['E03', /^E0\d$/], '希臘': ['O04', /^O0\d$/] };
   IP.xueTrip = function (L) { const seen = G.SAVE.data.seen || {}; IP.board({ icon: 'journey', title: '旅途', host: 'xue', head: '想聊的事', tabs: [{ t: '', items: () => L.map(o => { const t = TRIP[o.label], ids = t ? Object.keys(G.D.scenes).filter(k => t[1].test(k)) : [];
       return { id: o.label, n: o.label, map: t ? t[0] : 'hub_shrine', rows: t ? [['走過的地方', ids.filter(k => seen[k]).length + '／' + ids.length]] : [], text: '', btns: [{ t: '聊聊', f: () => { M.close(); G.STORY.later(2, () => G.DLG.start(o.then)); } }] }; }) }] }); };
 })();
+}));
 
-}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("440_ink_shop.js："+(e&&e.message));console.error("440_ink_shop.js",e)}
+}).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("437_story_hud.js："+(e&&e.message));console.error("437_story_hud.js",e)}
 try{(function(){
 
 
@@ -1382,16 +1364,8 @@ try{(function(){
 
 
 
-
-
-
-
-
-
-
-
-'use strict';
-(function () {
+G.MOD(3710, '09_main', (function () {
+  'use strict';
   const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null, memo = null, sel = null;
   const HM = () => !!(G.HOME && G.HOME.ok());
   G.MAIN = {
@@ -1513,7 +1487,8 @@ try{(function(){
   G.SAVE.load(); G.resize();
   Promise.all([G.ASSET.boot(), G.HOME ? G.HOME.load() : 0]).then(() => { G.toTitle(); }).catch(e => { err = '素材載入失敗，請重新整理'; console.error(e); });
   window.addEventListener('resize', () => { if (G.mode === 'title') layoutTitle(); });
-})();
+}));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js"],[170,"438_ink_page.js"],[417,"441_ink_menu.js"],[1009,"440_ink_shop.js"],[1373,"09_main.js"]];
+G.MODRUN();
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[184,"437_story_hud.js〔438_ink_page〕",182],[461,"437_story_hud.js〔441_ink_menu〕",459],[1028,"437_story_hud.js〔440_ink_shop〕",1026],[1355,"09_main.js",1]];

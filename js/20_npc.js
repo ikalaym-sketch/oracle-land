@@ -1,15 +1,83 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 20_npc.js
- * Version : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
- * 舊版    : r3.869.0  (2026-12-30)　打烊的店收掉名牌；屋前燈光不再忽然變暗；一個人一道影子、光從背景照過來；說話與大招換焦點；霧有前後
- * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.865.0  (2026-12-29)　第11章逃出黃泉（一直跑的地圖、由右往左）、兩岸城夜間／戰火／戰場／重建與後山夜間改成地面＋物件分層、沒有居民的地圖對話泡泡修正
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 變更    : r3.7.0 生成位置改用可走遮罩：只在「寬敞區」（離邊 ≥3 格）；城鎮依 a/place.json 的商店定點／活動區／動物區；走動目標也要寬敞。
- * 變更    : r3.5.1 修正：泡泡繪製會重畫背景，導致所有人物（含主角、妖怪）閃一下消失；NPC 圖集保留上限 24→14（省記憶體）。
- * 變更    : r3.5.0 AM.add／remove（事件臨時 NPC）、onTalk／follow（護送）／hold／onArrive；傳送役選項。
- * 變更    : r3.4.0 新增。P6 路人／動物：進場依 20_npcdata 配置生成，會自己走動、停下、做動作；商店 NPC 站定。
+ * 神諭之地 — 20_npc.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 路人：台詞資料、站位、生活聊天
+ * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
+ *            180　11_npclife
+ *            190　20_npcdata
+ *            200　20_npc
+ * ========================================================================== */
+
+/* ■ 11_npclife
+ * 說明    : NPC 生活感——NPC 之間會自己聊天（頭上對話泡泡，輪到誰說話就切說話姿勢、彼此面對面），
+ *           閒置時偶爾轉頭張望。對話依劇情進度切換（例：小太找回前／後）。
+ *           主角靠近（80px 內）時暫停閒聊，不搶玩家的互動；每段聊天間隔 9～16 秒。只讀旗標、不寫存檔。
+ *           之後新增路人、動物：在 CONV 加場景與台詞即可；動物用 who:'animal' 只顯示「（喵）」類短句。
+ */
+G.MOD(180, '11_npclife', (function () {
+  'use strict';
+  const F = G.FN.flags;
+  /* 場景 → 對話組；when() 決定劇情時段；lines: [說話者 npc id, 台詞] */
+  const CONV = {
+    hub_shrine: [
+      { when: () => !F().nest, lines: [['gen', '告示我替妳看著，妳去睡一會兒。'], ['xue', '我睡不著，權爺。'], ['gen', '……當年那場大水，妳也才二十二歲。'], ['xue', '別說了。']] },
+      { when: () => !F().nest, lines: [['xue', '權爺，夜裡鐘樓那邊，還有看見黑衣人嗎？'], ['gen', '昨晚沒有。可風一直沒停。'], ['xue', '……謝謝您。']] },
+      { when: () => !F().nest, lines: [['gen', '白丸那傢伙跟著蒼真去了？'], ['xue', '嗯。牠嘴上不說，其實很擔心。'], ['gen', '跟妳一樣。']] },
+      { when: () => !!F().nest, lines: [['xue', '風口那邊……風停了嗎？'], ['gen', '還沒。鐘繩一直在晃。'], ['xue', '他會回來的。']] }
+    ],
+    W_R01_01: [
+      { when: () => !F().shoe, lines: [['okan', '阿松，喝口熱茶。妳一夜沒睡了。'], ['matsu', '我睡不著……一閉上眼，就聽見風在笑。'], ['okan', '蒼真那孩子靠得住。']] },
+      { when: () => !F().shoe, lines: [['smith', '水車我先停一會兒。有聲音，我才聽得見。'], ['matsu', '謝謝你，鐵心。'], ['smith', '……嗯。']] },
+      { when: () => true, lines: [['okan', '鐵心，那把刀，你賣給武士老爺多少錢？'], ['smith', '……沒賣。'], ['okan', '哼，難得。']] },
+      { when: () => true, lines: [['matsu', '勘婆，退熱草還有嗎？'], ['okan', '有，給妳留了一把最嫩的。'], ['matsu', '等小太回來，我要煮一大鍋粥。']] },
+      { when: () => !!F().shoe, lines: [['matsu', '聽說找到小太的草鞋了……'], ['smith', '鞋繩是從裡面割開的。他自己跑的，聰明。'], ['matsu', '那孩子……就是太會替別人想了。']] }
+    ]
+  };
+  const L = G.NPCLIFE = { cur: null, wait: 300, bub: null,
+    find(id) { return G.NPC.find(n => n.npc === id); },
+    step() {
+      if (G.DLG.active() || G.MENU.open || G.mode !== 'play') return;
+      for (const n of G.NPC) if (n.npc && !n.talkTo && Math.random() < 0.004) n.face = -n.face;   // 偶爾轉頭張望
+      const c = L.cur;
+      if (c) { c.t++;
+        if (c.t >= c.life) { const pr = c.lines[c.i], sp = L.find(pr[0]); if (sp) sp.speaking = false; c.i++;
+          if (c.i >= c.lines.length) { for (const n of c.who) { n.talkTo = null; n.speaking = false; } L.cur = null; L.bub = null; L.wait = 540 + Math.random() * 420; return; }
+          L.say(); }
+        return; }
+      if (--L.wait > 0) return;
+      const list = (CONV[G.SC.id] || []).filter(v => v.when() && v.lines.every(([id]) => L.find(id)));
+      if (!list.length) { L.wait = 600; return; }
+      const v = list[Math.floor(Math.random() * list.length)], who = [...new Set(v.lines.map(l => l[0]))].map(L.find);
+      if (who.some(n => Math.hypot(n.x - G.H.x, n.y - G.H.y) < 80)) { L.wait = 180; return; }   // 玩家站太近：先不聊
+      who.forEach((n, i) => { n.talkTo = who[(i + 1) % who.length]; });
+      L.cur = { lines: v.lines, i: 0, who, t: 0, life: 0 }; L.say();
+    },
+    say() { const c = L.cur, [id, text] = c.lines[c.i], n = L.find(id); if (!n) { c.life = 1; return; }
+      n.speaking = true; c.t = 0; c.life = 100 + text.length * 8; L.bub = { n, text }; },
+    /* 世界座標內繪製；文字固定螢幕大小 */
+    draw(Z) {
+      const b = L.bub; if (!b || !L.cur) return; const n = b.n, d = G.D.npc[n.npc], s = G.SC.depth(n.y), top = n.y - G.HERO_H * d.ratio * s - 8;
+      const a = Math.min(1, L.cur.t / 8, (L.cur.life - L.cur.t) / 10);
+      G.SC.over(n, top, () => G.SUMI.bub(0, 0, b.text, { a, top: 4 + G.SAFE.t - G.SC.toScreen(n.x, top, n.y).y }), 1);
+    },
+    reset() { L.cur = null; L.bub = null; L.wait = 240; }
+  };
+}));
+
+/* ■ 20_npcdata
+ * 說明    : 城鎮／村莊／野外的路人與動物：角色名單、各地配置、台詞（隨劇情進度變化）、NPC 之間的對話。
+ * 說明    : 進度 P：1＝第一章 … 12＝終章，13＝終章頭目擊敗後。台詞格式 [起, 迄, 文字]。
+ *           文字裡「｜」分句（點擊時依序出現）；句首「>」＝蒼真回話。
+ *           NPC 對話 CONV：{ p:[起,迄], r:[A 職業, B 職業]（可省＝任何人）, l:[[0|1, 台詞], …] }。
+ */
+G.MOD(190, '20_npcdata', (function () {
+  'use strict';
+G.NPCD = G.DATA['20_npcdata'].NPCD;
+}));
+
+/* ■ 20_npc
+ * 說明    : P6 路人／動物：進場依 20_npcdata 配置生成，會自己走動、停下、做動作；商店 NPC 站定。
  * 說明    : ・圖集 a/p/n_<id>.json＋webp，進場時才載入（只載這張地圖用到的），超過 24 個單位釋放最久沒用的。
  *           ・行為：待機 → 走到附近可走點 → 做動作（工作／理毛…）；主角靠近（70px）時停下轉頭，偶爾打招呼泡泡。
  *           ・NPC 之間：每 7～14 秒挑兩個人走近聊天（頭上泡泡輪流說），台詞依劇情進度 P 篩選。
@@ -17,10 +85,10 @@
  *           ・動物：點擊叫一聲並做動作。戰鬥中照常活動，不逃跑、不消失。泡泡同時最多 2 個。
  *           ・只讀旗標，不寫存檔。
  * 依賴    : 12_anim（G.ANIM）、02_scene（walkable／depth）、06_story（onEnter／step／UI.near）、05_dialog、21_shop（G.SHOP）。
- * ========================================================================== */
-'use strict';
-(function () {
-  const ctx = G.ctx, A = G.ANIM, D = G.NPCD, F = () => G.SAVE.data.flags, SC = G.SC;
+ */
+G.MOD(200, '20_npc', (function () {
+  'use strict';
+  const ctx = G.ctx, A = G.ANIM, D = G.NPCD, F = G.FN.flags, SC = G.SC;
   const AM = G.AMB = { idx: null, list: [], bubs: [], used: [], chatT: 400, conv: null, sid: null };
   fetch('a/p/npcs.json?v=' + G.VER).then(r => r.json()).then(j => { AM.idx = j; if (G.SC.id) AM.enter(G.SC.id); }).catch(e => console.warn('npcs', e));
   /* 劇情進度：已進入的最高章；終章頭目擊敗＝13 */
@@ -77,11 +145,11 @@
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);   /* r3.30.0：先加進來的任務 NPC 不再重複放進 G.NPC（同一人畫兩次） */
   }
   /* ======================= 夜晚（r3.868.0） =======================
-   * 時間 20 分鐘一輪（217 MF.tick）；店家、路人照 SAVE.data.tod（1＝晚上），換地圖時才更新。休息、主線可以直接跳（217 MF.setTod）。晚上進城鎮：
+   * 時間 20 分鐘一輪（217 MF.tick）；店家、路人照 SAVE.data.tod（1＝晚上），換地圖時才更新。休息可以直接跳（217 MF.setTod）；一定要在晚上演的任務用 217 MF.go。晚上進城鎮：
    *  1. 藥舖、茶食、鍛冶、雜貨、珍品、妖玉打烊：老闆不在、店名牌也收掉。傳送役照常。
    *  2. 路人留一半，孩子、雞、鳥、蝴蝶不出來；手上任務要找的人、可以接的委託人一定在。
    *  3. 夜攤：NT.AT 寫哪張圖、站哪裡、幾時開（貨在 21_shop，攤子的圖由 189_mapart 擺）。
-   * 主線預設白天：走進有主線的野外就天亮；城裡的主線人物點下去會先問要不要休息到早上。寫明夜裡的步驟不管。 */
+   * 任務（主線也是）不管早晚都能接、能交，天色照時鐘走。 */
   const CLOSE = { med: 1, tea: 1, smith: 1, goods: 1, curio: 1, yg: 1 }, MX = () => G.MAPFX, qs = () => G.SAVE.data.qs || {};
   const NT = G.NIGHT = { pos: {},
     AT: { hub_city: [['n_sagitsune', 'nsuna', 286, 650, 'obj_fest_shooting_stall_on', 338, 655, () => !!F().ch2], ['n_oni_uncle', 'nfish', 554, 652, 'obj_fest_fish', 610, 658, () => G.QST && G.QST.isDone('c8_s_market')], ['n_t_kappa_mentor', 'nyokai', 1010, 656, 'obj_fest_mask_stall_on', 956, 662, () => !!F().ch3]],
@@ -98,12 +166,7 @@
       SC.trans = { t: 0, to: SC.id, at: [H.x, H.y], fn: () => { MX().setTod(v, 1); H.hp = H.hpMax; G.STORY.later(30, () => G.UI.banner(v ? '入夜了' : '天亮了', v ? '店家打烊了' : '店家開門了')); } }; },
     ch: () => ({ label: NT.word(), then: [{ do: () => G.STORY.later(2, () => NT.go()) }] }),
     shut(n) { G.DLG.start([{ who: (n && n.name) || '', text: '今天打烊了，明天早上再來吧。' }, { choice: [NT.ch(), { label: '離開', then: [] }] }]); },
-    /* 走進另一張圖：那裡有自己會演的主線（或整張野外的主線）→ 天亮；城裡要點人才開始的，留給 wrap 問 */
-    main(id) { const M = MX(), Q = G.QST; return !!(M && M.stepN && Q && Q.L.some(q => { const s = q.main && qs()[q.id], t = s && !s.done && q.steps[s.s]; return t && t.map === id && !M.stepN(t) && !(D.CAST[id] && /^(talk|look|gather)$/.test(t.t)); })); },
-    arrive(id) { const M = MX(); if (!M || !M.clk || !F().prologue || !M.can(id) || !NT.main(id)) return; const m = M.clk(); if (m >= 9.6 && m < 19.6) { M.setTod(0, 1, 1); G.STORY.later(40, () => G.UI.banner('天亮了', '')); } else if (m > 8 && m < 9.6) M.setTod(0, 1, 8); else if (m >= 19.6) M.setTod(0, 1, 0.9); },
-    /* 晚上點主線的人：先問要不要休息到早上（53 build 之後套上） */
-    wrap(L) { for (const m of L) { if (!m.q || !m.q.main || m._nt || !m.run) continue; const r0 = m.run; m._nt = 1; m.run = function () { const s = qs()[m.q.id], t = s ? m.q.steps[s.s] : m.q.giver, M = MX(); if (!(NT.on() || (M.isNight() && M.can(SC.id))) || M.stepN(t) || !D.CAST[SC.id]) return r0.apply(this, arguments);
-        G.DLG.start([{ who: '', text: '（夜深了，等天亮再說比較好。）' }, { choice: [NT.ch(), { label: '再逛一下', then: [] }] }]); }; } } };
+  };
   /* 這張圖現在有任務要找的人（名字） */
   function needed(id) { const Q = G.QST, S = []; if (!Q) return S; for (const q of Q.L) { const s = qs()[q.id]; let t = null; if (!s) { try { if (q.giver && q.giver.map === id && Q.avail(q)) t = q.giver; } catch (x) {} } else if (!s.done) t = q.steps[s.s]; if (!t || (t.map && t.map !== id)) continue; if (t.name) S.push(t.name); if (Array.isArray(t.lines)) for (const l of t.lines) if (l && l.who) S.push(l.who); } return S; }
   function nightCast(id, want) { NT.pos = {}; if (!NT.on()) return; const need = needed(id), same = G.CAST ? G.CAST.same : (a, b) => a === b, nm = u => (D.UNIT[u] || [u])[0], wanted = u => { const pid = G.ID && G.ID.NM[nm(u)]; return need.some(n => n === pid || same(n, nm(u))); }, out = [], hum = [], ST = NT.stalls(id), R9 = seeded(id + '夜');
@@ -257,7 +320,7 @@
       if (ic) G.drawIcon('ui_icon_map_shop', T.tx - ic - 4, T.y + (T.h - ic) / 2, ic); }); }
   };
   /* 泡泡：接在 NPCLIFE.draw（世界座標、SC.end 之前）；不可再呼叫 SC.begin（會重畫背景蓋掉所有角色） */
-  const ld0 = G.NPCLIFE.draw; AM.drawBubs = Z => { for (const b of AM.bubs) drawBub(b, Z); }; G.NPCLIFE.draw = function (Z) { ld0(Z); if (!(G.MAPFX && G.MAPFX.nt && G.MAPFX.nt === SC.id)) AM.drawBubs(Z); };   /* 劇情夜晚：泡泡改在夜色之後畫（217），字才看得清楚 */
+  const ld0 = G.NPCLIFE.draw; AM.drawBubs = Z => { for (const b of AM.bubs) drawBub(b, Z); }; G.NPCLIFE.draw = function (Z) { ld0(Z); AM.drawBubs(Z); };
   function drawBub(b, Z) { const n = b.n, s = SC.depth(n.y), sc = G.HERO_H * n.r * s / n.un.refH, top = n.y - (n.fly ? n.fly * s : 0) - n.un.refH * sc - (n.shop ? 22 : 8);
     const a = Math.min(1, b.t / 8, (b.life - b.t) / 10);
     SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }, 1); }   /* 頭上有名牌：泡泡放在名牌上面 */
@@ -266,4 +329,4 @@
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
   G.markTop = (x, y, def, nm) => { let o = null, bd = 1e9; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46) { let d = Math.hypot(n.x - x, n.y - y); if (nm && n.name && (n.name === nm || String(nm).endsWith(n.name) || String(n.name).endsWith(nm))) d -= 1000; if (d < bd) { bd = d; o = n; } }   /* r3.293.1：只看這個點自己的人（同名優先，其次最近）；原本取附近最高的人頭，人走動時名牌會在不同人頭上跳 */
     if (o) o._mk = G.t; return o ? (o._otop ? o._top - 8 : Math.min(def, o._top - 16)) : def; };   /* r3.732.0：頭上記號離頭頂再高一點 */   /* r3.409.0：調查物件的名牌固定在物件頂端上方 */
-})();
+}));

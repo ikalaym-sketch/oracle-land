@@ -1,0 +1,44 @@
+{
+ "_註": {"ANYX":["r3.842.0：名稱寫什麼就擺什麼"]},
+ "MAPX": {
+  "W_R03_04": {"燈籠下":"obj_banquet_lantern","茶杯":"obj_banquet_cup_table","喜帕":"obj_banquet_veil"},
+  "W_R04_03": {"倒塌的棚子":"obj_mine_timber","木箱下":"obj_mine_crates","燒焦的門":"obj_mine_door","水桶後":"obj_ore_cart_tipped"},
+  "hub_city": {
+   "倉道的門縫": "obj_carrier_door",
+   "渡口的船頭": "obj_carrier_boat",
+   "雨廊的屋簷": "obj_paper_doll_on",
+   "撈金魚": "obj_fest_goldfish",
+   "米埠的米袋": "obj_carrier_rice",
+   "布街的黑布": "obj_carrier_cloth",
+   "鬼族的烤魚攤": "obj_fest_fish",
+   "蘋果糖": "obj_fest_apple",
+   "橋上的燈籠": "obj_fest_lantern"
+  },
+  "T_yukimi": {"石門":"obj_rusty_bell"},
+  "W_R03_07": {"鳥居（一）":"obj_torii_true","鳥居（二）":"obj_torii_true","鳥居（三）":"obj_torii_true"}
+ },
+ "ANYX": {
+  "白色的紙鶴": "obj_crane_on_branch",
+  "鳥居上的護符": "obj_ofuda_post",
+  "門前的紙堆": "obj_paper_pile",
+  "倒下的書架": "obj_fallen_shelf",
+  "橋墩下的木柄": "obj_relic_shaft",
+  "石橋上的刀身": "obj_relic_blade",
+  "宿場的石突": "obj_relic_butt",
+  "倒下的門": "obj_fallen_gate",
+  "舊記憶的殘頁": "obj_doma_page",
+  "立測量樁": "obj_survey_stake",
+  "草裡的酒甕": "obj_sake_jar",
+  "雪地裡的熊靈": "obj_bear_spirit",
+  "古約碑": "obj_old_stele",
+  "握刀的身影": "obj_sword_shadow",
+  "「地」之架": "obj_shelf_earth",
+  "崖邊石碑": "obj_old_stele",
+  "井邊的雷紋": "obj_stone_well",
+  "井邊的風箏": "obj_well_kite",
+  "左邊的封印石": "obj_sz_seal_block",
+  "中間的封印石": "obj_sz_seal_block",
+  "右邊的封印石": "obj_sz_seal_block",
+  "稻草": "obj_rice_stack"
+ }
+}

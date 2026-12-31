@@ -1,0 +1,136 @@
+{
+ "_註": {"SETS":["r3.875.0：每一種最多出現在 3 章；以前只在副本或完全沒有的（天狗、雪女、白鎧鬼、四種雷神）排進來","r3.848.0：a（第一張圖）只出小型；b 重甲、巨體拿掉，一組裡最多一種中型；加入 5 種小型：鐵鼠、狐火、青狐火、鬼提燈、金唐傘"]},
+ "SETS": {
+  "1": [
+   "a karakasa chochin tesso",
+   "a kogumo gaki onichochin",
+   "a hitotsume onichochin gaki",
+   "a kodama kogumo kitsunebi",
+   "a kinkasa akachochin tesso",
+   "b bamboo yamauba kogumo",
+   "b baketanuki tesso tsurube_otoshi",
+   "b yamawaro kitsunebi_ao hitotsume",
+   "b kodama bamboo akakappa",
+   "b rokuro kinkasa onichochin",
+   "b kitsunebi kitsunebi_ao tesso",
+   "c akaoni kioni midorioni",
+   "c hihi yamauba yamawaro",
+   "c kurooni onihei gaki",
+   "c tsurube_otoshi bamboo amanojaku",
+   "c ippon_datara baketanuki shirooni",
+   "d fuka_kikori kyocho fuka_kaji"
+  ],
+  "2": [
+   "aokappa akakappa nozuchi",
+   "banditanuki chadanuki hitotsume",
+   "h sanzoku bandit_knife bandit_archer",
+   "nopperabo nopperabo_f chochin",
+   "konaki_jiji karakasa baku",
+   "d fuka_ryoshi fuka_ashigaru kyocho"
+  ],
+  "3": [
+   "kitsunebi kitsunebi_ao yokyubi",
+   "kijo onryo shikigami",
+   "nekomata mikoshi_nyudo kudagitsune",
+   "nekomata futakuchi_onna akachochin",
+   "biwa_bokuboku baketanuki kitsunebi_ao",
+   "d yoko_tora fuka_kikori kyocho"
+  ],
+  "4": [
+   "enemy_raiju muraiju naruikazuchi",
+   "kanakuma yamawaro fushiikazuchi",
+   "h bandit_axe sanzoku bandit_archer",
+   "nopperabo nopperabo_f amanojaku",
+   "nue sakuikazuchi wakaikazuchi",
+   "ippon_datara yamauba onichochin",
+   "oikazuchi kuroikazuchi muraiju",
+   "hoikazuchi tsuchiikazuchi enemy_raiju",
+   "d yoko_tora fuka_kaji fuka_sohei"
+  ],
+  "5": [
+   "kasha onichochin yoioni",
+   "hitotsume rokuro futakuchi_onna",
+   "tesso sunakake_baba kioni",
+   "wanyudo kasha akachochin",
+   "shirooni akaoni midorioni",
+   "d fuka_kaji fuka_ashigaru kyocho"
+  ],
+  "6": [
+   "komaishi nurikabe shikigami",
+   "h kagemiko kuroonmyo sohei",
+   "yukionna yuki_doji satori",
+   "enemy_karasu tengu aotengu",
+   "itsumade inugami ittan",
+   "mikoshi_nyudo satori inugami",
+   "d fuka_sohei yoko_tora fuka_ashigaru"
+  ],
+  "7": [
+   "kinkasa ittan kudagitsune",
+   "h kunoichi ninja kageshinobi",
+   "h kageyumi akashinobi kunoichi",
+   "hone_onna oboroguruma aoonryo",
+   "hannya hone_onna shikigami",
+   "domeki rokuro kinkasa",
+   "d fuka_ashigaru fuka_kaji fuka_ryoshi"
+  ],
+  "8": [
+   "h bandit_archer bandit_leader sanzoku",
+   "h nobushi yaribushi ashigun",
+   "h sohei yaribushi nobushi",
+   "domeki tsurube_otoshi konaki_jiji",
+   "gashadokuro fuhai hone_onna",
+   "hihi yamawaro kyokotsu",
+   "yoioni shirooni onihei",
+   "d fuka_sohei fuka_kikori yoko_tora"
+  ],
+  "9": [
+   "jorogumo kumohei kogumo",
+   "kijo ubume onryo",
+   "nure_onna omukade kumohei",
+   "akahannya aoonryo kijo",
+   "bamboo omukade kogumo",
+   "biwa_bokuboku nekomata sunakake_baba",
+   "d fuka_kikori yoko_tora kyocho"
+  ],
+  "10": [
+   "umibozu isoonna enemy_ningyo",
+   "wani aokappa tenaga_ashinaga",
+   "mizuchi oogama nure_onna",
+   "ushioni isoonna wani",
+   "maikubi akakappa enemy_ningyo",
+   "d fuka_ryoshi fuka_ashigaru maikubi"
+  ],
+  "11": [
+   "skel skelgun skelred",
+   "yomigun shikome chionryo",
+   "aoandon gaki aoonryo",
+   "fuhai gashadokuro skel",
+   "itsumade shikome gaki",
+   "kyokotsu hone_onna aoandon",
+   "d fuka_ashigaru fuka_sohei yomigun"
+  ],
+  "12": [
+   "h doma_spear_soldier doma_shield_soldier doma_archer",
+   "h doma_ritualist doma_spear_soldier kuroonmyo",
+   "h kagemusha taisho doma_archer",
+   "baku kudagitsune onimiko",
+   "akahannya wanyudo biwa_bokuboku",
+   "kintengu shirokarasu karasugun",
+   "d fuka_sohei fuka_ashigaru yoko_tora"
+  ]
+ },
+ "STY": {
+  "fox": {"a":"fox","sz":1,"r":"dir","p":["line","seek","fan3"]},
+  "wisp": {"a":"wisp","sz":0.95,"r":"dir","p":["seek","line","fan3"]},
+  "talisman": {"a":"talisman","sz":0.8,"r":"dir","p":["pierce","fan3","line"],"hit":"tal_hit"},
+  "fan": {"a":"fan","sz":0.75,"r":"dir","p":["fan3","pierce","line"]},
+  "feather": {"a":"feather","sz":0.85,"r":"dir","p":["fan3","pierce"]},
+  "net": {"a":"net","sz":0.6,"r":"spin","p":["lob","line"]},
+  "water": {"a":"water","sz":0.95,"r":"dir","p":["line","pierce","lob"]},
+  "fire": {"a":"fire","sz":0.6,"r":"tail","p":["line","lob","fan3"],"hit":"fire"},
+  "poison": {"a":"poison","sz":0.7,"r":"up","p":["lob","seek"],"hit":"poison"},
+  "needle": {"a":"needle","sz":0.7,"r":"dir","p":["pierce","fan3"]},
+  "ice": {"a":"needle","sz":0.7,"r":"dir","tint":"150,210,255","p":["pierce","lob"],"hit":"ice"},
+  "dark": {"a":"dark","sz":0.8,"r":"up","p":["line","seek","lob"]}
+ }
+}

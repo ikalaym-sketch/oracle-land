@@ -1,0 +1,28 @@
+{
+ "ALIAS": {
+  "角色": "ui_icon_quest_target",
+  "裝備": "item_armor_windway_body",
+  "武器": "item_weapon_katana_ferry",
+  "夥伴": "ui_icon_interact_hand",
+  "地圖": "ui_icon_map_village",
+  "任務": "ui_icon_map_village",
+  "角色/結局走向": "ui_icon_map_village",
+  "系統": "ui_icon_material_bag",
+  "角色/狀態": "ui_icon_quest_target",
+  "角色/職業": "item_accessory_yata",
+  "角色/修練": "item_consumable_clearbreath",
+  "裝備/穿戴": "item_armor_windway_head",
+  "裝備/背包": "ui_icon_material_bag",
+  "武器/熟練度": "item_material_tamahagane",
+  "武器/技能": "item_key_jade_light",
+  "武器/按鍵": "ui_icon_interact_exclamation",
+  "系統/設定": "item_accessory_compass",
+  "系統/測試": "item_accessory_abacus",
+  "slot_weapon": "item_weapon_katana_ferry",
+  "slot_head": "item_armor_windway_head",
+  "slot_body": "item_armor_windway_body",
+  "slot_hands": "item_armor_windway_hands",
+  "slot_feet": "item_armor_windway_feet",
+  "slot_charm": "item_accessory_yasakani"
+ }
+}

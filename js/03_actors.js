@@ -1,46 +1,20 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 03_actors.js
- * Version : r3.874.0  (2026-12-30)　換天氣（晴陰雨霧、雪地大風雪、沙漠風沙、打雷）；粒子全部換成手繪圖、分前後層、會落地；葉子各四款、每片大小明暗不同；同種妖怪每隻大小明暗差一點
- * 舊版    : r3.871.0  (2026-12-30)　全地圖日夜補齊、水草布會動、夜燈、自己畫的人物補影子、52 位居民新圖
- * 舊版    : r3.870.0  (2026-12-30)　日夜輪替 20 分鐘一輪；人物邊緣光與腳底陰影；雲影與陽光光束；對話時名牌收起、旁人稍暗；秘傳的月亮太陽不再灰掉、換手繪滿月；室內不起霧
- * 舊版    : r3.868.0  (2026-12-30)　晚上：真的燈光與影子、招式照亮四周；休息切換白天晚上、店家打烊、三個夜攤；立體模型感預設開啟
- * 舊版    : r3.867.0  (2026-12-30)　人物站位、名牌與對話修正；21 位居民換新圖（頭身比例修正，阿紺、平八的娘、阿鈴、阿春、權太、小太郎、小六改用自己的圖，小六加半身像）；神木大小；外傳隊友台詞；測試頁新增立體模型感開關（預設關）
- * 舊版    : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
- * 變更    : r3.14.0 普攻判定可偏移圓心（ev.cx，下劈落點）；G.WPN.onFire 鉤子（刺光、流血等）。
- * 變更    : r3.13.0 遠程普攻改由 G.WPN.shoot（槍口／弓弦出手、分類飛行物）；飛行物可帶擊退 p.kb；向量飛行物 p.pk 由 G.FXV.proj 繪製。
- * 變更    : r3.12.0 武器重做接口：每招尺寸校正（G.WPN.actK）、刃線錨點（特效跟著刀身逐格移動）、普攻判定覆寫（patchAct）、
- *           招式改走行為引擎（SKB）、交鋒返脈反擊後可直接接普攻第 4 段、向量特效（G.FXV）與花瓣飛行物。spawnFx 回傳特效物件。
- * 變更    : r3.11.1 走／跑：開始移動一律先走，持續推 0.6 秒（且推過半）才轉跑；放開／推淺回走；跑步中急轉（反向）煞車 0.12 秒回走再加速。
- *           速度 走 1.0／跑 2.3；動畫播放速度跟實際移動速度同步（不滑步）；走路加上下起伏；起跑揚塵。掉落顏色防呆。
- * 變更    : r3.10.0 夥伴出戰：妖怪依仇恨選目標（可打夥伴）；主角受傷先經夥伴護擋／護印；夥伴出手走 damageOni 但用夥伴能力值；
- *           主角重擊命中觸發小連攜；夥伴與投射物一起排序繪製。
- * 變更    : r3.9.1 繪製排序加入前景遮擋物（48_occlude）：角色走到柱子／樹幹後方時被遮住；
- *           NPC 走位踏步（n.walking）與石像狀態（n.stone 灰階）。
- * 變更    : r3.8.0 新增 G.hurtHero（見下）。
- * 變更    : r3.7.2 妖怪體型分級（微0.8／小0.9／人1.0／大1.35／巨1.6，妖狐・狐火1.1），以原圖實測高度（橫向身形取身長）換算；
- *           浮空／輪心錨點改腳底；招式個別比例 k（妖狐・山童・轆轤首）。體型與強弱分開：微／小仍較弱較快。
- *           新增 G.hurtHero(atk, srcX)：頭目招式共用的主角受傷（防禦／架勢減傷、無敵幀、霸體）。
- * 變更    : r3.1.0 技／特技／奧義改由 15_skill 行為引擎執行；增益／敵人狀態（降防、易傷、標記、緩速）計入傷害；霸體不被打斷；
- *           投射物：追蹤、迴旋回程、拋物線、爆炸範圍、分裂、散彈；長時間招式動畫循環；跳躍高度。
- * 變更    : r3.0.5 箭矢／子彈／炸彈放大 2.2 倍並加彈道殘影（原本太小看不到）。
- * 變更    : r3.0.4 按鍵改為 普攻／招式×3（組合技）／技×2／身法×2／奧義；閃身依搖桿方向、不推＝後跳；架勢招式格擋反擊；
- *           技能接專屬特效＋屬性特效；進化／極意實效（範圍、多段、劍氣、持續傷害區、暈眩、必暴擊、回復、穿透、拉近）；
- *           招式收招停 0.1 秒；奧義無敵上限 40 格；千本櫻結束落櫻。
- * 變更    : r3.0.3 刀光放大（普攻 ×1.6、技能／奧義 ×1.9）、命中特效 ×1.4。
- * 變更    : r3.0.2 修正刀光／命中特效畫在腳底（特效錨點為圖片中心，改放胸口高度）；跑步改用 8 格專用跑步動作。
- * 變更    : r3.0.1 走／跑切換加遲滯、換步態時從第 1 格開始（修正移動抽筋；圖集水平錨點改軀幹中心，見 a/p）。
- * 變更    : r3.0.0 主角改用武器圖集（12_anim）逐幀錨點／毫秒播放；10 武器普攻連段＋技／特技／奧義由動作合約驅動
- *           （命中時間、形狀 sector/line/circle/field/projectile、位移、無敵、可取消時機）；投射物；圖集特效；
- *           敵人改為多種妖怪（P2 圖集，依場景名單載入），赤鬼保留舊圖；白閃剪影改 LRU 上限 240 格。
- * 變更    : r2.2.0 掉落物分錢／素材／裝備，各用不同顏色光柱與名牌；錢自動飛向主角；NPC 對話泡泡掛點。
+ * 神諭之地 — 03_actors.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 角色：主角、敵人、掉落、傷害、繪製
+ * ========================================================================== */
+
+/* ■ 03_actors
+ * 說明    : G.hurtHero（見下）。
  * 說明    : 角色——主角狀態機（idle／walk(run)／atk／skill／ult／dodge／dash／hurt）、敵人 AI（接近→紅圈預警→判定→硬直）、
  *           NPC、白丸協戰、掉落物、特效／數字。依賴：00_core、02_scene、12_anim、13_weapons。輸入由 04_ui 寫入 G.IN。
  *           合約單位換算：距離 ×K（1.4）＝本版世界座標；傷害倍率＝合約傷害／16（打刀普攻第 1 段＝1.0）。
- * ========================================================================== */
-'use strict';
+ */
+G.MOD(40, '03_actors', (function () {
+  'use strict';
 G.H = { x: 150, y: 650, face: 1, st: 'idle', t: 0, ms: 0, hp: 120, hpMax: 120, combo: 0, buf: false, inv: 0, vx: 0, dist: 0, dashCd: 0, hits: [], act: null, cd: {} };
 G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flash = 0;
-G.ONI_RATIO = 1.38;
 (function () {
   const ctx = G.ctx, H = G.H, SC = G.SC, A = G.ANIM, K = 1.4, DMG0 = 16, TK = 1000 / 60, RUN_MS = 600;   // RUN_MS：持續推多久從走轉跑
   const HITFX = { cut: 'weapon_cut_a', thrust: 'weapon_thrust_a', blunt: 'weapon_blunt_a' };
@@ -167,7 +141,7 @@ G.ONI_RATIO = 1.38;
     if (a.kind === 'hurt') tryMove(H, -H.face * 1.2, 0);
     if (a.kind === 'guard') H.guard = t < a.T;   // 架勢：期間受擊自動格擋反擊
     if (a.kind === 'dash') { dashHit(); if (t % 3 === 0) ghost(); }
-    if (a.kind === 'ult' && t % 4 === 0) ghost();
+    if (a.kind === 'ult' && t && t % 4 === 0) ghost();   /* 第 0 格還是上一個動作的姿勢（刀橫著），不留殘影 */
     while (a.ei < a.ev.length && t >= a.ev[a.ei].at) { const ev = a.ev[a.ei++]; fire(ev, a, wp, a.ei === a.ev.length); }
     if (H.act !== a) return;
     if (a.kind === 'atk' && H.buf && H.combo + 1 < wp.combo.length && canCancel(0)) { nextCombo(mx, wp); return; }
@@ -261,13 +235,38 @@ G.ONI_RATIO = 1.38;
     const r = H.st === 'walk' ? (H.run ? REC('run') || REC('walk') : REC('walk')) : REC('idle'); return r ? A.frameAt(r, H.ms) : null;
   }
   G.heroFrame = heroFrame;
-  const HK = G.HERO_DRAWK = 0.957;
+  const HK = 0.957;
   G.HVK = 1.047;   /* r3.743.0 主角待機實際畫面身高 ÷ HERO_H（實測 67／64）：給「以主角身高為 1」的人物比例用 */   /* r3.579.0：主角畫面高度＝小雪 ×1.1（原本 ×1.15）；判定單位 HERO_H 不動 */
   /* 身體轉動／壓低（招式設 H.act.bd＝[轉角（朝前翻為正）, 橫縮放, 直縮放]）：只轉人，影子不轉 */
   G.bodyXf = fn => { const a = H.act, b = a && a.bd; if (!b) return fn(); const k = G.HERO_H * SC.depth(H.y), fy = H.y - (H.hop || 0), pv = 0.45 * k; ctx.save(); ctx.translate(H.x, fy); ctx.scale(b[1] || 1, b[2] || 1); if (b[0]) { ctx.translate(0, -pv); ctx.rotate(b[0] * (H.face < 0 ? -1 : 1)); ctx.translate(0, pv); } ctx.translate(-H.x, -fy); try { fn(); } finally { ctx.restore(); } };
   G.hopSh = () => 1 - 0.4 * Math.min(1, (H.hop || 0) / (G.HERO_H * SC.depth(H.y)));   /* 躍得越高影子越小 */
+  /* ---------- 空手 ----------
+   * 城鎮、安全區、說話、演戲時不拿武器（圖集 a/p/rest_<外觀>：待機、說話；武士另有空手跑）；六把武器共用一套。
+   * 其他四套外觀跑步時武器本來就收著，跑步用原本的圖；慢走原本手上拿著武器，改用同一套跑步放慢（176 clipOf）。
+   * 照舊拿武器的：場上有敵人、剛出過手 1.5 秒內、野外走動、練武場、攻寨、守城、天下爭霸。戰鬥中的跑步永遠用原本拿武器的圖。
+   * 顏色、身高在做圖時就對齊各外觀原本的圖；跑步的快慢跟著實際移動距離走，腳不打滑。 */
+  const REST = { SK: { samurai: 1, norse: 1, hoplite: 1, hunter: 1, dragon: 1 }, sc: '', last: -999, stay: 0, ph: 0, t: 0, x: 0, y: 0, ln: null, t0: 0, end: 0, ld: NaN };
+  const foeOn = scr => { for (const e of G.E) if (e && !e.ally && !e.train && e.st !== 'dead' && e.hp > 0 && (!scr || !G.FOES_ONSCR || G.FOES_ONSCR(e))) return true; return false; };
+  const restOn = () => restIf() && !!A.get(restKey());
+  function restKey() { const sk = (G.GROW && G.GROW.jd && G.GROW.jd().skin) || 'samurai'; return REST.SK[sk] ? 'rest_' + sk : G.SKIN2 && G.SKIN2.IDS[sk] ? '' : 'rest_samurai'; }
+  function restIf() { const d = SC.def, t = G.t; if (!d || G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; if (REST.sc !== SC.id) { REST.sc = SC.id; REST.last = -999; REST.stay = 0; }
+    if (H.act || H.recov > 0 || H.guard || (H.hop || 0) > 1 || (H.st !== 'idle' && H.st !== 'walk')) { REST.last = t; REST.stay = 0; return false; }
+    if ((G.TRAIN && G.TRAIN.on) || (G.CAMP && G.CAMP.on) || (G.HW && G.HW.fight)) return false;
+    if (G.DLG.active() || (G.QSTAGE && G.QSTAGE.Z)) { if (foeOn(1)) { REST.last = t; REST.stay = 0; } else if (G.DLG.active() || t - REST.last > 90) REST.stay = 1; return !!REST.stay; }   /* 說話、演戲：畫面上沒有敵人就空手 */
+    if (d.safe || d.town || /^(hub_|T_)/.test(SC.id || '')) { if (foeOn(0)) { REST.last = t; return false; } return t - REST.last > 90; }
+    if (REST.stay && H.st === 'idle') return true; REST.stay = 0; return false; }   /* 野外說完話：站著就先不拿，一走動就拿起來 */
+  function restDraw() { if (G.mode !== 'play' || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; const t = G.t, key = restKey(); if (!key) return false;
+    const u = A.get(key); if (!u && !(Math.abs(t - REST.ld) < 300)) { REST.ld = t; A.load(key).catch(() => {}); }   /* 一進遊戲就先載好；圖還沒到＝先用原本的 */
+    if (!restIf() || !u || (H.st === 'walk' && !u.act.run)) return false; const s = SC.depth(H.y), RN = u.act.run, dt = t - REST.t; let c = 'idle', ms = t * TK;
+    if (dt > 0) { const v = dt > 6 ? 0 : Math.hypot(H.x - REST.x, H.y - REST.y) / dt / s; REST.ph += Math.min(dt, 6) * Math.max(0.07, Math.min(0.215, v / 10.5)) * (RN ? RN.f[0][6] : 0); REST.t = t; REST.x = H.x; REST.y = H.y; }
+    if (H.st === 'walk') { c = 'run'; ms = REST.ph; }
+    else { const D = G.DLG, L = D.active() && D.list[D.i]; REST.ph = 0;
+      if (L && L.text && SC.speaker() === H) { if (REST.ln !== L) { REST.ln = L; REST.t0 = t; REST.end = 0; } const q = (t - REST.t0) * TK, T = A.dur(u.act.talk); if (D.shown < L.text.length) REST.end = Math.ceil((q + 1) / T) * T; if (q < REST.end) { c = 'talk'; ms = q; } } else REST.ln = null; }   /* 自己說話才比手勢；字跑完、這一輪手勢做完就放下 */
+    shadow(H.x, H.y, 15 * s); A.draw(u, A.frameAt(u.act[c], ms), H.x, H.y, G.HERO_H * s / u.refH, H.face < 0, 1); return true; }
+  G.REST = { on: restOn, draw: restDraw };   /* on＝現在是空手 */
   G.drawHero = function () {
     if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不畫 */
+    if (restDraw()) return;
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();
     const sc = G.HERO_H * HK * s / (u.refH || 130) * G.WPN.actK(H.act ? H.act.cn || H.act.name : H.recov > 0 && H.lastN ? H.lastN : H.st === 'walk' ? (H.run ? 'run' : 'walk') : 'idle');   // 每招尺寸校正
     const bob = !H.act && H.st === 'walk' && !H.run ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0;   // 走路上下起伏（每 2 格一步）
@@ -291,7 +290,6 @@ G.ONI_RATIO = 1.38;
   G.LVS = { hp: L => (L <= 100 ? 70 + 30 * (L - 1) : 3040 + 15 * (L - 100)) * (1 + 0.002 * Math.min(L, 100)),
     mA: L => L <= 100 ? Math.max(1, Math.min(2.3, 1 + 0.03 * (L - 10))) : Math.max(1.6, 2.3 - 0.003 * (L - 100)),
     atk: L => (10 + 4 * (L - 1)) * G.LVS.mA(L), def: L => L <= 100 ? 2 * L : 200 + (L - 100) };
-  G.enemyCls = cls;
   /* r3.49.0：圖集內個別動作畫得比走路小／大（實測身形比例），出手、受擊時大小不跳 */
   const KFIX = { kageyumi: { attack: 0.78 } };   /* r3.265.0：拿掉塗壁、僧兵、忍者、貓又的手動倍率——出手／受擊時會突然變大（塗壁 ×1.4、僧兵受擊 ×1.3）。改由 90_fix 依各動作實際身形自動對齊；只留影弓（自動判不到） */
   /* r3.298.1：新版士兵的放箭點／槍口（enemies.json shot：相對腳底的位移與出手時間比例）→ 世界座標 [x, y, 離地高, 時間比例] */
@@ -564,15 +562,16 @@ G.ONI_RATIO = 1.38;
   G.RN = 0;   /* 畫面編號：每畫一次加 1（90／120Hz 手機同一格 G.t 會畫兩次，要判斷「這一次畫面」用這個，不能用 G.t） */
   G.drawWorld = function () { G.RN++; SC.ovq = []; { const t = (G.DLG.list && G.DLG.active()) || (G.VX && G.VX.dimT > 0 && G.VX.dimA > 0.6) ? 0 : 1; SC.tagA += (t - SC.tagA) * 0.16; if (Math.abs(t - SC.tagA) < 0.02) SC.tagA = t; }   /* 對話、大招壓暗背景時，名牌收起來 */
     const Z = SC.begin(), HD = G.GLR && G.GLR.hd && G.GLR.hd.on ? G.GLR : null; if (HD) HD.dimSt(); if (HD && G.OCC && G.OCC.cast) { G.OCC.near(); G.OCC.cast(); }   /* HD＝立體模型感（219）：先畫房子的影子，下面每個人報自己站哪一排 */
-    if (HD) HD.zset(H.y, 3); SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); }); if (HD) HD.zset(null);
+    if (HD) HD.zset(H.y, 3); if (!(G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8)) SC.layer('g', () => SC.drawExits()); SC.layer('o', () => G.STORY.drawMarks()); SC.layer('g', () => { G.drawLoot(Z); if (G.PEV) G.PEV.drawZones(); }); if (HD) HD.zset(null);
     L.length = 0; { const q = SC.ovq; SC.ovq = null; for (const v of q) L.push({ y: v[0].y + 1.5, lb: v }); }   /* 互動點的名牌照站的位置排前後 */ L.push({ y: H.y, h: 1 }); if (G.SLASHFX && G.SLASHFX.back) L.push({ y: H.y - 0.5, sfb: 1 });   /* r3.738.0：刀光身後層（圓環後半圈、分層元件後片）排在主角前一層 */
     { const cull = G.TK && G.TK.LIVE && G.TK.LIVE.on, V0 = cull ? G.SC.view() : null, cx0 = G.SC.cam.x, cy0 = G.SC.cam.y; for (const e of G.E) if (e.delay <= 0 && (!cull || e.boss || e.bb || (Math.abs(e.x - cx0) < V0.vw / 2 + 220 && Math.abs(e.y - cy0) < V0.vh / 2 + 320))) L.push({ y: e.y, e }); }   /* r3.826：天下爭霸合戰：畫面外的敵人不畫 */
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);   /* 攻寨：斜牆的前後 */
-    L.sort((a, b) => a.y - b.y); for (const o of L) if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    L.sort((a, b) => a.y - b.y); const dk9 = G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 秘傳、奧義把背景壓黑時，擺設、木箱、擋路的樹和屋頂遮罩也不畫（不然會亮亮地擋在太陽、主角前面） */ for (const o of L) if (dk9 && (o.n ? o.n.objd || (G.FN.isObj && G.FN.isObj(o.n)) : o.oc && !o.fx && !o.lb && (o.oc.p || o.oc.st || !o.oc.fn))) continue; else if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
     if (HD) { HD.cast = null; HD.dim(null); HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }
   };
 })();
+}));

@@ -1,12 +1,12 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 94_gojo.js
- * Version : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.846.0  (2026-12-25)　第四批（劍豪的後來 8 段、道場、陌生人）＋後期難度調整＋介面與文字清理
- * 舊版    : r3.841.0  (2026-12-25)　出怪改成隨機組合（每章 5～6 組、不連續重複）；第一章擊退赤鬼真的出赤鬼；鐵藏不再混在小怪裡；兩岸城橋未修好前橋上沒有人；外傳士兵會攻擊；白丸守門減傷恢復
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.827.0  (2026-12-22)　橋上再戰改水墨頁（438）：左＝章節頭目／副本頭目／劍豪，中＝對手大圖，右＝難度與獎勵
- * 舊版    : r3.793.0  (2026-12-17)　封城～奪回作戰期間弁慶／牛若丸／九尾不在橋上
- * 變更    : r3.54.0 新增。第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
+ * 神諭之地 — 94_gojo.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 五條大橋與單挑模式
+ * ========================================================================== */
+
+/* ■ 94_gojo
+ * 說明    : 第 7 章大型支線「五條大橋」重做＋單挑模式＋弁慶再戰＋世界事件「五條月夜」。
  *           ・c7_s_benkei 改 5 段：守橋開場 → 擊敗武藏坊弁慶（b_mb_benkei 真圖集，橫掃／踏震／架勢）→ 牛若丸登場
  *             → 月下決鬥（單挑：夥伴退場、只剩主角；敵＝b_yoshitsune 招式組）→ 收尾（弁慶成為家臣、開放再戰）。
  *           ・c12_s_yoshitsune 第 1 段改成單挑。
@@ -17,11 +17,11 @@
  * 存檔    : flags.ushiwaka（舊）、flags.gojoDone、flags.gojoWins。
  * 依賴    : 26_boss（B.start／reg）、45_boss_mini（B.MINI）、41_boss_yoshitsune、53_quest（Q.L／STAT／next）、52_hub（travel、marks）、
  *           49_party（slots／sync）、22_event（EV.WEV／world）、07_rpg（roll／addItem／gainExp）。
- * ========================================================================== */
-'use strict';
-(function () {
-  const B = G.BOSS, Q = G.QST, HUB = G.HUB, SC = G.SC, H = G.H, F = () => G.SAVE.data.flags; if (!B || !Q || !HUB || !B.MINI) return;
-  const say = (who, text) => ({ who, text }), act = fn => ({ do: fn }), MAP = 'Q_gojo_bridge_duel', M = B.MINI, S = B.api.S;
+ */
+G.MOD(930, '94_gojo', (function () {
+  'use strict';
+  const B = G.BOSS, Q = G.QST, HUB = G.HUB, SC = G.SC, H = G.H, F = G.FN.flags; if (!B || !Q || !HUB || !B.MINI) return;
+  const say = G.FN.say, act = G.FN.act, MAP = 'Q_gojo_bridge_duel', M = B.MINI, S = B.api.S;
   /* ---------- 1. 弁慶單體頭目 ---------- */
   B.reg('gojo_benkei', { name: '武藏坊弁慶', sub: '五條大橋', unit: 'b_mb_benkei', hpK: 7, atkK: 1.4, nat: 1, dir: 'right3q', map: [],
     actors: [{ id: 'benkei', name: '武藏坊弁慶', size: M.DEF.benkei.size * 1.1, unit: 'b_mb_benkei', moves: [] }], mv: M.MV, director: M.director, underBody: M.underBody, drawOver: M.drawOver,
@@ -73,26 +73,20 @@
   const qb = Q.by.c7_s_benkei;
   if (qb) { qb.desc = '五條大橋上，有個巨漢僧兵每晚攔路搶刀。';
     qb.steps = [
-      { t: 'cut', map: MAP, lines: [say('', '（月光鋪在五條大橋上。橋中央，一個比門還高的僧兵拄著長刀站著，背上插滿了刀。）'),
-        say('benkei', '來者止步！我乃武藏坊弁慶。這座橋，九百九十九把刀已經過了。'), say('benkei', '把你的刀留下——它會是第一千把。'), say('soma', '刀是用來守人的，不是拿來給你收藏的。'), say('benkei', '好！那就用刀說話！')] },
+      { t: 'cut', map: MAP, lines: G.LN('94_gojo.1') },
       { t: 'duel', map: MAP, boss: 'gojo_benkei', name: '武藏坊弁慶', sub: '五條大橋・守橋', text: '在橋上擊敗弁慶', lvUp: 1,
-        pre: [say('benkei', '這一千把刀的心願，就賭在你身上了！')] },
-      { t: 'cut', map: MAP, lines: [say('benkei', '……我、我輸了？'), say('', '（笛聲。一個少年從橋欄上輕輕落下，木屐踩在欄杆上，竟沒有一點聲音。）'),
-        say('ushiwaka', '哈哈！弁慶，你也有今天！'), say('benkei', '你、你是剛才在欄杆上吹笛的小鬼……'), say('ushiwaka', '我是牛若丸。'), say('ushiwaka', '神社的劍士，你的劍很直。……直到讓人想試試看。'),
-        say('ushiwaka', '跟我比一場。只有你和我——不准幫手。'), say('soma', '（夥伴們互看一眼，退到了橋頭。）')] },
+        pre: G.LN('94_gojo.2') },
+      { t: 'cut', map: MAP, lines: G.LN('94_gojo.3') },
       { t: 'duel', map: MAP, boss: 'yoshitsune', name: '牛若丸', pid: 'ushiwaka', sub: '月下五條大橋・單挑', text: '月下決鬥：和牛若丸單挑', solo: 1, lvUp: 2, hpK: 0.55,
-        pre: [say('ushiwaka', '月亮正好。'), say('ushiwaka', '來吧——看你接不接得住！')] },
-      { t: 'cut', map: MAP, lines: [say('ushiwaka', '……呼。好久沒有輸得這麼痛快了。'), say('benkei', '少主！'), say('ushiwaka', '少主？……你剛才叫我什麼？'),
-        say('benkei', '能贏過我的人，弁慶就跟定了。從今天起，我是你的家臣！'), say('ushiwaka', '那剛好。這位劍士，我還想再比——弁慶，以後幫我在橋頭顧著。'),
-        say('benkei', '遵命！……劍士，以後想找誰再打一場，就到兩岸城的橋上找我。'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); firstHiden(); })] }];
+        pre: G.LN('94_gojo.4') },
+      { t: 'cut', map: MAP, lines: [...G.LN('94_gojo.5'), act(() => { F().ushiwaka = 1; F().gojoDone = 1; G.SAVE.markDirty(); firstHiden(); })] }];
     const d0 = qb.done; qb.done = function () { if (d0) d0.apply(this, arguments); F().ushiwaka = 1; F().gojoDone = 1; firstHiden(); G.STORY.later(200, () => G.UI.banner('五條大橋', '兩岸城橋上的弁慶：可再戰已擊敗的頭目')); }; }
   const qy = Q.by.c12_s_yoshitsune;
   if (qy && qy.steps[0]) { qy.steps[0] = { t: 'duel', map: MAP, boss: 'yoshitsune', name: '源義經', pid: 'yoshitsune', sub: '決戰前的比劍・單挑', text: '和義經單挑', solo: 1, lvUp: 3,
-      _si: 0, P0: [say('ushiwaka', '——不，今天就用這個名字吧。源九郎義經。'), say('ushiwaka', '這次我不會留手。')],
+      _si: 0, P0: G.LN('94_gojo.6'),
       get pre() { let L = []; try { L = (typeof this.lines === 'function' ? this.lines() : this.lines) || []; } catch (x) {} return L.concat(this.P0); } };   /* r3.291.0：比劍前先播 ch12 的 s0 台詞 */
     if (qy.steps[1]) delete qy.steps[1].u; }
   /* ---------- 5. 兩岸城橋上的弁慶：再戰 ---------- */
-  const TIER = [['普通', 0, 1], ['困難', 6, 1.6], ['修羅', 14, 2.6]];
   function beaten() { const out = [], seen = {}; for (const m in B.MAP) { const id = B.MAP[m], D = B.DEF[id]; if (!D || seen[id] || id === 'gojo_benkei') continue; const ch = HUB.chOf && HUB.chOf(m); if (F()['boss_' + m] || (ch && F()['clear' + ch])) { seen[id] = 1; out.push([id, D.name, D.dungeon || /^D_/.test(m) ? '副本' : '章節']); } }
     if (F().gojoDone && !seen.yoshitsune) out.push(['yoshitsune', '牛若丸（單挑）', '五條', 1]);
     if (seen.kyubi && B.DEF.kyubi_h) out.push(['kyubi_h', '白九尾・人形', '五條']);   /* r3.292.0：打過九尾就能在橋上挑戰她的人形 */
@@ -112,12 +106,12 @@
     const q = L[Math.floor(Math.random() * L.length)]; d.hhint[q.id] = 1; d.hiden[q.id] = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.UI.banner('悟得秘傳', '學會「' + q.n + '」——秘傳書可看出招順序')); return q.n; }
   /* r3.699.0：打贏牛若丸（五條大橋支線月下單挑）先給一招秘傳；舊存檔在找弁慶時補發 */
   function firstHiden() { if (F().gojoHd) return; F().gojoHd = 1; G.SAVE.markDirty(); hintDrop(0, true); }
-  function rematch() { const L = beaten(); if (!L.length) return G.DLG.start([say('benkei', '你還沒打倒過什麼像樣的對手吧？打倒了再來找我。')]);
+  function rematch() { const L = beaten(); if (!L.length) return G.DLG.start(G.LN('94_gojo.7'));
     if (F().gojoDone && !F().gojoTip) { F().gojoTip = 1; const re = !F().gojoHd; if (re) firstHiden(); G.SAVE.markDirty();
       return G.DLG.start([say('benkei', re ? '對了，少主託我轉交這個——那晚月下那一劍，他說你看得懂。' : '劍士，那晚跟少主一戰，你悟到了什麼吧？'),
-        say('benkei', '我跟你說，刀這種東西，越是跟強的人打，越會看見以前看不見的路。'), say('benkei', '來橋上再戰吧。對手越強，悟出別的秘傳的機會就越大——聽說打到無間，一次都不會落空。'),
+        ...G.LN('94_gojo.8'),
         { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '下次再說', then: [] }] }]); }
-    G.DLG.start([say('benkei', '想跟誰再打一場？我在橋上替你擺好陣勢。'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
+    G.DLG.start([...G.LN('94_gojo.9'), { choice: [{ label: '挑選對手', then: [act(() => G.STORY.later(1, rpage))] }, { label: '不了', then: [] }] }]); }
   /* r3.275.0：再戰頁（對話選「挑選對手」打開）：左已擊敗的頭目、右難度與獎勵、右下出戰 */
   let RT = 0;   /* r3.275.2：再戰難度＝遊戲難度（普通／困難／修羅／無間，數值照 73_diff），獎勵倍率＝該難度的錢倍率 */
   const RDI = [1, 2, 3, 4], RK = i => ((G.GDIFF || [])[i] || {}).gold || 1, ROPEN = i => !G.GDIFF || !G.GDIFF.open || G.GDIFF.open(i);
@@ -155,7 +149,7 @@
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'gojo_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'gojo' && !w.done && w.map === 'hub_city' && F().gojoDone) yoshi(); }
     if (SC.id === 'hub_city' && HUB.marks && !HUB.marks.some(m => m.id === 'kit_ev')) { const w = G.EV && G.EV.world && G.EV.world(); if (w && w.k === 'kitsune' && !w.done) kit(); } };   // r3.86.0：離開再回來／讀檔後牛若丸補回橋上
   /* ---------- 6. 世界事件：五條月夜 ---------- */
-  (function wait() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait, 50);
+  (function wait() { const EV = G.EV; if (!EV || !EV.WEV) return G.WAIT(wait, 50);
     EV.WEV.gojo = { n: '五條月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !bad(), d: () => '牛若丸在兩岸城的橋上等你月下比劍',
       start(c) { c.quiet = 1; c.obj = () => '五條月夜：到兩岸城橋上找牛若丸'; yoshi(c); } }; })();
   /* 牛若丸站上朱橋（事件開始時，或回到兩岸城時事件還沒完成） */
@@ -164,10 +158,10 @@
         G.ANIM.load('b_yoshitsune').then(u => { yLoad = 0; const w = G.EV.world(); if (SC.id !== 'hub_city' || (c && c.done) || !w || w.k !== 'gojo' || w.done) return; const p = onBridge(70);
           G.NPC = G.NPC.filter(n => n.gojo !== 'y'); HUB.marks = HUB.marks.filter(m => m.id !== 'gojo_ev');
           G.NPC.push({ anim: 1, gojo: 'y', u, clip: u.act.yoshitsune_p1_idle_right3q, hk: 1.0, x: p[0], y: p[1], face: -1, name: '牛若丸', pid: 'ushiwaka' });
-          HUB.marks.push({ id: 'gojo_ev', x: p[0], y: p[1], label: '牛若丸・月下比劍', kind: 'look', main: true, run: () => G.DLG.start([say('ushiwaka', '今晚的月亮，適合比劍。'), say('ushiwaka', '到五條大橋來——一對一。'),
+          HUB.marks.push({ id: 'gojo_ev', x: p[0], y: p[1], label: '牛若丸・月下比劍', kind: 'look', main: true, run: () => G.DLG.start([...G.LN('gojo_ev.1'),
             { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '五條月夜' ? G.EV.cur : null); if (cc) cc.done = true; DU.pend = { id: 'yoshitsune', name: '牛若丸', pid: 'ushiwaka', up: 4, k: 2, solo: 1, ev: 1 }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '你們跟著笛聲走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { yLoad = 0; }); }
   /* ---------- 7. r3.292.0 世界事件：狐火月夜（九尾以人形邀戰；打過九尾、完成五條大橋） ---------- */
-  (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return setTimeout(wait2, 50);
+  (function wait2() { const EV = G.EV; if (!EV || !EV.WEV) return G.WAIT(wait2, 50);
     EV.WEV.kitsune = { n: '狐火月夜', map: 'hub_city', p: 7, need: () => !!F().gojoDone && !!F().boss_W_R03_07 && !bad(), d: () => '九尾在兩岸城的橋上等你，想讓你見見她的本相',
       start(c) { c.quiet = 1; c.obj = () => '狐火月夜：到兩岸城橋上找九尾'; kit(c); } }; })();
   let kLoad = 0;
@@ -175,8 +169,7 @@
     G.ANIM.load('b_kyubi_h').then(u => { kLoad = 0; const w = G.EV.world(); if (SC.id !== 'hub_city' || (c && c.done) || !w || w.k !== 'kitsune' || w.done) return; const p = onBridge(70);
       G.NPC = G.NPC.filter(n => n.gojo !== 'k'); HUB.marks = HUB.marks.filter(m => m.id !== 'kit_ev');
       G.NPC.push({ anim: 1, gojo: 'k', u, clip: u.act.kyubih_idle_right3q, hk: 1.1, x: p[0], y: p[1], face: -1, name: '九尾', pid: 'kyubi' });
-      HUB.marks.push({ id: 'kit_ev', x: p[0], y: p[1], label: '九尾・狐火月夜', kind: 'look', main: true, run: () => G.DLG.start([say('kyubi', '上次你見到的，是妾身的狐身。'), say('kyubi', '今晚月色好，讓你見見妾身的本相。'),
-        say('kyubi', '到五條大橋來。……夥伴一起來也無妨，狐靈不會只咬一個人。'),
+      HUB.marks.push({ id: 'kit_ev', x: p[0], y: p[1], label: '九尾・狐火月夜', kind: 'look', main: true, run: () => G.DLG.start([...G.LN('kit_ev.1'),
         { choice: [{ label: '應戰', then: [act(() => { const cc = c || (G.EV.cur && G.EV.cur.n === '狐火月夜' ? G.EV.cur : null); if (cc) cc.done = true;
           DU.pend = { id: 'kyubi_h', name: '白九尾・人形', up: 4, k: 2, solo: 0, ev: 1, evk: 'kitsune', evn: '狐火月夜' }; G.SAVE.data.qret = 'hub_city'; HUB.travel(0, '狐火一盞一盞亮起，領著你們走上五條大橋……', [], MAP); })] }, { label: '晚點再說', then: [] }] }]) }); }, () => { kLoad = 0; }); }
-})();
+}));

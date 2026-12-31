@@ -1,0 +1,23 @@
+{
+ "NEAR": {
+  "c1_after:0": {"at":"home_stand","dx":40,"who":"阿松","with":[{"who":"小太","dx":46,"dy":6}]},
+  "c1_after:2": {"at":"stone_stand","dx":-90,"dy":30,"who":"道摩","label":"封印石旁的人影"},
+  "c2_after:0": {"at":"center","dy":-10,"who":"五平","with":[{"who":"真穗","dx":60}]},
+  "c2_after:1": {"at":"east_arrival","dx":-260,"dy":10,"who":"汐音"},
+  "c3_m3:0": {"at":"center","dx":60,"dy":-30,"who":"葛葉"},
+  "c3_after:0": {"at":"center","who":"狐族長者","with":[{"who":"花澄","dx":64}]},
+  "c4_after:0": {"at":"center","who":"平八","with":[{"who":"天狗長者","dx":70}]},
+  "c5_m3:0": {"at":"center","dx":120,"who":"茨木"},
+  "c5_after:0": {"at":"center","who":"冬乃","with":[{"who":"鬼族守爐人","dx":70}]},
+  "c5_after:1": {"at":"torii_arrival","dy":-60,"who":"道摩","label":"鳥居外的人影"},
+  "c6_after:0": {"at":"center","dx":150,"who":"須佐之男"},
+  "c6_after:2": {"at":"hall_stand","dy":70,"who":null,"label":"拜殿前的符紙"},
+  "c7_m1:3": {"at":"gate","dy":90,"who":"景綱"},
+  "c7_m3:4": {"at":"east_arrival","dx":-220,"who":"道摩","label":"紙閣外的影子"},
+  "c7_after:0": {"at":"center","who":"景綱","with":[{"who":"文也","dx":-64},{"who":"長壁姬","dx":70}]},
+  "c8_m2:2": {"at":"center","dx":220,"dy":-30,"who":"道摩","label":"密信的主人"},
+  "c8_after:0": {"at":"center","who":"酒吞童子","with":[{"who":"茨木","dx":-80},{"who":"茂兵衛爺","dx":80}]},
+  "c10_after:0": {"at":"center","who":"汀江"},
+  "c10_b_fest:2": {"at":"center","who":"花澄","with":[{"who":"汐音","dx":-64}]}
+ }
+}

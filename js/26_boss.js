@@ -1,48 +1,36 @@
 /* ==========================================================================
- * 神諭之地 重製版 — 26_boss.js
- * Version : r3.864.0  (2026-12-29)　分層地圖的房子釘在著地線（不再漂移）、只有主角被擋住才透明；荒廢的拜殿不再站人；小雪不掛名牌；掉落物名牌不再上下跳；刪掉沒用到的舊圖
- * 舊版    : r3.860.0  (2026-12-29)　第 1 章新鏡頭（遠近自然縮放，走路、劇情、頭目戰同一套）；78 張地圖改好懂的名字，台詞、任務、天下爭霸據點一起改；章末由小雪帶你一起回神社、直接接後山封印檢查；披肩、古錢當場說
- * 舊版    : r3.859.0  (2026-12-28)　天下爭霸：三女神拆成三名武將、半身像換大圖、頭像方向、大型武將合戰大小、研究數量照研究所等級、談判重做（可要地、要名物）
- * 舊版    : r3.858.0  (2026-12-28)　第 11 章照新順序（分藥、送亡魂、小雪失蹤、後山遺物、下黃泉）；漲潮重做、避潮台用得到；奪回兩岸城改 8 波；潮汐祭重做；同一張圖一次只打一件；說話與打鬥的人原地交接、同一人不再站兩個；普攻漏傷害補回；轉生後外傳不再直接開
- * 舊版    : r3.840.0  (2026-12-25)　天下爭霸：日期制（年月日、行軍天數、武將占用天數）、委任與出兵方針、出征可帶兵糧與軍資金、圍城斷糧與送糧、電腦會圍城、家臣交辦、多城合攻與改道、地圖部隊與旗幟新圖、據點大小與大地圖顯示、出征頁精簡、城內房屋與小道、居民走動；劇情：任務提示去括號、追蹤一致、海邊營火
- * 舊版    : r3.839.0  (2026-12-25)　天下爭霸：合戰高潮（突入、擊破、總攻、潰逃）與電腦指揮、士氣與城牆調整、戰前戰術；玩測報告修正；浪人來訪、具申提案人輪替；探索戰報、盟約到期、委任保留金；本丸升級鷹架
- *           ・預兆期間（該頭目自己放的危險區還沒結束）出招與動畫以 tk 倍速進行：普通～困難 1/1.35、修羅／無間 1/1.15
- *           ・收招後多 0.2 秒破綻；出招間隔（enc.cd）×1.2（修羅以上 ×1.1）。小頭目（mb_）、隱藏頭目（h_／t_）已另外調過，不套用
- * 舊版    : r3.19.2  （r3.19.2：頭目也會改打誘敵分身）
- * 舊版    : r3.10.0  (2026-11-13)
- * 變更    : r3.10.0 頭目依仇恨選目標（G.BTGT 代理：頭目讀 H.x/H.y＝目前目標）；範圍招判定主角與夥伴，打到誰扣誰。
- * 變更    : r3.9.0 擊敗時呼叫 G.BOSS.onEnd(enc)（夥伴信物掉落用）。
- * 變更    : r3.9.0 actor 可各自指定 unit（不同圖集的雙小頭目）；頭目可宣告 extra（額外圖集，如源義經的四天王），進場時一併載入。
- * 變更    : r3.8.9 頭目可宣告 foes（召喚用小怪），進場時一併載入圖集。
- * 變更    : r3.8.7 掛勾：drawSelf（整隻自繪，如八岐蛇頭）。
- * 變更    : r3.8.4 掛勾：underBody（本體下層，如九尾尾巴）、preDamage（命中前攔截，如分身）、idle（自訂待機）、nobar（隱藏頭頂血條）。
- * 變更    : r3.8.1 框架通用化：各頭目以 G.BOSS.reg(id, def) 註冊（原圖朝向 nat、片段後綴 dir／brk、自有招式 mv、指揮 director、
- *           受傷 onDamage、額外繪製 drawUnder／drawOver、地圖對應 map）；章節頭目地圖改由 18_world 呼叫 G.BOSS.mapStart。
- * 變更    : r3.8.0 新增。P3 頭目框架＋鎌鼬三兄弟（第一章・風口河灘）。
+ * 神諭之地 — 26_boss.js
+ * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
+ * 說明    : 頭目框架
+ * ========================================================================== */
+
+/* ■ 26_boss
+ * 說明    : P3 頭目框架＋鎌鼬三兄弟（第一章・風口河灘）。
  *           ‧ 圖集 a/p/b_<id>.json（P3 game_size 逐幀、原毫秒、逐格錨點）；原圖面向左 → 面右時鏡像。
  *           ‧ 招式三段：預兆（地面紅色危險區）→ 出手（判定只成立一次）→ 收招（破綻）。
  *           ‧ 階段：三人分工（一次只一人進攻，補藥不佔名額）→ 兩人接力 → 最後一人用必殺 → 無間＋血量<15% 鎌鼬嵐。
  *           ‧ 長兄大鎌可破壞（暈眩中累積傷害）；三弟補藥 3 瓶、受擊即中斷；次兄投鎌時尾端無刃、回收後復位。
  * 依賴    : 00_core、12_anim、02_scene、03_actors（oniStep／drawOni／damageOni／hurtHero／drawLoot）、04_ui。
  * 介面    : G.BOSS.start(id, {x,y,lv,diff,onWin})、G.BOSS.force(actor, move)（測試用）、G.BOSS.load(id)。
- * ========================================================================== */
-'use strict';
-(function () {
+ */
+G.MOD(260, '26_boss', (function () {
+  'use strict';
   /* 頭目目標代理：頭目讀 H.x／H.y 時取「本隻頭目依仇恨選定的目標」（主角或夥伴），其餘欄位仍是主角 */
   const HR = G.H; let BCUR = null, TCUR = null, ALLY = false;   /* r3.117.0：ALLY＝目前在處理友軍頭目（目標＝敵人、傷害打敵人、不畫預警、不動主角） */
   G.BTGT = new Proxy(HR, { get(t, k) { if ((k === 'x' || k === 'y') && BCUR && BCUR !== HR && BCUR.st !== 'down') return BCUR[k]; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set(t, k, v) { if (ALLY || (BCUR && BCUR.tkU)) return true; t[k] = v; return true; } });
-  const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = () => G.HERO_H;
+  const ctx = G.ctx, H = G.BTGT, SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = G.FN.hh;
   const foes = () => G.E.filter(o => o.st !== 'dead' && o.hp > 0 && !o.train && !o.ally && !o.doll && !o.tkHold && !(o.body && o.body.tkHold) && o.alpha !== 0);
   const allyTgt = e => { let b = null, bd = 1e9; for (const o of foes()) { const d = Math.hypot(o.x - e.x, (o.y - e.y) * 1.6); if (d < bd) { bd = d; b = o; } } return b; };
   const malT = e => { if (!e || e.ally || !G.MALLY) return null; if (!(G.t < (e._mtT || 0))) { e._mtT = G.t + 90; e._mt = null; const L = mal(); if (L.length) { let b = null, bd = HR.hp > 0 ? Math.hypot(HR.x - e.x, (HR.y - e.y) * 1.4) : 1e9; for (const s of L) { const d = Math.hypot(s.x - e.x, (s.y - e.y) * 1.4); if (d < bd) { bd = d; b = s; } } e._mt = b; } }
     const t = e._mt; return t && G.MALLY.list.includes(t) && t.st !== 'dead' && t.hp > 0 && !t.off ? t : null; };   /* r3.808.0：頭目也打最近的（主角或地圖盟友），每 1.5 秒重選 */
   const tgtOf = e => e && e.ally ? (allyTgt(e) || HR) : (e && G.BOSS.tkTgt && G.BOSS.tkTgt(e)) || malT(e) || (G.PARTY && (G.PARTY.list.length || (G.DECOY && G.DECOY())) ? G.PARTY.targetOf(e) : HR);   // r3.19.2：誘敵分身
   let IN = [], INT = -1;   // 本格範圍判定命中的對象（主角／夥伴）
-  const rnd = (a, b) => a + Math.random() * (b - a), sgn = v => (v < 0 ? -1 : 1);
+  const rnd = G.FN.rnd, sgn = v => (v < 0 ? -1 : 1);
   const B = G.BOSS = { enc: null, fx: [], tg: [], zones: [], proj: [], props: [], allies: [], ALLYBAN: { kyubi: ['clone', 'tamamo'] } };
   /* r3.826：天下爭霸合戰中，我方頭目武將出招時不顯示本傳給玩家的提示（「站到生那一側」「推出瞬間架勢」等），那是對付敵方頭目的說明 */
   B.allyNow = () => !!((TCUR && TCUR.ally) || ALLY);
-  (function hkB() { const U = G.UI; if (!U || !U.banner || !U.toast) return setTimeout(hkB, 60); const bn = U.banner, ts = U.toast, mute = () => G.TK && G.TK.LIVE && G.TK.LIVE.on && B.allyNow();
+  (function hkB() { const U = G.UI; if (!U || !U.banner || !U.toast) return G.WAIT(hkB, 60); const bn = U.banner, ts = U.toast, mute = () => G.TK && G.TK.LIVE && G.TK.LIVE.on && B.allyNow();
     U.banner = function () { if (mute()) return; return bn.apply(this, arguments); }; U.toast = function () { if (mute()) return; return ts.apply(this, arguments); }; })();
 
   /* ---------------- 頭目定義 ---------------- */
@@ -109,7 +97,7 @@
 
   /* ---------------- 招式 ----------------
    * 每招：{ go(e,m) 開始, step(e,m) 每格，回傳 true＝結束 }；m.t＝本招經過格數 */
-  const S = s => Math.round(s * 60), BAMBOO = 1.6;   // 竹子道具相對本體放大（竹高約 2.4 個主角）
+  const S = G.FN.frames, BAMBOO = 1.6;   // 竹子道具相對本體放大（竹高約 2.4 個主角）
   const MV = {
     /* 長兄・旋風衝：伏低 0.6s → 尾鎌帶身直線旋進 0.65s → 止步暈眩 0.85s（破綻；破鎌距離減半） */
     spin: { go(e, m) { const [dx, dy] = dirTo(e, 0.35); m.dx = dx; m.dy = dy; e.face = sgn(dx); const dist = HH() * (e.broken ? 2.6 : 5.2);
@@ -334,7 +322,7 @@
   /* ================= r3.579.0：頭目共通（反震、主角擊飛、新版地裂／燃燒） =================
    * 反震：頭目身邊 4 秒內被打中 N 下 → 0.6 秒預兆（白圈＋身上發光）→ 半徑約 2.2 身高震開：傷害 0.4 倍、主角擊退＋擊飛、夥伴擊退；
    *       閃避／架勢成功（hurtHero 回 false）就不吃；放完頭目破綻 1 秒（受傷 ×1.2）；冷卻 10 秒；大招、換階無敵、破綻、暈眩中不觸發。 */
-  const QN = [14, 12, 10, 8, 7], dI = () => (G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1);
+  const QN = [14, 12, 10, 8, 7], dI = G.FN.diff;
   const QTY = [[/jorm/, null], [/kyubi|osakabe|seimei|doma|omagatsuhi|oslin|norns|gensaku|enno|kinhannya|kaison|athena|komakin/, 'sigil'], [/kappa|watatsumi|goki|seiryu/, 'water'],
     [/raiju|takemi|zeus/, 'thunder'], [/kama|hraes|susanoo|yoshitsune|byakko|toki|owl|sphinx/, 'wind'], [/shuten|loki|suzaku|surtr|ezo_hearth/, 'blast'],
     [/izanami|hel|sigrun|dracula|medusa/, 'cry'], [/ezo|fenrir|chimera|nemean|lion|ts_oni/, 'roar'], [/./, 'quake']];
@@ -356,13 +344,7 @@
    * 等級：第一階段 1、第二階段起 2、修羅與無間 3（同一招畫面更大、多一段） */
   B.mlv = e => (dI() >= 3 ? 3 : e.enc && e.enc.v && e.enc.v.ph >= 2 ? 2 : 1);
   /* 每位頭目的屬性（共用特效畫哪一組圖）；'頭目/角色' 可以各自指定。特效庫在 436 的 BX */
-  const ELB = { kama: 'wind', 'kama/kama3': 'leaf', kappa: 'water', kyubi: 'fox', kyubi_h: 'fox', raiju: 'thunder', oni: 'oni', orochi: 'poison', osakabe: 'paper', shuten: 'oni', tsuchigumo: 'poison', watatsumi: 'water', izanami: 'yomi', omagatsuhi: 'dark', ibaraki: 'oni', doma: 'seal', yoshitsune: 'steel', susanoo: 'wind', seimei: 'seal', ezo: 'beast', 'ezo/hearth': 'fire', ezo_shadow: 'beast', ezo_shadow2: 'fire',
-    mb_fuji2: 'steel', 'mb_fuji2/benkei': 'earth', gojo_benkei: 'earth', mb_fuji3: 'steel', 'mb_fuji3/hitachibo_kaison': 'holy', 'mb_sky2/byakko': 'wind', 'mb_sky2/suzaku': 'fire', 'mb_sky3/seiryu': 'water', 'mb_sky3/genbu': 'earth', 'mb_izumo3/zenki': 'fire', 'mb_izumo3/goki': 'water',
-    h_yorimitsu: 'steel', h_owl: 'wind', h_takemikazuchi: 'thunder', h_enno: 'seal', h_katashiro: 'paper', h_chigaeshi: 'earth', t_komakin: 'holy', t_kinhannya: 'hell', t_akaorochi: 'fire', fumu_toki: 'steel', fumu_tetsuzo: 'steel', fumu_gensaku: 'seal',
-    gd_hraes: 'wind', gd_sigrun: 'holy', gd_oslin: 'leaf', gd_fenrir: 'ice', gd_jorm: 'water', gd_hel: 'yomi', 'gd_hel/garm': 'ice', gd_loki: 'dark', 'gd_norns/urd': 'ice', 'gd_norns/ver': 'holy', 'gd_norns/sku': 'dark', gdn_urd: 'ice', gdn_ver: 'holy', gdn_sku: 'dark', ts_chiyou: 'sand', ts_oni: 'oni', vp_dracula: 'blood',
-    ol_minotaur: 'beast', ol_medusa: 'poison', ol_chimera: 'fire', ol_nemean_lion: 'beast', ol_sphinx: 'sand', ol_polyphemus: 'earth', ol_athena: 'holy', ol_zeus: 'zeus', sz_zaochi: 'earth', sz_jiuying: 'fire', sz_xiangliu: 'poison', sz_tu_gang: 'steel', sz_helian_mo: 'sand', sz_hugong: 'holy', sz_dafeng: 'wind', sz_fengxi: 'earth', sz_xiushe: 'poison', sz_taotie: 'dark', sz_qiongqi: 'wind', sz_taowu: 'beast', sz_hundun: 'dark',
-    sz_kui_king: 'thunder', sz_chiyou_axe: 'hell', sz_jiguan_chief: 'earth', sz_kronos: 'holy', sz_hyperion: 'fire', sz_iapetus: 'steel', sz_niumo: 'hell', sz_niumo_bull: 'earth', sz_satan: 'holy', sz_satan_fallen: 'dark', sz_av_kongtong: 'earth', sz_av_shennong: 'leaf', sz_av_fuxi: 'wind', sz_av_nuwa: 'rose', sz_av_kunlun: 'ice', sz_av_lianyao: 'poison', sz_av_haotian: 'thunder', sz_av_donghuang: 'holy', sz_av_pangu: 'earth', sz_av_xuanyuan: 'holy',
-    sz_ab_fenrir: 'ice', sz_ab_surtr: 'fire', sz_ab_loki: 'dark', sz_luo_duel: 'steel' };
+  const ELB = G.DATA['26_boss'].ELB;
   B.ELB = ELB; const elBase = e => (e.D && e.D.el) || ELB[e.enc.id + '/' + e.actor] || ELB[e.enc.id] || 'earth', ELC = {};
   /* 頭目檔給的三色 → 屬性：灰色、土色這種中性色用頭目本來的屬性，其他照色相 */
   const elOf = (P, e) => { const bs = elBase(e); if (!P || !P[0] || P[0][0] !== '#') return bs; if ((P[0] === '#a24bff' || P[0] === '#8a5ad0') && NODK.has(bs)) return bs; const ck = P[0] + bs; if (ELC[ck]) return ELC[ck];
@@ -393,9 +375,7 @@
   /* ---------- r3.592.0：頭目舊特效換新版（依名稱分類；判定、傷害不動，只換畫面）----------
    * B.fxNew(n, x, y, w, face, o)：n＝舊特效名，w＝舊圖畫出來的寬（像素）；換成功回傳 true，呼叫端就不畫舊圖
    * 種類：breath 噴吐／pillar 火柱／field 燃燒地帶／blast 爆炸／strike 落雷／ring 震波環／crack 地裂／impact 塵爆／splash 水花／spout 水柱、風柱、間歇泉／wave 浪／pool 毒池／ice 冰刺／gust 風壓 */
-  const FP = { fire: ['#ff5a18', '#fff0c8', '#3a2418'], grudge: ['#b04bff', '#f3dcff', '#24143a'], fox: ['#35b4ff', '#e4f8ff', '#14303e'], thunder: ['#8fb8ff', '#f0f6ff', '#141c3a'], thunderV: ['#9a68ff', '#f6eeff', '#262040'],
-    earth: ['#c49a5a', '#f0d9ad', '#2e2010'], water: ['#3f9be0', '#e2f5ff', '#1b384a'], sake: ['#c8a0e0', '#fff0ff', '#2a1a3a'], blood: ['#ff2f3c', '#ffd8d8', '#3a0c10'], poison: ['#62d23c', '#ecffcc', '#22361a'],
-    ice: ['#8fd8ff', '#ffffff', '#2a4454'], claw: ['#ff6a4a', '#fff1e6', '#2a0e0a'], steel: ['#c9d3e4', '#ffffff', '#1a1a22'], wind: ['#a8e6c4', '#ffffff', '#36463c'], sand: ['#d8b070', '#fff0d0', '#3a2a14'], holy: ['#ffd468', '#fffbe6', '#46381a'], roar: ['#d8c8a8', '#fff4e0', '#2a2218'], ward: ['#7fd0ff', '#eefaff', '#14303e'] };
+  const FP = G.DATA['26_boss'].FP;
   const FXN = [
     /* 火焰 */ [/(^|_)fire_breath$|^io_fx_oni_fire$/, 'breath', n => /oni_fire/.test(n) ? 'grudge' : 'fire'],
     [/hellfire_(ball|burst)$|(^|_)ember_burst$|ember_release$/, 'blast', 'fire'], [/^fx_fire_pillar$/, 'pillar', 'fire'], [/^omagatsuhi_fire$/, 'pillar', 'fire'],
@@ -416,13 +396,11 @@
   const FMIN = { pillar: 1.0, blast: 0.8, crack: 0.9, impact: 0.8, splash: 0.8, ring: 1.0, pool: 0.8, field: 0.7, ice: 0.7, strike: 0.8, spout: 0.8, wave: 0.9, gust: 0.9 };   /* 舊圖有的很小：新版給最小尺寸 */
   const NEL = { grudge: 'dark', thunderV: 'thunder', claw: '', steel: '', ward: 'water', roar: '', earth: 'earth' };   /* 舊色系名 → 特效庫屬性（空＝看頭目） */
   const FXNC = {}; const fxCls = n => { if (n in FXNC) return FXNC[n]; for (const [re, k, p] of FXN) if (re.test(n)) return (FXNC[n] = [k, typeof p === 'function' ? p(n) : p]); return (FXNC[n] = null); };
-  let lastCrack = []; const crk0 = () => B.crack;
+  let lastCrack = []; 
   /* r3.612.0：咆哮／踏地／衝擊重做（實畫面排查：白色平地環像一灘水、沒有衝擊感）。
    *   咆哮＝嘴前 3 道往前推的音波錐（IM8）＋腳下往前捲的塵浪＋震動；踏地＝地裂＋碎石噴起＋塵浪＋震動；衝擊＝碎石＋塵團（不再用發光白圓）。
    *   顏色跟頭目走（BPAL），沒有對照的用土色。 */
-  const BPAL = { ezo: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow: ['#d86a2a', '#ffd2a0', '#3a1808'], ezo_shadow2: ['#d86a2a', '#ffd2a0', '#3a1808'], ol_chimera: ['#ff6a1a', '#ffd0a0', '#3a1408'], ol_nemean_lion: ['#d89a38', '#fff0c0', '#3a2810'],
-    raiju: ['#9a68ff', '#f0e6ff', '#262040'], oni: ['#d8402a', '#ffc0a0', '#3a0c08'], omagatsuhi: ['#8a4ac8', '#ecdcff', '#1a0e24'], kyubi: ['#35b4ff', '#e4f8ff', '#14303e'], gd_fenrir: ['#8fd8ff', '#ffffff', '#2a4454'],
-    ibaraki: ['#e2452a', '#ffd0a0', '#2a0a04'], ol_minotaur: ['#c87838', '#ffe0b8', '#2a1408'], ol_polyphemus: ['#b88a58', '#f4dcb8', '#2a1c10'], ts_oni: ['#c0503a', '#ffd0b0', '#2a0c06'], ol_zeus: ['#ffd468', '#fffbe6', '#46381a'], ol_athena: ['#ffd468', '#fffbe6', '#46381a'], ol_sphinx: ['#c8a060', '#fff0c8', '#3a2810'], ol_medusa: ['#7bc96f', '#e6ffd0', '#14280c'] };
+  const BPAL = G.DATA['26_boss'].BPAL;
   const EARTH = ['#9a7a52', '#e2cfa8', '#2a1e10'];
   const bossNear = (x, y) => { let b = null, bd = HH() * 7; for (const e of G.E) { if (!e.bb || e.st === 'dead') continue; const d = Math.hypot(e.x - x, (e.y - y) * 0.5); if (d < bd) { bd = d; b = e; } } return b; };
   const palOf = (e, P) => (e && e.enc && BPAL[e.enc.id]) || P;
@@ -540,7 +518,7 @@
   function launchHero(h) { const k = HH() * SC.depth(HR.y); AIR.v = Math.sqrt(2 * 0.55 * h * k); AIR.z = Math.max(AIR.z, 0.01); HR.inv = Math.max(HR.inv || 0, Math.round(AIR.v / 0.55 * 2) + 24); }
   function airStep() { if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }
   B.launchHero = launchHero; B.airStep = airStep;   /* airStep：天下爭霸合戰不跑 STORY.step，由 430 呼叫 */
-  (function hk() { if (!G.STORY || !G.STORY.step) return setTimeout(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); airStep(); }; })();
+  (function hk() { if (!G.STORY || !G.STORY.step) return G.WAIT(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); airStep(); }; })();
   MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)); e.face = sgn(HR.x - e.x);
       for (const n of ['roar', 'stomp', 'slam', 'idle']) if (clip(e, n)) { play(e, n); break; } circle(e.x, e.y, m.R, S(0.6), '255,255,255');
       const t = T5(); if (t) for (let i = 0; i < 3; i++) t.later(i * 12, () => t.star(e.x, chestY(e), HH() * e.size * 0.9, QP[m.typ] || QP.quake, 220)); },
@@ -610,7 +588,7 @@
       if (!k) return; begin(e, k); if (e.mv) enc.cd = S(99); },
     burstCue(e, name) { e.flash = 10; const t = T5(); if (B.mf(e, 'cue')) { /* 新特效 */ } else if (t) t.star(e.x, chestY(e), HH() * e.size * 1.2, ['#ff4a3a', '#ffd0c8', '#2a0806'], 320); if (name) G.UI.toast(name); } };
   /* 計數：主角或夥伴在頭目身邊打中頭目；破綻中受傷 ×1.2 */
-  (function hkD() { if (!G.damageOni) return setTimeout(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
+  (function hkD() { if (!G.damageOni) return G.WAIT(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
     if (e && e.bb && e.enc && !e.ally && !e.prop && e.st !== 'dead') { if (e._vulnT > G.t) mult *= 1.2; const a = opt && opt.party && opt.party.x !== undefined ? opt.party : HR;
       if (Math.hypot(a.x - e.x, (a.y - e.y) * 1.6) < HH() * (1.6 + 0.5 * (e.size || 1)) && e.enc.lastQh !== G.t) { e.enc.lastQh = G.t; (e.enc.qh = e.enc.qh || []).push(G.t); } }
     return d0.apply(this, arguments); }; })();
@@ -675,8 +653,7 @@
   const loot0 = G.drawLoot; G.drawLoot = function (Z) { if (B.enc && B.enc.D.drawUnder) B.enc.D.drawUnder(B.enc); drawGround(); loot0(Z); };
   const draw0 = G.drawOni; G.drawOni = e => (e.bb ? drawUnit(e) : draw0(e));
   const dfx0 = G.drawFx; G.drawFx = function (Z) { drawProps(); dfx0(Z); drawBfx(); if (B.enc && B.enc.D.drawOver) B.enc.D.drawOver(B.enc); };
-  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { const on = !!(B.enc && !B.enc.done && G.mode === 'play'), Sd = G.SAVE.data;
-    if (on && B._hc === undefined) { B._hc = Sd.hudCol || 0; Sd.hudCol = 1; } else if (!on && B._hc !== undefined && !(B.enc && !B.enc.done)) { Sd.hudCol = B._hc; B._hc = undefined; }   /* r3.762.0：頭目戰收起右上面板，結束恢復 */
+  const ui0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { const on = !!(B.enc && !B.enc.done && G.mode === 'play');
     if (!on) G.UI.BCARD = null; ui0(); if (on) { drawBar(B.enc); if (curHint(B.enc)) CAP = null; else drawCap(); } else CAP = null; };   /* r3.762.0：有提示列的招式，不再另外跳大字幕（招式、動作、倒數合成一列） */
   const enter0 = G.SC.enter.bind(G.SC); G.SC.enter = function (id, at) { for (const a of B.allies.slice()) B.allyEnd(a); B.allies = []; B.enc = null; B.fx = []; B.tg = []; B.zones = []; B.proj = []; B.props = []; return enter0(id, at); };
 
@@ -702,18 +679,6 @@
     if (col !== '230,60,40') { g.globalCompositeOperation = 'color'; g.fillStyle = `rgb(${col})`; g.fillRect(0, 0, fr[2], fr[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(u.imgs[fr[7] || 0], fr[0], fr[1], fr[2], fr[3], 0, 0, fr[2], fr[3]); }
     return (TINT[key] = [c, fr]); }
   B.tinted = tinted;
-  function art(u, n, fi, col, x, y, sx, sy, rot, a) { const [c, fr] = tinted(u, n, fi, col); ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(c, -fr[4], -fr[5]); ctx.restore(); }
-  function drawWarn(t, u) { const q = t.t / t.life, pul = (0.3 + 0.5 * Math.max(0, (q - 0.65) / 0.35)) * (0.85 + 0.15 * Math.sin(t.t * 0.35));   /* r3.145.0：預警調淡，出手前 35% 才變亮 */
-    if (t.k === 'lane') { const ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0), bh = t.w * 0.6;
-      const WF = G.WARNFX, P = WF ? WF.pulse(t) : 1;   /* r3.359.0：底色交 221（WebGL 時畫在腳下）；外框最後 12 格脈動 */
-      if (B._na) { if (WF) { WF.lane(t.col, 0, 0.05, t.x0, t.y0, t.x1, t.y1, bh / 2); WF.lane(t.col, 1, 0.07 + 0.17 * q, t.x0, t.y0, t.x0 + (t.x1 - t.x0) * WF.prog(q), t.y0 + (t.y1 - t.y0) * WF.prog(q), bh / 2); }
-      else { ctx.save(); ctx.translate(t.x0, t.y0); ctx.rotate(ang); ctx.fillStyle = `rgba(${t.col},${0.07 + 0.17 * q})`; ctx.fillRect(0, -bh / 2, L * q, bh); ctx.restore(); } return; }
-      art(u, 'fx_warn_line', 0, t.col, (t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, L / 610, bh / 88, ang, pul * P); return; }
-    const WF = G.WARNFX, P = WF ? WF.pulse(t) : 1;
-    if (B._na) { if (WF) { WF.ell(t.col, 0, 0.05, t.x, t.y, t.r, t.r * 0.42); const pq = WF.prog(q); WF.ell(t.col, 1, 0.07 + 0.17 * q, t.x, t.y, t.r * pq, t.r * 0.42 * pq); }
-    else { ctx.save(); ctx.fillStyle = `rgba(${t.col},${0.05 + 0.15 * q})`; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r * q, t.r * 0.42 * q, 0, 0, 6.283); ctx.fill(); ctx.restore(); } return; }
-    if (t.r <= HH() * 0.8) { const fi = Math.min(3, Math.floor(q / 0.35 * 4)), k = 2 * t.r / 80; art(u, 'fx_warn_target', fi, t.col, t.x, t.y, k, k * 0.42, 0, pul * P); }
-    else { const k = 2 * t.r / 300; art(u, 'fx_warn_circle', 0, t.col, t.x, t.y, k, k * 0.42, 0, pul * P); } }
   function drawGround() {   // 危險區（在角色之下）
     if (G.WARNFX && G.WARNFX.draw) G.WARNFX.draw(ctx, B.tg.filter(t => !t.ally));   /* r3.594.0：預警統一畫法（221） */
     else for (const t of B.tg) { if (t.ally) continue; const q = t.t / t.life, al = 0.18 + 0.22 * q + 0.12 * Math.sin(t.t * 0.4);
@@ -758,12 +723,10 @@
   let CAP = null;
   function capTake(txt, sub) { const c = B._cap; if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return false; if (!c || !B.enc || G.t - c.t0 > 3 || !txt) return false; B._cap = null; const s = String(txt), i = s.lastIndexOf('　');
     CAP = { who: i > 0 ? s.slice(0, i) : (c.e.name || B.enc.name || ''), name: (i > 0 ? s.slice(i + 1) : s).replace(/[！!]+$/, ''), sub: sub || '', t: 0, shura: B.enc.diff >= 3 }; return true; }
-  (function hk() { if (!G.UI || !G.UI.banner || !G.UI.toast) return setTimeout(hk, 60); const bn = G.UI.banner.bind(G.UI), ts = G.UI.toast.bind(G.UI);
+  (function hk() { if (!G.UI || !G.UI.banner || !G.UI.toast) return G.WAIT(hk, 60); const bn = G.UI.banner.bind(G.UI), ts = G.UI.toast.bind(G.UI);
     G.UI.banner = function (t, sub) { if (capTake(t, sub)) return; return bn(t, sub); }; G.UI.toast = function (t) { if (ALLY && G.TK && G.TK.LIVE && G.TK.LIVE.on) return; if (capTake(t)) return;   /* 天下爭霸：友軍頭目的機制提示（「在喝酒——打斷他」）是給敵方頭目用的，不跳 */ return ts.apply(G.UI, arguments); }; })();
   /* 招式本身沒有跳文字的大招：用這張表補名稱 */
-  const UN = { 'kappa:ult': '河童大相撲', 'kappa:abyss': '淵主之皿', 'kyubi:ult': '殺生石', 'raiju:ult': '萬雷', 'raiju:raijin': '雷神降臨', 'oni:ult': '鬼王怒號', 'oni:hyakki': '百鬼召來', 'orochi:ult': '八岐連咬',
-    'osakabe:ult': '城之命數', 'shuten:ult': '鬼神大醉・業火', 'shuten:ranbu': '鬼神亂舞', 'tsuchigumo:ult': '千絲萬縷', 'tsuchigumo:swarm': '子蜘蛛大群', 'watatsumi:ult': '大海嘯', 'watatsumi:wrath': '海神之怒',
-    'izanami:ult': '千人之詛', 'izanami:hirasaka': '黃泉比良坂', 'omagatsuhi:ult': '天岩戶閉', 'omagatsuhi:eclipse': '日蝕連環', 'ibaraki:ult': '老婦之計', 'kama:storm': '鎌鼬嵐', 'kama:mugen': '鎌鼬嵐', 'doma:yako': '百鬼夜行札' };
+  const UN = G.DATA['26_boss'].UN;
   function drawCap() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { const q = B._cap; if (q && G.TK.KZ.note) { const n9 = UN[(q.e.enc ? q.e.enc.id : '') + ':' + q.k] || UN[q.k]; if (n9) G.TK.KZ.note((q.e.tkGen || q.e.name || '') + '　' + n9); } B._cap = null; CAP = null; return; }   /* 天下爭霸合戰：大招只在小字列寫招名，不出本傳的大字幕和提示 */ const P0 = B._cap; if (P0 && G.t - P0.t0 > 3) { B._cap = null; const nm = B.enc && (UN[B.enc.id + ':' + P0.k] || UN[P0.k]); if (nm) CAP = { who: P0.e.name || B.enc.name || '', name: nm, sub: '', t: 0, shura: B.enc.diff >= 3 }; }
     const c = CAP; if (!c) return; c.t++; const L = 130, a = c.t < 10 ? c.t / 10 : c.t > L - 20 ? Math.max(0, (L - c.t) / 20) : 1; if (c.t > L) { CAP = null; return; }
     const fs = G.FS(), cx = G.LW / 2, y = G.SAFE.t + 112 * fs, w = Math.min(G.LW * 0.8, 520), h = 46 * fs, k = 1 + 0.12 * Math.max(0, 1 - c.t / 10);
@@ -833,4 +796,4 @@
     if (slow) T.push(['緩速', '#9ec8e8']);
     return T; }
   B.isBossLike = e => { if (!e || !B.enc || B.enc.done) return false; const u = e.body || e; return B.enc.units.includes(u); };   /* 只限頭目戰血條上的單位（含其部位）；野外頭目／精英維持頭上圖示 */
-})();
+}));
