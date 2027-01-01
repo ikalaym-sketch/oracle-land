@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 219_glr.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 顯示卡繪圖與效能：雙層畫布、受擊邊緣光、量測、減量
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2000　218_perfmon
@@ -302,7 +302,7 @@ G.MOD(2010, '219_glr', (function () {
     if (snap || HD.fy === undefined) { HD.fy = y; HD.fK = k; HD.fp = p; HD.fr = r; return; } HD.fy += (y - HD.fy) * v; HD.fK += (k - HD.fK) * (k > HD.fK ? v : 0.05); HD.fp += (p - HD.fp) * 0.06; HD.fr += (r - HD.fr) * 0.08; }
   const SC9 = G.SC;
   /* 一格開始：決定這格開不開；打鬥時（附近有敵人）糊的程度慢慢減半，看得清楚遠處的敵人 */
-  function hdBegin() { const v = hdWant(); HD.on = v && progH && hdBuf() ? v : 0; HD.hs = 0; HD.fg = 0; ZF = 0; if (!HD.on) { if (!v && hf) hdFree(); return false; } { const M = G.MAPFX, id = G.SC.id, T = M && M.dark ? M.dark() : 0, cut = HD.sid !== id || G.SC.trans; focStep(cut); if (cut) { HD.sid = id; HD.ntk = T; } else HD.ntk += Math.max(-0.02, Math.min(0.02, T - HD.ntk)); skStep(cut); HD.day = HDL[hdPre()]; if (SKY.on && !HD.day.gl) { const X = M && M.wxL && M.wxL(); HD.day = { am: SKY.am, su: SKY.su, sh: HD.day.sh * (X ? X.sh : 1), gl: 0, bl: HD.day.bl }; } { const q = G.AQ && G.AQ.lv >= 2 ? 0 : HD.pf !== undefined ? HD.pf : HD.on === 1 ? 1 : HD.on === 2 ? 0.7 : 0; HD.dy = q; HD.pl = HD.pf !== undefined ? HD.pf : [0, 1, 0.7][GLR.hdSet()] || 0; }   /* 人物光只看「立體模型感」設定（標準 1、淡 0.7、關 0），自動畫質、合戰都不會關掉它；白天光（全畫面的雲影、光束）在自動畫質降到 2 級時先關（HD.pf＝測試用） */ HD.pre = HD.ntk > 0.01 ? HDL.moon : HD.day; }   /* 劇情指定的暗度（0～1）是給舊的壓暗用的，這裡只取一點：太淺會像黃昏 */ HD.fk = G.OCC && G.OCC.on && G.OCC.on(G.SC.id) ? 1 : 0.68;   /* 沒分層的地圖，後面的房子整片一起糊：淡一點 */
+  function hdBegin() { const v = hdWant(); HD.on = v && progH && hdBuf() ? v : 0; HD.hs = 0; HD.fg = 0; ZF = 0; if (!HD.on) { if (!v && hf) hdFree(); return false; } { const M = G.MAPFX, id = G.SC.id, T = M && M.dark ? M.dark() : 0, cut = HD.sid !== id || G.SC.trans || (G.ENDING && G.ENDING.cine && G.ENDING.cn.v > 0.98); focStep(cut); if (cut) { HD.sid = id; HD.ntk = T; } else HD.ntk += Math.max(-0.02, Math.min(0.02, T - HD.ntk)); skStep(cut); HD.day = HDL[hdPre()]; if (SKY.on && !HD.day.gl) { const X = M && M.wxL && M.wxL(); HD.day = { am: SKY.am, su: SKY.su, sh: HD.day.sh * (X ? X.sh : 1), gl: 0, bl: HD.day.bl }; } { const q = G.AQ && G.AQ.lv >= 2 ? 0 : HD.pf !== undefined ? HD.pf : HD.on === 1 ? 1 : HD.on === 2 ? 0.7 : 0; HD.dy = q; HD.pl = HD.pf !== undefined ? HD.pf : [0, 1, 0.7][GLR.hdSet()] || 0; }   /* 人物光只看「立體模型感」設定（標準 1、淡 0.7、關 0），自動畫質、合戰都不會關掉它；白天光（全畫面的雲影、光束）在自動畫質降到 2 級時先關（HD.pf＝測試用） */ HD.pre = HD.ntk > 0.01 ? HDL.moon : HD.day; }   /* 劇情指定的暗度（0～1）是給舊的壓暗用的，這裡只取一點：太淺會像黃昏 */ HD.fk = G.OCC && G.OCC.on && G.OCC.on(G.SC.id) ? 1 : 0.68;   /* 沒分層的地圖，後面的房子整片一起糊：淡一點 */
     const H9 = G.H, near = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.abs(e.x - H9.x) < 620 && Math.abs(e.y - H9.y) < 420); HD.nr = near; HD.k += ((HD.mv ? 1.2 : near ? 0.5 : 1) - HD.k) * (HD.mv ? 0.16 : 0.05); fogStep(near);
     useP(U0); gl.uniform2f(uR, gc.width, gc.height); useP(UH); gl.uniform2f(uR, gc.width, gc.height); gl.bindFramebuffer(gl.FRAMEBUFFER, hf); gl.clearBufferfv(gl.COLOR, 0, [13 / 255, 11 / 255, 16 / 255, 1]); gl.clearBufferfv(gl.COLOR, 1, [0.508, 0, 0, 1]); if (HD.an) HD.an.lk = null; animBegin(); return true; }
   /* 霧的濃淡：每張圖本來就有霧量（217 的表），0.1 以下＝沒有；晚上加一點，打鬥時減半，屋裡沒有。HD.fg＝這一格有新的霧（215 的舊霧帶就不畫） */

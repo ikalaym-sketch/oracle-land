@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 332_dojo.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道場：段位、地圖、任務、掛札、事件
@@ -620,6 +621,11 @@ G.MOD(3000, '334_dojo_quest', (function () {
   const ORE = 'a/p/objs/obj_ore_cart_tipped.webp', oreAt = () => RL.ore || (RL.ore = (SC.snap && SC.snap(H.x + 200, H.y - 60, 'open', 200)) || [H.x + 200, H.y - 60]);
   const ore = (q, nx) => { const L0 = q.steps[0].lines; RL.ore = null; if (!G.QSTAGE) return G.DLG.start(L0, nx); G.QSTAGE.scene({ q, done: nx, quiet: false }, S => { const p = oreAt(); S.prop(ORE, p[0], p[1], { wk: 1.05 }); S.say(L0, () => S.end()); }); };
   /* 師父的墓：先走到墓前，玄齋放下酒，再開口 */
+  /* 墓和那壺酒：祭拜開始以後一直在（打的時候、最後擦墓碑的時候都看得到） */
+  { const go = () => (G.QSTAGE && G.QSTAGE.DECO ? G.QSTAGE.DECO.push({ map: 'Q_road_fuji', when: () => { const s = (G.SAVE.data.qs || {}).dj_m2; return !!s && (s.s >= 1 || !!s.done) && !(G.QSTAGE.Z && G.QSTAGE.Z._gv); }, props: [[OBJ('sword_grave'), 836, 470, { wk: 0.75 }], [OBJ('sake_jar'), 884, 476, { wk: 0.3 }]] }) : setTimeout(go, 60)); setTimeout(go, 60); }
+  /* 打完：師範走回墓前，說完話，用袖子擦墓碑 */
+  const graveEnd = (q, nx) => { const A = G.LN('dj_m2.3'), Z = rs('dj_m2') ? [] : G.LN('dj_m2.4'); if (!G.QSTAGE) return G.DLG.start(A.concat(Z), nx); G.QSTAGE.scene({ q, done: nx, quiet: true }, S => { S.here('玄齋', '嶽山玄齋'); S.fade(() => { H.x = 740; H.y = 560; H.face = 1; H.st = 'idle'; S.cam(806, 500); if (bud) { bud.x = 906; bud.y = 536; bud.home = [906, 536]; bud.hf = -1; const b9 = bud; S.onEnd(() => { b9.home = null; b9.hf = 0; }); } }, () => S.later(24, () => S.say(A, () => { if (!Z.length) { S.cam(); return S.end(); }
+        const last = () => S.later(20, () => S.say(Z, () => S.later(30, () => { S.cam(); S.end(); }))); if (!bud) return last(); go9(bud, 872, 490, () => { bud.home = [872, 490]; bud.hf = -1; last(); }, 1.3); }))); }); };
   const grave = (q, nx) => { const L0 = q.steps[0].lines; if (!G.QSTAGE) return G.DLG.start(L0, nx); G.QSTAGE.scene({ q, done: nx, quiet: false }, S => { S.here('玄齋', '嶽山玄齋'); S.fade(() => { S.prop(OBJ('sword_grave'), 836, 470, { wk: 0.75 }); H.x = 740; H.y = 560; H.face = 1; S.cam(800, 500); if (bud) { bud.x = 900; bud.y = 540; bud.face = -1; } }, () => S.later(20, () => { S.prop(OBJ('sake_jar'), 884, 476, { wk: 0.3 }); S.fx('x2_core', 'fx_dust', { x: 884, y: 476, size: 50, by: 'w', tpf: 3, a: 0.6 }); S.later(20, () => S.say(L0, () => { S.cam(); S.end(); })); })); }); };
   /* 古都夜街：先跟著鐵藏的手下，找到小頭目；太近他會回頭，太遠會跟丟 */
   const tail = (q, nx) => { const L0 = q.steps[0].lines; if (!G.QSTAGE) return G.DLG.start(L0, nx); G.QSTAGE.scene({ q, done: nx, quiet: false }, S => { S.here('手下', '源太', '舊門生'); const P0 = [320, 690]; G.DLG.start(L0, () => { const n = S.pet('ashigun', P0[0], P0[1], 1, { face: 1 }); H.x = 150; H.y = 730; H.face = 1; let seen = 0, run = null; const go = () => { let far = 0; run = S.lead(n, [[560, 660, 50], [760, 750, 60], [980, 690, 50], [1220, 640]], { spd: 1.15, near: 2.1, far: 7.5, onNear: () => { n.face = H.x < n.x ? -1 : 1; if (!seen++) S.say(G.LN('334_dojo_quest.1')); else G.UI.toast('太近了，會被發現'); }, onFar: () => { far++; run.stop(); S.fade(() => { n.x = P0[0]; n.y = P0[1]; n.face = 1; n._far = 0; H.x = 150; H.y = 730; H.face = 1; }, () => S.say(G.LN('334_dojo_quest.2'), go)); } }, () => { const b = S.pet('fuka_ashigaru', 1330, 650, 1.05, { face: -1 }); n.act = 'idle'; S.cam(1200, 640); S.later(30, () => S.say(G.LN('334_dojo_quest.3'), () => { S.cam(); S.drop(n); S.drop(b); S.end(); })); }); }; G.UI.banner('跟著他', '保持一段距離'); go(); }); }); };
@@ -820,7 +826,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
       steps: [ARR('Q_road_fuji', G.LN('dj_m2.2'), grave),
         K('Q_road_fuji', 7, ['yomigun'], { text: '和師範擋下黃泉兵' }), K('Q_road_fuji', 8, ['yomigun'], { text: '和師範擋下黃泉兵' }),
         K('Q_road_fuji', 7, ['yomigun'], { text: '和師範擋下黃泉兵', elite: '黃泉的墓守', eliteSub: '被引來的墓守', eliteT: 'yomigun', eliteR: 1.5 }),
-        END('Q_road_fuji', () => G.LN('dj_m2.3').concat(rs('dj_m2') ? [] : G.LN('dj_m2.4')))],
+        { t: 'goto', map: 'Q_road_fuji', lines: () => G.LN('dj_m2.3').concat(rs('dj_m2') ? [] : G.LN('dj_m2.4')), play: graveEnd }],
       bark: [['站到我旁邊。', '……有人在引這些東西過來。', '動墓的人，不可原諒。'], '……睡吧。'],
       after: G.LN('dj_m2.5') },
     { id: 'dj_m3', by: 'gensai', r: 5, c: 10, title: '師範・鐵藏的戰帖', desc: '鐵藏約師範在雪見舊神社見面。師範不去，派你去。',

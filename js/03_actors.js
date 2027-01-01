@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -108,7 +108,9 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         if (!viaBeh && md.extra) addExtra(H.act, md.extra);
         H.inv = Math.max(H.inv, s.t === '奧義' ? Math.min(H.act.T, 40) : 6); }
     }
-    /* 普攻連段 */
+    /* 普攻連段。招式還沒收完就按的「斬」先記著（40 格內），收完馬上出——原本會被吃掉，按了沒反應 */
+    if (H.atkBuf > 0) { if (H.act && H.act.kind === 'hurt') H.atkBuf = 0; else if (free && !H.act) { IN.atk = true; H.atkBuf = 0; } else H.atkBuf--; }
+    if (IN.atk && H.act && H.st !== 'atk' && H.act.kind === 'skill' && !(H.toFinish && H.act.kind === 'guard')) H.atkBuf = 40;
     if (IN.atk) { if (H.st === 'atk') H.buf = true; else if (free || (H.toFinish && H.act && H.act.kind === 'guard')) { face(); H.combo = H.toFinish ? wp.combo.length - 1 : 0; H.toFinish = 0; H._ext = 0; startAct(wp.combo[H.combo], 'atk', { mult: 1 }); } }   // 交鋒返脈極意：反擊後直接接普攻第 4 段
     IN.atk = false;
     if (H.act) actStep(mx, my, wp);
@@ -268,7 +270,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
       if (L && L.text && SC.speaker() === H) { if (REST.ln !== L) { REST.ln = L; REST.t0 = t; REST.end = 0; } const q = (t - REST.t0) * TK, T = A.dur(u.act.talk); if (D.shown < L.text.length) REST.end = Math.ceil((q + 1) / T) * T; if (q < REST.end) { c = 'talk'; ms = q; } } else REST.ln = null; }   /* 自己說話才比手勢；字跑完、這一輪手勢做完就放下 */
     shadow(H.x, H.y, 15 * s); A.draw(u, A.frameAt(u.act[c], ms), H.x, H.y, G.HERO_H * s / u.refH, H.face < 0, 1); return true; }
   G.REST = { on: restOn, draw: restDraw };   /* on＝現在是空手 */
-  G.drawHero = function () {
+  G.drawHero = function () { if (G.ENDING && G.ENDING.noHero) return;   /* 結局演出：這一段主角不在場 */
     if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不畫 */
     if (restDraw()) return;
     const u = U(); if (!u) return; const s = SC.depth(H.y), fr = heroFrame();

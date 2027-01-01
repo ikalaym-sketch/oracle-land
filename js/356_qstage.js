@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -543,13 +544,20 @@ G.MOD(3220, '356_qstage', (function () {
       unally(s) { const L = G.MALLY.list, i = L.indexOf(s); if (i < 0) return; L.splice(i, 1); if (SC.id === z.map) play('x2_core', 'fx_smoke', { x: s.x, y: s.y - HH(s.y) * 0.4, size: HH(s.y) * 1.6, by: 'w', tpf: 3, a: 0.7 }); },
       /* r3.847.0：帶路——n（who、pet、prop）照 P=[[x, y, 停幾格, 到了做什麼], …] 一站一站走；主角太遠（o.far）停下來等；o.near＝太近就停住（裝不動），退開才繼續 */
       lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; }; if (d > 2.4) z.aim = [n.x, gy, G.t];
-          if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } n._shy = 0;
+          if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { n._nt = (n._nt || 0) + 1; if (n._nt < (o.wait || 150)) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } } else { n._nt = 0; n._shy = 0; }   /* 站在旁邊不動：等 2.5 秒牠就自己走開（原本會一直停著） */
           if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
           const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
           n.x += dx / D * v; n[n.gy ? 'gy' : 'y'] += dy / D * v; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; if (h.n) n.spd = 0; }); return { stop() { S.off(f); }, get i() { return i; } }; },
       /* r3.847.0：這段戲的天色（217 MAPFX.sky）：{ night:1 入夜／0 天亮, rain:1 }；雨收場就停，時間照常走 */
       sky(o) { if (!G.MAPFX || !G.MAPFX.sky) return; G.MAPFX.sky(o); if (!z.sky) { z.sky = 1; S.onEnd(() => G.MAPFX.sky(null)); } },
       /* r3.847.0：全黑一下再亮（中間換佈景、換位置） */
+      /* 主角自己走過去（用搖桿的走法，腳步、轉身都跟平常一樣）；走不到就在原地，照樣叫 cb */
+      me(x, y, cb) { let n = 0, st = 0, px = H.x, py = H.y; const q = SC.snap ? SC.snap(x, y, 'walk', 90) || [x, y] : [x, y], f = S.every(() => { const dx = q[0] - H.x, dy = q[1] - H.y, d = Math.hypot(dx, dy * 1.2); n++; if (Math.hypot(H.x - px, H.y - py) < 0.3) st++; else st = 0; px = H.x; py = H.y;
+          if (d < 9 || n > 420 || st > 40) { G.IN.stick = null; S.off(f); cb && cb(); return; } const k = 30 / Math.max(1, d) * Math.min(1, 0.45 + d / 60); G.IN.stick = { id: -1, ox: -999, oy: -999, x: -999 + dx * k, y: -999 + dy * k }; }); S.onEnd(() => { if (G.IN.stick && G.IN.stick.id === -1) G.IN.stick = null; }); return f; },
+      /* 只留這場戲的人：其他人（居民、夥伴、小雪）先不出現，收場放回原位。keep＝要留下的名字 */
+      alone(keep) { const K = [].concat(keep || []), L = [], PY = G.PARTY, hide = () => { for (const n of G.NPC) { if (z.ppl.includes(n) || z.props.includes(n) || !(n.x > -900) || n._keepsake || K.includes(n.name) || !(n.amb || n.npc || n.anim || (n.u && !n.qsimg && !n.qsdraw))) continue; if (!L.some(r => r[0] === n)) L.push([n, n.x, n.y]); n.x = -9999; } };
+        hide(); let on = 1; S.every(() => { if (on && z.t % 5 === 0) hide(); }); if (PY) { const a0 = PY.away; PY.away = Object.assign({}, a0 || {}); for (const id of PY.slots()) if (id && !K.includes(id)) PY.away[id] = 1; PY.sync(); S.onEnd(() => { PY.away = a0; PY.sync(); for (const P of PY.list) if (Math.hypot(P.x - H.x, P.y - H.y) > 300) { P.x = H.x - 40; P.y = H.y + 6; } }); }
+        if (G.AMB) G.AMB.bubs = []; let bk = 0; const back = () => { if (bk) return; bk = 1; on = 0; for (const [n, x, y] of L) if (G.NPC.includes(n) && !(n.x > -900)) { n.x = x; n.y = y; } }; S.onEnd(back); return back; },
       fade(mid, cb, col, hold) { z.fd = { t: 0, mid, cb, col, hold }; },   /* col＝不是黑的（出口的白光）；hold＝蓋滿以後不退，直到換圖 */
       /* r3.847.0：換佈景（走進屋子裡）：bg(圖檔)；bg() 換回來；收場自動換回來 */
       bg(src) { const put = im => { if (Z !== z && src) return; SC.img = im; if (G.MMAP) G.MMAP.id = null; }; if (!z.bg0) { z.bg0 = SC.img; S.onEnd(() => { if (SC.id === z.map && z.bg0) put(z.bg0); }); } if (!src) return put(z.bg0); return G.ASSET.img('zbg_' + src.replace(/\W/g, '_'), src).then(put).catch(() => {}); },

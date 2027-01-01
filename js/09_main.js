@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 09_main.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 開機與流程：載入、標題、遊玩、章末
@@ -51,7 +52,7 @@ G.MOD(3710, '09_main', (function () {
     G.SC.def = G.D.scenes[sc]; if (!G.SC.walkable(at[0], at[1])) at = null; begin(sc, at); }
 
   G.step = function () {
-    G.UI.step();
+    G.UI.step(); if (G.ENDING && G.ENDING.cineStep) G.ENDING.cineStep();
     if (G.mode === 'end') { G.endT++; return; }
     if (G.mode === 'tenka') { G.TK.step(); return; }   /* r3.813.0：天下爭霸 */
     if (G.mode !== 'play') return;
@@ -85,7 +86,9 @@ G.MOD(3710, '09_main', (function () {
     if (G.HOME && G.HOME.live()) G.HOME.leave();   /* 離開首頁：拆掉首頁畫布、釋放貼圖 */
     if (G.mode === 'tenka') { G.TK.draw(); G.UI.drawToast(); G.CHEAT && G.CHEAT.drawFps(); return; }   /* r3.813.0：天下爭霸自己畫，不畫本傳場景 */
     G.drawWorld();
-    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) G.UI.draw(); else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
+    const cine = G.ENDING && G.ENDING.cine; if (cine) G.ENDING.cineUnder();   /* 結局演出：不出介面，只有黑幕、地名、跳過 */
+    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
+    if (cine) G.ENDING.cineOver();
     if (G.mode === 'end') drawEnd();
     if (G.mode === 'play' && G.SC.trans && !G.MENU.open) (G.inkVeil || G.veil)(1 - Math.abs(G.SC.trans.t - 24) / 24);   /* r3.507.3：換場時把介面（血條旁、對話框按鈕…）也一起蓋住 */
     if (G.mode === 'play' && G.playT < 30) G.veil(1 - G.playT / 30);

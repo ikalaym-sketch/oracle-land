@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 163_heart.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -322,15 +323,6 @@ try {
       if (i >= 0 && C('kuzuha_end')) L.splice(i + 1, 0, C('kuzuha_end') === 'warm' ? say('kuzuha', '……我、我今天可以坐裡面嗎。') : say('kuzuha', '我坐你旁邊。有人灌你酒，我就用狐火把杯子冰起來。')); return L; }; } }
   { const SH = { hayate: ['c9_s_hayate', '颯：「師父，看好了——！」'], shion: ['c10_s_shion', '汐音：「水還在——！」'], shiro: ['c6_s_shiro', '白丸：「這扇門，誰都別想過！」'], kuzuha: ['c5_s_kuzuha', '葛葉：「你的火，我來擋風！」'], ibaraki: ['c11_s_ibaraki', '茨木：「阿菊，看著——！」'] };
     const c0 = PY.cast; if (c0) PY.cast = function (P, ch) { const r = c0.apply(this, arguments); try { const h = P && SH[P.id]; if (r && h && ch === 'grandCombo' && D(h[0])) G.UI.toast(h[1]); } catch (e) { } return r; }; }   // 大連攜喊話
-  const endWrap = () => { const q = Q.by.c12_end, s = q && q.steps[0]; if (s && !s._h3) { s._h3 = 1; const L0 = s.lines; s.lines = () => { const L = (typeof L0 === 'function' ? L0() : L0).slice(), X = [];   // 結局片段
-      if (D('c9_s_hayate')) X.push(nar('（雷鳴高原的崖邊。七道刻痕旁，多了一束新的花。）'));
-      if (D('c10_s_shion')) X.push(nar('（海邊，一個穿著歪袖巫女服的女孩，對著海，唱完了整首歌。）'));
-      if (D('c6_s_shiro')) X.push(nar(G.SAVE.data.flags.ending === 'storm' && !G.SAVE.data.flags.endBreak ? '（神社的鳥居下，白丸每天都坐在那裡，望著後山的方向。雨淋濕了牠的毛，牠也不走。）' : '（神社的鳥居下，沒有白丸。牠趴在一扇房門前，睡得很沉。）'));
-      if (D('c5_s_kuzuha')) X.push(nar('（炭里的架上，第三格的碗，還是溫的。）'));
-      if (D('c11_s_ibaraki')) X.push(nar('（黃泉路口的井邊，有人放了一束野菊。）'));
-      L.splice(Math.max(0, L.length - 1), 0, ...X); return L; }; } };
-  { const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { endWrap(); } catch (e) { } return r; }); }   // 其他模組也在開機後改結局台詞：最後才包，保證在最外層
-
   /* ============================ 接線 ============================ */
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (FR || G.t % 20 === 0) fireStep(); } catch (e) { console.warn('heart3', e); FR = null; } };
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); if (G.mode !== 'play' || G.DLG.active() || !FR) return; const s = Math.ceil(FR.t / 60); G.SUMI.note('火燒過來　剩 ' + s + ' 秒', s <= 10 ? '#FF8A6A' : '#ffd6a0', 15); };
@@ -425,13 +417,6 @@ try {
     { id: 'e2', q: 'pt_enno', ok: () => safe() && inP('enno'), L: () => G.LN('e2.1') },
     { id: 'e3', q: 'pt_enno', ok: () => shrine() && !!F().ch7, L: () => G.LN('e3.1') },
     { id: 'e4', q: 'pt_enno', ok: () => safe() && !!F().ch12, L: () => G.LN('e4.1') });
-  const endWrap = () => { const q = Q.by.c12_end, s = q && q.steps[0]; if (s && !s._h4) { s._h4 = 1; const L0 = s.lines; s.lines = () => { const L = (typeof L0 === 'function' ? L0() : L0).slice(), X = [];
-      if (D('pt_yorimitsu')) X.push(nar('（山道上的第五座石塔，還是沒有刻字。旁邊，多了一只空酒杯。）'));
-      if (D('pt_takemi')) X.push(nar('（雷原上，一大一小兩個影子，坐在封印石前面。很久，都沒有打雷。）'));
-      if (D('pt_enno')) X.push(nar('（山道上，一個小小的身影走在中間。一左一右兩個大個子，手上各拿著半個飯糰。）'));
-      L.splice(Math.max(0, L.length - 1), 0, ...X); return L; }; } };
-  { const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { endWrap(); } catch (e) { } return r; }); }
-
   /* ============================ 接線 ============================ */
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); if (G.mode !== 'play') return; try { if (AP) apStep(); if (EN) ennoStep();
     } catch (e) { console.warn('heart4', e); AP = EN = null; } };
@@ -467,11 +452,12 @@ G.MOD(1525, '163_stay', (function () {
   const LV = [0, 6, 15, 28, 45], lvOf = id => { const w = cd(id).wm || 0; let l = 0; while (l < 4 && w >= LV[l + 1]) l++; return l + 1; };
   HT.warm = (id, n) => { if (!PY.DEF[id] || !PY.joined(id)) return; const c = cd(id); c.wm = Math.min(60, (c.wm || 0) + n); G.SAVE.markDirty(); }; HT.close = lvOf;
   /* ---------- 誰在哪裡 ---------- */
-  let SEED = Math.floor(Math.random() * 1e6), blk = -1, ORD = []; const news = id => HT.state(id) === 1 || !!nextSit(id) || !!echoOf(id);
+  let SEED = Math.floor(Math.random() * 1e6), blk = -1, ORD = []; const news = id => keepOk(id) || HT.state(id) === 1 || !!nextSit(id) || !!echoOf(id);
   const order = () => { const b = Math.floor(G.t / 28800); if (b !== blk || !ORD.length) { blk = b; SEED = (SEED * 16807 + 7) % 2147483647; let s = SEED; const r = () => (s = s * 16807 % 2147483647) / 2147483647; ORD = IDS.map(i => [i, r()]).sort((a, b2) => a[1] - b2[1]).map(a => a[0]); } return ORD; };
   const cityOk = () => { const V = G.HUBV && G.HUBV.state && G.HUBV.state(); return !(Q.isDone('hw1') && !Q.isDone('hw8')) && !/^(ruin|war|rebuild)$/.test(V || ''); };
+  const OUT = {}; { const ss0 = PY.setSlot; PY.setSlot = function (i) { const w = slots()[i], r = ss0.apply(this, arguments); if (w && !slots().includes(w)) OUT[w] = G.t; return r; }; }
   function plan() { const L = order().filter(out), S = [], C = []; if (bye()) { if (cityOk()) for (const id of L) if (id !== 'yorimitsu' && C.length < 2) C.push(id); return { S, C }; }   /* 結局後：各自回家（149），城裡偶爾來兩位 */
-    const ns = cityOk() ? (L.length < 2 ? 0 : Math.min(3, Math.max(1, Math.floor(L.length * 0.45)))) : 0, N = L.filter(news).concat(L.filter(i => !news(i))); N.forEach(i => { if (S.length < Math.min(3, L.length - ns)) S.push(i); else if (C.length < Math.max(ns, cityOk() ? Math.min(3, L.length - 3) : 0)) C.push(i); }); if (L.length === 1 && cityOk() && SEED % 3 === 0 && !news(L[0])) { S.length = 0; C.push(L[0]); } return { S, C }; }
+    const ns = cityOk() ? (L.length < 3 ? 0 : Math.min(3, Math.max(1, Math.floor(L.length * 0.45)))) : 0, rk = i => (news(i) ? 0 : G.t - (OUT[i] || -1e9) < 28800 ? 1 : 2), N = L.slice().sort((a, b) => rk(a) - rk(b)); N.forEach(i => { if (S.length < Math.min(3, L.length - ns)) S.push(i); else if (C.length < Math.max(ns, cityOk() ? Math.min(3, L.length - 3) : 0)) C.push(i); }); return { S, C }; }   /* 只有一兩位休息：都在神社找得到；三位以上才有人去城裡逛。剛離隊的先留在神社 */
   /* 神社的位置 [白天, 晚上, 下雨]：離開小雪、澄岳、任務的人站的地方 */
   const AT = { shiro: [[690, 506], [690, 446], [690, 440]], shion: [[1390, 548], [1390, 548], [960, 440]], kuzuha: [[272, 510], [272, 510], [735, 440]], hayate: [[1230, 558], [1010, 468], [1005, 440]], ibaraki: [[1160, 680], [510, 684], [825, 440]], yorimitsu: [[950, 566], [930, 452], [915, 440]], takemikazuchi: [[500, 636], [500, 636], [780, 440]], enno: [[1240, 786], [800, 446], [870, 440]] };
   let mine = [], sid = null, adding = 0;
@@ -483,7 +469,9 @@ G.MOD(1525, '163_stay', (function () {
     const wet = !city && /[rRS]/.test((G.MAPFX && G.MAPFX.wxNow) || ''); adding++; Promise.resolve(G.ANIM.load(u)).then(un => { const X = un && un.act, pre = D.pre || ''; if (X) for (const k of ['idle', 'walk']) { const a = X[pre + k] || (k === 'walk' && X[pre + 'run']); if (a) X[k] = a; } return AM.add(u, p[0], p[1], { name: nm(id), pid: id, role: 'partner', pt: id, R: wet ? 50 : 420, roam: wet ? 0 : 1, spd: 0.62, r: D.ratio || 1, hold: false, alpha: 0, _fa: 0, flp: !!D.flip !== (id === 'ibaraki'), t: 120 + Math.random() * 200 }); }).then(n => { adding--; if (!n) return; if (SC.id !== me || !out(id) || mine.some(q => q.pt === id) || GF) { AM.remove(n); return; } n.onTalk = () => talk(id); n.bt = G.t + 200 + Math.random() * 400; mine.push(n); }, () => { adding--; }); }
   function sync() { const id = SC.id, city = id === 'hub_city', shr = id === 'hub_shrine'; if (sid !== id) { sid = id; mine = []; } if (!city && !shr) return; if (mine.length) mine = mine.filter(n => AM.list.includes(n) || (G.DEF && G.DEF.on)); if (inEv() || SC.trans) { if (GF || tkOn()) for (const n of mine.slice()) rm(n.pt); return; } if (adding) return;
     const P = plan(), L = city ? P.C : P.S; for (const n of mine.slice()) if (!out(n.pt) || (!L.includes(n.pt) && !n.chat && Math.hypot(n.x - H.x, n.y - H.y) > 700)) rm(n.pt); for (const i of L) if (!mine.some(n => n.pt === i) && mine.length < 3) put(i, city);
-    for (const n of mine) { const mid = 'stay_' + n.pt, M = G.HUB && G.HUB.marks, has = M && M.find(m => m.id === mid), on = news(n.pt) && !n.chat; if (M && on && !has) M.push({ id: mid, n, get x() { return n.x; }, set x(v) {}, get y() { return n.y; }, set y(v) {}, label: n.name, pid: n.pt, kind: 'talk', main: false, lh: 1.2, run: () => talk(n.pt) }); else if (has && !on) G.HUB.marks = M.filter(m => m !== has); } }
+    for (const n of mine) { const mid = 'stay_' + n.pt, M = G.HUB && G.HUB.marks, has = M && M.find(m => m.id === mid), on = news(n.pt) && !n.chat; if (M && on && !has) M.push({ id: mid, n, get x() { return n.x; }, set x(v) {}, get y() { return n.y; }, set y(v) {}, label: n.name, pid: n.pt, kind: 'talk', main: false, lh: 1.2, run: () => talk(n.pt) }); else if (has && !on) G.HUB.marks = M.filter(m => m !== has); }
+    /* 跟在身邊的夥伴也會想找你：信物那一晚 */
+    if (shr && G.HUB && G.HUB.marks) for (const id of slots()) { if (!id) continue; const mid = 'stay_' + id, has = G.HUB.marks.find(m => m.id === mid), on = keepOk(id), q = () => PY.list.find(P => P.id === id); if (on && !has && q()) G.HUB.marks.push({ id: mid, get x() { const P = q(); return P ? P.x : -9999; }, set x(v) {}, get y() { const P = q(); return P ? P.y : -9999; }, set y(v) {}, label: nm(id), pid: id, kind: 'talk', main: false, lh: 1.2, run: () => keepTalk(id) }); else if (has && !on) G.HUB.marks = G.HUB.marks.filter(m => m !== has); } }
   HT.at = id => mine.some(n => n.pt === id);
   /* ---------- 城裡自己說的話（泡泡） ---------- */
   const SAID = {}, fresh = (L, f) => { const A = L.filter(f), B = A.filter(r => !(G.t - (SAID[r[r.length - 1]] || -1e9) < 36000)); return B.length ? B : A; };
@@ -499,10 +487,32 @@ G.MOD(1525, '163_stay', (function () {
   const ag = id => { const L = TL().again[id]; return L.slice().sort((a, b) => (SAID[a] || -1e9) - (SAID[b] || -1e9))[0]; };   /* 說過的排後面：不會連續講同一句 */
   const LIKE = { shiro: 'daifuku', hayate: 'konpeito', kuzuha: 'mitarashi', ibaraki: 'amazake', shion: 'kuzuyu', yorimitsu: 'genmaicha', takemikazuchi: 'hojicha', enno: 'dango' };
   const teas = () => { const I = (G.RPG.d().itm) || {}; return ((G.SHOP2 && G.SHOP2.TEA) || []).filter(t => I['tea_' + t.k] > 0); };
-  function talk(id, hello) { const n = mine.find(q => q.pt === id); if (!TL() || G.DLG.active()) return; if (n) { n.chat = true; n.st = 'idle'; AM.bubs = AM.bubs.filter(b => b.n !== n); if (AM.conv && (AM.conv.a === n || AM.conv.b === n)) AM.conv = null; n.face = H.x < n.x ? -1 : 1; }
+  function talk(id, hello) { const n = mine.find(q => q.pt === id); if (!TL() || G.DLG.active()) return; if (!hello && keepOk(id) && !(G.t - (KW[id] || -1e9) < 3600)) return keepTalk(id); if (n) { n.chat = true; n.st = 'idle'; AM.bubs = AM.bubs.filter(b => b.n !== n); if (AM.conv && (AM.conv.a === n || AM.conv.b === n)) AM.conv = null; n.face = H.x < n.x ? -1 : 1; }
     const end = () => { if (n) { n.chat = false; n.t = 160; } }, go = f => [act(() => G.STORY.later(2, f))], c = cd(id), C = [{ label: '聊一會兒', then: go(() => sit(id)) }]; if (Date.now() - (c.gt || 0) > 12e5 && teas().length) C.push({ label: '給你這個', then: go(() => gift(id)) });
     if (PY.sparDo && !PY.data(id).prac) C.push({ label: '切磋', then: go(() => PY.sparDo(id)) }); C.push({ label: '一起走吧', then: go(() => join(id)) }, { label: '再見', then: [] }); G.DLG.start([say(id === 'ibaraki' ? '茨木' : id, hello || greet(id)), { choice: C }], end); }
   HT.stayTalk = (id, hello) => talk(id, hello);
+  /* ---------- 信物：第 5 段，只有一次的晚上；東西之後一直放在神社（台詞在 talk.json 的 h.keep） ----------
+   * KP：at 放的位置、wk 寬（幾個人）、h 主角站的地方、p 夥伴站的地方、gl＝晚上會亮 */
+  const KP = { shiro: { at: [122, 474], wk: 0.45, h: [150, 502], p: [232, 508] }, kuzuha: { at: [236, 374], wk: 0.45, h: [268, 414], p: [314, 404] }, takemikazuchi: { at: [186, 414], wk: 0.4, h: [224, 448], p: [290, 442], gl: 1 }, shion: { at: [322, 366], wk: 0.7, h: [366, 380], p: [284, 388] },
+    yorimitsu: { at: [694, 398], wk: 0.3, h: [652, 416], p: [604, 408] }, enno: { at: [1000, 398], wk: 0.4, h: [956, 418], p: [1050, 414] }, ibaraki: { at: [560, 540], wk: 0.35, h: [606, 552], p: [660, 544] }, hayate: { at: [640, 558], wk: 0.5, h: [596, 566], p: [696, 560] } };
+  const KL = id => TL() && TL().keep && TL().keep[id], spk = id => (id === 'ibaraki' ? '茨木' : id), nightNow = () => !!(G.MAPFX && G.MAPFX.isNight && G.MAPFX.isNight());
+  const keepOk = id => lvOf(id) >= 5 && PY.joined(id) && !F()['keep_' + id] && !!KL(id) && !!KP[id] && !bye() && !tkOn() && !!G.QSTAGE && SC.id === 'hub_shrine' && !(G.STORY.boss && G.STORY.boss());
+  const ksrc = id => 'a/p/objs/obj_keep_' + id + '.webp';
+  /* 擺好的信物：每次進神社補上；走近才顯示名字，點一下看一看 */
+  function keepPut(id) { const k = KP[id], src = ksrc(id), key = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(key, src).catch(() => {}); const n = { qsimg: key, x: k.at[0], y: k.at[1], wk: k.wk, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1, _keepsake: id }; G.NPC.push(n); return n; }
+  let lookI = {}; function keepSync() { if (SC.id !== 'hub_shrine' || SC.trans || !TL()) return; for (const id of IDS) { if (!F()['keep_' + id] || !KP[id]) continue; if (!G.NPC.some(n => n._keepsake === id)) keepPut(id); const M = G.HUB && G.HUB.marks, mid = 'keep_' + id; if (!M || M.some(m => m.id === mid) || (G.QSTAGE && G.QSTAGE.Z)) continue;
+      const k = KP[id], far = () => Math.hypot(H.x - k.h[0], (H.y - k.h[1]) * 1.4) > 74; M.push({ id: mid, x: k.at[0], y: k.at[1], hit: k.h, label: KL(id).n, kind: 'look', main: false, _obj: 1, get noTag() { return far(); }, run: () => { const D = KL(id), i = lookI[id] | 0; lookI[id] = i + 1; const L = (bye() && !slots().includes(id) ? [D.bye] : []).concat(D.look); G.DLG.start([G.FN.nar(L[i % L.length])]); } }); } }
+  /* 晚上會亮的那一顆 */
+  const glow = () => (SC.id === 'hub_shrine' && F().keep_takemikazuchi && nightNow() ? [{ x: KP.takemikazuchi.at[0], y: KP.takemikazuchi.at[1], h: 0.18, r: 62, a: 0.5 + 0.18 * Math.sin(G.t * 0.045), c: '150,200,255' }] : []);
+  if (G.MAPFX && G.MAPFX.glow) G.MAPFX.glow.push(glow);
+  function keepNight(id) { const k = KP[id], D = KL(id); G.QSTAGE.scene({ quiet: true }, S => { let st = null, item = null, back = null; const few = IDS.some(i => !PY.joined(i)), L = []; { let skip = 0; for (const r of D.L) { if (r[0] === '@few') skip = few ? 0 : 1; else if (r[0] === '@end') skip = 0; else if (!skip) L.push(r); } }
+      const go = i => { let j = i; const B = []; while (j < L.length && L[j][0] !== '@put') B.push(L[j++]); const nx = () => (j < L.length ? put(() => go(j + 1)) : end()); B.length ? S.say(B.map(([w, t]) => (w ? say(w === 'ibaraki' ? '茨木' : w, t) : G.FN.nar(t))), nx) : nx(); };
+      const put = cb => S.me(k.at[0] + (k.h[0] - k.at[0]) * 0.72, k.at[1] + (k.h[1] - k.at[1]) * 0.9, () => { H.face = Math.sign(k.at[0] - H.x) || 1; S.later(14, () => { item = S.prop(ksrc(id), k.at[0], k.at[1], { wk: k.wk, small: 1, a: 0 }); let a = 0; const f = S.every(() => { a += 1 / 24; item.a = Math.min(1, a); item.bob = -7 * Math.max(0, 1 - a); if (a >= 1) { S.off(f); item.bob = 0; if (id === 'takemikazuchi') F().keep_takemikazuchi = 1; S.later(26, () => S.me(k.h[0], k.h[1], () => { H.face = Math.sign(k.p[0] - H.x) || 1; S.later(8, cb); })); } }); }); });
+      const end = () => { F()['keep_' + id] = 1; G.SAVE.markDirty(); S.later(30, () => S.fade(() => { S.cam(); back && back(); if (st && st.n) S.drop(st.n); }, () => { S.end(); keepSync(); })); };
+      S.fade(() => { if (G.MAPFX && G.MAPFX.go) G.MAPFX.go('n'); back = S.alone(); const h = SC.snap(k.h[0], k.h[1], 'walk', 60) || k.h, p = SC.snap(k.p[0], k.p[1], 'walk', 60) || k.p; H.x = h[0]; H.y = h[1]; H.face = Math.sign(p[0] - h[0]) || 1; H.st = 'idle'; st = S.star(nm(id), p[0], p[1], { face: Math.sign(h[0] - p[0]) || -1, pid: id }); S.cam((h[0] + p[0]) / 2, h[1] - 20); if (SC.snapCam) SC.snapCam(); }, () => S.later(30, () => go(0))); }); }
+  function keepTalk(id) { const D = KL(id), n = mine.find(q => q.pt === id), nt = nightNow(), end = () => { if (n) { n.chat = false; n.t = 160; } }; if (n) { n.chat = true; n.st = 'idle'; n.face = H.x < n.x ? -1 : 1; }
+    G.DLG.start([say(spk(id), nt ? D.now : D.inv), { choice: [{ label: nt ? '好，走吧' : '好，晚上見', then: [act(() => G.STORY.later(2, () => keepNight(id)))] }, { label: '晚一點再說', then: [act(() => { KW[id] = G.t; })] }] }], end); }
+  const KW = {}; HT.keep = { ok: keepOk, night: keepNight, sync: keepSync, KP };
   const AG = {}, HQ = {};
   function sit(id) { const n = mine.find(q => q.pt === id), c = cd(id), end = k => () => { if (n) { n.chat = false; n.t = 200; } HT.warm(id, k); }; if (n) n.chat = true;
     if (HT.state(id) === 1 && !(G.t - (HQ[id] || -1e9) < 14400) && HT.talk(id)) { HQ[id] = G.t; if (n) n.chat = false; return; }   /* 心事：說過「晚點再說」就先聊別的，過一陣子才再提 */ const e = echoOf(id); if (e) { F()['he_' + e.id] = true; G.DLG.start(e.L(), end(3)); return; }
@@ -521,14 +531,19 @@ G.MOD(1525, '163_stay', (function () {
   if (G.BOSS) { const be = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { const r = be && be.apply(this, arguments); if (!tkOn()) for (const P of PY.list) if (!P.gst) HT.warm(P.id, 1); return r; }; }
   /* ---------- 神社的守城戰：留守的夥伴一起打 ---------- */
   let GF = null; const POST = [[640, 560], [930, 560], [780, 690]];
-  function guard() { if (GF || tkOn()) return 0; const L = plan().S.concat(order().filter(out)).filter((a, i, A) => A.indexOf(a) === i && !bye()).slice(0, 3); GF = { L, t: G.t }; const P0 = {}; for (const n of mine) P0[n.pt] = [n.x, n.y]; for (const n of mine.slice()) rm(n.pt);
-    PY.guests = L.map((id, i) => ({ id, x: POST[i][0], y: POST[i][1], at: P0[id] })); PY.sync(); return L.length; }
+  /* 有營地要守的時候，夥伴站在敵人來的路上（圈子外面），不站在圈子裡把敵人引進來 */
+  const posts = o => { const g = o && o.guard, F = (o && o.from) || []; if (!g || !(g.r > 0) || !F.length) return POST; return POST.map((d, i) => { const f = F[i % F.length], dx = f[0] - g.x, dy = (f[1] - g.y) * 1.5, l = Math.hypot(dx, dy) || 1, R = g.r + 80, x = g.x + dx / l * R, y = g.y + dy / l * R / 1.5, q = SC.snap && SC.snap(x, y, 'walk', 60); return q ? [q[0], q[1]] : [x, y]; }); };
+  function guard(o) { if (GF || tkOn()) return 0; const PS = posts(o); const L = plan().S.concat(order().filter(out)).filter((a, i, A) => A.indexOf(a) === i && !bye()).slice(0, 3); GF = { L, t: G.t }; const P0 = {}; for (const n of mine) P0[n.pt] = [n.x, n.y]; for (const n of mine.slice()) rm(n.pt);
+    PY.guests = L.map((id, i) => ({ id, x: PS[i][0], y: PS[i][1], at: P0[id] })); PY.sync(); return L.length; }
+  /* 敵人闖進營地的圈子：離得最近的留守夥伴回頭打牠，一隻配一個人 */
+  function rescue() { const f = G.HW && G.HW.fight, g = f && f.guard; if (!g || !(g.r > 0)) return; const IN = e => Math.hypot(e.x - g.x, (e.y - g.y) * 1.5) < g.r + 20, ok = e => e && e.hp > 0 && e.st !== 'dead' && !(e.delay > 0), L = G.E.filter(e => e.hwq && ok(e) && IN(e)); if (!L.length) return;
+    const Q9 = PY.list.filter(P => P.gst && P.st !== 'down'), busy = Q9.filter(P => ok(P.tg) && L.includes(P.tg)), left = L.filter(e => !busy.some(P => P.tg === e)); for (const P of Q9.filter(P => !busy.includes(P))) { const e = (left.length ? left : L).slice().sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0]; P.tg = e; const i = left.indexOf(e); if (i >= 0) left.splice(i, 1); } }
   function guardEnd() { if (!GF) return; GF = null; PY.guests = null; PY.sync(); }
   /* 敵人：人數 ×1.35，每多一位夥伴再 +0.2；分批湧上來；最後一波多一隻精英 */
-  HT.shrineFight = o => { const g = guard(), k = 1.35 + 0.2 * g; o = Object.assign({}, o); o.cap = Math.min(13, 9 + g); o.waves = o.waves.map((w, i, A) => Object.assign({}, w, { n: Math.round(w.n * k), batch: 2, gap: 200, hpK: w.hpK, atkK: 1.1, els: (w.els || []).concat(i === A.length - 1 && w.eliteT ? [[o.el2 || '先鋒', w.t[w.t.length - 1], 3]] : []) })); for (const w of o.waves) if (!w.els.length) delete w.els; return o; };
+  HT.shrineFight = o => { const g = guard(o) || (GF ? GF.L.length : 0), k = 1.35 + 0.2 * g; o = Object.assign({}, o); o.dr = 0.03 / k;   /* 敵人變多、同時在場的也變多，每隻扣的耐久照比例變少 */ o.cap = Math.min(13, 9 + g); o.waves = o.waves.map((w, i, A) => Object.assign({}, w, { n: Math.round(w.n * k), batch: 2, gap: 200, hpK: w.hpK, atkK: 1.1, els: (w.els || []).concat(i === A.length - 1 && w.eliteT ? [[o.el2 || '先鋒', w.t[w.t.length - 1], 3]] : []) })); for (const w of o.waves) if (!w.els.length) delete w.els; return o; };
   HT.guardOn = guard; HT.shrineGuard = o => { const g = bye() ? 0 : Math.min(3, order().filter(out).length); return Object.assign({}, o, { maxN: (o.maxN || 5) + 2 + g, every: Math.round((o.every || 480) * 0.68), dur: (o.dur || 40) + 12, el2: 1 }); };
   const fighting = () => (G.HW && G.HW.fight && G.HW.fight.map === 'hub_shrine') || (G.QSTAGE && G.QSTAGE.ritOn && G.QSTAGE.ritOn());
   /* ---------- 每格 ---------- */
-  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); try { if (GF && (SC.id !== 'hub_shrine' || (G.t - GF.t > 90 && !fighting()))) guardEnd(); if (G.t % 30 === 11 && G.mode === 'play' && !G.DLG.active()) { sync(); mono(); shout(); } } catch (x) { console.warn('stay', x); } };
+  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); try { if (GF && (SC.id !== 'hub_shrine' || (G.t - GF.t > 90 && !fighting()))) guardEnd(); if (GF && G.t % 20 === 7) rescue(); if (G.t % 30 === 11 && G.mode === 'play' && !G.DLG.active()) { sync(); keepSync(); mono(); shout(); } } catch (x) { console.warn('stay', x); } };
   G.STAY = { plan, talk, sit, gift, join, sync, get mine() { return mine; }, get GF() { return GF; }, lvOf, nextSit, AT };
 }));

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 155_heroxue.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -29,6 +30,7 @@ G.MOD(700, '68_xue', (function () {
   const X = G.XUE = { o: null, trail: [] };
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;
   const want = () => { const id = SC.id, d = SC.def; if (!id || id === 'hub_shrine' || !d || G.mode !== 'play') return false; if (G.WARLITE && G.WARLITE()) return false; if (G.INTRO && G.INTRO.active()) return false;   /* r3.464.0：第一章開頭（城裡、神社過夜）小雪在神社，不跟 */ if (G.KASSEN && G.KASSEN.MAP[id]) return false;   // r3.60.0：合戰不跟
+    if (G.ENDING && G.ENDING.cine) return false;   /* 結局演出：她在不在場由劇本決定 */
     if (X.away && X.away()) return false; if (!(G.HUB.open && G.HUB.open(2))) return false;   /* r3.561：第二章開始才跟（原本的「第一章後日談完成後才跟」被併進上一行的註解裡，失效了，第一章一開始就跟） */
     const e = F().ending; if (e === 'storm' || e === 'nameless') return false;
     if (G.NPC.some(n => n !== X.o && n.name === '小雪' && n.x > -999)) return false;   // 劇情已經安排了小雪
@@ -230,14 +232,6 @@ G.MOD(1470, '155_heroxue', (function () {
     if (F().yukimori && e && !(opt && (opt.party || opt.rune)) && !G._bleedTick && G.WPN && G.WPN.curId && G.WPN.curId() === 'katana' && ++hits >= 8) { hits = 0;
       if (e.st !== 'dead') G.STORY.later(6, () => { if (e.st === 'dead' || !G.E.includes(e)) return; dm0(e, 2.5, true, false, { rune: 1 }); const M = G.MFX; if (M && M.on && M.use && M.use(VK)) M.run(G.H, 2, VF.cut, { x: e.x, y: e.y, r: Math.min(1.8, Math.max(0.8, e.ratio || 1)) }); SC.shake = Math.max(SC.shake || 0, 4); if (first) { first = false; G.UI.toast('雪守・一閃'); } }); }   /* 隔一小段才出，看得出是多一刀 */
     return r; };
-  /* 結局後日談 */
-  { const s = Q.by.c12_end.steps[0], L0 = s.lines; s.lines = function () { const L = (typeof L0 === 'function' ? L0.apply(this, arguments) : L0 || []).slice(), fin = C('c12_final');
-      if (fin === 'seal' || (F().ending === 'storm' && fin !== 'break')) return L;   // 小雪成為封印、或留下守封印的暴雨結局，不加（r3.241.0）
-      if (C('hs_stay') === 'stay') L.push(nar('（後來，神社的門口多了一個劍士。他每天早上掃參道，傍晚陪巫女看星星。刀架上的刀，叫做「雪守」。）'));
-      else if (C('hs_stay') === 'wander') L.push(nar('（後來，劍士還是常常出門。可是每到祭典那天，他一定會回來——帶著各地的糖，和一大堆故事。）'));
-      if (C('xs_3') === 'true') L.push(say('xue', '那天你說的真心話，我到現在都記得喔。'));
-      if (F().xs4) L.push(nar(fest() ? '（每年夏天，兩岸城的夜市開張那天，橋上都會有兩個人，一個撈不到金魚，一個在旁邊笑。）' : '（每年夏天，神社的參道上都會掛滿紙燈籠。那是小雪辦的祭典。）'));
-      return L; }; }
 }));
 
 /* ■ 255_xue_trip

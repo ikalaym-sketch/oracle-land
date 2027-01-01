@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -45,10 +45,10 @@ G.SC = {
     Object.assign(G.H, { x: p[0], y: p[1], st: 'idle', t: 0, vx: 0 });
     G.E = []; G.FX = []; G.NUMS = []; G.PROJ = []; G.FIELDS = []; G.ZONES = []; G.BUFF && G.BUFF.clear(); G.H.act = null; this.lock = {}; this.auto = false; this.respawnT = 0;
     this.snapCam();
-    const S = G.SAVE.data; S.scene = id; S.x = p[0]; S.y = p[1]; S.hp = G.H.hp; G.SAVE.markDirty(); G.SAVE.flush();   // 換場景＝一次寫入
+    const S = G.SAVE.data; if (!(G.ENDING && G.ENDING.cine)) { S.scene = id; S.x = p[0]; S.y = p[1]; } S.hp = G.H.hp; G.SAVE.markDirty(); G.SAVE.flush();   // 換場景＝一次寫入（結局演出走過各地時不記位置：中途關掉，下次從高台重新演）
     G.LOOT = []; G.UI.place = { text: d.name, t: 150 }; G.NPCLIFE && G.NPCLIFE.reset(); G.STORY.onEnter(id);
     if (G.AMB) G.AMB._w = null;   /* 有居民的章節地圖：重新決定妖怪在哪一頭（20_npc wild） */
-    if (G.STORY.autoSpawnOk(id)) this.autoSpawn();
+    if (G.STORY.autoSpawnOk(id) && !(G.ENDING && G.ENDING.cine)) this.autoSpawn();
     if (G.BANTER) G.BANTER.pendingEnter = 100;   // 進場約 1.7 秒後夥伴說話（有劇情對話時順延）
     return true;
   },

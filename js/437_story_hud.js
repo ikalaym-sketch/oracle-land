@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 437_story_hud.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -135,15 +136,18 @@ G.MOD(3670, '437_story_hud', (function () {
   /* ---------- 主角 ---------- */
   SU.hero = function (PH, rd, low, full) { const k = K(), x = X0(), y = G.SAFE.t + 6, im = PH.port ? null : SU.bust(), tp = G.LEON && G.LEON.on && G.LEON.on() ? 7 : 0;
     const bx = x + 90 * k, bw = 166 * k, ny = y + 28 * k, by = y + 39 * k, bh = 9 * k, qy = by + bh + 5 * k, qh = 6.5 * k, iy = y + 13 * k, ih = 54 * k + tp, R = SU.right();
-    plate('a', x + 46 * k, iy, R - x - 46 * k, ih, 34 * k);
     G.UI.HPB = { bx, bw, by, qy, qh, py: iy, ph: ih };
     /* 扣血殘影：換人操作就重算 */
     const id = PH.nm || 'soma', mx = Math.max(1, PH.hpMax || 0); let L = G.UI._loss; if (!L || L.id !== id) L = G.UI._loss = { hp: PH.hp, last: PH.hp, t: 0, id };
     if (PH.hp > L.last) L.hp = PH.hp; else if (PH.hp < L.last) L.t = G.t + 48; if (G.t > L.t) L.hp += (PH.hp - L.hp) * .15; if (L.hp < PH.hp) L.hp = PH.hp; L.last = PH.hp;
+    /* 數字、條的長度（半點為單位）、狀態有變才重畫（04_ui UI.part） */
+    const q2 = v => Math.round(v * bw * 2), rdy = ultReady(), nm = PH.nm || '蒼真', lv = rd.pk ? '巔' + rd.pk : 'Lv.' + rd.lv, hp = Math.ceil(Math.max(0, PH.hp)).toLocaleString() + ' / ' + Math.round(PH.hpMax || 0).toLocaleString(), ret = { x: x - 6, y: Math.max(0, y - 6), w: 92 * k, h: iy + ih - y + 4 };
+    SU.top = iy + ih; G.UI.part('hero', [k, x, y, q2(L.hp / mx), q2(PH.hp / mx), Math.round(rd.qi * 2), rdy ? 1 : 0, low ? 1 : 0, full ? 1 : 0, nm, lv, hp, im ? im.src || im.width : 0, PH.port ? G.t : 0, tp].join('|'), 0, 0, R + 34 * k, iy + ih + 10, () => {
+    plate('a', x + 46 * k, iy, R - x - 46 * k, ih, 34 * k);
     /* 生命、氣 */
     bar(bx, by, bw, bh, L.hp / mx, COL.loss); if (PH.hp > 0) bar(bx, by, bw, bh, PH.hp / mx, COL.hp, 'rgba(0,0,0,0)');
     { const mx3 = bx + bw * .3; ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(mx3 - 3.2 * k, by + bh - 3 * k); ctx.lineTo(mx3 + 3.2 * k, by + bh - 3 * k); ctx.lineTo(mx3, by + bh + 1.6 * k); ctx.fill(); }
-    const qw = bw - 32 * k, rdy = ultReady(); bar(bx, qy, qw, qh, rd.qi / 100, full ? '#8FF3E8' : COL.qi);
+    const qw = bw - 32 * k; bar(bx, qy, qw, qh, rd.qi / 100, full ? '#8FF3E8' : COL.qi);
     G.txt(full ? '氣滿' : '氣' + Math.floor(rd.qi), bx + bw, qy + qh / 2 + .5, 11, full ? '#A8FFF4' : COL.txt, 'right', G.FONT_S, 900);
     if (rdy) { const gx = bx + bw + 7 * k, gy = qy - 2 * k, gh = qh + 6 * k; ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(gx + 6 * k, gy); ctx.lineTo(gx + 10 * k, gy - 1); ctx.lineTo(gx + 4.5 * k, gy + gh); ctx.lineTo(gx + 1.5 * k, gy + gh - 1); ctx.fill(); ctx.fillStyle = 'rgba(255,236,170,.8)'; ctx.fillRect(gx + 11 * k, gy + 2, 1, gh * .5); }
     if (low) { ctx.fillStyle = COL.bad; [[14, -3, 2.6], [21, 1, 1.7], [18, 8, 3.1], [26, 5, 1.3], [27, -5, 1.1]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.ellipse(bx + bw + dx * k, by + dy * k, r * k, r * k * .86, dx, 0, 6.283); ctx.fill(); }); }
@@ -151,26 +155,25 @@ G.MOD(3670, '437_story_hud', (function () {
     if (im) { const c = cut(im, 68 * k, 1); if (c) { const w = Math.min(c.w, 84 * k); ctx.drawImage(c.c, x + 48 * k - w / 2, y - 1, w, c.h * w / c.w); } }
     else if (PH.port) { const r = 28 * k, cx = x + 46 * k, cy = y + 36 * k; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.clip(); PH.port(cx - r, cy - r, r * 2); ctx.restore(); }
     /* 名字、等級、生命 */
-    const nm = PH.nm || '蒼真', lv = rd.pk ? '巔' + rd.pk : 'Lv.' + rd.lv, hp = Math.ceil(Math.max(0, PH.hp)).toLocaleString() + ' / ' + Math.round(PH.hpMax || 0).toLocaleString();
     G.txt(nm, bx, ny, 14, COL.txt, 'left', G.FONT_S, 900); const n1 = tw(nm, 14, 900, G.FONT_S); G.txt(lv, bx + n1 + 7 * k, ny + .5, 11, rd.pk ? '#FFB27A' : COL.gold, 'left', G.FONT_S, 900);
     const n2 = n1 + 7 * k + tw(lv, 11, 900, G.FONT_S), room = bw - n2 - 6 * k, ht = low ? '危急 ' + hp : hp; let fs = 11.5; while (fs > 8.5 && tw(ht, fs, 800) > room) fs -= .5;
     G.txt(hp, bx + bw, ny + .5, fs, low ? COL.warn : COL.txt, 'right', G.FONT, 800); if (low) G.txt('危急', bx + bw - tw(hp + ' ', fs, 800), ny + .5, fs, COL.warn, 'right', G.FONT_S, 900);
     /* 選單 */
-    ctx.fillStyle = 'rgba(24,21,18,.8)'; G.rr(x - 3, y + 45 * k, 19 * k, 19 * k, 5); ctx.fill(); ctx.fillStyle = COL.txt; for (let i = -1; i <= 1; i++) { G.rr(x + 1 * k, y + (54.5 + i * 5) * k - 1, 11 * k, 2 * k, 1); ctx.fill(); }
-    SU.top = iy + ih; return { x: x - 6, y: Math.max(0, y - 6), w: 92 * k, h: iy + ih - y + 4 }; };
+    ctx.fillStyle = 'rgba(24,21,18,.8)'; G.rr(x - 3, y + 45 * k, 19 * k, 19 * k, 5); ctx.fill(); ctx.fillStyle = COL.txt; for (let i = -1; i <= 1; i++) { G.rr(x + 1 * k, y + (54.5 + i * 5) * k - 1, 11 * k, 2 * k, 1); ctx.fill(); } });
+    return ret; };
 
   /* ---------- 夥伴／助戰一列 ---------- */
   /* 第一列往下讓 6，血條下面那排是增益圖示 */ const PITCH = () => 45 * K(), rowY = i => (SU.top || G.SAFE.t + 73) + 19 * K() + i * PITCH();
   let WR = 64;
   /* o：{ im 半身像, top 取幾成, nm, st, stc, hp 0～1, link 0～100, life 0～1, down } */
-  function row(i, o) { const k = K(), x = X0(), y = rowY(i), bx = x + 52 * k, bw = WR; ctx.save(); if (o.down) ctx.globalAlpha *= .6;
+  function row(i, o) { const k = K(), x = X0(), y = rowY(i), bx = x + 52 * k, bw = WR; G.UI.part('pt' + i, [k, x, y, bw, o.im ? o.im.src || o.im.width : 0, o.nm, o.st, o.stc, Math.round(o.hp * bw * 2), Math.round((o.link || 0) * 2), o.life === undefined ? '' : Math.round(o.life * bw * 2), o.down ? 1 : 0, o.top].join('|'), 0, y - 8 * k, bx + bw + 26 * k, 46 * k, () => { ctx.save(); if (o.down) ctx.globalAlpha *= .6;
     plate('bca'[i % 3], x + 30 * k, y + 1 * k, bx + bw + 20 * k - x - 30 * k, 30 * k, 18 * k);
     const c = o.im && cut(o.im, 33 * k, o.top || .8); if (c) { const w = Math.min(c.w, 48 * k), h = c.h * w / c.w; ctx.drawImage(c.c, x + 26 * k - w / 2, y + 31 * k - h, w, h); } else G.txt(o.nm[0], x + 28 * k, y + 16 * k, 18, COL.txt, 'center', G.FONT_S, 900);
     G.txt(o.nm, bx, y + 11 * k, 11.5, COL.txt, 'left', G.FONT_S, 900); if (o.st) G.txt(o.st, bx + bw, y + 11 * k, 11, o.stc || COL.txt, 'right', G.FONT_S, 900);
     bar(bx, y + 19 * k, bw, 5 * k, o.hp, o.down ? '#8A8478' : COL.ally);
     if (o.link > 0 && !o.down) { const f = o.link >= 100; ctx.fillStyle = f ? COL.gold : '#5FB8FF'; ctx.fillRect(bx + 1, y + 25.6 * k, (bw - 2) * Math.min(1, o.link / 100), 1.8 * k); }
     if (o.life !== undefined) { ctx.fillStyle = COL.gold; ctx.fillRect(bx + 1, y + 25.6 * k, (bw - 2) * Math.max(0, Math.min(1, o.life)), 1.8 * k); }
-    ctx.restore(); return { x: x - 4, y: y + 16 * k - PITCH() / 2, w: bx + bw + 14 * k - x, h: PITCH(), r: bx + bw + 14 * k, m: y + 14 * k }; }
+    ctx.restore(); }); return { x: x - 4, y: y + 16 * k - PITCH() / 2, w: bx + bw + 14 * k - x, h: PITCH(), r: bx + bw + 14 * k, m: y + 14 * k }; }
   const bustOf = (id, face) => { const n = 'bust_' + id, I = G.IMG; if (I[n]) return I[n]; if (!I['_rq_' + n]) { I['_rq_' + n] = 1; G.ASSET.img(n, 'a/bust/' + n + '.webp?v=' + G.VER).catch(() => {}); } if (I[face]) return I[face]; if (!I['_rq_' + face]) { I['_rq_' + face] = 1; G.ASSET.img(face, 'a/' + face + '.webp').catch(() => {}); } return null; };
   SU.party = function (PY, BTN, bubble) { const L = PY.list.filter(P => !P.gst).map(P => { const D = PY.DEF[P.id], cd = P.cd.cmd || 0, down = P.st === 'down', rd = P.link >= 100; return { P, D, down, st: down ? '倒地' : rd ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + ' 秒' : '指令', stc: down ? '#B8AFA0' : rd ? COL.gold : cd > 0 ? COL.sub : COL.txt }; });
     let w = 66 * K(); for (const o of L) w = Math.max(w, tw(o.D.name, 11.5, 900, G.FONT_S) + tw('大連攜', 11, 900, G.FONT_S) + 8 * K()); WR = w;   /* 每一列的條一樣長 */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 104_side.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 支線
@@ -56,10 +57,6 @@ G.MOD(1010, '102_fstory', (function () {
           G.UI.banner('道摩', '……夠了。憑我手裡這幾顆，連替她撐一夜都不夠。'); return; } }
       return dir0.apply(this, arguments); }; }
   doma();
-  /* 結局：魔化路線讓真結局更難（羈絆 −2 計算） */
-  (function endHook() { const q = Q.by && Q.by.c12_end; if (!q) return G.WAIT(endHook, 100); if (q._f) return; q._f = 1; const st = q.steps[0], l0 = st.lines;
-    st.lines = function () { const b0 = Q.bond, mj = majin(), fv = Q.choice ? Q.choice('c12_final') : null; if (mj && fv !== 'seal' && fv !== 'break') Q.bond = () => b0.call(Q) - 2; let L; try { L = typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; }
-      if (mj) L = G.LN('102_fstory.1').concat(L); return L; }; })();
   /* ---------- 進場：第 11 章吸收黃泉、第 10 章潮汐 ---------- */
   const TIDE = { on: false, t: 0, seat: [], gift: null, ph: -1 };
   /* r3.843.0：任務用的淹水（第 2 章河灣）：G.FLOOD(水位 0～3, 每格變化)；換圖自動退掉。只有畫面，不影響走路 */
@@ -484,11 +481,7 @@ G.MOD(1030, '104_side', (function () {
       m5.steps.unshift({ t: 'choice', map: 'W_R12_04', at: 'center', dx: 120, name: '小雪', pid: 'xue', key: 'c12_final', text: '寶珠要怎麼守？', lines: () => { const z = G.JW ? G.JW.count() : { safe: 9, majin: 0 }; return [...G.LN('104_side.172'), z.safe < 6 ? say('xue', '我們守住的玉只有 ' + z.safe + ' 顆……不夠分給大家一起分擔。') : say('xue', '我們守住的 ' + z.safe + ' 顆玉，每一顆都有願意一起分擔的人。'), z.majin ? say('shiro', '道摩吞下的玉，已經跟寶珠長在一起了。現在打碎寶珠，碎掉的力量沒有人接得住……會連大家一起吞掉。') : null, say('xue', z.safe >= 6 ? '我想和大家分。要是有人接不住，我想先聽他自己說。' : '我想和大家分……可是玉不夠。你怎麼想？')].filter(Boolean); },   /* r3.238.0：選項依守住的玉數量開放 */
         opts: [{ label: '把玉分給大家，一起守住寶珠', v: 'share', ok: () => !G.JW || G.JW.count().safe >= 6, lines: G.LN('104_side.173') },
           { label: '讓小雪一個人守住寶珠', v: 'seal', lines: G.LN('104_side.174') },
-          { label: '打碎寶珠，不再讓任何人守', v: 'break', ok: () => !G.JW || !G.JW.count().majin, lines: G.LN('104_side.175') }] }); }
-    const ed = Q.by.c12_end; if (ed && !ed._final) { ed._final = 1; const st = ed.steps[0], l0 = st.lines;
-      st.lines = function () { const v = Q.choice ? Q.choice('c12_final') : null, b0 = Q.bond, x0 = Q.xue;
-        if (v === 'seal') { Q.bond = () => 0; Q.xue = () => 0; } else if (v === 'break') Q.bond = () => -9;
-        try { return typeof l0 === 'function' ? l0.apply(this, arguments) : l0; } finally { Q.bond = b0; Q.xue = x0; } }; } }
+          { label: '打碎寶珠，不再讓任何人守', v: 'break', ok: () => !G.JW || !G.JW.count().majin, lines: G.LN('104_side.175') }] }); } }
   const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { try { build(); } catch (e) { console.warn('side', e); } return r; });
 }));
 

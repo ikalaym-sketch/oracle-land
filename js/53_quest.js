@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -114,7 +115,7 @@ G.MOD(530, '53_quest', (function () {
   /* 同一趟進來，主線或章末的事演過了 → 支線不接著自己開演：在要說話的人頭上掛標記，等玩家找他；離開再進來照舊 */
   let bigAt = '', bigL = 0; const hold = x => { const pr = x.pr && typeof x.pr === 'function' ? (x.q.main ? 0 : 2) : arPr(x); if (x.ok || bigAt !== SC.id || x.q.main || (pr < 1 && bigL >= 0)) return false; if (!x.m || !(HUB.marks || []).includes(x.m)) { const n = G.NPC.find(o => o.djB && !o.home && o.x > -900) || null, H = G.H, p = n ? [n.x, n.y] : SC.snap ? SC.snap(H.x + (H.face || 1) * 150, H.y, 'open', 160) || [H.x, H.y] : [H.x, H.y];
       x.m = { id: 'aq:' + x.q.id, n, x: p[0], y: p[1], label: n ? n.name : x.q.title, kind: 'talk', run: () => { x.ok = 1; x.t = G.t - 60; HUB.marks = HUB.marks.filter(m => m !== x.m); } }; HUB.marks.push(x.m); } if (x.m.n) { x.m.x = x.m.n.x; x.m.y = x.m.n.y; } return true; };
-  function autoStep() { G.DLG.pump(); if (bigAt && bigAt !== SC.id) { bigAt = ''; bigL = 0; } for (const r of AR) if (arOk(r) && arPr(r) < 1) { bigAt = SC.id; bigL = Math.min(bigL, arPr(r)); } const n = AR.length; for (const x of AQ) if (x.solo && x.solo.drop && !arOk(x)) x.solo.drop(); AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || (HUB && HUB.card) || G.DLG.active() || G.mode !== 'play') return;   /* 換場卡片還蓋著（三天後、天黑了…）：等卡片退掉才開演，不在黑畫面底下說話 */
+  function autoStep() { G.DLG.pump(); if (bigAt && bigAt !== SC.id) { bigAt = ''; bigL = 0; } for (const r of AR) if (arOk(r) && arPr(r) < 1) { bigAt = SC.id; bigL = Math.min(bigL, arPr(r)); } const n = AR.length; for (const x of AQ) if (x.solo && x.solo.drop && !arOk(x)) x.solo.drop(); AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || (G.ENDING && G.ENDING.cine) || (HUB && HUB.card) || G.DLG.active() || G.mode !== 'play') return;   /* 換場卡片還蓋著（三天後、天黑了…）：等卡片退掉才開演，不在黑畫面底下說話 */
     const A9 = AQ.filter(x => !hold(x)); if (!A9.length) return; const S = G.QSTAGE, x = A9.reduce((a, b) => (arPr(b) < arPr(a) ? b : a)), Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || Z || S.PK.length)) || !!(G.HW && G.HW.fight), tn = !!(TN.cur && TN.cur.q !== x.q); if (G.t - x.t < 30) return;
     if (AR.length || act || tn) { arI = act ? 0 : arI + (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally) ? 1 : 3); const sw = arPr(x) === 0 && Z && Z.o.q && Z.o.q !== x.q && S.canPark();
       /* 前一件什麼都沒在演就不一直擋著：三十秒讓位（場上有敵人算九十秒，可能正在打）；玩家追蹤的那件只等五秒（十五秒） */
@@ -126,7 +127,7 @@ G.MOD(530, '53_quest', (function () {
   const TN = { cur: null, W: new Map(), t: -999, w: 0 };
   G.TURN = (key, o) => { if (TN.cur && TN.cur.key === key) return true; const w = TN.W.get(key); if (w) Object.assign(w, o); else TN.W.set(key, Object.assign({ key, map: SC.id }, o)); return false; };
   const qPr = q => (q.main ? 0 : q.id === G.RPG.d().track || q.id === Q.tapQ ? 1 : /^(dj_|kga_)/.test(q.id) ? 3 : 2);
-  function turnStep() { for (const [k, o] of TN.W) if (o.map !== SC.id || !o.alive()) TN.W.delete(k); if (TN.cur && (TN.cur.map !== SC.id || !TN.cur.alive())) { TN.cur = null; TN.t = G.t; } if (G.DLG.active() || SC.trans || G.mode !== 'play') return;
+  function turnStep() { for (const [k, o] of TN.W) if (o.map !== SC.id || !o.alive()) TN.W.delete(k); if (TN.cur && (TN.cur.map !== SC.id || !TN.cur.alive())) { TN.cur = null; TN.t = G.t; } if (G.DLG.active() || SC.trans || G.mode !== 'play' || (G.ENDING && G.ENDING.cine)) return;
     /* 看板的精英、掛札還沒去打，又接了任務：讓任務先 */
     if (TN.cur) { if (TN.cur.pr() < 4 || !TN.W.size) return; const p = TN.cur.pr(), up = [...TN.W.values()].some(o => o.pr() < p), hot = G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420); if (!up || hot) { TN.w = 0; return; } if (++TN.w < 1200) return; TN.w = 0; TN.cur = null; }
     if (!TN.W.size || G.t - TN.t < 180) return; const W9 = [...TN.W.values()].filter(o => !(o.q && hold(o))); if (!W9.length) return; const o = W9.reduce((a, b) => (b.pr() < a.pr() ? b : a)), S = G.QSTAGE, Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || (Z && Z.o.q !== o.q))) || !!(G.HW && G.HW.fight) || !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || !!(G.KENGO && G.KENGO.on) || AR.some(r => r.q !== o.q); if (AQ.some(x => x.q !== o.q && (x.solo ? x.pr : qPr(x.q)) <= o.pr())) return;   /* 有要先演的戲：演完再開打 */

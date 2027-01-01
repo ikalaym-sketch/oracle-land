@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 330_combo2.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 普攻節奏與招式連段
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -32,9 +33,9 @@ G.MOD(2260, '244_rhythm', (function () {
       if (a && a.kind === 'atk' && a._rk && !a._rh && !leon()) { a._rh = 1; const t = T[W.curId()]; if (t) { const rk = W.RHY[W.curId()]; if (rk < 1) a.mult = (a.mult || 1) * rk; if (stage() === 3) a.mult = (a.mult || 1) * t[4]; a._stg = stage(); } }
       return r; }; })();
   /* 收招間隔 */
-  let lock = 0, prev = null, pst = 0;
+  let lock = 0, lkp = 0, prev = null, pst = 0;
   (function hh() { if (!G.heroStep || !G.IN) return G.WAIT(hh, 60); const hs0 = G.heroStep; G.heroStep = function () { const IN = G.IN;
-      if (IN.atk && G.t < lock && !(H.act && H.act.kind === 'atk')) IN.atk = false;
+      if (IN.atk && G.t < lock && !(H.act && H.act.kind === 'atk')) { IN.atk = false; lkp = 1; } else if (lkp && G.t >= lock) { lkp = 0; if (!H.act) IN.atk = true; }   /* 間隔裡按的先記著，間隔一過就出 */
       const r = hs0.apply(this, arguments); const a = H.act;
       if (prev && a !== prev) { const t = T[W.curId()];
         if (!a && t && !leon()) lock = G.t + Math.round((pst === 3 ? t[3] : t[3] * 0.4) * 60 / (1 + aspd() / 100));
@@ -212,11 +213,11 @@ G.MOD(2960, '330_combo2', (function () {
         if (TKc() < RL.jam) IN.atk = false;
         else if (RL.on && H.act && (H.act.kind === 'dodge' || H.act.kind === 'dash')) RL.t0++;   /* r3.723.0：裝填中閃避／後跳＝裝填暫停，落地保留這次機會 */
         else if (RL.on && IN.atk && G.BODY2 && G.BODY2.CTR && G.BODY2.CTR.until > G.t && !(((TKc() - RL.t0) / RL.dur) >= RL.z0 && ((TKc() - RL.t0) / RL.dur) <= RL.z1)) RL.on = 0;   /* 完美閃避後亮區外按＝反擊（不吃裝填）；亮區內照算裝填 */
-        else if (RL.on) { const q = (TKc() - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { IN.atk = false; RL.on = 0; RL.lastQ = q; RL.lastT = TKc(); RL.lastOk = q >= RL.z0 && q <= RL.z1;
+        else if (RL.on) { const q = (TKc() - RL.t0) / RL.dur; if (q > 1) RL.on = 0; else if (IN.atk) { RL.on = 0; RL.lastQ = q; RL.lastT = TKc(); RL.lastOk = q >= RL.z0 && q <= RL.z1;
             if (q >= RL.z0 && q <= RL.z1) { RL.nextMul = 1.2; pop('裝填！', '#ffd76a'); G.hitstop = Math.max(G.hitstop || 0, 2); if (G.AU && G.AU.sfx) try { G.AU.sfx('swing'); } catch (x) {} }
-            else pop(q < RL.z0 ? '太早' : '太晚', '#a8a8a8'); } } }   /* r3.714.0：分開太早／太晚，並在裝填條上留下這次按的位置 */   /* r3.686.0：只算第一次按；區間外＝沒加成（不再卡彈，連按不吃虧） */
+            else pop(q < RL.z0 ? '太早' : '太晚', '#a8a8a8'); } } }   /* r3.714.0：分開太早／太晚，並在裝填條上留下這次按的位置 */   /* 只算第一次按；區間外＝沒加成。按下去一定會開槍（原本這一下被裝填條吃掉，按了沒反應） */
       const a0 = H.act, r = s0.apply(this, arguments), b = H.act;
-      if (CM.on && wid() === 'teppo') { if (a0 && a0.kind === 'atk' && a0._tpFin && b !== a0) { RL.on = 1; RL.t0 = TKc(); }
+      if (CM.on && wid() === 'teppo') { if (a0 && a0.kind === 'atk' && a0._tpFin && b !== a0) { RL.on = b ? 0 : 1; RL.t0 = TKc(); } else if (b && b !== a0 && b.kind === 'atk') RL.on = 0;   /* 已經接著開下一槍就不出裝填條 */
         if (b && b.kind === 'atk' && b !== a0) { if (isFin()) b._tpFin = 1; if (RL.nextMul > 1) { RL.nextMul = 1; b._rl = 1; } } }
       return r; }; })();
   (function ud() { if (!G.UI || !G.UI.draw) return G.WAIT(ud, 80); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            540　54_story_a
@@ -1484,15 +1484,12 @@ G.MOD(560, '54_story_c', (function () {
       ] });
   Q.add({ id: 'c12_m5', ch: 12, main: true, after: 'c12_m4', title: '終焉高台', desc: '大禍津日醒了。', reward: { exp: 300 }, need: () => F().boss_W_R12_04,
     steps: [{ t: 'goto', map: 'W_R12_06', text: '前往終焉高台', lines: () => [...G.LN('c12_m5.1'), ...雪('（高台上，黑色的天空裂開一道縫。）……來了。')] }] });
+  /* 結局：哪一種由這裡決定，演出、插畫、名單在 70_ending（70_end_show）。
+   * 讓小雪一個人守住＝一定是無名；打碎寶珠＝雨停之後（存檔記 storm＋endBreak）；道摩被寶珠吞掉（魔化）→ 羈絆少算 2，分給大家更難成 */
   Q.add({ id: 'c12_end', ch: 12, main: true, postBoss: true, silent: true, title: '結局', need: () => F().boss_W_R12_06, reward: {},
-    steps: [{ t: 'cut', map: 'W_R12_06', lines: () => {
-      const bond = Q.bond(), xue = Q.xue(), heart = ['c9_s_hayate', 'c10_s_shion'].filter(D).length + (C('c6_confess') === 'confess' ? 1 : 0);
-      const end = xue >= 6 && bond >= 2 && heart >= 2 ? 'true' : bond <= -2 ? 'storm' : 'nameless';
-      if (G.SC.id === 'W_R12_06' && F().boss_W_R12_06) { G.SAVE.data.flags.ending = end; G.SAVE.markDirty(); }   /* r3.596.0：只有真的在終焉高台打完才記結局（別處預讀台詞會誤記 → 城變重建期） */
-      if (end === 'true') return [...G.LN('c12_end.1'), ...雪('寶珠的力量……分成了好多份。', '人、妖、神……每個人都拿了一點。'), ...G.LN('c12_end.2'), ...雪('蒼真。我還在。……我是小雪。'), ...G.LN('c12_end.3')];
-      if (end === 'storm') return [...G.LN('c12_end.4'), ...雪('封印……少了妖怪們的那一份。', '我得留下來。'), ...G.LN('c12_end.5'), ...雪('……謝謝你。這一路，很開心。'), ...G.LN('c12_end.6')];
-      return [...G.LN('c12_end.7'), ...雪('封印……修好了。', '可是我，好像有一點點不見了。'), ...雪('沒關係。我會在神社，一直守著大家。'), ...G.LN('c12_end.8')]; } }],
-    done() { setTimeout(() => G.MAIN.end(), 1500); } });
+    kind() { const v = C('c12_final'), heart = ['c9_s_hayate', 'c10_s_shion'].filter(D).length + (C('c6_confess') === 'confess' ? 1 : 0); let bond = Q.bond(), xue = Q.xue(); if (v === 'seal') bond = xue = 0; else if (v === 'break') bond = -9; else if (G.JW && G.JW.count().majin) bond -= 2;
+      return xue >= 6 && bond >= 2 && heart >= 2 ? 'true' : bond <= -2 ? 'storm' : 'nameless'; },
+    steps: [{ t: 'fn', map: 'W_R12_06', text: '終焉高台', run(q, done) { const f = G.SAVE.data.flags, k = f.ending = q.kind(); f.endBreak = C('c12_final') === 'break' ? 1 : 0; G.SAVE.markDirty(); G.ENDING.begin(k, done); } }] });
   Q.add({ id: 'c12_s_kota', ch: 12, title: '出陣前的劍', desc: '出陣前，小太想讓你看看他的劍。', p12: { title: '小太的劍', desc: '小太想讓你看看他練的劍。' }, reward: { exp: 400 },
     giver: { map: 'hub_city', at: 'gate', dx: -120, u: 'n_toma', name: '冬馬', pid: 'toma', need: () => D('c8_s_kota') && F().ch12, lines: G.LN('c12_s_kota.1') },
     steps: [{ t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 60, u: 'n_kota', name: '小太', pid: 'kota', text: '回水車村看小太的劍', lines: G.LN('c12_s_kota.2') }] });

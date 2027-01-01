@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -93,6 +94,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     e.preventDefault(); const p = toL(e); IN.lastAct = G.t;
     if (G.mode === 'title' && G.MAIN.memo()) { G.MENU.down(p); return; } if (G.mode === 'title' || G.mode === 'end') { G.MAIN.tap(p); return; }
     if (G.mode === 'tenka') { G.TK.down(p, e.pointerId); return; }   /* r3.813.0：天下爭霸 */
+    if (G.ENDING && G.ENDING.cine && G.ENDING.cineTap(p)) return;   /* 結局演出：只有「跳過」和對話可以點 */
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
     if (G.MENU.open) { G.MENU.down(p); return; }
@@ -120,7 +122,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (G.mode !== 'play' || G.DLG.active() || G.modalOn() || (G.BUFPOP && G.BUFPOP.on)) return; e.preventDefault(); const n = performance.now(); if (n - whT > 400) whS = 0; if (n - whC < 260) { whT = n; return; } whT = n; whS += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(whS) < 60) return; if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.KZ && G.TK.KZ.zoomStep) { G.TK.KZ.zoomStep(whS < 0 ? 1 : -1); whS = 0; whC = n; return; } G.setZI(G.ZI() + (whS < 0 ? 1 : -1)); whS = 0; whC = n; }, { passive: false }); let whS = 0, whT = 0, whC = 0;
   window.addEventListener('blur', () => { IN.stick = null; IN.keys.clear(); ptr.clear(); });
   window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }   /* r3.814.0：天下爭霸親自操作要知道按住哪些鍵 */ if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
-    const play = G.mode === 'play' && !G.DLG.active();
+    const play = G.mode === 'play' && !G.DLG.active() && !(G.ENDING && G.ENDING.cine);
     if (play && !G.MENU.open) { const map = { j: 'atk', k: 'm1', shift: 'm1', l: 'm2', u: 'skA', i: 'skB', o: 'ult', p: 'es', 1: 'c1', 2: 'c2', 3: 'c3' }; if (k === 'j' && actNear()) { G.STORY.interact(UI.near); return; } if (map[k]) IN[map[k]] = true; if (k === 'e' && UI.near) G.STORY.interact(UI.near); }
     if ((k === 'escape' || k === 'm' || k === 'tab') && play) { e.preventDefault(); if (G.MENU.open) G.MENU.close(); else G.MENU.show(); }
     if (G.DLG.active() && G.DLG.log && (k === 'escape' || k === ' ' || k === 'enter')) { G.DLG.log = false; return; }
@@ -154,9 +156,24 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (!ic || !G.drawIcon) cdRing(b, k, cd, dim);
     G.txt(b.label, b.x, b.y + (sub ? -4 : 1), big ? 26 : 16, cd > 0 ? C.dim : C.ink, 'center', G.FONT_S, 900);
     if (sub) G.txt(sub, b.x, b.y + 11, 8, cd > 0 ? C.dim : C.gold, 'center', G.FONT, 700); }
+  /* ---------- 介面有變才重畫 ----------
+   * UI.part(代號, 狀態字串, x, y, 寬, 高, 畫法)：狀態跟上次一樣就直接貼上次畫好的那一塊；不一樣才真的畫。
+   * 每 2 秒一定重畫一次（圖晚載好、漏掉的狀態會自己補回來）。範圍要包住畫法會畫到的地方 */
+  const PC = {}; let PT = null; UI.parts = PC; UI.partOn = true;
+  UI.part = (k, sig, x, y, w, h, fn) => { const cv = ctx.canvas, t = ctx.getTransform(), s = t.a; if (!UI.partOn || t.b || t.c || !(s > 0) || ctx.filter !== 'none') return fn();
+    const X = Math.max(0, Math.floor(x * s + t.e)), Y = Math.max(0, Math.floor(y * t.d + t.f)), W = Math.min(cv.width, Math.ceil((x + w) * s + t.e)) - X, H9 = Math.min(cv.height, Math.ceil((y + h) * t.d + t.f)) - Y; if (W < 1 || H9 < 1) return;
+    const full = sig + '|' + X + ',' + Y + ',' + W + ',' + H9 + '|' + s + '|' + ((G.t || 0) >> 7); let p = PC[k]; const raw = (G.GLR && G.GLR.raw) || CanvasRenderingContext2D.prototype.drawImage, al = ctx.globalAlpha;
+    if (!p || p.sig !== full) { if (!p) { p = PC[k] = { cv: document.createElement('canvas'), n: 0 }; p.g = p.cv.getContext('2d'); } if (p.cv.width !== W || p.cv.height !== H9) { p.cv.width = W; p.cv.height = H9; } else p.g.clearRect(0, 0, W, H9);
+      if (!PT) { PT = document.createElement('canvas'); PT.g = PT.getContext('2d'); } if (PT.width < W) PT.width = W; if (PT.height < H9) PT.height = H9; PT.g.clearRect(0, 0, W, H9); PT.g.drawImage(cv, X, Y, W, H9, 0, 0, W, H9);   /* 先把底下已經畫的東西收起來 */
+      const wipe = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(X, Y, W, H9); ctx.restore(); }; wipe(); ctx.save(); ctx.globalAlpha = 1; try { fn(); } finally { ctx.restore(); } p.g.drawImage(cv, X, Y, W, H9, 0, 0, W, H9); wipe();
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; raw.call(ctx, PT, 0, 0, W, H9, X, Y, W, H9); ctx.restore(); p.sig = full; p.n++; }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al; raw.call(ctx, p.cv, X, Y); ctx.restore(); };
+  /* 目前目標在哪裡：每 8 格算一次（原本一格算三、四次，是介面裡最花時間的一項） */
+  let GO9 = { t: -99, id: '', v: null }; UI.goal = () => { const t = G.t || 0; if (t - GO9.t >= 8 || t < GO9.t || GO9.id !== G.SC.id) GO9 = { t, id: G.SC.id, v: (G.STORY.target && G.STORY.target()) || null }; return GO9.v; };
+  UI.goalDirty = () => { GO9.t = -99; };
   /* 畫面外目標：邊緣箭頭＋名稱＋距離 */
   function drawGuide() {
-    const tg = G.STORY.target(); if (!tg) return;
+    const tg = UI.goal(); if (!tg) return;
     const p = G.SC.toScreen(tg.x, tg.y - G.HERO_H * 0.6, tg.y), m = 34, top = 86 + G.SAFE.t; let bot = G.LH * 0.58;   // 下緣讓給按鍵區，箭頭不壓按鈕
     const inside = p.x > m && p.x < G.LW - m && p.y > top && p.y < bot;
     if (inside) return;
@@ -273,7 +290,7 @@ G.MOD(60, '05_dialog', (function () {
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
     start(list, done) { for (const e of G.E || []) if (e.st === 'dead' && !e.boss && !(e.t >= 200)) { e.t = 200; e.dHold = 200; }   /* r3.767.0：對話一開始，正在倒下的敵人直接跳到躺在地上那一格（對話中畫面不更新，會停在還站著的那格）；對話完再照常淡出 */
       if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && bOf(L.who)) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
-      for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
+      for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size && !this.plain ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; this.prep(); },
     prep() {
       while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; const in0 = this._in; this._in = 1; try { f(); } finally { this._in = in0; } }
@@ -376,7 +393,8 @@ G.MOD(60, '05_dialog', (function () {
     for (const s of ['L', 'R']) if (cast[s] && cast[s].n === n) { cast[s].t = G.t; cast[s].f = f; return s; }   /* 半身像載好後換掉暫用的舊頭像 */
     const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
-  function busts(D, L, x, y, w) { const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;   /* r3.800.0：劇情演出（G.SZFX.cue）後的旁白不畫半身像 */
+  function busts(D, L, x, y, w) { if (D.plain) return;   /* 插畫上的對話：不出半身像 */
+    const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;   /* r3.800.0：劇情演出（G.SZFX.cue）後的旁白不畫半身像 */
     for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 12 - sz;
       ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 12 - by + 4); ctx.clip();
       if (on && L.ghost) { L._t0 = L._t0 || G.t; ctx.globalAlpha = Math.min(0.7, (G.t - L._t0) / 70) * (0.82 + 0.18 * Math.sin(G.t * 0.07)); }   /* r3.709.0：ghost＝像記憶一樣慢慢浮現、半透明（無名線刻名） */
@@ -678,7 +696,7 @@ G.MOD(1500, '161_hud2', (function () {
   function exits() { const d = SC.def; if (!d || !d.portals || !HUB.portalXY) return []; const out = {};
     for (const p of d.portals) { if (MM.exitSt ? MM.exitSt(p) !== 1 : !p.to || !G.D.scenes[p.to] || SC.lock[p.id] || p.hide || p.hidden) continue; let xy;   /* r3.827.0：跟小地圖箭頭同一個判斷 */ try { xy = HUB.portalXY(p); } catch (e) { continue; }
       const side = xy[0] < d.w / 2 ? 'L' : 'R', dist = Math.round(Math.hypot(xy[0] - G.H.x, xy[1] - G.H.y) / 10), cur = out[side];
-      if (!cur || (side === 'L' ? xy[0] < cur.x : xy[0] > cur.x)) out[side] = { x: xy[0], n: nm(p.to), dist }; }
+      if (!cur || (side === 'L' ? xy[0] < cur.x : xy[0] > cur.x)) out[side] = { x: xy[0], y: xy[1], n: nm(p.to), dist }; }
     return out; }
   /* ---------- 分頁切換 ---------- */
   function syncTab() { if (st.sid === SC.id && st.tab) return; st.sid = SC.id; st.tab = town() ? 'map' : (S().hudTab || 'main'); }
@@ -688,7 +706,7 @@ G.MOD(1500, '161_hud2', (function () {
   /* 目前目標一行：種類（支線、委託才標）、文字、次數、方向、距離 */
   function track() { let t = '', c = '', kd = ''; const kn = q => !q || q.main ? '' : q.boss ? '委託' : '支線'; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
     const ob = Q.plain(G.STORY.objective && G.STORY.objective()); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) { t = cut2(stepOf(q).t); kd = kn(q); } else if (ob) { const h = /^【(支線|委託)】/.exec(ob); kd = h ? h[1] : /^【/.test(ob) ? kn(q) : ''; t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*（?(\d+／\d+)）?$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
-    const g = G.STORY.target && G.STORY.target(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd } : null; }
+    const g = G.UI.goal(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd } : null; }
   const exT = (o, w) => { const t = o.n + ' ' + o.dist + ' m'; return wid(t, 9.5, 700) <= w ? t : fit(o.n, w, 9.5, 700); };   /* 放不下時先拿掉距離，再縮名字 */
   const tri = (x, y, dir, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + dir * 4, y); ctx.lineTo(x - dir * 4, y - 4.5); ctx.lineTo(x - dir * 4, y + 4.5); ctx.fill(); };
   const wid = (t, f, wt, fo) => { ctx.font = `${wt || 700} ${f * G.FS()}px ${fo || G.FONT}`; return ctx.measureText(t).width; };
@@ -714,14 +732,26 @@ G.MOD(1500, '161_hud2', (function () {
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(im, SQ.mask[0], SQ.mask[1], SQ.mask[2], SQ.mask[3], 0, 0, SW, SHH); g.globalCompositeOperation = 'source-over'; return SK.cv; }
   /* 寫在畫上的字：深色外框 */
   const otx = (t, x, y, f, col, al, wt, fo) => { ctx.font = `${wt} ${f * G.FS()}px ${fo}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(18,13,10,.88)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
-  function draw() { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; if (!MM.show()) return; syncTab();   /* r3.761.0：HD.bot＝面板下緣（左上的區域等級移到這下面） */
-    const cine = G.VX && G.VX.dimT > 0 ? 1 : 0; st.fade = (st.fade || 0) + (cine - (st.fade || 0)) * 0.2; if (st.fade > 0.95) { st.box = null; return; } ctx.save(); ctx.globalAlpha = 1 - st.fade;   /* r3.172.0：秘傳／奧義演出（畫面壓暗）時右上面板淡出，不擋演出 */
-    const L = lists(), fs = G.FS(), k = Math.max(1, fs), W = Math.min(236, G.LW * 0.27), R = G.LW - 10 - G.SAFE.r, X = R - W, T = 8 + G.SAFE.t, TH = 25 * k, cur = st.tab === 'map' ? null : L[st.tab];
+  /* 資料每 10 格算一次；切分頁、換圖馬上重算。畫面只在看得到的內容變了才重畫（UI.part） */
+  const DT = { t: -99, id: '', tab: '', L: null, tr: null, ex: {}, on: null, gd: null }; HD.dirty = () => { DT.t = -99; G.UI.goalDirty(); };
+  const data = () => { const t = G.t || 0; if (t - DT.t >= 10 || t < DT.t || DT.id !== SC.id || DT.tab !== st.tab || !DT.L) { const L = lists(), cur = st.tab === 'map' ? null : L[st.tab]; Object.assign(DT, { t, id: SC.id, tab: st.tab, L, tr: track(), ex: st.tab === 'map' ? exits() : {}, on: cur ? cur.map(isOn) : null, gd: cur && cur.some(isOn) && G.QST.guide ? G.QST.guide() : null }); } return DT; };
+  function draw() { if (!MM.show()) { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; return; } syncTab(); const cine = G.VX && G.VX.dimT > 0 ? 1 : 0; st.fade = (st.fade || 0) + (cine - (st.fade || 0)) * 0.2; if (st.fade > 0.95) { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; st.box = null; return; }   /* r3.172.0：秘傳／奧義演出（畫面壓暗）時右上面板淡出，不擋演出 */
+    const D = data(), L = D.L, fs = G.FS(), H9 = G.H, dst = (x, y) => Math.round(Math.hypot(x - H9.x, y - H9.y) / 10), g9 = G.UI.goal(); if (D.tr && g9 && g9.x !== undefined) D.tr.d = { dir: g9.x < H9.x ? -1 : 1, m: dst(g9.x, g9.y) }; for (const k in D.ex) D.ex[k].dist = D.ex[k].y === undefined ? D.ex[k].dist : dst(D.ex[k].x, D.ex[k].y);
+    const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
+    const W = Math.min(236, G.LW * 0.27), X = G.LW - 10 - G.SAFE.r - W, T = 8 + G.SAFE.t, cur = st.tab === 'map' ? null : L[st.tab], pg = st.page[st.tab] || 0, tr = D.tr, ex = D.ex;
+    if (!cur) skyCv();   /* 天色、雨雪會動：先更新，變了才重畫 */
+    const sig = [st.tab, S().hudCol ? 1 : 0, pg, fs, G.ZI(), nm(SC.id), L.ev.length, L.main.length, L.task.length, st.blink > 0 ? 1 + ((st.blink >> 4) % 2) : 0, tr ? [tr.t, tr.c, tr.kd, tr.d && tr.d.dir, tr.d && tr.d.m].join() : '', ex.L ? ex.L.n + ex.L.dist : '', ex.R ? ex.R.n + ex.R.dist : '', cur ? cur.slice(pg * 3, pg * 3 + 3).map((e, i) => e.title + e.sub + e.lv + (D.on[pg * 3 + i] ? 1 : 0)).join('/') + (D.gd && D.gd.x !== undefined ? (D.gd.x < H9.x ? 'L' : 'R') + dst(D.gd.x, D.gd.y) : '') : SK.k, G.SHGTUT ? G.t : 0, MM.cv && MM.id === SC.id ? 1 : 0].join('|');
+    const mapLive = !cur && !S().hudCol, h0 = (HD.h0 && HD.h0.k === st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur)) ? HD.h0.h : 210 * Math.max(1, fs); ctx.save(); ctx.globalAlpha = 1 - st.fade;
+    G.UI.part('hud2', sig, X - 30, 0, G.LW - X + 30, T + h0 + 12, () => { paint(D, mapLive); HD.h0 = { k: st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur), h: HD.bot - T + 6 }; });
+    if (mapLive && st.mm) { MM.draw(...st.mm); if (st.mmTop) st.mmTop(); } ctx.restore(); }   /* 小地圖上的人一直在動，照舊每格畫 */
+  const rowsOf = c => (c ? Math.min(3, c.length) + (c.length > 3 ? 'p' : '') : 'm');
+  function paint(D, mapLive) { st.hits = []; st.mm = st.mmTop = null; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null;   /* r3.761.0：HD.bot＝面板下緣（左上的區域等級移到這下面） */
+    ctx.save();
+    const L = D.L, fs = G.FS(), k = Math.max(1, fs), W = Math.min(236, G.LW * 0.27), R = G.LW - 10 - G.SAFE.r, X = R - W, T = 8 + G.SAFE.t, TH = 25 * k, cur = st.tab === 'map' ? null : L[st.tab];
     const col = !!S().hudCol;   /* 收合：只有自己點分頁才收、才開；打鬥時不會自己收 */
-    const tr = track(), mp = st.tab === 'map', ex = mp ? exits() : {}, two = !!(ex.L && ex.R), RW = 18 * k, NB = 38 * k, IH = 30 * k, rows = cur ? Math.min(3, cur.length) : 0;
+    const tr = D.tr, mp = st.tab === 'map', ex = D.ex, two = !!(ex.L && ex.R), RW = 18 * k, NB = 38 * k, IH = 30 * k, rows = cur ? Math.min(3, cur.length) : 0;
     const mapH = MM.cv && MM.id === SC.id ? Math.min(80, W * MM.cv.height / MM.cv.width) : 0;
     const BH = col ? (mp ? NB + 2 : 0) + (tr ? RW + 3 : 0) : !cur ? NB + mapH + 3 + (tr ? RW : 0) : Math.max(24 * k, rows * IH + (cur.length > 3 ? 15 * k : 2));
-    const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
     const HT = TH + BH + 5; HD.bot = T + HT;
     if (G.SUMI && G.SUMI.panel) G.SUMI.panel(X - 24, T - 3, G.LW - X + 24, HT + 6, 30); else { ctx.fillStyle = 'rgba(24,21,18,.9)'; ctx.fillRect(X - 8, T, G.LW - X + 8, HT); }
     if (G.SHGTUT) { const q = .5 + .5 * Math.sin(Date.now() / 160); ctx.save(); ctx.strokeStyle = `rgba(255,214,120,${.55 + .45 * q})`; ctx.lineWidth = 3; ctx.shadowColor = '#ffd678'; ctx.shadowBlur = 12 + 10 * q; G.rr(X - 5, T - 2, W + 10, HT + 4, 9); ctx.stroke(); ctx.restore(); }   /* r3.669.0：時雨教小地圖時外框閃金光 */
@@ -748,12 +778,12 @@ G.MOD(1500, '161_hud2', (function () {
       otx(fitS(nm(SC.id), W - ew - 26, 13), X + 8, m, 13, '#FFD98A', 'left', 900, G.FONT_S); ctx.textAlign = 'left'; y += NB; };
     if (col) { if (mp) { sky9(); y += 2; } if (tr) trackRow(); }
     else if (!cur) { sky9();
-      if (mapH) MM.draw(X, y, W, mapH); else MM.draw(X, y, W, 60);   /* 縮圖還沒好：只有地名 */ y += mapH + 3;
-      if (two && mapH) { const sh = 13 * k, m2 = y - 3 - sh / 2, hf = W / 2 - 14; ctx.fillStyle = 'rgba(24,21,18,.72)'; ctx.fillRect(X, y - 3 - sh, W, sh); tri(X + 6, m2, -1, SUB); G.txt(exT(ex.L, hf), X + 13, m2 + .5, 9.5, TXT, 'left', G.FONT, 700); tri(X + W - 6, m2, 1, SUB); G.txt(exT(ex.R, hf), X + W - 13, m2 + .5, 9.5, TXT, 'right', G.FONT, 700); }   /* 兩邊都有出口：寫在縮圖下緣，面板不加高（才不會壓到奧義鍵） */
+      if (mapLive) st.mm = mapH ? [X, y, W, mapH] : [X, y, W, 60];   /* 縮圖還沒好：只有地名 */ y += mapH + 3;
+      if (two && mapH) { const y8 = y; st.mmTop = () => { const y = y8, sh = 13 * k, m2 = y - 3 - sh / 2, hf = W / 2 - 14; ctx.fillStyle = 'rgba(24,21,18,.72)'; ctx.fillRect(X, y - 3 - sh, W, sh); tri(X + 6, m2, -1, SUB); G.txt(exT(ex.L, hf), X + 13, m2 + .5, 9.5, TXT, 'left', G.FONT, 700); tri(X + W - 6, m2, 1, SUB); G.txt(exT(ex.R, hf), X + W - 13, m2 + .5, 9.5, TXT, 'right', G.FONT, 700); }; }   /* 兩邊都有出口：寫在縮圖下緣，面板不加高（才不會壓到奧義鍵） */
       if (tr) trackRow(); }
     else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1);
       if (!list.length) G.txt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, y + BH / 2, 11, 'rgba(205,191,162,.7)', 'center', G.FONT_S, 700);
-      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = isOn(e), g = on && G.QST.guide ? G.QST.guide() : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
+      list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = isOn(e), g = on ? D.gd : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
         let rx = X + W - 2; if (g && g.x !== undefined) { const dt = Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) + ' m'; G.txt(dt, rx, m1, 10.5, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 10.5, 900, G.FONT_S) + 8; tri(rx, m1, g.x < G.H.x ? -1 : 1, GOLD); rx -= 9; }
         let lx = X + 1; if (on) { ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(lx + 5, m1 - 4.5); ctx.lineTo(lx + 9.5, m1); ctx.lineTo(lx + 5, m1 + 4.5); ctx.lineTo(lx + .5, m1); ctx.fill(); lx += 14; }
         const lv = e.lv ? 'Lv' + e.lv : ''; if (lv) { const w3 = wid(lv, 9.5, 700) + 5; G.txt(lv, rx, m1, 9.5, SUB, 'right', G.FONT, 700); rx -= w3; }
@@ -764,7 +794,7 @@ G.MOD(1500, '161_hud2', (function () {
       if (pages > 1) { const m = y + BH - 8 * k; G.txt((pg + 1) + '／' + pages, X + W - 13, m, 10, GOLD, 'right', G.FONT, 800); tri(X + W - 5, m, 1, GOLD); hit(X + W - 70, m - 11, 78, 22, () => { st.page[st.tab] = (pg + 1) % pages; }); st.hits.unshift(st.hits.pop()); } }
     st.box = { x: X - 8, y: T - 4, w: W + 16, h: HT + 4 }; ctx.restore(); }
   function fitS(t, w, f) { if (wid(t, f, 900, G.FONT_S) <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
-  HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); return true; }
+  HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); HD.dirty(); return true; }
     if (MM.box && p.x >= MM.box.x && p.x <= MM.box.x + MM.box.w && p.y >= MM.box.y && p.y <= MM.box.y + MM.box.h) return false;   // 小地圖：交給 04_ui 開行旅繪圖
     const b = st.box; return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
   HD.drawTut = () => { try { draw(); } catch (e) { console.warn('hud2', e); } };   /* r3.669.0：時雨教學對話中也畫右上面板 */

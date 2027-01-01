@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 173_jewels.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 十二玉；第 3、4、12 章專用演出
@@ -132,11 +133,6 @@ G.MOD(1590, '173_jewels', (function () {
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { drawAltar(); } catch (x) { console.warn('jw altar', x); } return r; };
   (function hookStep() { if (!G.STORY || !G.STORY.step) return G.WAIT(hookStep, 60); const st0 = G.STORY.step.bind(G.STORY);
     G.STORY.step = function () { st0(); try { nearReturn(); } catch (e) { console.warn('jw ret', e); } if (!ALT || SC.id !== 'hub_mountain' || (G.UI.near && !G.UI.near.amb)) return; const H = G.H; if (Math.hypot(H.x - ALT.x, (H.y - ALT.y) * 1.6) < 80) G.UI.near = { label: '寶珠祭壇', kind: 'look', run: talkAltar }; }; })();
-  /* ---------- 後日談：玉回到各地 ---------- */
-  (function hookEnd() { const ed = Q.by && Q.by.c12_end; if (!ed || !ed._final) return G.WAIT(hookEnd, 300); if (ed._jw) return; ed._jw = 1; const st = ed.steps[0], l0 = st.lines;
-    st.lines = function () { const L = (typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []).slice();   /* r3.241.0：各地的收尾改由 175 依玉逐一說；這裡只留真結局的文也 */
-      if (C('c12_final') === 'share' && F().ending === 'true') L.push(say('fumiya', '《神諭之地記》的第一頁，我寫上了兩個名字：雪，還有小雪。……這一次，誰都不會被忘記。'));
-      return L; }; })();
   /* ---------- 第 12 章由來段：對話擴寫（a/text）換掉台詞後，接回最前面 ---------- */
   (function hookOrigin(n) { n = n || 0; const q = Q.by && Q.by.c12_m4, T = G.TEXT; if (!q || !G.ORIGIN12 || !T || !(T.loaded || []).includes(12)) { if (n < 400) setTimeout(() => hookOrigin(n + 1), 150); else if (q && G.ORIGIN12) hookOrigin2(q); return; } hookOrigin2(q); })();
   function hookOrigin2(q) { const st = q.steps[0]; if (st._jw) return; st._jw = 1; const l0 = st.lines;
@@ -368,102 +364,19 @@ G.MOD(1610, '175_ch12', (function () {
     return T(L); }
   /* ---------- E. 最終抉擇 ---------- */
   const OPT = G.DATA['175_ch12'].OPT;
-  /* ---------- A＋B. 結局 ---------- */
-  /* 後來的各地：守住（或追回、獻出）的玉＝一小段那裡的日常；沒守住＝那裡留下的缺口 */
-  const KEPT = G.DATA['175_ch12'].KEPT;
-  /* r3.709.0：同一顆玉守住，但當地當初的抉擇不同 → 後來的樣子也不同（改道追回雷玉、燒掉紙閣保住言玉） */
-  const KEPT_ALT = {
-    4: [['', '（雷原。改道的雷脈繞過山後，礦場照常開工，工人的號子和雷聲輪流響。）'], ['heihachi', '雷獸大人，今天往那邊打，別往這邊——我家的衣服還晾著。'], ['', '（雷獸的尾巴劈啪響了一聲。山後的天空，亮了一下。）']],
-    7: [['', '（古都。燒掉的紙閣原地，搭起了一間小屋。屋簷下擺著一張空桌。）'], ['fumiya', '有誰還記得河東第一戶？'], ['', '（一位老婦人把椅子拉過來。）'], ['老婦人', '你寫。我慢慢講。']] };
-  const KEPT5D = [['', '（炭里。共灶重新點起了火，長屋的煙囪一根一根冒出白煙。）'], ['冬乃', '（把一碗熱湯遞給溫羅）……權太以前，都是這樣請你們的。'], ['溫羅', '……人類的湯，太淡了。'], ['', '（他還是一口一口喝完了。）']];
-  const keptOf = c => c === 5 && GON() === 'dead' ? KEPT5D : (c === 4 && C('c4_well') === 'divert') || (c === 7 && C('c7_paper') === 'burn') ? KEPT_ALT[c] : KEPT[c];
-  const GIVEN10 = [['', '（漁港。潮玉沉在海底，綿津見守著它。）'], ['watatsumi', '潮玉在海裡，很安全。……替我跟那位小巫女說，海會記得她。']];
-  const LOST = G.DATA['175_ch12'].LOST;
-  Object.defineProperty(LOST, 5, { get: () => GON() === 'dead' ? '（炭里的共灶，要比以前多添一倍的柴才燒得起來。添柴的人換過好幾個，灶前有一個位子，一直空著。）' : '（炭里的共灶，要比以前多添一倍的柴才燒得起來。守爐人每天天亮前就去添柴，從來不說話。）', configurable: true });   /* r3.753.0 */
-  const BREAK = [['', '（寶珠碎了。碎成好多好多光點，飛向天空，飛向河、山、海。）'], ['', '（大禍津日的身體也跟著散開，化成黑色的灰，混進了風裡。）'], ['xue', '……我不用再守了。我的手，是我自己的了。'],
-    ['soma', '嗯。妳是小雪，不是守珠者了。'], ['', '（可是天上下起了大雨。各地的玉，一顆一顆失去了光。）'], ['shiro', '大禍津日沒有死。它的力量散進了風、河、火裡。'],
-    ['shiro', '過幾十年，那些散掉的力量會在某個地方慢慢聚起來，變成新的災禍。到那時候，已經沒有寶珠可以把它封起來了。'], ['xue', '那時候的人……會怎麼辦？'],
-    ['soma', '會像我們一樣，想辦法。只是這一次，不會有人被忘記。'], ['shiro', '……沒有人被忘記。可是下一次大禍津日回來，誰也不知道擋不擋得住。'],
-    ['', '（雨下了七天七夜。第八天早上，神社的屋簷終於不再滴水。）'], ['xue', '蒼真。我們回家吧。……雨停了，也要記得今天。'], ['', '—— 結局・雨停之後 ——']];
-  /* r3.710.0：分擔失敗依缺口演（羈絆／信任／心結；多項不足只演差最多的一項） */
-  const WITHDRAW = { c2_stone: ['east', '河童'], c5_truth: ['silence', '炭里的鬼族'], c8_feast: ['raid', '鬼族'], c9_spider: ['purge', '蛛族'], c10_tide: ['offer', '海'] };
-  function shareFail() { const QQ = G.QST, bond = QQ.bond ? QQ.bond() : 0, xue = QQ.xue ? QQ.xue() : 0, heart = ['c9_s_hayate', 'c10_s_shion'].filter(id => QQ.isDone(id)).length + (C('c6_confess') === 'confess' ? 1 : 0);
-    const gap = [['bond', (2 - bond) / 2], ['trust', (6 - xue) / 6], ['heart', (2 - heart) / 2]].filter(g => g[1] > 0).sort((a, b) => b[1] - a[1]), k = gap.length ? gap[0][0] : 'bond';
-    if (k === 'bond') { let who = '有幾個地方'; for (const key in WITHDRAW) if (C(key) === WITHDRAW[key][0]) { who = WITHDRAW[key][1]; break; } return [['', '（' + who + '的位置，空著。那一份光落下來，沒有人接。）'], ['', '（寶珠的重量，大半又落回小雪身上。）']]; }
-    if (k === 'trust') return [['', '（光一份一份分出去。最重的那一份，小雪早就留給了自己。）'], ['xue', '你每次看我手一抖，就叫我退後。我就沒敢跟你說，這次有多重。']];
-    return [['', '（有人喊了一聲「我替你去」——交接斷了。大家還在爭誰該去，小雪先伸手，接住了落下的光。）']]; }
-  function ending(L) { const fin = C('c12_final'), end = F().ending, isT = l => l && typeof l.text === 'string' && l.text.indexOf('—— ') === 0;
-    let out = L.slice();
-    if (fin === 'break') { const ti = out.findIndex(isT); out = T(BREAK).concat(ti >= 0 ? out.slice(ti + 1) : []); }   /* 打碎寶珠：換成專屬結局，保留後面的後日談 */
-    else if (fin === 'share' && end === 'storm') out = T([['', '（願意一起分擔的人，還是太少了。道摩吞下的玉太多，寶珠的重量全壓了回來。）']]).concat(out);
-    else if (fin === 'share' && end === 'nameless') out = T(shareFail().concat([['xue', '大家都拿了一點……只是，我拿得比較多。']])).concat(out);
-    if (end === 'true') out = out.filter(l => !(l && ['狐族長者', '河童長者', '天狗長者'].includes(G.WN ? G.WN(l) : l.who)));   /* 三位長者的收尾，改成各地看守者 */
-    F().endBreak = fin === 'break' ? 1 : 0;   /* 給結局圖與神社後日談用 */
-    const nm = end === 'nameless', fix = A => nm ? A.map(l => [l[0], l[1].replace(/那位小巫女——小雪/g, '神社的那位巫女').replace(/給小雪/g, '給神社的那位巫女').replace('被記得的人，就不會消失。……謝謝你們，記得她。', '名字被忘了，人也還在。……只要神社的燈還亮著，她就在。'), l[2]]) : A;   /* 無名結局：大家已經叫不出她的名字 */
-    /* r3.243.0：演出順序＝高台上的對話 →（畫面暗下、標出地名）各地後來 → 蒼真與小雪的後來 → 全黑 → 結局圖 */
-    const act = G.FN.act, ti = out.findIndex(isT), main = ti >= 0 ? out.slice(0, ti) : out, tail = ti >= 0 ? out.slice(ti + 1) : [];
-    const PLACE = { 1: '杉影山', 2: '共岸', 3: '月下稻田', 4: '雷原', 5: '炭里', 6: '雲上試煉場', 7: '古都', 8: '鬼族之山', 9: '織殿', 10: '漁港', 11: '黃泉之門' };
-    const add = [act(() => OV.set(1, '')), nar(end === 'true' ? '（幾個月後——）' : '（後來——）')];
-    const EP = [];
-    for (let c = 1; c <= 11; c++) { const s = st(c); let L2 = null;
-      if ((s === 'safe' || s === 'given') && (end === 'true' || nm) && fin !== 'break') L2 = T(fix(c === 10 && s === 'given' ? GIVEN10 : keptOf(c))); else if (s === 'stolen') L2 = [nar(LOST[c])].concat(c === 7 && C('c7_paper') === 'seal' ? G.LN('175_ch12.1') : []);
-      if (L2 && L2.length) EP.push({ c, lost: s === 'stolen', L: L2 }); }
-    { const keep = new Set([1, 7]), lost = EP.filter(e => e.lost && !keep.has(e.c)), kept = EP.filter(e => !e.lost && !keep.has(e.c));   /* r3.713.0：尾聲只演 4 處（杉影山、古都、最近的一處缺口、最近的一處日常），其餘進文也的書 */
-      if (lost.length) keep.add(lost[lost.length - 1].c); if (kept.length) keep.add(kept[kept.length - 1].c);
-      for (const e of EP) if (keep.has(e.c)) add.push(act(() => OV.set(1, PLACE[e.c])), ...e.L);
-      if (EP.some(e => !keep.has(e.c))) add.push(act(() => OV.set(1, '')), nar('（其他地方後來的樣子，文也一頁一頁寫進了《神諭之地記》。）')); }
-    if (tail.length) add.push(act(() => OV.set(1, end === 'storm' && fin !== 'break' ? '神社' : '神社')), ...tail);
-    add.push(act(() => OV.set(1, '')));   /* 最後全黑，接結局圖 */
-    const clr = act(() => { for (const e of G.E) if (e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } G.PROJ = []; G.FIELDS = []; G.ZONES = []; });   /* r3.267.0：終擊後先收掉殘敵與彈幕 */
-    return [clr].concat(AFTER(end, fin), main, add); }
-  /* 大禍津日倒下的那一刻（對話前先給一點空白） */
-  function AFTER(end, fin) { return T([['', '（大禍津日的身體裂開了。黑色的天空，一片一片剝落下來。）'], ['', '（風停了。四周安靜得，連自己的心跳都聽得見。）'], ['shiro', '……結束了。'], ['soma', '小雪？'], ['xue', '……我在。']]); }
-  /* 畫面暗幕＋地名（畫在對話框底下） */
-  const OV = { a: 0, to: 0, label: '', la: 0, set(to, label) { this.to = to; if (label !== this.label) { this.label = label; this.la = 0; } } };
-  (function hookDraw() { if (!G.DLG || !G.DLG.draw) return G.WAIT(hookDraw, 100); const d0 = G.DLG.draw.bind(G.DLG);
-    G.DLG.draw = function () { if (OV.to > 0 || OV.a > 0) { OV.a += (OV.to - OV.a) * 0.06; if (Math.abs(OV.to - OV.a) < 0.01) OV.a = OV.to; const c = G.ctx; c.save(); c.fillStyle = 'rgba(8,6,10,' + OV.a.toFixed(3) + ')'; c.fillRect(0, 0, G.LW, G.LH);
-        if (OV.label) { OV.la = Math.min(1, OV.la + 0.03); c.globalAlpha = OV.la; G.txt('— ' + OV.label + ' —', G.LW / 2, G.LH * 0.24, 22, '#e8d6a8', 'center', G.FONT_S, 900); } c.restore(); }
-      return d0.apply(this, arguments); }; })();
-  (function hookUi() { if (!G.UI || !G.UI.draw) return G.WAIT(hookUi, 100); const u0 = G.UI.draw.bind(G.UI);   /* 對話剛結束、還沒切到結局圖的那一下，也保持全黑 */
-    G.UI.draw = function () { const r = u0.apply(this, arguments); if (OV.a > 0.01 && !(G.DLG && G.DLG.active && G.DLG.active())) { const c = G.ctx; c.save(); c.fillStyle = 'rgba(8,6,10,' + OV.a.toFixed(3) + ')'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); } return r; }; })();
-  /* 回到遊戲（結局圖播完）時清掉暗幕 */
+  /* ---------- 結局：演出、台詞在 70_ending（70_end_show）＋data/table/175_end.json ---------- */
   (function hookEnter() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hookEnter, 100); const en0 = G.STORY.onEnter.bind(G.STORY);
-    G.STORY.onEnter = function (id) { OV.a = OV.to = 0; OV.label = ''; const r = en0.apply(this, arguments); try { postShrine(id); } catch (e) { console.warn('ch12 shrine', e); } return r; }; })();
-  /* 名單播完回到神社：直接播後日談（不用再去後山找小雪）；暴雨結局小雪不在神社 */
-  function postShrine(id) { const f = F(); if (id !== 'hub_shrine' || !f.gameClear) return;
+    G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); try { postShrine(id); } catch (e) { console.warn('ch12 shrine', e); } return r; }; })();
+  /* 名單播完回到神社（後日談已在插畫上說完）：暴雨結局小雪不在神社；無名結局叫不出名字 */
+  function postShrine(id) { const f = F(); if (id !== 'hub_shrine' || !f.gameClear || (G.ENDING && G.ENDING.cine)) return;
     if (f.ending === 'storm' && !f.endBreak) G.STORY.later(25, () => { G.NPC = G.NPC.filter(n => n.name !== '小雪'); });
-    if (f.ending === 'nameless') for (const t of [25, 90, 200]) G.STORY.later(t, () => { for (const n of G.NPC) if (n.name === '小雪') n.name = '神社的巫女'; });   /* r3.710.0：無名結局：互動提示叫不出名字 */
-    if (f.xe_12) return; const T2 = G.TEXT, sl = T2 && T2.slots && T2.slots['xue_end:ch12']; if (!sl) return; f.xe_12 = 1; G.SAVE.markDirty();   /* 先記下，避免後山再跳「封印檢查」 */
-    G.QST.solo('xe12', { pr: -1, drop: () => { f.xe_12 = 0; G.SAVE.markDirty(); }, go: end => G.DLG.start(T2.pick(sl.lines), end) }); }   /* 排隊：別的事演完才播 */
+    if (f.ending === 'nameless') for (const t of [25, 90, 200]) G.STORY.later(t, () => { for (const n of G.NPC) if (n.name === '小雪') n.name = '神社的巫女'; });   /* r3.710.0：無名結局：互動提示叫不出名字 */ }
   /* ---------- 掛上去（等 104／155／173 都包好） ---------- */
-  (function hook(n) { n = n || 0; const m4 = Q.by && Q.by.c12_m4, m5 = Q.by && Q.by.c12_m5, ed = Q.by && Q.by.c12_end;
-    const ready = m4 && m4.steps[0]._jw && m5 && m5._final && ed && ed._final && ed._jw; if (!ready) { if (n < 600) setTimeout(() => hook(n + 1), 150); return; }
+  (function hook(n) { n = n || 0; const m4 = Q.by && Q.by.c12_m4, m5 = Q.by && Q.by.c12_m5;
+    const ready = m4 && m4.steps[0]._jw && m5 && m5._final; if (!ready) { if (n < 600) setTimeout(() => hook(n + 1), 150); return; }
     const s4 = m4.steps[0]; if (!s4._c12) { s4._c12 = 1; const l0 = s4.lines; s4.lines = function () { const L = (typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []).slice(), i = L.findIndex(l => l && l.text === '走吧。他在等。'); L.splice(i >= 0 ? i + 1 : 0, 0, ...assist()); return L; }; }
     const ch = m5.steps.find(s => s.key === 'c12_final'); if (ch && !ch._c12) { ch._c12 = 1; const l0 = ch.lines; ch.lines = function () { return domaAfter().concat(opening(), typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []); };
-      for (const o of ch.opts) if (OPT[o.v]) o.lines = () => T(OPT[o.v]); }
-    const se = ed.steps[0]; if (!se._c12) { se._c12 = 1; const l0 = se.lines; se.lines = function () { return ending(typeof l0 === 'function' ? l0.apply(this, arguments) : l0 || []); }; } })();
-  /* ---------- 結局後回神社（a/text 的 xue_end:ch12）：打碎寶珠另寫一段；道摩後來的下落 ---------- */
-  const SHRINE_BREAK = G.DATA['175_ch12'].SHRINE_BREAK;
-  (function hookShrine(n) { n = n || 0; const Tx = G.TEXT, sl = Tx && Tx.slots && Tx.slots['xue_end:ch12']; if (!sl) { if (n < 600) setTimeout(() => hookShrine(n + 1), 200); return; } if (sl._c12) return; sl._c12 = 1;
-    for (const l of sl.lines) if (l.cond && l.cond.ending === 'storm' && !l.cond.flag) l.cond.noflag = 'endBreak';   /* 原本的暴雨後日談（小雪沒回來）不用在打碎寶珠 */
-    const ins = SHRINE_BREAK.map(l => l[0] === 'CHOICE' ? { choice: [{ label: l[1], then: G.LN('175_ch12.2') }], cond: { ending: 'storm', flag: 'endBreak' } } : ({ who: l[0], text: l[1], cond: l[2] ? { ending: 'storm', flag: 'endBreak', party: l[2] } : { ending: 'storm', flag: 'endBreak' } }));
-    /* r3.710.0：飯桌的小動作（第三條路：端碗；暴雨歸來：擺碗筷） */
-    const iT = sl.lines.findIndex(l => l.cond && l.cond.ending === 'true' && /碗也不用妳替我端/.test(l.text || ''));
-    if (iT >= 0) sl.lines.splice(iT + 1, 0, { choice: [{ label: '伸手替她端碗', then: G.LN('175_ch12.3') }], cond: { ending: 'true' } });
-    const iS = sl.lines.findIndex(l => l.cond && l.cond.ending === 'storm' && /另一副碗筷放好/.test(l.text || ''));
-    if (iS >= 0) sl.lines.splice(iS, 1, { choice: [{ label: '把另一副碗筷擺好', then: G.LN('175_ch12.4') }], cond: { ending: 'storm', noflag: 'endBreak' } });
-    const dm = G.LN('175_ch12.5');
-    const i = sl.lines.findIndex(l => l.cond && l.cond.ending === 'storm'); sl.lines.splice(i >= 0 ? i : sl.lines.length, 0, ...dm, ...ins); })();
-})();
-/* r3.293.1：最終戰打完的結局旁白（c12_end）：畫面先整個淡成黑色，旁白和對話在黑底上播；結束後再淡回來 */
-(function () {
-  let a = 0;
-  (function hk() { if (!G.drawWorld || !G.QST || !G.DLG) return G.WAIT(hk, 80);
-    const dw0 = G.drawWorld; G.drawWorld = function () { const r = dw0.apply(this, arguments);
-      const on = G.QST.active && G.QST.active('c12_end') && G.DLG.active && G.DLG.active();   /* 打完最終頭目才會開始（need＝boss_W_R12_06） */
-      a = on ? Math.min(1, a + 1 / 30) : Math.max(0, a - 1 / 30);
-      if (a > 0) { const c = G.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.fillStyle = '#000'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
-      return r; }; })();
+      for (const o of ch.opts) if (OPT[o.v]) o.lines = () => T(OPT[o.v]); } })();
 })();
 }));
 

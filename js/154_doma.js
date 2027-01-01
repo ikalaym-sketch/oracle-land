@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 154_doma.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道摩與三家臣
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -85,10 +86,6 @@ G.MOD(1460, '154_doma', (function () {
   const oe0 = B.onEnd; B.onEnd = function (enc) { if (oe0) oe0.apply(this, arguments); if (enc && enc.id === 'doma' && SC.id === 'W_R12_04') F().domaMajinEnd = !!enc.majin;
     if (enc && enc._mem && F().domaTold) G.STORY.later(220, () => { if (G.DLG.active()) return; G.DLG.start(enc.majin ? G.LN('154_doma.17')
       : G.LN('154_doma.18')); }); };
-  /* 結局後日談：道摩離開 */
-  { const q = Q.by.c12_end, s = q && q.steps[0]; if (s) { const L0 = s.lines; s.lines = function () { const L = (typeof L0 === 'function' ? L0.apply(this, arguments) : L0 || []).slice();
-      if (F().domaTold && !F().domaMajinEnd) L.push(...G.LN('154_doma.19'));
-      return L; }; } }
 }));
 
 /* ■ 177_fumu
@@ -196,13 +193,6 @@ G.MOD(1630, '177_fumu', (function () {
     const st = q.steps[0], t0 = st.t; Object.defineProperty(st, 't', { get: () => gatePending() ? 'fn' : t0, set: v => {}, configurable: true });
     st.run = (qq, done) => gateRun(qq, () => { if (G.QST.build) G.QST.build(); });
     const ms0 = G.BOSS.mapStart; G.BOSS.mapStart = function (id, d, o) { if (id === 'W_R12_04' && gatePending()) { let k = 0; const tryGo = () => { if (SC.id !== id || ++k > 4000) return; if (gatePending() || G.DLG.active()) return G.STORY.later(30, tryGo); ms0.call(G.BOSS, id, d, o); }; G.STORY.later(30, tryGo); return true; } return ms0.apply(this, arguments); }; })();
-  /* ---------- 真結局：回神社的後日談，三人後來的下落 ---------- */
-  const EPI = [['shiro', '對了。道摩的那三個家臣，後來……'],
-    ['soma', '鐵藏在兩岸城當起了守門的足輕。景綱說他嗓門大，喊開門最好用。', 0], ['soma', '朱鷺在各地送信。跑得比誰都快，嘴巴還是一樣毒。', 0], ['soma', '玄朔留在立約殿，每天把門前的落葉掃乾淨。……好像在等誰回來。', 0], ['xue', '……他們都在等道滿吧。', 0],
-    ['soma', '鐵藏把軍旗插在立約殿前，再也沒有拔起來。', 1], ['soma', '朱鷺不見了。有人說，在黃泉比良坂看過一道紅影。', 1], ['soma', '玄朔在共岸的河邊立了一塊沒有字的碑。他說，名字他記著，不用刻。', 1], ['xue', '……那我們也記著。道滿的，還有他們的。', 1]];
-  (function hookEpi(n) { n = n || 0; const Tx = G.TEXT, sl = Tx && Tx.slots && Tx.slots['xue_end:ch12']; if (!sl || !sl._c12) { if (n < 600) setTimeout(() => hookEpi(n + 1), 250); return; } if (sl._fumu) return; sl._fumu = 1;
-    const add = EPI.map(l => ({ who: l[0], text: l[1], cond: l[2] === 1 ? { ending: 'true', flag: 'domaMajinEnd' } : l[2] === 0 ? { ending: 'true', noflag: 'domaMajinEnd' } : { ending: 'true' } }));
-    let i = -1; sl.lines.forEach((l, j) => { if (l.cond && l.cond.ending === 'true' && /道滿/.test(l.text || '')) i = j; }); sl.lines.splice(i >= 0 ? i + 1 : sl.lines.length, 0, ...add); })();
   G.FUMU = { R, BY, KEYS, pre, holder, steal, stealLines, recLines, boss, loseLine, armyKey, name, meet, tag, armyIntro, armyWave, bountyOffer, bountyDone, ok, gateWho };
 }));
 
