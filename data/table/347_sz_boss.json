@@ -97,7 +97,7 @@
  "T_4": {
   "pre": "df",
   "name": "大風",
-  "size": 3,
+  "size": 2.8,
   "pal": "wind",
   "rageTip": "全場強風——逆著風往牠身邊靠",
   "near": 2.6,
@@ -147,7 +147,7 @@
  "T_6": {
   "pre": "xs",
   "name": "修蛇",
-  "size": 3.6,
+  "size": 2.8,
   "pal": "poison",
   "rageTip": "牠會鑽進地底——看到腳下的紅圈立刻跑開",
   "near": 3,
@@ -254,7 +254,7 @@
  "T_10": {
   "pre": "kk",
   "name": "夔王",
-  "size": 3,
+  "size": 2.8,
   "pal": "thunder",
   "sub": "守護巨獸",
   "near": 2.6,
@@ -323,7 +323,7 @@
  "T_12": {
   "pre": "jc",
   "name": "機關衛士・首",
-  "size": 3,
+  "size": 2.8,
   "pal": "steel",
   "sub": "機關城",
   "near": 2.6,
@@ -378,7 +378,7 @@
  "T_14": {
   "pre": "nb",
   "name": "大白牛",
-  "size": 3.6,
+  "size": 2.8,
   "pal": "fire",
   "sub": "牛魔王・真身",
   "near": 3,
@@ -400,7 +400,7 @@
  "T_15": {
   "pre": "st",
   "name": "撒旦",
-  "size": 3.6,
+  "size": 2.8,
   "pal": "holy",
   "sub": "白羽",
   "near": 2.8,
@@ -423,7 +423,7 @@
  "T_16": {
   "pre": "sf",
   "name": "撒旦",
-  "size": 3.6,
+  "size": 2.8,
   "pal": "dark",
   "sub": "黑羽",
   "near": 2.8,

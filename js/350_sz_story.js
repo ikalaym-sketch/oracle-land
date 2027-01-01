@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 350_sz_story.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -55,9 +56,9 @@ G.MOD(3160, '350_sz_story', (function () {
   function spawn(s) { const m = { s, C: {}, sts: [], ns: [], re: [], id: SC.id, t0: G.t, fired: 0, armed: 0 };
     for (const c of s.cast) { const at = c.from || c.at, p = snap(at[0], at[1]);
       const kept = c.u && AMB().list.find(n => n.sz && n.u === c.u && !n._szM && G.NPC.includes(n));   /* 上一段留在場上的同一個人：直接接著用（走到新位置），不會出現兩個 */
-      if (kept) { kept._szM = m; m.C[c.k] = kept; hold(kept, c.act); const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) HW().npcGo(kept, q[0], q[1], c.sp || 2); else if (c.face) kept.face = c.face; }
-      else if (c.u) HW().add(c.u, p[0], p[1], c.name, { hk: c.hk }).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1); if (c.act) hold(n, c.act); if (c.lift) { n._szLift = c.lift; n.x = c.at[0]; n.y = c.at[1]; }   /* r3.771.0：cast 的 act＝一開場就擺好的姿勢（躺著、冰封、跪著） */
-        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n._stay = 0; n.hx = n.x; n.hy = n.y; n.R = s.cast.length > 1 ? 90 : 160; }   /* r3.885.0：等主角過來說話的時候在附近走動；開演時走回戲裡的位置（fire） */ m.C[c.k] = n; });
+      if (kept) { kept._szM = m; m.C[c.k] = kept; hold(kept, c.act); const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) { if (G.EDGEIN) G.EDGEIN(kept, q[0], q[1]); HW().npcGo(kept, q[0], q[1], c.sp || 2.4); } else if (c.face) kept.face = c.face; }
+      else if (c.u) HW().add(c.u, p[0], p[1], c.name, Object.assign({ hk: c.hk }, c.act || c.lift || s.cast.some(q => q !== c && q.name === c.name) ? { act9: 1 } : {})).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1); if (c.act) hold(n, c.act); if (c.lift) { n._szLift = c.lift; n.x = c.at[0]; n.y = c.at[1]; }   /* r3.771.0：cast 的 act＝一開場就擺好的姿勢（躺著、冰封、跪著） */
+        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n._stay = 0; n.hx = n._tk9 ? p[0] : n.x; n.hy = n._tk9 ? p[1] : n.y; n.R = s.cast.length > 1 ? 90 : 160; }   /* r3.885.0：等主角過來說話的時候在附近走動；開演時走回戲裡的位置（fire） */ m.C[c.k] = n; });
       else if (c.glow) { const o = { name: c.name, x: p[0], y: p[1], face: c.face || -1, npc: { glow: 1 }, szGlow: c.glow, noName: 1 }; G.NPC.push(o); m.C[c.k] = o; (m.sts = m.sts || []).push(o); }   /* r3.770.0：還沒有圖的神祇＝只有光（不借別人的圖，免得認錯人） */
       else if (c.anim && /^e_/.test(c.anim)) Promise.resolve(G.ASSET && G.ASSET.enemies([c.anim.slice(2)])).then(() => { if (m.dead || SC.id !== m.id) return; const o = Q.stand({ anim: c.anim, hk: c.hk || 1, nat: c.nat || 1, name: c.name, clip: c.clip }, p[0], p[1], m);   /* r3.770.0：妖怪圖當站位人物：先載妖怪圖集 */
           if (o) { m.C[c.k] = o; if (c.face) o.face = c.face; } });
@@ -68,20 +69,25 @@ G.MOD(3160, '350_sz_story', (function () {
     return m.s.cast.every(c => okO(m.C[c.k])); };
   const settle = o => { if (o && o.amb) o.alpha = 1; if (o && o.amb && !o.march) { o.st = 'idle'; o.act = 'idle'; o.ms = 0; } };   /* r3.770.0：路人淡入在對話中會停住（只剩 0.1 透明）→ 到位就直接顯示 */   /* 走到了：換回站姿（對話中路人不會自己換，不然會停在跨步那一格） */
   const arrived = m => { const ok = Object.values(m.C).every(o => okO(o) && !o.march); if (ok) Object.values(m.C).forEach(settle); for (const o of m.ns || []) if (o && o.amb) o.alpha = 1; return ok; };
-  function late(m) { for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; const q = snap(c.at[0], c.at[1]); o.x = q[0]; o.y = q[1]; o.march = 0; o.hold = true; o.st = 'idle'; } }
-  function clear(m, all) { m.dead = 1; for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; if (!all && (m.s.keep || []).includes(c.k)) { o._szM = null; continue; } if (o.amb) AMB().remove(o); else G.NPC = G.NPC.filter(x => x !== o); }
+  /* 等太久、走不過去的人：在定點淡入，不在眼前瞬間換位置 */
+  function late(m) {
+    for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; const q = snap(c.at[0], c.at[1]), far = Math.hypot(o.x - q[0], o.y - q[1]) > 30; o.x = q[0]; o.y = q[1]; if (far && o.amb) o.alpha = o._fa = 0.05; o.march = 0; o.hold = true; o.st = 'idle'; } }
+  function clear(m, all) { m.dead = 1; for (const c of m.s.cast) { const o = m.C[c.k]; if (!o) continue; if (!all && (m.s.keep || []).includes(c.k)) { o._szM = null; continue; } if (o.amb) { if (!all && G.SZFOL && G.SZFOL.back) G.SZFOL.back(o); AMB().remove(o); } else G.NPC = G.NPC.filter(x => x !== o); }
     for (const o of m.sts || []) if (o && !o.amb) G.NPC = G.NPC.filter(x => x !== o);
     for (const n of m.ns) if (n && !Object.values(m.C).includes(n)) AMB().remove(n); }
   /* r3.800.0：劇情開場時主角離演出的人太遠（剛進圖、站在地圖邊）→ 先把主角和夥伴帶到人群旁邊，面向他們，鏡頭才拍得到 */
-  function gather(m) { const L = ((m.s && m.s.cast) || []).map(c => [m.C[c.k], c.at]).filter(([o, at]) => o && o.x > -999 && G.NPC.includes(o) && at).map(([o, at]) => ({ x: at[0], y: at[1] })); if (!L.length) return;   /* r3.800.0：用站位終點算（從畫面外走進來的人，現在位置還在地圖邊，會把主角帶到出口上被傳走） */
+  function gather(m, chk) { const L = ((m.s && m.s.cast) || []).map(c => [m.C[c.k], c.at]).filter(([o, at]) => o && o.x > -999 && G.NPC.includes(o) && at).map(([o, at]) => ({ x: at[0], y: at[1] })); if (!L.length) return;   /* r3.800.0：用站位終點算（從畫面外走進來的人，現在位置還在地圖邊，會把主角帶到出口上被傳走） */
     const cx = L.reduce((a, o) => a + o.x, 0) / L.length, cy = L.reduce((a, o) => a + o.y, 0) / L.length, k = G.HERO_H * SC.depth(cy);
-    if (Math.abs(H.x - cx) < k * 3.2 && Math.abs(H.y - cy) < k * 1.2) return; const xs = L.map(o => o.x), W = (SC.def && SC.def.w) || 2400, ok = x => x > 300 && x < W - 300; let dir = H.x < cx ? -1 : 1, edge = dir < 0 ? Math.min(...xs) : Math.max(...xs);
+    if (Math.abs(H.x - cx) < k * 3.2 && Math.abs(H.y - cy) < k * 1.2) return 0; if (chk) return 1; const xs = L.map(o => o.x), W = (SC.def && SC.def.w) || 2400, ok = x => x > 300 && x < W - 300; let dir = H.x < cx ? -1 : 1, edge = dir < 0 ? Math.min(...xs) : Math.max(...xs);
     if (!ok(edge + dir * k * 1.6)) { dir = -dir; edge = dir < 0 ? Math.min(...xs) : Math.max(...xs); }   /* 太靠地圖邊（出口）就站另一邊 */
     const p = (SC.snap && SC.snap(edge + dir * k * 1.6, cy + 10, 'walk', 200)) || [edge + dir * k * 1.6, cy + 10]; H.x = p[0]; H.y = p[1]; H.face = -dir; H.st = 'idle';
+    { const xs = G.NPC.find(n => n.npc === 'xue' && n.xf); if (xs && Math.abs(xs.x - H.x) > k * 4) { xs.x = H.x + dir * k * 1.5; xs.y = H.y - 8; } }
     for (const P of (G.PARTY && G.PARTY.list) || []) { P.x = H.x + dir * k * (0.7 + Math.random() * 0.6); P.y = H.y + (Math.random() - 0.5) * 30; P.face = -dir; }
     if (SC.snapCam) SC.snapCam(); }
-  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; if (s.repeat) { o.st = 'idle'; continue; }   /* 平常找他說話：就在他站的地方說，不先走回原位 */ const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } try { if (!s.noGather) gather(m); } catch (e) {}
-    const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
+  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; if (s.repeat) { o.st = 'idle'; continue; }   /* 平常找他說話：就在他站的地方說，不先走回原位 */ const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } let fd = 0; try { if (!s.noGather) { fd = gather(m, 1); if (!fd) gather(m); } } catch (e) {}
+    /* 離得遠才開演（剛進圖、站在地圖邊）：畫面暗一下，主角和隊伍在暗的時候站過去（原本在眼前瞬間移動） */
+    const dark = fd && G.SCRFADE ? [{ fn: () => { fd = 1; G.SCRFADE(() => { try { gather(m); } catch (e) {} fd = 0; }); }, until: () => !fd, late: () => { if (fd) gather(m); }, wait: 60 }, { wait: 18 }] : [];
+    const beats = dark.concat([{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }], s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
     HW().run(beats, () => { if (s.repeat && s.near) { m.fired = 0; m.armed = 0; for (const c of s.cast) { const o = m.C[c.k]; if (o && o._w9) { o.pace = 1; o.hx = o.x; o.hy = o.y; } } } else {   /* 自動開場（near 空）的常駐段落演完就收掉，下次由 freeScenes 重新看 when，免得一打完又重播開場 */ clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
   /* 同一張圖同時有兩段（例：主線＋碼頭工頭）：排隊，前一段演完再擺下一段；常駐的人（伊莎貝拉）讓位給任務劇情 */
   ST.q = [];
@@ -99,7 +105,7 @@ G.MOD(3160, '350_sz_story', (function () {
       if (!m.s.near) { fire(m); return; }
       const n = m.C[m.s.near]; if (!n) return; const d = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4), R = m.s.r || 150;
       /* 走近只出「對話」，點了才開始（r3.811.0 常駐人物；r3.879.0 全部） */
-      if (d < (m.s.repeat ? Math.min(R, 140) : R)) {   /* 常駐人物：走到身邊（最多 140）才出對話鈕；劇情的照各自的距離 */ G.UI.near = { label: m.s.label || n.name || '……', kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }; })();
+      if (d < (m.s.repeat ? Math.min(R, 140) : R)) {   /* 常駐人物：走到身邊（最多 140）才出對話鈕；劇情的照各自的距離 */ G.UI.near = { label: m.s.label || n.name || '……', own: n, kind: 'talk', run: () => { if (!busy() && ready(m)) fire(m); } }; ST.nearK = { k: G.UI.near, m, until: tk + 4 }; } }; })();
   /* r3.770.0：鏡頭跟著講話的人——畫面只有約 350 寬，講話的人離主角太遠就把鏡頭移到兩人中間（只動自己設的 CAMLOOK，別的系統設的不碰） */
   /* r3.798.0：對話鏡頭改成「整段固定」——開場算一次：主角＋場上人物都在畫面裡就不動；放不下才移到大家的中間（畫面拉遠），
    *  之後不跟著講話的人跑；只有人走出畫面時才重新取景一次。對話結束才放開。 */
@@ -329,7 +335,7 @@ G.MOD(3160, '350_sz_story', (function () {
   const U_LUO = 'n_sz_luo_qianji', U_ZN = STAND_IN.zhaoning.u;
   /* 洛千機協戰：地圖友軍（不會倒，跟著打最近的敵人） */
   const LUO = { a: null };
-  function luoJoin(x, y) { const M = G.MALLY; if (!M || LUO.a) return; const lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1));
+  function luoJoin(x, y) { const M = G.MALLY; if (!M || (LUO.a && M.list.includes(LUO.a))) return; const s9 = G.SEEN && G.SEEN('洛千機', 60); if (s9) { x = s9.x; y = s9.y; M.take('洛千機'); for (const n of G.NPC.filter(n => n.name === '洛千機' && n.amb && n.sz && !n._szM)) AMB().remove(n); } const lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1));
     LUO.a = M.spawn({ map: SC.id, x, y, u: U_LUO, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: '洛千機', hk: 0.96, cl: { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' },
       hfx: (s) => { const q = ['atk1', 'atk2', 'atk3', 'skill1']; s.cl.attack = q[(q.indexOf(s.cl.attack) + 1) % q.length]; } }); }
   function luoDrop() { const M = G.MALLY, a = LUO.a; LUO.a = null; if (M && a) { const i = M.list.indexOf(a); if (i >= 0) M.list.splice(i, 1); } }
@@ -783,13 +789,28 @@ G.MOD(3260, '360_sz_follow', (function () {
   const CL = { idle: 'idle', walk: 'run', attack: 'atk1', hurt: 'hurt' }, Q = ['atk1', 'atk2', 'atk3', 'skill1'];
   const WHO = {
     li: { name: '李長歌', u: 'n_sz_li_changge', story: () => done('sz7') && !done('sz15'), home: 'SZ28', homeN: '湖岸客棧',
-      chat: ['（晃了晃酒葫蘆）……這個聲音，我好像聽了很多年。', '你出刀的時候，肩膀先動。……我怎麼會知道這個？', '走吧。路上有酒館的話，叫我。', '那把劍，你用得還順手嗎？……我只是問問。'] },
+      chat: ['（晃了晃酒葫蘆）……這個聲音，我好像聽了很多年。', '你出刀的時候，肩膀先動。……我怎麼會知道這個？', '走吧。路上有酒館的話，叫我。', '那把劍，你用得還順手嗎？……我只是問問。', '你走路的時候，會先看別人有沒有跟上，才邁下一步。｜>被你發現了。｜我以前好像也這樣走過。可是回頭的時候，想不起來我是在等誰。', '這壺酒我只喝一半，另一半先留著。｜>是要留給誰的？｜不知道。可是每次倒滿兩碗，心裡就會安靜一點，所以我就照做了。', '你的同伴很吵，一路上都在講話。｜>要不要我請他們小聲一點？｜不用。太安靜的時候，我會聽見一些叫我名字的聲音，那個我比較不喜歡。'] },
     luo: { name: '洛千機', u: 'n_sz_luo_qianji', story: () => done('sz1') && !F().sz_luo_gone, home: 'G12', homeN: '世界樹丘陵',
-      chat: ['落葉掃到第三千片了。奧丁說，跟你出來走走也算數。……他說的。真的。', '（轉著槍）這次我走在你後面。你回頭的時候，我會在。', '別這樣看我。……我知道，我欠你們的，掃不完。', '天京的酒，我還欠你一頓。這次是真的。'] } };
+      chat: ['落葉掃到第三千片了。奧丁說，跟你出來走走也算數。……他說的。真的。', '（轉著槍）這次我走在你後面。你回頭的時候，我會在。', '別這樣看我。……我知道，我欠你們的，掃不完。', '天京的酒，我還欠你一頓。這次是真的。', '你有沒有發現，這一路上都是我走後面？｜>發現了。你以前都喜歡走在最前面。｜走前面的人，不知道後面的人是什麼表情。我以前就是看得太少了。', '剛才那一槍，我本來可以刺得更深，後來收回來了。｜>為什麼收回來？｜牠後面還有一隻小的。……你別笑，掃了這麼久的葉子，人是會變的。', '要是哪一天我又說謊了，你會看得出來嗎？｜>你說謊的時候，會先笑一下。｜……糟糕，那我以後得多笑幾次，讓你分不出來。開玩笑的。'] } };
   const post = () => done('szep');
   /* 吸血鬼獵人：主線「海那邊的獵人」結束後就能同行（不用等終章）；任何地圖都跟 */
   WHO.vm = { vh: 1, name: '亞瑟', u: 'n_ep_hunter_m', home: 'E02', homeN: '聖露西亞港', chat: ['艾琳說，河童又送她黃瓜。……她排成一排，每天數。', '我以前走路，只看地上有沒有血。現在會看到別的。花什麼的。', '你的刀，磨過了嗎。……現在磨。明天不一定有空。', '塞拉說，我最近話變多了。……有嗎。'], two: ['塞拉走在後面。所以我不用回頭。', '她拿起十字架的時候，記得閉眼睛。……我試過不閉。'], bye: '嗯。我去看看艾琳。……有事就來找我。' };
   WHO.vs = { vh: 1, she: 1, name: '塞拉', u: 'n_ep_hunter_f', home: 'E02', homeN: '聖露西亞港', chat: ['你們這裡的糰子有三種顏色。我每一種都要吃到。', '腳好痠。……可是我不想先說要休息。你來說，好不好？', '受傷要講喔。亞瑟每次都不講，血滴到地上我才知道。', '今天的月亮好大。……以前看到這種月亮，我都睡不著。'], two: ['他昨天笑了一下。我數過了，今年第三次。', '你看，他又把最後一個留給我，還說他不餓。……騙人。'], bye: '好！那我去買花。諾拉今天應該還在。' };
+  /* 不同行的時候住在哪裡：跟居民同一套（會走動、名牌跟著人、有閒聊），要請他同行就找他本人說（原本名牌單獨插在地圖正中央，人在別的地方） */
+  const LUO3 = () => G.FN.pick([G.LN('351_sz_story2.74'), G.LN('351_sz_story2.75'), G.LN('351_sz_story2.76')]);
+  const HOME = { luo: { ok: () => SC.id === 'G12' && !!(F().ep_luo_north || (post() && F().sz_trust === 1)), id: 'sz_luo_r', u: 'n_sz_luo_qianji', name: '洛千機', x: 1040, y: 650, R: 300, face: -1, label: () => post() && !F().sz_rec_luo ? '紅髮的掃葉人' : '洛千機', run: () => home('luo') },
+    li: { stay: 'stay_n_sz_li_changge', ok: () => SC.id === 'SZ28' && post(), run: () => home('li') } };   /* 李長歌本來就住在客棧（349 表 STAY），只換點他之後說什麼 */
+  let hm = ''; function homes() { if (!G.AMB || !G.AMB.dwell) return; if (hm !== SC.id) { hm = SC.id; for (const k in HOME) { HOME[k].n = null; HOME[k].on = 0; HOME[k].pend = 0; HOME[k].bb = 0; } }
+    for (const k in HOME) { const o = HOME[k]; if (o.stay) { const m = o.ok() && F().sz_rec_li && G.HUB.marks.find(q => q.id === o.stay); o.n = m ? m.n : null; if (m) m.run = o.run; continue; } const ok = o.ok() && !OWN[k] && !on(k); if (ok || o.on) { const n = G.AMB.dwell(o, ok); if (k === 'luo' && n && !o.bb) { o.bb = 1; G.AMB.bubble(n, '（叩、叩、叩）', 160); } } } }
+  /* 跟住在這裡的他說話：還沒同行過＝第一次邀請那一段；之後＝閒聊，再問要不要一起走 */
+  function home(k) { const f = F(), w = WHO[k], can = post() && (k === 'li' || f.sz_trust === 1); if (k === 'luo' && can && !f.sz_rec_luo) return luoMark();
+    const c = Math.random() < 0.7 && G.AMB.dayLine ? G.AMB.dayLine(HOME[k].n || { name: w.name }) : null, L = (c || (k === 'luo' ? LUO3() : G.LN('360_sz_follow.3'))).slice();
+    if (can) L.push({ choice: [{ label: '請' + w.name + '同行', then: full(k) ? [act(() => G.UI.toast('最多兩位一起走。先請一位回去吧'))] : [...(k === 'li' ? [...G.LN('360_sz_follow.4'), ...G.LN('360_sz_follow.5')] : [...G.LN('360_sz_follow.7'), ...G.LN('360_sz_follow.8')]), act(() => join(k))] }, { label: '下次吧', then: [] }] }); G.DLG.start(L); }
+  const full = k => Object.keys(WHO).filter(q => q !== k && on(q)).length >= MAX;
+  /* 加入：住在這裡的他就地變成同行的那一位，位置不變 */
+  function join(k) { const f = F(), o = HOME[k], n = o && o.n; if (full(k)) return G.UI.toast('最多兩位一起走。先請一位回去吧'); f[fk(k)] = 1; G.SAVE.markDirty(); if (n && n.x > -900 && !OWN[k]) { const p = { x: n.x, y: n.y, face: n.face }; if (!o.stay) G.AMB.dwell(o, 0); spawn(k, p); hideDup(); } }
+  /* 離開：淡出；這裡剛好是他住的地方，就從那裡留下來 */
+  function goHome(k) { const s = OWN[k], o = HOME[k]; if (s && o && !o.stay && o.ok()) { o.x = s.x; o.y = s.y; } drop(k, 1); hideDup(); homes(); }
   const fk = k => (WHO[k].vh ? 'vh_fol_' : 'sz_fol_') + k, free = k => !!WHO[k].vh || post(), on = k => !!(WHO[k] && F()[fk(k)] && (WHO[k].vh ? F().vh_rec : post())), MAX = 2;
   const story = k => !WHO[k].vh && !post() && /^SZ/.test(SC.id || '') && WHO[k].story();
   const want = k => { if (!free(k)) return story(k); if (!on(k)) return false; const ks = Object.keys(WHO); return ks.filter(q => q !== k && (story(q) || (on(q) && ks.indexOf(q) < ks.indexOf(k)))).length < MAX; };   /* 同行最多兩位；神州劇情裡一定要在的人先算 */
@@ -798,64 +819,68 @@ G.MOD(3260, '360_sz_follow', (function () {
   const statics = nm => (G.NPC || []).concat(G.AMB && G.AMB.list ? G.AMB.list : []).filter(n => n && n.name === nm);
   /* 任務的現場戲裡有同一個人（Z.here、Z.ppl）：隨行的那位先退下，演完再回來 */
   const staged = nm => { const Z = G.QSTAGE && G.QSTAGE.Z; return !!(Z && Z.map === SC.id && ((Z.here || []).includes(nm) || (Z.ppl || []).some(n => n.name === nm))) || G.NPC.some(n => n && n.mev && n.name === nm); };
-  const clash = (k, s) => { const nm = WHO[k].name; if (staged(nm)) return true; if (free(k)) return G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead');   /* r3.811.0：通關後同名的站樁人物改成藏起來（見 hideDup），不再讓隨行的消失 */
+  /* 這張圖馬上要演的戲裡有他（圖還在載）：也算 */
+  const soon = nm => { const m = G.SZSTORY && G.SZSTORY.cur && G.SZSTORY.cur(); return !!(m && !m.dead && m.id === SC.id && m.s && (m.s.cast || []).some(c => c.name === nm)); };
+  const clash = (k, s) => { const nm = WHO[k].name; if (staged(nm) || soon(nm)) return true; if (free(k)) return G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead');   /* r3.811.0：通關後同名的站樁人物改成藏起來（見 hideDup），不再讓隨行的消失 */
     return statics(nm).some(n => n.x > -999 && n.alpha !== 0) || G.MALLY.list.some(o => o !== s && o.name === nm && o.map === SC.id && o.st !== 'dead'); };
   function hideDup() { for (const k in WHO) { if (!free(k)) continue; const own = !!OWN[k], nm = WHO[k].name;   /* 同行中：地圖上同名的站樁人物先藏起來；不同行了再放回來 */
-      for (const n of statics(nm)) { if (own && !n._folHx) { n._folHx = 1; n._folX = n.x; n.x = -9999; } else if (!own && n._folHx) { n._folHx = 0; n.x = n._folX; } } } }
-  function drop(k) { const s = OWN[k]; OWN[k] = null; if (s) { const i = G.MALLY.list.indexOf(s); if (i >= 0) G.MALLY.list.splice(i, 1); } }
+      for (const n of statics(nm)) { if (own && !n._folHx) { n._folHx = 1; n._folX = n.x; n.x = -9999; } else if (!own && n._folHx) { const w = WAS[k] && WAS[k].m === SC.id ? WAS[k] : null; n._folHx = 0; n.x = w ? w.x : n._folX; if (w) n.y = w.y; n.alpha = n._fa = 0.05; } } } }
+  /* 收掉：同一個人換成劇情裡的樣子接手（或換圖）＝馬上收；其他（演出裡沒有他、先回去）＝淡出，記住站哪裡，等一下從那裡淡入 */
+  const WAS = {};
+  function drop(k, soft) { const s = OWN[k]; OWN[k] = null; if (!s) return; if (soft) { WAS[k] = { x: s.x, y: s.y, face: s.face, m: SC.id }; G.MALLY.leave(s); return; } const i = G.MALLY.list.indexOf(s); if (i >= 0) G.MALLY.list.splice(i, 1); }
   const slot = k => Object.keys(WHO).filter(q => q === k || OWN[q]).indexOf(k);   /* 站位：第一位貼身後，第二位再後面一點 */
-  function spawn(k) { const w = WHO[k], M = G.MALLY, kk = K(H.y), lv = Math.max(SC.def.lv || 1, G.RPG.d().lv || 1), i = slot(k) ? -1 : 1, V = w.vh && G.VHUN && G.VHUN[w.name];
-    const s = M.spawn(Object.assign({ map: SC.id, x: H.x - H.face * kk * (i > 0 ? 1.1 : 1.6), y: H.y + i * 18, u: w.u, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: w.name, hk: 0.96, cl: Object.assign({}, CL),
-      hfx: o => { o.cl.attack = Q[(Q.indexOf(o.cl.attack) + 1) % Q.length]; } }, V ? { cl: Object.assign({}, V.cl), hfx: V.hfx, rg: !!V.rg, hk: 1 } : {})); if (s) { s._fol = k; s.face = H.face; } OWN[k] = s; }
+  /* 從哪裡開始：剛剛還看得到他（劇情裡的、住在這裡的）→ 就從那裡接著走；剛剛淡出過、離主角不遠 → 原地淡入；其他 → 主角身後淡入 */
+  function spawn(k, at) { const w = WHO[k], M = G.MALLY, kk = K(H.y), g9 = at || G.SEEN(w.name), w9 = !g9 && WAS[k] && WAS[k].m === SC.id && Math.hypot(WAS[k].x - H.x, WAS[k].y - H.y) < kk * 6 ? WAS[k] : null, p9 = g9 || w9, lv = Math.max(SC.def.lv || 1, G.RPG.d().lv || 1), i = slot(k) ? -1 : 1, V = w.vh && G.VHUN && G.VHUN[w.name];
+    const s = M.spawn(Object.assign({ map: SC.id, x: p9 ? p9.x : H.x - H.face * kk * (i > 0 ? 1.1 : 1.6), y: p9 ? p9.y : H.y + i * 18, u: w.u, lv, hpK: 6, atkK: 2.2, leash: G.HERO_H * 12, name: w.name, hk: 0.96, cl: Object.assign({}, CL),
+      hfx: o => { o.cl.attack = Q[(Q.indexOf(o.cl.attack) + 1) % Q.length]; } }, V ? { cl: Object.assign({}, V.cl), hfx: V.hfx, rg: !!V.rg, hk: 1 } : {})); if (s) { s._fol = k; s.face = p9 ? p9.face || H.face : H.face; if (!g9) s.fi = G.t; } delete WAS[k]; OWN[k] = s; }
+  /* 劇情演完、那個人要收掉的時候：同行的從他站的地方接著走（同一格交接，中間不會消失） */
+  const back = o => { for (const k in WHO) if (WHO[k].name === o.name && !OWN[k] && want(k) && !busy() && !staged(WHO[k].name)) { const a = o.name; o.name = ''; if (!clash(k, null)) spawn(k, o); o.name = a; } };
   function tick() { if (!G.MALLY || !SC.def) return; for (const k in WHO) { const s = OWN[k];
-      if (!want(k) || busy() || clash(k, s)) { if (s) drop(k); continue; }
+      const c9 = clash(k, s); if (!want(k) || busy() || c9) { if (s) drop(k, !c9); continue; }
       if (s && (s.map !== SC.id || !G.MALLY.list.includes(s))) drop(k); if (!OWN[k]) spawn(k); } hideDup(); heal(); }
   /* 塞拉：你血少的時候補一次，45 秒才能再補 */
   let healT = 0; function heal() { const s = OWN.vs; if (!s || !(H.hp > 0) || H.hp > H.hpMax * 0.45 || G.t < healT) return; healT = G.t + 2700; const k = K(H.y); s.face = H.x < s.x ? -1 : 1; try { G.YSK.ELFX.go(H, 'shrine_heal', H.x, H.y, {}, 50); } catch (x) {} H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.25); G.UI.toast('塞拉替你治療了傷口'); if (G.AMB && G.AMB.bubs) G.AMB.bubs.push({ n: { get x() { return s.x; }, get y() { return s.y; }, r: 1.12, un: { refH: 1 } }, text: '別動。……好了。', t: 0, life: 150 }); }
-  /* 每格：沒有敵人時跟在主角後面（太遠就直接到身邊） */
+  /* 每格：沒有敵人時跟在主角後面（太遠就從畫面邊跑進來） */
   function follow() { const kk = K(H.y), fight = G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && Math.hypot(e.x - H.x, (e.y - H.y) * 1.4) < kk * 6);
     for (const k in OWN) { const s = OWN[k]; if (!s) continue; const i = slot(k) ? -1 : 1; s.hx = H.x - H.face * kk * (i > 0 ? 1.0 : 1.6); s.hy = H.y + i * 18;
-      if (Math.hypot(s.x - H.x, s.y - H.y) > kk * 11) { s.x = s.hx; s.y = s.hy; }
-      if (!fight && free(k) && !G.UI.near && !(G.DLG && G.DLG.active()) && Math.hypot(s.x - H.x, (s.y - H.y) * 1.4) < kk * 2.0) G.UI.near = { label: WHO[k].name, kind: 'talk', run: () => talk(k) }; } }
+      if (Math.hypot(s.x - H.x, s.y - H.y) > kk * 11 && !G.EDGEIN(s, s.hx, s.hy)) { s.x = s.hx; s.y = s.hy; s.fi = G.t; }   /* 跟丟了：從畫面邊跑進來，不在旁邊憑空出現 */
+      if (!fight && free(k) && !G.UI.near && !(G.DLG && G.DLG.active()) && Math.hypot(s.x - H.x, (s.y - H.y) * 1.4) < kk * 2.0) G.UI.near = { label: WHO[k].name, kind: 'talk', run: () => talk(k) };   /* 同行的人跟夥伴一樣：頭上不掛名牌 */ } }
   function talk(k) { const w = WHO[k], f = F(), nk = (w.vh ? 'vh_fol_n_' : 'sz_fol_n_') + k, n = (f[nk] = (f[nk] || 0) + 1), sp = w.vh ? t => say(w.name, t) : k === 'li' ? 李 : 洛, both = w.vh && OWN.vm && OWN.vs, C = both ? w.chat.concat(w.two) : w.chat;
     const bye = w.vh ? w.bye : k === 'li' ? '好。我回客棧。……三娘會多擺一個碗吧。' : '行。我回去掃葉子。……想我了就來。';
-    G.DLG.start([sp(C[n % C.length]), { choice: [{ label: '繼續一起走', then: [] }].concat(k === 'vm' ? [{ label: '獵魔兌換', then: [act(() => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP())] }] : [], [{ label: '先回' + w.homeN + '等', then: [sp(bye), act(() => { f[fk(k)] = 0; drop(k); hideDup(); G.SAVE.markDirty(); })] }]) }]); }
+    G.DLG.start([...C[n % C.length].split('｜').map(t => t[0] === '>' ? say('蒼真', t.slice(1)) : sp(t)), { choice: [{ label: '繼續一起走', then: [] }].concat(k === 'vm' ? [{ label: '獵魔兌換', then: [act(() => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP())] }] : [], [{ label: '先回' + w.homeN + '等', then: [sp(bye), act(() => { f[fk(k)] = 0; goHome(k); hideDup(); G.SAVE.markDirty(); })] }]) }]); }
 
   /* ---------- 招募：李長歌（柳三娘的舊物委託） ---------- */
   const ITEMS = { a: ['SZ01', '劍穗', '（碼頭邊的繩堆裡，纏著一條褪色的青色劍穗。）'], b: ['SZ05', '詩稿', '（茶館後面的竹簍裡，有一疊被酒漬染黃的紙。字很亂，最後一行寫著「長歌」。）'], c: ['SZ22', '酒葫蘆', '（城牆下的石縫裡，卡著一個舊酒葫蘆。底下刻了兩個字：「兩碗」。）'] };
   const got = () => ['a', 'b', 'c'].filter(x => F()['sz_li_' + x]).length;
   function liMark() { const f = F(); if (!f.sz_li_q) return G.DLG.start([...G.LN('360_sz_follow.1'), act(() => { f.sz_li_q = 1; G.SAVE.markDirty(); G.UI.banner('舊物', '琅琊港的劍穗、天京的詩稿、拒馬關的酒葫蘆'); })]);
     if (got() < 3) return G.DLG.start([三('還差 ' + (3 - got()) + ' 樣。……不急，他每天都在。')]);
-    if (!f.sz_rec_li) return G.DLG.start([...G.LN('360_sz_follow.2'), act(() => { f.sz_rec_li = 1; f.sz_fol_li = 1; G.SAVE.markDirty(); G.UI.banner('李長歌　同行', ''); })]);
-    if (!f.sz_fol_li) return G.DLG.start([...G.LN('360_sz_follow.3'), { choice: [{ label: '請李長歌同行', then: [...G.LN('360_sz_follow.4'), act(() => { f.sz_fol_li = 1; G.SAVE.markDirty(); })] }, { label: '讓他睡吧', then: [] }] }]);
-    G.DLG.start(G.LN('360_sz_follow.5')); }
+    if (!f.sz_rec_li) return G.DLG.start([...G.LN('360_sz_follow.2'), act(() => { f.sz_rec_li = 1; G.SAVE.markDirty(); if (!full('li')) G.UI.banner('李長歌　同行', ''); join('li'); })]);
+  }
   /* ---------- 招募：洛千機（信的存檔） ---------- */
   function luoMark() { const f = F(); if (!f.sz_rec_luo) return G.DLG.start([...G.LN('360_sz_follow.6'),
-      act(() => { f.sz_rec_luo = 1; f.sz_fol_luo = 1; G.SAVE.markDirty(); G.UI.banner('洛千機　同行', ''); })]);
-    if (!f.sz_fol_luo) return G.DLG.start([...G.LN('360_sz_follow.7'), act(() => { f.sz_fol_luo = 1; G.SAVE.markDirty(); })]);
-    G.DLG.start(G.LN('360_sz_follow.8')); }
+      act(() => { f.sz_rec_luo = 1; G.SAVE.markDirty(); if (!full('luo')) G.UI.banner('洛千機　同行', ''); join('luo'); })]); }
   function marks() { const HB = G.HUB; if (!HB || !HB.marks || !SC.def) return; const f = F(), id = SC.id, has = mid => HB.marks.some(m => m.id === mid), N = SC.def.nodes || {}, at = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
     const put = (mid, p, label, kind, run) => { if (!has(mid)) HB.marks.push({ id: mid, keep: id, x: p[0], y: p[1], label, kind, main: false, run }); };
     const rm = mid => { HB.marks = HB.marks.filter(m => m.id !== mid); };
     if (!post()) return;
-    if (id === 'SZ28') { if (!f.sz_rec_li || !f.sz_fol_li) put('sz_li_q', at(...(N.center || [SC.def.w / 2, SC.def.h * 0.6])), f.sz_rec_li ? '找李長歌同行' : f.sz_li_q ? '柳三娘（舊物）' : '柳三娘有事相求', 'talk', liMark); else rm('sz_li_q'); }
+    if (id === 'SZ28') { const n = G.NPC.find(q => q.name === '柳三娘' && q.x > -900), m = HB.marks.find(q => q.id === 'sz_li_q'); if (f.sz_rec_li || !n) rm('sz_li_q'); else { const lb = f.sz_li_q ? '柳三娘（舊物）' : '柳三娘有事相求'; if (!m) put('sz_li_q', [n.x, n.y], lb, 'talk', liMark); const q = HB.marks.find(q => q.id === 'sz_li_q'); q.n = n; q.label = lb; } }   /* 名牌綁在柳三娘身上 */
     if (f.sz_li_q && !f.sz_rec_li) for (const x of ['a', 'b', 'c']) { const [m, nm, line] = ITEMS[x]; if (id !== m) continue; if (f['sz_li_' + x]) { rm('sz_li_' + x); continue; }
       const c = N.center || [SC.def.w / 2, SC.def.h * 0.6]; put('sz_li_' + x, at(c[0] + 260, c[1] + 40), '（發光的東西）', 'look', () => G.DLG.start([nar(line), act(() => { f['sz_li_' + x] = 1; G.SAVE.markDirty(); rm('sz_li_' + x); G.UI.banner('找到了　' + nm, '舊物 ' + got() + '／3'); })])); }
-    if (id === 'G12' && f.sz_trust === 1) { if (!f.sz_rec_luo || !f.sz_fol_luo) put('sz_luo_r', at(...(N.center || [SC.def.w / 2, SC.def.h * 0.6])), f.sz_rec_luo ? '找洛千機同行' : '紅髮的掃葉人', 'talk', luoMark); else rm('sz_luo_r'); } }
+  }
   (function hk() { if (!G.STORY || !G.STORY.step || !G.MALLY || !G.HUB) return G.WAIT(hk, 120); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
-    G.STORY.step = function () { s0(); try { if (++tk % 20 === 0) { tick(); marks(); tabSync(); } follow(); } catch (e) { if (tk % 600 === 0) console.warn('szfol', e); } };
+    G.STORY.step = function () { s0(); try { if (++tk % 20 === 0) { tick(); homes(); marks(); tabSync(); } follow(); } catch (e) { if (tk % 600 === 0) console.warn('szfol', e); } };
     const en0 = G.STORY.onEnter && G.STORY.onEnter.bind(G.STORY); if (en0) G.STORY.onEnter = function () { for (const k in OWN) drop(k); return en0.apply(this, arguments); }; })();
   /* ---------- r3.811.0：選單「夥伴 › 同行」——通關後招募的人，在這裡請他同行或先回去 ---------- */
   const REC = { li: () => !!F().sz_rec_li, luo: () => !!F().sz_rec_luo, vm: () => !!F().vh_rec, vs: () => !!F().vh_rec }, CAN = { li: () => post(), luo: () => post() && F().sz_trust === 1, vm: () => !!F().vp_end, vs: () => !!F().vp_end };
   const HINT = { li: '湖岸客棧的柳三娘，好像有事想拜託人。', luo: '世界樹丘陵，有個掃落葉的紅髮青年。', vm: '海那邊的獵人，好像一直在找一個人。', vs: '海那邊的獵人，好像一直在找一個人。' };
   const DESC = { li: '醉仙湖畔的劍客。喝完就睡，醒了又喝；劍法倒是一點也沒忘。', luo: '在世界樹下掃落葉贖罪的槍客。說這次要走在你後面。', vm: '用鞭子的吸血鬼獵人。話很少，會把最後一個留給別人。鞭子上綁著妹妹的緞帶。', vs: '用光的吸血鬼獵人，亞瑟的搭檔。看到傷口會先治，看到糰子會先停。' };
   /* 請他同行（v＝1）／先回去；同行最多兩位。q＝不跳提示。回傳有沒有成功 */
-  function setFol(k, v, q) { const f = F(); if (v && !on(k) && Object.keys(WHO).filter(on).length >= MAX) { G.UI.toast('最多兩位一起走。先請一位回去吧'); return false; } f[fk(k)] = v ? 1 : 0; if (!v) drop(k); G.SAVE.markDirty(); hideDup();
+  function setFol(k, v, q) { const f = F(); if (v && !on(k) && Object.keys(WHO).filter(on).length >= MAX) { G.UI.toast('最多兩位一起走。先請一位回去吧'); return false; } f[fk(k)] = v ? 1 : 0; if (!v) goHome(k); G.SAVE.markDirty(); hideDup();
     if (!q) G.UI.toast(v ? WHO[k].name + ' 一起走了' : WHO[k].name + ' 回' + WHO[k].homeN + '了'); return true; }
   const openTab = () => post() || !!F().vh_rec;
   function tabSync() { const M = G.MENU; if (!M || !M.GROUPS) return; const g = M.GROUPS.find(q => q[0] === '夥伴'); if (!g) return; const i = g[1].findIndex(q => q[1] === '同行');   /* 有人可以同行才出現分頁（不提前爆雷） */
     if (openTab() && i < 0) g[1].push(['同行', '同行']); else if (!openTab() && i >= 0) g[1].splice(i, 1); }
-  G.SZFOL = { OWN, WHO, drop, tick, post, on, open: openTab, MAX, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */
+  G.SZFOL = { OWN, WHO, drop, back, tick, post, on, open: openTab, MAX, REC, CAN, HINT, DESC, setFol };   /* r3.827.0：後六個給水墨同行頁（444）用 */
 }));
 
 /* ■ 362_sz_scnfx

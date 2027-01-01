@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 72_testui.js
- * 版本    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -14,7 +15,7 @@
  * 說明    : 「動作檢視」：列出目前武器全部動作，點選即播放（檢查錨點／特效位置用）。
  * 說明    : 選單「測試」分頁（舊版測試模式擴充版）：開關類＋一鍵指令。
  * 說明    : 開關（只存在記憶體，重新整理即關閉，不寫入存檔）：
- *             無敵 god／秒殺 kill／技能無冷卻 nocd／氣永遠滿 qi／免費學習 free／奧義免 Lv40 unlock／顯示 FPS fps
+ *             不扣血 god（照樣被打到、擊退、震飛、中狀態；夥伴、同行的人一起）／秒殺 kill／技能無冷卻 nocd／氣永遠滿 qi／免費學習 free／奧義免 Lv40 unlock／顯示 FPS fps
  *           指令（會改存檔，關選單時一次寫入）：等級 +10／滿級、技能點 +20、目前武器熟練度滿、全武器熟練度滿、
  *             目前武器技能全 Lv5、錢 +10000、素材 +50、生成裝備（選品質）、清除敵人、生成妖怪 ×5、傳送場景、快速換武器。
  */
@@ -162,8 +163,13 @@ G.MOD(740, '72_testui', (function () {
   const CHOICES = () => { const o = []; for (const q of Q().L) for (const s of q.steps || []) if (s.t === 'choice' && s.key && !o.some(c => c.key === s.key)) o.push({ key: s.key, ch: q.ch, text: s.text || s.key, opts: s.opts.map(x => [x.v, x.label]) }); return o; };
   function endingNow() { const Qs = Q(), D = id => Qs.isDone(id), bond = Qs.bond(), xue = Qs.xue(), heart = ['c9_s_hayate', 'c10_s_shion'].filter(D).length + (Qs.choice('c6_confess') === 'confess' ? 1 : 0);
     return { bond, xue, heart, end: xue >= 6 && bond >= 2 && heart >= 2 ? 'true' : bond <= -2 ? 'storm' : 'nameless' }; }
+  /* ---------- 不扣血、氣永遠滿、無冷卻：主角、夥伴、同行的人一起算 ---------- */
+  function keep() { const o = CH.on; if (!(o.god || o.qi || o.nocd) || G.mode !== 'play') return; const H = G.H, L = (G.PARTY && G.PARTY.list) || [], F = ((G.MALLY && G.MALLY.list) || []).filter(s => s._fol && s.st !== 'dead');
+    if (o.god) { if (H.hp > 0) H.hp = H.hpMax; for (const P of L) if (P.st !== 'down') P.hp = P.hpMax; for (const s of F) s.hp = s.hpMax; }
+    if (o.qi) { R().d().qi = 100; for (const P of L) P.link = 100; }   /* 夥伴的氣＝連攜條 */
+    if (o.nocd) { for (const P of L) for (const k in P.cd) P.cd[k] = 0; for (const s of F) s.cd = Math.min(s.cd || 0, 1); } }
   /* ---------- 速度控制 ---------- */
-  function install() { const st0 = G.step; let acc = 0; G.step = function () { if (G.mode !== 'play' || T.ts === 1) return st0(); if (T.ts === 0) { if (T.step1 > 0) { T.step1--; st0(); } else G.UI.step(); return; } acc += T.ts; if (acc >= 1) { acc -= 1; st0(); } else G.UI.step(); };
+  function install() { const sk0 = G.step; G.step = function () { const r = sk0.apply(this, arguments); keep(); return r; }; const st0 = G.step; let acc = 0; G.step = function () { if (G.mode !== 'play' || T.ts === 1) return st0(); if (T.ts === 0) { if (T.step1 > 0) { T.step1--; st0(); } else G.UI.step(); return; } acc += T.ts; if (acc >= 1) { acc -= 1; st0(); } else G.UI.step(); };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); if (T.ts !== 1 && G.mode === 'play') G.txt(T.ts === 0 ? '⏸ 暫停（測試）' : '速度 ×' + T.ts, G.LW / 2, 86 + G.SAFE.t, 12, '#6fb0f0', 'center', G.FONT_S, 900);
       if (!T.anchor || G.mode !== 'play') return; const Wp = W(); for (const [fn, col] of [['bladePt', '#ffe066'], ['muzzle', '#ff6a6a']]) { let p = null; try { p = Wp[fn] && Wp[fn](); } catch (e) {} if (!p) continue; const x = p.x !== undefined ? p.x : p[0], y = p.y !== undefined ? p.y : p[1], s = G.SC.toScreen(x, y);
         ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, 6.283); ctx.moveTo(s.x - 10, s.y); ctx.lineTo(s.x + 10, s.y); ctx.moveTo(s.x, s.y - 10); ctx.lineTo(s.x, s.y + 10); ctx.stroke(); }
@@ -182,7 +188,7 @@ G.MOD(740, '72_testui', (function () {
   (function hkO() { if (!M.OPTS) return G.WAIT(hkO, 60); M.OPTS['測試'] = { list: () => TABS.map(t => [t, '#e3c27a']), get: () => T.tab || 0, set: j => { T.tab = j; M.scroll.tui = 0; } }; })();
   const OLD = [
     { draw(u) {
-        u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '無敵'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
+        u.head('開關（只在這次遊玩有效）'); const TOG = [['god', '不扣血'], ['kill', '秒殺'], ['nocd', '技能無冷卻'], ['qi', '氣永遠滿'], ['free', '免費學技能'], ['unlock', '全部解鎖'], ['fps', '顯示 FPS'], ['walk', '顯示可走範圍']];
         u.grid(TOG, u.cols, ([k, n], bx, by, bw) => btn(bx, by, bw, u.RH, n + '：' + (CH.on[k] ? '開' : '關'), () => { CH.on[k] = !CH.on[k]; }, CH.on[k] ? 'on' : 'test'));
         u.grid([['回復全滿', () => { G.H.hp = G.H.hpMax; R().d().qi = 100; G.UI.toast('生命・氣 全滿'); }]], u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f)); } },
     /* 劇情：快速推進（完成這一步／這個任務）＋跳到指定進度（路線、補強度、章 → 任務 → 步驟） */

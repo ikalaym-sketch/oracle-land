@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 234_ragnarok.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 諸神黃昏與英靈合戰
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -69,9 +70,9 @@ G.MOD(2160, '234_ragnarok', (function () {
       opts: [{ label: '前往奧丁大廳', v: 'go', lines: [flag('rg_raven'), go('G11')] }] }] });
   Q.add({ id: 'rg_m3', ch: 13, main: true, after: 'rg_m2', title: '諸神黃昏', desc: '奧丁有話要說。', reward: { exp: 700, gold: 500 },
     /* 跟著奧丁走，分三個地方聽：王座前 → 窗邊 → 牆上的浮雕 */
-    steps: [{ t: 'fn', map: 'G11', at: [1400, 540], text: '奧丁大廳：聽奧丁說', run: (q, done) => SCN(q, done, S => { S.here('奧丁', '渡鴉（福金）', '芙蕾雅', '詩蔻蒂'); const H = G.H, w0 = 1.1; let od = null; const walk = (x, y, cb) => { od.act = 'walk'; S.go(od, x, y, () => { od.act = 'idle'; od.face = H.x < od.x ? -1 : 1; cb && cb(); }, 1.5); }; S.onEnd(() => { G.ODINUP = 0; });
-          S.pt('a', 1390, 556, '奧丁', () => { S.rm('a'); S.say(G.LN('rg_m3.1'), () => { G.ODINUP = 1; od = S.pet('n_gd_odin', 1430, 512, w0, { face: -1 }); walk(860, 530, () => { });
-            S.pt('b', 900, 560, '窗邊的奧丁', () => { if (od.x > 880) return; S.rm('b'); S.say(G.LN('rg_m3.2'), () => { walk(1090, 512);
+    steps: [{ t: 'fn', map: 'G11', at: [1400, 540], text: '奧丁大廳：聽奧丁說', run: (q, done) => SCN(q, done, S => { S.here('奧丁', '渡鴉（福金）', '芙蕾雅', '詩蔻蒂'); const H = G.H; let od = null; const oh = { q: [], name: '奧丁', get n() { return od; }, set n(v) {} }, walk = (x, y, cb) => { S.walk(oh, x, y, () => { od.face = H.x < od.x ? -1 : 1; cb && cb(); }, 1.5); }; S.onEnd(() => { if (od) { od._qsKeep = 0; od.at = [1427, 554]; if (SC.id === 'G11') { od.x = 1470; od.y = 470; } G.AMB.sit(od, 'throne_idle', 1); } });   /* 就是王座上那一位：站起來走，戲完了坐回去 */
+          S.pt('a', 1390, 556, '奧丁', () => { S.rm('a'); S.say(G.LN('rg_m3.1'), function up() { od = G.AMB.list.find(n => n.name === '奧丁'); if (!od) return S.later(20, up); G.AMB.up(od); od.hold = true; od._qsKeep = 1; walk(860, 540, () => { });
+            S.pt('b', 900, 560, '窗邊的奧丁', () => { if (od.x > 880) return; S.rm('b'); S.say(G.LN('rg_m3.2'), () => { walk(1090, 540);
               S.pt('c', 1060, 548, '牆上的浮雕', () => { if (od.x < 1080) return; S.rm('c'); S.ask(G.LN('rg_m3.3'),
                 [['交給我', [...G.LN('rg_m3.4'), flag('rg_tale')], 1]], () => { Q.setChoice('rg_tale', 'go'); S.end(); G.STORY.later(8, () => { go('G12').do(); }); }); }, { obj: null, free: 1, kind: 'talk' }); }); }, { obj: null, free: 1, kind: 'talk' }); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
 

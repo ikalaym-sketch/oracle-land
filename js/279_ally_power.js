@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 279_ally_power.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -193,6 +194,9 @@ G.MOD(2610, '279_ally_power', (function () {
  *             mortal＝0（守軍）：血量低於 25% 退回原位、每秒回 3%，回到 70% 再上；mortal＝1（事件士兵）：歸零就倒下退場。
  *           ・畫法：動作圖（有 attack／hurt 的士兵圖），跟著場景前後排序（48 OCC），頭上小血條。
  * 介面    : G.MALLY.spawn(o) → 單位；o = { map, x, y, u（圖集）, lv, hpK, atkK, rg（遠距）, leash, mortal, name, hk（身高倍率） }
+ *           G.MALLY.take(name) 收掉並回傳、G.MALLY.leave(s) 淡出離開；s.fi＝從哪一格開始淡入
+ *           居民的 war＝遇到妖怪會上前打；G.MALLY.rally(o) 這張圖會打的居民一起上、G.MALLY.home(n) 他要離開這張圖了
+ *           G.SEEN(name) 剛剛在哪裡看得到他、G.EDGEIN(o, x, y) 畫面外的人從畫面邊進來
  *           G.MALLY.clear(map)、G.MALLY.hurt(s, d)、G.MALLY.list
  * 依賴    : 03_actors（damageOni、LVS、EHP）、12_anim、48_occlude（OCC.add）、73_diff（GDIFF）
  */
@@ -201,6 +205,14 @@ G.MOD(2630, '281_mapally', (function () {
   const A = G.ANIM, SC = G.SC, HH = G.FN.hh, TK = 1000 / 60, L = [];
   const gd = G.FN.diffMul;
   const unit = k => A.get(k) || (G.enemyUnit && G.enemyUnit(k));
+  /* 每個有名字的人最後一次看得到的位置（每畫一格記一次）：換成另一種身分出場時（同行←→劇情），從那裡接著走 */
+  const SN = {}; const seen = (nm, o) => { const p = SN[nm] || (SN[nm] = {}); if (p.t === G.t && p.o !== o) p.dup = G.t;   /* 同一格有兩個同名的（挑夫、士兵）：不是同一個人，不接手 */ p.o = o; p.x = o.x; p.y = o.y; p.face = o.face || 1; p.t = G.t; p.m = SC.id; };
+  G.SEEN = (nm, gap) => { const p = SN[nm]; return p && p.m === SC.id && G.t - p.t <= (gap || 40) && !(p.dup > G.t - 300) ? p : null; };
+  /* 畫面外的人要過來：從靠他那一邊的畫面邊走進來（已經在畫面裡就不動）。回傳 1＝放好了 */
+  G.EDGEIN = (o, tx, ty) => { const v = SC.view().vw / 2, cx = SC.cam.x; if (Math.abs(o.x - cx) < v + 24) return 1; if (Math.abs(tx - cx) > v + 24) { o.x = tx; o.y = ty; return 1; } const s0 = o.x >= cx ? 1 : -1; for (const sd of [s0, -s0]) { const x = cx + sd * (v + 30); if (x < 20 || x > SC.def.w - 20) continue; const q = SC.snap ? SC.snap(x, ty, 'walk', 140) : [x, ty]; if (q && Math.abs(q[0] - cx) > v && Math.hypot(q[0] - tx, q[1] - ty) < Math.hypot(o.x - tx, o.y - ty)) { o.x = q[0]; o.y = q[1]; return 1; } } return 0; };
+  /* 收掉同名的友軍，回傳他（位置給接手的人用）；leave＝淡出離開 */
+  const take = nm => { const i = L.findIndex(s => s.name === nm && s.map === SC.id && s.st !== 'dead'); return i < 0 ? null : L.splice(i, 1)[0]; };
+  const leave = s => { if (s && s.st !== 'dead') { s.st = 'dead'; s.t = 0; s._fo = 1; } };
   function spawn(o) { const lv = Math.max(1, o.lv || 1), fk = !o.rg && G.BAL && G.BAL.foeK && !(G.WARLITE && G.WARLITE()) && !(G.TK && G.TK.KZ && (G.TK.KZ.on === true || G.TK.KZ.c)) ? G.BAL.foeK(lv) : [1, 1],   /* r3.832.0：跟著同圖敵人的血、攻放大（敵人攻高→友軍血厚，敵人血厚→友軍攻高） */
       hp = o.hp || G.LVS.hp(lv) * (G.EHP || 2.5) * (o.hpK || 0.6) * gd().hp * fk[1];
     const s = { map: o.map || SC.id, x: o.x, y: o.y, hx: o.x, hy: o.y, u: o.u, lv, hp, hpMax: hp, atk: G.LVS.atk(lv) * (o.atkK || 1) * gd().atk * fk[0], rg: !!o.rg, leash: o.leash || HH() * 5,
@@ -212,7 +224,7 @@ G.MOD(2630, '281_mapally', (function () {
     return L; };
   const clip0 = (un, n) => un && un.act && (un.act[n] || (n === 'attack' && (un.act.atk || un.act.attack_1)) || (n === 'hurt' && un.act.hit));
   const clip = (un, n, s) => (s && s.cl && un && un.act && un.act[s.cl[n]]) || clip0(un, n);   /* r3.483.0：o.cl＝動作名對照（外傳頭目圖集 sku_idle 等） */
-  function hurt(s, d, src) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;   /* 閃身無敵 */   /* 天下爭霸・加盾 */ s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
+  function hurt(s, d, src) { if (s.hp <= 0 || s.off || s.tkInv > G.t) return; if (s.tkSh > G.t) d *= 0.6;   /* 閃身無敵 */   /* 天下爭霸・加盾 */ if (s._fol && G.CHEAT && G.CHEAT.on.god) d = Math.min(d, 1);   /* 同行的人：測試頁「不扣血」 */ s.hp -= d; s.fl = 6; if (s.onHurt) try { s.onHurt(s, d); } catch (x) {}
     if (s.hp <= 0) { if (s.onDown) { s.hp = 1; try { s.onDown(s); } catch (x) {} } else if (s.mortal) { s.hp = 0; s.st = 'dead'; s.t = 0; } else { s.hp = 1; s.ret = 1; } } else if (!s.mortal && !s.onDown && s.hp < s.hpMax * 0.25) s.ret = 1;   /* r3.801.0：onDown＝沒血時交給呼叫端（363 守結界：退回結界裡） */
     if (s.st !== 'atk' && s.st !== 'dead' && !(s.name && s.name !== '士兵' && s.hp > s.hpMax * 0.3)) { s.st = 'hurt'; s.t = 0; } }   /* 有名字的盟友：血多時被打只閃一下、不中斷動作 */
   function step(s) { s.t++; if (s.fl > 0) s.fl--; const un = unit(s.u); if (s.st === 'dead') return; const k = HH() * SC.depth(s.y);
@@ -263,19 +275,32 @@ G.MOD(2630, '281_mapally', (function () {
     s.wm = (s.wm || 0) + TK * G.AMB.pace(sp, k); s._wt = G.t; if (soft && d < 1) { s.mv = 1; return; } const   /* 原 1.6（主角跑 3.1、夥伴 2.4）：平常跟夥伴一樣快，離太遠追上主角 */ nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
     const B9 = (x, y) => SC.walkable(x, y) && !G.STAND.block(s.x, s.y, x, y); if (B9(nx, ny)) { s.x = nx; s.y = ny; } else if (B9(nx, s.y)) s.x = nx; else { const u = sp * 0.8, a = Math.sign(dy) || 1; if (SC.walkable(s.x, s.y + a * u)) s.y += a * u; else if (SC.walkable(s.x, s.y - a * u)) s.y -= a * u; }   /* 前面擋住：貼著邊滑過去 */ if (fe === 'me' ? dx : !fe && (!soft || Math.abs(dx) > 6)) G.STAND.turn(s, dx, fe === 'me'); s.mv = 1; }
   function draw(s) { const inSc = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene(); if (s.scHide && inSc) return;   /* r3.801.0：scHide＝劇情演出時一律不畫（守結界的盟友，劇情另有站位） */ if (s.szHide) { if (inSc) return; s.szHide = 0; }   /* r3.800.0：終章劇情演出中被打飛／退場的同伴先不畫，劇情結束再出現 */ const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
-    const I = clip(un, 'idle', s) || X.idle, c = s.kn > 0 ? X.kneel || X.death || X.down || clip(un, 'hurt', s) || I : s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
+    const I = clip(un, 'idle', s) || X.idle, c = s._fo ? I || X.walk : s.kn > 0 ? X.kneel || X.death || X.down || clip(un, 'hurt', s) || I : s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
     if (!c) return; const fr = s.kn > 0 ? A.frameAt(Object.assign({}, c, { loop: false }), Math.min(50 - s.kn, s.kn, 25) / 25 * Math.max(1, A.dur(c) - 1)) : A.frameAt(c, s.st !== 'atk' && s.st !== 'hurt' && s.st !== 'dead' && s.mv && G.t - s._wt < 3 ? s.wm + s.ph : s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK * (s.st === 'atk' ? (s._asp || 1) : 1)); const ref = un.refH || un.vm || un.refE || 140;
-    const al = s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : s.off && !s._cu ? 0.55 : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
+    const al = s._fo ? Math.max(0, 1 - s.t / 24) : s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : s.off && !s._cu ? 0.55 : s.fi !== undefined ? Math.min(1, Math.max(0, (G.t - s.fi) / 20)) : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
     if (s.fitH) { if (!s._ih) { const ic = I || c; let h = 0; for (const q of ic.f) h = Math.max(h, q[3] * (q[8] || 1)); s._ih = h || 100; } sc = HH() * sd * s.fitH / s._ih; }   /* r3.483.0：fitH＝照待機實際人形高度定身高 */
     const W = c.wp === undefined ? (c.wp = X['whip_' + Object.keys(X).find(k => X[k] === c)] || null) : c.wp, wi = W ? c.f.indexOf(fr) : -1, wf = wi >= 0 && W.f[wi], yy = s.y - (s.air ? s.air.z : 0), fl = s.face * s.nat < 0;   /* 亞瑟的鞭子是另一層圖：依每格的前後畫在身體前面或後面 */
     if (wf && !W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al); A.draw(un, fr, s.x, yy, sc, fl, al); if (wf && W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al);
-    if (s.tag && s.st !== 'dead') { const w = 34 * sd, y = s.y - HH() * (s.tagH || 1.25) * sd, ctx = G.ctx;   /* r3.801.0：tag＝頭上名字＋血條（守結界的盟友） */
-      ctx.save(); ctx.globalAlpha = s.off ? 0.6 : 1; G.txt(s.name, s.x, y - 7, 8, s.off ? '#b8b0a0' : '#f4e6c0', 'center', G.FONT, 700); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x - w / 2, y, w, 4); ctx.fillStyle = s.off ? '#7a7466' : s.hp < s.hpMax * 0.3 ? '#e0705a' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 4); ctx.restore(); }
+    if (s.tag && s.st !== 'dead') { const w = 34 * sd, y = (s._top === undefined ? s.y - HH() * 1.1 * sd : s._top) - 8 * sd, ctx = G.ctx; G.NTAG(s, s.name, { z: 10, col: s.off ? '#b8b0a0' : '#F2E6CC', dy: -4 * sd });   /* r3.801.0：tag＝頭上名字＋血條（守結界的盟友） */
+      ctx.save(); ctx.globalAlpha = s.off ? 0.6 : 1; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x - w / 2, y, w, 4); ctx.fillStyle = s.off ? '#7a7466' : s.hp < s.hpMax * 0.3 ? '#e0705a' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 4); ctx.restore(); }
     else if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); const rs = s.off && s._cu; ctx.fillStyle = s.ret || rs ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, rs ? Math.min(1, (s.rt || 0) / 900) : s.hp / s.hpMax), 3); }   /* 攻寨退回本陣休息的人：黃條＝還要休息多久 */ }
-  const fs0 = G.fxStep; G.fxStep = function () { fs0(); for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > 60)) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
+  /* ---------- 會打的居民（r3.888.0）：守關的士兵、北歐站崗的兵 ----------
+   * 居民身上有 war（{ hpK, atkK, rg 遠距, leash }）的：附近有妖怪就從他站的地方上前打；附近沒有妖怪了，從打完的地方變回居民，接著走。全程同一個人，位置不跳。
+   * rally(o)＝這張圖會打的人一起上（守關事件），o.keep() 成立時不回去 */
+  const engage = (n, o) => { const w = Object.assign({}, n.war === 1 ? null : n.war, o), un = A.get(n.u); if (G.AMB.endConv) G.AMB.endConv(n);
+    const s = spawn({ map: SC.id, u: n.u, x: n.x, y: n.y, lv: w.lv || Math.max((SC.def && SC.def.lv) || 1, G.RPG.d().lv || 1), hpK: (w.hpK || 0.8) * (o && n.war.lead || 1), atkK: w.atkK || 1, rg: !!w.rg, leash: w.leash || HH() * 7, face: n.face, name: n.many ? '士兵' : n.name, hk: n.r || 1, cl: w.cl || (un && un.act && !un.act.attack && un.act.atk1 ? { attack: 'atk1' } : null) });
+    s.hm = n; s.keep = w.keep; s.calm = 0; s.cd = 10; n._wr = s; n.st = 'idle'; n._lw = 0; n.run = 0; n.x = -9999; for (const m of (G.HUB && G.HUB.marks) || []) if (m.n === n) m.x = -9999; return s; };
+  const goBack = s => { const n = s.hm, i = L.indexOf(s); if (!n) return leave(s); n._wr = null; if (!G.AMB.list.includes(n)) { s.hm = null; return leave(s); } if (i >= 0) L.splice(i, 1); n.x = s.x; n.y = s.y; n.face = s.face; n.alpha = n._fa = 1; n.st = 'idle'; n.t = 40 + Math.random() * 60; for (const m of (G.HUB && G.HUB.marks) || []) if (m.n === n) [m.x, m.y] = G.AMB.at(n); };
+  const canWar = n => n.war && !n._wr && n.x > -900 && n.un && !(n.alpha < 0.5) && !n._call && !n.follow && !n.march && !n._qsKeep && !n.evOff && !n.hide && !n.chat && !n.sit;
+  const rally = o => G.AMB.list.filter(canWar).map(n => engage(n, o)), home = n => { if (n._wr) { const s = n._wr; n._wr = null; s.hm = null; leave(s); } };
+  function guard() { if (G.t % 10 || !G.AMB || !G.AMB.list || SC.trans || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; const W = G.AMB.list.some(n => n.war); if (!W) return; const F9 = foes(), near = (o, r) => F9.some(e => Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < r);
+    if (F9.length && !G.AMB.still()) for (const n of G.AMB.list) if (canWar(n) && near(n, HH() * 6)) engage(n);
+    for (const s of L.slice()) if ((s.hm || s.keep) && s.map === SC.id) { s.calm = s.st === 'atk' || near(s, HH() * 7.5) || (s.keep && s.keep()) ? 0 : s.calm + 1; if (s.calm > 3 && s.st !== 'dead') goBack(s); } }
+  const fs0 = G.fxStep; G.fxStep = function () { fs0(); try { guard(); } catch (x) { console.warn('guard', x); } for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; if (s.map !== SC.id || (s.st === 'dead' && s.t > (s._fo ? 24 : 60))) { if (s.map !== SC.id || s.st === 'dead') L.splice(i, 1); continue; } if (s.st === 'dead') { s.t++; continue; } step(s); } };
   (function hk() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hk, 80); const oa = O.add.bind(O);
-    O.add = function (Ls) { oa(Ls); for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { ma: s, fn: () => draw(s) } }); }; })();
-  G.MALLY = { spawn, hurt, list: L, clear: map => { for (let i = L.length - 1; i >= 0; i--) if (!map || L[i].map === map) L.splice(i, 1); }, on: map => L.some(s => s.map === (map || SC.id) && s.st !== 'dead') };
+    O.add = function (Ls) { oa(Ls); for (const n of G.NPC) if (n.name && n.x > -900 && !n.evOff && !n.hide && !(n.alpha < 0.3)) seen(n.name, n); for (const s of L) if (s.name && s.name !== '士兵' && s.map === SC.id && s.st !== 'dead' && !s.szHide) seen(s.name, s);
+      for (const s of L) if (s.map === SC.id) Ls.push({ y: s.y, oc: { ma: s, fn: () => G.NTOP(s, () => draw(s)) } }); }; })();
+  G.MALLY = { spawn, hurt, take, leave, rally, home, list: L, clear: map => { for (let i = L.length - 1; i >= 0; i--) if (!map || L[i].map === map) L.splice(i, 1); }, on: map => L.some(s => s.map === (map || SC.id) && s.st !== 'dead') };
 }));
 
 /* ■ 286_support_hit

@@ -1,11 +1,77 @@
 {
  "MERGE": {
   "G06": [
-   {"who":"n_gd_captain","name":"船長","ids":["gdback","tstrip"],"hi":"要去哪裡？船隨時可以開。","mark":"gdst_n_gd_captain_260"},
-   {"who":"","name":"伊莎貝拉","ids":["vptrip"],"hi":"要出海嗎？我的船隨時能開。","mark":"vpisa"},
-   {"who":"n_gd_magistrate","name":"與力","ids":["gdport"],"hi":"港口最近……說來話長。","mark":"gdst_n_gd_magistrate_930"}
+   {
+    "who": "n_gd_captain",
+    "name": "船長",
+    "ids": [
+     "gdback",
+     "tstrip"
+    ],
+    "hi": "要去哪裡？船隨時可以開。",
+    "mark": "gdst_n_gd_captain_260"
+   },
+   {
+    "who": "",
+    "name": "伊莎貝拉",
+    "ids": [
+     "vptrip"
+    ],
+    "hi": "要出海嗎？我的船隨時能開。",
+    "mark": "vpisa"
+   },
+   {
+    "who": "n_gd_magistrate",
+    "name": "與力",
+    "ids": [
+     "gdport"
+    ],
+    "hi": "港口最近……說來話長。",
+    "mark": "gdst_n_gd_magistrate_930"
+   }
   ],
-  "E02": [{"who":"n_ep_isabella","name":"伊莎貝拉","ids":["vptrip"],"hi":"要出海嗎？","mark":"vpres_n_ep_isabella"}],
-  "G11": [{"who":"","name":"奧丁","ids":["rgmem"],"hi":"……來了啊。","mark":"gdodin"}]
+  "E02": [
+   {
+    "who": "n_ep_isabella",
+    "name": "伊莎貝拉",
+    "ids": [
+     "vptrip"
+    ],
+    "hi": "要出海嗎？",
+    "mark": "vpres_n_ep_isabella"
+   },
+   {
+    "who": "n_ep_hunter_m",
+    "name": "亞瑟",
+    "ids": [
+     "vpk_shop"
+    ],
+    "hi": "徽章帶來了？……先說要換，還是要聊。",
+    "mark": "vpres_n_ep_hunter_m"
+   }
+  ],
+  "G11": [
+   {
+    "who": "",
+    "name": "奧丁",
+    "ids": [
+     "rgmem"
+    ],
+    "hi": "……來了啊。",
+    "mark": "gdodin"
+   }
+  ],
+  "hub_shrine": [
+   {
+    "who": "n_yuki",
+    "name": "雪",
+    "ids": [
+     "gdtruek",
+     "tstruek"
+    ],
+    "hi": "小雪把外面的事都說給我聽了。……我也想聽你說。",
+    "mark": "ng2:yuki"
+   }
+  ]
  }
 }

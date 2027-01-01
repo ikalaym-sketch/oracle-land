@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 21_shop.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 商店：貨架、茶屋、珍品屋、軍功與外傳兌換
@@ -106,13 +107,20 @@ G.MOD(210, '21_shop', (function () {
   const gems = n => { const M = G.MAGA; if (!M || !M.rollGem || !M.data) return; const m = M.data(); for (let i = 0; i < n; i++) m.un.push(M.rollGem(Math.max(1, rd().lv))); G.SAVE.markDirty(); };
   /* 一列限量貨：k 記帳用的名字、max 幾份；賣完就掛「售完」 */
   const limRow = (s, k, max, o) => { const left = lim(s, k, max); return Object.assign(o, { sold: left <= 0, lim: left, multi: max > 1 && left > 0, buy: (n = 1) => { n = Math.min(n, lim(s, k, max)); if (n <= 0 || !pay(o.p * n, o.cur)) return; used(s, k, n); o.get(n); } }); };
+  const gearRow = (s, it, i, mul) => { if (!it) return null; const d = rd(), p = Math.max(1, Math.round(price(it, 'curio') * mul)), sold = lim(s, 'it' + i, 1) <= 0; return { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p, sold,
+    buy: () => { if (sold) return; if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(p)) return; used(s, 'it' + i, 1); R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } }; };
+  /* r3.888.0　西域商人（白天天京城內、晚上拒馬關；348）：白天賣從西邊帶來的，晚上賣從神州各地收來的；6 小時補一次貨，每次可以殺價一回
+     存檔 rpg.wst＝{ at 進貨時間, n: { 貨: 已買幾份 }, it: 三件裝備, k: 殺價後的倍率, hg: 殺過了 } */
+  const WGO = { day: [['vp_ale', 1000, 2], ['gd_mead', 900, 2], ['vp_holy', 700, 2], ['vp_cross', 1600, 1]], night: [['sz_wine', 500, 3], ['sz_ration', 700, 3], ['sz_specialty', 600, 3], ['sz_pearl', 800, 3]] };
+  function wst() { const d = rd(); let s = d.wst; if (!s || Date.now() - s.at > NSIX || Date.now() < s.at) { const r = G.SHOP2.rollGear; s = d.wst = { at: Date.now(), n: {}, k: 1, hg: 0, it: [r(3, d.lv + 2), r(2, d.lv + 1), r(2, d.lv + 1)] }; G.SAVE.markDirty(); } return s; }
   const IT0 = id => (G.ITEMS && G.ITEMS.IT[id]) || {}, give = (id, k) => n => { G.ITEMS.add(id, n * (k || 1)); G.UI.toast('得到' + IT0(id).n + ' ×' + n * (k || 1)); };
   S.XS = Object.assign(S.XS || {}, {
-    nsuna: { cur: '錢', day: 1, rows() { const s = nst(), d = rd(), q = 0.6 + 0.1 * P(); return medRows(1.2).concat(s.it.map((it, i) => { if (!it) return null; const p = Math.round(price(it, 'curio') * 0.9), sold = lim(s, 'it' + i, 1) <= 0; return { it, n: R().name(it), c: R().QUAL[it.q].c, sub: R().QUAL[it.q].n + '・' + R().SLOTN[R().TPL[it.t].slot] + '・Lv ' + it.lv, p, sold,
-          buy: () => { if (sold) return; if (d.bag.length >= d.bagMax) { G.UI.toast('背包已滿'); return; } if (!pay(p)) return; used(s, 'it' + i, 1); R().addItem(it); G.UI.toast('買到 ' + R().name(it)); } }; }).filter(Boolean),
+    nsuna: { cur: '錢', day: 1, rows() { const s = nst(), q = 0.6 + 0.1 * P(); return medRows(1.2).concat(s.it.map((it, i) => gearRow(s, it, i, 0.9)).filter(Boolean),
         G.MAGA && G.MAGA.rollGem ? [limRow(s, 'gem', 2, { n: '未淨化勾玉 ×5', d: '白天拿去珍品屋，砂狐會鑑定', ic: 'item_material_radiance', p: 1500 + 200 * P(), get: n => { gems(5 * n); G.UI.toast('未淨化勾玉 +' + 5 * n); } })] : [],
         s.two.filter(id => IT0(id).n).map(id => limRow(s, id, 2, { n: IT0(id).n, d: IT0(id).d, ic: IT0(id).ic, p: Math.round(NTWO[id] * q / 10) * 10, get: give(id) }))); } },
     nfish: { cur: '錢', day: 1, rows: () => S.fishList(pay) },
+    west: { cur: '錢', day: 1, rows() { const s = wst(), q = (0.6 + 0.1 * P()) * s.k; return WGO[G.SC.id === 'SZ05' ? 'day' : 'night'].filter(([id]) => IT0(id).n).map(([id, b, max]) => limRow(s, id, max, { n: IT0(id).n, d: IT0(id).d, ic: IT0(id).ic, p: Math.max(10, Math.round(b * q / 10) * 10), get: give(id) })).concat(s.it.map((it, i) => gearRow(s, it, i, 0.9 * s.k)).filter(Boolean),
+      s.hg ? [] : [{ n: '殺價', d: '一半機率全部 7 折，一半機率漲 1 成', ic: 'ui_icon_material_bag', p: 0, sub: '試試看', buy: () => { s.hg = 1; s.k = Math.random() < 0.5 ? 0.7 : 1.1; G.SAVE.markDirty(); G.UI.toast(s.k < 1 ? '西域商人笑了：「你比我們那裡的人還會說，算你 7 折。」' : '西域商人摸摸鬍子：「這麼會殺價，那就貴一成。」'); } }]); } },
     nyokai: { cur: '妖骨', day: 1, rows() { const s = nst(), d = rd(), ks = G.SAVE.data.kz || (G.SAVE.data.kz = { gk: 0, lv: {}, dl: {}, kamon: 0, sel: null, clr: {} }), free = o => Object.assign(o, { multi: true, buy: (n = 1) => { if (pay(o.p * n, o.cur)) o.get(n); } });
         return [limRow(s, 'yg', 5, { n: '妖玉', d: '換裝備、換貨都用得到', ic: 'item_key_jade_water', cur: '妖骨', p: 45, get: n => { d.yg = (d.yg || 0) + n; G.UI.toast('妖玉 +' + n); } }),
           G.MAGA && G.MAGA.rollGem ? limRow(s, 'gem2', 2, { n: '未淨化勾玉 ×3', d: '白天拿去珍品屋，砂狐會鑑定', ic: 'item_material_radiance', cur: '靈布', p: 40, get: n => { gems(3 * n); G.UI.toast('未淨化勾玉 +' + 3 * n); } }) : null,

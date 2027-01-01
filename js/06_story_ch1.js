@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 06_story_ch1.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 第一章劇本與新遊戲開場
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             70　06_story_ch1
@@ -83,7 +83,8 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
       AM.add(u, x, p[1], { name, hold: true, pace: 1, px: x, py: p[1] }).then(n => { if (n) { n.face = face || -1; n.ch1 = 1; } }); return null; } return npc(id, name, node, face, dx); };
   const pushN = (...L) => { for (const o of L) if (o) G.NPC.push(o); };
   /* 劇情點位置：會走動的村民（阿松、勘婆、鐵心、權爺）＝跟著人走；其他＝定點 */
-  const MP = m => { const n = (m.pid && G.NPC.find(q => q.iid === G.SC.id + ':' + m.pid && q.x > -900)) || G.NPC.find(q => (q.ch1 || m.id === 'xue') && q.name === m.label && q.x > -900);   /* r3.307.3：用人物編號找人（名字只當備援） */ if (n) return [n.x, n.y]; const p = N(m.node); return [p[0] + (m.dx || 0), p[1]]; };
+  const MO = m => (m.pid && G.NPC.find(q => q.iid === G.SC.id + ':' + m.pid && q.x > -900)) || G.NPC.find(q => (q.ch1 || m.id === 'xue') && q.name === m.label && q.x > -900);   /* r3.307.3：用人物編號找人（名字只當備援） */
+  const MP = m => { const n = MO(m); if (n) return [n.x, n.y]; const p = N(m.node); return [p[0] + (m.dx || 0), p[1]]; };
   const portalPt = id => { const p = G.SC.def.portals.find(q => q.id === id); if (!p) return null;
     if (p.rect) return { x: (p.rect[0] + p.rect[2]) / 2, y: p.rect[1] }; const [[x, a], [, b]] = p.line; return { x, y: (a + b) / 2 }; };
   const SCN = {
@@ -202,12 +203,14 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
   function lockEast(on, why) { if (on) G.SC.lock.east = why; else delete G.SC.lock.east; }
   function followShiro() { if (!F().shiroJoin || G.PARTY) { G.NPC = []; shiro = null; return; } shiro = { img: 'shiro', x: G.H.x - 40, y: G.H.y + 4, face: 1, ratio: 0.62, follow: true }; G.NPC = [shiro]; }
   let killCount = 0; const kills = () => killCount;
-  let timers = [];
+  let timers = [], rd = 0;   /* d＝這是從對話裡接下去的（最多接四次）；rd＝正在做的那一個 */
 
   G.STORY_T1 = T;   // r3.39.0：給 87 戰後對話用
   G.STORY = {
     onEnter(id) { killCount = 0; timers = []; marks = []; G.NPC = []; cut = null; movers.length = 0; const s = SCN[id]; if (s) s.enter(); else followShiro(); },
-    later(n, f) { timers.push({ n, f }); },
+    later(n, f) { timers.push({ n, f, d: n <= 40 && (rd || (G.DLG && G.DLG.active()) || G.t - (G.DLGT || -9) <= 1) ? (rd || 0) + 1 : 0 }); },
+    /* 一段話說完、下一段（或店的頁面）馬上要接著開：中間這幾格不畫血條、按鈕（原本會閃一下；選「再聊聊」最明顯） */
+    talkNext: () => timers.some(t => t.d && t.d < 5 && t.n > 0),
     cutStep, walk, get cut() { return !!cut; },
     autoSpawnOk(id) { return id === 'W_R01_07' ? !!F().nest : !!S().cleared[id]; },
     onKill() { killCount++; const id = G.SC.id, s = SCN[id];
@@ -217,10 +220,10 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     target() { const s = SCN[G.SC.id]; return s && s.target && !F().nest && !F().kamaBeat ? s.target() : null; },
     interact(m) { m.run(); G.UI.near = null; },
     step() {
-      for (const t of timers) if (--t.n === 0) t.f(); timers = timers.filter(t => t.n > 0);
+      for (const t of timers) if (--t.n === 0) { rd = t.d; try { t.f(); } finally { rd = 0; } } timers = timers.filter(t => t.n > 0);
       for (let i = movers.length - 1; i >= 0; i--) if (moveStep(movers[i], movers[i].ent)) movers.splice(i, 1);
       G.UI.near = null; let best = 1e9;
-      const busy = m => G.QST && G.QST.busy && (p => G.QST.busy(p[0], p[1]))(MP(m));
+      const busy = m => G.QST && G.QST.busy && (p => G.QST.busy(p[0], p[1], MO(m)))(MP(m));
       for (const m of marks) { if (!m.when() || busy(m)) continue; const p = MP(m), d = Math.hypot(G.H.x - p[0], (G.H.y - p[1]) * 1.6); if (d < 70 && d < best) { best = d; G.UI.near = m; } }
       if (shiro && shiro.follow && !G.shiroStep(shiro)) { const H = G.H, tx = H.x - H.face * 42, ty = H.y + 6, dx = tx - shiro.x, dy = ty - shiro.y, d = Math.hypot(dx, dy);
         if (d > 160) { shiro.x = tx; shiro.y = ty; }
@@ -228,11 +231,13 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     /* 互動標記：地面光暈＋名牌（名牌固定螢幕大小）；主線＝金色，支線＝淡青 */
     drawMarks() { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return; const ctx = G.ctx, Z = G.SC.zoom();   /* 天下爭霸合戰：不畫本傳的互動點 */
-      for (const m of marks) { const mp = MP(m); if (m.calm && m.calm() && G.UI.near !== m) continue; if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1])) || ((G.HUB && G.HUB.marks) || []).some(k => !k.hide && !k.noTag && k.x > -900 && k.label === m.label && Math.abs(k.x - mp[0]) < 26 && Math.abs(k.y - mp[1]) < 26)) continue;   /* 同一個人身上已經有任務、開場的牌子：這裡不再掛一個 */ const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
+      for (const m of marks) { const mp = MP(m); if (m.calm && m.calm() && G.UI.near !== m) continue; if (!m.when() || (G.QST && G.QST.busy && G.QST.busy(mp[0], mp[1], MO(m))) || ((G.HUB && G.HUB.marks) || []).some(k => !k.hide && !k.noTag && k.x > -900 && k.label === m.label && Math.abs(k.x - mp[0]) < 26 && Math.abs(k.y - mp[1]) < 26)) continue;   /* 同一個人身上已經有任務、開場的牌子：這裡不再掛一個 */ const [x, y] = mp, a = 0.55 + 0.45 * Math.sin(G.t * 0.1), near = G.UI.near === m;
         const col = m.main ? '255,214,120' : '236,226,206';   /* r3.195.0：支線由淡青改米白；地面只畫柔邊光暈。光柱拿掉：人就站在那裡，會蓋在人身上變成一條白的 */
         { const rx = 26 + a * 5; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.3); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.3 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.14 + 0.1 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
-        const ly = (G.markTop ? G.markTop(x, y, y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15), m.label) : y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15)) - Math.sin(G.t * 0.08) * 3;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著該場景的人物比例（內殿人物放大後，標籤才不會被身體擋住）；m.lh＝個別指定高度 */ G.SC.over({ x, y }, ly, () => {
-        const T = G.SUMI.tag(0, 0, (m.kind === 'look' ? '◇ ' : '◆ ') + m.label, { own: m, on: near, col: m.main ? '#FFD678' : '#F2E6CC' }), b = T.h / 2 + T.dy; ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.moveTo(-5, b + 1); ctx.lineTo(5, b + 1); ctx.lineTo(0, b + 7); ctx.fill(); }); }
+        const who = MO(m), tri = T => { const b = T.h / 2 + T.dy; ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.moveTo(-5, b + 1); ctx.lineTo(5, b + 1); ctx.lineTo(0, b + 7); ctx.fill(); }, tx = (m.kind === 'look' ? '◇ ' : '◆ ') + m.label, tc = m.main ? '#FFD678' : '#F2E6CC', bob = -Math.sin(G.t * 0.08) * 3;
+        if (who) { G.NTAG(who, tx, { on: near, col: tc, lh: m.lh || 1.15, dy: bob, after: tri }); continue; }
+        const ly = (G.markTop ? G.markTop(x, y, y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15), m.label) : y - G.HERO_H * (G.SC.depth ? G.SC.depth(y) : 1) * (m.lh || 1.15)) + bob;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著該場景的人物比例（內殿人物放大後，標籤才不會被身體擋住）；m.lh＝個別指定高度 */ G.SC.over({ x, y }, ly, () => {
+        tri(G.SUMI.tag(0, 0, tx, { own: m, on: near, col: tc })); }); }
     }
   };
 })();

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 237_tsushima.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 對馬・壹岐外傳：怪、劇情、蚩尤、鬼
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -455,6 +456,7 @@ G.MOD(2200, '238_ts_chiyou', (function () {
   if (G.GDB) G.GDB.L.ts_chiyou = { map: 'T03', at: [900, 640], name: '蚩尤' };
 
   /* ---------- 平時的指南車（T03，修好後）：跟角色依地面 y 排序 ---------- */
+  G.STAND.src(put => { if (SC.id === 'T03' && F().ts_chariot) put('chariot_idle', CHARIOT[0], CHARIOT[1], SC.depth(CHARIOT[1])); });
   (function hkO() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id === 'T03' && !hkO.p) { hkO.p = 1; preload(); } if (SC.id !== 'T03' || !F().ts_chariot || (B.enc && B.enc.id === 'ts_chiyou')) return; L.push({ y: CHARIOT[1], oc: { fn: () => drawChariot(ARENA[0], ARENA[1] - 120, 0) } }); }; })();
 

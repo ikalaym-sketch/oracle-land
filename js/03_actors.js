@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
- * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -62,6 +62,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     const v = Math.min(l, s), x0 = o.x, y0 = o.y; if (l > 0.01) G.tryMove(o, a / l * v, b / l * v); if (Math.hypot(o.x - x0, o.y - y0) < v * 0.25) { if ((o._gs = (o._gs || 0) + 1) > (warp ? 50 : 18)) { o._gs = 0; if (warp) return fix(); g.frc = 1; } } else { o._gs = 0; if (P.length > 1 && Math.abs(o.x - x0) > 0.4) o.face = o.x > x0 ? 1 : -1; } return 1; };   /* 繞路的時候臉朝走的方向 */
   const U = () => G.WPN.unit(), REC = n => { const u = U(); return u && u.act[n]; };
   const cheat = k => G.CHEAT && G.CHEAT.on[k];
+  const lose = d => cheat('god') ? Math.max(1, G.H.hp - 1) : Math.max(0, G.H.hp - d);   /* 測試頁「不扣血」：打到一樣算打到（受擊、擊退、震飛、中狀態、跳傷害數字都照常），只少 1 點，下一格由 72 補滿 */
 
   /* ---------- 動作（合約驅動） ---------- */
   function ticksOf(r) { return r.c && r.c.dur ? r.c.dur : Math.max(6, Math.round(A.dur(r) / TK)); }
@@ -98,7 +99,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不動；操作別的武將時由電腦操作（431） */   /* r3.126.0：里歐招式由 145 自己步進 */
     const IN = G.IN, W = G.WPN, R = G.RPG, rd = R.d(); let mx = IN.mx, my = IN.my; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     H.t++; QI.regen(rd); if (H.chainSt && H.chainSt.win > 0) H.chainSt.win--; if (H.inv > 0) H.inv--; if (H.recov > 0) H.recov--; for (const k in H.cd) if (H.cd[k] > 0) H.cd[k]--;
-    if (cheat('qi')) rd.qi = 100; if (cheat('god')) H.hp = H.hpMax;
+    if (cheat('qi')) rd.qi = 100;
     const free = H.st === 'idle' || H.st === 'walk', face = () => { if (Math.abs(mx) > 0.2) H.face = Math.sign(mx); };
     const wp = W.cur(), u = U();
     if (!u) { IN.atk = false; for (const k of KEYS) IN[k] = false; return; }
@@ -298,6 +299,10 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
       if (L && L.text && SC.speaker() === H) { if (REST.ln !== L) { REST.ln = L; REST.t0 = t; REST.end = 0; } const q = (t - REST.t0) * TK, T = A.dur(u.act.talk); if (D.shown < L.text.length) REST.end = Math.ceil((q + 1) / T) * T; if (q < REST.end) { c = 'talk'; ms = q; } } else REST.ln = null; }   /* 自己說話才比手勢；字跑完、這一輪手勢做完就放下 */
     shadow(H.x, H.y, 15 * s); A.draw(u, A.frameAt(u.act[c], ms), H.x, H.y, G.HERO_H * s / u.refH, H.face < 0, 1); return true; }
   G.REST = { on: restOn, draw: restDraw };   /* on＝現在是空手 */
+  /* 開始說話、開始演出：大家先站好（原本對話一開，畫面就停在跑步、揮刀、跨步的那一格）。主角、夥伴、同行的人、小雪、路人都一樣；正在被叫過來、走去定點的人照走 */
+  G.STANDALL = () => { const a = H.act; if (a && !a.cin && !a.mvx && /^(atk|skill|dodge|hurt|guard)$/.test(a.kind || '')) { H.act = null; H.guard = false; H.buf = false; H.recov = 0; H.hop = 0; H.st = 'idle'; H.t = H.ms = 0; }
+    if (!H.act && H.st !== 'idle') { H.st = 'idle'; H.t = H.ms = 0; } H.run = false; H.mvT = 0;
+    if (G.PARTY && G.PARTY.rest) G.PARTY.rest(); for (const s of (G.MALLY && G.MALLY.list) || []) { s.mv = 0; if (s.st === 'atk') { s.st = 'idle'; s.t = 0; } } for (const n of G.NPC || []) if (n && n.walking && !n._spk && !n._call) n.walking = false; if (G.AMB && G.AMB.rest) G.AMB.rest(); };
   G.drawHero = function () { if (G.ENDING && G.ENDING.noHero) return;   /* 結局演出：這一段主角不在場 */
     if (G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI) return;   /* 天下爭霸：蒼真沒上場或倒下時不畫 */
     if (restDraw()) return;
@@ -382,10 +387,10 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   G.hurtHero = function (atk, srcX) {
     if (G.BODY2 && !G.PRJ && G.BODY2.air()) return false;   /* r3.848.0：跳在空中，地上的招打不到；箭和彈照樣會中 */
     if (G.FOEHIT && H.hp > 0) G.FOEHIT(null, srcX);   /* r3.720.0：招式／飛行道具真的打到主角位置 */
-    if (!iOK() || H.hp <= 0 || cheat('god')) return false; iMark();
+    if (!iOK() || H.hp <= 0) return false; iMark();
     const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr; if (gd && H.act && H.act.bx && G.BODY2.blocked(srcX)) { H.inv = Math.max(H.inv, 10); return false; }
     let d = Math.max(1, Math.round(atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (gd ? 0.3 : 1)));
-    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
+    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = lose(d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
     else if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = Math.sign(srcX - H.x) || H.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }
     G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (gd || !(G.REACT && G.REACT(srcX))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; return true;
@@ -451,8 +456,8 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         else if (G.BODY2 && G.BODY2.air()) { }   /* r3.848.0：跳在空中，近身揮砍打不到 */
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard && !(H.act && H.act.bx && Math.sign(e.x - H.x) === -H.face)) {   // 架勢中：格擋＋反擊
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
-        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god') && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
-          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
+        else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
+          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = lose(d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
           G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (!(G.REACT && G.REACT(e.x, e))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (45 + Math.random() * 45) * (e._cit || 1); }   /* r3.564：出手後冷卻 70～140 → 45～90 格 */

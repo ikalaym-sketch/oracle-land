@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 343_dragon.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -396,7 +397,7 @@ G.MOD(3090, '343_hyakki', (function () {
   const otherFight = () => !!((G.BOSS && G.BOSS.enc && !G.BOSS.enc.done && G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0)) || (G.EV && G.EV.cur && G.E.some(e => e.ev && e.st !== 'dead' && e.hp > 0)));   /* 世界事件只在真的有事件怪在場時才等（受傷旅人、行商之類不擋） */   /* r3.755.0：世界頭目、世界事件進行中，地圖事件先等 */
   const mBusy = () => otherFight() || G.mode !== 'play' || G.DLG.active() || (G.HW && (G.HW.fight || G.HW.sc)) || SC.trans || (G.MENU && G.MENU.open) || HK.on || !!(G.QSTAGE && G.QSTAGE.busy && G.QSTAGE.busy());   /* r3.849.0：任務的戲、護送、守點正在進行 → 地圖事件先等 */
   const mAt = (dx, dy) => { const d = SC.def, n = d.nodes || {}, c = n.center || d.start || [d.w / 2, d.h / 2], p = [c[0] + (dx || 0), c[1] + (dy || 0)]; return (SC.snap && SC.snap(p[0], p[1], 'open', 240)) || (SC.snap && SC.snap(p[0], p[1], 'walk', 260)) || p; };
-  MEV.at = mAt;
+  MEV.at = mAt; MEV.here = () => MEV.L.filter(e => e._n && !e._go && !e.auto && e._map === SC.id && e._n.x > -900 && !e._n.march && !e._n.evOff && !(e._n.alpha < 0.3)).map(e => ({ n: e._n, name: nmOf(e) }));   /* 現在站在這張圖等你說話的人（名牌用） */
   /* r3.755.0：事件對話不被別的對話蓋掉——等畫面上沒有對話、沒在換圖才開始；中途被別的系統用 G.DLG.start 蓋掉，等那段結束再重播，結束回呼只會呼叫一次 */
   MEV.say = (L, cb) => { let fin = 0; const go = () => { if (fin) return; if (G.mode !== 'play' || G.DLG.active() || SC.trans || otherFight()) return G.STORY.later(20, go);
       G.DLG.start(typeof L === 'function' ? L() : L, () => { if (fin) return; fin = 1; cb && cb(); }); const lst = G.DLG.list;
@@ -417,7 +418,7 @@ G.MOD(3090, '343_hyakki', (function () {
     const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); if (G.mode !== 'play') return; if (++tk % 60 === 0 && !mBusy()) mPlace();
       for (const e of MEV.L) { const n = e._n; if (!n || e._go || e._map !== SC.id || n.march) continue; const d = Math.hypot(H.x - n.x, (H.y - n.y) * 1.6);
         if (e.auto) { if (d < (e.r || 230) && !mBusy()) { e._go = 1; n.face = H.x < n.x ? -1 : 1; try { e.auto(e); } catch (x) { console.warn('mev', e.id, x); } } }
-        else if (d < 120 && !mBusy()) G.UI.near = { label: nmOf(e), kind: 'talk', run: () => { if (mBusy()) return; n.face = H.x < n.x ? -1 : 1; e.talk(e); } }; } }; })();
+        else if (d < 120 && !mBusy()) G.UI.near = { label: nmOf(e), own: n, kind: 'talk', run: () => { if (mBusy()) return; n.face = H.x < n.x ? -1 : 1; e.talk(e); } }; } }; })();
 
   /* ---------- 百鬼前兆（hkpre1～3）：滑瓢、白霙在處理發狂的同伴 ---------- */
   const NU = t => say('hk_nurarihyon', t), NU0 = t => say('hk_nurarihyon|羽織的老人', t), done = k => { F()[k] = 1; G.SAVE.markDirty(); };

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 00_core.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 核心：設定、主迴圈、存檔、共用小工具、素材與動畫圖集載入、記憶體回收
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *              0　00_core
@@ -19,7 +19,7 @@
  */
 'use strict';
 window.G = {
-  VER: 'r3.887.0',
+  VER: 'r3.888.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                      // 主角身高＝64 背景像素（約古社門高）＝比例尺基準
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]   /* r3.168.0：近再拉近約 13%（255→222）　r3.299.1：再拉近約 15%（222→190） */,   // r3.19.2：三段再拉近 15%
@@ -207,8 +207,16 @@ G.MOD(10, '12_anim', (function () {
   const IMC = new Map();
   const A = G.ANIM = { U: {}, wait: {}, wpnLRU: [], IDX: null,
     /* 載入一個單位：json＋全部分頁（首頁先，其他背景） */
+    /* 居民用的圖（r3.888.0）：三女神、希格倫、雅典娜、宙斯、德古拉、英靈隊長的圖在頭目／敵人圖裡。照名單把動作換成居民的動作名稱，之後就是一般居民，不用另外做圖、也不用另外寫畫法。
+     * AL[代號]＝{ src 原圖, h 一個主角高是幾 px, act: { 居民動作: 原動作 或 { n 原動作, k 大小倍率, seat:[x,y] 座位對到腳下點的哪裡, hold 座位只鎖到第幾格, ease 站起來（座位慢慢回到腳下）, nz 每格大小拉齊, ms 每格幾毫秒, xf 跟下一格淡入淡出 } } } */
+    AL: {},
+    alias(key, al, s) { const u = { key, al: al.src, of: s, act: {}, refH: al.h, r: al.r || 1, ready: true, pages: s.pages, pg: s.pg, get imgs() { return s.imgs; }, get lu() { return s.lu; }, set lu(v) { s.lu = v; } };
+      for (const a in al.act) { const o = typeof al.act[a] === 'string' ? { n: al.act[a] } : al.act[a], c = s.act[o.n]; if (!c) continue; const ar = c.f.map(f => Math.sqrt(f[2] * f[3])), md = ar.slice().sort((p, q) => p - q)[ar.length >> 1]; let tot = 0; for (const f of c.f) tot += f[6] || 66.7; let t = 0;
+        u.act[a] = { loop: c.loop, xf: o.xf, f: c.f.map((f0, i) => { const f = f0.slice(), dt = f0[6] || 66.7, e = o.ease ? 1 - Math.min(1, t / tot) : 1; t += dt; const k = (f0[8] || 1) * (o.k || 1) * (o.nz ? md / ar[i] : 1), q = o.seat && c.sk && (c.sk[o.hold === undefined ? i : Math.min(i, o.hold)] || {}).seat; if (f.length < 8) f[7] = 0; f[8] = k; if (o.ms) f[6] = o.ms; if (q) { f[4] = f0[4] + (q[0] - o.seat[0] / k) * e; f[5] = f0[5] + (q[1] - o.seat[1] / k) * e; } return f; }) }; }
+      return u; },
     load(key, json) {
       if (A.U[key] && A.U[key].ready) return Promise.resolve(A.U[key]);
+      const al = A.AL[key]; if (al) return (/^e_/.test(al.src) ? Promise.resolve(G.ASSET.enemies([al.src.slice(2)])).then(() => A.U[al.src]) : A.load(al.src)).then(s => { if (!s) return null; const u = A.U[key]; return u && u.of === s ? u : (A.U[key] = A.alias(key, al, s)); });
       if (!json && !A.IDX) return A.idxP.then(() => A.load(key));
       if (!json && !A.IDX[key] && key.startsWith('b_') && !A.bossOK) return (A.bossP || (A.bossP = fetch(BASE + 'bosses.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { Object.assign(A.IDX, j); A.bossOK = 1; }))).then(() => A.load(key));
       if (!json && !A.IDX[key] && key.startsWith('p_') && !A.ptOK) return (A.ptP || (A.ptP = fetch(BASE + 'partners.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(j => { Object.assign(A.IDX, j); A.ptOK = 1; }))).then(() => A.load(key));   // 夥伴圖集索引：第一次帶夥伴出戰才下載
@@ -328,7 +336,7 @@ G.MOD(590, '57_mem', (function () {
   const KEEP = new Set(['n_xue']);   /* r3.271.0：小雪常駐（被回收時會先用舊立繪頂替，看起來忽然變小） */
   const now = () => performance.now();
   /* r3.451.0：模組自己存著的舊圖集（已被回收）→ 畫的時候改用重新載入的那份；還沒載好就先觸發載入、這格不畫 */
-  const f0 = A.free; A.free = function (key) { const u = A.U[key]; if (u) u.freed = 1; return f0.call(A, key); };
+  const f0 = A.free; A.free = function (key) { const u = A.U[key]; if (u) u.freed = 1; if (u && u.al) { delete A.U[key]; return; } if (u) for (const k in A.U) if (A.U[k].of === u) { A.U[k].freed = 1; delete A.U[k]; }   /* 借這張圖的居民（A.AL）：下次畫到再重新載 */ return f0.call(A, key); };
   const fresh = u => { if (!u || !u.freed) return u; const n = A.U[u.key]; if (n && n.ready) return n; if (!n && !u._rl) { u._rl = 1; Promise.resolve(A.load(u.key)).catch(() => {}).then(() => { u._rl = 0; }); } return null; };
   /* r3.452.0：每張地圖自動記下「在這裡畫過的頭目／劇情美術圖集（b_；一般妖怪照地圖怪物清單）」（存在瀏覽器），之後進這張圖先載、回收時跳過——所有地圖都適用，不用逐張手動登記 */
   const LK = 'ol_scene_use', USE = (() => { try { return JSON.parse(localStorage.getItem(LK) || '{}'); } catch (x) { return {}; } })(); let dirty = 0;
@@ -339,7 +347,7 @@ G.MOD(590, '57_mem', (function () {
   let MAN = {}; fetch('a/scene_assets.json?v=' + G.VER).then(r => r.ok ? r.json() : {}).then(j => { MAN = j || {}; }).catch(() => {});
   const PINS = []; const pinned = (id) => { id = id || G.SC.id; const s = new Set((USE[id] || []).concat(MAN[id] || [])); if (id === G.SC.id) for (const f of PINS) { try { for (const k of f() || []) s.add(k); } catch (x) {} } return s; };
   const l0 = A.load; A.load = function (key, ...r) { const p = l0.call(A, key, ...r); Promise.resolve(p).then(u => { if (u) u.lu = now(); }, () => 0); return p; };
-  const px = u => (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * (im.__az ? 0.25 : 1) : 0), 0);   /* 壓縮圖只佔 1/4 */
+  const px = u => u.al ? 0 : (u.imgs || []).reduce((s, im) => s + (im ? (im.naturalWidth || im.width || 0) * (im.naturalHeight || im.height || 0) * (im.__az ? 0.25 : 1) : 0), 0);   /* 壓縮圖只佔 1/4 */
   function trim() { const U = A.U, cur = 'w_' + G.WPN.curId(), t = now(); let tot = 0; for (const k in U) tot += px(U[k]); if (tot < BUDGET) return 0;
     const foes = new Set(((G.SC.def && G.SC.def.foes) || []).map(f => 'e_' + f).concat(['e_akaoni'])); for (const k of pinned()) foes.add(k);
     const L = Object.keys(U).filter(k => /^(e_|b_|w_)/.test(k) && k !== cur && !KEEP.has(k) && !foes.has(k) && U[k].ready && ((U[k].lu || 0) < enterT || t - (U[k].lu || 0) > KEEP_MS)).sort((a, b) => (U[a].lu || 0) - (U[b].lu || 0));

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2070　225_gaiden
@@ -398,8 +398,9 @@ G.MOD(2130, '231_gaiden2', (function () {
 
   /* ---------- 外傳後：神社「夥伴們的近況」（第二段＋兩人都入隊過的互動，看一次） ---------- */
   setInterval(() => { try { const H = G.HUB; if (!H || !H.marks || SC.id !== 'hub_shrine' || SC.trans) return; const want = F().gd_end && !F().gd_after, has = H.marks.some(m => m.id === 'gdafter');
-      if (!want) { if (has) H.marks = H.marks.filter(m => m.id !== 'gdafter'); return; } if (has) return; const n = SC.def.nodes && SC.def.nodes.xue_stand || SC.def.start;
-      H.marks.push({ id: 'gdafter', x: n[0] - 160, y: n[1] + 20, label: '夥伴們的近況', kind: 'talk', main: false, run: () => G.DLG.start([...who().map(id => say(PN[id], FEEL2[id])),
+      if (!want) { if (has) H.marks = H.marks.filter(m => m.id !== 'gdafter'); return; } const up = n => n && G.NPC.includes(n) && n.x > -900 && !n.evOff && !n.hide && !n.hid && !(n.alpha < 0.5), m0 = H.marks.find(m => m.id === 'gdafter'); if (m0) { if (up(m0.n)) return; H.marks = H.marks.filter(m => m !== m0); }
+      const n = who().map(id => G.NPC.find(k => k.name === PN[id] && up(k))).find(Boolean) || G.NPC.find(k => k.npc === 'xue' && up(k)); if (!n) return;   /* 掛在真的站在神社的人身上（原本掛在空地） */
+      H.marks.push({ id: 'gdafter', n, top: 1, get x() { return n.x; }, set x(v) {}, get y() { return n.y; }, set y(v) {}, label: '夥伴們的近況', kind: 'talk', main: false, run: () => G.DLG.start([...who().map(id => say(PN[id], FEEL2[id])),
         ...PAIR.filter(p => joined(p[0]) && joined(p[1])).flatMap(p => p[2].map(([w, t]) => say(w, t)))], () => { F().gd_after = 1; G.SAVE.markDirty(); }) }); } catch (x) {} }, 1000);
 
   /* ---------- 小雪・外傳進度對話 K01～K26（神社找小雪 →「聊聊外傳的事」） ---------- */
@@ -613,16 +614,8 @@ G.MOD(2140, '232_gd_after', (function () {
         if (o.t < 26 && WF) WF.soft(ctx, o.x, o.y, HH() * 1.9, HH() * 0.7, '255,210,120', 0.25 + 0.2 * Math.sin(o.t)); } } }
 
   /* ============================ 四、G11 人物、商店、外傳後對話 ============================ */
-  const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1], ['n_gd_geri', 'idle', 1340, 492, 1], ['n_gd_freki', 'idle', 1600, 492, -1]];   /* r3.446.0：王座兩側雙狼基利、庫力奇（GAIDEN_NPC P07） */
-  (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
-      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } let c = u.act[an] || u.act.idle; if (!c) continue;
-        if (k === 'n_gd_freyja' && G.AMB && G.AMB.stroll) { const mv = G.AMB.stroll(FJ, 150), m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'gdshop'); if (m && m.x > -999) { m.x = FJ.x; m.y = FJ.y + 25; } if (mv && u.act.walk) c = u.act.walk; const c9 = c, x9 = FJ.x, y9 = FJ.y, f9 = mv ? FJ.dir : G.H.x < FJ.x ? -1 : 1; L.push({ y: y9 + 1, oc: { fn: () => A.draw(u, A.frameAt(c9, G.t * 16.7, null, true) || c9.f[0], x9, y9, HH() * S(y9) / (u.refH || 130) * 1.1, f9 < 0, 1) } }); continue; }
-        L.push({ y: y + 1, oc: { fn: () => { const fr = A.frameAt(c, G.t * 16.7, null, true) || c.f[0]; A.draw(u, fr, x, y, HH() * S(y) / (u.refH || 130) * 1.1, f < 0, 1); } } }); } }; })();
-  const ASN = { name: '阿斯蒙德' }, FJ = { x: 470, y: 520 };   /* 芙蕾雅現在站哪裡（在店附近走動） */
-  const SPOTS = { G11: [['gdodin', 1430, 520, '奧丁', () => F().gd_odin, odinTalk], ['gdshop', 470, 545, '芙蕾雅的商店', () => F().gd_odin, shop]],
-    G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start((Math.random() < 0.6 && G.AMB.dayLine(ASN)) || G.LN('232_gd_after.2'))]],
-    G06: [['gdport', 700, 650, '港口的近況', () => F().gd_end, () => G.DLG.start([...G.LN('232_gd_after.3'), { choice: [{ label: '航行古老島嶼', then: G.LN('232_gd_after.4') }, { label: '改天', then: [] }] }])]] };
+  /* r3.888.0：奧丁、芙蕾雅、花原的兩人改成居民（270 GODS），這裡只剩沒有人的說話點 */
+  const SPOTS = { G06: [['gdport', 700, 650, '港口的近況', () => F().gd_end, () => G.DLG.start([...G.LN('232_gd_after.3'), { choice: [{ label: '航行古老島嶼', then: G.LN('232_gd_after.4') }, { label: '改天', then: [] }] }])]] };
   setInterval(() => { try { const HB = G.HUB, L = SPOTS[SC.id]; if (!HB || !HB.marks || !L || SC.trans) return;
       for (const [id, x, y, label, ok, run] of L) { const has = HB.marks.some(m => m.id === id); if (!ok()) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
         const p = (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y]; HB.marks.push({ id, x: p[0], y: p[1], label, kind: 'talk', main: false, run }); } } catch (x) {} }, 1000);
@@ -654,9 +647,9 @@ G.MOD(2150, '233_gd_scene', (function () {
           L.push({ y: CR[1] - 2, oc: { fn: () => { if (b) A.draw(u, b.f[0], CR[0], CR[1], k, false, 1); actor(u, 'sku', 'sealed', G.t * TK, CR[0], CR[1] - (568 - 450) * CS, false, true); if (fr) A.draw(u, fr.f[0], CR[0], CR[1], k, false, 0.92); } } }); wake = null; }
         else { const sh = u.act.nr_crystal_shards; if (wake === null) wake = G.t; const ms = (G.t - wake) * TK, aw = u.act.sku_awaken, done = !aw || ms >= A.dur(aw);
           L.push({ y: CR[1] - 2, oc: { fn: () => { if (sh) A.draw(u, sh.f[0], CR[0], CR[1], CS / sh.k, false, 1); if (done) actor(u, 'sku', 'idle', G.t * TK, CR[0], CR[1], true, true); else actor(u, 'sku', 'awaken', ms, CR[0], CR[1] - (568 - 450) * CS * Math.max(0, 1 - ms / A.dur(aw)), true, false); } } }); } }
-      if (id === 'G12' && f.gd_truth && !(G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene()) && !(G.RGWAR && G.RGWAR.W && G.RGWAR.W() && !G.RGWAR.W().done)) { const u = need('b_gd_norns'); if (!u) return;   /* r3.485.0：英靈合戰中泉邊女神不畫 */
-        L.push({ y: 600, oc: { fn: () => actor(u, 'urd', 'talk', G.t * TK, 320, 600, false, true) } }, { y: 614, oc: { fn: () => actor(u, 'ver', 'talk', G.t * TK + 400, 396, 614, true, true) } }); } }; })();
+    }; })();
 
+  G.STAND.src(put => { if (SC.id === 'G10' && !F().gd_dark) put('gd_crystal', CR[0], CR[1]); });
   /* ---------- 第 22 場：洛基黑影（畫面壓暗，黑影在畫面中央現身、說話、消散） ---------- */
   const df0 = G.drawFx; G.drawFx = function (Z) { const r = df0.apply(this, arguments); const S0 = G.GD_SHADOW; if (!S0) return r; const u = need('b_gd_loki'); if (!u) return r;
     const V = SC.view(), x0 = SC.cam.x - V.vw / 2, y0 = SC.cam.y - V.vh / 2, ms = (G.t - S0.t0) * TK, out = S0.out ? (G.t - S0.out) * TK : -1, ap = u.act.lks_appear, vn = u.act.lks_vanish, tk = u.act.lks_talk, idl = u.act.lks_idle;
@@ -695,7 +688,7 @@ G.MOD(2220, '240_gd_true', (function () {
   const MK = [['gdtruek', '雪與道滿：外傳的事', 'gd_preTrue', 'gd_truek', () => lines(GD, '（雪和道滿聽小雪說了外傳的事。）'), -110, 95],
     ['tstruek', '雪與道滿：島上的事', 'ts_preTrue', 'ts_truek', () => lines(TS, '（雪和道滿聽小雪說了對馬、壹岐的事。）'), 120, 85]];
   setInterval(() => { try { const H = G.HUB; if (!H || !H.marks || SC.id !== 'hub_shrine' || SC.trans) return; const f = F(), n = SC.def.nodes && SC.def.nodes.xue_stand || SC.def.start;
-      for (const [id, label, pre, done, get, dx, dy] of MK) { const want = gdTrue() && f[pre] && !f[done] && !!get(), has = H.marks.some(m => m.id === id);
+      for (const [id, label, pre, done, get, dx, dy] of MK) { const want = gdTrue() && f[pre] && !f[done] && !!get() && G.NPC.some(n => n.name === '雪' && n.x > -900), has = H.marks.some(m => m.id === id);
         if (!want) { if (has) H.marks = H.marks.filter(m => m.id !== id); continue; } if (has) continue;
         const p = (SC.snap && SC.snap(n[0] + dx, n[1] + dy, 'walk', 120)) || [n[0] + dx, n[1] + dy]; H.marks.push({ id, x: p[0], y: p[1], label, kind: 'talk', main: false, run: () => { const l = get(); if (l) G.DLG.start(l, () => { F()[done] = 1; G.SAVE.markDirty(); }); } }); } } catch (x) {} }, 1000);
 }));
@@ -825,6 +818,7 @@ G.MOD(2230, '241_gd_art', (function () {
           ctx.drawImage(im, x - 128 * s, y - 230 * s, 256 * s, 256 * s); const g = 0.5 + 0.5 * Math.sin(G.t * 0.08); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 * g; const R = 90 * s, gr = ctx.createRadialGradient(x, y - 90 * s, 0, x, y - 90 * s, R); gr.addColorStop(0, 'rgba(255,220,140,1)'); gr.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = gr; ctx.fillRect(x - R, y - 90 * s - R, R * 2, R * 2); ctx.restore(); } } }); }
       if (SC.id === 'hub_mountain' && f.ts_end) { const im = img('a/ts/' + (dusk() ? 'monu_dusk' : 'monu_day') + '.webp') || img('a/ts/monu_day.webp'); if (im) { const [x, y] = MON;
         Ls.push({ y, oc: { fn: () => { const s = HH() * SC.depth(y) * 1.1 / 458; if (G.shE) G.shE(ctx, x, y - 2, 150 * s, 34 * s, null, 0.3); ctx.drawImage(im, x - 256 * s, y - 488 * s, 512 * s, 512 * s); } } }); } } }; })();
+  G.STAND.src(put => { if (SC.id === 'hub_mountain' && F().ts_end) put('monu_day', MON[0], MON[1], SC.depth(MON[1])); });
   /* 拿到零件：畫面中間跳圖示 */
   let pop = null; const seen = {};
   setInterval(() => { try { const f = F(); for (const [k, fl, , , nm] of PT) { if (seen[fl] === undefined) { seen[fl] = !!f[fl]; continue; } if (f[fl] && !seen[fl]) { seen[fl] = true; pop = { k, nm, t0: G.t }; img('a/ts/part_' + k + '_icon.webp'); } } } catch (x) {} }, 200);
@@ -859,21 +853,11 @@ G.MOD(2500, '268_g12npc', (function () {
     opts.push({ label: '離開', then: [] });
     G.DLG.start([...G.LN('268_g12npc.2'), { choice: opts }]); }
   /* 記號＋人物 */
-  const SK = { x: 982, y: 560 }; let skP = null;
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'G12' || SC.trans) { skP = null; return; }
-      const busy = war() || (G.GDROAM && G.GDROAM.busy && G.GDROAM.busy('G12')) || !F().gd_truth || F().gd_end || (done('gd_m10a') && done('gd_m10b') && done('gd_m10c')), has = HB.marks.find(m => m.id === 'g12sku');   /* r3.484.0：三扇門都平定／北歐主線結束後，傳送的詩蔻蒂不再出現 */
-      if (busy) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'g12sku'); skP = null; }
-      else if (!has) { const p = (SC.snap && SC.snap(SK.x, SK.y, 'walk', 160)) || [SK.x, SK.y]; skP = p; HB.marks.push({ id: 'g12sku', x: p[0], y: p[1], label: '詩蔻蒂', kind: 'talk', main: false, lh: 1.25, run: skuldTalk }); }
-      const rw = HB.marks.find(m => m.id === 'rgwar'); if (rw && !rw._cap) { rw._cap = 1; rw.label = '英靈隊長'; rw.kind = 'talk'; rw.lh = 1.3; }   /* 開戰：地上的光圈改成英靈隊長 */
-    } catch (e) {} }, 300);
-  let nu = null, nask = 0; const norns = () => { if (nu) return nu; nu = A.get('b_gd_norns'); if (!nu && !nask) { nask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => { nask = 0; }); } return nu; };
-  function drawSku() { const u = norns(); if (!u || !skP) return; const c = u.act.sku_idle || u.act.sku_talk; if (!c) return; const fr = A.frameAt(c, G.t * TK), s = SC.depth(skP[1]);
-    A.draw(u, fr, skP[0], skP[1], HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), G.H.x < skP[0], 1); }
-  function drawCap(m) { const u = G.enemyUnit && G.enemyUnit('rg_einherjar_sword'); if (!u) { G.ASSET && G.ASSET.enemies && G.ASSET.enemies(['rg_einherjar_sword']); return; } const c = u.act.idle; if (!c) return;
-    const fr = A.frameAt(c, G.t * TK), s = SC.depth(m.y); A.draw(u, fr, m.x, m.y, HH() * 1.05 * (u.ratio || 1) * s / (u.vm || u.refE || 140), G.H.x < m.x, 1); }
-  (function hk() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hk, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); if (SC.id !== 'G12') return; const HB = G.HUB; if (skP && HB && HB.marks.some(m => m.id === 'g12sku')) L.push({ y: skP[1], oc: { fn: drawSku } });
-      const rw = HB && HB.marks && HB.marks.find(m => m.id === 'rgwar' && m.x > -999); if (rw) L.push({ y: rw.y, oc: { fn: () => drawCap(rw) } }); }; })();
+  const noSku = () => war() || (G.GDROAM && G.GDROAM.busy && G.GDROAM.busy('G12')) || !F().gd_truth || F().gd_end || (done('gd_m10a') && done('gd_m10b') && done('gd_m10c'));   /* r3.484.0：三扇門都平定／北歐主線結束後，傳送的詩蔻蒂不再出現 */
+  const capM = () => ((G.HUB && G.HUB.marks) || []).find(m => m.id === 'rgwar');
+  const L8 = [{ m: 'G12', id: 'g12sku', u: 'n_gd_sku', name: '詩蔻蒂', x: 982, y: 560, R: 200, ok: () => !noSku(), run: skuldTalk },
+    { m: 'G12', id: 'rgcap', u: 'n_rg_cap', name: '英靈隊長', x: 420, y: 660, R: 130, tag: 0, ok: () => !!capM(), run: () => { const m = capM(); if (m) m.run(); } }];
+  G.AMB.folk(() => { G.AMB.roster(L8); const rw = SC.id === 'G12' && capM(); if (rw) { rw.label = '英靈隊長'; rw.kind = 'talk'; if (L8[1].n && rw.n !== L8[1].n) rw.n = L8[1].n; } });   /* 開戰：地上的光圈改成英靈隊長本人 */
 }));
 
 /* ■ 269_gdobj
@@ -904,6 +888,7 @@ G.MOD(2510, '269_gdobj', (function () {
     const d0 = G.drawLoot; G.drawLoot = function () { try { for (const o of here()) if (o.at === 'ground') draw(o); } catch (e) {} return d0.apply(this, arguments); }; })();
   (function hk() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hk, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); for (const o of here()) if (o.at === 'sort') L.push({ y: o.y, oc: { fn: () => draw(o) } }); }; })();
+  G.STAND.src(put => { for (const o of here()) if (o.at === 'sort') put(o.img, o.x, o.y); });   /* 不能穿過（69_stand） */
   for (const o of OBJ) img(o.img);
   /* ---------- 峽谷吊橋：可走範圍與出口隨吊橋狀態切換 ---------- */
   const BROKEN_OUTER = G.DATA['269_gdobj'].BROKEN_OUTER;
@@ -990,7 +975,8 @@ G.MOD(2520, '270_gdscene', (function () {
     const d0 = G.drawLoot; G.drawLoot = function () { try { ground(); } catch (e) {} return d0.apply(this, arguments); }; })();
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L); for (const o of O) if (on(o) && o[4] === 'sort') L.push({ y: (o[6] && o[6].sy) || o[3], oc: { fn: () => drawO(o) } });
-      if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); }; })();
+    }; })();
+  G.STAND.src(put => { for (const o of O) if (on(o) && o[4] === 'sort' && !(o[6] && o[6].top)) put(o[1], o[2], o[3], (o[6] && o[6].k) || 1); });   /* 不能穿過（69_stand）；整片疊上去的水面不算 */
   for (const o of O) img(o[1]); ['G09_portal_lit', 'G09_portal_dark', 'G09_bell_sway', 'G09_bell_wilt'].forEach(img);
   /* G09：神界傳送光移到傳送陣中心（亮了以後） */
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
@@ -1000,11 +986,11 @@ G.MOD(2520, '270_gdscene', (function () {
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
     ['G05', 'n_gd_soldier_cpt', 880, 566, '士兵隊長', () => f('gd_barricade') || qAt('gd_m2', 7), talkL('士兵隊長', ['港口那邊總算穩下來了。……這道路障，我們會一直守著。', '吊橋那天，多虧你們。']), null, 1],
-    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1,
+    ['G05', 'n_gd_soldier', 1060, 560, '士兵', () => (f('gd_barricade') || qAt('gd_m2', 7, 8) || (G.GDGUARD && G.GDGUARD.hold('G05'))), talkL('士兵', ['怪物少多了。可是夜裡還是會聽到海那邊有怪聲。', '往港口走大路，往海岸走右邊的岔路。']), null, 1,
       () => (qAt('gd_m3', 2, 2) ? [G.H.x + (G.H.x > 836 ? -120 : 120), G.H.y - 8] : [1060, 560])],   /* 他看到大船那邊的事：到你旁邊來說，說完走回去（原本站在畫面外，只有半身像在講） */
-    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7)) && !(G.GDGUARD && G.GDGUARD.on('G05')), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
+    ['G05', 'n_gd_soldier_gun', 760, 548, '火槍兵', () => (f('gd_barricade') || qAt('gd_m2', 7) || (G.GDGUARD && G.GDGUARD.hold('G05'))), talkL('火槍兵', ['輪班守夜，眼睛都快睜不開了。']), null, 1],
     ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1, () => (qAt('gd_m1', 5) ? [330, 588] : [520, 600])],   /* 剛到橋頭時他先迎上來說話（原本站在畫面外，只有頭像） */
-    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.GDGUARD && G.GDGUARD.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
+    ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵', ['村民先過橋！快！']), null, 1],
     /* r3.489.0：船長、與力改成自己畫的常駐（原本用路人系統生，常被其他模組清掉，只剩地上的字牌）；劇情步驟要用到本人時才收起 */
     ['G06', 'n_gd_captain', 260, 670, '船長', () => !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
     ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
@@ -1016,31 +1002,35 @@ G.MOD(2520, '270_gdscene', (function () {
   const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name })) || L.map(t => ({ who: o.name, text: t }));
   /* 走多遠：士兵守在崗位附近、老闆不離開店、船夫不離開船；沒寫的整張圖走 */
   const RNG = { 士兵隊長: 150, 士兵: 130, 火槍兵: 120, 雜貨商: 190, 旅店老闆娘: 260, 渡船夫: 120, 馬可: 170 };
+  const WAR = { 士兵: { hpK: 0.8, atkK: 1 }, 火槍兵: { hpK: 0.8, atkK: 1.2, rg: 1 } };   /* 妖怪靠近就上前打（281） */
   let ST = {}, sid = null;
   function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans || !G.AMB || !G.AMB.dwell) return; if (sid !== SC.id) { sid = SC.id; ST = {}; }
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0 }); if (!ok && !o.on) continue;
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]] }); if (!ok && !o.on) continue;
         if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }   /* 換位置：自己走過去 */
         const n = G.AMB.dwell(o, ok);
         if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
-  setInterval(stSync, 400);
-  /* 一進圖就說話時，常駐的人還沒登記好（每 0.4 秒才登記一次）→ 對話系統以為他不在、又放一個，同一個位置疊兩個；問「誰在場」時先登記一次 */
-  (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = function () { stSync(); return s0.apply(this, arguments); }; })();
-  /* G09：阿斯蒙德、詩蔻蒂本人 */
-  let gm = null;
-  setInterval(() => { try { gm = SC.id === 'G09' ? (G.HUB.marks || []).find(m => m.id === 'gdasm' && m.x > -999) || null : null; } catch (e) { gm = null; } }, 300);
-  function drawG09Pair() { if (!gm) return; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(gm, 240) : 0, fl = mv ? gm.dir < 0 : G.H.x < gm.x; const s = SC.depth(gm.y), ua = A.get('n_gd_asmund_ein') || A.get('n_gd_asmund'); if (!ua) { A.load('n_gd_asmund_ein').catch(() => A.load('n_gd_asmund').catch(() => {})); }
-    else { const c = (mv && ua.act.walk) || ua.act.idle; if (c) A.draw(ua, A.frameAt(c, G.t * TK), gm.x - HH() * 0.45 * s, gm.y, HH() * 1.02 * s / (ua.refH || 130) * 1.1, fl, 1); }
-    const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
-    const c = (mv && un.act.sku_walk) || un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), fl, 1); } }
+  G.AMB.folk(stSync);
   /* 大船甲板（G08）不放祈願石（企劃沒有；船上） */
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
   /* 諸神黃昏・奧丁說明由來（rg_m3 進行中）：芙蕾雅、詩蔻蒂站在奧丁兩側（RAGNAROK_PLAN 第 3 段） */
   const tale = () => { try { return SC.id === 'G11' && (G.QST.active('rg_m3') || G.QST.active('rg_m6') || G.QST.active('gd_m12')); } catch (e) { return false; } };
-  (function hk3() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk3, 80); const oa = OC.add.bind(OC);
-    OC.add = function (L) { oa(L); if (!tale()) return; const od = { x: 1470, y: 505 };   /* r3.487.0：奧丁坐在王座上（任務生的站立奧丁不畫）→ 兩人站在王座兩側 */
-      L.push({ y: od.y, oc: { fn: () => { const s = SC.depth(od.y), fu = A.get('n_gd_freyja'); if (!fu) { A.load('n_gd_freyja').catch(() => {}); } else { const c = fu.act.idle; if (c) A.draw(fu, A.frameAt(c, G.t * TK), od.x - HH() * 0.95 * s, od.y + 6, HH() * s / (fu.refH || 130) * 1.1, false, 1); }
-        const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
-        const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, od.x + HH() * 0.95 * s, od.y + 6, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), true, 1); } } } }); }; })();
+  /* ---------- 神界的人：跟本傳一樣都是居民（r3.888.0）----------
+   * 原本是直接畫在地圖上：名牌要另外量、不會走、劇情一用到就多一個。現在跟其他居民同一套：走動、聊天、名牌綁在身上，劇情要用就是他本人。
+   * 坐著的、跪著的用 sit（姿勢），站起來用 AMB.up（234 諸神黃昏） */
+  const act = id => { try { return G.QST.active(id); } catch (e) { return false; } }, enc = () => !!(G.BOSS && G.BOSS.enc), pair = () => !!(G.GDPAIR && G.GDPAIR.here());
+  let an9 = 0; const two = nm => () => G.DLG.start((an9++ % 4 && G.AMB.dayLine({ name: nm })) || G.LN('232_gd_after.2'));   /* 花原的兩人：四次裡三次說自己的，一次兩個人一起說 */
+  const hall = () => SC.id === 'G11' && f('gd_odin') && !enc();
+  const GODS = [
+    { m: 'G11', id: 'gdodin', u: 'n_gd_odin', name: '奧丁', x: 1470, y: 470, r: 1.1, sit: 'throne_idle', face: 1, at: [1427, 554], tag: () => f('gd_odin'), ok: () => hall() || act('gd_m12'), run: () => G.GDSHOP.odinTalk() },
+    { m: 'G11', id: 'gdshop', u: 'n_gd_freyja', name: '芙蕾雅', label: () => '芙蕾雅的商店', x: 470, y: 530, R: 260, ok: () => hall() && !tale(), run: () => G.GDSHOP.shop() },
+    { m: 'G11', id: 'gdfj2', u: 'n_gd_freyja', name: '芙蕾雅', x: 1410, y: 511, sit: 'idle', face: 1, at: [1400, 552], tag: 0, ok: tale },   /* 奧丁說明由來（rg_m3…）：芙蕾雅、詩蔻蒂站在王座兩側 */
+    { m: 'G11', id: 'gdsk2', u: 'n_gd_sku', name: '詩蔻蒂', x: 1530, y: 511, sit: 'idle', face: -1, at: [1500, 556], tag: 0, ok: tale },
+    { m: 'G11', id: 'gdkneel', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 1368, y: 578, sit: 'kneel', face: 1, tag: 0, ok: () => act('gd_m12') },   /* 第 27 場：單膝跪在奧丁前 */
+    { m: 'G11', id: 'gdcat1', u: 'n_gd_freyja_cat_ash', name: '灰褐虎斑', x: 520, y: 530, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdcat2', u: 'n_gd_freyja_cat_silver', name: '銀灰虎斑', x: 430, y: 536, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall },
+    { m: 'G11', id: 'gdwolf1', u: 'n_gd_geri', name: '基利', x: 1340, y: 492, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdwolf2', u: 'n_gd_freki', name: '庫力奇', x: 1600, y: 492, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall },
+    { m: 'G09', id: 'gdasm', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 730, y: 640, R: 260, ok: () => f('gd_end') && !pair(), run: two('阿斯蒙德') },
+    { m: 'G09', id: 'gdasm2', u: 'n_gd_sku', name: '詩蔻蒂', x: 790, y: 640, R: 260, ok: () => f('gd_end') && !pair(), run: two('詩蔻蒂') }];
+  G.AMB.folk(() => G.AMB.roster(GODS));
   /* 回憶・最終決戰：傳到裂空之丘後直接開打（不放字牌） */
   setInterval(() => { try { if (SC.id !== 'G13' || SC.trans || G.DLG.active()) return; const m = (G.HUB.marks || []).find(q => q.id === 'rgfin'); if (m && m.run && !m._auto) { m._auto = 1; m.x = -9999; G.STORY.later(30, () => m.run()); } } catch (e) {} }, 500);
   G.GDSCENE = { O, STAND, portal, tale };
@@ -1061,10 +1051,8 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   let ask = 0; const unit = () => { const u = A.get(UK); if (!u && !ask) { ask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_sigrun') : A.load(UK)).catch(() => {}).then(() => { ask = 0; }); } return u; };   /* r3.451.0：被回收後能再載（原本 ask 一直是 1） */
   if (G.MEM && G.MEM.pin) G.MEM.pin(() => SC.id === 'G11' || SC.id === 'G12' ? [UK] : []);
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
-  function draw(x, y, flip, mv) { const u = unit(); if (!u) return; const c = (mv && u.act.sig_walk) || u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
-    A.draw(u, fr, x, y, HH() * 1.12 * s / 200, flip, 1); }
   /* ---------- 奧丁大廳 ---------- */
-  const P = [820, 562]; let pos = null, li = 0, SP = null;
+  const P = [820, 562]; let li = 0;
   function lines() {
     if (f('rg_end')) return ['那一戰……你的刀，很直。奧丁大人說得沒錯。', '巨人還會再來。到時候，女武神也會在你身邊。', '花原的花，今年開得特別多。'];
     if (f('rg_tale') || f('rg_raven')) return ['英靈殿的戰士們在丘陵上等你。……我也會帶著女武神一起上陣。', '冬天提前來了。這一次，我不會再被誰控制。'];
@@ -1073,9 +1061,7 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   }
   const ME = { name: '希格倫' }; function talk() { const L = lines(), d = li++ % 2 ? null : G.AMB.dayLine(ME); G.DLG.start(d || [{ who: '希格倫', text: L[(li >> 1) % L.length] }]); }
   const show = () => SC.id === 'G11' && f('gd_meadow') && !qBusy('G11') && !(G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale());
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; const has = HB.marks.find(m => m.id === 'gdsig');
-      if (!show()) { if (has) HB.marks = HB.marks.filter(m => m !== has); pos = null; return; }
-      if (!has) { pos = (SC.snap && SC.snap(P[0], P[1], 'walk', 160)) || P.slice(); HB.marks.push({ id: 'gdsig', x: pos[0], y: pos[1], label: '希格倫', kind: 'talk', main: false, lh: 1.25, run: talk }); unit(); } } catch (e) {} }, 400);
+  const L9 = [{ m: 'G11', id: 'gdsig', u: 'n_gd_sig', name: '希格倫', x: P[0], y: P[1], ok: show, run: talk }]; G.AMB.folk(() => G.AMB.roster(L9));   /* 希格倫在大廳裡走動 */
   /* ---------- 英靈合戰：營地旁 ---------- */
   const war = () => { const R = G.RGWAR, W = R && R.W && R.W(); return SC.id === 'G12' && W && !W.done ? W : null; };
   /* ======================= r3.448.0：英靈合戰的主帥希格倫 =======================
@@ -1163,8 +1149,7 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   /* ---------- 繪製（排序層） ---------- */
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L);
-      if (SC.id === 'G11' && pos && show()) { if (!SP || SP.o !== pos) SP = { o: pos, x: pos[0], y: pos[1] }; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(SP, 240) : 0, m = (G.HUB.marks || []).find(q => q.id === 'gdsig'); if (m) { m.x = SP.x; m.y = SP.y; } L.push({ y: SP.y, oc: { fn: () => draw(SP.x, SP.y, mv ? SP.dir < 0 : G.H.x < SP.x, mv) } }); }   /* 希格倫在大廳裡走動 */
-      if (wb && war()) L.push({ y: wb.y, oc: { fn: () => { drawSig(); drawBolt(); } } }); }; })();
+if (wb && war()) L.push({ y: wb.y, oc: { fn: () => { drawSig(); drawBolt(); } } }); }; })();
   G.GDSIG = { talk, lines };
 }));
 
@@ -1197,24 +1182,10 @@ G.MOD(2570, '275_gd_fix', (function () {
   /* 灰灰：跟在莉莉安腳邊 */
   function drawCat(n) { const u = ld('n_gd_lilian_cat'); if (!u) return; const mv = n._cx !== undefined && Math.abs(n._cx - n.x) > 0.3; n._cx = n.x; const c = (mv && u.act.walk) || u.act.idle; if (!c) return;
     const f = n.face || (G.H.x < n.x ? -1 : 1), x = n.x - f * HH() * 0.28, y = n.y + 6, s = SC.depth(y); A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * s / (u.refH || 130) * 1.1, f < 0, 1); }
-  /* ---------- 二、阿斯蒙德參戰（大船） ---------- */
-  let AS = null;
-  function asStep() { const on = SC.id === 'G08' && qAt('gd_m3', 8, 8); if (!on) { AS = null; return; } const H = G.H;
-    if (!AS) AS = { x: H.x + 90, y: H.y + 10, face: 1, st: 'idle', t: 0, cd: 30 };
-    const a = AS; a.t++; if (a.cd > 0) a.cd--;
-    let e = null, bd = 1e9; for (const o of G.E) { if (o.st === 'dead' || !(o.hp > 0) || o.delay > 0) continue; const d = Math.hypot(o.x - a.x, (o.y - a.y) * 1.4); if (d < bd) { bd = d; e = o; } }
-    if (a.st === 'atk') { if (a.t === 18 && e && bd < 110) G.damageOni(e, 0.9, false, false); if (a.t >= 34) { a.st = 'idle'; a.t = 0; } return; }
-    if (!e) { const dx = H.x + 80 - a.x; if (Math.abs(dx) > 40) { G.goStep(a, H.x + 80, a.y, 2.2, 1); a.face = Math.sign(dx); a.st = 'walk'; } else a.st = 'idle'; return; }
-    const dx = e.x - a.x, dy = e.y - a.y; a.face = Math.sign(dx) || a.face;
-    if (bd < 90) { if (a.cd <= 0) { a.st = 'atk'; a.t = 0; a.cd = 50; } else a.st = 'idle'; }
-    else { const n = Math.hypot(dx, dy) || 1, nx = a.x + dx / n * 2.4, ny = a.y + dy / n * 1.8; if (SC.walkable(nx, ny)) { a.x = nx; a.y = ny; } a.st = 'walk'; } }
-  function drawAs() { const u = ld('n_gd_asmund'); if (!u || !AS) return; const c = (AS.st === 'atk' ? u.act.attack : AS.st === 'walk' ? (u.act.run || u.act.walk) : u.act.idle) || u.act.idle; if (!c) return;
-    const fr = AS.st === 'atk' ? A.frameAt(c, AS.t * TK * 1.3) : A.frameAt(c, G.t * TK), s = SC.depth(AS.y); A.draw(u, fr, AS.x, AS.y, HH() * s / (u.refH || 130) * 1.1, AS.face < 0, 1); }
   /* ---------- 五、最終決戰開場：奧丁、芙蕾雅 ---------- */
   let IP = null, fought = null; const intro = () => { if (SC.id !== 'G13' || !G.QST.active('rg_m5')) { fought = null; return false; } const fb = G.RAGNAROK && G.RAGNAROK.FB && G.RAGNAROK.FB(); if (fb && !fb.wait) return false;   /* 說完「化成金光消失」就真的不在了 */ if ((G.BOSS && G.BOSS.enc) || G.E.some(e => e.boss && e.st !== 'dead')) fought = SC.id; return fought !== SC.id; };   /* 開打後就不畫（奧丁已被甩飛、芙蕾雅帶走） */
-  function drawIntro(c) { const o = ld('n_gd_odin'), fy = ld('n_gd_freyja'), s = SC.depth(c[1]);
-    if (o) { const k = o.act.raise_spear_nr || o.act.raise_spear || o.act.idle; if (k) A.draw(o, A.frameAt(k, G.t * TK), c[0] + 60, c[1], HH() * s / (o.refH || 130) * 1.15, false, 1); }
-    if (fy) { const k = fy.act.idle; if (k) A.draw(fy, A.frameAt(k, G.t * TK), c[0] - 90, c[1] + 20, HH() * s / (fy.refH || 130) * 1.1, false, 1); } }
+  const KN = [{ m: 'G13', id: 'rgod', u: 'n_gd_odin', name: '奧丁', r: 1.15, sit: 'raise_spear_nr', face: 1, tag: 0, ok: intro }, { m: 'G13', id: 'rgfj', u: 'n_gd_freyja', name: '芙蕾雅', sit: 'idle', face: 1, tag: 0, ok: intro }];
+  G.AMB.folk(() => { if (!intro()) IP = null; else if (!IP) { const c = IP = [G.H.x + HH() * 1.6, G.H.y]; KN[0].x = c[0] + 60; KN[0].y = c[1]; KN[1].x = c[0] - 90; KN[1].y = c[1] + 20; } G.AMB.roster(KN); });   /* 站在主角右前方（芬里爾從右邊來） */
   /* ---------- 六、姆斯貝爾 ---------- */
   const MSP = { G16: 'mspG16', G13: 'mspG13' };
   (function hk2() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hk2, 80); const en0 = G.STORY.onEnter.bind(G.STORY);
@@ -1223,27 +1194,20 @@ G.MOD(2570, '275_gd_fix', (function () {
         const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 300, G.H.y], p = (SC.snap && SC.snap(c[0] + 220, c[1], 'walk', 200)) || c; const e = G.spawnOni(p[0], p[1], 40, (SC.def.lv || 60) + 2, 'gd_muspell');
         if (e) { e.elite = '炎之巨人姆斯貝爾'; e.hp = e.hpMax = e.hpMax * 3; G.UI.banner('炎之巨人姆斯貝爾', '熔岩大劍的精英'); } })); } catch (e) {} return r; }; })();
   function drawRaven(x, y) { const u = ld('n_gd_huginn'); if (!u) return; const c = u.act.perch_idle || u.act.land; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * SC.depth(y) / (u.refH || 130) * 1.1, G.H.x < x, 1); }
-  /* 第 27 場：阿斯蒙德（英靈）單膝跪在奧丁前 */
-  function drawKneel(x, y) { const u = ld('n_gd_asmund_ein'); if (!u) return; const c = u.act.kneel || u.act.idle; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * SC.depth(y) / (u.refH || 130) * 1.1, false, 1); }
   /* ---------- 掛勾 ---------- */
   (function hk3() { if (!G.fxStep || !G.OCC || !G.OCC.add) return G.WAIT(hk3, 80);
-    const fs0 = G.fxStep; G.fxStep = function () { const r = fs0.apply(this, arguments); try { asStep(); vilStep(); lineHook(); } catch (e) {} return r; };
+    const fs0 = G.fxStep; G.fxStep = function () { const r = fs0.apply(this, arguments); try { vilStep(); lineHook(); } catch (e) {} return r; };
     const oa = G.OCC.add.bind(G.OCC); G.OCC.add = function (L) { oa(L);
       for (const n of G.NPC) if (n && n.u === 'n_gd_lilian' && n.x > -999 && n.x < 1e5) L.push({ y: n.y + 5, oc: { fn: () => drawCat(n) } });
-      if (AS) L.push({ y: AS.y, oc: { fn: drawAs } });
-      if (vs) for (const v of vs) if (v.a > 0) L.push({ y: v.y, oc: { fn: () => drawVil(v) } });
-      if (SC.id === 'G11' && G.QST.active('gd_m12')) { const od = G.NPC.find(n => n && n.u === 'n_gd_odin' && n.x > -999) || { x: 1400, y: 548 }; L.push({ y: od.y + 30, oc: { fn: () => drawKneel(od.x - HH() * 0.5, od.y + 30) } }); }
       if (SC.id === 'W_R09_07' && G.QST.active('gd_ley5')) { const c = (SC.def.nodes && SC.def.nodes.center) || [G.H.x + 200, G.H.y]; L.push({ y: c[1] - 40, oc: { fn: () => drawRaven(c[0] + 160, c[1] - 40) } }); }
-      try { if (intro()) { if (!IP || IP.sid !== SC.id) IP = { sid: SC.id, c: [G.H.x + HH() * 1.6, G.H.y] }; const c = IP.c; L.push({ y: c[1], oc: { fn: () => drawIntro(c) } }); } else IP = null; } catch (e) {}   /* 站在主角右前方（芬里爾從右邊來） */ }; })();
+ }; })();
   /* ---------- 九、r3.447.0：村民過吊橋（第 4 場） ---------- */
   const VIL = [['n_t_human_townswoman', 470, 610], ['n_t_human_elder', 420, 640], ['n_t_human_carrier', 500, 660]];
-  let vs = null;
-  function vilStep() { const on = SC.id === 'G02' && !F().gd_bridge_broken && qAt('gd_m1', 5, 7); if (!on) { vs = null; return; }
-    if (!vs) vs = VIL.map(([u, x, y], i) => ({ u, x, y, a: 1, mv: 0, i }));
-    const go = qAt('gd_m1', 7, 7);   /* 守橋結束後的過場：往右走上橋，走遠淡出 */
-    for (const v of vs) { if (!go) continue; const tx = v.x < 740 ? 760 : 1320, ty = v.x < 740 ? 560 : 520, dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
-      if (v.x > 900) v.a = Math.max(0, v.a - 0.02); if (d > 3) { v.x += dx / d * 1.6; v.y += dy / d * 1.1; v.mv = 1; } } }
-  function drawVil(v) { const u = ld(v.u); if (!u || v.a <= 0) return; const c = (v.mv && u.act.walk) || u.act.idle || u.act.walk; if (!c) return; A.draw(u, A.frameAt(c, G.t * TK + v.i * 300), v.x, v.y, HH() * SC.depth(v.y) / (u.refH || 130) * 1.05, false, v.a); }
+  const VON = () => !F().gd_bridge_broken && qAt('gd_m1', 5, 7), VL = VIL.map(([u, x, y], i) => ({ m: 'G02', id: 'gdvil' + i, u, name: '村民', x, y, sit: 'idle', face: 1, many: 1, tag: 0, noAct: 1, ok: () => VON() && !VL[i].gone }));
+  G.AMB.folk(() => { if (SC.id !== 'G02') for (const o of VL) o.gone = 0; G.AMB.roster(VL); });
+  function vilStep() { if (SC.id !== 'G02' || !qAt('gd_m1', 7, 7)) return;   /* 守橋結束後的過場：往右走上橋，走遠淡出 */
+    for (const o of VL) { const n = o.n; if (!n || o.gone) continue; if (n.sit) { G.AMB.up(n); n.hold = true; n.march = 1; n.st = 'walk'; n.tx = 760; n.ty = 560; n.onArrive = a => { a.march = 1; a.st = 'walk'; a.tx = 1320; a.ty = 520; a.onArrive = () => { o.out = 1; }; }; }
+      if (o.out) { n.alpha = Math.max(0, (o._a = (o._a === undefined ? 1 : o._a) - 0.04)); if (n.alpha <= 0) { o.gone = 1; o.out = 0; o._a = undefined; } } } }
   /* ---------- 十、r3.447.0：莉莉安、阿斯蒙德的劇情動作 ---------- */
   let seen = new Set(), seenSid = null;
   function lineHook() { if (seenSid !== SC.id) { seenSid = SC.id; seen = new Set(); } const D = G.DLG, L = D.list && D.list[D.i]; if (L && L.text) for (const k of ['莉莉安倒下', '取出一片發光', '巨鷹從天而降', '望向海', '望著海', '停在沙灘上']) if (L.text.indexOf(k) >= 0) seen.add(k); }
@@ -1255,8 +1219,7 @@ G.MOD(2570, '275_gd_fix', (function () {
       if (!k || !n.un || !n.un.act[k]) return dn.apply(this, arguments); const a0 = n.act, m0 = n.ms; if (n._sk !== k) { n._sk = k; n._sk0 = G.t; } n.act = k; n.ms = (G.t - n._sk0) * TK;
       try { return dn.apply(this, arguments); } finally { n.act = a0; n.ms = m0; } }; })();
   /* 場景自己畫的人物：對話時舞台系統不要再生一個（59 讀 G.STAGEHERE） */
-  G.STAGEHERE = () => { const L = []; try { if (G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) L.push('芙蕾雅', '詩蔻蒂'); if (SC.id === 'G10' && !F().gd_dark) L.push('詩蔻蒂');   /* 水晶裡的詩蔻蒂（233 畫的） */ if (SC.id === 'G11' && G.QST.active('gd_m12')) L.push('阿斯蒙德');
-      if (SC.id === 'G11' && G.GDSIG && F().gd_meadow) L.push('希格倫'); if (intro()) L.push('奧丁', '芙蕾雅'); if (SC.id === 'G09' && (G.HUB.marks || []).some(m => m.id === 'gdasm' && m.x > -999)) L.push('阿斯蒙德', '詩蔻蒂');   /* r3.482.0：花原的兩人是場景自己畫的，對話時不另外生（原本多一個便服阿斯蒙德跑過來） */ if (AS) L.push('阿斯蒙德'); } catch (e) {} return L; };
+  G.STAGEHERE = () => SC.id === 'G10' && !F().gd_dark ? ['詩蔻蒂'] : [];   /* 水晶裡的詩蔻蒂（233 畫的）；其他人都是居民，找得到本人 */
 }));
 
 /* ■ 282_gd_guard
@@ -1269,30 +1232,11 @@ G.MOD(2570, '275_gd_fix', (function () {
 G.MOD(2640, '282_gd_guard', (function () {
   'use strict';
   const SC = G.SC;
-  const POS = { G02: { q: 'gd_m1', u: [['n_gd_soldier', 620, 650], ['n_gd_soldier', 560, 700], ['n_gd_soldier_gun', 470, 620, 1]] },
-    G05: { q: 'gd_m2', u: [['n_gd_soldier', 1060, 560], ['n_gd_soldier', 960, 600], ['n_gd_soldier_gun', 760, 548, 1]] } };
-  /* 平時：站崗的士兵，附近有妖怪就上前打，打完走回原位（站崗的人在 270，參戰時先收起） */
-  const DUTY = { G02: { ok: () => !F().gd_bridge_broken, u: [['n_gd_soldier', 620, 650]] },
-    G05: { ok: () => !!F().gd_barricade, u: [['n_gd_soldier', 1060, 560], ['n_gd_soldier_gun', 760, 548, 1]] } };
-  const F = () => G.SAVE.data.flags || {}, mine = map => G.MALLY.list.filter(s => s.gdg && s.map === map);
-  G.GDGUARD = { on: map => !!G.MALLY && G.MALLY.list.some(s => s.map === map && /^n_gd_soldier/.test(s.u)) };
-  const R6 = () => G.HERO_H * 6, near = (x, y, r) => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && Math.hypot(e.x - x, (e.y - y) * 1.4) < r);
-  const post = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 120)) || [x, y];
-  function put(L, o) { const lv = Math.max((SC.def && SC.def.lv) || 1, G.RPG.d().lv || 1);
-    for (const [u, x, y, rg] of L) { const q = post(x, y); const s = G.MALLY.spawn(Object.assign({ map: SC.id, u, x: q[0], y: q[1], lv, rg: !!rg, hpK: 0.8, atkK: rg ? 1.2 : 1, leash: R6(), face: 1, name: rg ? '火槍兵' : '士兵' }, o)); s.gdg = 1; } }
-  const drop = map => { const L = G.MALLY.list; for (let i = L.length - 1; i >= 0; i--) if (L[i].gdg && L[i].map === map) L.splice(i, 1); };
-  let on = null, md = '', calm = 0;
-  setInterval(() => { try { const Q = G.QST, M = G.MALLY; if (!Q || !M || G.mode !== 'play') return; const id = SC.id, P = POS[id], h = Q.hold, r = G.QSTAGE && G.QSTAGE.R;
-      if (on && on !== id) { drop(on); on = null; }
-      if (!P || SC.trans) return;
-      const act = (h && h.q && h.q.id === P.q) || (r && r.o && r.o.map === id);   /* 守住吊橋／守住路障：新舊兩種守點都算 */
-      if (act) { if (on !== id || md !== 'hold') { drop(id); put(P.u); on = id; md = 'hold'; } return; }
-      if (on && md === 'hold') { drop(id); on = null; }
-      const D = DUTY[id], boss = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done;
-      if (!on) { if (!D.ok() || boss || G.DLG.active() || G.GDGUARD.on(id)) return; if (D.u.some(([, x, y]) => near(x, y, R6() * 0.8))) { put(D.u); on = id; md = 'duty'; calm = 0; } return; }
-      if (boss || !D.ok() || G.MALLY.list.some(s => !s.gdg && s.map === id && /^n_gd_soldier/.test(s.u))) { drop(id); on = null; return; }   /* 路障入侵另有守軍上場時，站崗的先退 */
-      const L = mine(id); calm = L.some(s => s.tg || s.st === 'atk' || Math.hypot(s.x - s.hx, s.y - s.hy) > 12) ? 0 : calm + 1;
-      if (calm > 4) { drop(id); on = null; } } catch (x) {} }, 500);
+  /* r3.888.0：士兵都是居民（270 STAND 的士兵、火槍兵＋這裡守的時候多來的人），身上有 war，妖怪靠近就從站的地方上前打，打完接著站崗（281）。原本另外放一組打的兵，站崗的先消失、再從固定位置冒出來 */
+  const Q9 = { G02: 'gd_m1', G05: 'gd_m2' }, hold = id => { const Q = G.QST, h = Q && Q.hold, r = G.QSTAGE && G.QSTAGE.R; return SC.id === id && !!Q9[id] && !!((h && h.q && h.q.id === Q9[id]) || (r && r.o && r.o.map === id)); };   /* 守住吊橋／守住路障：新舊兩種守點都算 */
+  const more = [['G02', 'n_gd_soldier', 560, 700], ['G02', 'n_gd_soldier_gun', 470, 620, 1], ['G05', 'n_gd_soldier', 960, 600]].map(([m, u, x, y, rg], i) => ({ m, id: 'gdg' + i, u, name: rg ? '火槍兵' : '士兵', x, y, R: 120, home: 1, many: 1, tag: 0, war: { hpK: 0.8, atkK: rg ? 1.2 : 1, rg }, ok() { return (this.in9 = this.in9 || hold(m)); } }));   /* 守完留在場上，離開這張圖才走 */
+  G.AMB.folk(() => { for (const o of more) if (o.m !== SC.id) o.in9 = 0; G.AMB.roster(more); });
+  G.GDGUARD = { hold };
 }));
 
 /* ■ 288_gd_pair
@@ -1325,11 +1269,11 @@ G.MOD(2700, '288_gd_pair', (function () {
     if (G.KASSEN && typeof G.KASSEN.on === 'function' && G.KASSEN.on()) return true; return false; };
   const atk = () => { const S = G.RPG && G.RPG.S; return Math.max(10, ((S && S.atk) || 50) * ((G.ALLYPOW && G.ALLYPOW.r) || 2) * 0.8); };
   function spawn(id) { const M = G.MALLY; if (!M || here()) return; const d = SC.def, n = d.nodes || {}, c = n.center || d.start || [d.w / 2, d.h * 0.66], k = HH() * SC.depth(c[1]);
-    const p = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y], pa = p(c[0] - k * 0.6, c[1]), ps = p(c[0] + k * 0.6, c[1] + 8), hp = Math.round((H.hpMax || 300) * 3);
+    const p = (x, y) => (SC.snap && SC.snap(x, y, 'walk', 200)) || [x, y], me = nm => { const n = G.AMB.list.find(q => q.name === nm && q.x > -900); return n && [n.x, n.y]; }, pa = me('阿斯蒙德') || p(c[0] - k * 0.6, c[1]), ps = me('詩蔻蒂') || p(c[0] + k * 0.6, c[1] + 8),   /* 花原：從他們站的地方接著走 */ hp = Math.round((H.hpMax || 300) * 3);
     if (G.BOSS && G.BOSS.load) Promise.resolve(G.BOSS.load('gd_norns')).catch(() => {});
     const a = M.spawn({ map: id, x: pa[0], y: pa[1], u: 'n_gd_asmund_ein', hp, atkFn: atk, ak: 1.2, leash: HH() * 12, name: '阿斯蒙德', fitH: 1.08, hfx: (s, e, k) => { const B = G.BOSS, P = ['#d84a3a', '#ffe0d0', '#2a0c08']; if (!B || !B.slashFx) return; B.slashFx(e.x - s.face * k * 0.2, e.y - k * 0.55, k * 1.2, s.face, P, Math.random() < 0.5 ? 'SL1' : 'SL2'); B.impactFx(e.x, e.y, 0.6, P); } });   /* r3.626.0：紅甲劍擊 */
     const s = M.spawn({ map: id, x: ps[0], y: ps[1], u: 'b_gd_norns', hp, atkFn: atk, ak: 1.1, leash: HH() * 12, name: '詩蔻蒂', fitH: 1.1, cl: { idle: 'sku_idle', walk: 'sku_walk', attack: 'sku_thrust', hurt: 'sku_hurt' }, hfx: (s, e, k) => { const B = G.BOSS, P = ['#9ac0e8', '#f4faff', '#121a28']; if (!B || !B.thrustFx) return; B.thrustFx(e.x - s.face * k * 0.7, e.y - k * 0.55, k * 1.3, s.face, P); B.inkFx('SL9', e.x, e.y - k * 0.55, k * 0.8, P, { life: 240 }); } });   /* r3.626.0：詩蔻蒂突刺 */
-    cur = { map: id, a, s, talked: 0 }; }
+    cur = { map: id, a, s, talked: 0 }; G.AMB.folkNow(); }
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); cur = null;
     try { if (F().gd_end && MAPS.includes(id) && Math.random() < P) G.STORY.later(80, () => { if (SC.id !== id || busy(id)) return; spawn(id); }); } catch (x) {}
     return r; };
@@ -1340,9 +1284,7 @@ G.MOD(2700, '288_gd_pair', (function () {
       if (!f[fk] && LINES[SC.id]) { f[fk] = 1; G.SAVE.markDirty(); L = LINES[SC.id]; } else L = HI[Math.floor(Math.random() * HI.length)];
       for (const u of [cur.a, cur.s]) if (u) u.face = H.x < u.x ? -1 : 1;
       G.DLG.start(L.slice()); } catch (x) {} }, 200);
-  /* 對話時舞台不要另外生這兩人；花原原本站著的兩人在他們出現時不顯示 */
-  (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); if (here()) L.push('阿斯蒙德', '詩蔻蒂'); if (SC.id === 'G12' && F().gd_truth && !(G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene())) L.push('兀兒德', '薇兒丹蒂'); return L; }; })();
-  setInterval(() => { try { if (SC.id !== 'G09' || !here() || !G.HUB || !G.HUB.marks) return; for (const m of G.HUB.marks) if (m.id === 'gdasm') m.x = -9999; } catch (x) {} }, 300);
+  G.GDPAIR = { here };   /* 他們出來清怪時，花原站著的兩人（270 GODS）就是他們 */
   /* ---------- 二、世界樹泉邊的兩位女神 ---------- */
   const st = () => { const f = F(); return f.gd_end ? 2 : f.gd_beasts ? 1 : 0; };
   const NL = {
@@ -1352,18 +1294,8 @@ G.MOD(2700, '288_gd_pair', (function () {
     ver: [[G.LN('288_gd_pair.22'), G.LN('288_gd_pair.23'), G.LN('288_gd_pair.24')],
       [G.LN('288_gd_pair.25'), G.LN('288_gd_pair.26'), G.LN('288_gd_pair.27')],
       [G.LN('288_gd_pair.28'), G.LN('288_gd_pair.29'), G.LN('288_gd_pair.30')]] };
-  const ix = { urd: 0, ver: 0 }, talk = id => () => { const L = NL[id][st()]; G.DLG.start(L[(ix[id]++) % L.length].slice()); };
-  const NS = [['gdurd', 320, 600, '兀兒德', 'urd'], ['gdver', 396, 614, '薇兒丹蒂', 'ver']];
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'G12' || SC.trans) return; const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(), ok = !!F().gd_truth && !(W && !W.done);
-      for (const [id, x, y, label, k] of NS) { const has = HB.marks.some(m => m.id === id); if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
-        HB.marks.push({ id, x, y, label, kind: 'talk', main: false, lh: 1.45, run: talk(k) }); } } catch (x) {} }, 1000);
-  /* ---------- 三、場景自己畫的人物：名牌抬到頭上 ---------- */
-  const LH = { gdasm: 1.5, gdodin: 1.6, gdshop: 1.95 };   /* r3.485.0：芙蕾雅商店名牌原本卡在胸口 */
-  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (LH[m.id] && m.lh !== LH[m.id]) m.lh = LH[m.id]; } catch (x) {} }, 500);
-  /* ---------- 四、r3.487.0：奧丁大廳只留王座上的奧丁 ----------
-   *  任務（諸神黃昏等）會依「奧丁」這個名字生一個站著的奧丁 → 不畫（記號、說話照常）；有任務記號時，場景的「奧丁」名牌先收起來（不會兩個名牌） */
-  (function hd() { if (!G.drawNpc) return G.WAIT(hd, 80); const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.u === 'n_gd_odin' && SC.id === 'G11' && !(G.BOSS && G.BOSS.enc)) return; return dn0.apply(this, arguments); }; })();
-  setInterval(() => { try { if (SC.id !== 'G11' || !G.HUB || !G.HUB.marks) return; const m = G.HUB.marks.find(q => q.id === 'gdodin'); if (!m) return;
-      const qm = ((G.QST && G.QST.marks) || []).some(q => !q.dead && q.x > -999 && q.label === '奧丁') || G.HUB.marks.some(q => q !== m && q.label === '奧丁' && q.x > -999 && /:s$/.test(q.id || ''));
-      if (qm && m.x > -999) { m._ox = m.x; m.x = -9999; } else if (!qm && m.x <= -999 && m._ox) { m.x = m._ox; m._ox = 0; } } catch (x) {} }, 300);
+  const ix = { urd: 0, ver: 0 }, NN = { urd: { name: '兀兒德' }, ver: { name: '薇兒丹蒂' } }, talk = id => () => { const L = NL[id][st()], d = ix[id]++ % 3 ? G.AMB.dayLine && G.AMB.dayLine(NN[id]) : null; G.DLG.start(d || L[Math.floor(ix[id] / 3) % L.length].slice()); };   /* 三次裡兩次是跟蒼真一來一往的閒聊（talk.json） */
+  const warOn = () => { const W = G.RGWAR && G.RGWAR.W && G.RGWAR.W(); return !!(W && !W.done); }, spr = () => !!F().gd_truth && !warOn() && !(G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene());   /* 英靈合戰、終章演出時不在泉邊 */
+  const NS = [{ m: 'G12', id: 'gdurd', u: 'n_gd_urd', name: '兀兒德', x: 320, y: 600, R: 200, ok: spr, run: talk('urd') }, { m: 'G12', id: 'gdver', u: 'n_gd_ver', name: '薇兒丹蒂', x: 396, y: 614, R: 200, ok: spr, run: talk('ver') }];
+  G.AMB.folk(() => G.AMB.roster(NS));
 }));

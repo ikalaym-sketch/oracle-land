@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 256_items.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道具、名物、裝備技
@@ -316,7 +317,7 @@ G.MOD(2380, '256_items', (function () {
   function shopVP() { G.DLG.start([say('亞瑟', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + coin('vpk') + '）'), { choice: rows('vpk', shopVP).concat([{ label: '離開', then: [] }]) }]); }
   function shopOL() { G.DLG.start([say('雅典娜', '神諭石，是眾神認可的證明。（神諭石 ' + coin('olk') + '）'), { choice: rows('olk', shopOL).concat([{ label: '離開', then: [] }]) }]); }
   /* 亞瑟：E02 酒館前（vp_end 後） */
-  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return G.WAIT(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02' || !F().vp_end || HB.marks.some(m => m.id === 'vpk_shop')) return; HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: () => G.ITEMS.shopVP() }); } catch (x) {} }, 900); })();
+  (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return G.WAIT(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02') return; const on = F().vp_end && G.NPC.some(n => n.name === '亞瑟' && n.x > -900), has = HB.marks.some(m => m.id === 'vpk_shop'); if (!on) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'vpk_shop'); return; } if (has) return;   /* 亞瑟不在這裡（同行中）就沒有這個選項 */ HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: () => G.ITEMS.shopVP() }); } catch (x) {} }, 900); })();
   /* 妖玉交換所 */
   (function sh() { const S = G.SHOP; if (!S) return G.WAIT(sh, 100); const xr0 = S.xrows; S.xrows = (ty, id, pay) => { const L = xr0 ? xr0(ty, id, pay) : []; if (ty !== 'yg') return L; const it = IT.yg_maneki;
       return L.concat([{ n: it.n, d: it.d, ic: it.ic, p: it.p, sub: '持有 ' + (inv().yg_maneki || 0) + '・妖玉', buy: () => { if ((inv().yg_maneki || 0) >= 99) { G.UI.toast('最多帶 99 個'); return; } if (!pay(it.p, '妖玉')) return; add('yg_maneki', 1); G.UI.toast('換到了 ' + it.n); } }]); }; })();

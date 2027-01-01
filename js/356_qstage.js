@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 任務現場戲共用工具
  * ========================================================================== */
 
@@ -642,7 +642,10 @@ G.MOD(3220, '356_qstage', (function () {
     G.STORY.step = function () { st0(); try { ritStep(); convStep(); chaseStep(); sceneStep(); mateStep(); decoStep(); for (const f of TICK.slice()) if (f() === false) TICK.splice(TICK.indexOf(f), 1); } catch (x) { console.warn('qstage', x); } };
     const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { bars(); } catch (x) {} }; })();
   function bar(label, v, col, marks) { if (G.mode !== 'play' || G.DLG.active()) return; const bad = col === '#f07a5a'; G.SUMI.task({ n: label, r: Math.floor(v) + '%', rc: bad ? '#FF8A6A' : null, v: v / 100, col: bad ? null : '#E8BB60', w: 300, marks: (marks || []).map(m => [m / 100]) }); }
-  function bars() { if (Z && Z.fd && G.mode === 'play') { const t = Z.fd.t, c = G.ctx; c.save(); c.globalAlpha = t < 24 ? t / 24 : t < 36 ? 1 : Math.max(0, 1 - (t - 36) / 28); c.fillStyle = Z.fd.col || '#060507'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
+  /* 整個畫面暗一下再亮（不在現場戲裡也能用）：暗到底的那一刻做 mid（搬人、換位置），才不會看到人瞬間換地方 */
+  let FD = null; G.SCRFADE = mid => { FD = { t: 0, mid, g: -1 }; G.SCRFADE.on = 1; };
+  function bars() { if (FD) { if (FD.g !== G.t) { FD.g = G.t; if (++FD.t === 15) { const m = FD.mid; FD.mid = null; try { m && m(); } catch (e) { console.warn('fade', e); } } } const t = FD.t, c = G.ctx; c.save(); c.globalAlpha = t < 14 ? t / 14 : t < 20 ? 1 : Math.max(0, 1 - (t - 20) / 16); c.fillStyle = '#060507'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); if (t > 36) { FD = null; G.SCRFADE.on = 0; } }
+    if (Z && Z.fd && G.mode === 'play') { const t = Z.fd.t, c = G.ctx; c.save(); c.globalAlpha = t < 24 ? t / 24 : t < 36 ? 1 : Math.max(0, 1 - (t - 36) / 28); c.fillStyle = Z.fd.col || '#060507'; c.fillRect(0, 0, G.LW, G.LH); c.restore(); }
     if (Z && Z.bar && !Z.fd) { const q = Z.bar(); if (q) bar(...q); }   /* 現場戲自己的進度條：z.bar = () => [名稱, 百分比, 顏色] */
     if (Z && Z.note && !Z.fd && G.mode === 'play' && !G.DLG.active()) G.SUMI.note(Z.note);   /* r3.847.0：z.note＝現場的一行提示（剩幾份藥） */
     if (R && !R.fin && R.o.wave) bar((R.o.barLabel || '安危') + '　剩下 ' + R.list.filter(alive).length + ' 隻', R.o.guard ? R.hp : R.prog, R.o.guard && R.hp < 40 ? '#f07a5a' : '#9fd8ff');

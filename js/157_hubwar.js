@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 兩岸城攻防與復興
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1480　157_hubwar
@@ -98,7 +98,9 @@ G.MOD(1480, '157_hubwar', (function () {
 
   /* ======================= 四、過場導演（可移動的演員、無法操作） ======================= */
   /* beat：{ say:[...] }＝對話（世界暫停）；{ wait:n, fn, tick(t) }＝動作（演員移動、倒下、敵人行走）。 */
-  HW.run = (list, done) => { HW.sc = { q: list.slice(), done, b: null, t: 0 }; nextBeat(); };
+  /* 時間到了，可是還有人在往定點走、而且真的有前進：再等一下（最多再五次），不直接把他搬過去 */
+  const going = () => { let g = 0; for (const n of (AMB && AMB.list) || []) if (n.march && n.x > -900) { if (!(Math.hypot(n.x - n._ltx, n.y - n._lty) < 12)) g = 1; n._ltx = n.x; n._lty = n.y; } return g; };
+  HW.run = (list, done) => { if (AMB && AMB.endConv) AMB.endConv(); if (G.STANDALL) G.STANDALL(); HW.sc = { q: list.slice(), done, b: null, t: 0 }; nextBeat(); };
   function nextBeat() { const S = HW.sc; if (!S) return; const b = S.q.shift(); if (!b) { HW.sc = null; S.done && S.done(); return; } S.b = b; S.t = 0;
     try { b.fn && b.fn(); } catch (e) { console.warn('hw beat', e); }
     if (b.say) { S.b = null; G.DLG.start(typeof b.say === 'function' ? b.say() : b.say, nextBeat); return; }
@@ -118,15 +120,18 @@ G.MOD(1480, '157_hubwar', (function () {
   HW.clear = () => { G.E = G.E.filter(e => !e.hwa); HW.actors = []; };
   /* 主迴圈：過場的動作 beat 期間接管（鎖輸入、演員照常動） */
   (function hkStep() { if (!G.step || !G.mode) return G.WAIT(hkStep, 30); const step0 = G.step; G.step = function () { const S = HW.sc;
-    if (S && S.b && S.b.wait && G.mode === 'play' && !G.DLG.active() && !G.MENU.open && !G.SC.trans) { G.UI.step(); G.playT++; S.t++;
+    if (S && S.b && S.b.wait && G.mode === 'play' && !G.DLG.active() && !G.MENU.open && !G.SC.trans) { G.UI.step(); G.playT++; S.t++; if (!G.H.act && G.H.st === 'idle') G.H.ms += 16.7;
       const IN = G.IN; IN.stick = null; IN.mx = IN.my = 0; for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult']) IN[k] = false;
       actorTick(); if (AMB) AMB.bubs = []; try { S.b.tick && S.b.tick(S.t); } catch (e) { console.warn('hw tick', e); }
       G.NPCLIFE.step(); G.SC.step(); G.fxStep(); const ok = !!(S.b.until && (() => { try { return S.b.until(); } catch (e) { return false; } })());
-      if (ok || S.t >= S.b.wait) { if (S.b.until && !ok && S.b.late) try { S.b.late(); } catch (e) { console.warn('hw late', e); } nextBeat(); } return; }
+      if (ok || S.t >= S.b.wait) { if (S.b.until && !ok && S.b.late) { if (going() && (S.b._mr = (S.b._mr || 0) + 1) < 6) { S.t = Math.max(0, S.b.wait - 150); return; } try { S.b.late(); } catch (e) { console.warn('hw late', e); } } nextBeat(); } return; }
     return step0.apply(this, arguments); }; })();   /* 09_main 在本檔之後才定義 G.step */
   /* 居民演員：走到某處 */
-  HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && (AMB.gone || AMB.remove)(m)) : (m => { m.hold = true; m.march = 0; }); };
-  HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})).then(n => { if (n && n._dw && n.x > -900 && Math.hypot(n.x - x, n.y - y) > 40) { n.x = x; n.y = y; } return n; }) : Promise.resolve(null);   /* 本來就住在這張圖的劇情人物：戲要他站哪裡，就讓他本人站過去 */
+  HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; if (AMB && AMB.endConv) AMB.endConv(n); n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && (AMB.gone || AMB.remove)(m)) : (m => { m.hold = true; m.march = 0; }); };
+  /* 同一個人剛剛還看得到（同行的、住在這裡的、上一段戲的）：從他站的地方接著走到戲裡的位置，不在別處憑空出現；同行的那一位同時收掉 */
+  HW.add = (u, x, y, name, o) => { if (!AMB) return Promise.resolve(null); const M = G.MALLY, far = p => p && Math.hypot(p.x - x, p.y - y) > 40, s9 = name && !(o && o.act9) && G.SEEN ? G.SEEN(name) : null, go = far(s9) ? s9 : null;
+    return AMB.add(u, go ? go.x : x, go ? go.y : y, Object.assign({ name, hold: true }, o || {})).then(n => { if (!n) return n; const a = name && M && M.take ? M.take(name) : null; if (n._dw && !go && far(n) && n.x > -900) { n.x = x; n.y = y; } const g9 = go || (a && !(o && o.act9) && far(a) ? a : null); if (g9 && !go) { n.x = g9.x; n.y = g9.y; } if (a && g9) n.face = a.face; if (g9 || a) { n.alpha = 1; n._tk9 = 1; }   /* 圖載好的時候再看一次：這段時間裡同行的那位可能剛出來 */
+      if (g9 && far(n) && !n.march) { if (G.EDGEIN) G.EDGEIN(n, x, y); HW.npcGo(n, x, y, 2.6); } return n; }); };   /* 本來就住在這張圖的劇情人物：戲要他站哪裡，就讓他本人站過去 */
 
   /* ======================= 五、戰鬥導演（波次、守護目標、精英） ======================= */
   /* o：{ title, waves:[{ t:[types], n, elite, eliteT, eliteK }], from:[[x,y]...], guard:{x,y,r,name}, onWin, onFail } */
@@ -1121,7 +1126,7 @@ G.MOD(1850, '200_hwrhide', (function () {
     for (const s of STANDS) { if (!s.talk) continue; const on = s.map === id && s.when(); let o = s._o; if (!on && !(o && o.n)) continue;
       if (!o) { const p = pos(id, s.at); o = s._o = { id: 'hwrs:' + s.name + ':' + s.map, u: s.key, name: s.name, x: p[0], y: p[1], face: s.face, run: () => { const L = lineOf(o, s.talk); if (L) G.DLG.start(L); } }; }
       G.AMB.dwell(o, on); } }
-  setInterval(() => { try { live(); } catch (e) { console.warn('hwr live', e); } }, 300);
+  if (G.AMB && G.AMB.folk) G.AMB.folk(live);
   const sg = () => R3.stage() >= 2 ? 2 : 1;
   const atQ = (qid, n) => () => Q.active(qid) && !DN(qid) && (n == null || (G.SAVE.data.qs[qid] || {}).s === n);
 

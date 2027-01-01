@@ -47,6 +47,8 @@ setInterval(()=>{R.n++;if(G.mode==='end'){try{G.toTitle();G.mode='play';}catch(e
  if(D.active())return;
  if(!Z&&st&&st.map&&st.map!==G.SC.id&&G.D.scenes[st.map]&&el>400){if((ct=now())&&now()-(R.tv||0)>2500){R.tv=now();to(st.map);}return;}
 if(R.mp!==G.SC.id){R.mp=G.SC.id;R.mT=now();}if(now()-R.mT<900||(now()-R.mT<3500&&G.NPC.some(n=>n&&n.name&&n.x>-900&&(n.evOff||(n.amb&&typeof n.alpha==='number'&&n.alpha<0.9)))))return;
+ /* 終章：走到那個人旁邊、按下去才開演（r3.879 起） */
+ {const z=G.SZST&&G.SZST.cur;if(z&&!z.dead&&!z.fired&&z.s&&z.s.near){const n=z.C[z.s.near];if(!n||!(n.x>-900))return;const c=G.SC.snap(n.x-40,n.y+8,'walk',160)||[n.x-40,n.y+8];H.x=c[0];H.y=c[1];const u=G.UI.near,k9=G.SZST.nearK;if(u&&k9&&u===k9.k&&now()-(R.tp||0)>1200){R.tp=now();try{u.run();}catch(e){R.err.push([R.cur,String(e).slice(0,160)]);}}return;}}
  const M=Q.marks.concat((Z&&Z.marks)||[],(G.HUB&&G.HUB.marks||[]).filter(m=>m.q===q)).filter(m=>m&&m.x>-900&&(m.q===q||(Z&&Z.marks||[]).includes(m)));let m=M.filter(m=>now()-(mt.get(m)||0)>1500).sort((a,b)=>(mt.get(a)||0)-(mt.get(b)||0))[0];
  if(m){mt.set(m,now());const p=(m.hit&&m.hit.length)?m.hit:[m.x-46,m.y+6];H.x=p[0];H.y=p[1];try{if(m.run)G.STORY.interact(m);}catch(e){R.err.push([R.cur,String(e).slice(0,160)]);}return;}
  {const z9=G.SZST&&G.SZST.cur,n=z9&&!z9.dead&&!z9.fired&&z9.s.near&&z9.C[z9.s.near];if(n&&n.x>-900){H.x=n.x-40;H.y=n.y+8;const K=G.SZST.nearK,u=G.UI.near;if(K&&u===K.k&&u.run&&now()-(R.tz||0)>900){R.tz=now();try{u.run();}catch(e){}}return;}}   /* 神州篇：站到人旁邊，點「對話」才開演（r3.879.0） */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 26_boss.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -538,7 +539,7 @@ G.MOD(260, '26_boss', (function () {
           else if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * 0.4 * 0.5); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.7); } } }   /* 震開：夥伴、地圖盟友一起震飛 */
         e._vulnT = G.t + S(1); }
       return m.t > S(0.6) + S(e._lo === 2 && !tkOn() ? 0.5 : 1.0); } };
-  const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
+  const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake|transform|^die$|rage|phase|corrupt|^snap|rejoin|descend|awaken|^seal|retreat|^brk|frenzy|revive/;   /* 換階段、變身、倒下的動作也不能被震開打斷：斷掉就永遠停在那個階段（德古拉停在 30% 就是這樣） */
   function quakeStep(enc) { if (!enc || enc.done) return; enc.qh = enc.qh || []; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
     /* r3.803.0：貼身計時——主角待在任一頭目身邊（約 1.6＋0.5×體型 個身高）連續 3 秒，就算打中次數不夠也震開 */
     const ppl = [HR].concat(G.PARTY ? G.PARTY.list.filter(P => P.st !== 'down') : [], mal()), near = alive(enc).some(u => !u.ally && ppl.some(o => Math.hypot(u.x - o.x, (u.y - o.y) * 1.6) < HH() * (1.6 + 0.5 * (u.size || 1))));   /* 主角、夥伴、地圖盟友任一人貼身都算 */ enc.melT = near ? (enc.melT || 0) + 1 : Math.max(0, (enc.melT || 0) - 3);

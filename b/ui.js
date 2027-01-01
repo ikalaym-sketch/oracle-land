@@ -24,6 +24,7 @@ try{(function(){
 
 
 
+
 G.MOD(3670, '437_story_hud', (function () {
   'use strict';
   const ctx = G.ctx, SU = G.SUMI = {}, H = G.H;
@@ -1042,7 +1043,7 @@ G.MOD(3700, '440_ink_shop', (function () {
  
 (function () {
   const IP = G.INKP, S = G.SHOP, M = G.MENU; if (!IP || !S || !S.ui || !M) return; const C = IP.C, ctx = G.ctx, SU = S.ui, R = () => G.RPG;
-  const PIC = { smith: 'shop_forge', med: 'shop_medicine', tea: 'shop_tea', goods: 'shop_general', curio: 'shop_curio', peddler: 'shop_peddler' }, NM = { smith: '鍛冶舖', med: '藥舖', tea: '茶食攤', goods: '雜貨舖', curio: '珍品屋', peddler: '行商', yg: '妖玉交換' };
+  const PIC = { smith: 'shop_forge', med: 'shop_medicine', tea: 'shop_tea', goods: 'shop_general', curio: 'shop_curio', peddler: 'shop_peddler', west: 'shop_peddler' }, NM = { smith: '鍛冶舖', med: '藥舖', tea: '茶食攤', goods: '雜貨舖', curio: '珍品屋', peddler: '行商', yg: '妖玉交換' };
   const ty = () => S.type(M.shop || ''), num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
    
   const where = () => { const t = ty(), xt = S.xtabs ? S.xtabs(t) : [], xb = SU.buyOnly(t) ? 1 : 2, fns = xt.filter(n => n !== '升級'), k = S.tab >= xb ? xt[S.tab - xb] : S.tab === 1 ? '賣出' : '購買'; return { t, xt, xb, fns, k, fn: S.tab >= xb && k !== '升級' }; };
@@ -1378,6 +1379,7 @@ try{(function(){
 
 
 
+
 G.MOD(3710, '09_main', (function () {
   'use strict';
   const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null, memo = null, sel = null;
@@ -1425,7 +1427,7 @@ G.MOD(3710, '09_main', (function () {
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();
     G.playT++;
-    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }
+    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLGT = G.t; G.DLG.step(); if (G.AMB && G.AMB.dlg) G.AMB.dlg(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }
     if (G.MENU.open) return;
     if (G.SC.trans) { G.SC.step(); return; }
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }
@@ -1442,6 +1444,8 @@ G.MOD(3710, '09_main', (function () {
     G.STORY.step(); if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.BANTER.step(); G.NPCLIFE.step();     G.lootStep(); G.SC.checkPortals(); G.SC.step(); G.fxStep(); if (G.SFX) G.SFX.flush();
     if (G.playT % 600 === 0) { G.SAVE.data.hp = G.H.hp; }
   };
+
+  const quiet = () => !G.SC.trans && !(G.UI.ban && !(G.DLG._endT && G.t - G.DLG._endT < 120)) && !(G.HUB && G.HUB.card) && !(G.SCRFADE && G.SCRFADE.on) && !!((G.STORY.talkNext && G.STORY.talkNext()) || (G.HW && G.HW.sc && G.HW.sc.b));
   G.render = function () {
     ctx.fillStyle = '#0d0b10'; ctx.fillRect(0, 0, G.LW, G.LH);
     if (G.mode === 'load') { const p = G.ASSET.total ? G.ASSET.done / G.ASSET.total : 0; ctx.fillStyle = '#080506'; ctx.fillRect(0, 0, G.LW, G.LH);
@@ -1453,7 +1457,7 @@ G.MOD(3710, '09_main', (function () {
     if (G.mode === 'tenka') { G.TK.draw(); G.UI.drawToast(); G.CHEAT && G.CHEAT.drawFps(); return; }
     G.drawWorld();
     const cine = G.ENDING && G.ENDING.cine; if (cine) G.ENDING.cineUnder();
-    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
+    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) quiet() ? G.UI.drawToast() : G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
     if (cine) G.ENDING.cineOver();
     if (G.mode === 'end') drawEnd();
     if (G.mode === 'play' && G.SC.trans && !G.MENU.open) (G.inkVeil || G.veil)(1 - Math.abs(G.SC.trans.t - 24) / 24);
@@ -1507,4 +1511,4 @@ G.MOD(3710, '09_main', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
 G.MODRUN();
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[195,"437_story_hud.js〔438_ink_page〕",193],[472,"437_story_hud.js〔441_ink_menu〕",470],[1040,"437_story_hud.js〔440_ink_shop〕",1038],[1367,"09_main.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[196,"437_story_hud.js〔438_ink_page〕",194],[473,"437_story_hud.js〔441_ink_menu〕",471],[1041,"437_story_hud.js〔440_ink_shop〕",1039],[1368,"09_main.js",1]];

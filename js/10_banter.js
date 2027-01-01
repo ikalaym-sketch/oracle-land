@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 10_banter.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -408,7 +409,7 @@ G.MOD(680, '66_lines', (function () {
     const m = reqMenu(o, q); G.DLG.start(L.concat(m ? [m] : [])); }
   const sy0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sy0(); if (G.SC.id !== 'T_yokai' || (G.UI.near && !G.UI.near.amb) || G.DLG.active()) return; let best = 70, p = null;
     for (const o of live()) { const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; p = o; } }
-    if (p) { const r = RQ(), tag = r && r.q === YV[p.name] ? (r.k >= r.n ? '（回報委託）' : '（委託中）') : ''; G.UI.near = { label: p.name + tag, kind: 'talk', run: () => ytalk(p) }; } };
+    if (p) { const r = RQ(), tag = r && r.q === YV[p.name] ? (r.k >= r.n ? '（回報委託）' : '（委託中）') : ''; G.UI.near = { label: p.name + tag, own: p, tag: p.name + tag, kind: 'talk', run: () => ytalk(p) }; } };
   /* 委託目標地圖：進場生精英；擊倒計數 */
   function spawnReq() { const r = RQ(); if (!r || G.SC.id !== r.map || r.k >= r.n || (G.SPAWNHOLD && G.SPAWNHOLD(r.map))) return; const m = (G.WORLD.meta[r.map] || {}), foes = (m.foes || []).slice(); if (!foes.length) return;
     G.UI.banner('妖怪委託・' + r.title, '精英妖怪　' + r.k + '／' + r.n);

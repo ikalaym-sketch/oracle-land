@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 437_story_hud.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -1040,7 +1041,7 @@ G.MOD(3700, '440_ink_shop', (function () {
 /* ==================== 【440】店舖 ==================== */
 (function () {
   const IP = G.INKP, S = G.SHOP, M = G.MENU; if (!IP || !S || !S.ui || !M) return; const C = IP.C, ctx = G.ctx, SU = S.ui, R = () => G.RPG;
-  const PIC = { smith: 'shop_forge', med: 'shop_medicine', tea: 'shop_tea', goods: 'shop_general', curio: 'shop_curio', peddler: 'shop_peddler' }, NM = { smith: '鍛冶舖', med: '藥舖', tea: '茶食攤', goods: '雜貨舖', curio: '珍品屋', peddler: '行商', yg: '妖玉交換' };
+  const PIC = { smith: 'shop_forge', med: 'shop_medicine', tea: 'shop_tea', goods: 'shop_general', curio: 'shop_curio', peddler: 'shop_peddler', west: 'shop_peddler' }, NM = { smith: '鍛冶舖', med: '藥舖', tea: '茶食攤', goods: '雜貨舖', curio: '珍品屋', peddler: '行商', yg: '妖玉交換' };
   const ty = () => S.type(M.shop || ''), num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',');
   /* 目前在哪：buy／sell／up／fn（功能頁） */
   const where = () => { const t = ty(), xt = S.xtabs ? S.xtabs(t) : [], xb = SU.buyOnly(t) ? 1 : 2, fns = xt.filter(n => n !== '升級'), k = S.tab >= xb ? xt[S.tab - xb] : S.tab === 1 ? '賣出' : '購買'; return { t, xt, xb, fns, k, fn: S.tab >= xb && k !== '升級' }; };

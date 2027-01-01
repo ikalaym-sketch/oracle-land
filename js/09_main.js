@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 09_main.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -59,7 +60,7 @@ G.MOD(3710, '09_main', (function () {
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { G.t--; return; }   /* 天下爭霸合戰：暫停中（遊戲時間也停：野戰時限、武將復活、冷卻都不走） */
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) G.TK.LIVE.tick();   /* 天下爭霸的仗（430）：結算後回天下爭霸 */
     G.playT++;
-    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLG.step(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }   /* 對話開著時也檢查「同一個人只留一個」 */
+    if (G.STAGE && G.STAGE.tick) G.STAGE.tick(); if (G.DLG.active()) { G.DLGT = G.t; G.DLG.step(); if (G.AMB && G.AMB.dlg) G.AMB.dlg(); G.SC.step(); if (G.CAST && G.CAST.one && G.t % 6 === 0) G.CAST.one(); return; }   /* 對話開著時也檢查「同一個人只留一個」 */
     if (G.MENU.open) return;
     if (G.SC.trans) { G.SC.step(); return; }
     if (G.STORY.cut) { G.STORY.cutStep(); G.NPCLIFE.step(); G.SC.step(); G.fxStep(); return; }   // 過場：暫停玩家輸入
@@ -76,6 +77,8 @@ G.MOD(3710, '09_main', (function () {
     G.STORY.step(); if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.BANTER.step(); G.NPCLIFE.step();   /* 天下爭霸合戰：閒聊不跑（NPCLIFE.step 掛著合戰、事件的每格推進，不能停） */ G.lootStep(); G.SC.checkPortals(); G.SC.step(); G.fxStep(); if (G.SFX) G.SFX.flush();
     if (G.playT % 600 === 0) { G.SAVE.data.hp = G.H.hp; }   // 只改記憶體，不寫入
   };
+  /* 不畫血條、按鈕的時候：話還沒說完（下一段馬上接著開）、演出中走位的那幾格。有橫幅、章節卡、暗場要出來時照常畫 */
+  const quiet = () => !G.SC.trans && !(G.UI.ban && !(G.DLG._endT && G.t - G.DLG._endT < 120)) && !(G.HUB && G.HUB.card) && !(G.SCRFADE && G.SCRFADE.on) && !!((G.STORY.talkNext && G.STORY.talkNext()) || (G.HW && G.HW.sc && G.HW.sc.b));
   G.render = function () {
     ctx.fillStyle = '#0d0b10'; ctx.fillRect(0, 0, G.LW, G.LH);
     if (G.mode === 'load') { const p = G.ASSET.total ? G.ASSET.done / G.ASSET.total : 0; ctx.fillStyle = '#080506'; ctx.fillRect(0, 0, G.LW, G.LH);   /* r3.755.0：載入畫面底色跟首頁淡出、序幕黑幕同一個黑，不再閃一下藍灰 */
@@ -87,7 +90,7 @@ G.MOD(3710, '09_main', (function () {
     if (G.mode === 'tenka') { G.TK.draw(); G.UI.drawToast(); G.CHEAT && G.CHEAT.drawFps(); return; }   /* r3.813.0：天下爭霸自己畫，不畫本傳場景 */
     G.drawWorld();
     const cine = G.ENDING && G.ENDING.cine; if (cine) G.ENDING.cineUnder();   /* 結局演出：不出介面，只有黑幕、地名、跳過 */
-    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
+    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) quiet() ? G.UI.drawToast() : G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
     if (cine) G.ENDING.cineOver();
     if (G.mode === 'end') drawEnd();
     if (G.mode === 'play' && G.SC.trans && !G.MENU.open) (G.inkVeil || G.veil)(1 - Math.abs(G.SC.trans.t - 24) / 24);   /* r3.507.3：換場時把介面（血條旁、對話框按鈕…）也一起蓋住 */

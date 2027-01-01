@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 205_yskill.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -341,6 +342,7 @@ G.MOD(1890, '204_yokai', (function () {
 170|山𤢖|assault|L|人|森 山|sz_shansao:山𤢖`;   /* r3.804.0：巴蛇、山𤢖正式圖 */   /* r3.772.0：神州補件第二輪（SZV2_02：欽原、魑魅、雨師妾、冰蠶、魍魎、水虎） */   /* r3.769.0：神州補件（Y157～Y162）：機關城衛士、泰坦眷屬三種、深淵爬行者／觸鬚；精英與壺公寄身由戰鬥指定出場 */   /* r3.763.0：終章・神州大陸 山海經妖怪 SZ-1 通用 12 種（Y114～Y125）、SZ-2 天京山脈 4＋長白山 4（Y126～Y133）、SZ-3 神農架 4＋崑崙 4（Y134～Y141）、SZ-4 西北荒漠 5＋涿鹿 3（Y142～Y149）、SZ-5 醉仙湖 3＋妖界 4（Y150～Y156）；精英外觀＝換色版（-2） */
   /* 已換新版圖的造型（第 1 批）：體型由圖上身高換算（中型 392px＝主角 1；小型 ×1.4 放大才看得清楚） */
   const ART = {}; for (let i = 1; i <= 100; i++) ART[i] = i <= 20 ? 1 : i <= 40 ? 2 : i <= 60 ? 3 : i <= 80 ? 4 : 5; ART[101] = 2; for (let i = 102; i <= 113; i++) ART[i] = 6; for (let i = 114; i <= 170; i++) ART[i] = 7;   /* 值＝第幾批換的新圖；r3.745.0：第 6 批＝龍篇 Y102～Y113 */
+  const SZK = G.DATA['204_yokai'].SZK || {}, szk = id => SZK[id.replace(/_elite$/, '')] || 1;   /* 終章的怪縮小（受擊、招式範圍、警戒圈、影子、血條都照 ratio 算，跟著一起縮） */
   const BODY = G.DATA['204_yokai'].BODY;   /* r3.769.0：Y157 衛士 1.6、泰坦眷屬 2.0、爬行者 1.2、觸鬚 2.0 */   /* r3.763.0：神州（body＝遊戲身高×392：交接圖下倍率 1.6～2.2） */   /* r3.745.0：龍篇（舞首含浮空、一本踏鞴大型畫布） */
   const YK = G.YK = { D: {}, I: {}, OVR: {}, show: false, ready: false, RN, FN };
   const org = n => (n >= 81 && n <= 100) || (n >= 158 && n <= 160) ? '歐美' : (n >= 75 && n <= 80) || (n >= 114 && n <= 199) ? '神州大陸' : '日本', bat = n => n <= 20 ? 1 : n <= 40 ? 2 : n <= 60 ? 3 : n <= 80 ? 4 : n <= 100 ? 5 : n === 101 ? 2 : n <= 113 ? 6 : n <= 199 ? 7 : 0;   /* Y101 輪入道：企劃外追加，跟第 2 批一起交；r3.832.0：Y158～Y160 泰坦眷屬＝希臘，歸南蠻 */
@@ -361,7 +363,7 @@ G.MOD(1890, '204_yokai', (function () {
   YK.role = id => { const i = YK.I[id]; if (!i) return null; return ov(i, 'role') || i.role || i.d.role; };
   YK.isNew = id => { const i = YK.I[id]; return !!(i && (i.d.art || i.summon) && G.ENEMY_IDX && G.ENEMY_IDX[id] && G.ENEMY_IDX[id].y2); };
   /* 身高（主角＝1）：只管新版圖；舊圖回傳 0 → 03 照舊表 */
-  YK.ratio = id => { const i = YK.I[id]; if (!i) return 0; const h = ov(i, 'h'); if (h) return h; if (!YK.isNew(id)) return 0; if (i.h) return i.h; const d = i.d, vs = (G.ENEMY_IDX[id] && G.ENEMY_IDX[id].vs) || 1; return (d.sz === 'S' ? d.body / 392 * 1.4 : d.body / 392) * vs; };   /* vs＝換色版的顯示倍率（大海坊主 ×1.25） */
+  YK.ratio = id => { const i = YK.I[id]; if (!i) return 0; const h = ov(i, 'h'); if (h) return h; if (!YK.isNew(id)) return 0; if (i.h) return +(i.h * szk(id)).toFixed(3); const d = i.d, vs = (G.ENEMY_IDX[id] && G.ENEMY_IDX[id].vs) || 1; return (d.sz === 'S' ? d.body / 392 * 1.4 : d.body / 392) * vs * szk(id); };   /* vs＝換色版的顯示倍率（大海坊主 ×1.25） */
   YK.cls = id => { const i = YK.I[id]; if (!i || !YK.isNew(id)) return null; const sz = ov(i, 'sz') || i.d.sz; return sz === 'S' ? '小' : sz === 'L' ? '大' : '人'; };
   YK.skill = id => { const i = YK.I[id]; return i ? ov(i, 'sk') : undefined; };
   YK.pool = (o) => { o = o || {}; const out = []; for (const id in YK.I) { const i = YK.I[id], d = i.d; if (i.summon) continue;
@@ -895,7 +897,7 @@ G.MOD(1950, '210_yskill3', (function () {
   (function hkO() { if (!G.oniStep) return G.WAIT(hkO, 50); const os0 = G.oniStep; G.oniStep = function (e) {
       if (!e || e.bb || e.boss) return os0.apply(this, arguments);
       if (!e._p3i) { e._p3i = 1; const c = des(e); e._p3 = c; const u = unitOf(e);
-        if (c === 'Y055' && u && u.act.disguise && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* 天下爭霸：不扮村人（裝成路人時看不見也打不到，探索永遠清不完） */ e._dg = 1; e.delay = 1e9; }
+        if (c === 'Y055' && u && u.act.disguise && !e.hkq && !(G.HW && G.HW.fight) && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* 百鬼夜行、守城：走在行列裡、一波一波來的不扮村人（扮了就站在地圖邊不動，數字停在 29 過不去） */   /* 天下爭霸：不扮村人（裝成路人時看不見也打不到，探索永遠清不完） */ e._dg = 1; e.delay = 1e9; }
         else if (c === 'Y056' && u && u.act.emerge && !e.wv) { const n = Math.ceil(A.dur(u.act.emerge) / TK); e._an = { n: 'emerge', t0: G.t, u: G.t + n }; G.ANLOCK(e, n); e._ivT = G.t + n; }
         else if (c === 'Y057') { e._g0 = e.r0 || e.ratio; e._gi = 0; e._ga = e.atk; } }
       const c = e._p3;

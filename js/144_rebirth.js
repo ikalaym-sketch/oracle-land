@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 144_rebirth.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 轉生、第二輪、古文、神諭之地記
@@ -298,7 +299,7 @@ G.MOD(1790, '194_ng2', (function () {
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); stat = null; if (id === MAP) G.STORY.later(40, put); return r; };
     const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); tk++;
       if (SC.id === MAP && G.mode === 'play') { if (tk % 30 === 0) put(); const n = G.NPC.find(o => o.name === '安倍晴明'); const hw = Q.active && Q.active('hw5');
-        if (n && !hw && hold() && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 110 && !(G.UI.near && G.UI.near.label === '安倍晴明')) G.UI.near = { label: '安倍晴明', kind: 'talk', run: talk }; }
+        if (n && !hw && hold() && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 110 && !(G.UI.near && G.UI.near.label === '安倍晴明')) G.UI.near = { label: '安倍晴明', own: n, kind: 'talk', run: talk }; }
       if (tk % 60 === 0 && stepIs(0) && F().ng2_ten && F().ng2_chi && NG2.shinN() >= 3 && G.mode === 'play' && !G.DLG.active()) { Q.next(QID); dirty(); G.UI.banner('雪的歸來', '兩脈之力和真・三神器都齊了。回出雲大社找晴明'); } }; })();
 
   /* ---------- 祕境：強化形態 ---------- */
@@ -385,7 +386,7 @@ G.MOD(1790, '194_ng2', (function () {
   (function hkE2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step || !G.HW) return G.WAIT(hkE2, 80);
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); G.STORY.later(40, () => { if (SC.id === id) { putG(); putD(); } }); G.STORY.later(120, () => { if (SC.id === id) { putG(); putD(); } }); return r; };
     const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); ++tk; if (G.mode !== 'play') return; if (tk % 60 === 0) { putG(); putD(); }
-      const near = (nm, f) => { const n = G.NPC.find(o => o.name === nm && o.x > -999); if (n && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 120 && !(G.UI.near && G.UI.near.label === nm)) G.UI.near = { label: nm, kind: 'talk', run: f }; };
+      const near = (nm, f) => { const n = G.NPC.find(o => o.name === nm && o.x > -999); if (n && Math.hypot(G.H.x - n.x, (G.H.y - n.y) * 1.6) < 120 && !(G.UI.near && G.UI.near.label === nm)) G.UI.near = { label: nm, own: n, kind: 'talk', run: f }; };
       const g = gHere(); if (g && !(G.HW && G.HW.fight)) near(g[2], () => talkG(g));
       if (SC.id === 'hub_mountain' && stepIs(3) && !(G.HW && G.HW.fight)) near('道摩', talkD); }; })();
   /* ================= r3.288.0　第 3 段：出雲布陣、禍津日決戰、三神器、回憶、雪的歸來、快樂結局 =================
@@ -521,7 +522,7 @@ G.MOD(1790, '194_ng2', (function () {
     for (const o of LV) { if (o.x === undefined) { o.x = h[0] + o.dx; o.y = h[1] + o.dy; o.run = () => { const d = Math.random() < 0.55 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; d ? G.DLG.start(d) : chat(); }; } G.AMB.dwell(o, on); } }
   function chat() { if (busy()) return; const i = (F().ng2_talk || 0) % TALK.length; F().ng2_talk = i + 1; dirty(); G.DLG.start(sayL(TALK[i])); }
   NG2.chat = chat;
-  setInterval(() => { try { shrine(); } catch (e) { console.warn('ng2 live', e); } }, 300);
+  if (G.AMB && G.AMB.folk) G.AMB.folk(shrine);
 }));
 
 /* ■ 195_book

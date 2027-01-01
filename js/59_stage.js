@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 劇情站位：誰出場、站哪裡、同一人只有一個
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            610　59_stage
@@ -46,14 +46,17 @@ G.MOD(610, '59_stage', (function () {
   ST.isBoss = n => { try { return !!bossHere(n); } catch (e) { return false; } };   /* 這個名字就是這張圖的頭目本人嗎（18 頭目復活用） */
   const nm = o => o && (o.name || o.label || o._as || '');   /* _as＝戲裡沒寫名字、其實就是住在這裡的那個人（356） */
   const same = (a, b) => G.CAST ? G.CAST.same(a, b) : a === b;   /* r3.30.0：別名視為同一人（五平＝東村・五平） */
+  const onCam = o => Math.abs(o.x - camX()) < vHalf() * 0.96, inCast = o => { const m = G.SZSTORY && G.SZSTORY.cur && G.SZSTORY.cur(); return !!(m && !m.dead && m.id === SC.id && m.C && Object.values(m.C).includes(o)); };
   function visible(n, mid) { const { vw } = SC.view ? SC.view() : { vw: 900 }, H = G.H, inV = o => o && Math.abs(o.x - H.x) < vw * 0.6;
     /* 剛才附近有妖怪、先躲開的人：輪到他說話就回來（原本只有頭像在說）。要排在最前面：有名牌的人（鐵藏）下一行就當成在場、直接回去了 */
     for (const o of G.NPC) if (o && o.evOff && o.x > -999 && same(nm(o), n)) { o.evOff = 0; if (o.hold0 !== undefined) o.hold = o.hold0; }
     try { if (G.STAGEHERE && G.STAGEHERE().some(k => same(k, n))) return true; } catch (e) {}
+    if (G.AMB && G.AMB.due && G.AMB.due(n)) return true;   /* 住在這裡的人，圖還在載 */
     const here = G.NPC.find(o => same(nm(o), n) && o.x > -999);
-    if (here) { if (!inScene()) callIn(here, n, mid); else if (!inV(here) && here.amb && !here.shop) { const t = spot(n, {}, ST.on.length); here.x = t[0]; here.y = t[1]; here.alpha = 1; here.st = 'idle'; here.hold = true; here.face = G.H.x < here.x ? -1 : 1; } return true; }   /* r3.30.0：同圖已有此人 → 不另生；站得遠就叫過來（現場戲裡的照戲的位置） */
+    if (here) { if (!inScene()) callIn(here, n, mid); else if (!inV(here) && !onCam(here) && here.amb && !here.shop && !inCast(here)) { if (here.march) here.march = 0; callIn(here, n, mid); } return true; }   /* 演出中：場上的人由鏡頭去照，不搬動；不在這場戲裡、又在畫面外的人，從畫面邊走過來（原本一開口就瞬間換到主角旁邊） */   /* r3.30.0：同圖已有此人 → 不另生；站得遠就叫過來（現場戲裡的照戲的位置） */
     /* r3.484.0：本圖有「場景自己畫的人物」說話點（名牌＝名字，或「名字、名字」「名字的商店」「名字・…」）→ 視為已在場，不另外生（奧丁、芙蕾雅、各外傳常駐人物） */
     try { for (const m of (G.HUB && G.HUB.marks) || []) { if (!m || m.x <= -999 || m.kind !== 'talk' || !m.label) continue; for (const t of String(m.label).split(/[、・]/)) if (t === n || same(t, n) || t.startsWith(n + '的')) return true; } } catch (e) {}
+    if (G.MALLY && G.MALLY.list.some(s => s.map === SC.id && s.st !== 'dead' && !s.szHide && s.name && same(s.name, n))) return true;   /* 同行、協戰的人就在場上：說話的就是他，不再放一個 */
     const PY = G.PARTY; if (PY && PY.list && PY.list.some(m => { const D = PY.DEF && PY.DEF[m.id]; return D && same(D.name, n) && inV(m); })) return true;
     if (G.E.some(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && (isHe(e, n) || (e.name && e.name.indexOf(n) >= 0)))) return true;   /* 已經在場上打了：說話的就是他，不再放一個 */
     return false; }
@@ -73,7 +76,7 @@ G.MOD(610, '59_stage', (function () {
     const taken = (x, y) => G.NPC.some(o => o !== n && o.name && o.x > -999 && !CALL.some(c => c.n === o) && hit(x, y, o.x, o.y)) || CALL.some(c => c.n !== n && !c.back && hit(x, y, c.t[0], c.t[1])) || ST.on.some(q => q.t && hit(x, y, q.t[0], q.t[1])) || ((G.PARTY && G.PARTY.list) || []).some(m => hit(x, y, m.x, m.y));
     for (lo of [0.95, 0.36]) for (const [sd, dx] of [[s0, 1.5], [s0, 2.25], [-s0, 1.7], [s0, 3], [-s0, 2.45], [s0, 3.7], [-s0, 3.2]]) for (const dy of lo > 0.5 ? [-0.12, -0.44, 0.24] : [-0.12, -0.44, 0.24, 0.5]) {   /* 往後站優先：太前面腳會被對話框擋住 */ const x = H.x + sd * dx * k, y = H.y + dy * k; if (x < 46 || x > W - 46) continue; const q = (SC.snap && SC.snap(x, y, 'walk', k)) || null; if (q && Math.abs(q[0] - x) < k * 0.4 && Math.abs(q[1] - y) < k * 0.4 && !taken(q[0], q[1]) && !(G.OCC && G.OCC.hid(q[0], q[1]) > 0.3)) return q; }
     const x = H.x + s0 * k * 2 < 46 || H.x + s0 * k * 2 > W - 46 ? H.x - s0 * k * 2 : H.x + s0 * k * 2; return (SC.snap && SC.snap(x, H.y, 'walk', 160)) || [x, H.y]; }
-  function callIn(n, name, mid) { if (n.follow || n._qsKeep || n._cv || n.lock || n.evOff || n.hide || (n.npc === 'xue' && SC.id !== 'hub_shrine') || (!n.amb && !n.npc) || (n.amb && (!n.un || n.an))) return;
+  function callIn(n, name, mid) { if (n.sit || n.follow || n._qsKeep || n._cv || n.lock || n.evOff || n.hide || (n.npc === 'xue' && SC.id !== 'hub_shrine') || (!n.amb && !n.npc) || (n.amb && (!n.un || n.an))) return;
     const H = G.H, d = Math.hypot(n.x - H.x, (n.y - H.y) * 1.4), far = hhk() * 3.3, c0 = CALL.find(c => c.n === n), ear = c0 && c0.ok && !c0.back;
     if (ear && d < far + hhk() * 2) { c0.mid = mid; return; }   /* 剛剛已經叫過來、站好了 */
     if (d <= far && !(c0 && c0.back)) { if (!c0 || c0.ok) { if (n.st === 'walk' && !n.march) n.st = 'idle'; if (!n.march) { if (ear) c0.mid = mid; return; } } else return; }
@@ -93,8 +96,9 @@ G.MOD(610, '59_stage', (function () {
       if (c.p && c.p.length > 1 && Math.hypot(c.p[0][0] - n.x, c.p[0][1] - n.y) < 0.5) c.p.shift();   /* 照轉彎點走，不穿過房子 */
       const h = n._home, g = c.p && c.p.length ? c.p[0] : c.t, dx = g[0] - n.x, dy = g[1] - n.y, d = Math.hypot(dx, dy), v = Math.min(d, G.HERO_H * SC.depth(n.y) * 0.0172 * (c.back ? 1.5 : 2));   /* 走多快＝腳步跟得上的速度（原本比主角跑步還快，腳跟不上，看起來像飛的） */
       const last = !c.p || c.p.length < 2;
-      if (c.back && ((last && d < 4) || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
-      if ((last && d < 4) || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
+      if (c.back && ((last && d < 4) || (Math.abs(n.x - camX()) > vHalf() + 60 && Math.abs(h.x - camX()) > vHalf() + 30))) {   /* 走出畫面就直接回原位；原位在畫面裡的不行，那樣會憑空出現 */ n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
+      const left = d + (c.p ? c.p.length * 2000 : 0); if (c.best === undefined || left < c.best - 0.5) { c.best = left; c.k = 0; }
+      if ((last && d < 4) || (!c.back && ++c.k > 90)) { seatIn(c); continue; }   /* 只有真的卡住（1.5 秒沒有前進）才直接到位；走得比較遠的人讓他走完，不瞬間換位置 */
       if (d < 0.01) continue;
       if (c.p || !G.goStep(n, g[0], g[1], v)) { n.x += dx / d * v; n.y += dy / d * v; } if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
   /* 說完：走回原來的地方（後面還有話要他說的，留著） */
@@ -136,11 +140,12 @@ G.MOD(610, '59_stage', (function () {
       let idl = idle; if (/^b_(gd|ts)_/.test(key)) { const cn = GDCN[n] && u.act[GDCN[n]]; if (cn) idl = cn; let h = 0; for (const q of idl.f) h = Math.max(h, q[3] * (q[8] || 1)); if (h > 0) a.hk = (GDH[n] || 1.05) * (u.refH || 130) / h; }
       if (fb) { a.clip = idl; return; } if (mv === idle || idl !== idle) { a.x = t[0]; a.y = t[1]; a.clip = idl; if (!op.mid) fadeIn(a); return; }   /* r3.885.0：沒有走路圖：直接在位子上淡入，不滑過來 */ a.clip = idl === idle ? mv : idl; let k = 0; const air = op.mid && u.act.fall && curL && /^（[^）]*(落在|落下|降落|飛下|從天)/.test(curL.text || ''); if (air) { a.x = t[0]; a.y = t[1] - 230; a.clip = u.act.fall; let v = 2; const fl = () => { if (!ST.on.includes(o) || SC.id !== sid) return; v = Math.min(15, v + 0.9); a.y = Math.min(t[1], a.y + v); if (a.y >= t[1]) { a.clip = idl; if (G.KF && G.KF.puff) G.KF.puff(a.x, a.y, 1.6); return; } nextF(fl); }; return fl(); }   /* r3.885.0：台詞說「落在…」的人真的從上面落下來 */
       const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy);
-        if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); if (!G.goStep(a, t[0], t[1], s)) { a.x += dx / d * s; a.y += dy / d * s; } nextF(go); }; go(); }, () => 0); }
+        if (d < 6 || ++k > 240) { if (d > 30) fadeIn(a); a.x = t[0]; a.y = t[1]; a.clip = idl; return; }   /* 走得到就讓他走完；真的過不去才在位子上淡入 */ const s = Math.min(d, 5); if (!G.goStep(a, t[0], t[1], s)) { a.x += dx / d * s; a.y += dy / d * s; } nextF(go); }; go(); }, () => 0); }
   /* r3.843.0：任務現場（356 S.star）用：把有專屬圖的角色（酒吞、茨木、道摩…）站在指定位置；身高算法和上面登場相同 */
   G.STAGEPUT = function (n, x, y, p) { const f = (G.CAST && G.CAST.unit(n)) || find(n), key = f && f.k !== 'amb' && f.k !== 'npc' && f.key && f.key(); if (!key) return null; const a = Object.assign({ anim: key, hk: f.hk || 1, nat: f.nat || 1, name: n, x, y, face: -1 }, p || {}); G.NPC.push(a);
     Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
-      a._idle = (f.cn && u.act[f.cn]) || u.act.idle || u.act[clipOf(u, /idle|stand|wait/)] || u.act[Object.keys(u.act)[0]]; a._walk = u.act.walk || u.act.run || u.act[clipOf(u, /walk|run|step/)] || a._idle; a.clip = a._idle; }, () => 0); return a; };
+      const c9 = f.cn || GDCN[n], p9 = c9 && c9.replace(/idle$/, '');   /* 三女神共用一張圖：各用自己的待機、走路（原本站在任務現場時三個都是兀兒德的樣子） */
+      a._idle = (c9 && u.act[c9]) || u.act.idle || u.act[clipOf(u, /idle|stand|wait/)] || u.act[Object.keys(u.act)[0]]; a._walk = (p9 && u.act[p9 + 'walk']) || (p9 && a._idle) || u.act.walk || u.act.run || u.act[clipOf(u, /walk|run|step/)] || a._idle; a.clip = a._idle; }, () => 0); return a; };
   function leave(o) { ST.on = ST.on.filter(x => x !== o); if (!o.a) return; if (o.a.x > -999) RC[o.name] = { x: o.a.x, y: o.a.y, t: G.t, sid: o.sid }; if (o.a.anim || o.a.npc) G.NPC = G.NPC.filter(x => x !== o.a); else if (G.AMB) { if (!o.a.qnew || o.a._ref > 1) o.a._spk = 0; G.AMB.remove(o.a); } }   /* 借用的路人不會被移除（67_cast） */
   function speakers(list) { const s = []; for (const L of list || []) { if (L && L.choice) for (const c of L.choice) s.push(...speakers(c.then)); else if (L && L.who && !SKIP.has(L.who) && !s.includes(L.who)) s.push(L.who); } return s; }
   /* 誰一開始就在場：第一段旁白（或選項）以前說過話的人；台詞一開頭寫著「（走進來）」這類動作的，輪到他說話才登場。
@@ -185,7 +190,7 @@ G.MOD(610, '59_stage', (function () {
       if (!big && !e._hd) { e._hd = 1; const q = (SC.snap && SC.snap(a.x, a.y, 'walk', 120)) || [a.x, a.y]; e.x = q[0]; e.y = q[1]; e.face = G.H.x < e.x ? -1 : 1; } if (e.delay > 0) e.delay = 0; if (e.alpha !== undefined) e.alpha = 1; e.cd = Math.max(e.cd || 0, 60); leave(o); }
     if (L.some(e => (e.qid || e.boss || e.bb || e._qstg || e.hwq || e.elite) && !(e.delay > 0))) for (const o of ST.on.slice()) if (!o.boss) leave(o); }
   /* 每格（對話中也跑，09_main）；沒人管的說話者（別的系統把名單收起來又放回去）一律收掉 */
-  let ot = 0; ST.tick = () => { try { if (TQ.length) { const q = TQ; TQ = []; for (const f of q) f(); } if (CALL.length) callStep(); if (G.DLG.active()) { onLine(); for (const n of (G.AMB && G.AMB.list) || []) if (n.alpha < 1 && n._fa === n.alpha) n.alpha = n._fa = Math.min(1, n.alpha + 0.08); }   /* 對話中才登場的人：淡入照樣走完（路人的淡入在對話中會停住，人是透明的）；別人另外設過透明度的（亡魂）不動 */ hand(); if (++ot % 15 === 0) for (const n of G.NPC.slice()) if (n && n._spk && !ST.on.some(o => o.a === n)) { if (n.amb && !n.qnew) n._spk = 0; else drop(n); } } catch (x) { console.warn('stage tick', x); } };
+  let ot = 0; ST.tick = () => { try { if (TQ.length) { const q = TQ; TQ = []; for (const f of q) f(); } if (CALL.length) callStep(); if (G.DLG.active()) { onLine(); for (const n of (G.AMB && G.AMB.list) || []) if (n.alpha < 1 && n._fa === n.alpha) n.alpha = n._fa = Math.min(1, n.alpha + 0.08); for (const n of ((G.AMB && G.AMB.list) || []).slice()) if (n.march && n.st === 'walk' && !n._call && n.x > -900) G.AMB.goOn(n); }   /* 對話中才登場的人：淡入照樣走完（路人的淡入在對話中會停住，人是透明的）；別人另外設過透明度的（亡魂）不動 */ hand(); if (++ot % 15 === 0) for (const n of G.NPC.slice()) if (n && n._spk && !ST.on.some(o => o.a === n)) { if (n.amb && !n.qnew) n._spk = 0; else drop(n); } } catch (x) { console.warn('stage tick', x); } };
   ST.clear = () => { for (const o of ST.on.slice()) leave(o); };
   /* 夥伴就在隊伍裡：標記要他站在哪裡說話，就由他本人走過去等，不另外放一個 */
   ST.lead = (name, x, y, live) => { const P = ((G.PARTY && G.PARTY.list) || []).find(m => { const D = G.PARTY.DEF[m.id]; return D && same(D.name, name) && m.st !== 'down'; }); if (!P) return null;
@@ -196,7 +201,7 @@ G.MOD(610, '59_stage', (function () {
     const beat = !!G.SAVE.data.flags['boss_' + SC.id];   // r3.141.0：本圖頭目已打倒 → 說完話就退場
     for (const o of ST.on.slice()) if (o.boss && (o.sid !== SC.id || (beat && !G.DLG.active()) || (up && !G.DLG.active() && ++o._up > 8))) leave(o); };   /* 正常由 hand() 交接；頭目開打 2 秒後還對不上名字的也收掉 */
   /* r3.141.0：說話的人到位才出對話框：登場者還在載入／走位 → 對話框不畫、點擊無效、字不跑（最多 2 秒） */
-  let wait = 0, last = new Map();
+  let wait = 0, more = 0, last = new Map();
   const late = c => !c.ok && !c.back && (!c.mid || c.now);
   /* 圖載好、畫得出來才算到（網路慢時人到了、圖還沒來，畫面上是空的） */
   const imgOk = n => { try { const R = G.GLR, u = n && (n.un || (n.u && n.u.act ? n.u : null)); if (!R || !R.on || !R.rdy || !u || !u.imgs) return true; const c = u.act[n.act] || (n.clip && n.clip.f ? n.clip : null) || u.act.idle, f = c && c.f && c.f[0], im = u.imgs[(f && f[7]) || 0]; return !im || R.rdy(im); } catch (x) { return true; } };
@@ -204,7 +209,8 @@ G.MOD(610, '59_stage', (function () {
       if (!a.u) return false; const p = last.get(a), mv = !p || Math.abs(p[0] - a.x) > 0.5 || Math.abs(p[1] - a.y) > 0.5; last.set(a, [a.x, a.y]); if (mv) return false; } return true; };
   const D = G.DLG, ds0 = D.start; D.start = function () { const r = ds0.apply(this, arguments); last = new Map(); wait = CALL.some(late) ? 200 : ST.on.length ? 120 : 0; return r; };
   const dst0 = D.step, dt0 = D.tap, dd0 = D.draw;
-  D.step = function () { if (wait && (--wait <= 0 || ready())) { wait = 0; for (const c of CALL) if (late(c)) seatIn(c); for (const o of ST.on) if (!o.mid && !o.boss && o.a && !o.a.amb && o.t && o.a.x > -900) { o.a.x = o.t[0]; o.a.y = o.t[1]; } } if (wait) return; return dst0.apply(this, arguments); };
+  D.step = function () { if (wait === 1 && !ready() && more < 3 && ST.on.some(o => !o.mid && !o.boss && o.a && !o.a.amb && o.t && o.a.x > -900 && Math.hypot(o.a.x - o.t[0], o.a.y - o.t[1]) > 30)) { more++; wait = 60; }   /* 還在走過來：再等一下（最多三次） */
+    if (wait && (--wait <= 0 || ready())) { wait = 0; more = 0; for (const c of CALL) if (late(c)) { if (Math.abs(c.n.x - camX()) < vHalf() + 20 && Math.hypot(c.t[0] - c.n.x, c.t[1] - c.n.y) > 20) { c.mid = true; c.now = 0; } else seatIn(c); }   /* 看得到、還在走的人：對話先開始，他繼續走到位子 */ for (const o of ST.on) if (!o.mid && !o.boss && o.a && !o.a.amb && o.t && o.a.x > -900) { if (Math.hypot(o.a.x - o.t[0], o.a.y - o.t[1]) > 30) { if (Math.abs(o.a.x - camX()) < vHalf() + 20) { o.mid = true; continue; } fadeIn(o.a); } o.a.x = o.t[0]; o.a.y = o.t[1]; } } if (wait) return; return dst0.apply(this, arguments); };
   D.tap = function () { if (wait) return; return dt0.apply(this, arguments); };
   D.draw = function () { if (wait) return; return dd0.apply(this, arguments); };
   ST.waiting = () => wait > 0;   /* 人還沒到齊，對話框還沒出現 */
@@ -239,7 +245,7 @@ G.MOD(690, '67_cast', (function () {
   const made = n => { if (n) { n.qnew = 1; n._ref = 1; dirty = 1; } return n; };
   const story = (name, pid) => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && samePer(o, name, pid));   // r3.141.0：劇情專用人物（小雪、阿松、權爺、小太、鐵心）
   /* 現場戲的人（_qsKeep）一定自己站到戲裡的位置，不借用別處的同一人（平八在城西閒聊，工人那場就找不到他）；別處那位由 onePer 先藏起來，戲收掉再放回 */
-  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && o._qsKeep)) return add0(u, x, y, o).then(made);
+  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && (o._qsKeep || o.many))) return add0(u, x, y, o).then(made);   /* many＝同名的士兵，本來就不只一個 */
     /* 跟在身邊的人：圖還在載的時候先記名，這段時間劇情要叫同一個人，等他到了直接用他（原本以為他不在，又放一個，整段對話站兩個莉莉安） */
     if (o.follow) { const k = SC.id + '|' + core(name), w = pend[k] || Promise.resolve(), p = add0(u, x, y, o).then(made); pend[k] = Promise.all([w, p]).catch(() => 0); return p; }
     const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
@@ -294,7 +300,7 @@ G.MOD(690, '67_cast', (function () {
   /* r3.366.0：同一個人（同人物編號）在地圖上只留一個——不分路人／任務生成／劇情演員。
    *  多出來的先移出畫面（記 _dupX），留下的那位消失後再放回；任務記號（委託 !、對話 ?）一律綁到留下的那位，名牌不再分兩處。 */
   const vis = o => o && o.x > -999 && !o.evOff && G.NPC.includes(o);
-  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
+  function onePer() { const L = G.NPC.filter(o => o && o.name && !o.many && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
     const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }   /* 沒編號的同名者，跟著有編號的那位歸成同一人 */
     const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
     const ref = o => allM().some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
@@ -307,7 +313,7 @@ G.MOD(690, '67_cast', (function () {
     /* 對話／委託記號：綁定的人不在了或還沒綁 → 綁到地圖上同一人（記號跟著走，不會一個在人身上、一個留在原地） */
     for (const m of allM()) { if (m.kind !== 'talk' || !((m.q && m.q !== 1) || (m.n && m.n.amb)) || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
       const k = m.pid || (G.ID && G.ID.NM[m.label]) || null; if (!k && !m.label) continue;
-      const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; m.x = p.x; m.y = p.y; } } }
+      const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; [m.x, m.y] = AM.at(p); } } }
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0 || dirty) { dirty = 0; try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
   /* ---------- 4. 沒有專屬圖的劇情角色：指定用哪張圖 ---------- */
   const UA = G.DATA['67_cast'].UA;
@@ -332,7 +338,7 @@ G.MOD(690, '67_cast', (function () {
   const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || AM.town(SC.id) || FIGHT.test(G.EV.cur.n || '')));
   /* r3.284.0：戰鬥類世界事件在安全區／城鎮：所有人（含店家、傳送役、任務要找的人、頭目住民）直接消失；事件結束、地圖上沒有敵人 3 秒後才回來，不淡入 */
   let quietT = 0; const hostile = () => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
-  const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco || n.hwimg || n.hwA;
+  const ownEv = n => n.war || n._evc || n.st === 'ev' || n._def ||   /* war＝會打的士兵：有敵人時不退場，上前打（281） */ n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco || n.hwimg || n.hwA;
   function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && !(G.HW && (G.HW.sc || G.HW.fight));   /* r3.306.6：任何地圖的戰鬥事件都一樣：人物全部退場 */
     /* r3.367.0：城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目，不只世界事件）→ 一樣全員退場 */
     const townish = !!(SC.def && (SC.def.safe || SC.def.town || AM.town(SC.id) || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && G.HW.sc) && hostile();   /* r3.788.0：城戰防守（HW.fight，如守住避難所）也讓住民退場；HW 道具／盟友不在此列 */
@@ -368,7 +374,7 @@ G.MOD(690, '67_cast', (function () {
   /* 劇情點（06 的阿松、勘婆…名牌）：用 Q.busy 讓位——戰鬥事件中，或該處的人已退場，就不畫也不能互動 */
   /* r3.307.1：換地圖時清掉上一張圖的退場計時（不然打完事件後，到下一張有怪的地圖全員一直退場） */
   (function hkQ() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkQ, 60); const e0 = G.STORY.onEnter; G.STORY.onEnter = function () { quietT = 0; return e0.apply(this, arguments); }; })();
-  { const b0 = Q.busy; Q.busy = (x, y) => (b0 && b0(x, y)) || quietT > 0 || G.NPC.some(n => n.evOff && n.name && Math.hypot(n.x - x, n.y - y) < 160); }
+  { const b0 = Q.busy; Q.busy = (x, y, who) => (b0 && b0(x, y, who)) || quietT > 0 || G.NPC.some(n => n.evOff && n.name && Math.hypot(n.x - x, n.y - y) < 160); }
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
   /* r3.307.5：對外的「同一人」：兩邊都有人物編號就比編號，否則比名字（過場演員、任務波次、小雪等都用這個） */
   const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
@@ -441,6 +447,11 @@ G.MOD(705, '69_stand', (function () {
     if (!best) return [e.x + (o.x < e.x ? -1 : 1) * reach, e.y + 6]; M.set(o, { i: best[2], t: G.t }); WANT.set(o, [best[0], best[1], G.t]); if (WANT.size > 24) for (const [q, v] of WANT) if (G.t - v[2] > 60) WANT.delete(q); return best; }
   /* ---------- 五、固定物件 ---------- */
   const TB = G.DATA['69_stand'].T, MV = new WeakMap(); let SO = [], sT0 = -99, sN = 0, sId = ''; const SGN = new Map();
+  /* 場景自己畫的東西（外傳、守護之龍、終章的車、攤子、柱子，不是 G.NPC 裡的物件）用這個登記：G.STAND.src(put => put(圖名, x, y 底線, 倍率, 本體))
+   * 圖名＝69_stand 表 OBJ 的名字（腳底範圍、大小都在表裡）；倍率＝1 就是表裡的大小，會跟著遠近縮放的給 SC.depth(y)；本體＝會移動的東西要給，正在動就不擋 */
+  const BOX = [], SRC = [], src = f => { SRC.push(f); sId = ''; }, mvg = (o, x, y) => { const w = MV.get(o); if (!w || w.x !== x || w.y !== y) { MV.set(o, { x, y, t: w ? G.t : -99 }); return !!w; } return G.t - w.t < 40; },   /* 正在動的（推著走的車、漂流木）不擋 */
+    foot = (D, x, y, e, f, o, g) => { for (const [c, r] of D.s) SO.push({ x: x + c * e * f, y: y - (D.u + D.d * 0.7) * e, ax: r * e, ay: D.d * e, o, g }); },
+    put = (nm, x, y, k, o) => { const D = TB.OBJ[nm]; if (!D) { G.STAND.miss[nm] = SC.id; return; } if (o && mvg(o, x, y)) return; const e = G.HERO_H * Math.abs(k || 1); BOX.push([x - D.w * e * 0.46, y - D.h * e, x + D.w * e * 0.46, y]); foot(D, x, y, e, k < 0 ? -1 : 1, o, 1); };
   const nameOf = n => { const o = n.objd || (n.nav && n.save && 'img:obj_' + (/^O\d/.test(SC.id) ? 'pray_greek' : /^E\d/.test(SC.id) ? 'pray_west' : '')) || ''; let k = o.slice(0, 4) === 'img:' ? o.slice(4) : /^obj_/.test(o) ? o : n.qsimg ? (/_objs_(obj_.+)_webp$/.exec(n.qsimg) || [])[1] : ''; return k && k.slice(0, 4) === 'obj_' ? k.slice(4) : ''; };
   function solids() { if (sId === SC.id && G.t - sT0 < 12 && sN === G.NPC.length) return SO; sId = SC.id; sT0 = G.t; sN = G.NPC.length; SO = [];
     for (const n of G.NPC) { if (!n || !(n.x > -900) || (typeof n.alpha === 'number' && n.alpha < 0.5) || n.z > 4 || n.fade || (n.m && n.m.hang) || n.noSolid) continue; const k = HH(n.y);
@@ -448,8 +459,9 @@ G.MOD(705, '69_stand', (function () {
       if (n.prop && /^sign_/.test(n.k || '')) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: 0.16 * k, ay: 0.07 * k, o: n }); continue; }
       if (n.wp && !n.dead) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (/banner/.test(n.s) ? 0.08 : 0.34) * k * (n.k || 1), ay: 0.1 * k, o: n }); continue; }
       const nm = nameOf(n), D = nm && TB.OBJ[nm]; if (!D) { if (nm && G.STAND.miss) G.STAND.miss[nm] = SC.id; continue; }
-      const w = MV.get(n); if (!w || w.x !== n.x || w.y !== n.y) { MV.set(n, { x: n.x, y: n.y, t: w ? G.t : -99 }); if (w) continue; } else if (G.t - w.t < 40) continue;   /* 正在動的（推著走的車、漂流木）不擋 */
-      const e = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D.w * k)) / D.w : k, f = n.qsimg && n.face < 0 ? -1 : 1; for (const [c, r] of D.s) SO.push({ x: n.x + c * e * f, y: n.y + (n.bob || 0) - (D.u + D.d * 0.7) * e, ax: r * e, ay: D.d * e, o: n }); }
+      if (mvg(n, n.x, n.y)) continue;
+      const e = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D.w * k)) / D.w : k, f = n.qsimg && n.face < 0 ? -1 : 1; foot(D, n.x, n.y + (n.bob || 0), e, f, n); }
+    BOX.length = 0; for (const f of SRC) f(put);
     for (const [key, q] of SGN) { if (G.t - q.t > 30 || q.id !== SC.id) { SGN.delete(key); continue; } SO.push(q); }
     return SO; }
   /* 大型的東西不能比人小：場景指定的寬度太小時，照表（MINH＝至少幾個主角高）放大。鳥居原圖是 3 個人高，被指定寬度縮到跟人一樣高 */
@@ -457,7 +469,7 @@ G.MOD(705, '69_stand', (function () {
   /* ---------- 名牌屬於誰（全遊戲只在這裡決定） ----------
    * 一、有綁定人（m.n）就是那個人；二、物件自己登記是這個點的（o.m === m）；三、都沒有 → 找腳邊最近的物件（照它畫出來的寬度算）。找到就記住，物件收掉才重找。
    * 名牌、地上的光、驚嘆號都放在它身上，不再用「點的座標」去猜高度 */
-  function owner(m) { if (m.n) return m.n; if (m._own && G.NPC.includes(m._own)) return m._own; if (G.t - (m._ownT || -99) < 20) return null; m._ownT = G.t; const k = HH(m.y); let b = null, bd = 1;
+  function owner(m) { if (m.n) return m.n; const s9 = m.st || (m.sts && m.sts.length === 1 && m.sts[0]); if (s9 && G.NPC.includes(s9)) return s9;   /* 任務點自己放的人（站著的圖）：牌子也掛在他頭上 */ if (m._own && G.NPC.includes(m._own)) return m._own; if (G.t - (m._ownT || -99) < 20) return null; m._ownT = G.t; const k = HH(m.y); let b = null, bd = 1;
     for (const n of G.NPC) { if (!n || !(n.x > -900) || n === m) continue; if (n.m === m) { b = n; break; } if (n.m || n._dec || n._ma || n.an || !(n.qsimg || n.nav || n.wp || n.hwimg || n.prop || n._hill || n.pet)) continue;
       const nm = nameOf(n), D = nm && TB.OBJ[nm], w = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D ? D.w * k : k)) : D ? D.w * k : k * 0.5, d = Math.hypot((n.x - m.x) / (w * 0.5 + k * 0.3), (n.y - m.y) / (k * 0.85)); if (d < bd) { bd = d; b = n; } }
     return (m._own = b); }
@@ -466,6 +478,10 @@ G.MOD(705, '69_stand', (function () {
   /* 往物件裡面走才算擋；身體有寬度，所以多留 0.12 個身高 */
   const inObj = (q, x0, y0, x1, y1, k) => { const ax = q.ax + 0.12 * k, ay = q.ay + 0.05 * k, d1 = Math.hypot((x1 - q.x) / ax, (y1 - q.y) / ay); return d1 < 1 && d1 < Math.hypot((x0 - q.x) / ax, (y0 - q.y) / ay); };
   function block(x0, y0, x1, y1) { if (war()) return false; const L = solids(); if (!L.length) return false; const k = HH(y0); for (const q of L) if (Math.abs(x1 - q.x) < q.ax + k && Math.abs(y1 - q.y) < q.ay + k && inObj(q, x0, y0, x1, y1, k)) return true; return false; }
+  /* 這一點在場景物件裡面、或太靠近（挑站的位置、放祈願石、冒出妖怪用：02 SC.room 會避開；人走過去不受影響） */
+  const inside = (x, y) => { if (war()) return false; const k = HH(y); for (const q of solids()) if (q.g && Math.hypot((x - q.x) / (q.ax + 0.5 * k), (y - q.y) / (q.ay + 0.34 * k)) < 1) return true; return false; };
+  /* 站在這裡，身體被前面的場景物件擋住多少（0～1）；48 OCC.hid 會一起算 */
+  const veil = (x, y) => { if (war()) return 0; solids(); const k = HH(y); let n = 0; for (const up of [0.2, 0.5, 0.8]) for (const dx of [-0.14, 0.14]) { const X = x + dx * k, Y = y - up * k; if (BOX.some(b => y < b[3] - 2 && X > b[0] && X < b[2] && Y > b[1] && Y < b[3])) n++; } return n / 6; };
   /* ---------- 三、主角不穿過站著的人 ---------- */
   const BX = 0.44, BY = 0.24; let pass = 0, stk = 0;
   /* 碰到的東西一律當成橢圓：{ x, y, ax, ay }，人和物件同一套滑法 */
@@ -500,5 +516,5 @@ G.MOD(705, '69_stand', (function () {
     n._dg = o + Math.max(-0.7, Math.min(0.7, w - o)); return y + n._dg; }
   /* 剛進地圖：畫面亮起來以前先排好 */
   let mp = null, mt = 0; function tick() { resid(); if (mp !== SC.id) { mp = SC.id; mt = G.t; side = 0; } if (G.t - mt < 12) for (let i = 0; i < 6; i++) { T0 = -1; step(); } }
-  G.STAND = { owner, fitW, turn, head, around, SLOT, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = hvx = 0; hy0 = hx9 = null; }, lag, miss: {}, solids, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
+  G.STAND = { owner, fitW, turn, head, around, SLOT, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = hvx = 0; hy0 = hx9 = null; }, lag, miss: {}, solids, src, inside, veil, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
 }));

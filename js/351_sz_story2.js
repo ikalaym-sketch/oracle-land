@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 351_sz_story2.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -970,11 +971,11 @@ G.MOD(3170, '351_sz_story2', (function () {
         beats: () => [{ fn: () => { allyDrop('ql'); allyDrop('li'); }, say: L(...G.LN('mo.12')) }],
         done: () => { flag('mo_outer'); if (G.SZM_EXITS) G.SZM_EXITS(); } }),
       fn('SZ42', '機關城・核心：首', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [560, 650], face: 1 }],
-        beats: () => [{ say: L({ do: () => { const S = G.SZFX; if (S) S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360); } }, ...G.LN('mo.13'),
-            { do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360); S.arrive(b ? b.x : H.x + 300, b ? b.y : H.y, { fx: 'eruption', shake: 10, h: 3.0, top: 'holy_glint', top2: 'fire_burst' }); } }, ...G.LN('mo.14')) }] }),
+        beats: () => [{ say: L({ do: () => { const S = G.SZFX; if (S) S.need('機關衛士・首', 'b_sz_jiguan_chief', 2.8, 360); } }, ...G.LN('mo.13'),
+            { do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 2.8, 360); S.arrive(b ? b.x : H.x + 300, b ? b.y : H.y, { fx: 'eruption', shake: 10, h: 2.8, top: 'holy_glint', top2: 'fire_burst' }); } }, ...G.LN('mo.14')) }] }),
       chiefStep,
       fn('SZ42', '機關城・核心：守印。印失，守人。', { near: null, cast: [{ k: 'ql', u: U_QL, name: '禽小鈴', at: [700, 640], face: 1 }],
-        beats: (C, m) => [{ fn: () => { allyDrop('ql'); if (F().mo_chief === 'calm') bStand(m, 'jc', 'b_sz_jiguan_chief', 'jc_kneel_idle', '機關衛士・首', 900, 600, -1, 0.9); }, say: L(() => F().mo_chief === 'break' ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 3.0, 360), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; S.burst(x, y - 140, 'blast', 50); S.later(10, () => { S.burst(x, y, 'bone_crush', 60); S.burst(x, y, 'press_dust', 50); G.SC.shake = 12; }); if (b) S.fall(b, { delay: 12, how: 'parts' }); } }, ...G.LN('mo.15')]
+        beats: (C, m) => [{ fn: () => { allyDrop('ql'); if (F().mo_chief === 'calm') bStand(m, 'jc', 'b_sz_jiguan_chief', 'jc_kneel_idle', '機關衛士・首', 900, 600, -1, 0.9); }, say: L(() => F().mo_chief === 'break' ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('機關衛士・首', 'b_sz_jiguan_chief', 2.8, 360), x = b ? b.x : H.x + 300, y = b ? b.y : H.y; S.burst(x, y - 140, 'blast', 50); S.later(10, () => { S.burst(x, y, 'bone_crush', 60); S.burst(x, y, 'press_dust', 50); G.SC.shake = 12; }); if (b) S.fall(b, { delay: 12, how: 'parts' }); } }, ...G.LN('mo.15')]
             : [...G.LN('mo.16'), X('寫著什麼？')(),
               ...G.LN('mo.17')]) }],
         done: () => flag('mo_core') }),
@@ -1021,7 +1022,7 @@ G.MOD(3170, '351_sz_story2', (function () {
           { fn: () => { pose(C.li, 'atk2'); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_attack2; fx(n, 'stone_crack', 40); G.SC.shake = 8; }, wait: 25 },
           { fn: () => pose(C.li, 'idle'), say: L(...G.LN('sz14.6'), X('（摀住嘴）……三娘。柳三娘！'), ...G.LN('sz14.7')) },
           { fn: () => { pose(C.li, 'skill2'); const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_skill1; fx(n, 'stomp_wave', 50); fx(C.li, 'kick_impact', 30); G.SC.shake = 12; }, wait: 20 },
-          { fn: () => { pose(C.li, 'down'); C.li.x -= 160; const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_idle; }, say: L(...G.LN('sz14.8')) },
+          { fn: () => { pose(C.li, 'down'); for (let i = 1; i <= 10; i++) G.SZFX.later(i, () => { C.li.x -= 16; });   /* 被打飛：滑出去，不是瞬間換位置 */ const n = m.C.cy; if (n && n.u) n.clip = n.u.act.ca_idle; }, say: L(...G.LN('sz14.8')) },
           { fn: () => pose(C.li, 'lost'), say: L(...G.LN('sz14.9')) },
           { fn: () => bGone(m, 'cy'), wait: 2 }],
         done: () => flag('sz14_duel') }),
@@ -1430,7 +1431,7 @@ G.MOD(3170, '351_sz_story2', (function () {
           { fn: () => TITAN(m, 'ia', 'b_sz_iapetus', 'ia_idle', '伊阿珀托斯', 1050, 580, 1.4), wait: 5 }, { until: () => m.C.ia && m.C.ia.u, late: () => 0, wait: 300 },
           { say: L(...G.LN('sz19.2')) },
           { fn: () => TITAN(m, 'hy', 'b_sz_hyperion', 'hp_idle', '許珀里翁', 1220, 620, 1.4), wait: 5 }, { until: () => m.C.hy && m.C.hy.u, late: () => 0, wait: 300 },
-          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('許珀里翁', 'b_sz_hyperion', 3.0, 320); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 40, { fx: 'holy_burst', h: 3.0, top: 'holy_glint', top2: 'holy_burst' }); } }, ...G.LN('sz19.3')) }],
+          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('許珀里翁', 'b_sz_hyperion', 2.8, 320); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 40, { fx: 'holy_burst', h: 2.8, top: 'holy_glint', top2: 'holy_burst' }); } }, ...G.LN('sz19.3')) }],
         done: () => flag('sz19_open') }),
       fn('SZ39', '無盡深淵：苦戰', { near: null, cast: [{ k: 'zs', who: '宙斯', at: [820, 620] }, { k: 'od', who: '奧丁', at: [760, 600] }, { k: 'fy', who: '芙蕾雅', at: [520, 620] }, { k: 'at', who: '雅典娜', at: [460, 600] }],
         beats: (C, m) => [{ fn: () => { TITAN(m, 'ia', 'b_sz_iapetus', 'ia_idle', '伊阿珀托斯', 1050, 580, 1.4); TITAN(m, 'hy', 'b_sz_hyperion', 'hp_idle', '許珀里翁', 1220, 620, 1.4); }, wait: 5 }, { until: () => m.C.ia && m.C.ia.u && m.C.hy && m.C.hy.u, late: () => 0, wait: 300 },
@@ -1441,7 +1442,7 @@ G.MOD(3170, '351_sz_story2', (function () {
           { fn: () => { const n = m.C.hy; fx(n, 'lightning_strike', 50); n.clip = n.u.act.hp_hurt; G.SC.shake = 10; }, say: L({ do: () => { if (G.SZFX) G.SZFX.cue('zeusBolt'); } }, ...G.LN('sz19.8')) },
           { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_skill2; fx(C.zs, 'fire_burst', 60); }, say: L(...G.LN('sz19.9')) },
           { fn: () => { const n = m.C.hy; n.clip = n.u.act.hp_idle; TITAN(m, 'kr', 'b_sz_kronos', 'kr_walk', '克洛諾斯', 1100, 520, 1.6); fx({ x: 975, y: 520, face: -1 }, 'dark_wave', 60); }, wait: 10 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 60, { roar: 1, shake: 14, h: 3.6, top: 'dark_wave', top2: 'holy_burst' }); } }, ...G.LN('sz19.10')) },
+          { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_idle; }, say: L({ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 2.8, 380); S.arrive(b ? b.x : H.x + 320, b ? b.y : H.y - 60, { roar: 1, shake: 14, h: 2.8, top: 'dark_wave', top2: 'holy_burst' }); } }, ...G.LN('sz19.10')) },
           { fn: () => { const n = m.C.kr; fx(n, 'lightning_strike', 50); fx(n, 'holy_trail', 40); n.clip = n.u.act.kr_hurt; G.SC.shake = 12; }, say: L(...G.LN('sz19.11')) },
           { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_skill3 || n.clip; fx(n, 'holy_burst', 60); }, say: L(...G.LN('sz19.12'), { do: () => { if (G.SZFX) G.SZFX.cue('timeStop'); } }, ...G.LN('sz19.13')) },
           { fn: () => { const n = m.C.kr; n.clip = n.u.act.kr_attack1; G.SC.shake = 14; fx(C.zs, 'kick_impact', 40); fx(C.od, 'kick_impact', 40); C.zs.x = 240; C.od.x = 180; }, wait: 30 },
@@ -1457,17 +1458,17 @@ G.MOD(3170, '351_sz_story2', (function () {
       bossStep('SZ39', 'sz_iapetus', '無盡深淵：打倒伊阿珀托斯', [1000, 620]),
       fn('SZ39', '無盡深淵：時間之王', { near: null, cast: NORNS(700).concat([{ k: 'ly', u: U_LY, name: '黎鳶', at: [820, 660], face: 1 }]),
         beats: (C, m) => [{ fn: () => TITAN(m, 'kr', 'b_sz_kronos', 'kr_idle', '克洛諾斯', 1100, 560, 1.6), wait: 5 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { say: L(...G.LN('sz19.18'), { do: () => { const S = G.SZFX; if (S) S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); } }, ...G.LN('sz19.19')) }, { fn: () => bGone(m, 'kr'), wait: 2 }] }),
+          { say: L(...G.LN('sz19.18'), { do: () => { const S = G.SZFX; if (S) S.need('克洛諾斯', 'b_sz_kronos', 2.8, 380); } }, ...G.LN('sz19.19')) }, { fn: () => bGone(m, 'kr'), wait: 2 }] }),
       lockBoss('SZ39', 'sz_kronos', '無盡深淵：擋住克洛諾斯', [1100, 600], 0.05, [
         [0.7, G.LN('sz19.20')],
-        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380), x = b ? b.x : H.x + 260, y = b ? b.y : H.y; S.dash(H, x - 90, y, { trail: 'holy_trail', end: 'bone_crush', how: 'light' }); S.later(14, () => { S.burst(x, y - 150, 'cross_cut', 40); S.burst(x, y - 150, 'holy_burst', 50); }); } }, ...G.LN('sz19.21')]],
+        [0.4, [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 2.8, 380), x = b ? b.x : H.x + 260, y = b ? b.y : H.y; S.dash(H, x - 90, y, { trail: 'holy_trail', end: 'bone_crush', how: 'light' }); S.later(14, () => { S.burst(x, y - 150, 'cross_cut', 40); S.burst(x, y - 150, 'holy_burst', 50); }); } }, ...G.LN('sz19.21')]],
         [0.15, G.LN('sz19.22')]]),
       fn('SZ39', '無盡深淵：最後一擊', { near: null, cast: [{ k: 'ly', u: U_LY, name: '黎鳶', at: [940, 560], face: 1 }, LIa([700, 640])],
         beats: (C, m) => [{ fn: () => { allyDrop('li'); flag('sz19_kronos_fight'); TITAN(m, 'kr', 'b_sz_kronos', 'kr_down', '克洛諾斯', 1150, 600, 1.6); }, wait: 5 }, { until: () => m.C.kr && m.C.kr.u, late: () => 0, wait: 300 },
-          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const k = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380); S.pose && 0; if (k) S.kneel(k); } }, ...G.LN('sz19.23')) },
+          { say: L({ do: () => { const S = G.SZFX; if (!S) return; const k = S.need('克洛諾斯', 'b_sz_kronos', 2.8, 380); S.pose && 0; if (k) S.kneel(k); } }, ...G.LN('sz19.23')) },
           { fn: () => { const n = m.C.kr; if (n.u) n.clip = n.u.act.kr_attack2; if (trustLuo()) { fx({ x: 975, y: 500, face: 1 }, 'blood_trail', 50); HW().add(U_LUO, 1000, 570, '洛千機', {}).then(o => { if (!o) return; o.sz = 1; o.szGhost = 1; m.C.lu = o; m.ns.push(o); o.face = 1; }); }
               else { npcGo(C.li, 1000, 570); } }, wait: 30 },
-          { say: L(() => trustLuo() ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 3.6, 380), x = b ? b.x : H.x + 300; S.burst(x + 200, H.y - 60, 'blood_trail', 50); S.later(8, () => S.burst(x, H.y - 80, 'fire_burst', 40)); } }, ...G.LN('sz19.24'),
+          { say: L(() => trustLuo() ? [{ do: () => { const S = G.SZFX; if (!S) return; const b = S.need('克洛諾斯', 'b_sz_kronos', 2.8, 380), x = b ? b.x : H.x + 300; S.burst(x + 200, H.y - 60, 'blood_trail', 50); S.later(8, () => S.burst(x, H.y - 80, 'fire_burst', 40)); } }, ...G.LN('sz19.24'),
               { do: () => { const S = G.SZFX; if (!S) return; const n = S.who('洛千機') || S.who('黎鳶'), x = n ? n.x : H.x + 200, y = n ? n.y : H.y; S.burst(x, y - 120, 'cross_cut', 40); S.later(6, () => { S.burst(x, y - 100, 'holy_burst', 60); G.hitstop = 10; G.SC.shake = 10; }); } }, ...G.LN('sz19.25')]
             : G.LN('sz19.26')) },
           { fn: () => { if (trustLuo()) { const o = m.C.lu; if (o) { fx(o, 'blood_burst', 40); fx(o, 'holy_glint', 50); AMB().remove(o); delete m.C.lu; } flag('sz19_luo'); } else flag('sz19_li'); }, say: L(() => trustLuo() ? G.LN('sz19.27') : null) },
@@ -1515,7 +1516,7 @@ G.MOD(3170, '351_sz_story2', (function () {
       fn('SZ38', '香格里拉：眾神', { near: null, cast: [{ k: 'od', who: '奧丁', at: [700, 600] }, { k: 'fy', who: '芙蕾雅', at: [600, 620] }, { k: 'zs', who: '宙斯', at: [1000, 600] }, { k: 'at', who: '雅典娜', at: [1100, 620] }, standIn('nw', 'nuwa', '女媧', [860, 560], -1), standIn('fx', 'fuxi', '伏羲', [940, 570], -1), KG([480, 640], 1), { k: 'ql', u: U_QL, name: '禽小鈴', at: [400, 650], face: 1 }],
         beats: (C, m) => [{ fn: () => { if (split()) HW().add(U_LUO, 780, 640, '洛千機', {}).then(o => { if (!o) return; o.sz = 1; o.szGhost = 1; m.C.lu = o; m.ns.push(o); }); }, wait: 15 },
           { say: L(() => split() ? [...G.LN('szep.10'), 洛('（看著蒼真，看著黎鳶，看著' + (xueHere() ? '小雪' : '白丸') + '）……那我走囉。'), ...G.LN('szep.11')] : null) },
-          { fn: () => { if (m.C.lu) { npcGo(m.C.lu, 200, 600); } }, wait: 10 },
+          { fn: () => { if (m.C.lu) npcGo(m.C.lu, G.SC.cam.x - G.SC.view().vw / 2 - 60, 620, 2.6, 1); }, until: () => !m.C.lu || !G.NPC.includes(m.C.lu), wait: 260 },
           { say: L(...G.LN('szep.12')) }],
         done: () => { if (split()) flag('ep_luo_north'); flag('ep_gods'); } }),
       fn('SZ28', '醉仙湖・客棧：兩碗酒', { near: null, cast: [LIa([760, 640]), { k: 'ly', u: U_LY, name: '黎鳶', at: [600, 660], face: 1 }],
@@ -1574,7 +1575,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* ======================= 通關後（台詞稿 2026-12-16_0930_SZ_POSTGAME_SCRIPT_v1）：器紋、器冢、鎮妖塔、牛魔王、撒旦 ======================= */
   const done2 = () => !!F().sz_end;
   /* 頭目戰（不在任務裡）：開打、中途台詞、打贏回呼 */
-  const watchLines = (id, marks) => { const B = G.BOSS; let i = 0; const w = () => { const enc = B && B.enc; if (!enc || enc.id !== id || enc.done || i >= marks.length) return; const e = enc.units[0];
+  const watchLines = (id, marks) => { const B = G.BOSS; let i = 0, e0 = null; const w = () => { const enc = B && B.enc; if (!enc || (e0 ? enc !== e0 : enc.id !== id) || enc.done || i >= marks.length) return; e0 = enc;   /* 打到一半換樣子（撒旦→黑羽撒旦）編號會變，還是同一場：後面的話照樣說 */ const e = enc.units[0];
       if (e && e.hp <= e.hpMax * marks[i][0] && !G.DLG.active()) { G.DLG.start(L(...marks[i][1])()); i++; } G.STORY.later(6, w); }; G.STORY.later(60, w); };
   /* FB.on：通關後的頭目戰打完到台詞演完之前，別讓同一個地圖事件又開一次 */
   const FB = { on: 0 }; K.LOCKS.push(() => { FB.on = 0; });
@@ -1760,11 +1761,6 @@ G.MOD(3170, '351_sz_story2', (function () {
       if (!g) return IP.btn(bx, by, bw, bh, '購買　' + RL.PRICE + ' 枚', () => { if (RL.find(it.k)) return; if (zyPay(RL.PRICE) && !RL.buy(it.k)) zyRefund(RL.PRICE); }, (F().zy_tok || 0) >= RL.PRICE ? 'main' : 'off');
       if (g.t >= RL.tMax()) return IP.btn(bx, by, bw, bh, g.t >= 9 ? '最高品階' : '器冢全破後開放', null, 'off');
       const c = RL.upCost(g.t); IP.btn(bx, by, bw, bh, '升一階　' + c + ' 枚', () => { const g2 = RL.find(it.k); if (!g2 || g2.t >= RL.tMax()) return; const c2 = RL.upCost(g2.t); if (zyPay(c2) && !RL.up(it.k)) zyRefund(c2); }, (F().zy_tok || 0) >= c ? 'main' : 'off'); } }); }
-  /* 北歐世界樹丘陵：修樹根的洛千機（尾聲〔信〕之後常駐；G12 不是神州地圖，用路人 NPC 放） */
-  { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { if (id !== 'G12' || !F().ep_luo_north || !G.AMB) return;
-      G.STORY.later(40, () => { if (SC.id !== 'G12') return; const luoTalk = n => { G.DLG.start(L(...rnd2([G.LN('351_sz_story2.74'),
-          G.LN('351_sz_story2.75'),
-          G.LN('351_sz_story2.76')]))()); }; G.AMB.add(U_LUO, 1120, 640, { name: '洛千機', hold: 1, pace: 1, px: 1120, py: 640, R: 130, onTalk: luoTalk }).then(n => { if (n) { n.onTalk = luoTalk; n.face = -1; G.AMB.bubble(n, '（叩、叩、叩）', 160); } }); }); } catch (_) {} }; }
   const rnd2 = G.FN.pick;
   /* 天京城內：昭寧常駐（尾聲之後），兇獸懸賞 */
   FREE.push({ id: 'szzn', map: 'SZ05', when: () => !!F().ep_tianjing, near: 'zn', r: 220, label: '昭寧公主', repeat: 1, walkIn: 1, cast: [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [1120, 620], face: -1 }],

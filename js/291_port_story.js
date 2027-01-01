@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 291_port_story.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 港口故事
@@ -112,7 +113,7 @@ G.MOD(2730, '291_port_story', (function () {
       Object.assign({ t: 'talk', text: '回報老漁夫', lines: Lx(...G.LN('port_lantern.3'), flag('port_lantern')) }, ELD)] });
   function lanternNight() { const s = Q.cur('port_lantern'); return !!(s && s.map === 'G07'); }
   /* 4　貓偷魚 */
-  const RES = { map: 'G06', at: [980, 690], u: 'n_t_human_townswoman', name: '釣魚的居民' };
+  const RES = { map: 'G06', at: [980, 690], u: 'n_gd_ferryman', name: '釣魚的居民' };   /* 半身像是男的漁夫，原本站著的是女的（跟旅店老闆娘同一張圖） */
   Q.add({ id: 'port_cat', ch: 13, title: '貓偷魚', desc: '剛釣上來最肥的那條魚，被貓叼走了。', reward: { exp: 200, gold: 200 },
     giver: Object.assign({ need: () => !!F().gd_end, lines: G.LN('port_cat.1') }, RES),
     steps: [
@@ -134,11 +135,6 @@ G.MOD(2730, '291_port_story', (function () {
       { t: 'talk', map: 'E02', at: [440, 452], u: 'n_ep_hunter_m', name: '亞瑟', text: '聖露西亞港：邀請亞瑟和塞拉', lines: INV3 },
       { t: 'talk', map: 'G09', at: [760, 640], name: '阿斯蒙德', text: '白鈴花田：邀請阿斯蒙德和詩蔻蒂', lines: INV4 },
       { t: 'fn', map: 'G06', text: '回日本港口：宴會', run(q, done) { feast(() => { F().port_feast = 1; G.SAVE.markDirty(); if (G.ITEMS) { G.ITEMS.add('gd_mead', 1); G.ITEMS.add('vp_ale', 1); G.UI.toast('英靈殿蜜酒 +1　夜巡之酒 +1'); } done(); }); } }] });
-  /* 花原：兩人本來就站在那裡（232 gdasm）→ 邀請時借用那個點，不另外生人 */
-  setInterval(() => { try { if (SC.id !== 'G09' || !G.HUB || !G.HUB.marks) return; const gm = G.HUB.marks.find(m => m.id === 'gdasm'); if (!gm) return;
-      const qm = (Q.marks || []).find(m => m.id === 'port_feast:s' && !m.dead);
-      if (qm) { if (!gm._pf) { gm._pf = { l: gm.label, r: gm.run }; gm.label = ''; gm.run = () => qm.run && qm.run(); } qm.x = gm.x > -999 ? gm.x : qm.x; qm.y = gm.x > -999 ? gm.y : qm.y; }
-      else if (gm._pf) { gm.label = gm._pf.l; gm.run = gm._pf.r; gm._pf = null; } } catch (x) {} }, 300);
   /* 8　與小雪的對馬祭拜 */
   const SUK = { map: 'T01', at: [1080, 600], u: 'n_ts_sukekuni', name: '亡魂' }, KAG = { map: 'T05', at: [1095, 545], u: 'n_ts_kagetaka', name: '亡魂' };
   Q.add({ id: 'ts_pray', ch: 14, title: '守島的人', desc: '小雪想帶著供品再去對馬，好好拜那兩位守過島的人。', reward: { exp: 600, gold: 400 },
@@ -183,7 +179,7 @@ G.MOD(2730, '291_port_story', (function () {
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.id !== 'G06' || SC.trans) return;
       for (const m of MENU) { const has = HB.marks.find(k => k.id === m.id), h = HB.marks.find(k => k.id === HOST[m.host] && k.x > -999), ok = !!h && m.ok() && !R;
         if (!ok) { if (has) HB.marks = HB.marks.filter(k => k !== has); continue; }
-        if (!has) HB.marks.push({ id: m.id, x: h.x, y: h.y, label: m.label, kind: 'talk', main: false, run: m.run }); } } catch (x) {} }, 400);
+        if (!has) HB.marks.push({ id: m.id, n: h.n, x: h.x, y: h.y, label: m.label, kind: 'talk', main: false, run: m.run }); else if (has.x > -999 && h.n) { has.n = h.n; has.x = h.x; has.y = h.y; } } } catch (x) {} }, 400);
 
   /* ============================ 港口入侵（每天各一次） ============================ */
   let R = null;   // { map, st:'pend'|'run', t, wave, cnt }
@@ -257,7 +253,7 @@ G.MOD(2730, '291_port_story', (function () {
   setInterval(() => { try { if (!F().port_feast) return; const add = (r, nm) => { const L = r && r.post; if (L && AFT[nm] && !L.includes(AFT[nm])) L.push(AFT[nm]); };
       if (SC.id === 'G06' && G.VPG06) for (const p of G.VPG06.P) add(p, p.nm);
       if (SC.id === 'E02' && G.VP && G.VP.RES) for (const r of G.VP.RES) add(r, r.nm);
-      if (SC.id === 'G09' && G.HUB && G.HUB.marks) { const gm = G.HUB.marks.find(m => m.id === 'gdasm'); if (gm && !gm._pf && !gm._pf2) { gm._pf2 = 1; const r0 = gm.run;
+      if (SC.id === 'G09' && G.HUB && G.HUB.marks) { const gm = G.HUB.marks.find(m => m.id === 'gdasm'); if (gm && !gm._pf2) { gm._pf2 = 1; const r0 = gm.run;
           gm.run = () => Math.random() < 0.5 ? G.DLG.start(G.LN('291_port_story.31')) : r0(); } } } catch (x) {} }, 600);
   /* r3.511.0：比賽、宴會要等對馬、吸血鬼篇都結束才會出現 → 宣告給測試跳章（跳到這兩個任務時，這兩篇一起算完成、旗標補上） */
   for (const k of ['port_race', 'port_feast']) if (Q.by[k]) Q.by[k].pre = ['ts_m5', 'vp_m7'];

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 347_sz_boss.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州頭目、友軍大招、守結界
@@ -117,7 +118,7 @@ G.MOD(3130, '347_sz_boss', (function () {
       step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, FIRE, e.face); G.UI.banner('九嬰　狂暴', '水火同吐——看到紫色長條就往旁邊閃'); } return m.t >= m.L; } },
     intro: { go(e, m) { toward(e); play(e, 'roar'); m.T = JY.at('roar', 4); m.L = JY.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, WATER, e.face); return m.t >= m.L; } } };
   B.reg('sz_jiuying', { name: '九嬰', sub: '十大兇獸', unit: 'b_sz_jiuying', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_jiuying',
-    actors: [{ id: 'jy', name: '九嬰', size: 3.0, moves: [] }], mv: JMV,
+    actors: [{ id: 'jy', name: '九嬰', size: 2.8, moves: [] }], mv: JMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; if (enc.cd > 0) enc.cd--; if (e.st === 'dead') return;
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
       if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
@@ -152,7 +153,7 @@ G.MOD(3130, '347_sz_boss', (function () {
       step(e, m) { if (m.t === m.T) { e.enc.v.rage = 1; e.atk = Math.round(e.atk * 1.25); SC.shake = 8; if (B.roarFx) B.roarFx(e, POI, e.face); G.UI.banner('相柳　狂暴', '毒雨——看地上的綠圈閃開，別站在毒池裡'); } return m.t >= m.L; } },
     intro: { go(e, m) { toward(e); play(e, 'roar'); m.T = XL.at('roar', 4); m.L = XL.du('roar'); }, step(e, m) { if (m.t === m.T && B.roarFx) B.roarFx(e, POI, e.face); return m.t >= m.L; } } };
   B.reg('sz_xiangliu', { name: '相柳', sub: '十大兇獸', unit: 'b_sz_xiangliu', hpK: 22, atkK: 2.0, nat: 1, dir: 'r', foes: [], bust: 'bust_xiangliu',
-    actors: [{ id: 'xl', name: '相柳', size: 3.3, moves: [] }], mv: XMV,
+    actors: [{ id: 'xl', name: '相柳', size: 2.8, moves: [] }], mv: XMV,
     director(enc) { const v = enc.v, e = enc.units[0]; v.t = (v.t || 0) + 1; zoneStep(v); if (enc.cd > 0) enc.cd--; if (e.st === 'dead') { v.zones.length = 0; return; }
       if (!v.intro) { v.intro = 1; begin(e, 'intro'); enc.cd = S(0.6); return; }
       if (!v.rz && e.hp <= e.hpMax * 0.5) { v.rz = 1; if (e.mv) end(e); begin(e, 'rage'); enc.cd = S(0.8); return; }
@@ -316,7 +317,7 @@ G.MOD(3130, '347_sz_boss', (function () {
   mkBoss('chiyou_axe', G.DATA['347_sz_boss'].T_11);
   mkBoss('jiguan_chief', G.DATA['347_sz_boss'].T_12);
   /* r3.802.0：克洛諾斯強化：斜劈收割改成整排橫掃（很長很寬，只能往上下閃）、鎖鏈甩打接收割、新招「時間回溯」（撐 3 秒，沒打斷就回血）、日晷破裂兩圈地裂；帶泰坦眷屬護衛 */
-  mkBoss('kronos', { pre: 'kr', name: '克洛諾斯', size: 3.6, pal: 'dark', sub: '泰坦之王', near: 2.8, bust: 'bust_kronos', hpK: 40, atkK: 2.4, rageTip: '日晷碎了——時間停住和回溯會更頻繁，回溯時一定要打斷他',
+  mkBoss('kronos', { pre: 'kr', name: '克洛諾斯', size: 2.8, pal: 'dark', sub: '泰坦之王', near: 2.8, bust: 'bust_kronos', hpK: 40, atkK: 2.4, rageTip: '日晷碎了——時間停住和回溯會更頻繁，回溯時一定要打斷他',
     escort: { t: ['sz_titan_fist', 'sz_titan_shield'], n: 2, every: 20, cap: 4, fx: 'dark_wave' },
     close: ['attack1', 'attack2', 'skill2', 'skill3'], far: ['attack2', 'skill1', 'skill3', 'skill4'], rageL: ['skill1', 'enrage', 'skill4'],
     mv: { attack1: { an: 'attack1', k: 'front', ev: [5], cx: 1.8, r: 2.0, m: 1.3, kb: 1.2, fx: ['slash', 'dark_wave'], pal: 'dark', gx: (e, m, k) => { if (B.slashFx) B.slashFx(m.cx, e.y - k * 0.7, k * 2.8, e.face, PAL.dark, 'SL2', 0.2); XF.crackLine(e.x, e.y, m.cx + e.face * k, e.y, k, PAL.dark, 3); } },
@@ -326,7 +327,7 @@ G.MOD(3130, '347_sz_boss', (function () {
       skill3: { an: 'skill3', k: 'lane', ev: [6], L: 10, w: 1.7, m: 1.7, kb: 1.6, up: 0.8, fx: ['dark_wave', 'slash'], pal: 'dark', sh: 12, n: '收割', a: '整排都會砍到——往上或往下閃', gx: (e, m, k) => { if (B.slashFx) for (let i = 1; i <= 2; i++) setTimeout(() => B.slashFx(e.x + e.face * k * (i * 3 - 0.8), e.y - k * 0.6, k * 3.4, e.face, PAL.dark, i % 2 ? 'SL1' : 'SL2', 0.15), i * 70); XF.crackLine(e.x, e.y, m.x1, e.y, k * 1.3, PAL.dark, 6); } },
       skill4: { an: 'roar', k: 'rewind', ev: [3, 11], hold: 3.2, m: 0, fx: ['reverse_curse'], pal: 'dark', n: '時間回溯', a: '快打斷他——不然傷口會倒回去' },
       enrage: { an: 'enrage', k: 'rings', ev: [6, 9, 12], R: [1.8, 3.2, 4.6], m: 1.0, kb: 1.6, up: 0.8, fx: ['dark_wave', 'stomp_wave'], pal: 'dark', sh: 10, n: '日晷破裂', a: '地裂一圈一圈往外——等它過去', gx: (e, m, k, j) => { XF.ring(e, m.cx, m.cy, m.c.R[j], PAL.dark); if (!j) { const g = GXo(); if (g) g.darken(0.3, S(2.5)); } } } } });
-  mkBoss('hyperion', { pre: 'hp', name: '許珀里翁', size: 3.0, pal: 'holy', sub: '泰坦・日之神', near: 2.6, bust: 'bust_hyperion', rageTip: '日輪狂暴——光矛和落日會連著來',
+  mkBoss('hyperion', { pre: 'hp', name: '許珀里翁', size: 2.8, pal: 'holy', sub: '泰坦・日之神', near: 2.6, bust: 'bust_hyperion', rageTip: '日輪狂暴——光矛和落日會連著來',
     close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill3', 'skill4'], rageL: ['skill2', 'enrage', 'skill4'],
     escort: { t: ['sz_titan_sling', 'sz_titan_fist'], n: 2, every: 22, cap: 4, fx: 'holy_glint' }, hpK: 34, atkK: 2.3,
     mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.6, w: 0.7, m: 1.3, kb: 1.0, fx: ['holy_strike', 'holy_trail'], pal: 'holy', then: 'attack2', gx: (e, m, k) => { if (B.thrustFx) B.thrustFx((e.x + m.x1) / 2, e.y - k * 0.6, k * 3, e.face, PAL.holy); XF.crackLine(e.x, e.y, m.x1, e.y, k, PAL.holy, 3); } },
@@ -336,7 +337,7 @@ G.MOD(3130, '347_sz_boss', (function () {
       skill3: { an: 'skill3', k: 'dash', ev: [3, 4, 8], L: 8, w: 0.9, m: 1.4, kb: 1.6, fx: ['stomp', 'holy_trail'], pal: 'holy', sh: 8, n: '衝鋒', a: '往側邊閃開，地上會燒', gx: (e, m, k, j) => { if (j === m.E.length - 1) { const pts = []; for (let i = 0; i <= 4; i++) pts.push([m.sx + (m.ex - m.sx) * i / 4, m.sy + (m.ey - m.sy) * i / 4]); XF.burn(e, pts, 0.8, S(3), PAL.holy, 'holy_strike'); } } },
       skill4: { an: 'roar', k: 'sunset', ev: [4], hold: 5.5, m: 0, fx: ['holy_burst'], pal: 'holy', n: '日落', a: '天黑了——躲進光圈裡' },
       enrage: { an: 'enrage', k: 'self', ev: [5], r: 3.6, m: 1.2, kb: 1.8, up: 1.0, fx: ['holy_burst', 'fire_wave'], pal: 'holy', sh: 10, n: '日輪爆發', a: '離開紅圈', gx: (e, m, k) => { XF.ring(e, e.x, e.y, 3.6, PAL.holy); for (let i = 0; i < 4; i++) setTimeout(() => efx(e, 'holy_strike', e.x + Math.cos(i * 1.57) * k * 2.6, e.y + Math.sin(i * 1.57) * k * 1.2, { g: 1 }, 50), i * 90); } } } });
-  mkBoss('iapetus', { pre: 'ia', name: '伊阿珀托斯', size: 3.0, pal: 'earth', sub: '泰坦・槍之神', near: 2.6, bust: 'bust_iapetus', rageTip: '大地翻起——岩刺會整排冒出來，往側邊閃',
+  mkBoss('iapetus', { pre: 'ia', name: '伊阿珀托斯', size: 2.8, pal: 'earth', sub: '泰坦・槍之神', near: 2.6, bust: 'bust_iapetus', rageTip: '大地翻起——岩刺會整排冒出來，往側邊閃',
     close: ['attack1', 'attack2', 'skill3'], far: ['skill1', 'skill2', 'skill1'], rageL: ['skill3', 'enrage'],
     escort: { t: ['sz_titan_shield', 'sz_titan_fist'], n: 2, every: 22, cap: 4, fx: 'drop_dust' }, hpK: 34, atkK: 2.3,
     mv: { attack1: { an: 'attack1', k: 'lane', ev: [5], L: 4.6, w: 0.7, m: 1.3, kb: 1.0, fx: ['fk_thrust', 'impact'], pal: 'steel', then: 'attack2', gx: (e, m, k) => { if (B.thrustFx) B.thrustFx((e.x + m.x1) / 2, e.y - k * 0.6, k * 3, e.face, PAL.steel); XF.crackLine(e.x, e.y, m.x1, e.y, k, P.earth, 3); } },

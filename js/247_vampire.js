@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -49,8 +50,8 @@ G.MOD(2270, '245_vp_base', (function () {
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
     for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const r = { key: u, nm, pre, post, shop };
       r.o = { id: 'vpres_' + u, u, name: nm, x: p0[0], y: p0[1], face: face || 1, R: RNG[u] || 0, ex: sp ? [sp] : [], run: () => { const talk = () => { const d = talkN % 2 ? G.AMB.dayLine(r.o.n) : null; if (d) { talkN++; return d; } const L = end() ? r.post : r.pre; talkN++; r.i = r.i === undefined ? 0 : r.i + 1; return [say(r.nm, L[r.i % L.length], r.key.slice(2))]; }; if (r.shop && G.SHOPTALK) return shopTalk(r, talk); G.DLG.start(talk()); } }; RES.push(r); } }
-  setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (resFor !== 'E02') setupRes();
-      for (const r of RES) { const ok = resOk(r.key); if (ok || r.o.on) G.AMB.dwell(r.o, ok); } } catch (x) { console.warn('vpres', x); } }, 400);
+  G.AMB.folk(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (resFor !== 'E02') setupRes();
+      for (const r of RES) { const ok = resOk(r.key); if (ok || r.o.on) G.AMB.dwell(r.o, ok); } } catch (x) { console.warn('vpres', x); } });
   /* r3.843.0：會做生意的居民（最後一欄 shop）：聊一句再選要看什麼；救回霍爾頓以後算便宜一成 */
   function shopTalk(r, talk) { const n = { name: r.nm, pid: r.key.slice(2), disc: end() ? 0.9 : 1 }; G.SHOPTALK(n, { chat: talk, acts: r.shop.map(([label, id]) => ({ label, run: () => G.SHOP.open(id, n) })) }); }
 
@@ -129,24 +130,22 @@ G.MOD(2280, '246_vp_dracula', (function () {
   (function hkO() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'E06') return; if (!UP()) { A.load(PK); return; } const u = UP();
       for (const k of ['L', 'R']) if (CH[k].st === 'wreck') L.push({ y: CHD[k].floor[1], oc: { fn: () => A.draw(u, u.act[k + '_wreck'].f[0], CHD[k].floor[0], CHD[k].floor[1], 1, false, 1) } });
-      if (TH.vis()) L.push({ y: TH.y || SEAT[1] + 40, oc: { fn: thDraw } }); }; })();
+    }; })();
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { chDrawTop(); } catch (x) {} return r; };
   const en0 = SC.enter.bind(SC); SC.enter = function (id) { if (SC.id === 'E06') G.CAMLOOK = null; chReset(); TH.st = 'seat'; TH.t0 = G.t; TH.gone = false; if (G.VP) { G.VP.show('E06', 'chandelier_L'); G.VP.show('E06', 'chandelier_R'); } return en0.apply(this, arguments); };
 
   /* ============================ 王座（開場） ============================ */
   /* st：seat（坐姿待機）、summon（坐姿召喚）、rise（起身）、walk（走下臺階）；gone＝本次進場已打完 */
-  const TH = { st: 'seat', t0: 0, gone: false, ax: SEAT[0], ay: SEAT[1] + 40, y: SEAT[1] + 40, cb: null, ev: null,
-    vis: () => SC.id === 'E06' && !TH.gone && !(B.enc && B.enc.id === 'vp_dracula') && !!U() };
-  function thClip() { return TH.st === 'seat' ? 'dr_throne_idle' : TH.st === 'summon' ? 'dr_throne_summon' : TH.st === 'rise' ? 'dr_throne_rise' : 'dr_walk'; }
-  function thStep() { if (!TH.vis()) return; const n = thClip(), c = CL(n); if (!c) return; const t = G.t - TH.t0, ms = t * TK;
-    if (TH.st === 'summon') { if (t === tAt(n, 7) && TH.ev) TH.ev(); if (ms >= A.dur(c)) { TH.st = 'seatwait'; } }
-    if (TH.st === 'rise' && ms >= A.dur(c)) { TH.st = 'walk'; TH.t0 = G.t; TH.wx = TH.ax; TH.wy = TH.ay; }
-    if (TH.st === 'walk') { const q = Math.min(1, t / 50); TH.ax = TH.wx + (STAND[0] - TH.wx) * q; TH.ay = TH.wy + (STAND[1] - TH.wy) * q; TH.y = TH.ay; if (q >= 1) { TH.st = 'done'; const cb = TH.cb; TH.cb = null; if (cb) cb(); } } }
-  function thDraw() { const u = U(); if (!u) return; const st = TH.st === 'seatwait' ? 'summon' : TH.st === 'done' ? 'walk' : TH.st; const n = st === 'seat' ? 'dr_throne_idle' : st === 'summon' ? 'dr_throne_summon' : st === 'rise' ? 'dr_throne_rise' : st === 'walk' && TH.st === 'done' ? 'dr_idle' : 'dr_walk';
-    const c = CL(n); if (!c) return; const ms = TH.st === 'seatwait' ? A.dur(c) - 1 : (G.t - TH.t0) * TK, i = idxAt(c, ms, c.loop), fr = c.f[i], s = sS(SEAT[1] + 40);
-    const lock = n === 'dr_throne_idle' || n === 'dr_throne_summon' || (n === 'dr_throne_rise' && i <= 3);
-    if (lock && c.sk[i] && c.sk[i].seat) { const o = c.sk[i].seat, fs = fr[8] || 1; TH.ax = SEAT[0] + o[0] * fs * s; TH.ay = SEAT[1] - o[1] * fs * s; TH.y = TH.ay + 30; }   /* 朝左：鏡像後座位點對到椅墊 */
-    A.draw(u, fr, TH.ax, TH.ay, s, true, 1); }
+  const TH = { st: 'seat', t0: 0, gone: false, cb: null, ev: null,
+    vis: () => SC.id === 'E06' && !TH.gone && !(B.enc && B.enc.id === 'vp_dracula') };
+  /* r3.888.0：王座上的德古拉就是居民（跟本傳同一套），名牌綁在他身上。坐（throne）→ 召喚（summon）→ 起身（rise）→ 走下臺階 → 開打；開打的那一刻本人收掉，換成頭目 */
+  const DK = [{ m: 'E06', id: 'vpthrone', u: 'n_vp_drac', name: '德古拉', label: () => '王座上的德古拉', x: SEAT[0], y: SEAT[1] + 40, sit: 'throne', face: -1, at: STAND, tag: () => !!(G.VPD && G.VPD.again && G.VPD.again()), ok: () => TH.vis(), run: () => G.VPD.talk() }];
+  G.AMB.folk(() => G.AMB.roster(DK)); TH.n = () => { const n = DK[0].n; return n && SC.id === 'E06' && n.un ? n : null; };
+  function thStep() { if (!TH.vis()) return; const n = TH.n(), c = CL('dr_throne_' + TH.st); if (!n) { TH.t0 = G.t; return; } const t = G.t - TH.t0, ms = t * TK, AM = G.AMB, pose = p => { if (n.sit !== p) { if (n.sit) AM.up(n); AM.sit(n, p, -1); n.at = STAND; } };
+    if (TH.st === 'seat') pose('throne');
+    if (TH.st === 'summon') { pose('summon'); if (t === tAt('dr_throne_summon', 7) && TH.ev) TH.ev(); if (c && ms >= A.dur(c)) TH.st = 'seatwait'; }
+    if (TH.st === 'rise') { pose('rise'); if (c && ms >= A.dur(c)) { const o = c.sk[3].seat, fs = c.f[3][8] || 1, s = sS(SEAT[1] + 40); AM.up(n); n._call = 1; n.x = TH.wx = SEAT[0] + o[0] * fs * s; n.y = TH.wy = SEAT[1] - o[1] * fs * s; TH.st = 'walk'; TH.t0 = G.t; } }
+    else if (TH.st === 'walk') { const q = Math.min(1, t / 50), x = TH.wx + (STAND[0] - TH.wx) * q, y = TH.wy + (STAND[1] - TH.wy) * q, v = Math.hypot(x - n.x, y - n.y); n.x = x; n.y = y; n.ms += TK; AM.stride(n, 1, v, HH() * SC.depth(y)); if (q >= 1) { TH.st = 'done'; AM.stride(n, 0); n._call = 0; const cb = TH.cb; TH.cb = null; if (cb) cb(); AM.folkNow(); } } }
   (function hkH() { if (!G.heroStep) return G.WAIT(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { try { thStep(); } catch (x) {} return hs0.apply(this, arguments); }; })();
   /* 開場：召喚（第 8 格叫出 onSummon）→ 等 waitFn 成立 → 起身 → 走下臺階 → 開打 */
   TH.summon = (onSummon, cb) => { TH.st = 'summon'; TH.t0 = G.t; TH.ev = onSummon; TH.cb0 = cb; const c = CL('dr_throne_summon'); setTimeout(() => cb && cb(), c ? A.dur(c) + 50 : 1500); };
@@ -244,6 +243,7 @@ G.MOD(2280, '246_vp_dracula', (function () {
     if (v.ph === 1 && e.hp <= e.hpMax * 0.6 + 1) { v.ph = 2; v.cd.summon = 0; G.DLG.start(G.LN('246_vp_dracula.1')); enc.cd = S(0.8); return; }
     if (v.ph === 2 && !v.tf && e.hp <= e.hpMax * 0.3 + 1) { v.tf = 1; if (e.mv) end(e); e.st = 'walk'; if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { begin(e, 'transform'); enc.cd = S(99); return; }   /* r3.824：天下爭霸合戰不播對話，直接變身（不然卡在 30%） */
       G.DLG.start(G.LN('246_vp_dracula.2'), () => begin(e, 'transform')); enc.cd = S(99); return; }
+    if (v.tf === 1 && !e.mv && !G.DLG.active()) { begin(e, 'transform'); return; }   /* 變身被別的動作蓋掉：接著變完 */
     if (v.tf === 2 && enc.cd > S(50)) enc.cd = S(1);
     if (v.ph === 3 && e.hp <= 1 && !v.dying) { v.dying = 1; if (e.mv) end(e); begin(e, 'die'); return; }
     if (e.mv || enc.cd > 0 || e.st === 'hurt' || v.tf === 1) return;
@@ -537,7 +537,7 @@ G.MOD(2290, '247_vp_story', (function () {
               () => fr.length ? [nar('（' + nm.join('和') + '收起爪子，看了看亮著的燈，各自回家了。）')] : [], ...G.LN('vh_5.8'), 艾('還沒有。'), ...G.LN('vh_5.9'), 艾('這個是他給我戴的。我要自己還他。'), ...G.LN('vh_5.10')), () => S.end())); }; }) }] });
 
   Q.add({ id: 'vh_6', ch: 15, main: true, after: 'vh_5', title: '不再等他的人', desc: '艾琳要親手把戒指還給伯爵。', reward: { exp: 1600, gold: 1200 },
-    steps: [{ t: 'fn', map: 'E06', text: '王座廳：陪艾琳還戒指', run: (q, done) => { const D = VPD(), B = G.BOSS; if (!D || !B || !G.QSTAGE) return done(); Promise.resolve(B.load('vp_dracula')).then(() => A.load('b_vp_dracula')).catch(() => {}).then(() => G.ASSET.enemies(['vp_knight', 'vp_bats'])).then(() => { if (SC.id !== 'E06') return; const TH = D.TH; TH.gone = false; TH.st = 'seat'; TH.t0 = G.t; if (G.HUB) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'vpthrone');
+    steps: [{ t: 'fn', map: 'E06', text: '王座廳：陪艾琳還戒指', run: (q, done) => { const D = VPD(), B = G.BOSS; if (!D || !B || !G.QSTAGE) return done(); Promise.resolve(B.load('vp_dracula')).then(() => A.load('b_vp_dracula')).catch(() => {}).then(() => G.ASSET.enemies(['vp_knight', 'vp_bats'])).then(() => { if (SC.id !== 'E06') return; const TH = D.TH; TH.gone = false; TH.st = 'seat'; TH.t0 = G.t;
           SCN(q, done, S => { const d = duo(S); d.put('亞瑟', 940, 600, { face: 1 }); d.put('塞拉', 900, 690, { face: 1 }); const e = S.who(ERIN[0], '艾琳', 760, 640, { pid: ERIN[1], face: 1 }); S.here('艾琳', '德古拉'); H.x = 1000; H.y = 650; H.face = 1; G.CAMLOOK = Object.assign({}, D.LOOK);
             const one = 亞('三年前你走進我家，我站在樓梯上，動都不敢動。'), hi = F().vh_mid === 2 ? [艾('我不是你的新娘。'), ...G.LN('vh_6.1'), 艾('所以我來還你。'), one, ...G.LN('vh_6.2')] : [one, ...G.LN('vh_6.3'), 艾('嗯。我來還你。')];
             S.later(30, () => S.say(L(...G.LN('vh_6.4'), ...hi, ...G.LN('vh_6.5')), () => { G.CAMLOOK = null; S.walk(e, 190, 560, null, 2.6); d.arm(); D.fight(() => S.later(50, win)); }));
@@ -608,9 +608,8 @@ G.MOD(2290, '247_vp_story', (function () {
       if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'vptrip'); return; } if (has) return; const p = (SC.snap && SC.snap(b[0][0], b[0][1], 'walk', 220)) || b[0];
       HB.marks.push({ id: 'vptrip', x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('vptrip.1'), { choice: b[3]().concat([{ label: '留下', then: [] }]) }]) }); } catch (x) {} }, 1000);
   /* ---------- 王座：打倒後可重打 ---------- */
-  setInterval(() => { try { const HB = G.HUB, D = VPD(); if (!HB || !HB.marks || SC.id !== 'E06' || SC.trans || !D) return; const ok = F().vp_dracula && !Q.active('vp_m6') && !Q.active('vh_6') && !(G.BOSS && G.BOSS.enc) && !D.TH.gone, has = HB.marks.some(m => m.id === 'vpthrone');
-      if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'vpthrone'); return; } if (has) return;
-      HB.marks.push({ id: 'vpthrone', x: D.STAND[0], y: D.STAND[1], label: '王座上的德古拉', kind: 'talk', main: false, run: () => { G.CAMLOOK = Object.assign({}, D.LOOK); G.DLG.start([...G.LN('vpthrone.1'), { choice: [{ label: '挑戰德古拉', then: [act(() => { HB.marks = HB.marks.filter(m => m.id !== 'vpthrone'); D.fight(() => { F().vp_refight = (F().vp_refight || 0) + 1; G.SAVE.markDirty(); }); })] }, { label: '離開', then: [act(() => { G.CAMLOOK = null; })] }] }]); } }); } catch (x) {} }, 900);
+  if (G.VPD) Object.assign(G.VPD, { again: () => { const D = VPD(); return !!(F().vp_dracula && !Q.active('vp_m6') && !Q.active('vh_6') && !(G.BOSS && G.BOSS.enc) && !D.TH.gone && D.TH.st === 'seat'); },   /* 王座上的那一位（246 DK）什麼時候可以找他重打 */
+    talk: () => { const D = VPD(); G.CAMLOOK = Object.assign({}, D.LOOK); G.DLG.start([...G.LN('vpthrone.1'), { choice: [{ label: '挑戰德古拉', then: [act(() => { D.fight(() => { F().vp_refight = (F().vp_refight || 0) + 1; G.SAVE.markDirty(); }); })] }, { label: '離開', then: [act(() => { G.CAMLOOK = null; })] }] }]); } });
 
   /* ============================ 吸血鬼獵人：同戰／餘孽戰線 ============================ */
   const FOES = { E03: ['vp_villager_m', 'vp_villager_f', 'vp_bats'], E04: ['vp_werewolf', 'vp_ghoul', 'vp_bats'], E05: ['vp_knight', 'vp_gargoyle', 'vp_bats'] }, ELITE = { E03: 'vp_bride', E04: 'vp_wolf_alpha', E05: 'vp_bride' };
@@ -800,7 +799,7 @@ G.MOD(2720, '290_vp_g06', (function () {
   const P = G.DATA['290_vp_g06'].P;
   const on = () => SC.id === 'G06' && !!F().vp_open;
   const ix = {}; const chat = p => () => { const L = F().vp_end ? p.post : p.pre, d = Math.random() < 0.65 ? G.AMB.dayLine((DW[p.id] || {}).n) : null; G.DLG.start(d || [{ who: p.nm, text: L[(ix[p.id] = ((ix[p.id] || 0) + 1)) % L.length] }]); };
-  const DW = {}; setInterval(() => { try { if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (SC.id !== 'G06') { for (const k in DW) delete DW[k]; return; }
-      for (const p of P) { const ok = on() && !(G.PORTST && G.PORTST.feastOn()), o = DW[p.id] || (DW[p.id] = { id: p.id, u: p.u, name: p.nm, x: p.at[0], y: p.at[1], face: p.face, R: 300, ex: p.sp ? [p.sp] : [], run: chat(p) }); if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('vpg06', x); } }, 400);
+  const DW = {}; G.AMB.folk(() => { try { if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (SC.id !== 'G06') { for (const k in DW) delete DW[k]; return; }
+      for (const p of P) { const ok = on() && !(G.PORTST && G.PORTST.feastOn()), o = DW[p.id] || (DW[p.id] = { id: p.id, u: p.u, name: p.nm, x: p.at[0], y: p.at[1], face: p.face, R: 300, ex: p.sp ? [p.sp] : [], run: chat(p) }); if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('vpg06', x); } });
   G.VPG06 = { P, on };
 }));

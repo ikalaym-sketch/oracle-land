@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 173_jewels.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -111,7 +112,7 @@ G.MOD(1590, '173_jewels', (function () {
   function giveBack(c, toXue) { const s = get(c), j = JW[c]; if (!s) return; const L = TL(TX(toXue ? 'retX' : 'ret', c)); if (!L.length) L.push(nar('（' + j.n + '交還了。）'));
     G.DLG.start(L, () => { s.ret = toXue ? 2 : 1; mark(); if (!toXue && G.YAFF && GUARD[c]) { const n = GUARD[c][1]; try { G.YAFF.addAff(n, 5); } catch (e) {} } banner('交還了：' + j.n, toXue ? '小雪替看守者收著' : GUARD[c][0] + '的好感提升了'); }); }
   function nearReturn() { const P = pending(); if (!P.length) return; const H = G.H, nr = G.UI.near, free = nm => !nr || nr.amb || nr.label === nm || nr.name === nm;   /* 看守者／小雪本人的一般對話讓位給交還 */
-    if (SC.id === 'T_yokai') { for (const c of P) { if (!inVil(c)) continue; const nm = GUARD[c][1], n = G.NPC.find(o => o.name === nm); if (n && free(nm) && Math.hypot(H.x - n.x, (H.y - n.y) * 1.6) < 90) { G.UI.near = { label: '交還' + JW[c].n, kind: 'talk', run: () => giveBack(c, false) }; return; } } }
+    if (SC.id === 'T_yokai') { for (const c of P) { if (!inVil(c)) continue; const nm = GUARD[c][1], n = G.NPC.find(o => o.name === nm); if (n && free(nm) && Math.hypot(H.x - n.x, (H.y - n.y) * 1.6) < 90) { G.UI.near = { label: '交還' + JW[c].n, own: n, kind: 'talk', run: () => giveBack(c, false) }; return; } } }
     if (SC.id === 'hub_shrine') { const d = SC.def, p = d && d.nodes && d.nodes.xue_stand, x = G.NPC.find(o => o.name === '小雪'), q = x ? [x.x, x.y] : p; if (!q) return;
       const c = P.find(c2 => !inVil(c2) && !get(c2).ret); if (c && free('小雪') && Math.hypot(H.x - q[0], (H.y - q[1]) * 1.6) < 90) G.UI.near = { label: '把' + JW[c].n + '交給小雪', kind: 'talk', run: () => giveBack(c, true) }; } }
   /* ---------- 後山祭壇 ---------- */

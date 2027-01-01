@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 48_occlude.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -89,7 +90,7 @@ G.MOD(480, '48_occlude', (function () {
       return Promise.all([get('_g'), get('_l')]).then(([a, b]) => { const c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const g = c.getContext('2d'), q = a.width / 1672; g.drawImage(a, 0, 0); g.scale(q, q); for (const o of l.o) g.drawImage(b, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); return c; }); },
     paint(g, id) { const l = layOn(id); if (l) for (const o of l.o) g.drawImage(l.im, o[0], o[1], o[2], o[3], o[4], o[5], o[2], o[3]); },
     /* 人站在這裡，身體被前面的房子、牆、樹擋住多少（0～1）：要讓人看得到、點得到的位置先問這個 */
-    hid(x, y) { const l = layOn(G.SC.id); if (!l || !l.im) return 0; const m = maskOf(l), k = G.HERO_H * G.SC.depth(y); prep(l); let n = 0; for (const up of [0.15, 0.4, 0.65, 0.9]) for (const dx of [-0.14, 0.14]) { const X = x + dx * k, Y = y - up * k; if (l.o.some((o, i) => y < l.q[i].at(x) - 2 && X >= o[4] && Y >= o[5] && X < o[4] + o[2] && Y < o[5] + o[3] && m.a[((o[1] + Y - o[5]) >> 2) * m.w + ((o[0] + X - o[4]) >> 2)] > 100)) n++; } return n / 8; },
+    hid(x, y) { const v9 = G.STAND && G.STAND.veil ? G.STAND.veil(x, y) : 0, l = layOn(G.SC.id); if (v9 > 0.3 || !l || !l.im) return v9; const m = maskOf(l), k = G.HERO_H * G.SC.depth(y); prep(l); let n = 0; for (const up of [0.15, 0.4, 0.65, 0.9]) for (const dx of [-0.14, 0.14]) { const X = x + dx * k, Y = y - up * k; if (l.o.some((o, i) => y < l.q[i].at(x) - 2 && X >= o[4] && Y >= o[5] && X < o[4] + o[2] && Y < o[5] + o[3] && m.a[((o[1] + Y - o[5]) >> 2) * m.w + ((o[0] + X - o[4]) >> 2)] > 100)) n++; } return n / 8; },
     /* 把需要的遮擋物放進 drawWorld 的排序清單（只有正在變透明的才畫；沒人在後面時跟背景一樣，不用畫） */
     FRONT,
     add(L) { const ly = layOn(G.SC.id); if (ly) return layAdd(L, ly); const a = groups(G.SC.id), img = G.SC.img, fr = FRONT[G.SC.id]; if (fr && img && img.width) for (const o of fr) L.push({ y: o.b, oc: o }); if (!a || !img || !img.width) return; const off = foeNear(), P = off ? null : [G.H].concat(G.NPC.filter(n => n.x > -900 && !n.deco && (n.name || n.u)), (G.PARTY && G.PARTY.list) || []);

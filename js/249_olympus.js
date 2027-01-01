@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 249_olympus.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 希臘外傳：地圖、怪、頭目、競技場、劇情
@@ -836,19 +837,11 @@ G.MOD(2350, '253_ol_arena', (function () {
 
   /* ============================ 神殿 O04：神明待機 ============================ */
   /* r3.398.0：說話時自動換說話動作；T4.rise＝起身（t_rise → 站立 t_stand_talk，站位 1030,394） */
-  const NRM = new Map(), nrm = (c, on) => { if (!on) return c.f.map(() => 1); let r = NRM.get(c); if (r) return r; const a = c.f.map(f => Math.sqrt(f[2] * f[3])), m = a.slice().sort((p, q) => p - q)[a.length >> 1]; r = a.map(v => m / v); NRM.set(c, r); return r; };
-  const T4 = { rise: 0, stand: 0 }, spk = () => { const D = G.DLG; if (!D.active() || !D.list) return ''; const L = D.list[D.i]; return (L && L.who) || ''; };
-  (function hkO() { const Oc = G.OCC; if (!Oc || !Oc.add) return G.WAIT(hkO, 80); const oa = Oc.add.bind(Oc); Oc.add = function (L) { oa(L); if (SC.id !== 'O04') return;
-      if (!ZS.U() && !T4.lz) { T4.lz = 1; Promise.resolve(A.load('b_ol_zeus')).catch(() => {}); } if (!AT.U() && !T4.la) { T4.la = 1; Promise.resolve(A.load('b_ol_athena')).catch(() => {}); }
-      const w = spk(), sz = 0.18 / (ZS.K() || 1), sa = 0.18 / (AT.K() || 1);
-      if (ZS.U()) { let n, ms; const rL = ZS.CL('zs_t_rise'), rd = rL ? A.dur(rL) : 1400, rt = T4.rise ? (G.t - T4.rise) * TK : -1;
-        if (T4.rise && rt < rd) { n = 'zs_t_rise'; ms = rt; } else if (T4.rise || T4.stand) { n = 'zs_t_stand_talk'; ms = w === '宙斯' ? G.t * TK : 0; } else { n = w === '宙斯' ? 'zs_t_throne_talk' : 'zs_t_throne'; ms = G.t * TK; }
-        /* r3.660.0：王座待機原圖每格大小差到 10%（看起來一縮一放）→ 依面積正規化成中位數、以座位為準縮放；待機放慢成每格 420ms 並和下一格交叉淡入 */
-        const c = ZS.CL(n); if (c) L.push({ y: 394, oc: { fn: () => { const idle = n === 'zs_t_throne', nk = nrm(c, idle), one = (i, a) => { const fr = c.f[i], o = c.sk && c.sk[i] && c.sk[i].seat, g = nk[i], q = sz * (fr[8] || 1) * g;
-            let x = 1030, y = 394; if (o) { x = 1028 - o[0] * q; y = 325 - o[1] * q; if (n === 'zs_t_rise') { const r = Math.min(1, ms / rd); x += (1030 - x) * r; y += (394 - y) * r; } } A.draw(ZS.U(), fr, x, y, sz * g, false, a); };
-          if (idle) { const per = 420, u = (G.t * TK) / per, i = Math.floor(u) % c.f.length, j = (i + 1) % c.f.length, f = u - Math.floor(u), e2 = f * f * (3 - 2 * f); one(i, 1); if (e2 > 0.02) one(j, e2); }
-          else one(idxAt(c, ms, c.loop), 1); } } }); }
-      const ca = AT.CL(w === '雅典娜' ? 'at_t_talk' : 'at_t_stand'); if (ca) L.push({ y: 394, oc: { fn: () => { const i = idxAt(ca, G.t * TK, true); A.draw(AT.U(), ca.f[i], 1134, 394, sa, true, 1); } } }); }; })();
+  /* r3.888.0：宙斯、雅典娜都是居民（跟本傳同一套）：宙斯坐在王座上，T4.rise＝起身（演出裡設成現在的 G.t），起身後站著；雅典娜在附近走動 */
+  const T4 = { rise: 0, stand: 0 }, O4 = [{ m: 'O04', id: 'olzeus', u: 'n_ol_zeu', name: '宙斯', x: 1030, y: 394, sit: 'throne', face: 1, at: [1030, 452], tag: 0, ok: () => true },
+    { m: 'O04', id: 'ol_athena', u: 'n_ol_ath', name: '雅典娜', x: 1134, y: 410, R: 170, face: -1, tag: () => !!G.FN.flags().ol_temple, main: () => !G.FN.flags().ol_arena, ok: () => true, run: () => G.OLA.athena() }];
+  G.AMB.folk(() => G.AMB.roster(O4));
+  G.AMB.folk(() => { const n = O4[0].n; if (SC.id !== 'O04' || !n) return; if (T4.stand && n.sit) { G.AMB.up(n); n._stay = 1; } else if (T4.rise && n.sit === 'throne') { G.AMB.up(n); G.AMB.sit(n, 'rise', 1); T4._r = G.t; } else if (n.sit === 'rise' && G.t - T4._r > A.dur(n.un.act.rise) / TK) { G.AMB.up(n); n._stay = 1; } });
   const en1 = SC.enter.bind(SC); SC.enter = function () { T4.rise = 0; T4.stand = 0; return en1.apply(this, arguments); };
 
   /* 半身像 */
@@ -942,7 +935,6 @@ G.MOD(2360, '254_ol_story', (function () {
   (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return G.WAIT(hk, 100); setInterval(() => { try {
       if (SC.id === 'E01' && F().vp_island && F().ol_stone_seen && !HB.marks.some(m => m.id === 'ol_boulder')) { const b = SC.def.nodes.boulder || [1120, 710]; HB.marks.push({ id: 'ol_boulder', x: b[0], y: b[1] - 10, get label() { return F().ol_gate ? '金色的光陣' : '沙灘中央的巨石'; }, kind: 'look', main: !F().ol_gate, run: boulder }); }
       if (SC.id === 'E01' && F().vp_island && F().ol_stone_seen && !F().ol_gate && stones() < 6) HID.forEach((h, i) => { const id = 'ol_hid' + i; if (!((F().ol_hs || 0) & (1 << i)) && !HB.marks.some(m => m.id === id)) HB.marks.push({ id, x: h[0], y: h[1], label: h[2], kind: 'look', objk: null, main: false, run: () => { if (!G.DLG.active()) hideMark(i); } }); });
-      if (SC.id === 'O04' && F().ol_temple && !HB.marks.some(m => m.id === 'ol_athena')) HB.marks.push({ id: 'ol_athena', x: 1138, y: 422, label: '雅典娜', kind: 'talk', get main() { return !F().ol_arena; }, run: athena });
     } catch (x) {} }, 700); })();
 
   /* ---------- 第 3 場　奧林匹斯神殿 ---------- */
@@ -961,7 +953,7 @@ G.MOD(2360, '254_ol_story', (function () {
   function report() { const T4 = G.OLA && G.OLA.T4; G.CAMLOOK = { x: 1080, y: 420 };
     G.DLG.start([...G.LN('254_ol_story.5'),
       { do: () => { if (T4) T4.rise = G.t; } }, ...G.LN('254_ol_story.6'), flag('ol_arena')], () => { G.CAMLOOK = null; SC.lock.portal = null; next('ol_m4'); G.UI.banner('雲之橋打開了', '左上的金環通往奧林匹斯競技場'); }); }
-  const ATN = { name: '雅典娜' }; function athena() { const f = F();
+  const ATN = { name: '雅典娜' }; G.OLA.athena = () => athena(); function athena() { const f = F();
     if (f.ol_temple && fieldN() >= 3 && !f.ol_arena) { report(); return; }
     const d9 = Math.random() < 0.7 ? G.AMB.dayLine(ATN) : null;   /* 平常去找她：先聊幾句再問要去哪裡 */
     if (f.ol_end) { G.DLG.start([...(d9 || G.LN('254_ol_story.7')), { choice: trips() }]); return; }

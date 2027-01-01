@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 348_sz_maps.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -146,7 +147,7 @@ G.MOD(3140, '348_sz_maps', (function () {
   (function hkEv() { const EV = G.EV; if (!EV || !EV.enter) return G.WAIT(hkEv, 100); const e0 = EV.enter;
     EV.enter = function (id) { if (!SCN[id]) return e0.call(EV, id); const c = EV.cool; EV.cool = 2; try { return e0.call(EV, id); } finally { EV.cool = c; } }; })();
 
-  /* 物件：[地圖, 圖, x, y（底部中心）, 條件] */
+  /* 物件：[地圖, 圖, x, y（底部中心）, 條件, 會動的位置, 倍率（負的＝翻面）, 1＝大小跟人物一樣照遠近縮放] */
   /* r3.772.0：地圖狀態圖（SZV2_01）：劇情進行到那一段就換背景（a/m/<圖>_<狀態>.webp，構圖同原圖、可走範圍沿用）；在圖裡旗標變了也會換（先載好再換，不會黑一下）
    *   SZ27 醉仙湖滿月薄冰＝第十二段滿月那晚到天亮；SZ34 九黎寨深夜＝第八段夜路那一場 */
   /* r3.775.0（SZ_Redraw）：SZ12 融冰重畫版啟用（後湖化開、前景冰面照舊可走）＝拿到金丹後到第十段湖面重新結冰；SZ31 鐘被取走後；SZ38／SZ39 第十八段結界破到第十九段打完 */
@@ -186,63 +187,34 @@ G.MOD(3140, '348_sz_maps', (function () {
     ['SZ41', 'obj_sz_Q12_000', 814, 640, () => nf('mo_dial')], ['SZ41', 'obj_sz_Q12_090', 814, 640, () => f('mo_dial')], ['SZ41', 'obj_sz_Q13_stop', 370, 522, () => nf('mo_gear')], ['SZ41', 'obj_sz_Q13_turn_02', 370, 522, () => f('mo_gear')],   /* r3.770.0：墨家支線——陣盤轉到乾南、齒輪接上 */
     ['SZ41', 'obj_sz_Q14_closed', 1410, 548, () => nf('sz_mgate')], ['SZ41', 'obj_sz_Q14_open', 1410, 548, () => f('sz_mgate')],
     ['SZ45', 'obj_sz_Q15_pearl', 774, 644, () => nf('sz_pearl')], ['SZ45', 'obj_sz_Q15_empty', 774, 644, () => f('sz_pearl')]];
-  /* 擺設與調查點（r3.764.0 擺放草案，使用者確認）：[地圖, 圖, x, 底線 y] */
+  /* 擺設：哪張圖放什麼、放哪裡在 data/table/348_sz_maps.json 的 OB。規則：後排只放在背景留白的地方，左右和前排一堆一堆放，中間留空（打怪、劇情站位、出入口都不擋） */
+  const OB = G.DATA['348_sz_maps'].OB; for (const id in OB) for (const [n, x, y, k] of OB[id]) O.push([id, 'obj_sz_' + n, x, y, null, null, k || 1, 1]);
+  /* 看劇情才出現、會換樣子的 */
   const D = [
-    ['SZ01', 'obj_sz_P24_lit', 650, 372], ['SZ01', 'obj_sz_P32', 540, 380], ['SZ01', 'obj_sz_P22', 760, 380], ['SZ01', 'obj_sz_P20', 990, 382], ['SZ01', 'obj_sz_P21', 870, 384], ['SZ01', 'obj_sz_P34', 1390, 384], ['SZ01', 'obj_sz_P33', 1190, 386], ['SZ01', 'obj_sz_P31', 300, 392], ['SZ01', 'obj_sz_P05', 1500, 580],
-    ['SZ02', 'obj_sz_P32', 420, 470], ['SZ02', 'obj_sz_P61', 1320, 470], ['SZ02', 'obj_sz_P33', 1080, 472],
-    ['SZ03', 'obj_sz_P05', 1480, 462], ['SZ03', 'obj_sz_P38', 300, 462], ['SZ03', 'obj_sz_P58', 700, 462],
-    ['SZ04', 'obj_sz_P15', 640, 496], ['SZ04', 'obj_sz_P28', 300, 496], ['SZ04', 'obj_sz_P26', 1100, 496], ['SZ04', 'obj_sz_P30', 1250, 496], ['SZ04', 'obj_sz_P23_lit', 980, 496], ['SZ04', 'obj_sz_P27', 1500, 496],
-    ['SZ05', 'obj_sz_P77', 700, 524], ['SZ05', 'obj_sz_P18', 400, 524], ['SZ05', 'obj_sz_P19', 1000, 524], ['SZ05', 'obj_sz_P29', 1250, 524], ['SZ05', 'obj_sz_P36', 1480, 524], ['SZ05', 'obj_sz_P35', 200, 524], ['SZ05', 'obj_sz_P24_lit', 860, 524],
-    ['SZ06', 'obj_sz_P05', 1440, 462], ['SZ06', 'obj_sz_P46', 400, 462],
-    ['SZ07', 'obj_sz_P39', 300, 444], ['SZ07', 'obj_sz_P40', 780, 444], ['SZ07', 'obj_sz_P41', 1100, 444], ['SZ07', 'obj_sz_P42_lit', 950, 444], ['SZ07', 'obj_sz_P78', 1350, 444],
-    ['SZ08', 'obj_sz_P79', 1100, 416], ['SZ08', 'obj_sz_P43', 200, 416],
-    ['SZ09', 'obj_sz_P80', 700, 442], ['SZ09', 'obj_sz_P46', 300, 442], ['SZ09', 'obj_sz_P44', 1250, 442],
-    ['SZ10', 'obj_sz_P45', 350, 496], ['SZ10', 'obj_sz_P44', 1300, 496],
-    ['SZ11', 'obj_sz_P48', 500, 512], ['SZ11', 'obj_sz_P49', 1200, 512],
-    ['SZ12', 'obj_sz_P81', 800, 472], ['SZ12', 'obj_sz_P47', 400, 472], ['SZ12', 'obj_sz_P47', 1300, 472],
-    ['SZ13', 'obj_sz_P82', 1200, 424],
-    ['SZ14', 'obj_sz_P84', 800, 500], ['SZ14', 'obj_sz_P50', 400, 500], ['SZ14', 'obj_sz_P52', 1100, 500], ['SZ14', 'obj_sz_P28', 1350, 500], ['SZ14', 'obj_sz_P23_lit', 620, 500],
-    ['SZ15', 'obj_sz_P51', 500, 506], ['SZ15', 'obj_sz_P52', 1200, 506],
-    ['SZ16', 'obj_sz_P83', 600, 466], ['SZ16', 'obj_sz_P51', 1300, 466],
-    ['SZ17', 'obj_sz_P53', 300, 476], ['SZ17', 'obj_sz_P53', 1400, 476],
-    ['SZ18', 'obj_sz_P54', 900, 472],
-    ['SZ19', 'obj_sz_P54', 500, 456], ['SZ19', 'obj_sz_P54', 1200, 456], ['SZ19', 'obj_sz_P55', 300, 456],
-    ['SZ20', 'obj_sz_P55', 500, 486], ['SZ20', 'obj_sz_P60', 1200, 486],
-    ['SZ21', 'obj_sz_P53', 300, 466],
-    ['SZ22', 'obj_sz_P85', 800, 496], ['SZ22', 'obj_sz_P37', 400, 496], ['SZ22', 'obj_sz_P21', 1100, 496], ['SZ22', 'obj_sz_P59_lit', 1350, 496], ['SZ22', 'obj_sz_P38', 250, 496], ['SZ22', 'obj_sz_P17', 1000, 496],
-    ['SZ23', 'obj_sz_P56', 500, 472], ['SZ23', 'obj_sz_P58', 1200, 472],
-    ['SZ24', 'obj_sz_P57', 400, 456], ['SZ24', 'obj_sz_P56', 1300, 456],
-    ['SZ25', 'obj_sz_P86', 900, 476], ['SZ25', 'obj_sz_P57', 400, 476],
-    ['SZ26', 'obj_sz_P57', 500, 486],
-    ['SZ27', 'obj_sz_P62', 600, 486], ['SZ27', 'obj_sz_P61', 1200, 486], ['SZ27', 'obj_sz_P60', 300, 486],
-    ['SZ28', 'obj_sz_P87', 800, 476], ['SZ28', 'obj_sz_P20', 400, 476], ['SZ28', 'obj_sz_P25', 1050, 476], ['SZ28', 'obj_sz_P30', 1300, 476], ['SZ28', 'obj_sz_P16', 600, 476], ['SZ28', 'obj_sz_P23_lit', 1450, 476],
-    ['SZ29', 'obj_sz_P88', 900, 472],
-    ['SZ30', 'obj_sz_P63_lit', 400, 426], ['SZ30', 'obj_sz_P64', 1200, 426],
-    ['SZ31', 'obj_sz_P65', 800, 456], ['SZ31', 'obj_sz_P63_lit', 300, 456],
-    ['SZ32', 'obj_sz_P63_lit', 600, 466], ['SZ32', 'obj_sz_P64', 1100, 466], ['SZ32', 'obj_sz_P65', 300, 466],
-    ['SZ33', 'obj_sz_P58', 500, 436], ['SZ33', 'obj_sz_P38', 1200, 436],
-    ['SZ34', 'obj_sz_P89', 800, 466], ['SZ34', 'obj_sz_P66', 350, 466], ['SZ34', 'obj_sz_P67', 1100, 466], ['SZ34', 'obj_sz_P68', 1350, 466], ['SZ34', 'obj_sz_P23_lit', 600, 466],
-    ['SZ35', 'obj_sz_P92', 600, 492], ['SZ35', 'obj_sz_P66', 300, 492],
-    ['SZ40', 'obj_sz_Q20', 724, 610],   /* r3.769.0：墨家工作台 */
-    ['SZ27', 'obj_sz_Q21_day', 1180, 522, () => !BGS.SZ27()], ['SZ27', 'obj_sz_Q21_night', 1180, 522, () => !!BGS.SZ27()],   /* r3.772.0：湖心亭（SZV2_01；滿月那晚點燈） */
-    ['SZ19', 'obj_sz_Q25_empty', 840, 660, () => !Q25F()], ['SZ19', 'obj_sz_Q25_full', 840, 660, Q25F],   /* r3.772.0：崑崙殿中央的八卦台；r3.775.0：五件放上去（第十五段）到李長歌付代價（第十六段）之間換就位版 */
-    ['SZ15', 'obj_sz_Q22_closed', 1500, 500, () => nf('sz9_door')], ['SZ15', 'obj_sz_Q22_open', 1500, 500, () => f('sz9_door')],   /* r3.775.0：古木石門（七個凹槽） */
-    ['SZ12', 'obj_sz_Q26_crack', 830, 701, () => nf('sz10_lake')], ['SZ12', 'obj_sz_Q26_open', 830, 701, () => f('sz10_lake')],   /* r3.775.0：天池冰裂縫入口（中心對齊 (830,675)；平放） */
-    ['SZ29', 'obj_sz_Q24', Q24P[0], Q24P[1]],   /* r3.775.0：蛟骨 */
-    ['SZ35b', 'obj_sz_Q23', 900, 380, () => AXE.on, () => AXE],   /* r3.775.0：赫爾從黑氣裡浮出的盤古斧（只在那一場；上下飄、跟著她沉下去） */
-    ['SZ27', 'obj_sz_Q16', 1180, 530],   /* r3.769.1：湖心亭的棋桌（台詞稿：湖心亭不另出地圖，用棋桌＋湖岸） */
-    ['SZ35b', 'obj_sz_Q17', 120, 925], ['SZ35b', 'obj_sz_Q17', 1560, 925],   /* r3.769.1：楓林版前景楓樹（左右兩角） */
-    ['SZ36', 'obj_sz_P69', 500, 446], ['SZ36', 'obj_sz_P70', 1200, 446],
-    ['SZ37', 'obj_sz_P90', 500, 476], ['SZ37', 'obj_sz_P69', 1300, 476],
-    ['SZ38', 'obj_sz_P72', 600, 496], ['SZ38', 'obj_sz_P70', 350, 496], ['SZ38', 'obj_sz_P71_lit', 900, 496], ['SZ38', 'obj_sz_P69', 1150, 496], ['SZ38', 'obj_sz_P28', 1350, 496], ['SZ38', 'obj_sz_P26', 800, 496],
-    ['SZ39', 'obj_sz_P73', 350, 466], ['SZ39', 'obj_sz_P74', 650, 466], ['SZ39', 'obj_sz_P75', 1300, 466], ['SZ39', 'obj_sz_P76', 200, 466], ['SZ39', 'obj_sz_P91_lit', 1150, 466]];
+    ['SZ39', 'obj_sz_P91_lit', 1150, 466],
+    ['SZ40', 'obj_sz_Q20', 724, 610],   /* 墨家工作台 */
+    ['SZ27', 'obj_sz_Q21_day', 1180, 522, () => !BGS.SZ27()], ['SZ27', 'obj_sz_Q21_night', 1180, 522, () => !!BGS.SZ27()],   /* 湖心亭（滿月那晚點燈） */
+    ['SZ19', 'obj_sz_Q25_empty', 840, 800, () => !Q25F()], ['SZ19', 'obj_sz_Q25_full', 840, 800, Q25F],   /* 崑崙殿的八卦台：放在大家站的地方前面（原本在正中間，人會站進台子裡）；五件放上去（第十五段）到李長歌付代價（第十六段）之間換就位版 */
+    ['SZ15', 'obj_sz_Q22_closed', 1500, 500, () => nf('sz9_door')], ['SZ15', 'obj_sz_Q22_open', 1500, 500, () => f('sz9_door')],   /* 古木石門（七個凹槽） */
+    ['SZ12', 'obj_sz_Q26_crack', 830, 701, () => nf('sz10_lake')], ['SZ12', 'obj_sz_Q26_open', 830, 701, () => f('sz10_lake')],   /* 天池冰裂縫入口（中心對齊 (830,675)；平放） */
+    ['SZ29', 'obj_sz_Q24', Q24P[0], Q24P[1]],   /* 蛟骨 */
+    ['SZ35b', 'obj_sz_Q23', 900, 380, () => AXE.on, () => AXE],   /* 赫爾從黑氣裡浮出的盤古斧（只在那一場；上下飄、跟著她沉下去） */
+    ['SZ27', 'obj_sz_Q16', 1180, 530],   /* 湖心亭的棋桌 */
+    ['SZ35b', 'obj_sz_Q17', 120, 925], ['SZ35b', 'obj_sz_Q17', 1560, 925]];   /* 楓林版前景楓樹（左右兩角） */
+  /* 器冢入口的十座神器石碑：打倒那一件的化身就亮（順序＝器冢一層一層的順序） */
+  [[1, 0], [2, 1], [4, 2], [5, 3], [3, 4], [7, 5], [6, 6], [9, 7], [8, 8], [10, 9]].forEach(([n, fl]) => { const q = 'obj_sz_Q' + String(n).padStart(2, '0'), x = [215, 325, 435, 545, 655, 1015, 1125, 1235, 1345, 1455][fl], y = 478 + [84, 70, 60, 54, 50, 50, 54, 60, 70, 84][fl], lit = () => (F().qz_floor || 0) > fl; D.push(['SZ46', q + '_dark', x, y, () => !lit(), null, 1.6, 1], ['SZ46', q + '_lit', x, y, lit, null, 1.6, 1]); });
   O.push(...D);
   const on = o => SC.id === o[0] && (!o[4] || o[4]());
-  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1, obj_sz_Q25_empty: 1, obj_sz_Q26_crack: 1, obj_sz_Q26_open: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
-  function drawO(o) { const im = img(o[1]); if (!im) return; const c = G.ctx, w = im.width * 0.5, h = im.height * 0.5, m = o[5] ? o[5]() : null, x = m && m.x != null ? m.x : o[2], y = (m && m.y != null ? m.y : o[3]) + (m && m.dy ? m.dy() : 0);
-    c.save(); c.globalAlpha = m && m.a != null ? Math.max(0, Math.min(1, m.a)) : 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.drawImage(im, x - w / 2, y - h, w, h); c.restore(); }
+  const FLAT = { SZO4_disc_off: 1, SZO4_disc_on: 1, obj_sz_P04_lit: 1, obj_sz_P91_lit: 1, obj_sz_Q26_crack: 1, obj_sz_Q26_open: 1 };   /* 平放在地上的：先畫，不跟人物排序 */
+  const TONE = G.DATA['348_sz_maps'].TONE, STN = /_P(14|43|44|46|69|73|74|80|90|07_broken)$/, tq = {}, toneO = o => { const t = TONE[o[0]]; return t && STN.test(o[1]) ? tq[o[0]] || (tq[o[0]] = { c: t, w: -0.001 }) : null; };
+  const kO = o => (o[6] || 1) * (o[7] ? SC.depth(o[3]) : 1);
+  function drawO(o) { const im = img(o[1]); if (!im) return; const c = G.ctx, k9 = kO(o), w = im.width * 0.5 * Math.abs(k9), h = im.height * 0.5 * Math.abs(k9); if (!o[5] && Math.abs(o[2] - SC.cam.x) > SC.view().vw * 1.1 + w) return; const m = o[5] ? o[5]() : null, x = m && m.x != null ? m.x : o[2], y = (m && m.y != null ? m.y : o[3]) + (m && m.dy ? m.dy() : 0);
+    /* 主角走到高的東西後面、身體被擋住：變半透明（跟 48_occlude 的房子、樹同一條規則） */
+    const H = G.H, hk = G.HERO_H * SC.depth(H.y), t = h > G.HERO_H * 0.8 && H.y < y - 3 && H.y - hk * 0.55 > y - h && Math.abs(H.x - x) < w * 0.42 ? 0.5 : 1; o._al = o._al === undefined ? t : o._al + (t - o._al) * 0.14; if (t === 1 && o._al > 0.985) o._al = 1;
+    c.save(); c.globalAlpha = (m && m.a != null ? Math.max(0, Math.min(1, m.a)) : 1) * o._al; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; const T9 = G.GLR && G.GLR.tone ? toneO(o) : null; if (T9) G.GLR.tone(T9); if (k9 < 0) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(im, -w / 2, y - h, w, h); } else c.drawImage(im, x - w / 2, y - h, w, h); if (T9) G.GLR.tone(null); c.restore(); }
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (Ls) { oa(Ls); if (!SCN[SC.id]) return; for (const o of O) if (on(o)) Ls.push({ y: FLAT[o[1]] ? -1e6 : o[3], oc: { fn: () => drawO(o) } }); }; })();
+  G.STAND.src(put => { if (SCN[SC.id]) for (const o of O) if (on(o) && !FLAT[o[1]] && !o[5]) put(o[1], o[2], o[3], kO(o)); });   /* 不能穿過（59 的 69_stand 段） */
   /* 只在進圖時載該圖的物件（不在開機時全載，避免拖慢） */
   function preO(id) { for (const o of O) if (o[0] === id) img(o[1]); }
 
@@ -280,12 +252,12 @@ G.MOD(3150, '349_sz_folk', (function () {
   'use strict';
   const SC = G.SC, A = G.ANIM, ctx = G.ctx, F = G.FN.flags, D = G.NPCD;
   if (!D || !G.AMB) return;
-  const u = k => 'n_sz_folk_' + k;
+  const u = k => (/^ct_/.test(k) ? 'n_sz_' : 'n_sz_folk_') + k;
 
   /* ---------- 名字／職業（職業＝神州專用台詞組） ---------- */
   const NM = G.DATA['349_sz_folk'].NM;
   for (const k in NM) D.UNIT[u(k)] = NM[k];
-  D.UNIT.n_sz_carriage = ['驛站馬車']; D.UNIT.n_sz_frontier_soldier = NM.frontier;   /* r3.771.0：戍卒換成拒馬關官兵的圖（Chara03） */ D.UNIT.n_sz_ferry = ['渡船'];
+  D.UNIT.n_sz_carriage = ['驛站馬車']; D.UNIT.n_sz_frontier_soldier = NM.frontier; D.UNIT.n_sz_frontier_archer = ['弓兵', NM.frontier[1]];   /* r3.771.0：戍卒換成拒馬關官兵的圖（Chara03） */ D.UNIT.n_sz_ferry = ['渡船'];
   /* ---------- 人物編號＝半身像編號（202_ids 在載入時就建好表，這裡另外補進 G.ID，台詞可寫 who:'luo_qianji'） ---------- */
   const CH = G.DATA['349_sz_folk'].CH;
   /* 同一人另一張半身像（劇情指定才用）：洛千機冷笑、屠剛附身——編號不同、名字相同，不搶預設 */
@@ -296,9 +268,19 @@ G.MOD(3150, '349_sz_folk', (function () {
 
   /* ---------- 劇情人物演完以後都住下來（349 表 STAY）：跟居民同一套走動、聊天；有新劇情要用就是他本人（原本演完就不見了） ---------- */
   const DW = {}; let dwId = null; const dn9 = s => s.split('|').some(q => !!(G.QST && G.QST.isDone(q)));
-  setInterval(() => { try { if (SC.trans || !G.AMB.dwell || !G.QST) return; if (dwId !== SC.id) { dwId = SC.id; for (const k in DW) delete DW[k]; }
-      for (const [map, un, name, from, to, R9, ex] of G.DATA['349_sz_folk'].STAY) { if (map !== SC.id) continue; const k = 'stay_' + un, ok = dn9(from) && !(to && (to[0] === '*' ? F()[to.slice(1)] : dn9(to))), o = DW[k] || (DW[k] = { id: k, u: un, name, R: R9, ex }); o.ok = o.ok || ok; }
-      for (const k in DW) { const o = DW[k], ok = o.ok; o.ok = 0; if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('stay', x); } }, 400);
+  G.AMB.folk(() => { try { if (SC.trans || !G.AMB.dwell || !G.QST) return; if (dwId !== SC.id) { dwId = SC.id; for (const k in DW) delete DW[k]; }
+      for (const [map, un, name, from, to, R9, ex, war] of G.DATA['349_sz_folk'].STAY) { if (map !== SC.id) continue; const k = 'stay_' + un, ok = dn9(from) && !(to && (to[0] === '*' ? F()[to.slice(1)] : dn9(to))), o = DW[k] || (DW[k] = { id: k, u: un, name, R: R9, ex, war }); o.ok = o.ok || ok; }
+      for (const k in DW) { const o = DW[k], ok = o.ok; o.ok = 0; if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('stay', x); } });
+
+  /* ---------- 守關的士兵（349 表 POST）：同一種士兵好幾位，各有站崗的位置；妖怪來了上前打，打完走回去（281） ---------- */
+  const PO = G.DATA['349_sz_folk'].POST.map(([m, u9, name, x, y, R, war], i) => ({ m, id: 'post' + i, u: u9, name, x, y, R, home: 1, war, many: 1, tag: 0, face: x < 836 ? 1 : -1, ok: () => true }));
+  G.AMB.folk(() => G.AMB.roster(PO));
+
+  /* ---------- 西域商人：白天在天京城內、晚上在拒馬關（同一個人）；賣的貨在 21_shop 的 west ----------
+   * 天色在你眼前變了，他不會馬上不見：等他走出畫面、或換地圖才換地方 */
+  const WT = ['SZ05', 'SZ22'].map((m, i) => ({ m, id: 'west' + m, u: u('westtrader'), name: '西域商人', x: [620, 640][i], y: [610, 620][i], R: 190, shop: 'west_' + m.toLowerCase(), tag: 0, ok: () => wtAt === m }));
+  let wtAt = null, wtId = null;
+  G.AMB.folk(() => { const want = G.MAPFX && G.MAPFX.isNight() ? 'SZ22' : 'SZ05', n = WT.map(o => o.n).find(Boolean); if (wtId !== SC.id || !n || Math.abs(n.x - SC.cam.x) > SC.view().vw / 2 + 60) { wtId = SC.id; wtAt = want; } G.AMB.roster(WT); });
 
   /* ---------- 各據點配置（照據點表） ---------- */
   const SHOP3 = id => [[u('grocer'), 'goods_' + id], [u('herbalist'), 'med_' + id], [u('smith'), 'smith_' + id]];
@@ -308,10 +290,11 @@ G.MOD(3150, '349_sz_folk', (function () {
     SZ05: { h: [u('scholar'), u('constable'), u('storyteller'), u('lady')], s: [[u('grocer'), 'goods_sz05']] },
     SZ11: { h: [u('hunter')] },
     SZ14: { h: [u('herbfarmer'), u('herbgirl'), u('villageelder')], s: SHOP3('sz14') },
-    SZ22: { h: ['n_sz_frontier_soldier', u('westtrader'), u('cameleer')], s: SHOP3('sz22') },
+    SZ22: { h: [u('cameleer')], s: SHOP3('sz22') },
     SZ28: { h: [u('innkeeper'), u('waiter'), u('drinker'), u('fisher')], s: SHOP3('sz28') },
     SZ34: { h: [u('jiuli_hunter'), u('jiuli_weaver'), u('jiuli_child')], s: SHOP3('sz34') },
     SZ38: { h: [u('herder'), u('highland_woman'), u('highland_elder')], s: SHOP3('sz38') } };
+  { const H9 = G.DATA['349_sz_folk'].HOME; for (const id in H9) CAST[id].h.push(...H9[id].map(u)); }   /* 後來再住進來的居民：名單、名字、半身像都在 349 表，走動、聊天、名牌跟大家同一套 */
   Object.assign(D.CAST, CAST);
 
   /* ---------- 台詞（神州專用） ---------- */
@@ -347,7 +330,7 @@ G.MOD(3150, '349_sz_folk', (function () {
   const TOWN = { SZ01: '琅琊港', SZ04: '天京外圍城鎮', SZ14: '神農架入口村', SZ22: '拒馬關', SZ28: '湖岸客棧', SZ34: '九黎寨', SZ38: '香格里拉' };
   const POST = {
     SZ01: { car: [1250, 410], drv: [1090, 420], boat: null, man: [1500, 392] },
-    SZ04: { car: [820, 540], drv: [660, 548] },
+    SZ04: { car: [330, 548], drv: [490, 556] },   /* 原本停在告示牌前面，把牌子擋住了 */
     SZ14: { car: [1200, 545], drv: [1040, 552] },
     SZ22: { car: [600, 540], drv: [440, 548] },
     SZ28: { car: [260, 520], drv: [420, 528], boat: [1200, 452], man: [1050, 486] },
@@ -426,6 +409,7 @@ G.MOD(3150, '349_sz_folk', (function () {
     A.draw(un, fr, v.x, v.y, sc, false, 1); }
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (Ls) { oa(Ls); if (!POST[SC.id]) return; for (const k in VEH) { const v = VEH[k]; Ls.push({ y: v.y, oc: { fn: () => drawV(v) } }); } }; })();
+  G.STAND.src(put => { if (POST[SC.id] && VEH.car) put('n_sz_carriage', VEH.car.x, VEH.car.y, SC.depth(VEH.car.y), VEH.car); });   /* 停著的驛站馬車不能穿過；開走時不擋 */
   (function tick() { const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); for (const k in VEH) { const v = VEH[k]; v.ms += 1000 / 60; if (v.go) { v.vx = Math.min(v.vx + 0.12, 4.2); v.x += v.vx; if (v.rider) { v.rider.x += v.vx; v.rider.hx = v.rider.x; } } } }; })();
 
   /* ---------- 進圖 ---------- */
@@ -487,8 +471,9 @@ G.MOD(3200, '354_sz_wev', (function boot() {
 
   /* 沙鬼攻關 */
   function passStart(c) { const gx = 260, gy = 660; c.gate = 100; c.ally = [];
-    const sold = [['n_sz_meng_xiao', '蒙驍', 1.6], ['n_sz_frontier_soldier', '官兵', 1], ['n_sz_frontier_soldier', '官兵', 1], ['n_sz_frontier_soldier', '官兵', 1], ['n_sz_frontier_soldier', '官兵', 1]];
-    if (G.MALLY) sold.forEach(([u, n, k], i) => { try { c.ally.push(G.MALLY.spawn({ map: SC.id, u, x: 420 + i * 40, y: 600 + (i % 2) * 70, lv: c.lv, hpK: 2 * k, atkK: 0.6 * k, leash: G.HERO_H * 10, name: n })); } catch (_) {} });
+    /* r3.888.0：出城的就是關上那些士兵（原本另外放 4 名官兵，跟站崗的人同時在場上）；從他們站的地方跑到關門前 */
+    if (G.MALLY) { c.ally = G.MALLY.rally({ lv: c.lv, hpK: 2, atkK: 0.6, leash: G.HERO_H * 10, keep: () => !c.done }); if (!c.ally.some(s => s.name === '蒙驍')) { const s = G.MALLY.spawn({ map: SC.id, u: 'n_sz_meng_xiao', x: 300, y: 640, lv: c.lv, hpK: 3.2, atkK: 0.96, leash: G.HERO_H * 10, name: '蒙驍', cl: { attack: 'atk1' } }); s.fi = G.t; s.calm = 0; s.keep = () => !c.done; c.ally.push(s); }
+      c.ally.forEach((s, i) => { s.hx = 420 + (i % 4) * 46; s.hy = 590 + (i % 3) * 52; }); }
     G.DLG.start(G.LN('354_sz_wev.1'));
     const W = []; for (let i = 0; i < 8; i++) { const o = { cx: 1450, cy: 650, r0: 60, r1: 200 }; if (i === 2 || i === 5) Object.assign(o, { elite: 'sz_shagui_rider', ek: 5, lvUp: 0, onE: e => { e.name = '沙鬼百夫長'; } });
       if (i === 7) Object.assign(o, { elite: X.has('hanba') ? 'hanba' : 'sz_shagui_rider', ek: 14, onE: e => { e.name = '旱魃'; e.boss = true; e.ratio *= 1.4; elx('drought', e.x, e.y, 60); G.UI.banner('旱魃', '沙鬼的舊主……全場變熱了'); G.DLG.start(G.LN('354_sz_wev.2')); } });
@@ -534,6 +519,7 @@ G.MOD(3200, '354_sz_wev', (function boot() {
       if (CART.hp <= 0) { CART.on = 0; X.fail(c, '車子被毀了'); for (const e of G.E) if (e.ev && e.st !== 'dead') { e.hp = 0; e.st = 'dead'; } return; }
       if (CART.x >= CART.end) { const k = CART.hp / 100; CART.go = 0; X.reward(c, 2.5 + 2.5 * k, k > 0.6 ? 3 : 2, 2 + Math.round(3 * k)); X.finish(c, '商隊平安抵達', '車耐久 ' + Math.ceil(CART.hp) + '%'); G.STORY.later(120, () => { CART.on = 0; }); } }; }
   (function hk() { const OC = G.OCC, oa = OC.add.bind(OC); OC.add = function (Ls) { oa(Ls); if (!CART.on || !inSZ()) return; Ls.push({ y: CART.y, oc: { fn: drawCart } }); }; })();
+  G.STAND.src(put => { if (CART.on && inSZ()) put('n_sz_carriage', CART.x, CART.y, SC.depth(CART.y), CART); });
   function drawCart() { const un = A.get('n_sz_carriage'); if (!un || !un.act) return; const rec = un.act[CART.go ? 'go' : 'idle'] || un.act.idle; if (!rec) return; const s = SC.depth(CART.y), sc = G.HERO_H * 0.96 * s / (un.refH || 132);
     A.draw(un, A.frameAt(rec, CART.ms), CART.x, CART.y, sc, false, 1);
     const c = G.ctx, w = 90 * s; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(CART.x - w / 2, CART.y - 150 * s, w, 6); c.fillStyle = CART.hp > 40 ? '#7fd36b' : '#e07a6a'; c.fillRect(CART.x - w / 2, CART.y - 150 * s, w * Math.max(0, CART.hp) / 100, 6); }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -329,7 +329,7 @@ G.MOD(240, '24_nav', (function () {
     const s = d.start || [d.w / 2, d.h * 0.7], nodes = Object.values(d.nodes || {}), far = (q, L, r) => L.every(a => Math.hypot(q[0] - a[0], (q[1] - a[1]) * 1.4) >= r);
     const dir = s[0] < d.w / 2 ? 1 : -1, reach = reachFrom(d, s);
     for (let t = 0; t < 160; t++) { const dx = dir * (150 + rnd() * 420), dy = (t < 100 ? -1 : 1) * (40 + rnd() * 120);   // 先找靠房舍那一側（畫面上方），找不到才用下緣
-      const q = edgeAt(d, s[0] + dx, s[1] + dy, dy < 0 ? -1 : 1); if (q && reach(q[0], q[1] + 30) && far(q, avoid, 130) && far(q, nodes, 90)) return q; }
+      const q = edgeAt(d, s[0] + dx, s[1] + dy, dy < 0 ? -1 : 1); if (q && reach(q[0], q[1] + 30) && far(q, avoid, 130) && far(q, nodes, 90) && !(G.OCC && G.OCC.hid(q[0], q[1]) > 0.3)) return q; }   /* 被馬車、攤子擋住的地方不放 */
     for (let t = 0; t < 300; t++) { const q = SC.randSpot('open', rnd, avoid, 140); if (q && reach(q[0], q[1])) return q; } return null; }
   N.homeHere = homeHere;
   const en0 = G.STORY.onEnter.bind(G.STORY);
@@ -472,7 +472,7 @@ G.MOD(250, '25_walk', (function () {
   const cell = (k, x, y) => { const cx = (x / k.s) | 0, cy = (y / k.s) | 0; return cx < 0 || cy < 0 || cx >= k.w || cy >= k.h ? -1 : cy * k.w + cx; };
   const walk0 = SC.walkable;
   SC.walkable = function (x, y) { const k = this.def && this.def.mask; if (!k) return walk0.call(this, x, y); const i = cell(k, x, y); return i >= 0 && k.m[i] === 1; };
-  SC.room = function (x, y) { const k = this.def && this.def.mask; if (!k) return this.walkable(x, y) ? 3 : 0; const i = cell(k, x, y); return i < 0 ? 0 : k.d[i]; };
+  SC.room = function (x, y) { const k = this.def && this.def.mask; if (!k) return this.walkable(x, y) ? 3 : 0; const i = cell(k, x, y), r = i < 0 ? 0 : k.d[i]; return r && G.STAND && G.STAND.inside(x, y) ? 0 : r; };   /* 場景裡的車、攤子、柱子那一塊也算沒有空位（69_stand） */
   /* 附近的牆朝哪裡擋：回傳「離開牆」的方向（單位長）；附近沒有牆＝null */
   SC.edge = function (x, y) { const k = this.def && this.def.mask; if (!k) return null; const cx = (x / k.s) | 0, cy = (y / k.s) | 0; let gx = 0, gy = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const r2 = i * i + j * j; if (!r2 || r2 > 10) continue; const a = cx + i, b = cy + j; if (a >= 0 && b >= 0 && a < k.w && b < k.h && k.m[b * k.w + a] === 1) continue; const w = 1 / r2; gx -= i * w; gy -= j * w; } const L = Math.hypot(gx, gy); return L > 0.15 ? [gx / L, gy / L] : null; };
   /* 最近的符合點：kind＝'open'（離邊 ≥3 格）／'edge'（可走且離邊 ≤2 格）／'walk' */
