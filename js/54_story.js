@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            540　54_story_a
@@ -989,7 +989,7 @@ G.MOD(550, '54_story_b', (function () {
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R08_06', text: '分兩隊，把人帶到安全的地方', run: (q, done) => SCENE(q, done, S => { const ib = peace8() && truth5(), hd = pass8() === 'hard';
         const GS = [['n_t_human_townswoman', 420, 600], ['n_t_human_carrier', 370, 625], [OU, 460, 640], ['n_yuzukichi', 330, 650, 0.7], ['n_oni_child', 505, 620]].map(([u, x, y, k]) => S.who(u, '', x, y, k ? { r: k } : {})), WS = [S.who('n_stretcher_team', '', 640, 760), S.who('n_stretcher_team', '', 760, 800), S.who(OV, '鬼兵', 560, 745), S.who(OV, '', 860, 760)];
         let bar = S.prop(OBJ('pass_barrier'), 1080, 690), open = 0; const g1 = S.who(GD, '守衛', 1150, 660, { face: -1 }); S.who(GD, '', 1170, 770, { face: -1 }); const EX = 1520, lead = ib ? S.star('茨木童子', 700, 700, { face: 1 }) : null;
-        const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
+        const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); if (!G.goStep(n, x, y, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
         const start = mine => { SETC('c8_team', mine); const A = mine === 'guest' ? GS : WS, B = mine === 'guest' ? WS : GS, oy = mine === 'guest' ? 800 : 585; let bx = B === WS ? 700 : 430, st = 0, hand = 0;
           S.every(() => { /* 我帶的隊：跟在主角後面；另一隊：由同伴帶著自己走，柵欄沒開就停在前面等 */
             const lim = open ? EX + 60 : 1000; A.forEach((h, i) => step(h, Math.min(lim, G.H.x - 64 - i * 46), Math.max(560, Math.min(830, G.H.y + (i % 2 ? 30 : -16))), 2.1));
@@ -1446,7 +1446,7 @@ G.MOD(560, '54_story_c', (function () {
           if (n._at > 0) { n._at--; if (n._at === 18 && n._tg && n._tg.hp > 0 && n._tg.st !== 'dead') { const e = n._tg, sd = Math.sign(e.x - n.x) || 1; G.damageOni(e, 1.1, false, false, { party: { face: sd } }); try { G.YSK.ELFX.go(G.H, 'cross_cut', e.x, e.y - HHY(e.y) * 0.45, {}, 26); } catch (x2) {} } if (!n._at) { n.act = f[3]; n._cd = 46 + Math.random() * 30; } continue; }
           if (n._cd > 0) n._cd--; let e = null, bd = k * 3.4; for (const q of G.E) { if (!q._qstg || q.st === 'dead' || q.hp <= 0 || q.delay > 0) continue; const d = Math.hypot(q.x - n._hx, (q.y - n._hy) * 1.3); if (d < bd) { bd = d; e = q; } }
           const tx = e ? e.x - (Math.sign(e.x - n.x) || 1) * k * 0.55 : n._hx, ty = e ? e.y + (n._i % 2 ? 8 : -8) : n._hy, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (e && !cried) { cried = 1; G.UI.banner({ gonroku: '權六', kappa_general: '河童大將' }[c.who] || (c.lead ? c.lead[1] : c.who.split('|').pop()), c.cry); }
-          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
+          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); if (!G.goStep(n, tx, ty, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
           if (e && n._cd <= 0 && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < k * 0.95) { n._at = 34; n._tg = e; n.act = f[2]; face(e.x - n.x); } } }); return { L, h, c }; }
   Q.post12 = (q, done) => SCENE(q, done, S => { const H = G.H, [X, Y] = [840, 500]; H.x = X - 10; H.y = Y + 72; H.face = 1; const kama = !!F().hw_reloc, put = (u, n, x, y, p) => S.who(u, n, x, y, Object.assign({ face: x < X ? 1 : -1 }, p || {}));
       S.empty(); S.prop('a/p/objs/obj_floor_map.webp', X, Y + 14, { wk: 1.5 }); for (const [x, y] of [[-68, -22], [70, -20], [-84, 20], [86, 22]]) S.prop('a/p/objs/item_onigiri_one.webp', X + x, Y + 15, { wk: 0.34, bob: y - 12 }); S.here('文也', '天狗長者', '狐族長者', '權六', '鬼鍛冶權六', '河童長者', '河童大將', '鎌鼬長兄'); S.cam(X, Y + 26);

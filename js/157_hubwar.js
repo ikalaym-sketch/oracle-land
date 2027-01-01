@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -112,7 +113,7 @@ G.MOD(1480, '157_hubwar', (function () {
   function actorTick() { for (const e of HW.actors) { if (!e) continue;
       if (e.st === 'dead') { e.t++; if (e.t > 34) e.alpha = Math.max(0, 1 - (e.t - 34) / 30); continue; }
       if (e.st === 'atk') { e.t++; if (e.t * TK > e.atkMs) { e.st = 'walk'; e.t = 0; } }
-      if (e._tx !== undefined) { const dx = e._tx - e.x, dy = e._ty - e.y, d = Math.hypot(dx, dy); if (d < 3) { e._tx = undefined; } else { const s = Math.min(d, e._sp); e.x += dx / d * s; e.y += dy / d * s; if (Math.abs(dx) > 1) e.face = Math.sign(dx); } } }
+      if (e._tx !== undefined) { const dx = e._tx - e.x, dy = e._ty - e.y, d = Math.hypot(dx, dy); if (d < 3) { e._tx = undefined; } else { const s = Math.min(d, e._sp); if (!G.goStep(e, e._tx, e._ty, s)) { e.x += dx / d * s; e.y += dy / d * s; } if (Math.abs(dx) > 1) e.face = Math.sign(dx); } } }
     HW.actors = HW.actors.filter(e => e.alpha > 0); }
   HW.clear = () => { G.E = G.E.filter(e => !e.hwa); HW.actors = []; };
   /* 主迴圈：過場的動作 beat 期間接管（鎖輸入、演員照常動） */
@@ -125,7 +126,7 @@ G.MOD(1480, '157_hubwar', (function () {
     return step0.apply(this, arguments); }; })();   /* 09_main 在本檔之後才定義 G.step */
   /* 居民演員：走到某處 */
   HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && (AMB.gone || AMB.remove)(m)) : (m => { m.hold = true; m.march = 0; }); };
-  HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})) : Promise.resolve(null);
+  HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})).then(n => { if (n && n._dw && n.x > -900 && Math.hypot(n.x - x, n.y - y) > 40) { n.x = x; n.y = y; } return n; }) : Promise.resolve(null);   /* 本來就住在這張圖的劇情人物：戲要他站哪裡，就讓他本人站過去 */
 
   /* ======================= 五、戰鬥導演（波次、守護目標、精英） ======================= */
   /* o：{ title, waves:[{ t:[types], n, elite, eliteT, eliteK }], from:[[x,y]...], guard:{x,y,r,name}, onWin, onFail } */
@@ -1111,15 +1112,16 @@ G.MOD(1850, '200_hwrhide', (function () {
   const pos = (map, at) => { if (Array.isArray(at)) return at; const n = (SC.def && SC.def.nodes) || {}; const c = n.center || [836, 700]; return [c[0] + (at || 0), c[1]]; };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { const r = en0(id); G.STORY.later(45, () => { if (SC.id !== id) return;
-      for (const s of STANDS) if (s.map === id && s.when()) { const p = pos(id, s.at); const o = stand(s.name, s.key, s.hk, p[0], p[1], s.face); if (s.talk) tagOf(o, s.talk); }
-      if (id === 'hub_shrine' && NG() && G.NG2 && G.NG2.chat) for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } });
-    G.STORY.later(160, () => { if (SC.id !== id || !G.NG2 || !NG() || id !== 'hub_shrine') return; for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } }); return r; };
-  /* 名牌＝可對話的點：跟著人物；同一個人身上已有任務標記時不重複 */
+      for (const s of STANDS) if (s.map === id && !s.talk && s.when()) { const p = pos(id, s.at); stand(s.name, s.key, s.hk, p[0], p[1], s.face); }   /* 有固定台詞的人＝住在這裡，交給 live() */
+    }); return r; };
+  /* 住下來的人（道摩、玄朔、鐵藏、朱鷺）：跟其他居民一樣走動、聊天；固定的話和閒聊輪流說 */
   let ti = {};
-  function tagOf(o, talk) { const H = G.HUB; if (!H || !o) return; const id = 'hwrs:' + o.name; H.marks = H.marks.filter(m => m.id !== id);
-    if ((Q.marks || []).some(m => Math.hypot(m.x - o.x, m.y - o.y) < 60) || H.marks.some(m => m.q && m.id.indexOf('hwrs:') && Math.hypot(m.x - o.x, m.y - o.y) < 60)) return;
-    H.marks.push({ id, q: 1, n: o, x: o.x, y: o.y, label: o.name, kind: 'talk', main: false, run: () => { const L = talk(); if (!Array.isArray(L) || !L.length) return;
-      const k = ti[o.name] = ((ti[o.name] || 0) + 1) % L.length; G.DLG.start(L[k]); } }); }
+  const lineOf = (o, talk) => { const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; if (d) return d; const L = talk(); if (!Array.isArray(L) || !L.length) return null; return L[ti[o.name] = ((ti[o.name] || 0) + 1) % L.length]; };
+  function live() { const id = SC.id; if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return;
+    for (const s of STANDS) { if (!s.talk) continue; const on = s.map === id && s.when(); let o = s._o; if (!on && !(o && o.n)) continue;
+      if (!o) { const p = pos(id, s.at); o = s._o = { id: 'hwrs:' + s.name + ':' + s.map, u: s.key, name: s.name, x: p[0], y: p[1], face: s.face, run: () => { const L = lineOf(o, s.talk); if (L) G.DLG.start(L); } }; }
+      G.AMB.dwell(o, on); } }
+  setInterval(() => { try { live(); } catch (e) { console.warn('hwr live', e); } }, 300);
   const sg = () => R3.stage() >= 2 ? 2 : 1;
   const atQ = (qid, n) => () => Q.active(qid) && !DN(qid) && (n == null || (G.SAVE.data.qs[qid] || {}).s === n);
 

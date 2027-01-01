@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 264_gd_common.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -141,14 +142,14 @@ G.MOD(2460, '264_gdroam', (function () {
       return dx0.apply(this, arguments); }; })();
   /* 北歐港口 G06：常駐居民（船長、與力站定點；居民、運工、守衛、貓狗走動）——原本只有任務步驟時才有人 */
   const PORT = [['n_gd_captain', 260, 670, '船長', 1], ['n_gd_magistrate', 930, 560, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
-    ['n_t_human_townswoman', 980, 690, '居民'], ['n_t_human_townswoman', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_t_human_carrier', 1420, 690, '運工'],
+    ['n_village_woman', 980, 690, '居民'], ['n_farm_wife', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_sohachi', 1420, 690, '運工'],
     ['n_old_man', 1120, 640, '老漁夫'], ['n_a_cat', 860, 720, '貓'], ['n_a_dog', 400, 720, '犬']];
   let portNPC = [];
   const en1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en1.apply(this, arguments); portNPC = [];
     if (id === 'G06' && G.AMB && G.AMB.add) G.STORY.later(30, () => { if (SC.id !== 'G06') return;
       for (const [u, x, y, name, hold] of PORT) { if (hold && G.NPC.some(n => n && n.x > -999 && (n.name === name || n.u === u))) continue; const q = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
         if (u === 'n_gd_captain' || u === 'n_gd_magistrate') continue;   /* r3.489.0：船長、與力改由 270 自己畫的常駐 */
-        const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { R: 140 });
+        const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { roam: 1 });
         G.AMB.add(u, q[0], q[1], o).then(n => { if (n) portNPC.push(n); }).catch(() => {}); } });
     return r; };
   /* r3.431.0：船長只留一個——常駐船長站在「回兩岸城」點上，跟他說話就能回去（拿掉另外那個只有字的點）；劇情要用船長時，常駐的先收起來 */

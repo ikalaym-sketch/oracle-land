@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 343_dragon.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 百鬼夜行與守護之龍：劇情、頭目、裝備
@@ -271,7 +272,7 @@ G.MOD(3090, '343_hyakki', (function () {
         雪('那我們會常來。帶飯糰來。', '……下次來，我叼飯糰來。'), ...G.LN('343_hyakki.24')]) }],
       () => { const f = F(); f.dr_done = 1; G.SAVE.markDirty(); if (live.sp) { G.AMB.remove(live.sp); delete live.sp; } cast(['ch', 'su']); if (G.DRAGON && G.DRAGON.reward) G.DRAGON.reward('done');
         G.UI.banner('守護之龍', '巨龍睡回去了　百鬼夜行開始在各地借路'); })); }
-  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const f = TALK[k], M = F().dr_done && G.DRGEAR && G.DRGEAR.menu && G.DRGEAR.menu[k]; if (f) G.DLG.start(f(), M ? () => G.STORY.later(4, M) : undefined); }   /* 篇章完成後：淵音／白霙／滑瓢多一層選單（346） */
+  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const nm9 = { nu: '滑瓢', sh: '白霙', ch: '千代丸', su: '鈴', fu: '淵音' }[k], d9 = nm9 && Math.random() < 0.65 ? G.AMB.dayLine(G.AMB.list.find(n => n.name === nm9)) : null, f = d9 ? () => d9 : TALK[k], M = F().dr_done && G.DRGEAR && G.DRGEAR.menu && G.DRGEAR.menu[k]; if (f) G.DLG.start(f(), M ? () => G.STORY.later(4, M) : undefined); }   /* 篇章完成後：淵音／白霙／滑瓢多一層選單（346） */
   function crowMenu() { G.DLG.start([...G.LN('343_hyakki.25'), { choice: [
       { label: '回水車村', then: [act(() => G.HUB.travel(0, '八咫烏把你們放在村口……', [], VIL))] },
       { label: '回神社', then: [act(() => G.HUB.travel(0, '八咫烏繞著神社飛了一圈才落下……', [], 'hub_shrine'))] },

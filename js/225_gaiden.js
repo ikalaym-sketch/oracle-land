@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -496,7 +497,9 @@ G.MOD(2140, '232_gd_after', (function () {
   function odinTalk() { const f = F();
     G.DLG.start([say('奧丁', f.gd_trial_all ? '人間的劍士。你的刀，已經讓英靈殿都記住了。' : '要試試你的命運嗎？'), { choice: [
       { label: '挑選對手', then: [{ do: () => G.STORY.later(2, () => G.INKP.odin()) }] },   /* r3.827.0：對手改到挑戰頁（451 IP.odin） */
+      { label: '聊一聊', then: [{ do: () => G.STORY.later(2, () => { const d = G.AMB.dayLine(ODN); if (d) G.DLG.start(d); }) }] },
       { label: '離開', then: [] }] }]); }
+  const ODN = { name: '奧丁' };
 
   /* ============================ 三、北歐神話裝備（名物） ============================ */
   /* [名稱, 部位, 武器種類, 詞條, 靈紋, 特效說明]＋價格、解鎖條件 */
@@ -613,10 +616,12 @@ G.MOD(2140, '232_gd_after', (function () {
   const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1], ['n_gd_geri', 'idle', 1340, 492, 1], ['n_gd_freki', 'idle', 1600, 492, -1]];   /* r3.446.0：王座兩側雙狼基利、庫力奇（GAIDEN_NPC P07） */
   (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
-      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
+      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } let c = u.act[an] || u.act.idle; if (!c) continue;
+        if (k === 'n_gd_freyja' && G.AMB && G.AMB.stroll) { const mv = G.AMB.stroll(FJ, 150), m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'gdshop'); if (m && m.x > -999) { m.x = FJ.x; m.y = FJ.y + 25; } if (mv && u.act.walk) c = u.act.walk; const c9 = c, x9 = FJ.x, y9 = FJ.y, f9 = mv ? FJ.dir : G.H.x < FJ.x ? -1 : 1; L.push({ y: y9 + 1, oc: { fn: () => A.draw(u, A.frameAt(c9, G.t * 16.7, null, true) || c9.f[0], x9, y9, HH() * S(y9) / (u.refH || 130) * 1.1, f9 < 0, 1) } }); continue; }
         L.push({ y: y + 1, oc: { fn: () => { const fr = A.frameAt(c, G.t * 16.7, null, true) || c.f[0]; A.draw(u, fr, x, y, HH() * S(y) / (u.refH || 130) * 1.1, f < 0, 1); } } }); } }; })();
+  const ASN = { name: '阿斯蒙德' }, FJ = { x: 470, y: 520 };   /* 芙蕾雅現在站哪裡（在店附近走動） */
   const SPOTS = { G11: [['gdodin', 1430, 520, '奧丁', () => F().gd_odin, odinTalk], ['gdshop', 470, 545, '芙蕾雅的商店', () => F().gd_odin, shop]],
-    G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start(G.LN('232_gd_after.2'))]],
+    G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start((Math.random() < 0.6 && G.AMB.dayLine(ASN)) || G.LN('232_gd_after.2'))]],
     G06: [['gdport', 700, 650, '港口的近況', () => F().gd_end, () => G.DLG.start([...G.LN('232_gd_after.3'), { choice: [{ label: '航行古老島嶼', then: G.LN('232_gd_after.4') }, { label: '改天', then: [] }] }])]] };
   setInterval(() => { try { const HB = G.HUB, L = SPOTS[SC.id]; if (!HB || !HB.marks || !L || SC.trans) return;
       for (const [id, x, y, label, ok, run] of L) { const has = HB.marks.some(m => m.id === id); if (!ok()) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
@@ -965,11 +970,10 @@ G.MOD(2520, '270_gdscene', (function () {
     ['T04', 'TO4_overturned_skiff', 264, 533, 'sort'], ['T04', 'TO4_torn_net', 645, 549, 'sort'], ['T04', 'TO4_sea_wall', 1250, 553, 'sort'],
     ['T05', 'TO5_charred_post', 444, 480, 'sort'], ['T05', 'TO5_grave_markers', 1189, 491, 'sort'], ['T05', 'TO5_guard_spirit', 1095, 539, 'sort', () => f('ts_end') && !qBusy('T05')],
     ['T06', 'TO6_coffin_dais', 1320, 466, 'sort'], ['T06', 'TO6_tomb_arch', 170, 453, 'sort']];
+  function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   const BELLS = [[160, 772], [520, 790], [880, 780], [1210, 790], [1500, 770], [1600, 690], [70, 690]];
   /* 任務 id 正在第 a～b 步（b 省略＝a 之後全部） */
   function qAt(id, a, b) { try { const s = G.QST.state(id); return !!(s && !s.done && s.s >= a && (b === undefined || s.s <= b)); } catch (e) { return false; } }
-  function qU(map, u) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map && s.u === u; })) || !!((Q && Q.marks) || []).some(m => !m.dead && m.x > -999 && m.n && m.n.u === u); }
-  function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   function drawO(o) { const [, n, x, y, , , op] = o, im = img(n); if (!im) return; const ctx = G.ctx, k = (op && op.full) ? 1 : 0.5 * ((op && op.k) || 1), w = im.width * k, h = im.height * k;
     if (op && op.top) ctx.drawImage(im, x, y, w, h); else ctx.drawImage(im, x - w / 2, y - h, w, h); }
   /* 傳送陣（G09 亮／暗；神界傳送光、妖氣之縫用亮態縮小） */
@@ -986,12 +990,12 @@ G.MOD(2520, '270_gdscene', (function () {
     const d0 = G.drawLoot; G.drawLoot = function () { try { ground(); } catch (e) {} return d0.apply(this, arguments); }; })();
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L); for (const o of O) if (on(o) && o[4] === 'sort') L.push({ y: (o[6] && o[6].sy) || o[3], oc: { fn: () => drawO(o) } });
-      if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); for (const o of ST) L.push({ y: o.y, oc: { fn: () => drawSt(o) } }); }; })();
+      if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); }; })();
   for (const o of O) img(o[1]); ['G09_portal_lit', 'G09_portal_dark', 'G09_bell_sway', 'G09_bell_wilt'].forEach(img);
   /* G09：神界傳送光移到傳送陣中心（亮了以後） */
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
   /* ---------- 常駐人物：自己畫（不經 AMB，避免被其他模組清掉）＋地上記號＝跟他說話 ---------- */
-  const talkL = (name, L) => { let i = 0; return () => G.DLG.start([{ who: name, text: L[(i++) % L.length] }]); };
+  const talkL = (name, L) => { let i = 0; return () => { const d = i++ % 2 ? null : G.AMB.dayLine(G.AMB.list.find(n => n.name === name)); G.DLG.start(d || [{ who: name, text: L[(i >> 1) % L.length] }]); }; };
   const ferry = to => () => G.DLG.start([{ who: 'gd_ferryman|渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
@@ -1002,33 +1006,32 @@ G.MOD(2520, '270_gdscene', (function () {
     ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1, () => (qAt('gd_m1', 5) ? [330, 588] : [520, 600])],   /* 剛到橋頭時他先迎上來說話（原本站在畫面外，只有頭像） */
     ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.GDGUARD && G.GDGUARD.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
     /* r3.489.0：船長、與力改成自己畫的常駐（原本用路人系統生，常被其他模組清掉，只剩地上的字牌）；劇情步驟要用到本人時才收起 */
-    ['G06', 'n_gd_captain', 260, 670, '船長', () => !qU('G06', 'n_gd_captain') && !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
-    ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !qU('G06', 'n_gd_magistrate') && !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
-    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' })],
-    ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
+    ['G06', 'n_gd_captain', 260, 670, '船長', () => !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
+    ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
+    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, o => G.SHOPTALK(o.n || { name: '雜貨商' }, { open: dayOr(o, ['剛上岸的貨，還有海水的味道，你慢慢看。']), chat: () => dayOr(o, ['今天的船還沒有到，貨架上只剩下這些了。']), acts: [{ label: '看看貨', run: () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' }) }] })],   /* 店家照本傳的規矩：先聊一句，再看貨 */
+    ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, o => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '聊聊', then: [{ do: () => G.STORY.later(2, () => G.DLG.start(dayOr(o, ['樓上的被子剛曬過，今天晚上會很好睡。']))) }] }, { label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start(G.LN('270_gdscene.4')); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
-  let ST = [], sid = null;
-  function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
-      const busy = qBusy(SC.id);
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = (!busy || s[8]) && s[5]() && !(!/兵/.test(s[4]) && G.NPC.some(n => n && n.name === s[4] && n.x > -900 && !n.evOff));   /* 劇情已經把本人放在這張圖別的位置（海的那邊・與力）→ 常駐的先收起來，不然同一張圖站兩個 */
-        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && ok && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !ok && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } }   /* 原本的字牌收起，改由人物 */
-        if (!ok) { if (has) HB.marks = HB.marks.filter(m => m !== has); ST = ST.filter(q => q.id !== id); continue; }
-        const w9 = s[9] ? s[9]() : [s[2], s[3]]; if (has && s[9]) { const o9 = ST.find(q => q.id === id), q9 = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; has.x = q9[0]; has.y = q9[1]; if (o9) { o9.tx = q9[0]; o9.ty = q9[1]; } }
-        if (!has) { const q = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; HB.marks.push({ id, x: q[0], y: q[1], label: s[4], kind: 'talk', main: false, lh: 1.15, run: s[6] }); ST.push({ id, u: s[1], x: q[0], y: q[1] }); } } } catch (e) {} }
+  const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name })) || L.map(t => ({ who: o.name, text: t }));
+  /* 走多遠：士兵守在崗位附近、老闆不離開店、船夫不離開船；沒寫的整張圖走 */
+  const RNG = { 士兵隊長: 150, 士兵: 130, 火槍兵: 120, 雜貨商: 190, 旅店老闆娘: 260, 渡船夫: 120, 馬可: 170 };
+  let ST = {}, sid = null;
+  function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans || !G.AMB || !G.AMB.dwell) return; if (sid !== SC.id) { sid = SC.id; ST = {}; }
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0 }); if (!ok && !o.on) continue;
+        if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }   /* 換位置：自己走過去 */
+        const n = G.AMB.dwell(o, ok);
+        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
   setInterval(stSync, 400);
   /* 一進圖就說話時，常駐的人還沒登記好（每 0.4 秒才登記一次）→ 對話系統以為他不在、又放一個，同一個位置疊兩個；問「誰在場」時先登記一次 */
   (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = function () { stSync(); return s0.apply(this, arguments); }; })();
-  function drawSt(o) { let mv = 0; if (o.tx !== undefined) { const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); if (d > 2) { mv = 1; o.x += dx / d * Math.min(d, 1.9); o.y += dy / d * Math.min(d, 1.9); o.fx = dx < 0; } } const u = A.get(o.u); if (!u) { if (!A.wait || !A.wait[o.u]) Promise.resolve(A.load(o.u)).catch(() => {}); return; } const c = (mv && u.act.walk) || u.act.idle || u.act[Object.keys(u.act)[0]]; if (!c) return;
-    const fr = A.frameAt(c, G.t * TK + (mv ? 0 : o.x * 7)), s = SC.depth(o.y); const I = (G.AMB && G.AMB.idx && G.AMB.idx[o.u]) || {}; A.draw(u, fr, o.x, o.y, HH() * (I.r || 1) * s / (u.refH || 130), mv ? o.fx : G.H.x < o.x, 1); }
   /* G09：阿斯蒙德、詩蔻蒂本人 */
   let gm = null;
   setInterval(() => { try { gm = SC.id === 'G09' ? (G.HUB.marks || []).find(m => m.id === 'gdasm' && m.x > -999) || null : null; } catch (e) { gm = null; } }, 300);
-  function drawG09Pair() { if (!gm) return; const s = SC.depth(gm.y), ua = A.get('n_gd_asmund_ein') || A.get('n_gd_asmund'); if (!ua) { A.load('n_gd_asmund_ein').catch(() => A.load('n_gd_asmund').catch(() => {})); }
-    else { const c = ua.act.idle; if (c) A.draw(ua, A.frameAt(c, G.t * TK), gm.x - HH() * 0.45 * s, gm.y, HH() * 1.02 * s / (ua.refH || 130) * 1.1, G.H.x < gm.x, 1); }
+  function drawG09Pair() { if (!gm) return; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(gm, 240) : 0, fl = mv ? gm.dir < 0 : G.H.x < gm.x; const s = SC.depth(gm.y), ua = A.get('n_gd_asmund_ein') || A.get('n_gd_asmund'); if (!ua) { A.load('n_gd_asmund_ein').catch(() => A.load('n_gd_asmund').catch(() => {})); }
+    else { const c = (mv && ua.act.walk) || ua.act.idle; if (c) A.draw(ua, A.frameAt(c, G.t * TK), gm.x - HH() * 0.45 * s, gm.y, HH() * 1.02 * s / (ua.refH || 130) * 1.1, fl, 1); }
     const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
-    const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), G.H.x < gm.x, 1); } }
+    const c = (mv && un.act.sku_walk) || un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), fl, 1); } }
   /* 大船甲板（G08）不放祈願石（企劃沒有；船上） */
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
   /* 諸神黃昏・奧丁說明由來（rg_m3 進行中）：芙蕾雅、詩蔻蒂站在奧丁兩側（RAGNAROK_PLAN 第 3 段） */
@@ -1058,17 +1061,17 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   let ask = 0; const unit = () => { const u = A.get(UK); if (!u && !ask) { ask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_sigrun') : A.load(UK)).catch(() => {}).then(() => { ask = 0; }); } return u; };   /* r3.451.0：被回收後能再載（原本 ask 一直是 1） */
   if (G.MEM && G.MEM.pin) G.MEM.pin(() => SC.id === 'G11' || SC.id === 'G12' ? [UK] : []);
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
-  function draw(x, y, flip) { const u = unit(); if (!u) return; const c = u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
+  function draw(x, y, flip, mv) { const u = unit(); if (!u) return; const c = (mv && u.act.sig_walk) || u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
     A.draw(u, fr, x, y, HH() * 1.12 * s / 200, flip, 1); }
   /* ---------- 奧丁大廳 ---------- */
-  const P = [820, 562]; let pos = null, li = 0;
+  const P = [820, 562]; let pos = null, li = 0, SP = null;
   function lines() {
     if (f('rg_end')) return ['那一戰……你的刀，很直。奧丁大人說得沒錯。', '巨人還會再來。到時候，女武神也會在你身邊。', '花原的花，今年開得特別多。'];
     if (f('rg_tale') || f('rg_raven')) return ['英靈殿的戰士們在丘陵上等你。……我也會帶著女武神一起上陣。', '冬天提前來了。這一次，我不會再被誰控制。'];
     if (f('gd_end')) return ['花原的花，又開回來了。……謝謝你們。', '海爾吉……我等的那個人，也是人類。所以我懂她。', '詩蔻蒂和那個戰士……能走在一起，真好。'];
     return ['我在這裡養傷。……胸口的符文，已經不痛了。', '那個術士經過花原的時候，我只記得一陣紫色的光。', '詩蔻蒂……拜託你們了。'];
   }
-  function talk() { const L = lines(); G.DLG.start([{ who: '希格倫', text: L[(li++) % L.length] }]); }
+  const ME = { name: '希格倫' }; function talk() { const L = lines(), d = li++ % 2 ? null : G.AMB.dayLine(ME); G.DLG.start(d || [{ who: '希格倫', text: L[(li >> 1) % L.length] }]); }
   const show = () => SC.id === 'G11' && f('gd_meadow') && !qBusy('G11') && !(G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale());
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; const has = HB.marks.find(m => m.id === 'gdsig');
       if (!show()) { if (has) HB.marks = HB.marks.filter(m => m !== has); pos = null; return; }
@@ -1160,7 +1163,7 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   /* ---------- 繪製（排序層） ---------- */
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L);
-      if (SC.id === 'G11' && pos && show()) L.push({ y: pos[1], oc: { fn: () => draw(pos[0], pos[1], G.H.x < pos[0]) } });
+      if (SC.id === 'G11' && pos && show()) { if (!SP || SP.o !== pos) SP = { o: pos, x: pos[0], y: pos[1] }; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(SP, 240) : 0, m = (G.HUB.marks || []).find(q => q.id === 'gdsig'); if (m) { m.x = SP.x; m.y = SP.y; } L.push({ y: SP.y, oc: { fn: () => draw(SP.x, SP.y, mv ? SP.dir < 0 : G.H.x < SP.x, mv) } }); }   /* 希格倫在大廳裡走動 */
       if (wb && war()) L.push({ y: wb.y, oc: { fn: () => { drawSig(); drawBolt(); } } }); }; })();
   G.GDSIG = { talk, lines };
 }));
@@ -1201,7 +1204,7 @@ G.MOD(2570, '275_gd_fix', (function () {
     const a = AS; a.t++; if (a.cd > 0) a.cd--;
     let e = null, bd = 1e9; for (const o of G.E) { if (o.st === 'dead' || !(o.hp > 0) || o.delay > 0) continue; const d = Math.hypot(o.x - a.x, (o.y - a.y) * 1.4); if (d < bd) { bd = d; e = o; } }
     if (a.st === 'atk') { if (a.t === 18 && e && bd < 110) G.damageOni(e, 0.9, false, false); if (a.t >= 34) { a.st = 'idle'; a.t = 0; } return; }
-    if (!e) { const dx = H.x + 80 - a.x; if (Math.abs(dx) > 40) { a.x += Math.sign(dx) * 2.2; a.face = Math.sign(dx); a.st = 'walk'; } else a.st = 'idle'; return; }
+    if (!e) { const dx = H.x + 80 - a.x; if (Math.abs(dx) > 40) { G.goStep(a, H.x + 80, a.y, 2.2, 1); a.face = Math.sign(dx); a.st = 'walk'; } else a.st = 'idle'; return; }
     const dx = e.x - a.x, dy = e.y - a.y; a.face = Math.sign(dx) || a.face;
     if (bd < 90) { if (a.cd <= 0) { a.st = 'atk'; a.t = 0; a.cd = 50; } else a.st = 'idle'; }
     else { const n = Math.hypot(dx, dy) || 1, nx = a.x + dx / n * 2.4, ny = a.y + dy / n * 1.8; if (SC.walkable(nx, ny)) { a.x = nx; a.y = ny; } a.st = 'walk'; } }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 291_port_story.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 港口故事
  * ========================================================================== */
@@ -139,7 +140,7 @@ G.MOD(2730, '291_port_story', (function () {
       if (qm) { if (!gm._pf) { gm._pf = { l: gm.label, r: gm.run }; gm.label = ''; gm.run = () => qm.run && qm.run(); } qm.x = gm.x > -999 ? gm.x : qm.x; qm.y = gm.x > -999 ? gm.y : qm.y; }
       else if (gm._pf) { gm.label = gm._pf.l; gm.run = gm._pf.r; gm._pf = null; } } catch (x) {} }, 300);
   /* 8　與小雪的對馬祭拜 */
-  const SUK = { map: 'T01', at: [1080, 600], u: 'n_ts_sukekuni', name: '宗助國' }, KAG = { map: 'T05', at: [1095, 545], u: 'n_ts_kagetaka', name: '平景隆' };
+  const SUK = { map: 'T01', at: [1080, 600], u: 'n_ts_sukekuni', name: '亡魂' }, KAG = { map: 'T05', at: [1095, 545], u: 'n_ts_kagetaka', name: '亡魂' };
   Q.add({ id: 'ts_pray', ch: 14, title: '守島的人', desc: '小雪想帶著供品再去對馬，好好拜那兩位守過島的人。', reward: { exp: 600, gold: 400 },
     giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', need: () => !!F().ts_end, lines: Lx(...G.LN('ts_pray.1'),
       moment({ shiro: '我也去。我會守著小雪。', shion: '我想在海邊，替他們唱一首鎮魂的歌。', kuzuha: '我帶狐火燈籠。亡魂看到光，就知道有人來了。', hayate: '小茂田海灘的風，最後是從海上吹來的。……他們應該想再聞一次。',

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 主線補完與後日談、抉擇影響
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            860　87_story2
@@ -50,7 +50,7 @@ G.MOD(860, '87_story2', (function () {
     if (f.k === 'npc') { const o = { npc: f.npc, name: spec.who, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o); return o; }
     if (f.k === 'amb') { if (!G.AMB) return null; G.AMB.add(f.u, p[0], p[1], { name: spec.who, hold: true, pace: 1, px: p[0], py: p[1], R: m.main0 && (m.main0.with || []).length ? 110 : 280 }).then(n => { if (!n) return; if (m.dead) { G.AMB.remove(n); return; } (m.ns = m.ns || []).push(n); n.face = H.x < n.x ? -1 : 1; if (m.spec === spec) m.n0 = n; }); return null; }
     const key = f.key && f.key(); if (!key) return null;
-    return stand({ anim: key, clip: f.cn, hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
+    return stand({ anim: key, clip: f.cn || (G.STAGE.CN && G.STAGE.CN[spec.who]), hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
   Q.stand = stand;   /* r3.767.0：給 350 神州劇情用（依名字把舊人物站到定點） */
   function point(c) { const d = SC.def, n = d.nodes || {}, b = n[c.at] || n.center || d.start || [d.w / 2, d.h * 0.66]; return [b[0] + (c.dx || 0), b[1] + (c.dy || 0)]; }
   Q.nearCut = function (q, step, s) { const c = NEAR[q.id + ':' + s.s] || step.near; if (!c) return false; if (!step.text) step.text = c.who ? '和' + c.who + '說話' : '查看' + (c.label || '');
@@ -118,7 +118,7 @@ G.MOD(860, '87_story2', (function () {
               t++; if (n.z > 0) { n.z = Math.max(0, n.z - 16); if (!n.z) { SC.shake = 8; G.QSTAGE.play('x2_core', 'fx_dust', { x: n.x, y: n.y, size: HH() * 1.6, by: 'w', tpf: 3, a: 0.8, layer: 'g' }); } return; }
               if (!said && !G.DLG.active()) { said = 1; G.DLG.start(G.LN('87_story2.31')); }
               if (!G.DLG.active()) { const L = (G.QSTAGE.C ? G.QSTAGE.C.list : []).filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0)).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x)), e = L[0], k = HH() * SC.depth(n.y); if (cd > 0) cd--;
-                if (e) { const dx = e.x - n.x, dy = e.y - n.y, d = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 4) n.face = Math.sign(dx); if (d > k * 0.9) { if (cd < 14) { n.x += dx / d * 3.2; n.y += dy / d * 2.4; n.act = 'run'; } } else if (cd <= 0) { cd = 46; n.act = ['heavy_punch', 'uppercut', 'drive_elbow'][t % 3]; n.ph = -G.t * 16.7; G.STORY.later(10, () => { if (e.st !== 'dead') { G.damageOni(e, 2.6, true, false, { party: { face: n.face }, atk: (G.RPG.S || {}).atk || 50, crit: 10, critD: 160 }); try { G.YSK.ELFX.go(H, 'cross_cut', e.x, e.y - k * 0.45, {}, 26); } catch (x) {} } }); } else if (cd < 12) n.act = 'idle'; }
+                if (e) { const dx = e.x - n.x, dy = e.y - n.y, d = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 4) n.face = Math.sign(dx); if (d > k * 0.9) { if (cd < 14) { G.goStep(n, e.x, e.y, 3, 1); n.act = 'run'; } } else if (cd <= 0) { cd = 46; n.act = ['heavy_punch', 'uppercut', 'drive_elbow'][t % 3]; n.ph = -G.t * 16.7; G.STORY.later(10, () => { if (e.st !== 'dead') { G.damageOni(e, 2.6, true, false, { party: { face: n.face }, atk: (G.RPG.S || {}).atk || 50, crit: 10, critD: 160 }); try { G.YSK.ELFX.go(H, 'cross_cut', e.x, e.y - k * 0.45, {}, 26); } catch (x) {} } }); } else if (cd < 12) n.act = 'idle'; }
                 else if (cd <= 0) { const c1 = G.QSTAGE.C; if (c1 && Math.abs(c1.lx + 90 - n.x) > 30) { n.face = Math.sign(c1.lx + 90 - n.x); n.x += n.face * 1.6; n.act = 'walk'; } else n.act = 'idle'; } } }); };
           G.QSTAGE.convoy({ map: 'W_R05_06', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.74, title: '護送火種', sub: '別讓人靠近葛葉手上的火', barLabel: '火', hitDmg: warm ? 4 : 7, failTitle: '火滅了', failLines: G.LN('87_story2.32'), doneToast: '火還亮著',
             members: [{ u: 'p_kuzuha_1', name: '葛葉', pid: 'kuzuha', off: 0, dy: 0, lead: 1 }],
@@ -202,10 +202,10 @@ G.MOD(860, '87_story2', (function () {
           if (G.VX && G.VX.impact) G.VX.impact({ x: e.x, y: e.y, z: 0.6, big: 1 }); G.SC.shake = Math.max(G.SC.shake || 0, 3); } }
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act[a.idle]; o.t0 = G.t; o.cd = 70 + Math.random() * 40; } return; }
     const e = o.tg = target(o); if (o.cd > 0) o.cd--;
-    if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { o.x += Math.sign(dx) * 2; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
+    if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { G.goStep(o, H.x - 70 * o.face, o.y, 2, 1); o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
     const [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     G.STAND.turn(o, e.x - o.x);
-    if (d > 10) { const s = Math.min(d, 2.6); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; }
+    if (d > 10) { const s = Math.min(d, 2.6); G.goStep(o, tx, ty, s, 1); o.clip = u.act[a.walk] || u.act[a.idle]; }
     if (d <= 10 || Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.6 * Math.max(1, e.size || 1)) { if (d <= 10) o.clip = u.act[a.idle]; if (o.cd <= 0) { o.st = 'atk'; o.hit = 0; G.STAND.turn(o, e.x - o.x, 1); o.clip = u.act[a.atk[Math.floor(Math.random() * a.atk.length)]] || u.act[a.idle]; o.t0 = G.t; } } }
   const st2 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st2(); if (!ALLY.list.length) return;
     const enc = B && B.enc; if (!enc || enc.done || SC.id !== ALLY.list[0].sid) { for (const o of ALLY.list) o.alpha -= 0.04; if (ALLY.list.every(o => o.alpha <= 0) || SC.id !== ALLY.list[0].sid) clear(); return; }
@@ -244,7 +244,7 @@ G.MOD(860, '87_story2', (function () {
     if (o.pet) { const tx = H.x - (H.face || 1) * HH() * 0.7, ty = H.y + 10, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);   // 跟在主角身邊
       if (d > 30) { const s = Math.min(d, 3.2); o.x += dx / d * s; o.y += dy / d * s; o.face = dx > 0 ? 1 : -1; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
     if (o.go) { const e = o.tg && alive(o.tg) ? o.tg : (o.tg = target(o)); if (!e) { o.out = 1; return; } const side = o.x < e.x ? -1 : 1, tx = e.x + side * HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1), ty = e.y + 8, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-      o.face = e.x > o.x ? 1 : -1; if (d > 10 && o.t < 90) { const s = Math.min(d, 3.4); o.x += dx / d * s; o.y += dy / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; } else { o.go = 0; camAtk(o, e); } } }
+      o.face = e.x > o.x ? 1 : -1; if (d > 10 && o.t < 90) { const s = Math.min(d, 3.4); if (!G.goStep(o, o.x + dx, o.y + dy, s)) { o.x += dx / d * s; o.y += dy / d * s; } o.clip = u.act[a.walk] || u.act[a.idle]; } else { o.go = 0; camAtk(o, e); } } }
   { const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (!CAM.length) return; for (const o of CAM.slice()) { if (o.sid !== SC.id) { camDel(o); continue; } if (G.mode === 'play' && !G.DLG.active()) camStep(o); } }; }
 
   /* ======================= 5. 鎌鼬三兄弟留在風口河灘 ======================= */
@@ -514,7 +514,7 @@ G.MOD(1440, '149_main1', (function () {
       Q.load(types).then(() => { for (let i = 0; i < 3 + e.wave; i++) { const p = SC.snap(n.x + 260 + i * 40, n.y + (i % 3 - 1) * 50, 'open', 200); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10 + i * 12, lv, types[i % types.length]); if (o) o.esc = 1; } });
       G.UI.toast('紙兵追上來了！（第 ' + e.wave + ' 波）'); }
     const go = !near.length && Math.hypot(H.x - n.x, H.y - n.y) < 420;
-    if (go) { const t = e.P[e.pi] || e.b, dx = t[0] - n.x, dy = t[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) e.pi++; else { const v = Math.min(d, 1.4); n.x += dx / d * v; n.y += dy / d * v; n.face = Math.sign(dx) || n.face; } n.walking = true; }
+    if (go) { const t = e.P[e.pi] || e.b, dx = t[0] - n.x, dy = t[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) e.pi++; else { const v = Math.min(d, 1.4); if (!G.goStep(n, t[0], t[1], v)) { n.x += dx / d * v; n.y += dy / d * v; } n.face = Math.sign(dx) || n.face; } n.walking = true; }
     else n.walking = false;
     if (e.pi >= e.P.length || Math.hypot(n.x - e.b[0], n.y - e.b[1]) < 20) { ES = null; n.walking = false; for (const o of G.E) if (o.esc && o.st !== 'dead') { o.hp = 0; o.st = 'dead'; }
       G.DLG.start(G.LN('149_main1.23'), () => { n.keep = 0; G.AMB.remove(n); e.done(); }); } }

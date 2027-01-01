@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 351_sz_story2.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -1602,7 +1603,8 @@ G.MOD(3170, '351_sz_story2', (function () {
   FREE.push({ id: 'szlh', map: 'SZ13', when: () => done2(), near: 'lh', r: 260, label: '凌寒仙子', repeat: 1, walkIn: 1, cast: [LH2([900, 600])],
     beats: () => [{ say: L(() => {
         const pre = F().nm_rumor && !F().nm_pearl ? [...G.LN('szlh.1'), { do: () => { F().nm_pearl = 1; G.SAVE.markDirty(); toastItem('避火珠'); } }] : [];
-        return pre.concat((() => {
+        const d9 = pre.length ? [] : (Math.random() < 0.5 && G.AMB.dayLine({ name: '凌寒仙子' })) || [];
+        return pre.concat(d9, (() => {
         const n = markN(); if (F().qz_open) return G.LN('szlh.2').concat((F().qz_floor || 0) > 0 ? [...G.LN('szlh.3'), { choice: [{ label: '再戰器魂', then: [{ do: () => G.STORY.later(2, qzPanel) }] }, { label: '不用', then: [] }] }] : []);
         if (n >= 10) return [...G.LN('szlh.4'), { do: () => { if (G.SZFX) G.SZFX.cue('iceStair'); } }, ...G.LN('szlh.5'), { do: () => { F().qz_open = 1; G.SAVE.markDirty(); if (G.SZM_EXITS) G.SZM_EXITS(); } }];
         if (!n) return [...G.LN('szlh.6'), { do: () => { if (!F().qz_told) { F().qz_told = 1; G.SAVE.markDirty(); G.UI.toast('器紋開始出現了——打倒各地的妖怪，有機會撿到'); } } }];
@@ -1767,7 +1769,8 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* 天京城內：昭寧常駐（尾聲之後），兇獸懸賞 */
   FREE.push({ id: 'szzn', map: 'SZ05', when: () => !!F().ep_tianjing, near: 'zn', r: 220, label: '昭寧公主', repeat: 1, walkIn: 1, cast: [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [1120, 620], face: -1 }],
     beats: () => [{ say: L(() => { const n = G.SZWEV && G.SZWEV.BT ? G.SZWEV.BT().claim.length : 0;
-        return [昭(n ? '（看見你們，眼睛一亮）回來啦！兇獸的懸賞，我替你們留著。' : rnd2(['（翻著一疊公文）……又溜出來了。別跟裴大人說。', '外面的兇獸，我都記在這裡。打倒了，就來找我領賞。', '天京這幾天很安靜。……是你們的功勞。'])),
+        const d9 = !n && Math.random() < 0.65 ? G.AMB.dayLine({ name: '昭寧公主' }) : null;
+        return [...(d9 || [昭(n ? '（看見你們，眼睛一亮）回來啦！兇獸的懸賞，我替你們留著。' : rnd2(['（翻著一疊公文）……又溜出來了。別跟裴大人說。', '外面的兇獸，我都記在這裡。打倒了，就來找我領賞。', '天京這幾天很安靜。……是你們的功勞。']))]),
           { choice: [{ label: '兇獸懸賞', then: [{ do: () => G.STORY.later(2, () => G.SZWEV && G.SZWEV.bountyPanel()) }] }, { label: '沒事', then: [] }] }]; }) }] });
   /* 器紋：給 354 用（世界頭目 5% 掉落）——通關後、跟凌寒說過話、還沒開器冢時，掉這一區還缺的那一枚 */
   G.SZMK = { give: () => { if (!told() || F().qz_open) return false; const k = regionOf(SC.id); if (!k || marks()[k]) return false; marks()[k] = 1; G.SAVE.markDirty(); G.UI.banner('取得　' + MK[k][0], '器紋 ' + markN() + '／10'); return true; } };

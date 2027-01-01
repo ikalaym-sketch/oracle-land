@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 350_sz_story.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -56,7 +57,7 @@ G.MOD(3160, '350_sz_story', (function () {
       const kept = c.u && AMB().list.find(n => n.sz && n.u === c.u && !n._szM && G.NPC.includes(n));   /* 上一段留在場上的同一個人：直接接著用（走到新位置），不會出現兩個 */
       if (kept) { kept._szM = m; m.C[c.k] = kept; hold(kept, c.act); const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) HW().npcGo(kept, q[0], q[1], c.sp || 2); else if (c.face) kept.face = c.face; }
       else if (c.u) HW().add(c.u, p[0], p[1], c.name, { hk: c.hk }).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1); if (c.act) hold(n, c.act); if (c.lift) { n._szLift = c.lift; n.x = c.at[0]; n.y = c.at[1]; }   /* r3.771.0：cast 的 act＝一開場就擺好的姿勢（躺著、冰封、跪著） */
-        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n.hx = n.x; n.hy = n.y; n.R = s.cast.length > 1 ? 90 : 160; }   /* r3.885.0：等主角過來說話的時候在附近走動；開演時走回戲裡的位置（fire） */ m.C[c.k] = n; });
+        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n._stay = 0; n.hx = n.x; n.hy = n.y; n.R = s.cast.length > 1 ? 90 : 160; }   /* r3.885.0：等主角過來說話的時候在附近走動；開演時走回戲裡的位置（fire） */ m.C[c.k] = n; });
       else if (c.glow) { const o = { name: c.name, x: p[0], y: p[1], face: c.face || -1, npc: { glow: 1 }, szGlow: c.glow, noName: 1 }; G.NPC.push(o); m.C[c.k] = o; (m.sts = m.sts || []).push(o); }   /* r3.770.0：還沒有圖的神祇＝只有光（不借別人的圖，免得認錯人） */
       else if (c.anim && /^e_/.test(c.anim)) Promise.resolve(G.ASSET && G.ASSET.enemies([c.anim.slice(2)])).then(() => { if (m.dead || SC.id !== m.id) return; const o = Q.stand({ anim: c.anim, hk: c.hk || 1, nat: c.nat || 1, name: c.name, clip: c.clip }, p[0], p[1], m);   /* r3.770.0：妖怪圖當站位人物：先載妖怪圖集 */
           if (o) { m.C[c.k] = o; if (c.face) o.face = c.face; } });
@@ -79,7 +80,7 @@ G.MOD(3160, '350_sz_story', (function () {
     const p = (SC.snap && SC.snap(edge + dir * k * 1.6, cy + 10, 'walk', 200)) || [edge + dir * k * 1.6, cy + 10]; H.x = p[0]; H.y = p[1]; H.face = -dir; H.st = 'idle';
     for (const P of (G.PARTY && G.PARTY.list) || []) { P.x = H.x + dir * k * (0.7 + Math.random() * 0.6); P.y = H.y + (Math.random() - 0.5) * 30; P.face = -dir; }
     if (SC.snapCam) SC.snapCam(); }
-  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } try { if (!s.noGather) gather(m); } catch (e) {}
+  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; if (s.repeat) { o.st = 'idle'; continue; }   /* 平常找他說話：就在他站的地方說，不先走回原位 */ const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } try { if (!s.noGather) gather(m); } catch (e) {}
     const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));   /* 剛打完倒下的敵人：05 對話開始時會直接躺平 */
     HW().run(beats, () => { if (s.repeat && s.near) { m.fired = 0; m.armed = 0; for (const c of s.cast) { const o = m.C[c.k]; if (o && o._w9) { o.pace = 1; o.hx = o.x; o.hy = o.y; } } } else {   /* 自動開場（near 空）的常駐段落演完就收掉，下次由 freeScenes 重新看 when，免得一打完又重播開場 */ clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
   /* 同一張圖同時有兩段（例：主線＋碼頭工頭）：排隊，前一段演完再擺下一段；常駐的人（伊莎貝拉）讓位給任務劇情 */
@@ -378,7 +379,7 @@ G.MOD(3160, '350_sz_story', (function () {
           { fn: () => faceTo(C.zn, H), say: L(...G.LN('sz2.20')) },
           { fn: () => { HW().add('n_sz_clerk', 1415, 500, '書吏', {}).then(n => { if (!n) return; n.sz = 1; m.C.cl = n; m.ns.push(n); npcGo(n, 1340, 580, 2.6); }); }, wait: 10 },
           { until: () => m.C.cl && !m.C.cl.march && (settle(m.C.cl), true), late: () => { const n = m.C.cl; if (n) { n.x = 1340; n.y = 580; n.march = 0; settle(n); } }, wait: 360 },
-          { fn: () => faceTo(m.C.cl, C.zn), say: L(...G.LN('sz2.21')) }],
+          { fn: () => { C.zn.name = '昭寧公主'; faceTo(m.C.cl, C.zn); }, say: L(...G.LN('sz2.21')) }],   /* 她報上名字：換成本人的名字（原本另外又走來一位公主） */
         done: () => { flag('sz2_gate'); if (SC.lock) delete SC.lock.gate; } }),
       fn('SZ05', '天京城內：裴文正交代黑虎寨', { near: 'pe', r: 200, label: '裴文正',
         cast: [{ k: 'pe', u: 'n_sz_pei_wenzheng', name: '裴文正', at: [860, 600], face: -1 }, { k: 'zn', u: U_ZN, name: '昭寧公主', at: [760, 610], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [600, 640], face: 1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [680, 650], face: 1 }], keep: ['lu'],
@@ -755,6 +756,7 @@ G.MOD(3230, '357_sz_chat', (function () {
   /* 這些人只說自己的話：不混地點台詞；當下這一段（條件成立）的台詞優先 */
   const rl0 = G.AMB.roleLine; G.AMB.roleLine = function (n) { if (n && !ROLE[n.role] && NAME[n.name] && G.SC && /^SZ/.test(G.SC.id || '')) n.role = NAME[n.name];
     if (!n || !ROLE[n.role]) return rl0.apply(this, arguments);
+    n.lt = (n.lt == null ? 0 : n.lt) + 1; const t9 = n.lt % 3 ? G.AMB.talkR(n) : null; if (t9) return t9;   /* 三句裡兩句是有來有往的閒聊（talk.json），一句是下面的 */
     const T = G.TEXT, all = (D.ROLE[n.role] || []).filter(l => !l[3] || !T || !T.ok || T.ok(l[3])); if (!all.length) return null;
     const cur = all.filter(l => l[3]); n.li = (n.li == null ? Math.floor(Math.random() * 997) : n.li) + 1;
     const src = cur.length && n.li % 3 ? cur : all; return src[n.li % src.length][2]; };

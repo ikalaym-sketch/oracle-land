@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
- * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -27,11 +27,39 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     const far = Math.hypot(H.x - o.x, H.y - o.y) > G.HERO_H * 5; if (!far && !((o._stk || 0) > 12)) return null; const toward = (H.x - o.x) * dx + (H.y - o.y) * dy > 0; if (!toward && !far) return null;
     if (!toward) return null; const f = G.NAVF.dir(o.x, o.y); return f ? [f[0] * L, f[1] * L] : null; }
   function tryMove(o, dx, dy) { if (o.tkMv && !o.act && o.st !== 'atk' && o.st !== 'skill' && o.st !== 'dash' && o.st !== 'dodge') { dx *= o.tkMv; dy *= o.tkMv; }   /* 天下爭霸・急行：只加快走路，招式位移不變 */ { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
+  /* 推著牆走（主角、夥伴、路人）：從推的方向往兩邊一點一點偏，找前面 8 點是通的、偏最少的那個方向滑過去；擦到鋸齒的格子角就往外讓一點。
+   * 每一步都還是往推的方向前進，所以不會來回抖；偏到 84 度還不通才算真的頂到牆（原本只試幾個固定角度，遇到緩坡的邊就停住） */
+  function slide1(o, dx, dy, ok) { const L = Math.hypot(dx, dy); if (L < 0.05) return false; const a0 = Math.atan2(dy, dx), sg = o.sl || 1, E = SC.edge(o.x, o.y);
+    for (let k = 1; k <= 8; k++) { const r = k * 0.183; for (const q of [sg, -sg]) { const a = a0 + q * r, c = Math.cos(a), n = Math.sin(a); if (!ok(o.x + c * 8, o.y + n * 8)) continue; const v = L * Math.max(0.72, Math.cos(r));
+      for (const u of E ? [0, 0.8, 1.6, 2.6] : [0]) { const x = o.x + c * v + (E ? E[0] * u : 0), y = o.y + n * v + (E ? E[1] * u : 0); if (ok(x, y)) { o.x = x; o.y = y; o.sl = q; return true; } } } }
+    if (Math.abs(dx) > 0.05 && ok(o.x + dx, o.y)) { o.x += dx; return true; } if (Math.abs(dy) > 0.05 && ok(o.x, o.y + dy)) { o.y += dy; return true; }
+    const c = Math.cos(a0), n = Math.sin(a0); let bs = 0, bd = 99;   /* 正面頂到東西（井、柱子、牆角）：旁邊 56 點內就繞得過去，才往那邊讓；整面牆就停住，不左右晃 */
+    for (const q of [sg, -sg]) for (let d = 4; d <= 56 && d < bd; d += 4) { const x = o.x - n * q * d, y = o.y + c * q * d; if (!ok(x, y)) break; if (ok(x + c * 7, y + n * 7) && ok(x + c * 14, y + n * 14)) { bd = d - (q === sg ? 8 : 0); bs = q; break; } }
+    if (bs) { const v = L * 0.85, x = o.x - n * bs * v, y = o.y + c * bs * v; if (ok(x, y)) { o.x = x; o.y = y; o.sl = bs; return true; } }
+    return false; }
   function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy, big = o.bb || o.boss || (o === H && H._thru > G.t), ok = (x, y) => SC.walkable(x, y) && (big || !G.STAND.block(o.x, o.y, x, y));   /* r3.883.0：固定物件也擋（69_stand）；頭目太大，不受物件影響 */
-    if (ok(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && ok(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && ok(o.x, ny)) { o.y = ny; return true; }
+    const sl = !o.type && SC.edge && !o.noSl; let go = ok(nx, ny);
+    if (sl && o._sk > 0) { o._sk--; if (go) { const L = Math.hypot(dx, dy) || 1; if (!ok(o.x + dx / L * 7, o.y + dy / L * 7)) go = false; } }   /* 正沿著牆走：前面 7 點還是牆就繼續沿著走，不一下撞一下退（原本在橋邊會上下抖） */
+    if (go) { o.x = nx; o.y = ny; return true; }
+    if (sl) { const r = slide1(o, dx, dy, ok); if (r) o._sk = 6; else if (ok(nx, ny)) { o.x = nx; o.y = ny; return true; } return r; }
+    if (Math.abs(dx) > 0.05 && ok(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && ok(o.x, ny)) { o.y = ny; return true; }
     const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (ok(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }   /* r3.21.0：正面撞牆時沿牆滑開，不卡在矮屋／障礙角 */
     return false; }
   G.tryMove = tryMove;
+  /* 人往一個地方走一步（同伴、小雪、劇情裡走動的人共用）：看得到就直走，中間隔著水、牆、房子就照路繞過去，不會硬穿。
+   * warp＝跟著主角的人：真的走不到、或卡住 50 格，就到他旁邊淡入。回傳 0＝這一格沒走成（呼叫的自己決定）
+   * （原本好幾個地方各寫各的：被擋住就直接往前推，道場的鬼塚、小雪會從水面上走過去） */
+  let gpT = -99;   /* 上一次真的算繞路的時間：一次只讓一個人算，不在同一格擠在一起（手機會頓） */
+  const gp = (o, tx, ty) => { const T = SC.walkable(tx, ty) ? [tx, ty] : SC.snap(tx, ty, 'walk', 150), p = T && G.NAVF ? G.NAVF.path(o.x, o.y, T[0], T[1]) : null; if (!p || p.length > 1) gpT = G.t; return { tx, ty, t: G.t, sc: SC.id, p, end: T && T[0] === tx && T[1] === ty }; };
+  G.goStep = function (o, tx, ty, s, warp) { const k = SC.def && SC.def.mask, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 0.01) return 1; const line = (x, y) => { const a = x - o.x, b = y - o.y, l = Math.hypot(a, b) || 1, v = Math.min(l, s); o.x += a / l * v; o.y += b / l * v; return 1; };
+    if (k && warp && !o.fly && !SC.walkable(o.x, o.y)) { const q = SC.snap(o.x, o.y, 'walk', 60); if (q) { o.x = q[0]; o.y = q[1]; } }
+    if (!k || o.qsimg || o.qsdraw || o.fly || !SC.walkable(o.x, o.y)) return line(tx, ty);   /* 沒有可走範圍的圖、東西（車、船）、會飛的；或人本來就在外面（走進來、走出去） */
+    let g = o._gp; const far = !g || g.sc !== SC.id ? 1e9 : Math.hypot(g.tx - tx, g.ty - ty), age = g ? G.t - g.t : 1e9, los = g && g.p && g.p.length === 1;
+    if (far > 1e8 || (los || far > 160 || Math.abs(G.t - gpT) > 4) && (far > 26 && (g.frc || age > (los ? 2 : 20)) || !g.frc && age > (los ? 10 : 90))) g = o._gp = gp(o, tx, ty);
+    const fix = () => { o._gs = 0; o._gp = null; const q = SC.snap(tx, ty, 'walk', 150); if (!q) return 0; o.x = q[0]; o.y = q[1]; if (o.alpha !== undefined) o.alpha = 0.05; return 1; };
+    if (g.frc) return line(tx, ty); if (!g.p) return warp ? fix() : 0; const P = g.p; while (P.length > 1 && Math.hypot(P[0][0] - o.x, P[0][1] - o.y) < Math.max(4, s)) P.shift();
+    const q = P.length === 1 ? (g.end ? [tx, ty] : P[0]) : P[0], a = q[0] - o.x, b = q[1] - o.y, l = Math.hypot(a, b); if (l < 1.5 && !g.end) return warp ? 1 : line(tx, ty);   /* 目的地在外面（走出鏡頭）：到了邊上再直走 */
+    const v = Math.min(l, s), x0 = o.x, y0 = o.y; if (l > 0.01) G.tryMove(o, a / l * v, b / l * v); if (Math.hypot(o.x - x0, o.y - y0) < v * 0.25) { if ((o._gs = (o._gs || 0) + 1) > (warp ? 50 : 18)) { o._gs = 0; if (warp) return fix(); g.frc = 1; } } else { o._gs = 0; if (P.length > 1 && Math.abs(o.x - x0) > 0.4) o.face = o.x > x0 ? 1 : -1; } return 1; };   /* 繞路的時候臉朝走的方向 */
   const U = () => G.WPN.unit(), REC = n => { const u = U(); return u && u.act[n]; };
   const cheat = k => G.CHEAT && G.CHEAT.on[k];
 

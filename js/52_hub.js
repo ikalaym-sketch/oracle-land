@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 52_hub.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 兩岸城與地圖連接：路程圖、外觀切換、河岸町、探索區
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            520　52_hub
@@ -130,7 +130,7 @@ G.MOD(520, '52_hub', (function () {
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];   // r3.128.3：時雨移到西邊往神社傳點下方（河邊難走）   // r3.55.0：時雨移到河岸渡口（原本擠在中央路口）
       L.push({ id: 'ferry', hide: 1, x: FP[0], y: FP[1], label: '渡口・時雨', kind: 'talk', main: false, run: ferry });
       if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',   /* r3.83.0：入口移到中間道路右側出口（立牌處），不放橋邊 */ kind: 'look', main: false, run: () => G.DLG.start([...G.LN('yokai_path.1'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }   // r3.20.0
-      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);   /* r3.21.0：只認城裡的傳送役時雨，不抓任務生成的同名 NPC */ if (sg) { const fm = HUB.marks.find(m => m.id === 'ferry'); if (fm) fm.n = sg;   /* r3.885.0：他會走動，標記跟著人 */ if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。'])), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);   /* r3.668.0：時雨選項改成渡船／任務地點／出陣；妖怪村開放後多「前往妖怪村」 */ } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }   // r3.18.0：時雨人物圖
+      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);   /* r3.21.0：只認城裡的傳送役時雨，不抓任務生成的同名 NPC */ if (sg) { const fm = HUB.marks.find(m => m.id === 'ferry'); if (fm) fm.n = sg;   /* r3.885.0：他會走動，標記跟著人 */ if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([...(Math.random() < 0.4 && G.AMB.dayLine && G.AMB.dayLine(n) || [say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。']))]), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);   /* r3.668.0：時雨選項改成渡船／任務地點／出陣；妖怪村開放後多「前往妖怪村」 */ } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }   // r3.18.0：時雨人物圖
     HUB.marks = fresh ? L : L.concat(HUB.marks.filter(m => m.q || m.id === 'gate' || /^trip:/.test(m.id) || (m.keep && m.keep === SC.id))); }
   HUB.travelTo = (to, text) => travel(0, text, [], to);
   function tripMenu() { const L = (HUB.marks || []).filter(m => m.trip).map(m => ({ label: m.label.replace(/^驛馬・/, ''), then: [act(() => m.trip())] }));
@@ -227,7 +227,7 @@ G.MOD(520, '52_hub', (function () {
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }   /* r3.293.1：委託人會踱步，標記跟著人 */
     if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();   /* 天下爭霸合戰：店家、委託人的名牌和光圈不出現 */
-    const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag) continue; /* noTag＝可以談，但頭上不掛名牌（跟在身邊的小雪） */ if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
+    const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag || (!m.q && m.n && m.n.mate && m.n.st === 'talk' && G.UI.near !== m)) continue; /* 兩個人正在聊天：名牌先收，不擋他們的泡泡；noTag＝可以談，但頭上不掛名牌（跟在身邊的小雪） */ if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       const ow = G.STAND.owner(m), at = ow || m;   /* r3.883.0：名牌、地上的光都跟著它自己的人或物件（59 owner） */
       if (!m._obj) { const w9 = ow && ow.qsimg && ow.wk ? Math.min(2.2, Math.max(1, ow.wk * 0.8)) : 1, rx = (24 + a * 5) * w9, ry = 7.5 + a * 2; ctx.save(); ctx.translate(at.x, at.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(at.x, at.y, ly0, m.label, ow) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */
@@ -303,7 +303,7 @@ G.MOD(670, '65_maps', (function () {
   const gd0 = Q.guide.bind(Q);
   Q.guide = function () { const g = gd0(); if (!g || !g.text) return g; const q = Q.pinned(), s = q && st(q.id), step = s && q.steps[s.s]; if (!step || step.map === SC.id) return g;
     const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), base = g.text.replace(/（找渡口時雨）|：到渡口找時雨|：先到祈願石回城|：回到本章第一站，在祈願石回城|：往[^（）]*$/g, '').replace(/）：.*$/, '）');   // r3.43.0：提示只留目標，路線交給地圖箭頭
-    if (isQ(to) && SC.id === 'hub_city') { const f = HUB.marks.find(k => k.id === 'ferry'), sg = G.AMB && G.AMB.list.find(n => n.fer); if (f || sg) return { text: base, x: sg ? sg.x : f.x, y: sg ? sg.y : f.y, label: '渡口・時雨' }; }
+    if (isQ(to) && SC.id === 'hub_city') { const f = HUB.marks.find(k => k.id === 'ferry'), sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && n.shop); if (f || sg) return { text: base, x: sg ? sg.x : f.x, y: sg ? sg.y : f.y, label: '渡口・時雨' }; }
     if (isQ(to)) { const m = HUB.marks.find(k => k.id === 'qtp:' + to); if (m) return { text: base, x: m.x, y: m.y, label: m.label }; }
     if (SC.id === 'hub_city' && there) { const m = HUB.marks.find(k => k.id === 'south'); if (m) return { text: base, x: m.x, y: m.y, label: '告示牌' }; }
     /* r3.100.0：妖怪村、訓練場等城鎮（安全區）不屬於任何章節路線：一律先指回兩岸城（不再叫你「回到第七章」） */
@@ -629,8 +629,8 @@ G.MOD(2770, '295_newmaps', (function () {
   /* ============================ 場景註冊 ============================ */
   const SCN = {
     [KA]: { name: '兩岸城・河岸町', w: 1672, h: 941, outer: [[0, 0], [1672, 0], [1672, 941], [0, 941]], obstacles: [],
-      nodes: { north_arrival: [152, 70], center: [1150, 300], plaza: [380, 560] }, start: [152, 70],
-      portals: [{ id: 'north', to: 'hub_city', rect: [95, 0, 215, 22], arrival: [152, 70] }], meta: { ch: 0, region: 'wind', town: true, safe: true } },
+      nodes: { north_arrival: [178, 74], center: [1156, 276], plaza: [380, 560] }, start: [178, 74],
+      portals: [{ id: 'north', to: 'hub_city', rect: [95, 0, 215, 22], arrival: [178, 74] }], meta: { ch: 0, region: 'wind', town: true, safe: true } },
     [YK]: { name: '雪見舊神社', w: 1672, h: 941, outer: [[0, 0], [1672, 0], [1672, 941], [0, 941]], obstacles: [],
       nodes: { west_arrival: [70, 258], east_arrival: [1590, 352], hall: [800, 218], center: [800, 640] }, start: [70, 258],
       portals: [{ id: 'west', to: 'T_yokai', line: [[10, 215], [10, 300]], arrival: [70, 258] }, { id: 'east', to: 'D_TRAIN', line: [[1662, 300], [1662, 405]], arrival: [1590, 352] }],
@@ -727,15 +727,13 @@ G.MOD(2770, '295_newmaps', (function () {
   }
   /* 住進來之後／結局後的雪見舊神社 */
   const RES = G.DATA['295_newmaps'].RES;
-  let cast = [];
-  function yukimiCast() { if (SC.id !== YK) return; for (const o of cast) G.NPC = G.NPC.filter(n => n !== o); cast = []; const HB = G.HUB; if (!HB || !HB.marks) return;
+  const LV = RES.map(([name, u, , at, L]) => { let i = 0; const o = { id: 'ykl_' + name, u, name, x: at[0], y: at[1], face: -1, run: () => { const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; G.DLG.start(d || [say(name === '雪' ? 'yuki|雪' : name, L[(i++) % L.length])]); } }; return o; });   /* 五個人住在這裡：跟其他居民一樣走動、聊天 */
+  function yukimiLive() { if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return; const on = SC.id === YK && !!F().yk_moved; for (const o of LV) if (on || o.n) G.AMB.dwell(o, on); }
+  setInterval(() => { try { yukimiLive(); } catch (e) { console.warn('yk live', e); } }, 300);
+  function yukimiCast() { if (SC.id !== YK) return; const HB = G.HUB; if (!HB || !HB.marks) return;
     HB.marks = HB.marks.filter(m => !/^ykc_/.test(m.id));
-    if (F().yk_moved) for (const [nm, key, hk, at, L] of RES) { const p = (SC.snap && SC.snap(at[0], at[1], 'walk', 160)) || at, o = { anim: key, hk, nat: 1, name: nm, x: p[0], y: p[1], face: -1, _yk: 1 }; G.NPC = G.NPC.filter(n => n.name !== nm); G.NPC.push(o); cast.push(o);
-      Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; o.u = u; const ks = Object.keys(u.act); o.clip = u.act.idle || u.act[ks.find(k => /idle/.test(k)) || ks[0]]; }, () => 0);
-      let i = 0; HB.marks.push({ id: 'ykc_' + nm, x: p[0], y: p[1], label: nm, kind: 'talk', main: false, lh: 1.2, run: () => G.DLG.start([say(nm === '雪' ? 'yuki|雪' : nm, L[(i++) % L.length])]) }); }
+    if (F().yk_moved) yukimiLive();
     else if (clear() && majin() && !F().yk_crane) { const p = (SC.snap && SC.snap(800, 240, 'walk', 160)) || [800, 240]; HB.marks.push({ id: 'ykc_crane', x: p[0], y: p[1], label: '一隻黑紙鶴', kind: 'look', main: false, run: () => G.DLG.start([...G.LN('ykc_crane.1'), act(() => { F().yk_crane = 1; G.SAVE.markDirty(); HB.marks = HB.marks.filter(m => m.id !== 'ykc_crane'); })]) }); }
     else if (clear() && !majin() && !NG() && !F().yk_note) { const p = (SC.snap && SC.snap(800, 240, 'walk', 160)) || [800, 240]; HB.marks.push({ id: 'ykc_note', x: p[0], y: p[1], label: '桌上的字條', kind: 'look', main: false, run: () => G.DLG.start([...G.LN('ykc_note.1'), act(() => { F().yk_note = 1; G.SAVE.markDirty(); HB.marks = HB.marks.filter(m => m.id !== 'ykc_note'); })]) }); } }
-  /* 搬走之後：神社的雪、道滿不再站在神社 */
-  setInterval(() => { try { if (!F().yk_moved || SC.id !== 'hub_shrine') return; G.NPC = G.NPC.filter(n => !(n._ng2 && (n.name === '雪' || n.name === '道滿'))); } catch (e) {} }, 800);
   (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); if (SC.id === YK && F().yk_moved) L.push('雪', '道滿', '玄朔', '鐵藏', '朱鷺'); return L; }; })();
 }));

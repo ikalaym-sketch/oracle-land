@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 吸血鬼外傳：地圖、怪、德古拉、劇情
@@ -32,8 +33,7 @@ G.MOD(2270, '245_vp_base', (function () {
   const lay = role => (LAY && LAY[SC.id] || []).filter(l => l.role === role && !HID[SC.id + ':' + l.id]);
   const drawL = l => { const im = img(l.img); if (im) ctx.drawImage(im, l.pos[0] - l.anc[0], l.pos[1] - l.anc[1], l.size[0], l.size[1]); };
   (function hkO() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); for (const l of lay('perched_statue').concat(lay('ground_prop'))) L.push({ y: l.pos[1], oc: { fn: () => drawL(l) } });
-      if (SC.id === 'E02') for (const r of RES) if (r.u && resOk(r.key)) L.push({ y: r.y, oc: { fn: () => drawRes(r) } }); }; })();
+    O.add = function (L) { oa(L); for (const l of lay('perched_statue').concat(lay('ground_prop'))) L.push({ y: l.pos[1], oc: { fn: () => drawL(l) } }); }; })();
   const dl0 = G.drawLoot; G.drawLoot = function () { for (const l of lay('floor_shadow')) drawL(l); return dl0.apply(this, arguments); };
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); for (const l of lay('overhead_prop')) drawL(l); return r; };
 
@@ -42,23 +42,15 @@ G.MOD(2270, '245_vp_base', (function () {
   const R0 = G.DATA['245_vp_base'].R0;
   const RES = []; let resFor = null, talkN = 0;
   /* r3.392.0：居民依進度出現——船長與兩位水手 vp_wreck 後才在港口；獵人 vp_hunter 後（村莊、森林那段）與 vp_end 後；劇情步驟正用到的人物（任務 NPC）先藏起 */
-  const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && (s.u === u || (s.hid && s.hid.includes(u))); })); };   /* hid＝這一步的戲自己會放這幾個人，常駐的先收 */
+  const Q = () => G.QST, qHid = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && s.hid && s.hid.includes(u); })); };   /* hid＝這一步的戲自己會放這幾個人，常駐的先收 */
   const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && /^v[phs]_/.test(q.id); })); };
-  const qMark = key => { const QS = Q(), nm = (R0.find(r => r[0] === key) || [])[1]; return !!(QS && (QS.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === key) || (nm && m.label === nm)))); };   /* r3.433.0：任務記號已經放了這個人（委託人）→ 居民版先藏，不會兩個伊莎貝拉 */
-  function resOk(key) { const f = F(); if (qBusyU('E02', key) || qMark(key)) return false; if ((G.NPC || []).some(n => n && n.amb && n.u === key && n.x > -900 && n._evc)) return false;   /* 任務演完還留在原地的同一個人，離開畫面以後常駐的才回來 */ if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key) && ((G.VHQ && G.VHQ.away()) || (G.SZFOL && G.SZFOL.on && G.SZFOL.on(/_f$/.test(key) ? 'vs' : 'vm')))) return false; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  function resOk(key) { const f = F(); if (qHid('E02', key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key) && ((G.VHQ && G.VHQ.away()) || (G.SZFOL && G.SZFOL.on && G.SZFOL.on(/_f$/.test(key) ? 'vs' : 'vm')))) return false; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  const RNG = { n_ep_guard: 200, n_ep_tavern: 170, n_ep_vandermeer: 200, n_ep_isabella: 320, n_ep_fisher: 260 };   /* 走多遠；沒寫的整個港口走 */
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
-    for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 80)) || p0;
-      const r = { u: null, key: u, nm, x: p[0], y: p[1], face: face || 1, sp, pre, post, shop, ph: Math.random() * 4000, t0: G.t };
-      Promise.resolve(A.load(u)).then(() => { r.u = A.get(u); }).catch(() => {}); RES.push(r); } }
-  function drawRes(r) { const u = r.u, X = u.act; let c = X.idle, ms = G.t * TK + r.ph;
-    if (r.sp && X[r.sp]) { const cyc = 9000, m = ms % cyc; if (m > 5000) { c = X[r.sp]; ms = m - 5000; } }
-    const fr = A.frameAt(c, ms, null, true) || c.f[0], s = HH() * SC.depth(r.y) / (u.refH || 130);
-    if (G.shE) G.shE(ctx, r.x, r.y, HH() * 0.22, HH() * 0.07, null, .22);
-    A.draw(u, fr, r.x, r.y, s, r.face < 0, 1); }
-  setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (resFor !== 'E02' && !SC.trans) setupRes();
-      const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return;
-      for (const r of RES) { const id = 'vpres_' + r.key, ok = resOk(r.key), has = HB.marks.some(m => m.id === id); if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
-        HB.marks.push({ id, x: r.x, y: r.y - 4, label: r.nm, kind: 'talk', main: false, run: () => { const talk = () => { const L = end() ? r.post : r.pre; return [say(r.nm, L[(talkN++) % L.length], r.key.slice(2))]; }; if (r.shop && G.SHOPTALK) return shopTalk(r, talk); G.DLG.start(talk()); } }); } } catch (x) {} }, 700);
+    for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const r = { key: u, nm, pre, post, shop };
+      r.o = { id: 'vpres_' + u, u, name: nm, x: p0[0], y: p0[1], face: face || 1, R: RNG[u] || 0, ex: sp ? [sp] : [], run: () => { const talk = () => { const d = talkN % 2 ? G.AMB.dayLine(r.o.n) : null; if (d) { talkN++; return d; } const L = end() ? r.post : r.pre; talkN++; r.i = r.i === undefined ? 0 : r.i + 1; return [say(r.nm, L[r.i % L.length], r.key.slice(2))]; }; if (r.shop && G.SHOPTALK) return shopTalk(r, talk); G.DLG.start(talk()); } }; RES.push(r); } }
+  setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (resFor !== 'E02') setupRes();
+      for (const r of RES) { const ok = resOk(r.key); if (ok || r.o.on) G.AMB.dwell(r.o, ok); } } catch (x) { console.warn('vpres', x); } }, 400);
   /* r3.843.0：會做生意的居民（最後一欄 shop）：聊一句再選要看什麼；救回霍爾頓以後算便宜一成 */
   function shopTalk(r, talk) { const n = { name: r.nm, pid: r.key.slice(2), disc: end() ? 0.9 : 1 }; G.SHOPTALK(n, { chat: talk, acts: r.shop.map(([label, id]) => ({ label, run: () => G.SHOP.open(id, n) })) }); }
 
@@ -568,7 +560,7 @@ G.MOD(2290, '247_vp_story', (function () {
           S.pt('m', 820, 590, '新八', () => { S.rm('m'); S.say(G.LN('vs_run.1'), chase); }, { obj: null, free: 1, kind: 'talk' });
           const R9 = [[1300, 520], [1450, 640], [1180, 740], [820, 700], [420, 720], [260, 580], [480, 500], [860, 480]];
           const chase = () => { G.UI.banner('追上亞瑟', '抄近路，堵在他前面'); let i = 0; KD.forEach(h => S.act(h, n => { n._run = 1; })); 
-            const f = S.every(() => { const n = a.n; if (!n) return; S.aim(n.x, n.y); const go = (m, x, y, v) => { const dx = x - m.x, dy = y - m.y, D = Math.hypot(dx, dy); if (D < v + 1) { m.st = 'idle'; m.tx = undefined; return 1; } m.x += dx / D * v; m.y += dy / D * v; if (Math.abs(dx) > 2) m.face = Math.sign(dx); m.st = 'walk'; m.tx = x; m.ty = y; m.spd = 0; m.act = m.un && m.un.act.run ? 'run' : m.act; };
+            const f = S.every(() => { const n = a.n; if (!n) return; S.aim(n.x, n.y); const go = (m, x, y, v) => { const dx = x - m.x, dy = y - m.y, D = Math.hypot(dx, dy); if (D < v + 1) { m.st = 'idle'; m.tx = undefined; return 1; } if (Math.abs(dx) > 2) m.face = Math.sign(dx); if (!G.goStep(m, x, y, v)) { m.x += dx / D * v; m.y += dy / D * v; } m.st = 'walk'; m.tx = x; m.ty = y; m.spd = 0; m.act = m.un && m.un.act.run ? 'run' : m.act; };
                 const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4) / HK(n.y); if (go(n, R9[i][0], R9[i][1], (dh < 3.5 ? 3.35 : 2.2) * SC.depth(n.y))) { i = (i + 1) % R9.length; if (i % 3 === 0) S.bub(a, ['腳抬高。', '別看我。看我要去的地方。', '太慢。'][(i / 3) % 3 | 0], 110); }
                 KD.forEach((h, j) => { const m = h.n; if (m) go(m, n.x - n.face * (70 + j * 40), n.y + (j - 1) * 26, (1.9 + j * 0.1) * SC.depth(m.y)); }); if (S.t === 600 && n8.n) S.bub(n8, '蒼真哥，從那邊堵他！', 120);
                 if (dh > 0.85) return; S.off(f); a.n.st = 'idle'; a.n.act = 'idle'; a.n.tx = undefined; catchIt(); }); };
@@ -807,22 +799,8 @@ G.MOD(2720, '290_vp_g06', (function () {
   const SC = G.SC, A = G.ANIM, ctx = G.ctx, F = G.FN.flags, HH = G.FN.hh, TK = 1000 / 60;
   const P = G.DATA['290_vp_g06'].P;
   const on = () => SC.id === 'G06' && !!F().vp_open;
-  const QS = () => G.QST;
-  const busy = p => { const Q = QS(); if (!Q) return false; if (G.PORTST && G.PORTST.feastOn()) return true; if (Q.L && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === 'G06' && s.u === p.u; })) return true;
-    return (Q.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === p.u) || m.label === p.nm)); };
-  const U = {}; const unit = k => U[k] || (U[k] = A.get(k)) || (A.load(k).then(() => { U[k] = A.get(k); }).catch(() => {}), null);
-  const pos = p => p._p || (p._p = (SC.snap && SC.snap(p.at[0], p.at[1], 'walk', 120)) || p.at);
-  function draw(p) { const u = unit(p.u); if (!u) return; const X = u.act, q = pos(p); let c = X.idle, ms = G.t * TK + (p.ph || (p.ph = Math.random() * 4000));
-    if (p.sp && X[p.sp]) { const m = ms % 9000; if (m > 5000) { c = X[p.sp]; ms = m - 5000; } } if (!c) return;
-    const fr = A.frameAt(c, ms, null, true) || c.f[0], s = HH() * SC.depth(q[1]) / (u.refH || 130);
-    if (G.shE) G.shE(ctx, q[0], q[1], HH() * 0.22, HH() * 0.07, null, .22);
-    A.draw(u, fr, q[0], q[1], s, G.H.x < q[0], 1); }   /* 面向主角 */
-  (function hk() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hk, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); if (!on()) return; for (const p of P) if (!busy(p)) L.push({ y: pos(p)[1], oc: { fn: () => draw(p) } }); }; })();
-  const ix = {}; const chat = p => () => { const L = F().vp_end ? p.post : p.pre; G.DLG.start([{ who: p.nm, text: L[(ix[p.id] = ((ix[p.id] || 0) + 1)) % L.length] }]); };
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (SC.id !== 'G06') { for (const p of P) p._p = null; return; }
-      for (const p of P) { const has = HB.marks.find(m => m.id === p.id), ok = on() && !busy(p);
-        if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== p.id); continue; }
-        if (!has) { const q = pos(p); HB.marks.push({ id: p.id, x: q[0], y: q[1], label: p.nm, kind: 'talk', main: false, lh: 1.3, run: chat(p) }); } } } catch (x) {} }, 500);
+  const ix = {}; const chat = p => () => { const L = F().vp_end ? p.post : p.pre, d = Math.random() < 0.65 ? G.AMB.dayLine((DW[p.id] || {}).n) : null; G.DLG.start(d || [{ who: p.nm, text: L[(ix[p.id] = ((ix[p.id] || 0) + 1)) % L.length] }]); };
+  const DW = {}; setInterval(() => { try { if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (SC.id !== 'G06') { for (const k in DW) delete DW[k]; return; }
+      for (const p of P) { const ok = on() && !(G.PORTST && G.PORTST.feastOn()), o = DW[p.id] || (DW[p.id] = { id: p.id, u: p.u, name: p.nm, x: p.at[0], y: p.at[1], face: p.face, R: 300, ex: p.sp ? [p.sp] : [], run: chat(p) }); if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('vpg06', x); } }, 400);
   G.VPG06 = { P, on };
 }));

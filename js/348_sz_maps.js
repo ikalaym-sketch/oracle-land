@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 348_sz_maps.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -292,6 +293,12 @@ G.MOD(3150, '349_sz_folk', (function () {
   (function reg() { const BN = G.DLG && G.DLG.BN, ID = G.ID; if (!BN) return;
     for (const id in CH) { BN[CH[id]] = id; if (ID) { ID.CH[id] = { id, n: CH[id], bust: id, names: [CH[id]] }; ID.NM[CH[id]] = id; } }
     if (ID) for (const id in ALT) ID.CH[id] = { id, n: ALT[id], bust: id, names: [] }; })();
+
+  /* ---------- 劇情人物演完以後都住下來（349 表 STAY）：跟居民同一套走動、聊天；有新劇情要用就是他本人（原本演完就不見了） ---------- */
+  const DW = {}; let dwId = null; const dn9 = s => s.split('|').some(q => !!(G.QST && G.QST.isDone(q)));
+  setInterval(() => { try { if (SC.trans || !G.AMB.dwell || !G.QST) return; if (dwId !== SC.id) { dwId = SC.id; for (const k in DW) delete DW[k]; }
+      for (const [map, un, name, from, to, R9, ex] of G.DATA['349_sz_folk'].STAY) { if (map !== SC.id) continue; const k = 'stay_' + un, ok = dn9(from) && !(to && (to[0] === '*' ? F()[to.slice(1)] : dn9(to))), o = DW[k] || (DW[k] = { id: k, u: un, name, R: R9, ex }); o.ok = o.ok || ok; }
+      for (const k in DW) { const o = DW[k], ok = o.ok; o.ok = 0; if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('stay', x); } }, 400);
 
   /* ---------- 各據點配置（照據點表） ---------- */
   const SHOP3 = id => [[u('grocer'), 'goods_' + id], [u('herbalist'), 'med_' + id], [u('smith'), 'smith_' + id]];

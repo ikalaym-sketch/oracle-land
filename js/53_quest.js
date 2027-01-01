@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 任務系統：任務、波次、公告板、傳聞、流程
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            530　53_quest
@@ -159,7 +159,7 @@ G.MOD(530, '53_quest', (function () {
     const o = runner = { anim: key, hk: 1, nat: 1, name: D.name, x: p0[0], y: p0[1], face: -side }; G.NPC.push(o);
     Promise.resolve(G.ANIM.load(key)).then(u => { if (!u) { done(); return; } const c = ['run', 'walk', 'idle'].find(n => u.act[n]) || Object.keys(u.act)[0]; o.u = u; o.clip = u.act[c]; const idle = u.act.idle || o.clip;
       const tx = H.x + side * 56, ty = H.y + 4; let n = 0; const step = () => { const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 6 || ++n > 240) { o.clip = idle; o.face = -side; done(); return; }
-        o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
+        if (!G.goStep(o, tx, ty, Math.min(d, 4.2))) { o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); } o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
   /* 任務放的人：任務點重排時先不收，等新的任務點站好才放手——同一個人就接著用，不會閃一下、跳位置；
    * 沒人要用了，還在畫面裡的就留在原地，等玩家離開畫面才收（原本說完話當場消失）。說完就走的那些人（道摩他們）照原本馬上收 */
   let OLDP = [], OLDS = [];
@@ -216,14 +216,14 @@ G.MOD(530, '53_quest', (function () {
   function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
   Q.load = types => { const ok = (G.ENEMY_IDX ? types.filter(t => G.ENEMY_IDX[t]) : types); return ok.length && G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(ok) : Promise.resolve(); };
   function build() { building = true; again = false; try { build0(); } finally { building = false; } if (again) build(); }
-  function build0() {
+  function build0() { Q._bn = (Q._bn || 0) + 1;
     OLDS = []; for (const m of Q.marks) { if (m.n) Q._was = { name: m.n.name, x: m.n.x, y: m.n.y, face: m.n.face, t: G.t }; if (/:esc$/.test(m.id || '')) offN(m.n); else { if (m._an) OLDP.push(m._an); OLDS.push(...[m.st].concat(m.sts || []).filter(Boolean)); OLDP.push(...(m.ns || [])); } m._an = null; m.dead = 1; } Q.marks = []; if (Q.hold && Q.hold.step.map !== SC.id) Q.hold = null;   /* r3.21.0：同圖重建不中斷守點 */
     const id = SC.id;
     for (const q of Q.L) {
       const s = st(q.id);
       if (!s && !q.giver && avail(q)) { start(q); continue; }   // 沒有委託人的（主線）：條件達成就自動開始
       if (!s) { const g = q.giver; if (g && g.map === id && avail(q) && (!g.need || g.need())) addNpc(q, g, q.id + ':giver', g.u, g.name, () => run(g.lines || [say(g.name, q.desc || q.title)], () => { if (!st(q.id)) start(q); }), g.name); continue; }
-      if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => run(a.lines)).qmark = ''; continue; }
+      if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => { const d = q._afN && Math.random() < 0.7 && G.AMB && G.AMB.dayLine ? G.AMB.dayLine(G.AMB.list.find(n => n.name === a.name) || { name: a.name }) : null; q._afN = 1; run(d || a.lines); }).qmark = ''; continue; }   /* 任務做完以後：先說那件事的後話，之後就跟平常一樣閒聊 */
       const step = q.steps[s.s]; if (!step || step.map !== id) continue;
       if (step.escort && (step.t === 'goto' || step.t === 'fn')) escortNpc(q, step);   /* r3.446.0：抵達／頭目戰步驟也帶同行者（原本只有對話、討伐、守點等會帶） */
       if (step.t === 'goto') { if (step.lines) { const k = q.id + ':' + s.s; if (Q.spawned[k] === id) continue; Q.spawned[k] = id; auto(q, step, () => { if (step.play) return step.play(q, () => { if (cur(q) === step) next(q); }); run(step.lines, () => next(q)); }); } else next(q); continue; }   /* r3.849.0：play＝這一段自己演（問完才開打） */   /* r3.752.0：同一步驟重建兩次時劇情只播一次 */
@@ -255,7 +255,8 @@ G.MOD(530, '53_quest', (function () {
     G.DLG.start(lines, () => next(q)); }
   /* 護送：跟隨 NPC 在步驟所在地圖之間持續出現 */
   function escortNpc(q, step) { const e = step.escort; if (!G.AMB) return; takeOld(e.name); const w9 = Q._was && Q._was.name === e.name && G.t - Q._was.t < 90 ? Q._was : null, p = w9 ? [w9.x, w9.y] : [G.H.x - 50, G.H.y + 6];   /* 剛才說話的就是他：從原地跟上來 */
-    G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
+    const bn = Q._bn;   /* 圖載好時任務點已經重排過：那一次會自己再帶一位來，這位不留（原本同一格重排兩次就多一位跟著走） */
+    G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n && Q._bn !== bn) { G.AMB.remove(n); return; } if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
   /* 守點：倒數＋分波出怪 */
   function holdStart(q, step) { const p = P(step); Q.hold = { q, step, t: (step.sec || 45) * 60, wave: 0, p }; Q.load(step.foes || SC.def.foes || []); G.UI.banner(step.text, '守住 ' + (step.sec || 45) + ' 秒');
     Q.marks = Q.marks.filter(m => m.id !== q.id + ':hold'); if (HUB.marks) HUB.marks = HUB.marks.filter(m => m.id !== q.id + ':hold'); }
@@ -441,7 +442,7 @@ G.MOD(630, '61_qwave', (function () {
         a.qp = 1; a.evOff = 0; a.face = -1; a.hold = true; }); }); }
   function placePeople() { const sid = SC.id;
     for (const m of Q.marks) { const who = speaker(m); if (m.side || m.cast) placeSide(m); if (!who) continue; m.kind = 'talk'; m.label = who; if (PEO[m.id]) { const o = PEO[m.id];
-        if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }   /* r3.52.0：站位的人被合併／移除了 → 重新找人站上去（原本標記跟著已移除的人，只剩地上的框） */
+        if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }   else if (o.a && !o.a.amb && !o.a.wisp && !o.reuse && G.AMB && G.AMB.list.some(n => n._dw && n.name === o.a.name)) { const a0 = o.a; G.NPC = G.NPC.filter(x => x !== a0); delete PEO[m.id]; }   /* 住在這裡的本人來了：臨時站著的那個退場，記號改跟著本人 */   /* r3.52.0：站位的人被合併／移除了 → 重新找人站上去（原本標記跟著已移除的人，只剩地上的框） */
         else { if (o.a && o.a.x !== undefined) { m.x = o.a.x; m.y = o.a.y; if (o.a.amb) { o.a.qp = 1; o.a.evOff = 0; } } continue; } }
       const o = PEO[m.id] = { sid }; if (who === '回聲' || (NONHUMAN.test(who) && !(G.STAGE && G.STAGE.find(who)))) { o.a = { name: who, x: m.x, y: m.y, wisp: 1 }; G.NPC.push(o.a); continue; }
       /* r3.366.0：同一人有兩個以上任務點（例：冬乃同時有 ? 與 !）→ 共用已站好的那位，不再另生一個同名的人 */

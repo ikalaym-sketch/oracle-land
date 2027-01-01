@@ -2025,7 +2025,7 @@ G.MOD(700, '68_xue', (function () {
     const stop = o.safe ? 8 : 18; if (d < stop) { o.walking = false; return; }
     if (!o.safe && !tg9[3] && Math.hypot(o.x - H.x, (o.y - H.y) * 1.5) < 64 && d < 120) { o.walking = false; return; }
     const sp = Math.min(d - stop + 1, o.safe ? 4.2 : Math.max(2.2, Math.min(5.2, d / 22))); o.walking = true; if (o.safe) G.STAND.turn(o, dx); else G.STAND.head(o, dx, d);
-    if (!(G.tryMove && G.tryMove(o, dx / d * sp, dy / d * sp))) { o.x += dx / d * sp; o.y += dy / d * sp; } }
+    G.goStep(o, tx, ty, sp, 1); }
 
   function shrine() { if (SC.id !== 'hub_shrine') return; const xs = G.NPC.find(n => n.npc === 'xue' && n !== X.o); if (!xs) return; xs.keep = 1; if (X.away && X.away()) { if (xs.x > -900) { xs._aw = xs.x; xs.x = -9999; } return; } if (xs._aw !== undefined) { xs.x = xs._aw; xs._aw = undefined; }
     for (const m of Q.marks) if (m.q && same(m.label, '小雪') && m.n !== xs) { m.n = xs; m.x = xs.x; m.y = xs.y; }
@@ -2365,9 +2365,13 @@ G.MOD(200, '20_npc', (function () {
   const okc = l => ok(l[0], l[1]) && (!l[3] || !G.TEXT || !G.TEXT.ok || G.TEXT.ok(l[3]));
 
   const SAID = new Map(), old9 = k => G.t - (SAID.has(k) ? SAID.get(k) : -1e9) < 36000, fresh = (A, f) => { const B9 = A.filter(x => !old9(f(x))); return B9.length ? B9 : A; };
-  const isR = AM.isR = (n, r) => !r || n.role === r || !!(n.name && (n.name === r || (r.length > 1 && n.name.includes(r))));
-  function talkR(n) { const T = G.TEXT; if (!T || !T.L || !T.L.r.length) return null; const A = T.L.r.filter(r => isR(n, r[0]) && T.fit(r, 1)); if (!A.length) return null; const S = A.filter(r => T.spec(r, 1) === 2), M = A.filter(r => T.spec(r, 1) < 2);
+  const AKA = { 柳三娘: '客棧老闆娘' };
+  const isR = AM.isR = (n, r) => !r || n.role === r || !!(n.name && (n.name === r || AKA[n.name] === r || (r.length > 1 && n.name.includes(r) && !(AM.list && AM.list.some(q => q !== n && q.name === r)))));
+  function talkR(n) { const T = G.TEXT; if (!T || !T.L || !T.L.r.length) return null; let A = T.L.r.filter(r => isR(n, r[0]) && T.fit(r, 1)); if (A.some(r => r[0] === n.name)) A = A.filter(r => r[0] === n.name || !/[^a-z_]/.test(r[0])); if (!A.length) return null;     const S = A.filter(r => T.spec(r, 1) === 2), M = A.filter(r => T.spec(r, 1) < 2);
     n.lk = (n.lk || 0) + 1; const src = S.length && (n.lk % 2 || !M.length) ? S : M, B9 = fresh(src, r => r[7]), x = B9[Math.floor(Math.random() * B9.length)]; SAID.set(x[7], G.t); return x[7]; }
+
+  const cut9 = (n, t) => t.split('｜').map(q => { if (q[0] === '>') return { who: 'soma', text: q.slice(1) }; if (q[0] === '@') { const k = q.indexOf('|'); return { who: q.slice(1, k), text: q.slice(k + 1) }; } return { who: n.name, text: q }; });
+  AM.cut = cut9; AM.dayLine = n => { const t = n ? talkR(n) : null; return t ? cut9(n, t) : null; };
   AM.roleLine = function (n) { { n.lt = (n.lt == null ? 0 : n.lt) + 1; const t = n.lt % 3 ? talkR(n) : null; if (t) return t; }
     const P = AM.P(), all = (D.ROLE[n.role] || []).concat(D.PLACE[AM.sid] || []).filter(okc); if (!all.length) return null;
     const cur = all.filter(l => l[0] >= P - 1 || l[3]); n.li = (n.li == null ? Math.floor(Math.random() * 997) : n.li) + 1;
@@ -2468,6 +2472,15 @@ G.MOD(200, '20_npc', (function () {
   AM.add = function (u, x, y, o) { const id = G.SC.id; return A.load(u).then(() => { if (AM.idx) idxFix(u, o); if (G.SC.id !== id || !AM.idx || !AM.idx[u]) return null; const n = Object.assign(mk(u, [x, y], o && o.shop), o || {}); if (!o || !(o.hold || o.follow || o.march || o._qsKeep)) n.res = 1;     AM.list.push(n); G.NPC.push(n); return n; }); };
   AM.remove = function (n) { AM.list = AM.list.filter(q => q !== n); const i = G.NPC.indexOf(n); if (i >= 0) G.NPC.splice(i, 1); AM.bubs = AM.bubs.filter(b => b.n !== n); };
 
+
+
+  AM.dwell = function (o, on) { let n = o.n; while (n && n._to) n = n._to; if (n && !AM.list.includes(n)) n = null; o.n = n; const HB = G.HUB, id = G.SC.id, mk9 = HB && HB.marks && HB.marks.find(m => m.id === o.id), un = () => { if (mk9) HB.marks = HB.marks.filter(m => m !== mk9); };
+    if (on && G.TK && G.TK.LIVE && G.TK.LIVE.on) on = 0; o.on = on ? id : 0; if (!on) { un(); if (n) { AM.remove(n); o.n = null; } return null; }
+    if (!n) { un(); if (o.pend || !AM.idx) return null; if (o.x === undefined) { const p = spot(Math.random, G.NPC.filter(a => a.x > -900 && a.name).map(a => [a.x, a.y]).concat([[G.H.x, G.H.y]]), 110); if (!p) return null; o.x = p[0]; o.y = p[1]; } if (!o.run) o.run = () => { if (o.n) AM.chat(o.n); };
+      o.pend = 1; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || [o.x, o.y], own = () => { const m = G.HUB.marks.find(k => k.id === o.id); (m || o).run(); };
+      AM.add(o.u, q[0], q[1], { name: o.name, R: o.R || 420, own: 1, onTalk: own, fer: 1, ferTalk: own, face: o.face || 1 }).then(a => { o.pend = 0; if (!a) return; if (o.on !== G.SC.id || id !== G.SC.id) { AM.remove(a); return; } o.n = a; a.ex = o.ex || []; a._dw = 1; a.fer = 1; a.ferTalk = own; if (!o.R) a.roam = 1; }, () => { o.pend = 0; }); return null; }
+    if (HB && HB.marks) { if (mk9) { if (mk9.n !== n) mk9.n = n; if (!(mk9.x > -999) && n.x > -999) { mk9.x = n.x; mk9.y = n.y; } } else if (n.x > -999) HB.marks.push({ id: o.id, n, x: n.x, y: n.y, label: o.name, kind: 'talk', main: false, run: o.run }); } return n; };
+
   const has = (n, a) => !!n.un.act[a];
   const moveAct = n => MOVE.find(a => has(n, a)) || 'walk';
   const idleAct = n => FLY[n.u] ? 'hover' : has(n, 'idle') ? 'idle' : has(n, 'dialogue') ? 'dialogue' : null;
@@ -2479,7 +2492,8 @@ G.MOD(200, '20_npc', (function () {
   AM.stride = (n, on, v, k) => { play(n, on ? moveAct(n) : idleAct(n) || 'idle'); if (on) n.ms += 16.7 * (AM.pace(v, k) - 1); };
 
   const hOf = n => { if (n.pt) { const D = G.PARTY && G.PARTY.DEF[n.pt]; return (D && D.refH && D.refH({ id: n.pt, stg: G.PARTY.stage ? G.PARTY.stage(n.pt) : 1 })) || n.un.refH || 130; } return n.un.refH; };
-  const extras = n => n.pt ? [] : Object.keys(n.un.act).filter(a => !NOEXTRA.includes(a));
+  const spkAct = n => has(n, 'dialogue') ? 'dialogue' : has(n, 'talk') ? 'talk' : null;
+  const extras = n => n.pt ? [] : n.ex ? n.ex.filter(a => has(n, a)) : Object.keys(n.un.act).filter(a => !NOEXTRA.includes(a));
   function play(n, a) { if (n.act !== a) { n.act = a; n.ms = 0; } }
   function frame(n) {
     let rec = n.un.act[n.act];
@@ -2525,24 +2539,33 @@ G.MOD(200, '20_npc', (function () {
       else if (!(o._duo > G.t) && --o._wt <= 0) { const q = { x: o.x, y: o.y, hx: o._mx0, hy: o._my0, R: o._R || 260, roam: o.lines ? 1 : 0 }, t = pickTarget(q, o); o._mx0 = q.hx; o._my0 = q.hy; if (t) o._tg = t; else o._wt = 50; } }
 
     const PEO = G.QWAVE && G.QWAVE.PEO; for (const m of (G.QST && G.QST.marks) || []) { if (m.n || m.kind !== 'talk' || !(m.x > -900)) continue; const g = !m.near && (m.re || m.sts), b = m.st || (m.near ? m.st0 || m.n0 : g && g.length ? g[g.length > 2 ? 1 : 0] : PEO && !m.side && PEO[m.id] && PEO[m.id].a); if (b && b.x > -900 && !b.evOff) { m.x = b.x; m.y = b.y; } } }
+
+  AM.stroll = function (o, R) { if (o._t9 === G.t) return o._mv; o._t9 = G.t; const H = G.H; if (o._wt === undefined) { o._wt = 60 + Math.random() * 200; o.hx = o.x; o.hy = o.y; } o._mv = 0;
+    if (still() || Math.hypot(H.x - o.x, (H.y - o.y) * 1.5) < 110) { o._tg = null; o._wt = Math.max(o._wt, 60); o.dir = 0; return 0; }
+    if (o._tg) { const dx = o._tg[0] - o.x, dy = o._tg[1] - o.y, d = Math.hypot(dx, dy), sp = 0.62 * SC.depth(o.y); if (d <= sp || (!SC.walkable(o.x + dx / d * sp, o.y + dy / d * sp) && SC.walkable(o.x, o.y))) { o._tg = null; o._wt = 140 + Math.random() * 320; return 0; } o.x += dx / d * sp; o.y += dy / d * sp; if (Math.abs(dx) > 2) o.dir = Math.sign(dx); return o._mv = 1; }
+    if (--o._wt <= 0) { const t = pickTarget({ x: o.x, y: o.y, hx: o.hx, hy: o.hy, R: R || 220 }, o); if (t) o._tg = t; else o._wt = 50; } return 0; };
   AM.mind = mind; AM.still = still; AM.crowd = crowd; AM.canW = canW;
 
+  function aside() { const P = G.NPC.filter(o => o.x > -900 && o.name && !o.deco && !o.an && !o.evOff && o.alpha !== 0 && o.st !== 'walk'); AM.list.forEach((n, i) => { if (!n.res || n.an || n.st !== 'idle' || !(n.x > -900) || n._stay || n._qsKeep || n._evc || n._call || n.chat || n.march || n.follow || n._tail || n.lock || n._home || n.noAct || n.evOff || (G.DLG.active() && G.DLG.who === n.name) || !walks(n)) return;
+      if (!P.some(o => { if (o === n || Math.hypot(o.x - n.x, (o.y - n.y) * 1.5) > 30) return false; const j = o.res && !o._stay && o.st === 'idle' ? AM.list.indexOf(o) : -1; return j < i; })) return;
+      for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, r = 58 + Math.random() * 70, x = n.x + Math.cos(a) * r, y = n.y + Math.sin(a) * r * 0.5; if (!canW(x, y) || crowd(n, x, y) || !pathOk(n.x, n.y, x, y)) continue; n.st = 'walk'; n.tx = x; n.ty = y; n._lw = 1; n._lx = x; n._nud = 1; return; } }); }
+
   AM.step = function () {
-    if (G.mode !== 'play') return; try { mind(); } catch (x) { console.warn('npc mind', x); } if (!AM.list.length) { if (AM.bubs.length) { for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life); } return; }
+    if (G.mode !== 'play') return; try { mind(); } catch (x) { console.warn('npc mind', x); } if (!AM.list.length) { if (SEAT[AM.sid]) convStep(); if (AM.bubs.length) { for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life); } return; }
     if (!G.NPC.includes(AM.list[0])) G.NPC.push(...AM.list.filter(n => !G.NPC.includes(n)));
-    const H = G.H, dt = 16.7;
+    const H = G.H, dt = 16.7; if (G.t % 30 === 0) aside();
     for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) { const s9 = n._fa === n.alpha; n.alpha = Math.min(1, n.alpha + 0.04); if (s9) n._fa = n.alpha; } if (n.gcd > 0) n.gcd--;
       if (!(n.x > -900)) { n._lw = 0; continue; }
       if (n._call) continue;
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
       if (n.follow) { const [tx, ty] = G.STAND.TAIL(n), dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
-        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26 * G.STAND.lag(n))) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));     if (d > 0.5 && !G.tryMove(n, dx / d * sp, dy / d * sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); G.STAND.head(n, dx, d); } else { play(n, idleAct(n) || 'idle'); if (Math.abs(H.x - n.x) > 6) G.STAND.turn(n, H.x - n.x); } continue; }
+        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26 * G.STAND.lag(n))) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));     if (d > 0.5) G.goStep(n, tx, ty, sp, 1); AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); G.STAND.head(n, dx, d); } else { play(n, idleAct(n) || 'idle'); if (Math.abs(H.x - n.x) > 6) G.STAND.turn(n, H.x - n.x); } continue; }
       if (n._tail) { let L = n._tail; while (L._to) L = L._to;     if (!AM.list.includes(L)) n._tail = null; else if (!n.chat && !n._home && !still()) { const dx = L.x - n.x, dy = L.y + 3 - n.y, d = Math.hypot(dx, dy), on = AM.gait(n, d, 50, 66), sp = Math.min(Math.max(0, d - 46), L.spd * SC.depth(n.y) * 1.3);
-          if (on && sp > 0.01) { const x = n.x + dx / d * sp, y = n.y + dy / d * sp; n.x = x; n.y = y; AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 2) n.face = Math.sign(dx); } else { play(n, idleAct(n) || 'idle'); if (Math.abs(dx) > 6) n.face = Math.sign(dx); } continue; } }
-      if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'walk'); continue; }
-      if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'idle'); continue; }
+          if (on && sp > 0.01) { if (!G.goStep(n, L.x, L.y + 3, sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 2) n.face = Math.sign(dx); } else { play(n, idleAct(n) || 'idle'); if (Math.abs(dx) > 6) n.face = Math.sign(dx); } continue; } }
+      if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, spkAct(n) || idleAct(n) || 'walk'); continue; }
+      if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && spkAct(n) || idleAct(n) || 'idle'); continue; }
       if (n.roam) fleeStep(n);
-      const fix = n.hold || n.shop, lz = fix ? AM.loose(n) : 1, nr = fix ? 96 : 70; if (n._lw && (n.st !== 'walk' || n.tx !== n._lx)) n._lw = 0; if (fix && !lz && n._lw) { n._lw = 0; if (n.st === 'walk') { n.st = 'idle'; n.t = 90; } }
+      const fix = n.hold || n.shop, lz = fix ? AM.loose(n) : 1, nr = fix ? 96 : 70; if (n._lw && (n.st !== 'walk' || n.tx !== n._lx)) n._lw = 0; if (n._nud && n.st !== 'walk') n._nud = 0; if (fix && !lz && n._lw && !n._nud) { n._lw = 0; if (n.st === 'walk') { n.st = 'idle'; n.t = 90; } }
       if (!n.an && (!n.shop || lz) && !n.march && !n.run && dh < nr && n.st !== 'meet' && !(fix && n.st === 'walk' && !n._lw)) {
         if (n.st === 'walk') { n.st = 'idle'; n.t = 90; n._lw = 0; } if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x);
         if (!n.shop && n.gcd <= 0 && Math.random() < 0.02) { const g = D.GREET[n.role]; if (g) bubble(n, g[Math.floor(Math.random() * g.length)], 110); n.gcd = 1200; } }
@@ -2558,7 +2581,7 @@ G.MOD(200, '20_npc', (function () {
       else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y) * (n._yd > G.t ? n._hs || 1 : 1) * (n.run ? 2.6 : 1);
         play(n, moveAct(n)); if (n.run) n.ms += dt * (AM.pace(sp, G.HERO_H * SC.depth(n.y)) - 1); if (Math.abs(dx) > 2) n.face = Math.sign(dx);
         if (d <= sp) { n.x = n.tx; n.y = n.ty; if (n.st === 'meet') { n.st = 'talk'; } else { n.st = 'idle'; n.t = 90 + Math.random() * 300; if (n._lw) n._lw = 0; else if (n.onArrive) n.onArrive(n); } }
-        else { const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp; if ((SC.walkable(nx, ny) || !SC.walkable(n.x, n.y)) && (n.onArrive || !G.STAND.block(n.x, n.y, nx, ny))) { n.x = nx; n.y = ny; } else { n.st = n.st === 'meet' ? 'talk' : 'idle'; n.t = 60; } }
+        else { const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp; if ((SC.walkable(nx, ny) || !SC.walkable(n.x, n.y)) && (n.onArrive || !G.STAND.block(n.x, n.y, nx, ny))) { n.x = nx; n.y = ny; } else if (n.onArrive && G.goStep(n, n.tx, n.ty, sp)) {   } else { n.st = n.st === 'meet' ? 'talk' : 'idle'; n.t = 60; } }
         if (n.st === 'meet' && --n.mt <= 0) { n.st = 'talk'; } } }
     convStep();
     for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life);
@@ -2567,6 +2590,11 @@ G.MOD(200, '20_npc', (function () {
   function bubble(n, text, life) { if (AM.bubs.some(b => b.n === n)) return; const cap = 2 - (G.NPCLIFE && G.NPCLIFE.bub ? 1 : 0); if (AM.bubs.length >= cap) return false; AM.bubs.push({ n, text, t: 0, life: life || 100 + text.length * 7 }); return true; }
   AM.bubble = bubble;
 
+
+  const as9 = () => ((G.HUB && G.HUB.marks) || []).find(m => m.id === 'gdasm' && m.x > -999), as = k => [() => (as9() || { x: -5000 }).x + k * G.HERO_H * 0.45, () => (as9() || { y: 0 }).y, 1.1];
+  const SEAT = AM.SEAT = { O04: { ok: () => !!F().ol_temple, L: [['宙斯', 1030, 394, 1.9], ['雅典娜', 1138, 422, 1.9]] }, G09: { ok: () => !!as9(), L: [['阿斯蒙德', ...as(-1)], ['詩蔻蒂', ...as(1)]] } };
+  function seatConv() { const S = SEAT[AM.sid]; if (!S || !S.ok() || still()) return; const T = G.TEXT; if (!T || !T.L) return; const at = n => S.L.find(q => q[0] === n), V = T.L.c.filter(r => r[1].includes(AM.sid) && at(r[0][0]) && at(r[0][1]) && T.fit(r, 1) && !old9(r[7][0][1])); if (!V.length) return;
+    const v = V[Math.floor(Math.random() * V.length)], P = v[0].map(n => { const q = at(n), v9 = v => typeof v === 'function' ? v() : v; return { name: n, get x() { return v9(q[1]); }, get y() { return v9(q[2]); }, hk: q[3], st: 'talk' }; }); SAID.set(v[7][0][1], G.t); AM.conv = { a: P[0], b: P[1], lines: v[7], ph: 'say', t: 0, i: 0 }; say(AM.conv); }
   function convStep() {
     const c = AM.conv;
     if (c) { c.t++;
@@ -2574,8 +2602,8 @@ G.MOD(200, '20_npc', (function () {
       if (G.DLG.active()) return;
       if (c.t >= c.life) { c.who.speaking = false; c.i++; if (c.i >= c.lines.length) return endConv(); say(c); }
       return; }
-    if (--AM.chatT > 0) return; AM.chatT = 420 + Math.random() * 420;
-    const T9 = G.TEXT, pools = (D.CONV[AM.sid] || []).concat(D.CONV._).filter(v => AM.inP(v.p[0], v.p[1]) && (!v.c || !T9 || T9.ok(v.c))), N9 = T9 && T9.L ? T9.L.c.filter(r => T9.fit(r, 1)).map(r => ({ r: r[0], l: r[7], s: T9.spec(r, 1) })) : [], N2 = N9.filter(v => v.s === 2), N1 = N9.filter(v => v.s < 2), cid = v => v.l[0][1];
+    if (--AM.chatT > 0) return; AM.chatT = 420 + Math.random() * 420; if (SEAT[AM.sid]) return seatConv();
+    const T9 = G.TEXT, pools = (D.CONV[AM.sid] || []).concat(/^[EO]0\d$/.test(AM.sid) ? [] : D.CONV._).filter(v => AM.inP(v.p[0], v.p[1]) && (!v.c || !T9 || T9.ok(v.c))), N9 = T9 && T9.L ? T9.L.c.filter(r => T9.fit(r, 1)).map(r => ({ r: r[0], l: r[7], s: T9.spec(r, 1) })) : [], N2 = N9.filter(v => v.s === 2), N1 = N9.filter(v => v.s < 2), cid = v => v.l[0][1];
 
     const PT = AM.list.filter(n => n.pt), LP = PT.length && T9 && T9.L ? N9.filter(v => v.r.some(r => PT.some(n => n.name.startsWith(r) || r === n.name))).concat(PT.length > 1 ? T9.L.y.filter(r => { const S = new Set(r[6].map(a => a[0])); return S.size === 2 && [...S].every(w => PT.some(n => n.pt === w)) && T9.fit(r, 0); }).map(r => { const a = r[6][0][0], nmOf = w => PT.find(n => n.pt === w).name, b = r[6].find(q => q[0] !== a)[0]; return { r: [nmOf(a), nmOf(b)], l: r[6].map(([w, t]) => [w === a ? 0 : 1, t]), s: 2 }; }) : []) : [];
     const free = AM.list.filter(n => !n.an && !n.shop && !n._qsKeep && !n.run && !(n.roam && foeD(n.x, n.y) < 320) && !busy(n) && n.st !== 'ev' && Math.hypot(G.H.x - n.x, G.H.y - n.y) > 90);
@@ -2594,9 +2622,9 @@ G.MOD(200, '20_npc', (function () {
   function endConv() { const c = AM.conv; if (!c) return; for (const n of [c.a, c.b]) { n.speaking = false; n.mate = null; if (n.st === 'talk' || n.st === 'meet') { n.st = 'idle'; n.t = 60 + Math.random() * 120; } } AM.conv = null; }
 
   function talkLines(n) {
-    if (G.NPCOVR) { try { const ov = G.NPCOVR(n, AM.sid); if (ov) return ov; } catch (x) {} }
+    if (G.NPCOVR) { try { const ov = G.NPCOVR(n, AM.sid); if (ov) { const T = G.TEXT, t = Math.random() < 0.5 && T && T.L && T.L.r.some(r => r[0] === n.name) ? talkR(n) : null; return t ? cut9(n, t) : ov; } } catch (x) {} }
     const t = AM.roleLine(n); if (!t) return [{ who: n.name, text: '……（點點頭）' }];
-    return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s });
+    return cut9(n, t);
   }
 
   const ACT = { med: '買藥', tea: '點些吃的', smith: '請他打理裝備', goods: '買點雜貨', curio: '看看珍品', warp: '出陣・合戰', yg: '交換妖玉', peddler: '看看貨', nsuna: '看看夜攤的貨', nfish: '買烤魚', nyokai: '拿素材來換' };
@@ -2607,7 +2635,8 @@ G.MOD(200, '20_npc', (function () {
     const menu = () => ({ choice: acts.map(a => ({ label: a.label, then: later(a.run) })).concat(o.extra || [], [{ label: '再聊聊', then: later(() => G.DLG.start(chat().concat([menu()]), o.done)) }, { label: '離開', then: [] }]) });
     G.DLG.start((o.open || chat()).concat([menu()]), o.done); };
   G.SHOPTALK.ACT = ACT;
-  AM.talk = n => interact(n);
+  AM.talk = n => interact(n); AM.talkR = talkR;
+  AM.chat = n => { G.DLG.start(talkLines(n)); };
   function interact(n) {
     if (n.onTalk) return n.onTalk(n);
     if (n.an) { const s = D.ANIMAL[n.u] || ['……']; AM.bubs = AM.bubs.filter(b => b.n !== n); bubble(n, s[Math.floor(Math.random() * s.length)], 90);
@@ -3381,7 +3410,7 @@ G.MOD(520, '52_hub', (function () {
     if (id === 'hub_city') { const g = pt('center'), FP = (SC.snap && SC.snap(100, 652, 'open', 60)) || [100, 652];    
       L.push({ id: 'ferry', hide: 1, x: FP[0], y: FP[1], label: '渡口・時雨', kind: 'talk', main: false, run: ferry });
       if (G.D.scenes.T_yokai) { const ea = (d.nodes || {}).east_arrival || [1560, 640], w = (SC.snap && SC.snap(ea[0] + 50, ea[1] - 15, 'open', 120)) || [ea[0] + 40, ea[1] - 15]; L.push({ id: 'yokai_path', x: w[0], y: w[1], label: '往妖怪村・東邊出口',     kind: 'look', main: false, run: () => G.DLG.start([...G.LN('yokai_path.1'), { choice: [{ label: '前往妖怪村', then: [act(() => { G.SC.trans = { t: 0, to: 'T_yokai', at: null }; })] }, { label: '不了', then: [] }] }]) }); }    
-      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);     if (sg) { const fm = HUB.marks.find(m => m.id === 'ferry'); if (fm) fm.n = sg;     if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。'])), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);     } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }    
+      const mvSg = k => { const sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && !n.qk && n.shop);     if (sg) { const fm = HUB.marks.find(m => m.id === 'ferry'); if (fm) fm.n = sg;     if (!sg.fer) { sg.fer = 1; sg.x = FP[0]; sg.y = FP[1]; sg.hold = true; sg.st = 'idle'; sg.face = 1; sg.onTalk = sg.ferTalk = n => !F().shg_tut ? shgTut(n, () => sg.ferTalk(n)) : G.DLG.start([...(Math.random() < 0.4 && G.AMB.dayLine && G.AMB.dayLine(n) || [say('shigure', rndL(['渡船、任務要去的地方、出陣，都可以找我。', '今天要去哪裡？河面很平，正好出船。', '有要送的地方就說，我記得的路比地圖還多。']))]), { choice: [{ label: '搭渡船', then: [act(ferry)] }, { label: '送我去任務的地方', then: [act(tripMenu)] }, { label: '出陣・合戰', then: [act(() => G.WARP && G.WARP.open(n, 'war'))] }].concat(G.YOKAIMORE && G.YOKAIMORE.unlocked && G.YOKAIMORE.unlocked() ? [{ label: '前往妖怪村', then: [act(toYokai)] }] : []).concat([{ label: '離開', then: [] }]) }]);     } } else if (k < 40 && G.SC.id === 'hub_city') G.STORY.later(60, () => mvSg(k + 1)); }; mvSg(0); }    
     HUB.marks = fresh ? L : L.concat(HUB.marks.filter(m => m.q || m.id === 'gate' || /^trip:/.test(m.id) || (m.keep && m.keep === SC.id))); }
   HUB.travelTo = (to, text) => travel(0, text, [], to);
   function tripMenu() { const L = (HUB.marks || []).filter(m => m.trip).map(m => ({ label: m.label.replace(/^驛馬・/, ''), then: [act(() => m.trip())] }));
@@ -3478,7 +3507,7 @@ G.MOD(520, '52_hub', (function () {
   const dm0 = G.STORY.drawMarks.bind(G.STORY);
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }    
     if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();    
-    const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag) continue;   if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);     const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
+    const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag || (!m.q && m.n && m.n.mate && m.n.st === 'talk' && G.UI.near !== m)) continue;   if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);     const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       const ow = G.STAND.owner(m), at = ow || m;    
       if (!m._obj) { const w9 = ow && ow.qsimg && ow.wk ? Math.min(2.2, Math.max(1, ow.wk * 0.8)) : 1, rx = (24 + a * 5) * w9, ry = 7.5 + a * 2; ctx.save(); ctx.translate(at.x, at.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }    
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(at.x, at.y, ly0, m.label, ow) : ly0;        
@@ -3554,7 +3583,7 @@ G.MOD(670, '65_maps', (function () {
   const gd0 = Q.guide.bind(Q);
   Q.guide = function () { const g = gd0(); if (!g || !g.text) return g; const q = Q.pinned(), s = q && st(q.id), step = s && q.steps[s.s]; if (!step || step.map === SC.id) return g;
     const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), base = g.text.replace(/（找渡口時雨）|：到渡口找時雨|：先到祈願石回城|：回到本章第一站，在祈願石回城|：往[^（）]*$/g, '').replace(/）：.*$/, '）');    
-    if (isQ(to) && SC.id === 'hub_city') { const f = HUB.marks.find(k => k.id === 'ferry'), sg = G.AMB && G.AMB.list.find(n => n.fer); if (f || sg) return { text: base, x: sg ? sg.x : f.x, y: sg ? sg.y : f.y, label: '渡口・時雨' }; }
+    if (isQ(to) && SC.id === 'hub_city') { const f = HUB.marks.find(k => k.id === 'ferry'), sg = G.AMB && G.AMB.list.find(n => /時雨/.test(n.name || '') && n.shop); if (f || sg) return { text: base, x: sg ? sg.x : f.x, y: sg ? sg.y : f.y, label: '渡口・時雨' }; }
     if (isQ(to)) { const m = HUB.marks.find(k => k.id === 'qtp:' + to); if (m) return { text: base, x: m.x, y: m.y, label: m.label }; }
     if (SC.id === 'hub_city' && there) { const m = HUB.marks.find(k => k.id === 'south'); if (m) return { text: base, x: m.x, y: m.y, label: '告示牌' }; }
      
@@ -3880,8 +3909,8 @@ G.MOD(2770, '295_newmaps', (function () {
    
   const SCN = {
     [KA]: { name: '兩岸城・河岸町', w: 1672, h: 941, outer: [[0, 0], [1672, 0], [1672, 941], [0, 941]], obstacles: [],
-      nodes: { north_arrival: [152, 70], center: [1150, 300], plaza: [380, 560] }, start: [152, 70],
-      portals: [{ id: 'north', to: 'hub_city', rect: [95, 0, 215, 22], arrival: [152, 70] }], meta: { ch: 0, region: 'wind', town: true, safe: true } },
+      nodes: { north_arrival: [178, 74], center: [1156, 276], plaza: [380, 560] }, start: [178, 74],
+      portals: [{ id: 'north', to: 'hub_city', rect: [95, 0, 215, 22], arrival: [178, 74] }], meta: { ch: 0, region: 'wind', town: true, safe: true } },
     [YK]: { name: '雪見舊神社', w: 1672, h: 941, outer: [[0, 0], [1672, 0], [1672, 941], [0, 941]], obstacles: [],
       nodes: { west_arrival: [70, 258], east_arrival: [1590, 352], hall: [800, 218], center: [800, 640] }, start: [70, 258],
       portals: [{ id: 'west', to: 'T_yokai', line: [[10, 215], [10, 300]], arrival: [70, 258] }, { id: 'east', to: 'D_TRAIN', line: [[1662, 300], [1662, 405]], arrival: [1590, 352] }],
@@ -3978,16 +4007,14 @@ G.MOD(2770, '295_newmaps', (function () {
   }
    
   const RES = G.DATA['295_newmaps'].RES;
-  let cast = [];
-  function yukimiCast() { if (SC.id !== YK) return; for (const o of cast) G.NPC = G.NPC.filter(n => n !== o); cast = []; const HB = G.HUB; if (!HB || !HB.marks) return;
+  const LV = RES.map(([name, u, , at, L]) => { let i = 0; const o = { id: 'ykl_' + name, u, name, x: at[0], y: at[1], face: -1, run: () => { const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; G.DLG.start(d || [say(name === '雪' ? 'yuki|雪' : name, L[(i++) % L.length])]); } }; return o; });    
+  function yukimiLive() { if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return; const on = SC.id === YK && !!F().yk_moved; for (const o of LV) if (on || o.n) G.AMB.dwell(o, on); }
+  setInterval(() => { try { yukimiLive(); } catch (e) { console.warn('yk live', e); } }, 300);
+  function yukimiCast() { if (SC.id !== YK) return; const HB = G.HUB; if (!HB || !HB.marks) return;
     HB.marks = HB.marks.filter(m => !/^ykc_/.test(m.id));
-    if (F().yk_moved) for (const [nm, key, hk, at, L] of RES) { const p = (SC.snap && SC.snap(at[0], at[1], 'walk', 160)) || at, o = { anim: key, hk, nat: 1, name: nm, x: p[0], y: p[1], face: -1, _yk: 1 }; G.NPC = G.NPC.filter(n => n.name !== nm); G.NPC.push(o); cast.push(o);
-      Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || !u.act) return; o.u = u; const ks = Object.keys(u.act); o.clip = u.act.idle || u.act[ks.find(k => /idle/.test(k)) || ks[0]]; }, () => 0);
-      let i = 0; HB.marks.push({ id: 'ykc_' + nm, x: p[0], y: p[1], label: nm, kind: 'talk', main: false, lh: 1.2, run: () => G.DLG.start([say(nm === '雪' ? 'yuki|雪' : nm, L[(i++) % L.length])]) }); }
+    if (F().yk_moved) yukimiLive();
     else if (clear() && majin() && !F().yk_crane) { const p = (SC.snap && SC.snap(800, 240, 'walk', 160)) || [800, 240]; HB.marks.push({ id: 'ykc_crane', x: p[0], y: p[1], label: '一隻黑紙鶴', kind: 'look', main: false, run: () => G.DLG.start([...G.LN('ykc_crane.1'), act(() => { F().yk_crane = 1; G.SAVE.markDirty(); HB.marks = HB.marks.filter(m => m.id !== 'ykc_crane'); })]) }); }
     else if (clear() && !majin() && !NG() && !F().yk_note) { const p = (SC.snap && SC.snap(800, 240, 'walk', 160)) || [800, 240]; HB.marks.push({ id: 'ykc_note', x: p[0], y: p[1], label: '桌上的字條', kind: 'look', main: false, run: () => G.DLG.start([...G.LN('ykc_note.1'), act(() => { F().yk_note = 1; G.SAVE.markDirty(); HB.marks = HB.marks.filter(m => m.id !== 'ykc_note'); })]) }); } }
-   
-  setInterval(() => { try { if (!F().yk_moved || SC.id !== 'hub_shrine') return; G.NPC = G.NPC.filter(n => !(n._ng2 && (n.name === '雪' || n.name === '道滿'))); } catch (e) {} }, 800);
   (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = () => { const L = s0(); if (SC.id === YK && F().yk_moved) L.push('雪', '道滿', '玄朔', '鐵藏', '朱鷺'); return L; }; })();
 }));
 
@@ -4154,7 +4181,7 @@ G.MOD(530, '53_quest', (function () {
     const o = runner = { anim: key, hk: 1, nat: 1, name: D.name, x: p0[0], y: p0[1], face: -side }; G.NPC.push(o);
     Promise.resolve(G.ANIM.load(key)).then(u => { if (!u) { done(); return; } const c = ['run', 'walk', 'idle'].find(n => u.act[n]) || Object.keys(u.act)[0]; o.u = u; o.clip = u.act[c]; const idle = u.act.idle || o.clip;
       const tx = H.x + side * 56, ty = H.y + 4; let n = 0; const step = () => { const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (d < 6 || ++n > 240) { o.clip = idle; o.face = -side; done(); return; }
-        o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
+        if (!G.goStep(o, tx, ty, Math.min(d, 4.2))) { o.x += dx / d * Math.min(d, 4.2); o.y += dy / d * Math.min(d, 4.2); } o.face = Math.sign(dx) || o.face; G.STORY.later(1, step); }; step(); }, () => done()); }
   
 
   let OLDP = [], OLDS = [];
@@ -4211,14 +4238,14 @@ G.MOD(530, '53_quest', (function () {
   function lookOf(o) { const u = G.ANIM.get(o.u); if (!u) return null; if (!o._w) { const w = o._w = Object.create(u); w.act = {}; for (const k in o.act) w.act[k] = u.act[o.act[k]]; w.vm = o.vm; } return o._w; }
   Q.load = types => { const ok = (G.ENEMY_IDX ? types.filter(t => G.ENEMY_IDX[t]) : types); return ok.length && G.ASSET && G.ASSET.enemies ? G.ASSET.enemies(ok) : Promise.resolve(); };
   function build() { building = true; again = false; try { build0(); } finally { building = false; } if (again) build(); }
-  function build0() {
+  function build0() { Q._bn = (Q._bn || 0) + 1;
     OLDS = []; for (const m of Q.marks) { if (m.n) Q._was = { name: m.n.name, x: m.n.x, y: m.n.y, face: m.n.face, t: G.t }; if (/:esc$/.test(m.id || '')) offN(m.n); else { if (m._an) OLDP.push(m._an); OLDS.push(...[m.st].concat(m.sts || []).filter(Boolean)); OLDP.push(...(m.ns || [])); } m._an = null; m.dead = 1; } Q.marks = []; if (Q.hold && Q.hold.step.map !== SC.id) Q.hold = null;    
     const id = SC.id;
     for (const q of Q.L) {
       const s = st(q.id);
       if (!s && !q.giver && avail(q)) { start(q); continue; }    
       if (!s) { const g = q.giver; if (g && g.map === id && avail(q) && (!g.need || g.need())) addNpc(q, g, q.id + ':giver', g.u, g.name, () => run(g.lines || [say(g.name, q.desc || q.title)], () => { if (!st(q.id)) start(q); }), g.name); continue; }
-      if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => run(a.lines)).qmark = ''; continue; }
+      if (s.done) { const a = q.after2; if (a && a.map === id) addNpc(q, a, q.id + ':after', a.u, a.name, () => { const d = q._afN && Math.random() < 0.7 && G.AMB && G.AMB.dayLine ? G.AMB.dayLine(G.AMB.list.find(n => n.name === a.name) || { name: a.name }) : null; q._afN = 1; run(d || a.lines); }).qmark = ''; continue; }    
       const step = q.steps[s.s]; if (!step || step.map !== id) continue;
       if (step.escort && (step.t === 'goto' || step.t === 'fn')) escortNpc(q, step);    
       if (step.t === 'goto') { if (step.lines) { const k = q.id + ':' + s.s; if (Q.spawned[k] === id) continue; Q.spawned[k] = id; auto(q, step, () => { if (step.play) return step.play(q, () => { if (cur(q) === step) next(q); }); run(step.lines, () => next(q)); }); } else next(q); continue; }        
@@ -4250,7 +4277,8 @@ G.MOD(530, '53_quest', (function () {
     G.DLG.start(lines, () => next(q)); }
    
   function escortNpc(q, step) { const e = step.escort; if (!G.AMB) return; takeOld(e.name); const w9 = Q._was && Q._was.name === e.name && G.t - Q._was.t < 90 ? Q._was : null, p = w9 ? [w9.x, w9.y] : [G.H.x - 50, G.H.y + 6];    
-    G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
+    const bn = Q._bn;    
+    G.AMB.add(e.u, p[0], p[1], { name: e.name, follow: true }).then(n => { if (n && Q._bn !== bn) { G.AMB.remove(n); return; } if (n) Q.marks.push({ id: q.id + ':esc', q, n, x: -9999, y: -9999, label: e.name, run() {} }); }); }
    
   function holdStart(q, step) { const p = P(step); Q.hold = { q, step, t: (step.sec || 45) * 60, wave: 0, p }; Q.load(step.foes || SC.def.foes || []); G.UI.banner(step.text, '守住 ' + (step.sec || 45) + ' 秒');
     Q.marks = Q.marks.filter(m => m.id !== q.id + ':hold'); if (HUB.marks) HUB.marks = HUB.marks.filter(m => m.id !== q.id + ':hold'); }
@@ -4436,7 +4464,7 @@ G.MOD(630, '61_qwave', (function () {
         a.qp = 1; a.evOff = 0; a.face = -1; a.hold = true; }); }); }
   function placePeople() { const sid = SC.id;
     for (const m of Q.marks) { const who = speaker(m); if (m.side || m.cast) placeSide(m); if (!who) continue; m.kind = 'talk'; m.label = who; if (PEO[m.id]) { const o = PEO[m.id];
-        if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }    
+        if (o.a && o.a.amb && !o.a.wisp && !(G.AMB && G.AMB.list.includes(o.a))) { delete PEO[m.id]; }   else if (o.a && !o.a.amb && !o.a.wisp && !o.reuse && G.AMB && G.AMB.list.some(n => n._dw && n.name === o.a.name)) { const a0 = o.a; G.NPC = G.NPC.filter(x => x !== a0); delete PEO[m.id]; }        
         else { if (o.a && o.a.x !== undefined) { m.x = o.a.x; m.y = o.a.y; if (o.a.amb) { o.a.qp = 1; o.a.evOff = 0; } } continue; } }
       const o = PEO[m.id] = { sid }; if (who === '回聲' || (NONHUMAN.test(who) && !(G.STAGE && G.STAGE.find(who)))) { o.a = { name: who, x: m.x, y: m.y, wisp: 1 }; G.NPC.push(o.a); continue; }
        
@@ -4894,6 +4922,7 @@ G.MOD(610, '59_stage', (function () {
 
   ST.walk = (n, t, o) => { o = o || {}; const old = CALL.find(c => c.n === n); if (old) CALL.splice(CALL.indexOf(old), 1); if (!n._home) n._home = { x: n.x, y: n.y, hold: n.hold, face: n.face, sid: SC.id }; const h = vHalf(), cx = camX();
     let P = G.NAVF ? G.NAVF.path(n.x, n.y, t[0], t[1]) : null;
+    if (!P && G.NAVF && SC.def && SC.def.mask && SC.walkable(t[0], t[1])) { const q = from(t); n.x = q[0]; n.y = q[1]; P = G.NAVF.path(q[0], q[1], t[0], t[1]); fadeIn(n); }
     if (Math.abs(n.x - cx) > h + 30) { const sd = n.x >= cx ? 1 : -1, x = cx + sd * (h + 26); if (P) { const p = edgeIn(n, P, cx, h + 26); if (p) { n.x = p[0]; n.y = p[1]; P = P.slice(p[2]); } } else if (x > 10 && x < SC.def.w - 10 && Math.abs(x - t[0]) < Math.abs(n.x - t[0])) { n.x = x; n.y = t[1]; } }
     n.hold = true; n.march = 0; n.st = 'idle'; if (n.alpha !== undefined && n.alpha < 1 && !n.evOff) n.alpha = 1; const c = { n, t, p: P, mid: !!o.mid, stay: o.stay, cb: o.cb, k: 0, sid: SC.id }; CALL.push(c); return c; };
 
@@ -4907,7 +4936,7 @@ G.MOD(610, '59_stage', (function () {
       if (c.back && ((last && d < 4) || Math.abs(n.x - camX()) > vHalf() + 60)) { n.x = h.x; n.y = h.y; n.hold = h.hold; n.face = h.face; n.st = 'idle'; legs(n, 0); delete n._home; drop1(c); continue; }
       if ((last && d < 4) || (!c.back && ++c.k > 260)) { seatIn(c); continue; }
       if (d < 0.01) continue;
-      n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
+      if (c.p || !G.goStep(n, g[0], g[1], v)) { n.x += dx / d * v; n.y += dy / d * v; } if (Math.abs(dx) > 3) n.face = Math.sign(dx); legs(n, 1, v); } }
 
   const sendBack = ws => { for (const c of CALL.slice()) { if (c.back || c.stay || (ws && ws.some(w => same(w, nm(c.n))))) continue; const h = c.n._home; if (!h || Math.hypot(h.x - c.n.x, h.y - c.n.y) < 12) { if (h) c.n.hold = h.hold; delete c.n._home; drop1(c); continue; } c.back = 1; c.ok = 0; c.t = [h.x, h.y]; c.p = G.NAVF ? G.NAVF.path(c.n.x, c.n.y, h.x, h.y) : null; } };
   const clipOf = (u, re) => { const ks = Object.keys(u.act || {}).filter(k => re.test(k)), ok = ks.filter(k => !/arm|baba|missing|shadow|tail|fx|_to_/.test(k)); return (ok.length ? ok : ks).sort((a, b) => a.length - b.length)[0]; };
@@ -4919,7 +4948,10 @@ G.MOD(610, '59_stage', (function () {
     for (let k = 0; k < 4 && (G.NPC.some(o => o.name && o.x > -999 && Math.abs(o.x - x) < 44 && Math.abs(o.y - y) < 40) || ST.on.some(q => q.t && Math.abs(q.t[0] - x) < 44 && Math.abs(q.t[1] - y) < 40)); k++) x += (x >= H.x ? 1 : -1) * 64;
     return (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y]; }
   function from(t) { const { vw } = SC.view ? SC.view() : { vw: 900 }, side = t[0] >= G.H.x ? 1 : -1, x = Math.max(30, Math.min(SC.def.w - 30, G.H.x + side * vw * 0.55));
-    return (SC.snap && SC.snap(x, t[1], 'walk', 260)) || t; }
+    const p = (SC.snap && SC.snap(x, t[1], 'walk', 260)) || t; if (!G.NAVF || !(SC.def && SC.def.mask)) return p;
+
+    const T = SC.walkable(t[0], t[1]) ? t : SC.snap(t[0], t[1], 'walk', 60); if (!T) return p; const ok = q => { if (!q) return 0; const r = G.NAVF.path(q[0], q[1], T[0], T[1]); return r && r.length === 1; }; if (ok(p)) return p;
+    for (const r of [0.4, 0.28, 0.16]) for (const d of [side, -side]) { const q = SC.snap(t[0] + d * vw * r, t[1], 'walk', 120); if (ok(q)) return q; } return t; }
 
   const GROUP = { '鎌鼬三兄弟': ['鎌鼬長兄', '鎌鼬次兄', '鎌鼬三弟'] }, TRIO = GROUP['鎌鼬三兄弟'];
 
@@ -4927,6 +4959,7 @@ G.MOD(610, '59_stage', (function () {
   const GHOST = { '劍士的亡魂': 0.55 };
   const RC = {};
   const GDCN = { '兀兒德': 'urd_idle', '薇兒丹蒂': 'ver_idle', '詩蔻蒂': 'sku_idle' }, GDH = { '希格倫': 1.2, '奧斯林': 1.1, '洛基': 1.05, '兀兒德': 1.08, '薇兒丹蒂': 1.04, '詩蔻蒂': 1.1, '窟之鬼王': 1.9 };
+  ST.CN = GDCN;
   const mapBoss = f => !!(f.boss && G.BOSS && G.BOSS.MAP && G.BOSS.MAP[SC.id] === f.boss);
 
   const fadeIn = a => { let k = 0; const g = () => { a.alpha = Math.min(1, ++k / 16); if (k < 16) requestAnimationFrame(g); }; a.alpha = 0; g(); };
@@ -4934,7 +4967,7 @@ G.MOD(610, '59_stage', (function () {
     const o = { name: n, stg: 1, sid, boss: fb, t, mid: op.mid, _up: 0 };
     if (f.k === 'amb') { if (!G.AMB) return; G.AMB.add(f.u, t[0], t[1], { name: n, hold: true }).then(a => { if (!a) return; o.a = a; if (!ST.on.includes(o)) { G.AMB.remove(a); return; } a._spk = 1; const nw = a.qnew && !(a._ref > 1);     if (op.mid && nw && !GHOST[n]) fadeIn(a); else a.alpha = GHOST[n] || 1; a.st = 'idle'; a.face = G.H.x < a.x ? -1 : 1; }); ST.on.push(o); return; }
     if (f.k === 'npc') { const a = o.a = { npc: f.npc, name: n, x: p0[0], y: p0[1], face: 1, walking: true, stg: 1, _spk: 1 }; G.NPC.push(a); ST.on.push(o); let k = 0;
-      const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy); if (d < 6 || ++k > 220) { a.walking = false; return; } const s = Math.min(d, 4.2); if (k > 90) { a.x = t[0]; a.y = t[1]; } else { a.x += dx / d * s; a.y += dy / d * s; } a.face = Math.sign(dx) || a.face; nextF(go); }; go(); return; }
+      const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy); if (d < 6 || ++k > 220) { a.walking = false; return; } const s = Math.min(d, 4.2); if (k > 90) { a.x = t[0]; a.y = t[1]; } else if (!G.goStep(a, t[0], t[1], s)) { a.x += dx / d * s; a.y += dy / d * s; } a.face = Math.sign(dx) || a.face; nextF(go); }; go(); return; }
     const key = f.key && f.key(); if (!key) { ST.miss[n] = 1; return; }
     const a = o.a = { anim: key, hk: f.boss && !fb ? 1 : f.hk || 1, nat: f.nat || 1, name: n, x: p0[0], y: p0[1], face: -1, _spk: 1 }; if (op.mid) fadeIn(a); G.NPC.push(a); ST.on.push(o);
     Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
@@ -4943,7 +4976,7 @@ G.MOD(610, '59_stage', (function () {
       let idl = idle; if (/^b_(gd|ts)_/.test(key)) { const cn = GDCN[n] && u.act[GDCN[n]]; if (cn) idl = cn; let h = 0; for (const q of idl.f) h = Math.max(h, q[3] * (q[8] || 1)); if (h > 0) a.hk = (GDH[n] || 1.05) * (u.refH || 130) / h; }
       if (fb) { a.clip = idl; return; } if (mv === idle || idl !== idle) { a.x = t[0]; a.y = t[1]; a.clip = idl; if (!op.mid) fadeIn(a); return; }     a.clip = idl === idle ? mv : idl; let k = 0; const air = op.mid && u.act.fall && curL && /^（[^）]*(落在|落下|降落|飛下|從天)/.test(curL.text || ''); if (air) { a.x = t[0]; a.y = t[1] - 230; a.clip = u.act.fall; let v = 2; const fl = () => { if (!ST.on.includes(o) || SC.id !== sid) return; v = Math.min(15, v + 0.9); a.y = Math.min(t[1], a.y + v); if (a.y >= t[1]) { a.clip = idl; if (G.KF && G.KF.puff) G.KF.puff(a.x, a.y, 1.6); return; } nextF(fl); }; return fl(); }
       const go = () => { if (!ST.on.includes(o) || SC.id !== sid) return; const dx = t[0] - a.x, dy = t[1] - a.y, d = Math.hypot(dx, dy);
-        if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); a.x += dx / d * s; a.y += dy / d * s; nextF(go); }; go(); }, () => 0); }
+        if (d < 6 || ++k > 90) { a.x = t[0]; a.y = t[1]; a.clip = idl; return; } const s = Math.min(d, 5); if (!G.goStep(a, t[0], t[1], s)) { a.x += dx / d * s; a.y += dy / d * s; } nextF(go); }; go(); }, () => 0); }
 
   G.STAGEPUT = function (n, x, y, p) { const f = (G.CAST && G.CAST.unit(n)) || find(n), key = f && f.k !== 'amb' && f.k !== 'npc' && f.key && f.key(); if (!key) return null; const a = Object.assign({ anim: key, hk: f.hk || 1, nat: f.nat || 1, name: n, x, y, face: -1 }, p || {}); G.NPC.push(a);
     Promise.resolve(A.load(key)).then(u => { if (!u || !u.act) return; a.u = u; if (f.k === 'pa' && G.PARTY && G.PARTY.DEF[f.id]) { const D = G.PARTY.DEF[f.id]; a.hk = D.ratio * (u.refH || 130) / (D.refH({ id: f.id }) || 130); }
@@ -4996,7 +5029,7 @@ G.MOD(610, '59_stage', (function () {
   ST.clear = () => { for (const o of ST.on.slice()) leave(o); };
 
   ST.lead = (name, x, y, live) => { const P = ((G.PARTY && G.PARTY.list) || []).find(m => { const D = G.PARTY.DEF[m.id]; return D && same(D.name, name) && m.st !== 'down'; }); if (!P) return null;
-    const f = P.led = () => { if (!live() || SC.id !== sid) { if (P.led === f) P.led = null; return false; } if (Math.hypot(G.H.x - x, (G.H.y - y) * 1.4) > 460) return false; const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 4) { if (Math.abs(G.H.x - P.x) > 6) P.face = G.H.x < P.x ? -1 : 1; return 0; } const v = Math.min(d, 2.6 * SC.depth(P.y)); P.x += dx / d * v; P.y += dy / d * v; if (Math.abs(dx) > 4) P.face = Math.sign(dx); return 1; }, sid = SC.id; return P; };
+    const f = P.led = () => { if (!live() || SC.id !== sid) { if (P.led === f) P.led = null; return false; } if (Math.hypot(G.H.x - x, (G.H.y - y) * 1.4) > 460) return false; const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 4) { if (Math.abs(G.H.x - P.x) > 6) P.face = G.H.x < P.x ? -1 : 1; return 0; } const v = Math.min(d, 2.6 * SC.depth(P.y)); if (!G.goStep(P, x, y, v)) { P.x += dx / d * v; P.y += dy / d * v; } if (Math.abs(dx) > 4) P.face = Math.sign(dx); return 1; }, sid = SC.id; return P; };
   const en0 = SC.enter; SC.enter = function () { for (const c of CALL.slice()) { drop1(c); delete c.n._home; } for (const o of ST.on.slice()) leave(o); return en0.apply(this, arguments); };
 
   const ls0 = G.NPCLIFE.step; let tk = 0; G.NPCLIFE.step = function () { ls0(); if (++tk % 15 || !ST.on.length) return; const up = (G.BOSS && G.BOSS.enc) || G.E.some(e => e.boss && e.st !== 'dead' && e.hp > 0);
@@ -5042,10 +5075,13 @@ G.MOD(690, '67_cast', (function () {
   const add0 = AM.add.bind(AM), rm0 = AM.remove.bind(AM), pend = {};
 
 
-  const made = n => { if (n) { n.qnew = 1; n._ref = 1; } return n; };
+  let dirty = 0;
+  const made = n => { if (n) { n.qnew = 1; n._ref = 1; dirty = 1; } return n; };
   const story = (name, pid) => G.NPC.find(o => o.npc && !o.stg && o.x > -999 && samePer(o, name, pid));
 
-  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && (o.follow || o._qsKeep))) return add0(u, x, y, o).then(made);
+  AM.add = function (u, x, y, o) { const name = o && o.name; if (!name || (o && o._qsKeep)) return add0(u, x, y, o).then(made);
+
+    if (o.follow) { const k = SC.id + '|' + core(name), w = pend[k] || Promise.resolve(), p = add0(u, x, y, o).then(made); pend[k] = Promise.all([w, p]).catch(() => 0); return p; }
     const pid = o.pid || (G.ID && G.ID.NM[name]) || null;
     if (o && o.onTalk && story(name, pid)) return Promise.resolve(null);
     const k = SC.id + '|' + core(name), prev = pend[k] || Promise.resolve();
@@ -5060,7 +5096,7 @@ G.MOD(690, '67_cast', (function () {
   const marksOf = n => { const out = []; for (const m of Q.marks) { if (!m.q || !(m.x > -999) || !m.run) continue; if (m.n === n || ((m.pid && pidOf(n) ? m.pid === pidOf(n) : same(m.label, n.name)) && Math.hypot(m.x - n.x, m.y - n.y) < 140)) if (!out.some(o => o.q === m.q)) out.push(m); } return out; };
   function chat(n) { const t = G.AMB && G.AMB.roleLine ? G.AMB.roleLine(n) : null;
     if (!t) return [{ who: n.name, text: '……（點點頭）' }];
-    return t.split('｜').map(s => s[0] === '>' ? { who: 'soma', text: s.slice(1) } : { who: n.name, text: s }); }
+    return G.AMB.cut(n, t); }
   function talk(n) { const ms = marksOf(n), later = f => [{ do: () => G.STORY.later(2, f) }];
     if (n.kzActs && ms.length && G.SHOPTALK) { G.SHOPTALK(n, { acts: n.kzActs, extra: ms.map(m => ({ label: (m.main || m.q.main ? '【主線】' : '【支線】') + m.q.title + (m.qmark === '!' ? '（委託）' : ''), then: later(() => { G.UI.near = null; m.run(); }) })) }); return; }
     if (ms.length === 1 && !n.shop) { G.UI.near = null; ms[0].run(); return; }
@@ -5077,7 +5113,7 @@ G.MOD(690, '67_cast', (function () {
   const bound = n => allM().some(m => m.n === n) || calls().some(c => c.n === n && !c.back);
   function swap(dup, keep) { for (const m of allM()) { if (m.n === dup) m.n = keep; if (m._an === dup) m._an = keep; if (m.st === dup) { m.st = keep; m.x = keep.x; m.y = keep.y; } }
     if (G.STAGE) for (const s of G.STAGE.on) if (s.a === dup) s.a = keep;
-    const c = calls().find(q => q.n === dup); if (c) { if (calls().some(q => q.n === keep)) calls().splice(calls().indexOf(c), 1); else { if (!keep._home) keep._home = { x: keep.x, y: keep.y, hold: keep.hold, face: keep.face, sid: SC.id }; c.n = keep; } dup._call = 0; }
+    const c = calls().find(q => q.n === dup); if (c) { if (keep._qsKeep || calls().some(q => q.n === keep)) calls().splice(calls().indexOf(c), 1); else { if (!keep._home) keep._home = { x: keep.x, y: keep.y, hold: keep.hold, face: keep.face, sid: SC.id }; c.n = keep; c.p = G.NAVF ? G.NAVF.path(keep.x, keep.y, c.t[0], c.t[1]) : null; }     dup._call = 0; }
     if (bound(keep)) { keep.hold = true; if (keep.st === 'walk') keep.st = 'idle'; } }
   function sync() { if (!SC.id || SC.trans) return;
     for (const m of Q.marks) { if (m.n || m.st || !m.q || !(m.x > -999) || !m.run) continue; const s = story(m.label, m.pid); if (s && Math.hypot(m.x - s.x, m.y - s.y) > 8) { m.x = s.x; m.y = s.y; } }
@@ -5105,14 +5141,14 @@ G.MOD(690, '67_cast', (function () {
     for (const [, g] of by) { const live = g.filter(o => !o._dupX);
       if (!live.length) { const o = g[0]; o.x = o._dupX[0]; o.y = o._dupX[1]; delete o._dupX; continue; }
       if (live.length < 2) continue;
-      const keep = live.find(o => o._qsKeep) || live.find(o => ref(o) && !o.amb) || live.find(ref) || live.find(o => !o.amb) || live.find(o => o.qnew) || live[0];
-      for (const o of live) { if (o === keep || (o._cv && keep._cv)) continue;     swap(o, keep); o._dupX = [o.x, o.y]; o.x = -5000;
+      const ZP = (G.QSTAGE && G.QSTAGE.Z && G.QSTAGE.Z.ppl) || [], keep = live.find(o => ZP.includes(o)) || live.find(o => o._qsKeep) || live.find(o => ref(o) && !o.amb) || live.find(ref) || live.find(o => !o.amb) || live.find(o => o.qnew) || live[0];
+      for (const o of live) { if (o === keep || (o._cv && keep._cv) || (ZP.includes(o) && ZP.includes(keep))) continue;         swap(o, keep); o._dupX = [o.x, o.y]; o.x = -5000;
         if (o.onTalk && !keep.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } } }
 
     for (const m of allM()) { if (m.kind !== 'talk' || !((m.q && m.q !== 1) || (m.n && m.n.amb)) || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
       const k = m.pid || (G.ID && G.ID.NM[m.label]) || null; if (!k && !m.label) continue;
       const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; m.x = p.x; m.y = p.y; } } }
-  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0) { try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
+  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0 || dirty) { dirty = 0; try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
 
   const UA = G.DATA['67_cast'].UA;
   const UX = { '受傷的人魚': { k: 'an', key: () => 'e_kijo', hk: 0.9, en: 'kijo' } };
@@ -5309,6 +5345,7 @@ G.MOD(705, '69_stand', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("59_stage.js："+(e&&e.message));console.error("59_stage.js",e)}
 try{(function(){
+
 
 
 
@@ -5661,7 +5698,7 @@ G.MOD(1740, '189_mapart', (function () {
    
   const NPCS = [
     { u: 'n_sumi', map: 'W_R05_01', name: '阿澄', pid: 'sumi', at: () => { const d = SC.def || {}, c = (d.nodes || {}).center || [836, 700]; return [c[0] + 470, c[1]]; }, when: () => true }    ,
-    { u: 'n_porter_akichi', map: 'hub_city', name: '阿吉', pid: 'akichi', at: () => [1500, 830], when: () => !!(st('c7_m2') && (st('c7_m2').done || ((c7() && (c7().s.got || 0) & 1)))) } ];
+    { u: 'n_porter_akichi', map: 'hub_city', name: '阿吉', pid: 'akichi', at: () => [1428, 779], when: () => !!(st('c7_m2') && (st('c7_m2').done || ((c7() && (c7().s.got || 0) & 1)))) } ];
   function npcs() { const A = G.AMB; if (!A || !A.add) return; for (const p of NPCS) { if (SC.id !== p.map || !p.when() || A.list.some(n => n._ma2 === p.u)) continue; const xy = p.at();
       A.add(p.u, xy[0], xy[1], { name: p.name, hold: 1, pace: 1, px: xy[0], py: xy[1], _ma2: p.u }).then(n => { if (n) n.face = -1; }).catch(() => {}); } }
   if (G.NPCD && G.NPCD.UNIT) { G.NPCD.UNIT.n_sumi = G.NPCD.UNIT.n_sumi || ['阿澄', 'woman']; G.NPCD.UNIT.n_porter_akichi = G.NPCD.UNIT.n_porter_akichi || ['阿吉', 'porter']; }
@@ -6110,7 +6147,7 @@ G.MOD(3220, '356_qstage', (function () {
       if (g.stay) { if (wildMap() && !G.DLG.active() && (g.out || (G.t % 6 === 0 && G.E.some(e => alive(e) && !e.ally && !e.train && !(e.delay > 0) && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < 300)))) { g.out = (g.out || 0) + 1; n.alpha = Math.max(0, 1 - g.out / 24); if (g.out >= 24) { rmv(n); off(); } } continue; }
       if (wildMap() && !G.DLG.active()) { if (g.out || (G.t % 6 === 0 && G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < 300))) { g.out = (g.out || 0) + 1; n.alpha = Math.max(0, 1 - g.out / 24) - 0.04; if (g.out >= 24) { rmv(n); off(); } continue; }
         if (!g.m && G.t - g.t > 300) { const s = n.x < SC.def.w / 2 ? -1 : 1; g.m = { n, x: n.x + s * 300, y: n.y, spd: 1.7, cb: 1, go: 1 }; } if (g.m && g.m.go) { const q = Math.abs(g.m.x - n.x); if (q < 140) n.alpha = Math.max(0, q / 140) - 0.04; } }
-      const m = g.m; if (!m || G.DLG.active()) continue; const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); if (d <= sp + 0.5) { g.m = null; n.st = 'idle'; n.spd = n._sp || 0.6; if (m.cb) { rmv(n); off(); } } else { n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.x += dx / d * sp; n.y += dy / d * sp; } } }
+      const m = g.m; if (!m || G.DLG.active()) continue; const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); if (d <= sp + 0.5) { g.m = null; n.st = 'idle'; n.spd = n._sp || 0.6; if (m.cb) { rmv(n); off(); } } else { n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (!G.goStep(n, m.x, m.y, sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } } } }
 
   const elsewhere = n => { const C9 = G.CAST, sm = (a, p) => a && ((n.pid && p && n.pid === p) || a === n.name || (C9 && C9.same(a, n.name))); return G.NPC.some(o => o !== n && o.x > -900 && !o.evOff && sm(o.name, o.pid)) || ((G.PARTY && G.PARTY.list) || []).some(m => sm((G.PARTY.DEF[m.id] || {}).name, m.id)) || G.E.some(e => alive(e) && !e.ally && (sm(e.name || (typeof e.elite === 'string' ? e.elite : ''), e.pid) || (n.anim && e.unit === n.anim))) || !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done && (G.BOSS.enc.units || []).some(u => u.unit && u.unit === n.anim)); };
   function leave(n) { if (!n || LG.some(g => g.n === n)) return; n.onTalk = null; n.borrowed = 0; n.follow = false; n.hold = true; if (n.st === 'walk') n.st = 'idle'; n.tx = undefined; LG.push({ n, m: null, map: SC.id, t: G.t, lv: 1, stay: !n.amb }); }
@@ -6118,8 +6155,10 @@ G.MOD(3220, '356_qstage', (function () {
 
   let HR = []; const ukey = o => (typeof o.u === 'string' ? o.u : (o.u && o.u.key) || '');
   const hideFor = (r, n) => { HR.push({ r, n, x: r.x, y: r.y, map: SC.id }); r._hr = 1; r.x = -9999; };
-  function standFor(n, u) { if (!n || !/^n_(?!a_)/.test(u || '')) return; const r = G.NPC.find(o => o !== n && o.amb && !o.an && o.name && ukey(o) === u && o.x > -900 && !o._qsKeep && !o.evOff && !(G.STAGE && G.STAGE.on.some(s => s.a === o))); if (!r) return; n._as = r.name; hideFor(r, n); }
-  function hrStep() { for (const h of HR.slice()) { const gone = SC.id !== h.map || !G.NPC.includes(h.r); if (!gone && G.NPC.includes(h.n) && h.n.x > -900) { if (h.r.x > -900) h.r.x = -9999; continue; } HR = HR.filter(x => x !== h); delete h.r._hr; if (!gone) { h.r.x = h.x; h.r.y = h.y; h.r.st = 'idle'; h.r.tx = undefined; } } }
+  const EXTRA = /^(衛兵|守衛|士兵|居民|村民|挑夫|水手|路人|婦人|老人|孩子|農夫|漁夫)$/;
+  function standFor(n, u, ex) { if (!n || !/^n_(?!a_)/.test(u || '')) return; const r = G.NPC.find(o => o !== n && o.amb && !o.an && o.name && ukey(o) === u && o.x > -900 && !o._qsKeep && !o.evOff && !(G.STAGE && G.STAGE.on.some(s => s.a === o))); if (!r || (ex && G.QST.marks.some(m => m.n === r))) return; if (!ex) n._as = r.name; hideFor(r, n); }
+  function hrStep() { if (G.t % 30 === 0) for (const n of G.NPC.slice()) if (n._qsKeep && n.amb && n.x > -900 && EXTRA.test(n.name || '') && !n.dye) standFor(n, ukey(n), 1);
+    for (const h of HR.slice()) { const gone = SC.id !== h.map || !G.NPC.includes(h.r); if (!gone && G.NPC.includes(h.n) && h.n.x > -900) { if (h.r.x > -900) h.r.x = -9999; continue; } HR = HR.filter(x => x !== h); delete h.r._hr; if (!gone) { h.r.x = h.x; h.r.y = h.y; h.r.st = 'idle'; h.r.tx = undefined; } } }
   const lingerOut = nm => { for (const g of LG.slice()) if (g.n.name === nm) { rmv(g.n); LG = LG.filter(x => x !== g); } };
 
 
@@ -6148,7 +6187,7 @@ G.MOD(3220, '356_qstage', (function () {
       prop(src, x, y, p) { if (p && p.wk && !p.small) p = Object.assign({}, p, { wk: G.STAND.fitW(src, p.wk) }); const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       drop(n) { z.props = z.props.filter(x => x !== n); G.NPC = G.NPC.filter(x => x !== n); },
       who(u, name, x, y, p) { const h = { n: null, q: [], name }, p0 = snap(x, y, 160); pre([u]); hidePk(name, p && p.pid);
-        G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z && !PK.includes(z)) return rmv(n); lingerOut(name); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); if (!name && !(p && (p.kin || p.dye))) standFor(n, u); if (G.CAST && G.CAST.one) G.CAST.one(); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
+        G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z && !PK.includes(z)) return rmv(n); lingerOut(name); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); if ((!name || EXTRA.test(name)) && !(p && (p.kin || p.dye))) standFor(n, u, name ? 1 : 0); if (G.CAST && G.CAST.one) G.CAST.one(); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
 
       star(name, x, y, p) { const n = G.STAGEPUT ? G.STAGEPUT(name, x, y, Object.assign({ hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {})) : null, h = { n, q: [], name }; if (n) z.props.push(n); return h; },
       act: zAct, bub(h, t, life) { zAct(h, n => bub(n, t, life)); }, face(h, d) { zAct(h, n => { n.face = d; }); }, follow(h, on) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); n.follow = !!on; n.spd = Math.max(0.9, n._sp || 0.6); if (!on) n.st = 'idle'; }); },
@@ -6193,7 +6232,7 @@ G.MOD(3220, '356_qstage', (function () {
 
       sneak(L, o) { const G9 = L.map(g => Object.assign({ to: g.b, d: [Math.sign(g.b[0] - g.a[0]) || 1, 0] }, g)); let cd = 0, cnt = 0; pre(['x2_boss']);
         const f = S.every(() => { for (const g of G9) { const n = g.h.n || (g.h.qsdraw ? g.h : null); if (!n) continue; const k = HH(n.y);
-              if (g.wt > 0) { g.wt--; n.st = 'idle'; n.tx = undefined; } else { const dx = g.to[0] - n.x, dy = g.to[1] - n.y, d = Math.hypot(dx, dy), v = (g.sp || 1) * SC.depth(n.y); if (d <= v) { g.to = g.to === g.a ? g.b : g.a; g.wt = g.stop === undefined ? 36 : g.stop; } else { g.d = [dx / d, dy / d]; n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.tx = g.to[0]; n.ty = g.to[1]; n.spd = 0; if (Math.abs(dx) > 3) n.face = Math.sign(dx); } }
+              if (g.wt > 0) { g.wt--; n.st = 'idle'; n.tx = undefined; } else { const dx = g.to[0] - n.x, dy = g.to[1] - n.y, d = Math.hypot(dx, dy), v = (g.sp || 1) * SC.depth(n.y); if (d <= v) { g.to = g.to === g.a ? g.b : g.a; g.wt = g.stop === undefined ? 36 : g.stop; } else { g.d = [dx / d, dy / d]; if (!G.goStep(n, g.to[0], g.to[1], v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.tx = g.to[0]; n.ty = g.to[1]; n.spd = 0; if (Math.abs(dx) > 3) n.face = Math.sign(dx); } }
               g.ex = n.x + g.d[0] * k * 0.72; g.ey = n.y + g.d[1] * k * 0.5; g.r = (g.R || o.r || 0.62) * k; if (S.t % 30 === 0) play('x2_boss', 'fx_warn_circle', { x: g.ex, y: g.ey, size: g.r * 2.1, by: 'w', sy: 0.5, tpf: 5, loop: 1, layer: 'g', a: 0.5, tint: o.tint || '255,214,120', at: () => [g.ex, g.ey, 0] }); }
           if (o.off && o.off()) return; if (cd > 0) { cd--; return; } const w = G9.find(g => g.ex && Math.hypot(H.x - g.ex, (H.y - g.ey) * 1.7) < g.r); if (!w) return; cd = 90; cnt++; S.say(o.caught(cnt, w), () => { const p = typeof o.safe === 'function' ? o.safe() : o.safe; S.smoke(H.x, H.y, 1); H.x = p[0]; H.y = p[1]; S.smoke(H.x, H.y, 0.8); o.back && o.back(cnt); }); }); z.snk = G9; return { stop() { S.off(f); }, L: G9 }; },
 
@@ -6234,7 +6273,7 @@ G.MOD(3220, '356_qstage', (function () {
         return { stop() { S.off(f); } }; },
 
       train(o) { o = o || {}; const P = [], L = [], gap = o.gap || 0.55; const f = S.every(() => { const a = P[0]; if (!a || Math.hypot(H.x - a[0], H.y - a[1]) >= 4) { P.unshift([H.x, H.y]); if (P.length > 500) P.pop(); }
-            L.forEach((it, i) => { const n = it.n || (it.qsdraw || it.qsimg ? it : null); if (!n || n._stay) return; const k = HH(H.y), q = P[Math.min(P.length - 1, Math.round((i + 1) * gap * k / 4))], dx = q[0] - n.x, dy = q[1] + 2 - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (d > k * 2.5 ? 4.4 : 3.1) * SC.depth(n.y), Math.max(0.5, d * 0.15)), go = G.AMB.gait(n, d, 4, k * 0.2); if (go && d > 0.5) { n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 1.5) n.face = Math.sign(dx) * (n.nat || 1); } n.st = go ? 'walk' : 'idle'; if (n.pet) { if (!n._act9) n.act = go ? 'walk' : 'idle'; } else { n.hold = !go; n.tx = q[0]; n.ty = q[1]; n.spd = 0; } }); });
+            L.forEach((it, i) => { const n = it.n || (it.qsdraw || it.qsimg ? it : null); if (!n || n._stay || n._dupX) return; const k = HH(H.y), q = P[Math.min(P.length - 1, Math.round((i + 1) * gap * k / 4))], dx = q[0] - n.x, dy = q[1] + 2 - n.y, d = Math.hypot(dx, dy), v = Math.min(d, (d > k * 2.5 ? 4.4 : 3.1) * SC.depth(n.y), Math.max(0.5, d * 0.15)), go = G.AMB.gait(n, d, 4, k * 0.2); if (go && d > 0.5) { if (!G.goStep(n, n.x + dx, n.y + dy, v)) { n.x += dx / d * v; n.y += dy / d * v; } if (Math.abs(dx) > 1.5) n.face = Math.sign(dx) * (n.nat || 1); } n.st = go ? 'walk' : 'idle'; if (n.pet) { if (!n._act9) n.act = go ? 'walk' : 'idle'; } else { n.hold = !go; n.tx = q[0]; n.ty = q[1]; n.spd = 0; } }); });
         return { L, add(h) { L.push(h); return h; }, rm(h) { const i = L.indexOf(h); if (i >= 0) L.splice(i, 1); }, stop() { S.off(f); } }; },
 
       forks(W, o, cb) { let i = 0, bad = 0; const [sx, sy] = o.start, put = first => { const w = W[i]; w.set && w.set(i); const rm = () => w.P.forEach((_, j) => S.rm('fk' + j));
@@ -6246,7 +6285,7 @@ G.MOD(3220, '356_qstage', (function () {
 
       friend(name, x, y, o) { o = o || {}; const h = S.star(name, x, y, { face: H.x < x ? -1 : 1 }), x0 = x, y0 = y; S.here(name); let cd = 50, act = 0, tg = null, dur = 40; const find = (u, re) => !re ? null : u.act[re] || (re.test ? u.act[Object.keys(u.act).filter(k => re.test(k)).sort((a, b) => a.length - b.length)[0]] : null);
         h.off = () => { S.off(f); const n = h.n; if (n) { S.smoke(n.x, n.y, 1.6); S.drop(n); } h.n = null; };
-        const f = S.every(() => { const n = h.n, u = n && n.u; if (!u) return; if (!n._fi) { n._fi = 1; n._idle = find(u, o.idle) || n._idle; n._walk = find(u, o.walk) || n._walk; n._atk = find(u, o.atk) || n._idle; n.clip = n._idle; } const k = HH(n.y), go = (tx, ty) => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d < 6) { n.clip = n._idle; return 1; } const v = Math.min(d, (d > k * 4 ? 3.8 : 2.4) * SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v * 0.8; if (Math.abs(dx) > 2) n.face = Math.sign(dx); n.clip = n._walk; };
+        const f = S.every(() => { const n = h.n, u = n && n.u; if (!u) return; if (!n._fi) { n._fi = 1; n._idle = find(u, o.idle) || n._idle; n._walk = find(u, o.walk) || n._walk; n._atk = find(u, o.atk) || n._idle; n.clip = n._idle; } const k = HH(n.y), go = (tx, ty) => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (d < 6) { n.clip = n._idle; return 1; } const v = Math.min(d, (d > k * 4 ? 3.8 : 2.4) * SC.depth(n.y)); if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (!G.goStep(n, tx, ty, v)) { n.x += dx / d * v; n.y += dy / d * v * 0.8; } n.clip = n._walk; };
             if (act > 0) { act--; if (act === (dur >> 1) && alive(tg)) { try { G.damageOni(tg, o.dmg || 2.2, true, false, { party: { face: n.face } }); } catch (x2) {} if (o.fx) try { o.fx(tg, n); } catch (x2) {} } if (!act) n.clip = n._idle; return; }
             let e = null, bd = 1e9; for (const q of G.E) { if (!alive(q) || q.ally || q.train || q.delay > 0) continue; const d = Math.hypot(q.x - n.x, (q.y - n.y) * 1.4); if (d < bd) { bd = d; e = q; } }
             if (!e) return go(x0, y0); n.face = e.x < n.x ? -1 : 1; if (cd > 0) cd--; if (bd < k * (o.rg ? 6 : 1.9)) { n.clip = n._idle; if (cd <= 0) { cd = o.every || 80; tg = e; dur = act = Math.max(24, Math.min(80, Math.round((G.ANIM.dur(n._atk) || 600) / 16.7))); n.clip = n._atk; n.t0 = G.t; } } else go(e.x - n.face * k * (o.rg ? 3.4 : 1.2), e.y + 4); });
@@ -6257,7 +6296,7 @@ G.MOD(3220, '356_qstage', (function () {
           if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { n._nt = (n._nt || 0) + 1; if (n._nt < (o.wait || 150)) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } } else { n._nt = 0; n._shy = 0; }
           if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
           const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
-          n.x += dx / D * v; n[n.gy ? 'gy' : 'y'] += dy / D * v; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; if (h.n) n.spd = 0; }); return { stop() { S.off(f); }, get i() { return i; } }; },
+          if (n.gy || !G.goStep(n, q[0], q[1], v)) { n.x += dx / D * v; n[n.gy ? 'gy' : 'y'] += dy / D * v; } n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; if (h.n) n.spd = 0; }); return { stop() { S.off(f); }, get i() { return i; } }; },
 
       sky(o) { if (!G.MAPFX || !G.MAPFX.sky) return; G.MAPFX.sky(o); if (!z.sky) { z.sky = 1; S.onEnd(() => G.MAPFX.sky(null)); } },
 
@@ -6290,12 +6329,12 @@ G.MOD(3220, '356_qstage', (function () {
       let b = null, bd = 150; for (const e of E) { const d = Math.hypot(e.x - n.x, (e.y - n.y) * 1.4); if (d < bd) { bd = d; b = e; } }
       if (b) { if (m) continue; const a0 = Math.atan2((n.y - b.y) * 1.4, n.x - b.x || 1); let q = null; for (const t of [0, 0.7, -0.7, 1.4, -1.4]) { const x = n.x + Math.cos(a0 + t) * 130, y = n.y + Math.sin(a0 + t) * 70; if (SC.walkable(x, y) && x > 30 && x < SC.def.w - 30) { q = [x, y]; break; } } if (!q) continue; if (!n._shy) n._shy = [n.x, n.y]; z.mv.push({ n, x: q[0], y: q[1], spd: 2.6, shy: 1, cb: () => { n.face = b.x < n.x ? -1 : 1; } }); }
       else if (n._shy && !m && z.t - (z.shT || 0) > 60) { const h = n._shy; if (Math.hypot(h[0] - n.x, h[1] - n.y) < 12) n._shy = null; else z.mv.push({ n, x: h[0], y: h[1], spd: 2, shy: 1, cb: () => { n._shy = null; n.face = H.x < n.x ? -1 : 1; } }); } } }
-  function sceneStep() { if (HR.length) hrStep(); lingerStep(); parkStep(); const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
+  function sceneStep() { if (HR.length || G.t % 30 === 0) hrStep(); lingerStep(); parkStep(); const z = Z; if (!z) return; if (SC.id !== z.map) return sceneEnd(); if (G.mode !== 'play') return;
     if (z.t % 30 === 0) { for (const n of z.ppl) { if (G.AMB && !G.AMB.list.includes(n)) G.AMB.list.push(n); if (!G.NPC.includes(n)) G.NPC.push(n); } for (const n of z.props) if (!G.NPC.includes(n)) G.NPC.push(n); if (z.q0) SC.auto = false; }
     if (z.fd) { const d = z.fd; d.t++; if (d.t === 26) { d.mid && d.mid(); } if (d.hold && d.t >= 30) { d.t = 30; const f = d.cb; d.cb = null; f && f(); return; } if (d.t >= 64) { z.fd = null; d.cb && d.cb(); } return; }
     if (G.DLG.active()) return; z.t++; if (z.t % 6 === 0) shy(z);
-    for (const m of z.mv.slice()) { const n = m.n, dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx);
-      if (n._walk) n.clip = d <= sp + 0.5 ? n._idle : n._walk; if (d <= sp + 0.5) { n.x = m.x; n.y = m.y; n.st = 'idle'; n.spd = n._sp || 0.6; z.mv = z.mv.filter(k => k !== m); m.cb && m.cb(); } else { n.x += dx / d * sp; n.y += dy / d * sp; } if (Z !== z) return; }
+    for (const m of z.mv.slice()) { const n = m.n; if (n._dupX && !(n.x > -900)) { n._dupX = [m.x, m.y]; z.mv = z.mv.filter(k => k !== m); m.cb && m.cb(); if (Z !== z) return; continue; }     const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy), sp = m.spd * SC.depth(n.y); n.st = 'walk'; n.tx = m.x; n.ty = m.y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx);
+      if (n._walk) n.clip = d <= sp + 0.5 ? n._idle : n._walk; if (d <= sp + 0.5) { n.x = m.x; n.y = m.y; n.st = 'idle'; n.spd = n._sp || 0.6; z.mv = z.mv.filter(k => k !== m); m.cb && m.cb(); } else if (!G.goStep(n, m.x, m.y, sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } if (Z !== z) return; }
     for (const f of z.fns.slice()) { f(); if (Z !== z) return; } }
 
 
@@ -6315,7 +6354,7 @@ G.MOD(3220, '356_qstage', (function () {
     let e = null, bd = 1e9; for (const q of G.E) { if (!ok(q) || Math.hypot(q.x - H.x, (q.y - H.y) * 1.4) > k * 6.5) continue; const d = Math.hypot(q.x - n.x, (q.y - n.y) * 1.4); if (d < bd) { bd = d; e = q; } }
     if (!e) return false; const s = e.x < n.x ? -1 : 1, tx = e.x - s * k * 1.0, ty = e.y + 4, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); n.face = s * nat; n._go = 1;
     if (Math.abs(e.x - n.x) < k * 1.45 && Math.abs(e.y - n.y) < k * 0.35) { n.act = c.idle; n.st = 'idle'; n.tx = undefined; if (!(n._cd > 0)) { const u = G.ANIM.get(n.pet.type), r = u && u.act && u.act[a.act]; if (!r) return true; n._nf = r.f.length; n._len = Math.max(26, Math.min(60, Math.round((G.ANIM.dur(r) || 600) / 16.7))); n._at = n._len; n._tg = e; n._cd = a.every || 80; n.act = a.act; n.fz = 0; } return true; }
-    const v = Math.min(d, 4.2 * SC.depth(n.y)); n.x += dx / (d || 1) * v; n.y += dy / (d || 1) * v; n.act = c.run; n.st = 'walk'; n.tx = tx; return true; }
+    const v = Math.min(d, 4.2 * SC.depth(n.y)); if (!G.goStep(n, n.x + dx, n.y + dy, v)) { n.x += dx / (d || 1) * v; n.y += dy / (d || 1) * v; } n.act = c.run; n.st = 'walk'; n.tx = tx; return true; }
   function mateStep() { for (const m of MATES) { if (m.map !== SC.id) { m.map = SC.id; m.mt = G.t; m.n = null; m.wait = 0; m.hold = 0; m.h.q.length = 0; }
       const on = mateOn(m); if (!on) { const n = m.n; if (n) { m.n = null; n._mate = 0; if (n.pet) LG.push({ n, m: null, map: SC.id }); else { n.follow = false; n.st = 'idle'; n._fz = -1; LG.push({ n, m: null, map: SC.id }); } } continue; }
       if (G.mode !== 'play' || SC.trans) continue; if (!m.n) { if (!m.wait) mateNew(m); continue; }
@@ -6329,7 +6368,7 @@ G.MOD(3220, '356_qstage', (function () {
       if (m.o.atk && !m.hold && mateHit(m, n)) continue;
       const k = HH(n.y), tx = H.x - (H.face || 1) * k * (m.lift ? 0 : m.o.gap || 0.62), ty = H.y + 6, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
       if (m.hold || d < k * (m.lift ? 0.04 : n._go ? 0.12 : 0.42)) { n._go = 0; n.act = c.idle; n.st = 'idle'; n.tx = undefined; if (!m.hold) { const q = Math.sign(H.x - n.x); if (q && Math.abs(H.x - n.x) > 8) n.face = q * nat; } continue; }
-      n._go = 1; if (d > k * 7) { n.x = tx; n.y = ty; continue; } const v = Math.min(d, (d > k * 2.2 || m.lift ? 4.6 : 2.9) * SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.act = c.run; n.st = 'walk'; n.tx = tx; if (Math.abs(dx) > 3) n.face = Math.sign(dx) * nat; } }
+      n._go = 1; if (d > k * 7) { n.x = tx; n.y = ty; continue; } const v = Math.min(d, (d > k * 2.2 || m.lift ? 4.6 : 2.9) * SC.depth(n.y)); if (!G.goStep(n, tx, ty, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.act = c.run; n.st = 'walk'; n.tx = tx; if (Math.abs(dx) > 3) n.face = Math.sign(dx) * nat; } }
 
 
 
@@ -6339,7 +6378,7 @@ G.MOD(3220, '356_qstage', (function () {
       for (const [src, A, B, p] of d.lines || []) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ x: A[0], y: Math.max(A[1], B[1]), qsdraw: lineDraw, a: A, b: B, at: v => v, im: k, th: 0.09, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
       for (const [type, x, y, k, p] of d.pets || []) { if (/^(n|b|fx)_/.test(type)) pre([type]); else G.ASSET.enemies([type]).catch(() => {}); const n = Object.assign({ x, y, pet: { type, k: k || 0.4 }, qsdraw: drawPet, name: '', deco: 1, hold: true, keep: 1, _qsKeep: 1, face: 1 }, p || {}); G.NPC.push(n); it.L.push(n); }
       it.P = []; dOn.push(it);
-      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1, _res: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => G.DLG.start([{ who: name, pid: p && p.pid, text: L[i++ % L.length] }]))(0) } : {})).then(n => { if (n) { it.P.push(n); if (p && p.fly) n.fly = p.fly; } }).catch(() => {}); } } }
+      for (const [u, name, x, y, L, p] of d.who || []) { const q = snap(x, y, 160); G.AMB.add(u, q[0], q[1], Object.assign({ name, hold: true, pace: 1, px: q[0], py: q[1], noMerge: 1, _res: 1 }, p || {}, L ? { own: 1, onTalk: (i => () => { const d9 = i++ % 2 ? G.AMB.dayLine(G.AMB.list.find(a => a.name === name)) : null; G.DLG.start(d9 || [{ who: name, pid: p && p.pid, text: L[(i >> 1) % L.length] }]); })(0) } : {})).then(n => { if (n) { it.P.push(n); if (p && p.fly) n.fly = p.fly; } }).catch(() => {}); } } }
   function decoRe(id) { if (SC.id !== id) return; for (const it of dOn) for (const n of it.L) G.NPC = G.NPC.filter(x => x !== n); decoOn(id); }
   function decoStep() { if (!dOn.length) return; for (const it of dOn) { if (G.t % 60 === 0) for (const n of it.L) if (!G.NPC.includes(n)) G.NPC.push(n); if (it.d.tick) it.d.tick(it.L);
 
@@ -6407,7 +6446,7 @@ G.MOD(3220, '356_qstage', (function () {
       const again = (say9, mid0) => { if (down || fin) return; down = 1; const at = o.cpt.filter(d => d <= went() + 5).pop() || o.cpt[0]; mid0 && mid0();
         S.later(24, () => S.fade(() => { for (const e of G.E) if (!e.ally) S.off3(e); if (gate) for (const n of gate.W) S.drop(n); H.act = null; H.x = X(at); H.y = o.ym; H.face = D; H.st = 'idle'; H.hp = Math.max(H.hp, Math.round(hp() * 0.7)); H.inv = 120; w.d = at - 620; w.hold = w.back = 0; for (const k in M) S.act(M[k], n => { n.x = X(at - M[k].m.bk); n.y = o.ym + M[k].m.dy; }); if (ld) { ld.d = at + 430; ld.far = 0; } gate = null; gi = o.gates.filter(g => g[0] < at).length; vi = o.talk.filter(v => v[0] < at).length; if (rk && rk.n) S.drop(rk.n); rk = null; turn = lost = 0; SC.snapCam && SC.snapCam(); }, () => { down = 0; sayB(say9, 160); }, '#0b0810')); };
       Z.onDown = () => again(o.fell, () => grab(H.x, H.y, 9, 60));
-      const run = (k, tx, ty, v) => S.act(M[k], n => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy), on = d > (n._go ? 6 : 26); n._go = on; if (on) { const s = Math.min(d, Math.max(2.4, Math.min(v * 1.6, d / 14))); n.x += dx / d * s; n.y += dy / d * s; if (Math.abs(dx) > 2) n.face = Math.sign(dx) * (n.nat || 1); } if (n.npc) n.walking = on; else { n.st = on ? 'walk' : 'idle'; n.hold = !on; n.tx = tx; n.ty = ty; n.spd = 0; } });
+      const run = (k, tx, ty, v) => S.act(M[k], n => { const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy), on = d > (n._go ? 6 : 26); n._go = on; if (on) { const s = Math.min(d, Math.max(2.4, Math.min(v * 1.6, d / 14))); if (!G.goStep(n, tx, ty, s)) { n.x += dx / d * s; n.y += dy / d * s; } if (Math.abs(dx) > 2) n.face = Math.sign(dx) * (n.nat || 1); } if (n.npc) n.walking = on; else { n.st = on ? 'walk' : 'idle'; n.hold = !on; n.tx = tx; n.ty = ty; n.spd = 0; } });
       const main = () => { if (fin || down) return; const v = vel(), edge = SC.view().vw * 0.5, me = went(), gap = me - w.d; S.aim(X(L9 - 200), o.ym); o.tick && o.tick(S, gate);
         if (CH) {
           if (w.back > 0) { w.back--; if (gap < edge + 200) w.d -= 6; } else if (w.hold > 0) { w.hold--; w.d -= 1.4; } else w.d += gate ? (gap > edge + 320 ? 3 : 0.45) : v * (gap > edge + 40 ? 1.25 : gap > edge * 0.62 ? 1 : gap > 200 ? 0.95 : 0.9);
@@ -7779,7 +7818,7 @@ G.MOD(550, '54_story_b', (function () {
     steps: [{ t: 'fn', _si: 'n0', map: 'W_R08_06', text: '分兩隊，把人帶到安全的地方', run: (q, done) => SCENE(q, done, S => { const ib = peace8() && truth5(), hd = pass8() === 'hard';
         const GS = [['n_t_human_townswoman', 420, 600], ['n_t_human_carrier', 370, 625], [OU, 460, 640], ['n_yuzukichi', 330, 650, 0.7], ['n_oni_child', 505, 620]].map(([u, x, y, k]) => S.who(u, '', x, y, k ? { r: k } : {})), WS = [S.who('n_stretcher_team', '', 640, 760), S.who('n_stretcher_team', '', 760, 800), S.who(OV, '鬼兵', 560, 745), S.who(OV, '', 860, 760)];
         let bar = S.prop(OBJ('pass_barrier'), 1080, 690), open = 0; const g1 = S.who(GD, '守衛', 1150, 660, { face: -1 }); S.who(GD, '', 1170, 770, { face: -1 }); const EX = 1520, lead = ib ? S.star('茨木童子', 700, 700, { face: 1 }) : null;
-        const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
+        const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); if (!G.goStep(n, x, y, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
         const start = mine => { SETC('c8_team', mine); const A = mine === 'guest' ? GS : WS, B = mine === 'guest' ? WS : GS, oy = mine === 'guest' ? 800 : 585; let bx = B === WS ? 700 : 430, st = 0, hand = 0;
           S.every(() => {
             const lim = open ? EX + 60 : 1000; A.forEach((h, i) => step(h, Math.min(lim, G.H.x - 64 - i * 46), Math.max(560, Math.min(830, G.H.y + (i % 2 ? 30 : -16))), 2.1));
@@ -8236,7 +8275,7 @@ G.MOD(560, '54_story_c', (function () {
           if (n._at > 0) { n._at--; if (n._at === 18 && n._tg && n._tg.hp > 0 && n._tg.st !== 'dead') { const e = n._tg, sd = Math.sign(e.x - n.x) || 1; G.damageOni(e, 1.1, false, false, { party: { face: sd } }); try { G.YSK.ELFX.go(G.H, 'cross_cut', e.x, e.y - HHY(e.y) * 0.45, {}, 26); } catch (x2) {} } if (!n._at) { n.act = f[3]; n._cd = 46 + Math.random() * 30; } continue; }
           if (n._cd > 0) n._cd--; let e = null, bd = k * 3.4; for (const q of G.E) { if (!q._qstg || q.st === 'dead' || q.hp <= 0 || q.delay > 0) continue; const d = Math.hypot(q.x - n._hx, (q.y - n._hy) * 1.3); if (d < bd) { bd = d; e = q; } }
           const tx = e ? e.x - (Math.sign(e.x - n.x) || 1) * k * 0.55 : n._hx, ty = e ? e.y + (n._i % 2 ? 8 : -8) : n._hy, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy); if (e && !cried) { cried = 1; G.UI.banner({ gonroku: '權六', kappa_general: '河童大將' }[c.who] || (c.lead ? c.lead[1] : c.who.split('|').pop()), c.cry); }
-          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); n.x += dx / d * v; n.y += dy / d * v; n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
+          if (d > 8) { const v = Math.min(d, 1.9 * G.SC.depth(n.y)); if (!G.goStep(n, tx, ty, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.act = f[4] || (f[3] ? f[3] : undefined); face(dx); } else { n.st = 'idle'; n.act = f[3]; if (e) face(e.x - n.x); else n.face = dir * n.nat; }
           if (e && n._cd <= 0 && Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < k * 0.95) { n._at = 34; n._tg = e; n.act = f[2]; face(e.x - n.x); } } }); return { L, h, c }; }
   Q.post12 = (q, done) => SCENE(q, done, S => { const H = G.H, [X, Y] = [840, 500]; H.x = X - 10; H.y = Y + 72; H.face = 1; const kama = !!F().hw_reloc, put = (u, n, x, y, p) => S.who(u, n, x, y, Object.assign({ face: x < X ? 1 : -1 }, p || {}));
       S.empty(); S.prop('a/p/objs/obj_floor_map.webp', X, Y + 14, { wk: 1.5 }); for (const [x, y] of [[-68, -22], [70, -20], [-84, 20], [86, 22]]) S.prop('a/p/objs/item_onigiri_one.webp', X + x, Y + 15, { wk: 0.34, bob: y - 12 }); S.here('文也', '天狗長者', '狐族長者', '權六', '鬼鍛冶權六', '河童長者', '河童大將', '鎌鼬長兄'); S.cam(X, Y + 26);
@@ -8343,7 +8382,7 @@ G.MOD(860, '87_story2', (function () {
     if (f.k === 'npc') { const o = { npc: f.npc, name: spec.who, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o); return o; }
     if (f.k === 'amb') { if (!G.AMB) return null; G.AMB.add(f.u, p[0], p[1], { name: spec.who, hold: true, pace: 1, px: p[0], py: p[1], R: m.main0 && (m.main0.with || []).length ? 110 : 280 }).then(n => { if (!n) return; if (m.dead) { G.AMB.remove(n); return; } (m.ns = m.ns || []).push(n); n.face = H.x < n.x ? -1 : 1; if (m.spec === spec) m.n0 = n; }); return null; }
     const key = f.key && f.key(); if (!key) return null;
-    return stand({ anim: key, clip: f.cn, hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
+    return stand({ anim: key, clip: f.cn || (G.STAGE.CN && G.STAGE.CN[spec.who]), hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
   Q.stand = stand;    
   function point(c) { const d = SC.def, n = d.nodes || {}, b = n[c.at] || n.center || d.start || [d.w / 2, d.h * 0.66]; return [b[0] + (c.dx || 0), b[1] + (c.dy || 0)]; }
   Q.nearCut = function (q, step, s) { const c = NEAR[q.id + ':' + s.s] || step.near; if (!c) return false; if (!step.text) step.text = c.who ? '和' + c.who + '說話' : '查看' + (c.label || '');
@@ -8411,7 +8450,7 @@ G.MOD(860, '87_story2', (function () {
               t++; if (n.z > 0) { n.z = Math.max(0, n.z - 16); if (!n.z) { SC.shake = 8; G.QSTAGE.play('x2_core', 'fx_dust', { x: n.x, y: n.y, size: HH() * 1.6, by: 'w', tpf: 3, a: 0.8, layer: 'g' }); } return; }
               if (!said && !G.DLG.active()) { said = 1; G.DLG.start(G.LN('87_story2.31')); }
               if (!G.DLG.active()) { const L = (G.QSTAGE.C ? G.QSTAGE.C.list : []).filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0)).sort((a, b) => Math.abs(a.x - n.x) - Math.abs(b.x - n.x)), e = L[0], k = HH() * SC.depth(n.y); if (cd > 0) cd--;
-                if (e) { const dx = e.x - n.x, dy = e.y - n.y, d = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 4) n.face = Math.sign(dx); if (d > k * 0.9) { if (cd < 14) { n.x += dx / d * 3.2; n.y += dy / d * 2.4; n.act = 'run'; } } else if (cd <= 0) { cd = 46; n.act = ['heavy_punch', 'uppercut', 'drive_elbow'][t % 3]; n.ph = -G.t * 16.7; G.STORY.later(10, () => { if (e.st !== 'dead') { G.damageOni(e, 2.6, true, false, { party: { face: n.face }, atk: (G.RPG.S || {}).atk || 50, crit: 10, critD: 160 }); try { G.YSK.ELFX.go(H, 'cross_cut', e.x, e.y - k * 0.45, {}, 26); } catch (x) {} } }); } else if (cd < 12) n.act = 'idle'; }
+                if (e) { const dx = e.x - n.x, dy = e.y - n.y, d = Math.hypot(dx, dy * 1.4); if (Math.abs(dx) > 4) n.face = Math.sign(dx); if (d > k * 0.9) { if (cd < 14) { G.goStep(n, e.x, e.y, 3, 1); n.act = 'run'; } } else if (cd <= 0) { cd = 46; n.act = ['heavy_punch', 'uppercut', 'drive_elbow'][t % 3]; n.ph = -G.t * 16.7; G.STORY.later(10, () => { if (e.st !== 'dead') { G.damageOni(e, 2.6, true, false, { party: { face: n.face }, atk: (G.RPG.S || {}).atk || 50, crit: 10, critD: 160 }); try { G.YSK.ELFX.go(H, 'cross_cut', e.x, e.y - k * 0.45, {}, 26); } catch (x) {} } }); } else if (cd < 12) n.act = 'idle'; }
                 else if (cd <= 0) { const c1 = G.QSTAGE.C; if (c1 && Math.abs(c1.lx + 90 - n.x) > 30) { n.face = Math.sign(c1.lx + 90 - n.x); n.x += n.face * 1.6; n.act = 'walk'; } else n.act = 'idle'; } } }); };
           G.QSTAGE.convoy({ map: 'W_R05_06', path: ['east_arrival', 'center', 'west_arrival'], speed: 0.74, title: '護送火種', sub: '別讓人靠近葛葉手上的火', barLabel: '火', hitDmg: warm ? 4 : 7, failTitle: '火滅了', failLines: G.LN('87_story2.32'), doneToast: '火還亮著',
             members: [{ u: 'p_kuzuha_1', name: '葛葉', pid: 'kuzuha', off: 0, dy: 0, lead: 1 }],
@@ -8495,10 +8534,10 @@ G.MOD(860, '87_story2', (function () {
           if (G.VX && G.VX.impact) G.VX.impact({ x: e.x, y: e.y, z: 0.6, big: 1 }); G.SC.shake = Math.max(G.SC.shake || 0, 3); } }
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act[a.idle]; o.t0 = G.t; o.cd = 70 + Math.random() * 40; } return; }
     const e = o.tg = target(o); if (o.cd > 0) o.cd--;
-    if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { o.x += Math.sign(dx) * 2; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
+    if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { G.goStep(o, H.x - 70 * o.face, o.y, 2, 1); o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
     const [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     G.STAND.turn(o, e.x - o.x);
-    if (d > 10) { const s = Math.min(d, 2.6); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; }
+    if (d > 10) { const s = Math.min(d, 2.6); G.goStep(o, tx, ty, s, 1); o.clip = u.act[a.walk] || u.act[a.idle]; }
     if (d <= 10 || Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.6 * Math.max(1, e.size || 1)) { if (d <= 10) o.clip = u.act[a.idle]; if (o.cd <= 0) { o.st = 'atk'; o.hit = 0; G.STAND.turn(o, e.x - o.x, 1); o.clip = u.act[a.atk[Math.floor(Math.random() * a.atk.length)]] || u.act[a.idle]; o.t0 = G.t; } } }
   const st2 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st2(); if (!ALLY.list.length) return;
     const enc = B && B.enc; if (!enc || enc.done || SC.id !== ALLY.list[0].sid) { for (const o of ALLY.list) o.alpha -= 0.04; if (ALLY.list.every(o => o.alpha <= 0) || SC.id !== ALLY.list[0].sid) clear(); return; }
@@ -8537,7 +8576,7 @@ G.MOD(860, '87_story2', (function () {
     if (o.pet) { const tx = H.x - (H.face || 1) * HH() * 0.7, ty = H.y + 10, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);    
       if (d > 30) { const s = Math.min(d, 3.2); o.x += dx / d * s; o.y += dy / d * s; o.face = dx > 0 ? 1 : -1; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
     if (o.go) { const e = o.tg && alive(o.tg) ? o.tg : (o.tg = target(o)); if (!e) { o.out = 1; return; } const side = o.x < e.x ? -1 : 1, tx = e.x + side * HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1), ty = e.y + 8, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-      o.face = e.x > o.x ? 1 : -1; if (d > 10 && o.t < 90) { const s = Math.min(d, 3.4); o.x += dx / d * s; o.y += dy / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; } else { o.go = 0; camAtk(o, e); } } }
+      o.face = e.x > o.x ? 1 : -1; if (d > 10 && o.t < 90) { const s = Math.min(d, 3.4); if (!G.goStep(o, o.x + dx, o.y + dy, s)) { o.x += dx / d * s; o.y += dy / d * s; } o.clip = u.act[a.walk] || u.act[a.idle]; } else { o.go = 0; camAtk(o, e); } } }
   { const st3 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st3(); if (!CAM.length) return; for (const o of CAM.slice()) { if (o.sid !== SC.id) { camDel(o); continue; } if (G.mode === 'play' && !G.DLG.active()) camStep(o); } }; }
 
    
@@ -8807,7 +8846,7 @@ G.MOD(1440, '149_main1', (function () {
       Q.load(types).then(() => { for (let i = 0; i < 3 + e.wave; i++) { const p = SC.snap(n.x + 260 + i * 40, n.y + (i % 3 - 1) * 50, 'open', 200); if (!p) continue; const o = G.spawnOni(p[0], p[1], 10 + i * 12, lv, types[i % types.length]); if (o) o.esc = 1; } });
       G.UI.toast('紙兵追上來了！（第 ' + e.wave + ' 波）'); }
     const go = !near.length && Math.hypot(H.x - n.x, H.y - n.y) < 420;
-    if (go) { const t = e.P[e.pi] || e.b, dx = t[0] - n.x, dy = t[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) e.pi++; else { const v = Math.min(d, 1.4); n.x += dx / d * v; n.y += dy / d * v; n.face = Math.sign(dx) || n.face; } n.walking = true; }
+    if (go) { const t = e.P[e.pi] || e.b, dx = t[0] - n.x, dy = t[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) e.pi++; else { const v = Math.min(d, 1.4); if (!G.goStep(n, t[0], t[1], v)) { n.x += dx / d * v; n.y += dy / d * v; } n.face = Math.sign(dx) || n.face; } n.walking = true; }
     else n.walking = false;
     if (e.pi >= e.P.length || Math.hypot(n.x - e.b[0], n.y - e.b[1]) < 20) { ES = null; n.walking = false; for (const o of G.E) if (o.esc && o.st !== 'dead') { o.hp = 0; o.st = 'dead'; }
       G.DLG.start(G.LN('149_main1.23'), () => { n.keep = 0; G.AMB.remove(n); e.done(); }); } }
@@ -9567,6 +9606,7 @@ try{(function(){
 
 
 
+
 G.MOD(1010, '102_fstory', (function () {
   'use strict';
   const Q = G.QST, HUB = G.HUB, SC = G.SC, H = G.H, F = G.FN.flags, ctx = G.ctx; if (!Q || !HUB) return;
@@ -10184,7 +10224,7 @@ try {
         const COR = [K0, [560, 640], [930, 632], [1290, 640], [818, 470]], G2 = [[S.who('n_t_human_guard', '', 700, 616, { face: 1 }), [430, 616], [1010, 616]], [S.who('n_t_human_guard', '', 812, 330, { face: 1 }), [812, 340], [812, 585]]].map(([h, a, b]) => ({ h, a, b, to: b, d: [1, 0] }));
         S.ask([...T('xue', '出城有兩條路。蒼真，走哪一條？')], [['走排水口', G.LN('c8_s_curfew.5'), 'drain'], ['拿景綱的手令走城門', G.LN('c8_s_curfew.6'), 'gate']], v => { goal = v === 'drain' ? [1424, 812] : [808, 284]; S.follow(kid, true); S.pt('g', goal[0], goal[1], v === 'drain' ? '排水口' : '城門', () => { over = 1; S.rm('g');
           S.say(v === 'drain' ? G.LN('c8_s_curfew.7') : G.LN('c8_s_curfew.8'), () => S.end()); }, { obj: null, free: 1 }); });
-        S.every(() => { for (const g of G2) { const n = g.h.n; if (!n) continue; const dx = g.to[0] - n.x, dy = g.to[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) { g.to = g.to === g.a ? g.b : g.a; continue; } g.d = [dx / d, dy / d]; n.x += dx / d * 1.05; n.y += dy / d * 1.05; n.st = 'walk'; n.tx = g.to[0]; n.ty = g.to[1]; n.spd = 0; if (Math.abs(dx) > 3) n.face = Math.sign(dx); g.ex = n.x + g.d[0] * 62; g.ey = n.y + g.d[1] * 46;
+        S.every(() => { for (const g of G2) { const n = g.h.n; if (!n) continue; const dx = g.to[0] - n.x, dy = g.to[1] - n.y, d = Math.hypot(dx, dy); if (d < 3) { g.to = g.to === g.a ? g.b : g.a; continue; } g.d = [dx / d, dy / d]; if (!G.goStep(n, g.to[0], g.to[1], 1.05)) { n.x += dx / d * 1.05; n.y += dy / d * 1.05; } n.st = 'walk'; n.tx = g.to[0]; n.ty = g.to[1]; n.spd = 0; if (Math.abs(dx) > 3) n.face = Math.sign(dx); g.ex = n.x + g.d[0] * 62; g.ey = n.y + g.d[1] * 46;
             if (S.t % 34 === 0) S.fx('x2_boss', 'fx_warn_circle', { x: g.ex, y: g.ey, size: 120, by: 'w', sy: 0.5, tpf: 5, loop: 1, layer: 'g', a: 0.45, tint: '255,214,120' }); }
           if (!goal || over) return; for (const c of COR) if (Math.hypot(H.x - c[0], H.y - c[1]) < 60) safe = c; if (cd > 0) { cd--; return; }
           if (G2.some(g => g.ex && Math.hypot(H.x - g.ex, (H.y - g.ey) * 1.6) < 60)) { cd = 60; S.say(T('xue', '有人！先退回布棚下面！'), () => { S.smoke(H.x, H.y, 1); H.x = safe[0]; H.y = safe[1]; if (kid.n) { kid.n.x = safe[0] - 30; kid.n.y = safe[1] + 8; } cd = 90; }); } }); }) },
@@ -11581,6 +11621,7 @@ try{(function(){
 
 
 
+
 G.MOD(1390, '144_rebirth', (function () {
   'use strict';
   const SC = G.SC, S = G.FN.save, F = G.FN.flags, say = G.FN.say, act = G.FN.act;
@@ -12073,14 +12114,13 @@ G.MOD(1790, '194_ng2', (function () {
       G.UI.banner('雪的歸來', '完成'); goMap('hub_shrine', null, () => { shrine(); }); }); }
    
   const TALK = G.DATA['194_ng2'].TALK;
-  function shrine() { if (SC.id !== 'hub_shrine' || !F().ng2_done) return; const n = SC.def.nodes || {}, h = n.hall_stand || n.center || [838, 372];
-    if (!G.NPC.some(o => o.name === '雪' && o.x > -999)) yuki(h[0] - 150, h[1] + 70, { face: 1 }); if (!G.NPC.some(o => o.name === '道滿' && o.x > -999)) doman(h[0] - 230, h[1] + 90, { face: 1 }); }
+   
+  const LV = [{ id: 'ng2:yuki', u: 'n_yuki', name: '雪', dx: -150, dy: 70 }, { id: 'ng2:doman', u: 'n_doman', name: '道滿', dx: -230, dy: 90 }];
+  function shrine() { if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return; const on = SC.id === 'hub_shrine' && !!F().ng2_done && !F().yk_moved; if (!on && !LV.some(o => o.n)) return; const n = SC.def.nodes || {}, h = n.hall_stand || n.center || [838, 372];
+    for (const o of LV) { if (o.x === undefined) { o.x = h[0] + o.dx; o.y = h[1] + o.dy; o.run = () => { const d = Math.random() < 0.55 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; d ? G.DLG.start(d) : chat(); }; } G.AMB.dwell(o, on); } }
   function chat() { if (busy()) return; const i = (F().ng2_talk || 0) % TALK.length; F().ng2_talk = i + 1; dirty(); G.DLG.start(sayL(TALK[i])); }
   NG2.chat = chat;
-  (function hkS2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step) return G.WAIT(hkS2, 80);
-    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (id === 'hub_shrine') { G.STORY.later(50, shrine); G.STORY.later(150, shrine); } return r; };
-    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); if (++tk % 90 === 0) shrine(); if (SC.id !== 'hub_shrine' || !F().ng2_done || G.mode !== 'play') return;
-      for (const nm of ['yuki', '道滿']) { const o = G.NPC.find(q => q.name === nm && q.x > -999); if (o && Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6) < 110 && !(G.UI.near && /^(雪|道滿)$/.test(G.UI.near.label))) { G.UI.near = { label: nm, kind: 'talk', run: chat }; break; } } }; })();
+  setInterval(() => { try { shrine(); } catch (e) { console.warn('ng2 live', e); } }, 300);
 }));
 
 
@@ -12217,6 +12257,7 @@ try{(function(){
 
 
 
+
 G.MOD(1480, '157_hubwar', (function () {
   'use strict';
 (function () {
@@ -12300,7 +12341,7 @@ G.MOD(1480, '157_hubwar', (function () {
   function actorTick() { for (const e of HW.actors) { if (!e) continue;
       if (e.st === 'dead') { e.t++; if (e.t > 34) e.alpha = Math.max(0, 1 - (e.t - 34) / 30); continue; }
       if (e.st === 'atk') { e.t++; if (e.t * TK > e.atkMs) { e.st = 'walk'; e.t = 0; } }
-      if (e._tx !== undefined) { const dx = e._tx - e.x, dy = e._ty - e.y, d = Math.hypot(dx, dy); if (d < 3) { e._tx = undefined; } else { const s = Math.min(d, e._sp); e.x += dx / d * s; e.y += dy / d * s; if (Math.abs(dx) > 1) e.face = Math.sign(dx); } } }
+      if (e._tx !== undefined) { const dx = e._tx - e.x, dy = e._ty - e.y, d = Math.hypot(dx, dy); if (d < 3) { e._tx = undefined; } else { const s = Math.min(d, e._sp); if (!G.goStep(e, e._tx, e._ty, s)) { e.x += dx / d * s; e.y += dy / d * s; } if (Math.abs(dx) > 1) e.face = Math.sign(dx); } } }
     HW.actors = HW.actors.filter(e => e.alpha > 0); }
   HW.clear = () => { G.E = G.E.filter(e => !e.hwa); HW.actors = []; };
    
@@ -12313,7 +12354,7 @@ G.MOD(1480, '157_hubwar', (function () {
     return step0.apply(this, arguments); }; })();    
    
   HW.npcGo = (n, x, y, sp, gone) => { if (!n) return; n.st = 'walk'; n.tx = x; n.ty = y; n.march = 1; n.hold = false; n.spd = sp || 2.2; n.onArrive = gone ? (m => AMB && (AMB.gone || AMB.remove)(m)) : (m => { m.hold = true; m.march = 0; }); };
-  HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})) : Promise.resolve(null);
+  HW.add = (u, x, y, name, o) => AMB ? AMB.add(u, x, y, Object.assign({ name, hold: true }, o || {})).then(n => { if (n && n._dw && n.x > -900 && Math.hypot(n.x - x, n.y - y) > 40) { n.x = x; n.y = y; } return n; }) : Promise.resolve(null);    
 
    
    
@@ -13299,15 +13340,16 @@ G.MOD(1850, '200_hwrhide', (function () {
   const pos = (map, at) => { if (Array.isArray(at)) return at; const n = (SC.def && SC.def.nodes) || {}; const c = n.center || [836, 700]; return [c[0] + (at || 0), c[1]]; };
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { const r = en0(id); G.STORY.later(45, () => { if (SC.id !== id) return;
-      for (const s of STANDS) if (s.map === id && s.when()) { const p = pos(id, s.at); const o = stand(s.name, s.key, s.hk, p[0], p[1], s.face); if (s.talk) tagOf(o, s.talk); }
-      if (id === 'hub_shrine' && NG() && G.NG2 && G.NG2.chat) for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } });
-    G.STORY.later(160, () => { if (SC.id !== id || !G.NG2 || !NG() || id !== 'hub_shrine') return; for (const nm of ['雪', '道滿']) { const o = G.NPC.find(n => n.name === nm && n._ng2); if (o) tagOf(o, () => G.NG2.chat()); } }); return r; };
+      for (const s of STANDS) if (s.map === id && !s.talk && s.when()) { const p = pos(id, s.at); stand(s.name, s.key, s.hk, p[0], p[1], s.face); }    
+    }); return r; };
    
   let ti = {};
-  function tagOf(o, talk) { const H = G.HUB; if (!H || !o) return; const id = 'hwrs:' + o.name; H.marks = H.marks.filter(m => m.id !== id);
-    if ((Q.marks || []).some(m => Math.hypot(m.x - o.x, m.y - o.y) < 60) || H.marks.some(m => m.q && m.id.indexOf('hwrs:') && Math.hypot(m.x - o.x, m.y - o.y) < 60)) return;
-    H.marks.push({ id, q: 1, n: o, x: o.x, y: o.y, label: o.name, kind: 'talk', main: false, run: () => { const L = talk(); if (!Array.isArray(L) || !L.length) return;
-      const k = ti[o.name] = ((ti[o.name] || 0) + 1) % L.length; G.DLG.start(L[k]); } }); }
+  const lineOf = (o, talk) => { const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; if (d) return d; const L = talk(); if (!Array.isArray(L) || !L.length) return null; return L[ti[o.name] = ((ti[o.name] || 0) + 1) % L.length]; };
+  function live() { const id = SC.id; if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return;
+    for (const s of STANDS) { if (!s.talk) continue; const on = s.map === id && s.when(); let o = s._o; if (!on && !(o && o.n)) continue;
+      if (!o) { const p = pos(id, s.at); o = s._o = { id: 'hwrs:' + s.name + ':' + s.map, u: s.key, name: s.name, x: p[0], y: p[1], face: s.face, run: () => { const L = lineOf(o, s.talk); if (L) G.DLG.start(L); } }; }
+      G.AMB.dwell(o, on); } }
+  setInterval(() => { try { live(); } catch (e) { console.warn('hwr live', e); } }, 300);
   const sg = () => R3.stage() >= 2 ? 2 : 1;
   const atQ = (qid, n) => () => Q.active(qid) && !DN(qid) && (n == null || (G.SAVE.data.qs[qid] || {}).s === n);
 
@@ -13464,6 +13506,7 @@ G.MOD(2480, '266_hwrcast', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("157_hubwar.js："+(e&&e.message));console.error("157_hubwar.js",e)}
 try{(function(){
+
 
 
 
@@ -14432,7 +14475,7 @@ G.MOD(920, '93_kassen', (function () {
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
-    G.SHOPTALK(n, { open: [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
+    const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(n) : null; G.SHOPTALK(n, { open: d || [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
   (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return G.WAIT(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
     G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; } }; })();
   function bugyoNpc() { return;     if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
@@ -15580,6 +15623,7 @@ try{(function(){
 
 
 
+
 G.MOD(2980, '332_dojo', (function () {
   'use strict';
   const R = G.RPG, H = G.H; if (!R) return;
@@ -15834,7 +15878,7 @@ G.MOD(2990, '333_dojo_map', (function () {
   const hasA = (n, a) => !!(n.un && n.un.act && n.un.act[a]), durA = (n, a) => { const r = n.un && n.un.act && n.un.act[a]; return r ? r.f.reduce((t, f) => t + (f[6] || 100), 0) : 600; };
   function setA(n, a, loop) { const L = LF[n.djc]; L.fz = undefined; if (!hasA(n, a)) a = hasA(n, 'idle') ? 'idle' : a; if (L.a !== a) { L.a = a; L.ms = 0; L.loop = !!loop; } }
   function walkTo(n, L, x, y, sp) { const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 3) { n.x = x; n.y = y; return true; }
-    const v = Math.min(d, sp * S(n.y)); n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 2) n.face = Math.sign(dx); setA(n, 'walk', 1); return false; }
+    const v = Math.min(d, sp * S(n.y)); if (!G.goStep(n, x, y, v)) { n.x += dx / d * v; n.y += dy / d * v; } if (Math.abs(dx) > 2) n.face = Math.sign(dx); setA(n, 'walk', 1); return false; }
   function say1(n, k, p) { if (Math.random() < p && G.AMB.bubble) G.AMB.bubble(n, rp(TALK[k]), 120); }
   const sayG = (k, s9) => { const n = who9(k); if (n && G.AMB.bubble) { G.AMB.bubs = (G.AMB.bubs || []).filter(b => b.n !== n); G.AMB.bubble(n, s9, 130); } };
   function spark(a, b) { if (!a || !b || !G.QSTAGE) return; const k = HH() * S(a.y); G.QSTAGE.play('x2_core', 'fx_hit_blunt', { x: (a.x + b.x) / 2, y: Math.max(a.y, b.y) - k * 0.55, size: k * 0.42, by: 'h', tpf: 2, a: 0.8 }); }
@@ -16191,7 +16235,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
     const bad = (x, y, L) => { const k = HH() * SC.depth(y); return L.some(n => Math.abs(n.x - x) < k * 0.52 && Math.abs(n.y - y) < k * (n.y > y ? 0.75 : 0.45)); };
     const go = () => { if (S && !S.on) return; if ((CW ? CW.L : []).some(o => o.to) && w9++ < 120) return G.STORY.later(1, go);
       if (!mv) { mv = []; const L = A(), put = []; for (const m of us()) { const all = L.concat(put); if (!bad(m.x, m.y, all)) { put.push(m); continue; } const k = HH() * SC.depth(m.y); let q = null; for (const [a, b] of [[-0.7, 0.05], [0.7, 0.05], [-0.7, 0.4], [0.7, 0.4], [-1.3, 0.1], [1.3, 0.1], [-1.9, 0.1], [1.9, 0.1], [-2.5, 0.1], [2.5, 0.1]]) { const x = m.x + a * k, y = m.y + b * k; if (SC.walkable(x, y) && !bad(x, y, all)) { q = { x, y }; break; } } if (q) { mv.push([m, q.x, q.y]); put.push(q); } else put.push(m); } mv.t = 0; }
-      let on = 0; for (const [m, x, y] of mv) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < 4) continue; on = 1; const s = Math.min(d, 6); m.x += dx / d * s; m.y += dy / d * s; } if (!on || mv.t++ > 34) return cb(); G.STORY.later(1, go); }; go(); }
+      let on = 0; for (const [m, x, y] of mv) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < 4) continue; on = 1; const s = Math.min(d, 6); if (!G.goStep(m, x, y, s)) { m.x += dx / d * s; m.y += dy / d * s; } } if (!on || mv.t++ > 34) return cb(); G.STORY.later(1, go); }; go(); }
   const troop = (S, L) => { const c = DJ.crewOn(L); S.onEnd(c.off); S.here(...L.map(a => N[a[0]])); return c.L; };
   const come = (S, x, y, r9, cb) => { const f = S.every(() => { if (S.near(x, y, r9)) { S.off(f); cb(); } }); return f; };
 
@@ -16424,7 +16468,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
 
   function near(o) { let b = null, bd = 1e9; const T = crew.concat(CW ? CW.L : []); for (const e of G.E) { if (!alive(e) || e._dj || e.delay > 0) continue; if (o.leash && Math.hypot(e.x - o.home[0], (e.y - o.home[1]) * 1.4) > o.leash) continue; const d = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) + (T.some(q => q !== o && q.tg0 === e) ? HH() * 2.4 : 0); if (d < bd) { bd = d; b = e; } } return (o.tg0 = b); }
   function budStep(o) { if (!G.NPC.includes(o)) G.NPC.push(o); o.alpha = Math.min(1, o.alpha + 0.06); const u = o.u; if (!u) return; if (o.still) { o.face = H.x > o.x ? 1 : -1; return; }
-    if (o.to) { const [x, y, cb, v] = o.to, dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy), s = Math.min(d, v * SC.depth(o.y)); o.st = 'idle'; if (d < 3) { o.to = null; o.clip = u.act.idle; o.t0 = G.t; if (o.hf) o.face = o.hf; cb && cb(); return; } o.x += dx / d * s; o.y += dy / d * s; if (Math.abs(dx) > 2) o.face = dx > 0 ? 1 : -1; if (o.clip !== u.act.walk) { o.clip = u.act.walk; o.t0 = G.t; } return; }
+    if (o.to) { const [x, y, cb, v] = o.to, dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy), s = Math.min(d, v * SC.depth(o.y)); o.st = 'idle'; if (d < 3) { o.to = null; o.clip = u.act.idle; o.t0 = G.t; if (o.hf) o.face = o.hf; cb && cb(); return; } if (!G.goStep(o, x, y, s)) { o.x += dx / d * s; o.y += dy / d * s; } if (Math.abs(dx) > 2) o.face = dx > 0 ? 1 : -1; if (o.clip !== u.act.walk) { o.clip = u.act.walk; o.t0 = G.t; } return; }
     if (o.pose) { if (o.clip9 !== o.pose) { o.clip9 = o.pose; o.clip = u.act[o.pose] || u.act.idle; o.t0 = G.t; o.st = o.once ? 'atk' : 'idle'; } return; }
     if (o.st === 'atk') { const ms = (G.t - o.t0) * 16.7, dur = G.ANIM.dur(o.clip) || 700;
       if (!o.hit && ms >= dur * 0.45) { o.hit = 1; const e = o.tg; if (alive(e) && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 2.2) { if (o.pct && !e.boss) e.hp = Math.max(1, e.hp - e.hpMax * o.pct * (e.elite ? 0.3 : 1));     G.damageOni(e, o.dmg || (o.k === 'gensai' ? 1.1 : 0.6), false); if (!alive(e)) { e._kb = o.k; o.n = (o.n || 0) + 1; } if (G.VX && G.VX.impact) G.VX.impact({ x: e.x, y: e.y, z: 0.6 }); } }
@@ -16434,7 +16478,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
     else if (o.home) { tx = o.home[0]; ty = o.home[1]; } else [tx, ty] = G.STAND.TAIL(o);
     const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (reach && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; G.STAND.turn(o, e.x - o.x, 1); const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[A[Math.floor(Math.random() * A.length)]]; o.t0 = G.t; return; }
-    if (e ? d > 8 : G.AMB.gait(o, d, 6, 40)) { const s = Math.min(d, e ? 3 : 2.8); if (d > 0.5 && !G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (!e) { if (o.home) G.STAND.turn(o, dx); else G.STAND.head(o, dx, d); }
+    if (e ? d > 8 : G.AMB.gait(o, d, 6, 40)) { const s = Math.min(d, e ? 3 : 2.8); if (d > 0.5) G.goStep(o, tx, ty, s, 1); if (!e) { if (o.home) G.STAND.turn(o, dx); else G.STAND.head(o, dx, d); }
       if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } }
     else { if (!e) { if (o.hf) o.face = o.hf; else if (!o.home && Math.abs(H.x - o.x) > 6) G.STAND.turn(o, H.x - o.x); } if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } } }
   function drop(o) { if (o) G.NPC = G.NPC.filter(n => n !== o); return null; }
@@ -16465,7 +16509,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
     dj_d1: { on(r) { r.net = rProp(OBJ('net_tangle'), 640, 560, { wk: 1.2 }); r.hp = 100; }, tick(r, d, s) { const [x, y] = [r.net.x, r.net.y]; let n = 0; for (const e of mine(d)) { if (Math.hypot(e.x - x, (e.y - y) * 1.4) < K9(y) * 1.1) n++; else if (!e._net && (G.t + (e.x | 0)) % 240 === 0 && Math.hypot(e.x - H.x, e.y - H.y) > 160) e._net = 200; if (e._net > 0) { e._net--; const dx = x - e.x, dy = y - e.y, D = Math.hypot(dx, dy); if (D > 30 && (e.st === 'walk' || e.st === 'idle')) { const nx = e.x + dx / D * 1.3, ny = e.y + dy / D * 1.0; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } } }
         if (n) { r.hp = Math.max(0, r.hp - n * 0.12); r.net.jit = Math.sin(G.t) * 2; warn1(r, 0, G.LN('334_dojo_quest.4')); if (r.hp <= 0) { r.hp = 60; r.bad++; G.UI.toast('網被扯破了一角，漁夫趕緊補上'); } } else r.net.jit = 0; rNote = '漁網　' + Math.ceil(r.hp) + '%';
         const b = s.elite && mine(d).find(e => e.elite === s.elite); if (!b || r.fin) return; b.spare = 1; if (b.hp > b.hpMax * 0.12) return; r.fin = 1; b.stun = 9999; b._net = 0; for (const e of mine(d)) if (e !== b) { e.hp = 0; e.st = 'dead'; e.t = 0; try { G.RPG.onKill(e); } catch (x9) {} }
-        say9(G.LN('334_dojo_quest.5'), () => { const o = bud, hit = () => { b.spare = 0; b.stun = 0; b.hp = 1; G.damageOni(b, 50, true); if (up(b)) { b.hp = 0; b.st = 'dead'; b.t = 0; try { G.RPG.onKill(b); } catch (x9) {} } }; if (!o || !o.u) return hit(); let t = 0; const st9 = () => { if (!up(b)) return; if (++t > 160 || Math.hypot(o.x - b.x, o.y - b.y) < HH() * 1.2) { o.face = b.x > o.x ? 1 : -1; o.st = 'atk'; o.hit = 1; o.clip = o.u.act.atk3 || o.u.act.atk1; o.t0 = G.t; return G.STORY.later(14, hit); } const dx = b.x - o.x, dy = b.y - o.y, D = Math.hypot(dx, dy) || 1; o.x += dx / D * 3; o.y += dy / D * 2; G.STORY.later(1, st9); }; G.STORY.later(2, st9); }); } },
+        say9(G.LN('334_dojo_quest.5'), () => { const o = bud, hit = () => { b.spare = 0; b.stun = 0; b.hp = 1; G.damageOni(b, 50, true); if (up(b)) { b.hp = 0; b.st = 'dead'; b.t = 0; try { G.RPG.onKill(b); } catch (x9) {} } }; if (!o || !o.u) return hit(); let t = 0; const st9 = () => { if (!up(b)) return; if (++t > 160 || Math.hypot(o.x - b.x, o.y - b.y) < HH() * 1.2) { o.face = b.x > o.x ? 1 : -1; o.st = 'atk'; o.hit = 1; o.clip = o.u.act.atk3 || o.u.act.atk1; o.t0 = G.t; return G.STORY.later(14, hit); } const dx = b.x - o.x, dy = b.y - o.y, D = Math.hypot(dx, dy) || 1; G.goStep(o, b.x, b.y, 3, 1); G.STORY.later(1, st9); }; G.STORY.later(2, st9); }); } },
 
     dj_d2: { on(r) { r.x = 836; rProp(OBJ('survey_stake'), 836, 560, { wk: 0.36 }); rProp(OBJ('survey_stake'), 836, 780, { wk: 0.36 }); if (H.x < 900) H.x = 980; }, tick(r) { rNote = '你守右邊'; if (bud && bud.x > 800) bud.x = Math.max(700, bud.x - 4); if (r.cd > 0) { r.cd--; return; } if (H.x < r.x - 40) { r.t = (r.t || 0) + 1; if (r.t < 40) return; r.t = 0; r.cd = 240; r.bad++; if (r.bad === 1) say9(G.LN('334_dojo_quest.6')); else if (r.bad === 2) say9(G.LN('334_dojo_quest.7')); else say2(bud, '……左邊。'); } else r.t = 0; } },
 
@@ -16710,7 +16754,7 @@ G.MOD(3050, '340_dojo_events', (function () {
     o.cd--; let e = null, bd = 1e9; for (const q of G.E) { if (!alive(q)) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; e = q; } } if (!e) { if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } return; }
     G.STAND.turn(o, e.x - o.x); const [tx, ty] = G.STAND.SPOT(o, e, K(e.y) * 1.1), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (d < 14 && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; G.STAND.turn(o, e.x - o.x, 1); const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[pick(A)]; o.t0 = G.t; return; }
-    if (d > 6) { const s = Math.min(d, 3.4); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } } }
+    if (d > 6) { const s = Math.min(d, 3.4); G.goStep(o, tx, ty, s, 1); if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } } }
   function yashu() { const o = st(); if (o.yashu || SC.id !== DM || busy() || !(Q && Q.isDone('dj_m3'))) return false; o.yashu = 1; G.SAVE.markDirty();
     const help = MAIN8.filter(won).sort(() => Math.random() - 0.5).slice(0, 2);
     G.STORY.later(60, () => G.DLG.start(G.LN('340_dojo_events.13'), () => nights(help)));
@@ -18131,6 +18175,7 @@ try{(function(){
 
 
 
+
 G.MOD(2730, '291_port_story', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -18254,7 +18299,7 @@ G.MOD(2730, '291_port_story', (function () {
       if (qm) { if (!gm._pf) { gm._pf = { l: gm.label, r: gm.run }; gm.label = ''; gm.run = () => qm.run && qm.run(); } qm.x = gm.x > -999 ? gm.x : qm.x; qm.y = gm.x > -999 ? gm.y : qm.y; }
       else if (gm._pf) { gm.label = gm._pf.l; gm.run = gm._pf.r; gm._pf = null; } } catch (x) {} }, 300);
 
-  const SUK = { map: 'T01', at: [1080, 600], u: 'n_ts_sukekuni', name: '宗助國' }, KAG = { map: 'T05', at: [1095, 545], u: 'n_ts_kagetaka', name: '平景隆' };
+  const SUK = { map: 'T01', at: [1080, 600], u: 'n_ts_sukekuni', name: '亡魂' }, KAG = { map: 'T05', at: [1095, 545], u: 'n_ts_kagetaka', name: '亡魂' };
   Q.add({ id: 'ts_pray', ch: 14, title: '守島的人', desc: '小雪想帶著供品再去對馬，好好拜那兩位守過島的人。', reward: { exp: 600, gold: 400 },
     giver: { map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', need: () => !!F().ts_end, lines: Lx(...G.LN('ts_pray.1'),
       moment({ shiro: '我也去。我會守著小雪。', shion: '我想在海邊，替他們唱一首鎮魂的歌。', kuzuha: '我帶狐火燈籠。亡魂看到光，就知道有人來了。', hayate: '小茂田海灘的風，最後是從海上吹來的。……他們應該想再聞一次。',
@@ -19575,6 +19620,7 @@ try{(function(){
 
 
 
+
 G.MOD(2070, '225_gaiden', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -20038,7 +20084,9 @@ G.MOD(2140, '232_gd_after', (function () {
   function odinTalk() { const f = F();
     G.DLG.start([say('奧丁', f.gd_trial_all ? '人間的劍士。你的刀，已經讓英靈殿都記住了。' : '要試試你的命運嗎？'), { choice: [
       { label: '挑選對手', then: [{ do: () => G.STORY.later(2, () => G.INKP.odin()) }] },
+      { label: '聊一聊', then: [{ do: () => G.STORY.later(2, () => { const d = G.AMB.dayLine(ODN); if (d) G.DLG.start(d); }) }] },
       { label: '離開', then: [] }] }]); }
+  const ODN = { name: '奧丁' };
 
 
 
@@ -20155,10 +20203,12 @@ G.MOD(2140, '232_gd_after', (function () {
   const DRAW = [['n_gd_odin', 'throne_idle', 1470, 470, 1], ['n_gd_freyja', 'idle', 470, 520, -1], ['n_gd_freyja_cat_ash', 'idle', 520, 530, -1], ['n_gd_freyja_cat_silver', 'idle', 430, 536, 1], ['n_gd_geri', 'idle', 1340, 492, 1], ['n_gd_freki', 'idle', 1600, 492, -1]];
   (function hkO() { const O = G.OCC, A = G.ANIM; if (!O || !O.add || !A) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
     O.add = function (L) { oa(L); if (SC.id !== 'G11' || !F().gd_odin || (B.enc)) return;
-      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } const c = u.act[an] || u.act.idle; if (!c) continue;
+      for (const [k, an, x, y, f] of DRAW) { if (k === 'n_gd_odin' && G.ODINUP) continue; if (/^n_gd_freyja/.test(k) && G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale()) continue; const u = A.get(k); if (!u) { if (!A.wait || !A.wait[k]) Promise.resolve(A.load(k)).catch(() => {}); continue; } let c = u.act[an] || u.act.idle; if (!c) continue;
+        if (k === 'n_gd_freyja' && G.AMB && G.AMB.stroll) { const mv = G.AMB.stroll(FJ, 150), m = (G.HUB && G.HUB.marks || []).find(q => q.id === 'gdshop'); if (m && m.x > -999) { m.x = FJ.x; m.y = FJ.y + 25; } if (mv && u.act.walk) c = u.act.walk; const c9 = c, x9 = FJ.x, y9 = FJ.y, f9 = mv ? FJ.dir : G.H.x < FJ.x ? -1 : 1; L.push({ y: y9 + 1, oc: { fn: () => A.draw(u, A.frameAt(c9, G.t * 16.7, null, true) || c9.f[0], x9, y9, HH() * S(y9) / (u.refH || 130) * 1.1, f9 < 0, 1) } }); continue; }
         L.push({ y: y + 1, oc: { fn: () => { const fr = A.frameAt(c, G.t * 16.7, null, true) || c.f[0]; A.draw(u, fr, x, y, HH() * S(y) / (u.refH || 130) * 1.1, f < 0, 1); } } }); } }; })();
+  const ASN = { name: '阿斯蒙德' }, FJ = { x: 470, y: 520 };
   const SPOTS = { G11: [['gdodin', 1430, 520, '奧丁', () => F().gd_odin, odinTalk], ['gdshop', 470, 545, '芙蕾雅的商店', () => F().gd_odin, shop]],
-    G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start(G.LN('232_gd_after.2'))]],
+    G09: [['gdasm', 760, 640, '阿斯蒙德、詩蔻蒂', () => F().gd_end, () => G.DLG.start((Math.random() < 0.6 && G.AMB.dayLine(ASN)) || G.LN('232_gd_after.2'))]],
     G06: [['gdport', 700, 650, '港口的近況', () => F().gd_end, () => G.DLG.start([...G.LN('232_gd_after.3'), { choice: [{ label: '航行古老島嶼', then: G.LN('232_gd_after.4') }, { label: '改天', then: [] }] }])]] };
   setInterval(() => { try { const HB = G.HUB, L = SPOTS[SC.id]; if (!HB || !HB.marks || !L || SC.trans) return;
       for (const [id, x, y, label, ok, run] of L) { const has = HB.marks.some(m => m.id === id); if (!ok()) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
@@ -20507,11 +20557,10 @@ G.MOD(2520, '270_gdscene', (function () {
     ['T04', 'TO4_overturned_skiff', 264, 533, 'sort'], ['T04', 'TO4_torn_net', 645, 549, 'sort'], ['T04', 'TO4_sea_wall', 1250, 553, 'sort'],
     ['T05', 'TO5_charred_post', 444, 480, 'sort'], ['T05', 'TO5_grave_markers', 1189, 491, 'sort'], ['T05', 'TO5_guard_spirit', 1095, 539, 'sort', () => f('ts_end') && !qBusy('T05')],
     ['T06', 'TO6_coffin_dais', 1320, 466, 'sort'], ['T06', 'TO6_tomb_arch', 170, 453, 'sort']];
+  function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   const BELLS = [[160, 772], [520, 790], [880, 780], [1210, 790], [1500, 770], [1600, 690], [70, 690]];
 
   function qAt(id, a, b) { try { const s = G.QST.state(id); return !!(s && !s.done && s.s >= a && (b === undefined || s.s <= b)); } catch (e) { return false; } }
-  function qU(map, u) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map && s.u === u; })) || !!((Q && Q.marks) || []).some(m => !m.dead && m.x > -999 && m.n && m.n.u === u); }
-  function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
   function drawO(o) { const [, n, x, y, , , op] = o, im = img(n); if (!im) return; const ctx = G.ctx, k = (op && op.full) ? 1 : 0.5 * ((op && op.k) || 1), w = im.width * k, h = im.height * k;
     if (op && op.top) ctx.drawImage(im, x, y, w, h); else ctx.drawImage(im, x - w / 2, y - h, w, h); }
 
@@ -20528,12 +20577,12 @@ G.MOD(2520, '270_gdscene', (function () {
     const d0 = G.drawLoot; G.drawLoot = function () { try { ground(); } catch (e) {} return d0.apply(this, arguments); }; })();
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L); for (const o of O) if (on(o) && o[4] === 'sort') L.push({ y: (o[6] && o[6].sy) || o[3], oc: { fn: () => drawO(o) } });
-      if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); for (const o of ST) L.push({ y: o.y, oc: { fn: () => drawSt(o) } }); }; })();
+      if (SC.id === 'G09' && gm) L.push({ y: gm.y + 2, oc: { fn: drawG09Pair } }); }; })();
   for (const o of O) img(o[1]); ['G09_portal_lit', 'G09_portal_dark', 'G09_bell_sway', 'G09_bell_wilt'].forEach(img);
 
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
 
-  const talkL = (name, L) => { let i = 0; return () => G.DLG.start([{ who: name, text: L[(i++) % L.length] }]); };
+  const talkL = (name, L) => { let i = 0; return () => { const d = i++ % 2 ? null : G.AMB.dayLine(G.AMB.list.find(n => n.name === name)); G.DLG.start(d || [{ who: name, text: L[(i >> 1) % L.length] }]); }; };
   const ferry = to => () => G.DLG.start([{ who: 'gd_ferryman|渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
@@ -20544,33 +20593,32 @@ G.MOD(2520, '270_gdscene', (function () {
     ['G02', 'n_gd_soldier_cpt', 520, 600, '士兵隊長', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8), talkL('士兵隊長', ['橋這邊交給我們。……那些怪，刀砍下去像砍到冰。']), null, 1, () => (qAt('gd_m1', 5) ? [330, 588] : [520, 600])],
     ['G02', 'n_gd_soldier', 620, 650, '士兵', () => nf('gd_bridge_broken') && !qAt('gd_m1', 8) && !(G.GDGUARD && G.GDGUARD.on('G02')), talkL('士兵', ['村民先過橋！快！']), null, 1],
 
-    ['G06', 'n_gd_captain', 260, 670, '船長', () => !qU('G06', 'n_gd_captain') && !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
-    ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !qU('G06', 'n_gd_magistrate') && !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
-    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' })],
-    ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, () => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
+    ['G06', 'n_gd_captain', 260, 670, '船長', () => !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
+    ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
+    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, o => G.SHOPTALK(o.n || { name: '雜貨商' }, { open: dayOr(o, ['剛上岸的貨，還有海水的味道，你慢慢看。']), chat: () => dayOr(o, ['今天的船還沒有到，貨架上只剩下這些了。']), acts: [{ label: '看看貨', run: () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' }) }] })],
+    ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, o => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '聊聊', then: [{ do: () => G.STORY.later(2, () => G.DLG.start(dayOr(o, ['樓上的被子剛曬過，今天晚上會很好睡。']))) }] }, { label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start(G.LN('270_gdscene.4')); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
-  let ST = [], sid = null;
-  function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (sid !== SC.id) { sid = SC.id; ST = []; }
-      const busy = qBusy(SC.id);
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], has = HB.marks.find(m => m.id === id), ok = (!busy || s[8]) && s[5]() && !(!/兵/.test(s[4]) && G.NPC.some(n => n && n.name === s[4] && n.x > -900 && !n.evOff));
-        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && ok && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !ok && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } }
-        if (!ok) { if (has) HB.marks = HB.marks.filter(m => m !== has); ST = ST.filter(q => q.id !== id); continue; }
-        const w9 = s[9] ? s[9]() : [s[2], s[3]]; if (has && s[9]) { const o9 = ST.find(q => q.id === id), q9 = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; has.x = q9[0]; has.y = q9[1]; if (o9) { o9.tx = q9[0]; o9.ty = q9[1]; } }
-        if (!has) { const q = (SC.snap && SC.snap(w9[0], w9[1], 'walk', 160)) || w9; HB.marks.push({ id, x: q[0], y: q[1], label: s[4], kind: 'talk', main: false, lh: 1.15, run: s[6] }); ST.push({ id, u: s[1], x: q[0], y: q[1] }); } } } catch (e) {} }
+  const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name })) || L.map(t => ({ who: o.name, text: t }));
+
+  const RNG = { 士兵隊長: 150, 士兵: 130, 火槍兵: 120, 雜貨商: 190, 旅店老闆娘: 260, 渡船夫: 120, 馬可: 170 };
+  let ST = {}, sid = null;
+  function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans || !G.AMB || !G.AMB.dwell) return; if (sid !== SC.id) { sid = SC.id; ST = {}; }
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0 }); if (!ok && !o.on) continue;
+        if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }
+        const n = G.AMB.dwell(o, ok);
+        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }
   setInterval(stSync, 400);
 
   (function hs() { if (!G.STAGEHERE) return G.WAIT(hs, 200); const s0 = G.STAGEHERE; G.STAGEHERE = function () { stSync(); return s0.apply(this, arguments); }; })();
-  function drawSt(o) { let mv = 0; if (o.tx !== undefined) { const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); if (d > 2) { mv = 1; o.x += dx / d * Math.min(d, 1.9); o.y += dy / d * Math.min(d, 1.9); o.fx = dx < 0; } } const u = A.get(o.u); if (!u) { if (!A.wait || !A.wait[o.u]) Promise.resolve(A.load(o.u)).catch(() => {}); return; } const c = (mv && u.act.walk) || u.act.idle || u.act[Object.keys(u.act)[0]]; if (!c) return;
-    const fr = A.frameAt(c, G.t * TK + (mv ? 0 : o.x * 7)), s = SC.depth(o.y); const I = (G.AMB && G.AMB.idx && G.AMB.idx[o.u]) || {}; A.draw(u, fr, o.x, o.y, HH() * (I.r || 1) * s / (u.refH || 130), mv ? o.fx : G.H.x < o.x, 1); }
 
   let gm = null;
   setInterval(() => { try { gm = SC.id === 'G09' ? (G.HUB.marks || []).find(m => m.id === 'gdasm' && m.x > -999) || null : null; } catch (e) { gm = null; } }, 300);
-  function drawG09Pair() { if (!gm) return; const s = SC.depth(gm.y), ua = A.get('n_gd_asmund_ein') || A.get('n_gd_asmund'); if (!ua) { A.load('n_gd_asmund_ein').catch(() => A.load('n_gd_asmund').catch(() => {})); }
-    else { const c = ua.act.idle; if (c) A.draw(ua, A.frameAt(c, G.t * TK), gm.x - HH() * 0.45 * s, gm.y, HH() * 1.02 * s / (ua.refH || 130) * 1.1, G.H.x < gm.x, 1); }
+  function drawG09Pair() { if (!gm) return; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(gm, 240) : 0, fl = mv ? gm.dir < 0 : G.H.x < gm.x; const s = SC.depth(gm.y), ua = A.get('n_gd_asmund_ein') || A.get('n_gd_asmund'); if (!ua) { A.load('n_gd_asmund_ein').catch(() => A.load('n_gd_asmund').catch(() => {})); }
+    else { const c = (mv && ua.act.walk) || ua.act.idle; if (c) A.draw(ua, A.frameAt(c, G.t * TK), gm.x - HH() * 0.45 * s, gm.y, HH() * 1.02 * s / (ua.refH || 130) * 1.1, fl, 1); }
     const un = A.get('b_gd_norns'); if (!un) { Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_norns') : A.load('b_gd_norns')).catch(() => {}); return; }
-    const c = un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), G.H.x < gm.x, 1); } }
+    const c = (mv && un.act.sku_walk) || un.act.sku_idle; if (c) { const fr = A.frameAt(c, G.t * TK); A.draw(un, fr, gm.x + HH() * 0.45 * s, gm.y, HH() * 1.08 * s / (c.cell ? c.cell[1] * (c.k || 1) : fr[3]), fl, 1); } }
 
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
 
@@ -20600,17 +20648,17 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
   let ask = 0; const unit = () => { const u = A.get(UK); if (!u && !ask) { ask = 1; Promise.resolve(G.BOSS && G.BOSS.load ? G.BOSS.load('gd_sigrun') : A.load(UK)).catch(() => {}).then(() => { ask = 0; }); } return u; };
   if (G.MEM && G.MEM.pin) G.MEM.pin(() => SC.id === 'G11' || SC.id === 'G12' ? [UK] : []);
   function qBusy(map) { const Q = G.QST; return !!(Q && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === map; })); }
-  function draw(x, y, flip) { const u = unit(); if (!u) return; const c = u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
+  function draw(x, y, flip, mv) { const u = unit(); if (!u) return; const c = (mv && u.act.sig_walk) || u.act.sig_talk || u.act.sig_idle; if (!c) return; const s = SC.depth(y), fr = A.frameAt(c, G.t * TK + x * 5);
     A.draw(u, fr, x, y, HH() * 1.12 * s / 200, flip, 1); }
 
-  const P = [820, 562]; let pos = null, li = 0;
+  const P = [820, 562]; let pos = null, li = 0, SP = null;
   function lines() {
     if (f('rg_end')) return ['那一戰……你的刀，很直。奧丁大人說得沒錯。', '巨人還會再來。到時候，女武神也會在你身邊。', '花原的花，今年開得特別多。'];
     if (f('rg_tale') || f('rg_raven')) return ['英靈殿的戰士們在丘陵上等你。……我也會帶著女武神一起上陣。', '冬天提前來了。這一次，我不會再被誰控制。'];
     if (f('gd_end')) return ['花原的花，又開回來了。……謝謝你們。', '海爾吉……我等的那個人，也是人類。所以我懂她。', '詩蔻蒂和那個戰士……能走在一起，真好。'];
     return ['我在這裡養傷。……胸口的符文，已經不痛了。', '那個術士經過花原的時候，我只記得一陣紫色的光。', '詩蔻蒂……拜託你們了。'];
   }
-  function talk() { const L = lines(); G.DLG.start([{ who: '希格倫', text: L[(li++) % L.length] }]); }
+  const ME = { name: '希格倫' }; function talk() { const L = lines(), d = li++ % 2 ? null : G.AMB.dayLine(ME); G.DLG.start(d || [{ who: '希格倫', text: L[(li >> 1) % L.length] }]); }
   const show = () => SC.id === 'G11' && f('gd_meadow') && !qBusy('G11') && !(G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale());
   setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; const has = HB.marks.find(m => m.id === 'gdsig');
       if (!show()) { if (has) HB.marks = HB.marks.filter(m => m !== has); pos = null; return; }
@@ -20702,7 +20750,7 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
 
   (function hk() { const OC = G.OCC; if (!OC || !OC.add) return G.WAIT(hk, 80); const oa = OC.add.bind(OC);
     OC.add = function (L) { oa(L);
-      if (SC.id === 'G11' && pos && show()) L.push({ y: pos[1], oc: { fn: () => draw(pos[0], pos[1], G.H.x < pos[0]) } });
+      if (SC.id === 'G11' && pos && show()) { if (!SP || SP.o !== pos) SP = { o: pos, x: pos[0], y: pos[1] }; const mv = G.AMB && G.AMB.stroll ? G.AMB.stroll(SP, 240) : 0, m = (G.HUB.marks || []).find(q => q.id === 'gdsig'); if (m) { m.x = SP.x; m.y = SP.y; } L.push({ y: SP.y, oc: { fn: () => draw(SP.x, SP.y, mv ? SP.dir < 0 : G.H.x < SP.x, mv) } }); }
       if (wb && war()) L.push({ y: wb.y, oc: { fn: () => { drawSig(); drawBolt(); } } }); }; })();
   G.GDSIG = { talk, lines };
 }));
@@ -20743,7 +20791,7 @@ G.MOD(2570, '275_gd_fix', (function () {
     const a = AS; a.t++; if (a.cd > 0) a.cd--;
     let e = null, bd = 1e9; for (const o of G.E) { if (o.st === 'dead' || !(o.hp > 0) || o.delay > 0) continue; const d = Math.hypot(o.x - a.x, (o.y - a.y) * 1.4); if (d < bd) { bd = d; e = o; } }
     if (a.st === 'atk') { if (a.t === 18 && e && bd < 110) G.damageOni(e, 0.9, false, false); if (a.t >= 34) { a.st = 'idle'; a.t = 0; } return; }
-    if (!e) { const dx = H.x + 80 - a.x; if (Math.abs(dx) > 40) { a.x += Math.sign(dx) * 2.2; a.face = Math.sign(dx); a.st = 'walk'; } else a.st = 'idle'; return; }
+    if (!e) { const dx = H.x + 80 - a.x; if (Math.abs(dx) > 40) { G.goStep(a, H.x + 80, a.y, 2.2, 1); a.face = Math.sign(dx); a.st = 'walk'; } else a.st = 'idle'; return; }
     const dx = e.x - a.x, dy = e.y - a.y; a.face = Math.sign(dx) || a.face;
     if (bd < 90) { if (a.cd <= 0) { a.st = 'atk'; a.t = 0; a.cd = 50; } else a.st = 'idle'; }
     else { const n = Math.hypot(dx, dy) || 1, nx = a.x + dx / n * 2.4, ny = a.y + dy / n * 1.8; if (SC.walkable(nx, ny)) { a.x = nx; a.y = ny; } a.st = 'walk'; } }
@@ -22173,6 +22221,7 @@ try{(function(){
 
 
 
+
 G.MOD(2270, '245_vp_base', (function () {
   'use strict';
   const SC = G.SC, A = G.ANIM, ctx = G.ctx, HH = G.FN.hh, TK = 1000 / 60, F = G.FN.flags;
@@ -22184,8 +22233,7 @@ G.MOD(2270, '245_vp_base', (function () {
   const lay = role => (LAY && LAY[SC.id] || []).filter(l => l.role === role && !HID[SC.id + ':' + l.id]);
   const drawL = l => { const im = img(l.img); if (im) ctx.drawImage(im, l.pos[0] - l.anc[0], l.pos[1] - l.anc[1], l.size[0], l.size[1]); };
   (function hkO() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hkO, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); for (const l of lay('perched_statue').concat(lay('ground_prop'))) L.push({ y: l.pos[1], oc: { fn: () => drawL(l) } });
-      if (SC.id === 'E02') for (const r of RES) if (r.u && resOk(r.key)) L.push({ y: r.y, oc: { fn: () => drawRes(r) } }); }; })();
+    O.add = function (L) { oa(L); for (const l of lay('perched_statue').concat(lay('ground_prop'))) L.push({ y: l.pos[1], oc: { fn: () => drawL(l) } }); }; })();
   const dl0 = G.drawLoot; G.drawLoot = function () { for (const l of lay('floor_shadow')) drawL(l); return dl0.apply(this, arguments); };
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); for (const l of lay('overhead_prop')) drawL(l); return r; };
 
@@ -22194,23 +22242,15 @@ G.MOD(2270, '245_vp_base', (function () {
   const R0 = G.DATA['245_vp_base'].R0;
   const RES = []; let resFor = null, talkN = 0;
    
-  const Q = () => G.QST, qBusyU = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && (s.u === u || (s.hid && s.hid.includes(u))); })); };    
+  const Q = () => G.QST, qHid = (map, u) => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && s.hid && s.hid.includes(u); })); };    
   const qBusyMap = map => { const QS = Q(); return !!(QS && QS.L && QS.L.some(q => { const s = QS.cur(q.id); return s && s.map === map && /^v[phs]_/.test(q.id); })); };
-  const qMark = key => { const QS = Q(), nm = (R0.find(r => r[0] === key) || [])[1]; return !!(QS && (QS.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === key) || (nm && m.label === nm)))); };    
-  function resOk(key) { const f = F(); if (qBusyU('E02', key) || qMark(key)) return false; if ((G.NPC || []).some(n => n && n.amb && n.u === key && n.x > -900 && n._evc)) return false;     if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key) && ((G.VHQ && G.VHQ.away()) || (G.SZFOL && G.SZFOL.on && G.SZFOL.on(/_f$/.test(key) ? 'vs' : 'vm')))) return false; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  function resOk(key) { const f = F(); if (qHid('E02', key)) return false; if (/isabella|erik|marco/.test(key)) return !!f.vp_wreck; if (/hunter/.test(key) && ((G.VHQ && G.VHQ.away()) || (G.SZFOL && G.SZFOL.on && G.SZFOL.on(/_f$/.test(key) ? 'vs' : 'vm')))) return false; if (/hunter/.test(key)) return !!(f.vp_end || (f.vp_hunter && !f.vp_forest)); return true; }
+  const RNG = { n_ep_guard: 200, n_ep_tavern: 170, n_ep_vandermeer: 200, n_ep_isabella: 320, n_ep_fisher: 260 };    
   function setupRes() { RES.length = 0; resFor = SC.id; const N = SC.def.nodes || {};
-    for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 80)) || p0;
-      const r = { u: null, key: u, nm, x: p[0], y: p[1], face: face || 1, sp, pre, post, shop, ph: Math.random() * 4000, t0: G.t };
-      Promise.resolve(A.load(u)).then(() => { r.u = A.get(u); }).catch(() => {}); RES.push(r); } }
-  function drawRes(r) { const u = r.u, X = u.act; let c = X.idle, ms = G.t * TK + r.ph;
-    if (r.sp && X[r.sp]) { const cyc = 9000, m = ms % cyc; if (m > 5000) { c = X[r.sp]; ms = m - 5000; } }
-    const fr = A.frameAt(c, ms, null, true) || c.f[0], s = HH() * SC.depth(r.y) / (u.refH || 130);
-    if (G.shE) G.shE(ctx, r.x, r.y, HH() * 0.22, HH() * 0.07, null, .22);
-    A.draw(u, fr, r.x, r.y, s, r.face < 0, 1); }
-  setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (resFor !== 'E02' && !SC.trans) setupRes();
-      const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return;
-      for (const r of RES) { const id = 'vpres_' + r.key, ok = resOk(r.key), has = HB.marks.some(m => m.id === id); if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== id); continue; } if (has) continue;
-        HB.marks.push({ id, x: r.x, y: r.y - 4, label: r.nm, kind: 'talk', main: false, run: () => { const talk = () => { const L = end() ? r.post : r.pre; return [say(r.nm, L[(talkN++) % L.length], r.key.slice(2))]; }; if (r.shop && G.SHOPTALK) return shopTalk(r, talk); G.DLG.start(talk()); } }); } } catch (x) {} }, 700);
+    for (const [u, nm, at, face, sp, pre, post, shop] of R0) { const p0 = typeof at === 'string' ? N[at] : at; if (!p0) continue; const r = { key: u, nm, pre, post, shop };
+      r.o = { id: 'vpres_' + u, u, name: nm, x: p0[0], y: p0[1], face: face || 1, R: RNG[u] || 0, ex: sp ? [sp] : [], run: () => { const talk = () => { const d = talkN % 2 ? G.AMB.dayLine(r.o.n) : null; if (d) { talkN++; return d; } const L = end() ? r.post : r.pre; talkN++; r.i = r.i === undefined ? 0 : r.i + 1; return [say(r.nm, L[r.i % L.length], r.key.slice(2))]; }; if (r.shop && G.SHOPTALK) return shopTalk(r, talk); G.DLG.start(talk()); } }; RES.push(r); } }
+  setInterval(() => { try { if (SC.id !== 'E02') { if (resFor) { resFor = null; RES.length = 0; } return; } if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (resFor !== 'E02') setupRes();
+      for (const r of RES) { const ok = resOk(r.key); if (ok || r.o.on) G.AMB.dwell(r.o, ok); } } catch (x) { console.warn('vpres', x); } }, 400);
    
   function shopTalk(r, talk) { const n = { name: r.nm, pid: r.key.slice(2), disc: end() ? 0.9 : 1 }; G.SHOPTALK(n, { chat: talk, acts: r.shop.map(([label, id]) => ({ label, run: () => G.SHOP.open(id, n) })) }); }
 
@@ -22720,7 +22760,7 @@ G.MOD(2290, '247_vp_story', (function () {
           S.pt('m', 820, 590, '新八', () => { S.rm('m'); S.say(G.LN('vs_run.1'), chase); }, { obj: null, free: 1, kind: 'talk' });
           const R9 = [[1300, 520], [1450, 640], [1180, 740], [820, 700], [420, 720], [260, 580], [480, 500], [860, 480]];
           const chase = () => { G.UI.banner('追上亞瑟', '抄近路，堵在他前面'); let i = 0; KD.forEach(h => S.act(h, n => { n._run = 1; })); 
-            const f = S.every(() => { const n = a.n; if (!n) return; S.aim(n.x, n.y); const go = (m, x, y, v) => { const dx = x - m.x, dy = y - m.y, D = Math.hypot(dx, dy); if (D < v + 1) { m.st = 'idle'; m.tx = undefined; return 1; } m.x += dx / D * v; m.y += dy / D * v; if (Math.abs(dx) > 2) m.face = Math.sign(dx); m.st = 'walk'; m.tx = x; m.ty = y; m.spd = 0; m.act = m.un && m.un.act.run ? 'run' : m.act; };
+            const f = S.every(() => { const n = a.n; if (!n) return; S.aim(n.x, n.y); const go = (m, x, y, v) => { const dx = x - m.x, dy = y - m.y, D = Math.hypot(dx, dy); if (D < v + 1) { m.st = 'idle'; m.tx = undefined; return 1; } if (Math.abs(dx) > 2) m.face = Math.sign(dx); if (!G.goStep(m, x, y, v)) { m.x += dx / D * v; m.y += dy / D * v; } m.st = 'walk'; m.tx = x; m.ty = y; m.spd = 0; m.act = m.un && m.un.act.run ? 'run' : m.act; };
                 const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.4) / HK(n.y); if (go(n, R9[i][0], R9[i][1], (dh < 3.5 ? 3.35 : 2.2) * SC.depth(n.y))) { i = (i + 1) % R9.length; if (i % 3 === 0) S.bub(a, ['腳抬高。', '別看我。看我要去的地方。', '太慢。'][(i / 3) % 3 | 0], 110); }
                 KD.forEach((h, j) => { const m = h.n; if (m) go(m, n.x - n.face * (70 + j * 40), n.y + (j - 1) * 26, (1.9 + j * 0.1) * SC.depth(m.y)); }); if (S.t === 600 && n8.n) S.bub(n8, '蒼真哥，從那邊堵他！', 120);
                 if (dh > 0.85) return; S.off(f); a.n.st = 'idle'; a.n.act = 'idle'; a.n.tx = undefined; catchIt(); }); };
@@ -22959,28 +22999,15 @@ G.MOD(2720, '290_vp_g06', (function () {
   const SC = G.SC, A = G.ANIM, ctx = G.ctx, F = G.FN.flags, HH = G.FN.hh, TK = 1000 / 60;
   const P = G.DATA['290_vp_g06'].P;
   const on = () => SC.id === 'G06' && !!F().vp_open;
-  const QS = () => G.QST;
-  const busy = p => { const Q = QS(); if (!Q) return false; if (G.PORTST && G.PORTST.feastOn()) return true; if (Q.L && Q.L.some(q => { const s = Q.cur(q.id); return s && s.map === 'G06' && s.u === p.u; })) return true;
-    return (Q.marks || []).some(m => !m.dead && m.x > -999 && ((m.n && m.n.u === p.u) || m.label === p.nm)); };
-  const U = {}; const unit = k => U[k] || (U[k] = A.get(k)) || (A.load(k).then(() => { U[k] = A.get(k); }).catch(() => {}), null);
-  const pos = p => p._p || (p._p = (SC.snap && SC.snap(p.at[0], p.at[1], 'walk', 120)) || p.at);
-  function draw(p) { const u = unit(p.u); if (!u) return; const X = u.act, q = pos(p); let c = X.idle, ms = G.t * TK + (p.ph || (p.ph = Math.random() * 4000));
-    if (p.sp && X[p.sp]) { const m = ms % 9000; if (m > 5000) { c = X[p.sp]; ms = m - 5000; } } if (!c) return;
-    const fr = A.frameAt(c, ms, null, true) || c.f[0], s = HH() * SC.depth(q[1]) / (u.refH || 130);
-    if (G.shE) G.shE(ctx, q[0], q[1], HH() * 0.22, HH() * 0.07, null, .22);
-    A.draw(u, fr, q[0], q[1], s, G.H.x < q[0], 1); }    
-  (function hk() { const O = G.OCC; if (!O || !O.add) return G.WAIT(hk, 80); const oa = O.add.bind(O);
-    O.add = function (L) { oa(L); if (!on()) return; for (const p of P) if (!busy(p)) L.push({ y: pos(p)[1], oc: { fn: () => draw(p) } }); }; })();
-  const ix = {}; const chat = p => () => { const L = F().vp_end ? p.post : p.pre; G.DLG.start([{ who: p.nm, text: L[(ix[p.id] = ((ix[p.id] || 0) + 1)) % L.length] }]); };
-  setInterval(() => { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans) return; if (SC.id !== 'G06') { for (const p of P) p._p = null; return; }
-      for (const p of P) { const has = HB.marks.find(m => m.id === p.id), ok = on() && !busy(p);
-        if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== p.id); continue; }
-        if (!has) { const q = pos(p); HB.marks.push({ id: p.id, x: q[0], y: q[1], label: p.nm, kind: 'talk', main: false, lh: 1.3, run: chat(p) }); } } } catch (x) {} }, 500);
+  const ix = {}; const chat = p => () => { const L = F().vp_end ? p.post : p.pre, d = Math.random() < 0.65 ? G.AMB.dayLine((DW[p.id] || {}).n) : null; G.DLG.start(d || [{ who: p.nm, text: L[(ix[p.id] = ((ix[p.id] || 0) + 1)) % L.length] }]); };
+  const DW = {}; setInterval(() => { try { if (SC.trans || !G.AMB || !G.AMB.dwell) return; if (SC.id !== 'G06') { for (const k in DW) delete DW[k]; return; }
+      for (const p of P) { const ok = on() && !(G.PORTST && G.PORTST.feastOn()), o = DW[p.id] || (DW[p.id] = { id: p.id, u: p.u, name: p.nm, x: p.at[0], y: p.at[1], face: p.face, R: 300, ex: p.sp ? [p.sp] : [], run: chat(p) }); if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('vpg06', x); } }, 400);
   G.VPG06 = { P, on };
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("247_vampire.js："+(e&&e.message));console.error("247_vampire.js",e)}
 try{(function(){
+
 
 
 
@@ -23943,10 +23970,11 @@ G.MOD(2360, '254_ol_story', (function () {
   function report() { const T4 = G.OLA && G.OLA.T4; G.CAMLOOK = { x: 1080, y: 420 };
     G.DLG.start([...G.LN('254_ol_story.5'),
       { do: () => { if (T4) T4.rise = G.t; } }, ...G.LN('254_ol_story.6'), flag('ol_arena')], () => { G.CAMLOOK = null; SC.lock.portal = null; next('ol_m4'); G.UI.banner('雲之橋打開了', '左上的金環通往奧林匹斯競技場'); }); }
-  function athena() { const f = F();
+  const ATN = { name: '雅典娜' }; function athena() { const f = F();
     if (f.ol_temple && fieldN() >= 3 && !f.ol_arena) { report(); return; }
-    if (f.ol_end) { G.DLG.start([...G.LN('254_ol_story.7'), { choice: trips() }]); return; }
-    if (f.ol_arena) { G.DLG.start([...G.LN('254_ol_story.8'), { choice: trips() }]); return; }
+    const d9 = Math.random() < 0.7 ? G.AMB.dayLine(ATN) : null;    
+    if (f.ol_end) { G.DLG.start([...(d9 || G.LN('254_ol_story.7')), { choice: trips() }]); return; }
+    if (f.ol_arena) { G.DLG.start([...(d9 || G.LN('254_ol_story.8')), { choice: trips() }]); return; }
     G.DLG.start([雅(fieldN() ? '還剩 ' + (3 - fieldN()) + ' 處。要去哪裡？' : '三個地方，順序隨你們。要去哪裡？'), { choice: trips() }]); }
 
    
@@ -23958,6 +23986,7 @@ G.MOD(2360, '254_ol_story', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("249_olympus.js："+(e&&e.message));console.error("249_olympus.js",e)}
 try{(function(){
+
 
 
 
@@ -24101,14 +24130,14 @@ G.MOD(2460, '264_gdroam', (function () {
       return dx0.apply(this, arguments); }; })();
 
   const PORT = [['n_gd_captain', 260, 670, '船長', 1], ['n_gd_magistrate', 930, 560, '與力', 1], ['n_t_human_guard', 780, 600, '守衛', 1],
-    ['n_t_human_townswoman', 980, 690, '居民'], ['n_t_human_townswoman', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_t_human_carrier', 1420, 690, '運工'],
+    ['n_village_woman', 980, 690, '居民'], ['n_farm_wife', 1240, 700, '居民'], ['n_t_human_carrier', 520, 710, '運工'], ['n_sohachi', 1420, 690, '運工'],
     ['n_old_man', 1120, 640, '老漁夫'], ['n_a_cat', 860, 720, '貓'], ['n_a_dog', 400, 720, '犬']];
   let portNPC = [];
   const en1 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en1.apply(this, arguments); portNPC = [];
     if (id === 'G06' && G.AMB && G.AMB.add) G.STORY.later(30, () => { if (SC.id !== 'G06') return;
       for (const [u, x, y, name, hold] of PORT) { if (hold && G.NPC.some(n => n && n.x > -999 && (n.name === name || n.u === u))) continue; const q = (SC.snap && SC.snap(x, y, 'walk', 160)) || [x, y];
         if (u === 'n_gd_captain' || u === 'n_gd_magistrate') continue;
-        const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { R: 140 });
+        const o = Object.assign({ name }, hold ? { hold: true, pace: 1, px: q[0], py: q[1] } : { roam: 1 });
         G.AMB.add(u, q[0], q[1], o).then(n => { if (n) portNPC.push(n); }).catch(() => {}); } });
     return r; };
 
@@ -24227,6 +24256,7 @@ G.MOD(2810, '301_gdfoes', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("264_gd_common.js："+(e&&e.message));console.error("264_gd_common.js",e)}
 try{(function(){
+
 
 
 
@@ -24500,7 +24530,7 @@ G.MOD(3090, '343_hyakki', (function () {
         雪('那我們會常來。帶飯糰來。', '……下次來，我叼飯糰來。'), ...G.LN('343_hyakki.24')]) }],
       () => { const f = F(); f.dr_done = 1; G.SAVE.markDirty(); if (live.sp) { G.AMB.remove(live.sp); delete live.sp; } cast(['ch', 'su']); if (G.DRAGON && G.DRAGON.reward) G.DRAGON.reward('done');
         G.UI.banner('守護之龍', '巨龍睡回去了　百鬼夜行開始在各地借路'); })); }
-  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const f = TALK[k], M = F().dr_done && G.DRGEAR && G.DRGEAR.menu && G.DRGEAR.menu[k]; if (f) G.DLG.start(f(), M ? () => G.STORY.later(4, M) : undefined); }
+  function talk(k) { if (k === 'cr') return G.DLG.start(TALK.cr(), crowMenu); const nm9 = { nu: '滑瓢', sh: '白霙', ch: '千代丸', su: '鈴', fu: '淵音' }[k], d9 = nm9 && Math.random() < 0.65 ? G.AMB.dayLine(G.AMB.list.find(n => n.name === nm9)) : null, f = d9 ? () => d9 : TALK[k], M = F().dr_done && G.DRGEAR && G.DRGEAR.menu && G.DRGEAR.menu[k]; if (f) G.DLG.start(f(), M ? () => G.STORY.later(4, M) : undefined); }
   function crowMenu() { G.DLG.start([...G.LN('343_hyakki.25'), { choice: [
       { label: '回水車村', then: [act(() => G.HUB.travel(0, '八咫烏把你們放在村口……', [], VIL))] },
       { label: '回神社', then: [act(() => G.HUB.travel(0, '八咫烏繞著神社飛了一圈才落下……', [], 'hub_shrine'))] },
@@ -25441,6 +25471,7 @@ try{(function(){
 
 
 
+
 G.MOD(3140, '348_sz_maps', (function () {
   'use strict';
   const SC = G.SC, F = G.FN.flags;
@@ -25702,6 +25733,12 @@ G.MOD(3150, '349_sz_folk', (function () {
   (function reg() { const BN = G.DLG && G.DLG.BN, ID = G.ID; if (!BN) return;
     for (const id in CH) { BN[CH[id]] = id; if (ID) { ID.CH[id] = { id, n: CH[id], bust: id, names: [CH[id]] }; ID.NM[CH[id]] = id; } }
     if (ID) for (const id in ALT) ID.CH[id] = { id, n: ALT[id], bust: id, names: [] }; })();
+
+
+  const DW = {}; let dwId = null; const dn9 = s => s.split('|').some(q => !!(G.QST && G.QST.isDone(q)));
+  setInterval(() => { try { if (SC.trans || !G.AMB.dwell || !G.QST) return; if (dwId !== SC.id) { dwId = SC.id; for (const k in DW) delete DW[k]; }
+      for (const [map, un, name, from, to, R9, ex] of G.DATA['349_sz_folk'].STAY) { if (map !== SC.id) continue; const k = 'stay_' + un, ok = dn9(from) && !(to && (to[0] === '*' ? F()[to.slice(1)] : dn9(to))), o = DW[k] || (DW[k] = { id: k, u: un, name, R: R9, ex }); o.ok = o.ok || ok; }
+      for (const k in DW) { const o = DW[k], ok = o.ok; o.ok = 0; if (ok || o.on) G.AMB.dwell(o, ok); } } catch (x) { console.warn('stay', x); } }, 400);
 
 
   const SHOP3 = id => [[u('grocer'), 'goods_' + id], [u('herbalist'), 'med_' + id], [u('smith'), 'smith_' + id]];
@@ -26031,6 +26068,7 @@ try{(function(){
 
 
 
+
 G.MOD(3160, '350_sz_story', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -26064,7 +26102,7 @@ G.MOD(3160, '350_sz_story', (function () {
       const kept = c.u && AMB().list.find(n => n.sz && n.u === c.u && !n._szM && G.NPC.includes(n));
       if (kept) { kept._szM = m; m.C[c.k] = kept; hold(kept, c.act); const q = snap(c.at[0], c.at[1]); if (Math.hypot(kept.x - q[0], kept.y - q[1]) > 24) HW().npcGo(kept, q[0], q[1], c.sp || 2); else if (c.face) kept.face = c.face; }
       else if (c.u) HW().add(c.u, p[0], p[1], c.name, { hk: c.hk }).then(n => { if (!n) return; if (m.dead || SC.id !== m.id) { AMB().remove(n); return; } n.sz = 1; n._szM = m; n.face = c.face || (H.x < n.x ? -1 : 1); if (c.act) hold(n, c.act); if (c.lift) { n._szLift = c.lift; n.x = c.at[0]; n.y = c.at[1]; }
-        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n.hx = n.x; n.hy = n.y; n.R = s.cast.length > 1 ? 90 : 160; }     m.C[c.k] = n; });
+        if (c.from) { const q = snap(c.at[0], c.at[1]); HW().npcGo(n, q[0], q[1], c.sp || 2); } if (s.near && !c.act && !c.from && !c.lift) { n.pace = n._w9 = 1; n._stay = 0; n.hx = n.x; n.hy = n.y; n.R = s.cast.length > 1 ? 90 : 160; }     m.C[c.k] = n; });
       else if (c.glow) { const o = { name: c.name, x: p[0], y: p[1], face: c.face || -1, npc: { glow: 1 }, szGlow: c.glow, noName: 1 }; G.NPC.push(o); m.C[c.k] = o; (m.sts = m.sts || []).push(o); }
       else if (c.anim && /^e_/.test(c.anim)) Promise.resolve(G.ASSET && G.ASSET.enemies([c.anim.slice(2)])).then(() => { if (m.dead || SC.id !== m.id) return; const o = Q.stand({ anim: c.anim, hk: c.hk || 1, nat: c.nat || 1, name: c.name, clip: c.clip }, p[0], p[1], m);
           if (o) { m.C[c.k] = o; if (c.face) o.face = c.face; } });
@@ -26087,7 +26125,7 @@ G.MOD(3160, '350_sz_story', (function () {
     const p = (SC.snap && SC.snap(edge + dir * k * 1.6, cy + 10, 'walk', 200)) || [edge + dir * k * 1.6, cy + 10]; H.x = p[0]; H.y = p[1]; H.face = -dir; H.st = 'idle';
     for (const P of (G.PARTY && G.PARTY.list) || []) { P.x = H.x + dir * k * (0.7 + Math.random() * 0.6); P.y = H.y + (Math.random() - 0.5) * 30; P.face = -dir; }
     if (SC.snapCam) SC.snapCam(); }
-  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } try { if (!s.noGather) gather(m); } catch (e) {}
+  function fire(m) { if (m.fired) return; m.fired = 1; G.UI.near = null; const s = m.s; for (const c of s.cast) { const o = m.C[c.k]; if (!o || !o.amb || !o.pace || !c.at) continue; o.pace = 0; o._lw = 0; if (s.repeat) { o.st = 'idle'; continue; }     const q = snap(c.at[0], c.at[1]); if (Math.hypot(o.x - q[0], o.y - q[1]) > 20) HW().npcGo(o, q[0], q[1], 1.7); } try { if (!s.noGather) gather(m); } catch (e) {}
     const beats = [{ until: () => ready(m) && arrived(m), late: () => late(m), wait: 600 }].concat(s.beats(m.C, m));
     HW().run(beats, () => { if (s.repeat && s.near) { m.fired = 0; m.armed = 0; for (const c of s.cast) { const o = m.C[c.k]; if (o && o._w9) { o.pace = 1; o.hx = o.x; o.hy = o.y; } } } else {     clear(m); if (ST.cur === m) ST.cur = null; } try { s.done && s.done(m.C); } catch (e) { console.warn('sz done', e); } }); }
 
@@ -26386,7 +26424,7 @@ G.MOD(3160, '350_sz_story', (function () {
           { fn: () => faceTo(C.zn, H), say: L(...G.LN('sz2.20')) },
           { fn: () => { HW().add('n_sz_clerk', 1415, 500, '書吏', {}).then(n => { if (!n) return; n.sz = 1; m.C.cl = n; m.ns.push(n); npcGo(n, 1340, 580, 2.6); }); }, wait: 10 },
           { until: () => m.C.cl && !m.C.cl.march && (settle(m.C.cl), true), late: () => { const n = m.C.cl; if (n) { n.x = 1340; n.y = 580; n.march = 0; settle(n); } }, wait: 360 },
-          { fn: () => faceTo(m.C.cl, C.zn), say: L(...G.LN('sz2.21')) }],
+          { fn: () => { C.zn.name = '昭寧公主'; faceTo(m.C.cl, C.zn); }, say: L(...G.LN('sz2.21')) }],
         done: () => { flag('sz2_gate'); if (SC.lock) delete SC.lock.gate; } }),
       fn('SZ05', '天京城內：裴文正交代黑虎寨', { near: 'pe', r: 200, label: '裴文正',
         cast: [{ k: 'pe', u: 'n_sz_pei_wenzheng', name: '裴文正', at: [860, 600], face: -1 }, { k: 'zn', u: U_ZN, name: '昭寧公主', at: [760, 610], face: 1 }, { k: 'lu', u: U_LUO, name: '洛千機', at: [600, 640], face: 1 }, { k: 'ay', u: U_AY, name: '阿鳶', at: [680, 650], face: 1 }], keep: ['lu'],
@@ -26763,6 +26801,7 @@ G.MOD(3230, '357_sz_chat', (function () {
 
   const rl0 = G.AMB.roleLine; G.AMB.roleLine = function (n) { if (n && !ROLE[n.role] && NAME[n.name] && G.SC && /^SZ/.test(G.SC.id || '')) n.role = NAME[n.name];
     if (!n || !ROLE[n.role]) return rl0.apply(this, arguments);
+    n.lt = (n.lt == null ? 0 : n.lt) + 1; const t9 = n.lt % 3 ? G.AMB.talkR(n) : null; if (t9) return t9;
     const T = G.TEXT, all = (D.ROLE[n.role] || []).filter(l => !l[3] || !T || !T.ok || T.ok(l[3])); if (!all.length) return null;
     const cur = all.filter(l => l[3]); n.li = (n.li == null ? Math.floor(Math.random() * 997) : n.li) + 1;
     const src = cur.length && n.li % 3 ? cur : all; return src[n.li % src.length][2]; };
@@ -27015,6 +27054,7 @@ G.MOD(3280, '362_sz_scnfx', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("350_sz_story.js："+(e&&e.message));console.error("350_sz_story.js",e)}
 try{(function(){
+
 
 
 
@@ -28619,7 +28659,8 @@ G.MOD(3170, '351_sz_story2', (function () {
   FREE.push({ id: 'szlh', map: 'SZ13', when: () => done2(), near: 'lh', r: 260, label: '凌寒仙子', repeat: 1, walkIn: 1, cast: [LH2([900, 600])],
     beats: () => [{ say: L(() => {
         const pre = F().nm_rumor && !F().nm_pearl ? [...G.LN('szlh.1'), { do: () => { F().nm_pearl = 1; G.SAVE.markDirty(); toastItem('避火珠'); } }] : [];
-        return pre.concat((() => {
+        const d9 = pre.length ? [] : (Math.random() < 0.5 && G.AMB.dayLine({ name: '凌寒仙子' })) || [];
+        return pre.concat(d9, (() => {
         const n = markN(); if (F().qz_open) return G.LN('szlh.2').concat((F().qz_floor || 0) > 0 ? [...G.LN('szlh.3'), { choice: [{ label: '再戰器魂', then: [{ do: () => G.STORY.later(2, qzPanel) }] }, { label: '不用', then: [] }] }] : []);
         if (n >= 10) return [...G.LN('szlh.4'), { do: () => { if (G.SZFX) G.SZFX.cue('iceStair'); } }, ...G.LN('szlh.5'), { do: () => { F().qz_open = 1; G.SAVE.markDirty(); if (G.SZM_EXITS) G.SZM_EXITS(); } }];
         if (!n) return [...G.LN('szlh.6'), { do: () => { if (!F().qz_told) { F().qz_told = 1; G.SAVE.markDirty(); G.UI.toast('器紋開始出現了——打倒各地的妖怪，有機會撿到'); } } }];
@@ -28784,7 +28825,8 @@ G.MOD(3170, '351_sz_story2', (function () {
 
   FREE.push({ id: 'szzn', map: 'SZ05', when: () => !!F().ep_tianjing, near: 'zn', r: 220, label: '昭寧公主', repeat: 1, walkIn: 1, cast: [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [1120, 620], face: -1 }],
     beats: () => [{ say: L(() => { const n = G.SZWEV && G.SZWEV.BT ? G.SZWEV.BT().claim.length : 0;
-        return [昭(n ? '（看見你們，眼睛一亮）回來啦！兇獸的懸賞，我替你們留著。' : rnd2(['（翻著一疊公文）……又溜出來了。別跟裴大人說。', '外面的兇獸，我都記在這裡。打倒了，就來找我領賞。', '天京這幾天很安靜。……是你們的功勞。'])),
+        const d9 = !n && Math.random() < 0.65 ? G.AMB.dayLine({ name: '昭寧公主' }) : null;
+        return [...(d9 || [昭(n ? '（看見你們，眼睛一亮）回來啦！兇獸的懸賞，我替你們留著。' : rnd2(['（翻著一疊公文）……又溜出來了。別跟裴大人說。', '外面的兇獸，我都記在這裡。打倒了，就來找我領賞。', '天京這幾天很安靜。……是你們的功勞。']))]),
           { choice: [{ label: '兇獸懸賞', then: [{ do: () => G.STORY.later(2, () => G.SZWEV && G.SZWEV.bountyPanel()) }] }, { label: '沒事', then: [] }] }]; }) }] });
 
   G.SZMK = { give: () => { if (!told() || F().qz_open) return false; const k = regionOf(SC.id); if (!k || marks()[k]) return false; marks()[k] = 1; G.SAVE.markDirty(); G.UI.banner('取得　' + MK[k][0], '器紋 ' + markN() + '／10'); return true; } };
@@ -30183,4 +30225,4 @@ G.MOD(3210, '355_sz_yokai', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("355_sz_yokai.js："+(e&&e.message));console.error("355_sz_yokai.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"279_ally_power.js",1],[28,"279_ally_power.js〔190_defend〕",26],[201,"279_ally_power.js〔281_mapally〕",199],[291,"279_ally_power.js〔286_support_hit〕",289],[313,"91_pfx.js",1],[441,"91_pfx.js〔120_pfx2〕",129],[877,"91_pfx.js〔171_art2〕",565],[919,"10_banter.js",1],[1051,"10_banter.js〔63_text〕",133],[1214,"10_banter.js〔64_fix〕",296],[1257,"10_banter.js〔66_lines〕",339],[1359,"10_banter.js〔119_banter2〕",441],[1420,"163_heart.js",1],[1865,"163_heart.js〔163_stay〕",446],[1972,"155_heroxue.js",1],[1996,"155_heroxue.js〔68_xue〕",25],[2217,"155_heroxue.js〔255_xue_trip〕",246],[2262,"20_npc.js",1],[2283,"20_npc.js〔11_npclife〕",22],[2339,"20_npc.js〔20_npcdata〕",78],[2659,"22_event.js",1],[2945,"22_event.js〔23_warp〕",287],[3018,"22_event.js〔136_fort〕",360],[3120,"22_event.js〔140_events〕",462],[3182,"22_event.js〔141_wboss〕",524],[3235,"22_event.js〔280_wev_gate〕",577],[3252,"52_hub.js",1],[3504,"52_hub.js〔65_maps〕",253],[3593,"52_hub.js〔98_explore〕",342],[3720,"52_hub.js〔108_route〕",469],[3817,"52_hub.js〔147_hubview〕",566],[3871,"52_hub.js〔295_newmaps〕",620],[3996,"53_quest.js",1],[4401,"53_quest.js〔61_qwave〕",406],[4495,"53_quest.js〔95_board〕",500],[4628,"53_quest.js〔185_evfix〕",633],[4736,"53_quest.js〔191_rumor〕",741],[4762,"53_quest.js〔193_storyfirst〕",767],[4782,"53_quest.js〔260_flow〕",787],[4813,"59_stage.js",1],[5030,"59_stage.js〔67_cast〕",218],[5193,"59_stage.js〔69_stand〕",381],[5312,"89_obj.js",1],[5451,"89_obj.js〔90_fix〕",140],[5488,"89_obj.js〔137_props〕",177],[5571,"89_obj.js〔189_mapart〕",260],[5711,"356_qstage.js",1],[6449,"06_story_ch1.js",1],[6700,"06_story_ch1.js〔283_ch1_intro〕",252],[6791,"54_story.js",1],[6811,"54_story.js〔54_story_a〕",21],[7293,"54_story.js〔54_story_b〕",503],[7849,"54_story.js〔54_story_c〕",1059],[8294,"149_main1.js",1],[8327,"149_main1.js〔87_story2〕",34],[8569,"149_main1.js〔96_choice〕",276],[8616,"149_main1.js〔148_link〕",323],[8973,"149_main1.js〔292_main_more〕",680],[9544,"104_side.js",1],[9570,"104_side.js〔102_fstory〕",27],[10044,"104_side.js〔151_side1〕",501],[10467,"154_doma.js",1],[10489,"154_doma.js〔62_doma〕",23],[10565,"154_doma.js〔177_fumu〕",99],[10675,"154_doma.js〔178_fumu2〕",209],[10868,"154_doma.js〔201_majin〕",402],[10936,"154_doma.js〔293_doma_more〕",470],[10981,"173_jewels.js",1],[11143,"173_jewels.js〔174_jwtalk〕",163],[11288,"173_jewels.js〔175_ch12〕",308],[11373,"173_jewels.js〔181_ch3fox〕",393],[11451,"173_jewels.js〔182_hill〕",471],[11526,"173_jewels.js〔184_carrier〕",546],[11560,"144_rebirth.js",1],[11700,"144_rebirth.js〔192_kobun〕",141],[11756,"144_rebirth.js〔194_ng2〕",197],[12093,"144_rebirth.js〔195_book〕",534],[12189,"157_hubwar.js",1],[13001,"157_hubwar.js〔160_hwside〕",813],[13081,"157_hubwar.js〔198_hubrestore〕",893],[13158,"157_hubwar.js〔199_hwrside〕",970],[13281,"157_hubwar.js〔200_hwrhide〕",1093],[13454,"157_hubwar.js〔266_hwrcast〕",1266],[13467,"93_kassen.js",1],[15106,"94_gojo.js",1],[15285,"70_ending.js",1],[15368,"70_ending.js〔70_end_show〕",84],[15458,"70_ending.js〔74_endui〕",174],[15549,"332_dojo.js",1],[15737,"332_dojo.js〔333_dojo_map〕",189],[16154,"332_dojo.js〔334_dojo_quest〕",606],[16551,"332_dojo.js〔335_dojo_board〕",1003],[16654,"332_dojo.js〔340_dojo_events〕",1106],[16992,"336_kengo.js",1],[17451,"336_kengo.js〔338_kengo2〕",460],[17778,"336_kengo.js〔339_kengo_enemy〕",787],[17923,"336_kengo.js〔337_kengo_gear〕",932],[18116,"291_port_story.js",1],[18383,"222_gd_bosses.js",1],[18407,"222_gd_bosses.js〔222_gd_hraes〕",25],[18547,"222_gd_bosses.js〔223_gd_sigrun〕",165],[18656,"222_gd_bosses.js〔224_gd_oslin〕",274],[18782,"222_gd_bosses.js〔226_gd_fenrir〕",400],[18931,"222_gd_bosses.js〔227_gd_jorm〕",549],[19087,"222_gd_bosses.js〔228_gd_hel〕",705],[19242,"222_gd_bosses.js〔229_gd_loki〕",860],[19386,"222_gd_bosses.js〔230_gd_norns〕",1004],[19543,"225_gaiden.js",1],[19850,"225_gaiden.js〔231_gaiden2〕",308],[20009,"225_gaiden.js〔232_gd_after〕",467],[20177,"225_gaiden.js〔233_gd_scene〕",635],[20215,"225_gaiden.js〔240_gd_true〕",673],[20250,"225_gaiden.js〔241_gd_art〕",708],[20383,"225_gaiden.js〔268_g12npc〕",841],[20425,"225_gaiden.js〔269_gdobj〕",883],[20478,"225_gaiden.js〔270_gdscene〕",936],[20596,"225_gaiden.js〔271_gd_sigrun_npc〕",1054],[20724,"225_gaiden.js〔275_gd_fix〕",1182],[20808,"225_gaiden.js〔282_gd_guard〕",1266],[20848,"225_gaiden.js〔288_gd_pair〕",1306],[20912,"234_ragnarok.js",1],[21099,"234_ragnarok.js〔235_rg_war〕",188],[21336,"234_ragnarok.js〔242_rg_art〕",425],[21415,"234_ragnarok.js〔274_rg_mix〕",504],[21436,"234_ragnarok.js〔277_rg_loot〕",525],[21450,"234_ragnarok.js〔278_rg_assist〕",539],[21457,"237_tsushima.js",1],[21477,"237_tsushima.js〔236_ts_mobs〕",21],[21579,"237_tsushima.js〔237_ts_story〕",123],[21746,"237_tsushima.js〔238_ts_chiyou〕",290],[21965,"237_tsushima.js〔239_ts_oni〕",509],[22153,"247_vampire.js",1],[22176,"247_vampire.js〔245_vp_base〕",24],[22247,"247_vampire.js〔246_vp_dracula〕",95],[22474,"247_vampire.js〔247_vp_story〕",322],[22853,"247_vampire.js〔248_vp_mobs〕",701],[22957,"247_vampire.js〔290_vp_g06〕",805],[22984,"249_olympus.js",1],[23008,"249_olympus.js〔249_ol_base〕",25],[23058,"249_olympus.js〔250_ol_mobs〕",75],[23177,"249_olympus.js〔251_ol_bosses〕",194],[23444,"249_olympus.js〔252_ol_field〕",461],[23530,"249_olympus.js〔253_ol_arena〕",547],[23855,"249_olympus.js〔254_ol_story〕",872],[23961,"264_gd_common.js",1],[23989,"264_gd_common.js〔258_rewards〕",29],[24069,"264_gd_common.js〔264_gdroam〕",109],[24139,"264_gd_common.js〔265_gdlv〕",179],[24156,"264_gd_common.js〔267_gdnpc〕",196],[24215,"264_gd_common.js〔301_gdfoes〕",255],[24230,"343_dragon.js",1],[24263,"343_dragon.js〔343_hyakki〕",34],[24723,"343_dragon.js〔344_dragon_story〕",494],[24982,"343_dragon.js〔345_dragon_boss〕",753],[25227,"343_dragon.js〔346_dragon_gear〕",998],[25411,"348_sz_maps.js",1],[25688,"348_sz_maps.js〔349_sz_folk〕",278],[25858,"348_sz_maps.js〔354_sz_wev〕",448],[26009,"350_sz_story.js",1],[26544,"350_sz_story.js〔357_sz_chat〕",536],[26784,"350_sz_story.js〔360_sz_follow〕",776],[26881,"350_sz_story.js〔362_sz_scnfx〕",873],[27018,"351_sz_story2.js",1],[28993,"347_sz_boss.js",1],[29433,"347_sz_boss.js〔359_sz_ally〕",441],[29495,"347_sz_boss.js〔363_sz_defense〕",503],[29647,"355_sz_yokai.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"279_ally_power.js",1],[28,"279_ally_power.js〔190_defend〕",26],[201,"279_ally_power.js〔281_mapally〕",199],[291,"279_ally_power.js〔286_support_hit〕",289],[313,"91_pfx.js",1],[441,"91_pfx.js〔120_pfx2〕",129],[877,"91_pfx.js〔171_art2〕",565],[919,"10_banter.js",1],[1051,"10_banter.js〔63_text〕",133],[1214,"10_banter.js〔64_fix〕",296],[1257,"10_banter.js〔66_lines〕",339],[1359,"10_banter.js〔119_banter2〕",441],[1420,"163_heart.js",1],[1865,"163_heart.js〔163_stay〕",446],[1972,"155_heroxue.js",1],[1996,"155_heroxue.js〔68_xue〕",25],[2217,"155_heroxue.js〔255_xue_trip〕",246],[2262,"20_npc.js",1],[2283,"20_npc.js〔11_npclife〕",22],[2339,"20_npc.js〔20_npcdata〕",78],[2688,"22_event.js",1],[2974,"22_event.js〔23_warp〕",287],[3047,"22_event.js〔136_fort〕",360],[3149,"22_event.js〔140_events〕",462],[3211,"22_event.js〔141_wboss〕",524],[3264,"22_event.js〔280_wev_gate〕",577],[3281,"52_hub.js",1],[3533,"52_hub.js〔65_maps〕",253],[3622,"52_hub.js〔98_explore〕",342],[3749,"52_hub.js〔108_route〕",469],[3846,"52_hub.js〔147_hubview〕",566],[3900,"52_hub.js〔295_newmaps〕",620],[4023,"53_quest.js",1],[4429,"53_quest.js〔61_qwave〕",407],[4523,"53_quest.js〔95_board〕",501],[4656,"53_quest.js〔185_evfix〕",634],[4764,"53_quest.js〔191_rumor〕",742],[4790,"53_quest.js〔193_storyfirst〕",768],[4810,"53_quest.js〔260_flow〕",788],[4841,"59_stage.js",1],[5063,"59_stage.js〔67_cast〕",223],[5229,"59_stage.js〔69_stand〕",389],[5348,"89_obj.js",1],[5488,"89_obj.js〔90_fix〕",141],[5525,"89_obj.js〔137_props〕",178],[5608,"89_obj.js〔189_mapart〕",261],[5748,"356_qstage.js",1],[6488,"06_story_ch1.js",1],[6739,"06_story_ch1.js〔283_ch1_intro〕",252],[6830,"54_story.js",1],[6850,"54_story.js〔54_story_a〕",21],[7332,"54_story.js〔54_story_b〕",503],[7888,"54_story.js〔54_story_c〕",1059],[8333,"149_main1.js",1],[8366,"149_main1.js〔87_story2〕",34],[8608,"149_main1.js〔96_choice〕",276],[8655,"149_main1.js〔148_link〕",323],[9012,"149_main1.js〔292_main_more〕",680],[9583,"104_side.js",1],[9610,"104_side.js〔102_fstory〕",28],[10084,"104_side.js〔151_side1〕",502],[10507,"154_doma.js",1],[10529,"154_doma.js〔62_doma〕",23],[10605,"154_doma.js〔177_fumu〕",99],[10715,"154_doma.js〔178_fumu2〕",209],[10908,"154_doma.js〔201_majin〕",402],[10976,"154_doma.js〔293_doma_more〕",470],[11021,"173_jewels.js",1],[11183,"173_jewels.js〔174_jwtalk〕",163],[11328,"173_jewels.js〔175_ch12〕",308],[11413,"173_jewels.js〔181_ch3fox〕",393],[11491,"173_jewels.js〔182_hill〕",471],[11566,"173_jewels.js〔184_carrier〕",546],[11600,"144_rebirth.js",1],[11741,"144_rebirth.js〔192_kobun〕",142],[11797,"144_rebirth.js〔194_ng2〕",198],[12133,"144_rebirth.js〔195_book〕",534],[12229,"157_hubwar.js",1],[13042,"157_hubwar.js〔160_hwside〕",814],[13122,"157_hubwar.js〔198_hubrestore〕",894],[13199,"157_hubwar.js〔199_hwrside〕",971],[13322,"157_hubwar.js〔200_hwrhide〕",1094],[13496,"157_hubwar.js〔266_hwrcast〕",1268],[13509,"93_kassen.js",1],[15149,"94_gojo.js",1],[15328,"70_ending.js",1],[15411,"70_ending.js〔70_end_show〕",84],[15501,"70_ending.js〔74_endui〕",174],[15592,"332_dojo.js",1],[15781,"332_dojo.js〔333_dojo_map〕",190],[16198,"332_dojo.js〔334_dojo_quest〕",607],[16595,"332_dojo.js〔335_dojo_board〕",1004],[16698,"332_dojo.js〔340_dojo_events〕",1107],[17036,"336_kengo.js",1],[17495,"336_kengo.js〔338_kengo2〕",460],[17822,"336_kengo.js〔339_kengo_enemy〕",787],[17967,"336_kengo.js〔337_kengo_gear〕",932],[18160,"291_port_story.js",1],[18428,"222_gd_bosses.js",1],[18452,"222_gd_bosses.js〔222_gd_hraes〕",25],[18592,"222_gd_bosses.js〔223_gd_sigrun〕",165],[18701,"222_gd_bosses.js〔224_gd_oslin〕",274],[18827,"222_gd_bosses.js〔226_gd_fenrir〕",400],[18976,"222_gd_bosses.js〔227_gd_jorm〕",549],[19132,"222_gd_bosses.js〔228_gd_hel〕",705],[19287,"222_gd_bosses.js〔229_gd_loki〕",860],[19431,"222_gd_bosses.js〔230_gd_norns〕",1004],[19588,"225_gaiden.js",1],[19896,"225_gaiden.js〔231_gaiden2〕",309],[20055,"225_gaiden.js〔232_gd_after〕",468],[20227,"225_gaiden.js〔233_gd_scene〕",640],[20265,"225_gaiden.js〔240_gd_true〕",678],[20300,"225_gaiden.js〔241_gd_art〕",713],[20433,"225_gaiden.js〔268_g12npc〕",846],[20475,"225_gaiden.js〔269_gdobj〕",888],[20528,"225_gaiden.js〔270_gdscene〕",941],[20644,"225_gaiden.js〔271_gd_sigrun_npc〕",1057],[20772,"225_gaiden.js〔275_gd_fix〕",1185],[20856,"225_gaiden.js〔282_gd_guard〕",1269],[20896,"225_gaiden.js〔288_gd_pair〕",1309],[20960,"234_ragnarok.js",1],[21147,"234_ragnarok.js〔235_rg_war〕",188],[21384,"234_ragnarok.js〔242_rg_art〕",425],[21463,"234_ragnarok.js〔274_rg_mix〕",504],[21484,"234_ragnarok.js〔277_rg_loot〕",525],[21498,"234_ragnarok.js〔278_rg_assist〕",539],[21505,"237_tsushima.js",1],[21525,"237_tsushima.js〔236_ts_mobs〕",21],[21627,"237_tsushima.js〔237_ts_story〕",123],[21794,"237_tsushima.js〔238_ts_chiyou〕",290],[22013,"237_tsushima.js〔239_ts_oni〕",509],[22201,"247_vampire.js",1],[22225,"247_vampire.js〔245_vp_base〕",25],[22287,"247_vampire.js〔246_vp_dracula〕",87],[22514,"247_vampire.js〔247_vp_story〕",314],[22893,"247_vampire.js〔248_vp_mobs〕",693],[22997,"247_vampire.js〔290_vp_g06〕",797],[23010,"249_olympus.js",1],[23035,"249_olympus.js〔249_ol_base〕",26],[23085,"249_olympus.js〔250_ol_mobs〕",76],[23204,"249_olympus.js〔251_ol_bosses〕",195],[23471,"249_olympus.js〔252_ol_field〕",462],[23557,"249_olympus.js〔253_ol_arena〕",548],[23882,"249_olympus.js〔254_ol_story〕",873],[23989,"264_gd_common.js",1],[24018,"264_gd_common.js〔258_rewards〕",30],[24098,"264_gd_common.js〔264_gdroam〕",110],[24168,"264_gd_common.js〔265_gdlv〕",180],[24185,"264_gd_common.js〔267_gdnpc〕",197],[24244,"264_gd_common.js〔301_gdfoes〕",256],[24259,"343_dragon.js",1],[24293,"343_dragon.js〔343_hyakki〕",35],[24753,"343_dragon.js〔344_dragon_story〕",495],[25012,"343_dragon.js〔345_dragon_boss〕",754],[25257,"343_dragon.js〔346_dragon_gear〕",999],[25441,"348_sz_maps.js",1],[25719,"348_sz_maps.js〔349_sz_folk〕",279],[25895,"348_sz_maps.js〔354_sz_wev〕",455],[26046,"350_sz_story.js",1],[26582,"350_sz_story.js〔357_sz_chat〕",537],[26823,"350_sz_story.js〔360_sz_follow〕",778],[26920,"350_sz_story.js〔362_sz_scnfx〕",875],[27057,"351_sz_story2.js",1],[29035,"347_sz_boss.js",1],[29475,"347_sz_boss.js〔359_sz_ally〕",441],[29537,"347_sz_boss.js〔363_sz_defense〕",503],[29689,"355_sz_yokai.js",1]];

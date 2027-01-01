@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 144_rebirth.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 轉生、第二輪、古文、神諭之地記
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -514,14 +515,13 @@ G.MOD(1790, '194_ng2', (function () {
       G.UI.banner('雪的歸來', '完成'); goMap('hub_shrine', null, () => { shrine(); }); }); }
   /* ---------- 快樂結局後的神社：雪、道滿常駐，說話輪替 ---------- */
   const TALK = G.DATA['194_ng2'].TALK;
-  function shrine() { if (SC.id !== 'hub_shrine' || !F().ng2_done) return; const n = SC.def.nodes || {}, h = n.hall_stand || n.center || [838, 372];
-    if (!G.NPC.some(o => o.name === '雪' && o.x > -999)) yuki(h[0] - 150, h[1] + 70, { face: 1 }); if (!G.NPC.some(o => o.name === '道滿' && o.x > -999)) doman(h[0] - 230, h[1] + 90, { face: 1 }); }
+  /* 雪、道滿住在神社：跟其他居民一樣走動（搬到雪見舊神社以後就不在這裡） */
+  const LV = [{ id: 'ng2:yuki', u: 'n_yuki', name: '雪', dx: -150, dy: 70 }, { id: 'ng2:doman', u: 'n_doman', name: '道滿', dx: -230, dy: 90 }];
+  function shrine() { if (!G.AMB || !G.AMB.dwell || SC.trans || !SC.def) return; const on = SC.id === 'hub_shrine' && !!F().ng2_done && !F().yk_moved; if (!on && !LV.some(o => o.n)) return; const n = SC.def.nodes || {}, h = n.hall_stand || n.center || [838, 372];
+    for (const o of LV) { if (o.x === undefined) { o.x = h[0] + o.dx; o.y = h[1] + o.dy; o.run = () => { const d = Math.random() < 0.55 && G.AMB.dayLine ? G.AMB.dayLine(o.n) : null; d ? G.DLG.start(d) : chat(); }; } G.AMB.dwell(o, on); } }
   function chat() { if (busy()) return; const i = (F().ng2_talk || 0) % TALK.length; F().ng2_talk = i + 1; dirty(); G.DLG.start(sayL(TALK[i])); }
   NG2.chat = chat;
-  (function hkS2() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step) return G.WAIT(hkS2, 80);
-    const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0(id); if (id === 'hub_shrine') { G.STORY.later(50, shrine); G.STORY.later(150, shrine); } return r; };
-    const sp0 = G.STORY.step.bind(G.STORY); let tk = 0; G.STORY.step = function () { sp0(); if (++tk % 90 === 0) shrine(); if (SC.id !== 'hub_shrine' || !F().ng2_done || G.mode !== 'play') return;
-      for (const nm of ['yuki', '道滿']) { const o = G.NPC.find(q => q.name === nm && q.x > -999); if (o && Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6) < 110 && !(G.UI.near && /^(雪|道滿)$/.test(G.UI.near.label))) { G.UI.near = { label: nm, kind: 'talk', run: chat }; break; } } }; })();
+  setInterval(() => { try { shrine(); } catch (e) { console.warn('ng2 live', e); } }, 300);
 }));
 
 /* ■ 195_book

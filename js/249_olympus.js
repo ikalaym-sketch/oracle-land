@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 249_olympus.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 希臘外傳：地圖、怪、頭目、競技場、劇情
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -960,10 +961,11 @@ G.MOD(2360, '254_ol_story', (function () {
   function report() { const T4 = G.OLA && G.OLA.T4; G.CAMLOOK = { x: 1080, y: 420 };
     G.DLG.start([...G.LN('254_ol_story.5'),
       { do: () => { if (T4) T4.rise = G.t; } }, ...G.LN('254_ol_story.6'), flag('ol_arena')], () => { G.CAMLOOK = null; SC.lock.portal = null; next('ol_m4'); G.UI.banner('雲之橋打開了', '左上的金環通往奧林匹斯競技場'); }); }
-  function athena() { const f = F();
+  const ATN = { name: '雅典娜' }; function athena() { const f = F();
     if (f.ol_temple && fieldN() >= 3 && !f.ol_arena) { report(); return; }
-    if (f.ol_end) { G.DLG.start([...G.LN('254_ol_story.7'), { choice: trips() }]); return; }
-    if (f.ol_arena) { G.DLG.start([...G.LN('254_ol_story.8'), { choice: trips() }]); return; }
+    const d9 = Math.random() < 0.7 ? G.AMB.dayLine(ATN) : null;   /* 平常去找她：先聊幾句再問要去哪裡 */
+    if (f.ol_end) { G.DLG.start([...(d9 || G.LN('254_ol_story.7')), { choice: trips() }]); return; }
+    if (f.ol_arena) { G.DLG.start([...(d9 || G.LN('254_ol_story.8')), { choice: trips() }]); return; }
     G.DLG.start([雅(fieldN() ? '還剩 ' + (3 - fieldN()) + ' 處。要去哪裡？' : '三個地方，順序隨你們。要去哪裡？'), { choice: trips() }]); }
 
   /* 神殿裡的宙斯、雅典娜由 253 直接畫在原位：對話登場（59_stage）不要另外叫他們走出來 */
