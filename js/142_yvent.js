@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 142_yvent.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 妖怪村：頭目事件、好感、對話
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -327,13 +328,16 @@ G.MOD(2760, '294_yokai_more', (function () {
   let duo = null, duoT = 0;
   const res = n => G.NPC.find(o => o && o.name === n && o.u && o.lines && !o._yh && o.hx !== undefined);
   function duoStep() { if (SC.id !== VIL || G.DLG.active() || G.mode !== 'play' || (G.YVENT && G.YVENT.cur && G.YVENT.cur())) { if (duo) duo = null; return; }
-    if (duo) { if (--duo.t > 0) return; const o = res(duo.L[duo.i][0]); if (o) { o.say = duo.L[duo.i][1]; o.sayT = 170; } duo.i++; duo.t = 52; if (duo.i >= duo.L.length) duo = null; return; }
-    if (++duoT < 600) return; duoT = 0;
-    const H = G.H, near = o => o && Math.abs(o.x - H.x) < 520;
-    const C = DUO.map((d, i) => [d, i]).filter(([d]) => (!d[3] || d[3]()) && res(d[0]) && res(d[1]) && (near(res(d[0])) || near(res(d[1]))));
+    if (duo) { const a = res(duo.p[0]), b = res(duo.p[1]); if (!a || !b) { duo = null; return; } a._duo = b._duo = G.t + 240;   /* 說完才各自走開 */
+      if (duo.go) { if (Math.hypot(a.x - b.x, (a.y - b.y) * 1.5) < 105 || --duo.go <= 0) { duo.go = 0; a._tg = b._tg = null; a.face = Math.sign(b.x - a.x) || a.face; b.face = Math.sign(a.x - b.x) || b.face; duo.t = 6; } return; }
+      if (--duo.t > 0) return; const o = duo.L[duo.i][0] === a.name ? a : b; o.say = duo.L[duo.i][1]; o.sayT = 170; duo.i++; duo.t = 52; if (duo.i >= duo.L.length) { a._duo = b._duo = 0; duo = null; } return; }
+    if (++duoT < 450) return; duoT = 0;
+    const H = G.H, near = o => o && Math.abs(o.x - H.x) < 560, T = G.TEXT, more = T && T.L && T.fit ? T.L.c.filter(r => r[1].includes(VIL) && T.fit(r, 1)).map(r => [r[0][0], r[0][1], r[7].map(([w, t]) => [r[0][w], t])]) : [];   /* r3.885.0：加上「閒聊」檔裡住在這裡的人的對話（看天氣、早晚、進度） */
+    const C = DUO.map((d, i) => [d, i]).concat(more.map(d => [d, 'c' + d[2][0][1].slice(0, 6)])).filter(([d]) => (!d[3] || d[3]()) && res(d[0]) && res(d[1]) && (near(res(d[0])) || near(res(d[1]))) && Math.hypot(H.x - res(d[1]).x, H.y - res(d[1]).y) > 120);
     if (!C.length) return; const fresh = C.filter(([, i]) => !F()['yduo_' + i]), [d, i] = rnd(fresh.length ? fresh : C); F()['yduo_' + i] = 1; G.SAVE.markDirty();
-    const a = res(d[0]), b = res(d[1]); if (a && b) { a.tx = a.x; a.ty = a.y; b.tx = b.x; b.ty = b.y; a.face = Math.sign(b.x - a.x) || a.face; b.face = Math.sign(a.x - b.x) || b.face; }
-    duo = { L: d[2], i: 0, t: 1 }; }
+    const a = res(d[0]), b = res(d[1]), sd = b.x < a.x ? -1 : 1; let P = null; if (G.NAVF && G.NAVF.path) for (const k of [sd, -sd]) { const q = SC.snap && SC.snap(a.x + k * 78, a.y + 4, 'walk', 50); if (q && (P = G.NAVF.path(b.x, b.y, q[0], q[1]))) break; }   /* r3.885.0：乙走到甲旁邊才開口（原本隔著半個村子對話） */
+    a._tg = null; a._tp = null; if (P && P.length) { b._tp = P.slice(); b._tg = b._tp.shift(); }
+    duo = { L: d[2], p: [d[0], d[1]], i: 0, t: 1, go: P && P.length ? 260 : 0 }; }
   setInterval(() => { try { duoStep(); } catch (e) {} }, 1000 / 60 * 4);   /* 每 4 格一次：約 3.5 秒一句、40 秒找一組 */
 
   /* ============================ 兩岸城 ↔ 妖怪村：走過去切圖 ============================ */

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 264_gd_common.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 外傳共用：出怪、等級、獎勵、兌換人物
@@ -207,7 +208,7 @@ G.MOD(2490, '267_gdnpc', (function () {
   /* r3.434.0：人擠在一起時錯開（任務委託人和店家、居民、其他記號距離太近 → 委託人往旁邊挪；小雪剛進圖時疊到人 → 小雪往旁邊挪） */
   const vis = o => o && o.x > -999 && o.x < 1e5, lab = o => (o.label || o.name || '').replace(/^[◇談・]+/, '');
   const near = (a, b) => Math.abs(a.x - b.x) < 70 && Math.abs(a.y - b.y) < 28;
-  let enterT = 0, lastId = null;
+  let enterT = 0, lastId = null;   /* 小雪跟在身後的位子由 69_stand 分配，這裡不再挪她（r3.885.0） */
   function others(skip) { const L = []; const HB = G.HUB, QS = G.QST;
     for (const m of (HB && HB.marks) || []) if (vis(m) && lab(m) && !skip.includes(m)) L.push(m);
     for (const n of G.NPC) if (vis(n) && n.name && !skip.includes(n)) L.push(n);
@@ -215,11 +216,9 @@ G.MOD(2490, '267_gdnpc', (function () {
   function shift(objs, from, x0) { const dir = Math.sign(x0 - from.x) || (x0 < 400 ? 1 : -1); for (const d of [1, -1]) { const nx = from.x + dir * d * 84; if (SC.walkable && SC.walkable(nx, objs[0].y)) { for (const o of objs) { o.x = nx; if (o.px !== undefined) o.px = nx; } return true; } } return false; }
   setInterval(() => { try { if (SC.trans || G.DLG.active()) return; if (SC.id !== lastId) { lastId = SC.id; enterT = G.t; }
       const QS = G.QST, HB = G.HUB;
-      for (const m of (QS && QS.marks) || []) { if (m._dc || m.dead || !vis(m) || !m.n) continue; if (G.t - enterT < 40) continue; m._dc = 1;
+      for (const m of (QS && QS.marks) || []) { if (m._dc || m.dead || !vis(m) || !m.n) continue; if (G.t - enterT < 40) continue; m._dc = 1; if (m.n.amb && (m.n.pace || m.n.res || m.n.shop)) continue;   /* r3.885.0：會走動的人自己會走開，不瞬間挪位 */
         const twin = ((HB && HB.marks) || []).filter(h => h !== m && lab(h) === lab(m) && Math.abs(h.x - m.x) < 6), skip = [m, m.n].concat(twin), X = G.XUE && G.XUE.o;
         const o = others(skip).find(q => q !== X && lab(q) !== lab(m) && near(q, m)); if (o) shift([m, m.n].concat(twin), o, m.x); }   /* r3.438.0：同名（同一個人的兩個任務記號）不互相推開 */
-      const X = G.XUE && G.XUE.o; if (X && vis(X) && G.t - enterT > 20 && G.t - enterT < 200 && !X._dc) { const o = others([X]).find(q => near(q, X)); if (o) { X._dc = 1; shift([X], o, X.x); } }
-      if (X && G.t - enterT >= 200) X._dc = 0;
       /* r3.435.0：同一個人同時有「任務版」和「居民版」→ 居民版先收起來（任務結束後放回） */
       const QN = new Set(((QS && QS.marks) || []).filter(m => !m.dead && m.n && vis(m.n)).map(m => m.n.name).filter(Boolean)), QO = new Set(((QS && QS.marks) || []).map(m => m.n).filter(Boolean));
       for (const n of G.NPC) { if (!n || QO.has(n) || !n.name) continue; if (QN.has(n.name) && vis(n)) { n._hx = n.x; n.x = -99999; } else if (n._hx !== undefined && !QN.has(n.name)) { n.x = n._hx; n._hx = undefined; } }

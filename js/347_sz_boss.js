@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 347_sz_boss.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州頭目、友軍大招、守結界
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -442,7 +443,7 @@ G.MOD(3250, '359_sz_ally', (function () {
   const H = G.H, SC = G.SC, K = G.FN.hhAt;
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && (e.delay || 0) <= 0 && e.alpha !== 0;
   const efx = (n, x, y, o, life) => { try { G.YSK.ELFX.go(H, n, x, y, o || {}, life || 50); } catch (x) {} };
-  const hit = (s, e, m, big) => { try { G.damageOni(e, s.ak * m * (e.bb || e.boss ? 0.15 : 1), big !== false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: 15, critD: 180 }); } catch (x) {} };
+  const hit = (s, e, m, big) => { try { G.damageOni(e, s.ak * m * (e.bb || e.boss ? 0.15 : 1), big !== false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y, u: s.u }, atk: s.atkFn ? s.atkFn() : s.atk, crit: 15, critD: 180 }); } catch (x) {} };
   const pose = (s, a) => { const un = G.ANIM.get(s.u); if (un && un.act && un.act[a] && s.cl) { const a0 = s._atk0 || (s._atk0 = s.cl.attack); s.cl = Object.assign({}, s.cl, { attack: a }); s.st = 'atk'; s.t = 0; s.hit = 1; G.STORY.later(90, () => { if (s.cl && s.cl.attack === a) s.cl = Object.assign({}, s.cl, { attack: a0 }); }); } };   /* r3.801.0：放完招換回普攻動作（原本一放招就一直用招式動作普攻） */
   const near = (s, r) => G.E.filter(e => alive(e) && Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) < r);
   const shake = v => { SC.shake = Math.max(SC.shake || 0, v); };

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 兩岸城攻防與復興
@@ -127,7 +128,7 @@ G.MOD(1480, '157_hubwar', (function () {
 
   /* ======================= 五、戰鬥導演（波次、守護目標、精英） ======================= */
   /* o：{ title, waves:[{ t:[types], n, elite, eliteT, eliteK }], from:[[x,y]...], guard:{x,y,r,name}, onWin, onFail } */
-  HW.startFight = o => { HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); const d = SC.def; if (!d._hwS) d._hwS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; G.UI.banner(o.title, o.sub || ''); };
+  HW.startFight = o => { if (o.map === 'hub_shrine' && G.HEART && G.HEART.shrineFight) o = G.HEART.shrineFight(o);   /* r3.885.0：留守神社的夥伴一起打、敵人變多（163_stay） */ HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); const d = SC.def; if (!d._hwS) d._hwS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; G.UI.banner(o.title, o.sub || ''); };
   HW.startFight2 = o => { HW.fight = Object.assign({ w: -1, gap: 60, dur: 100, alive: 0 }, o); G.UI.banner(o.title, o.sub || ''); };
   function fightEnd() { const d = SC.def; if (d && d._hwS) { d.safe = d._hwS.safe; d.town = d._hwS.town; delete d._hwS; } }
   function spawnWave(f) { const W = f.waves[f.w], lv = Math.max(SC.def.lv || 1, (G.RPG.d().lv || 1) - 1) + (W.lv || 0), list = [].concat(W.t), ty = [...list, W.eliteT, ...(W.els || []).map(x => x[1])].filter(Boolean);
@@ -201,7 +202,7 @@ G.MOD(1480, '157_hubwar', (function () {
   /* ======================= 七、W2　神社的燈火 ======================= */
   const CAMP = () => { if (HW.props.some(n => n.hwimg === 'camp_shelter')) return; HW.prop('camp_shelter', 1400, 398, 520); HW.prop('camp_wounded', 1362, 432, 420); HW.prop('camp_wounded', 1432, 436, 420); HW.prop('camp_bundles', 1176, 770, 560); HW.prop('camp_pot', 1246, 796, 460); };   /* r3.863.0：靠邊放，廣場中間留給人走（傷患在後殿前、鍋灶在水車小屋旁；帳篷在左下，189） */
   function w2(q, done) { const intro = G.LN('157_hubwar.9');
-    const fight = () => HW.startFight({ map: 'hub_shrine', title: '守住避難所', sub: '別讓亡者衝進帳篷', guard: { x: 780, y: 575, r: 130, name: '避難所' }, from: [[800, 880], [420, 820], [1180, 820]],
+    const fight = () => HW.startFight({ map: 'hub_shrine', el2: '黃泉的先鋒', title: '守住避難所', sub: '別讓亡者衝進帳篷', guard: { x: 780, y: 575, r: 130, name: '避難所' }, from: [[800, 880], [420, 820], [1180, 820]],
       waves: [{ t: ['yomigun'], n: 4 }, { t: ['skel', 'skel', 'gaki'], n: 5, onElite: null }, { t: ['skel'], n: 3, elite: '赤骨武者', eliteT: 'skelred', eliteSub: '三百年前死在這裡的武士' }],
       onFail: () => G.DLG.start(G.LN('157_hubwar.10'), fight),
       onWin: () => { fightEnd(); G.DLG.start(G.LN('157_hubwar.11'), done); } });

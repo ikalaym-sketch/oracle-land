@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 89_obj.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 場景物件：可打破的物件、雜物、調查點
@@ -351,7 +352,7 @@ G.MOD(1740, '189_mapart', (function () {
     { u: 'n_sumi', map: 'W_R05_01', name: '阿澄', pid: 'sumi', at: () => { const d = SC.def || {}, c = (d.nodes || {}).center || [836, 700]; return [c[0] + 470, c[1]]; }, when: () => true }   /* 住在炭里大街 */,
     { u: 'n_porter_akichi', map: 'hub_city', name: '阿吉', pid: 'akichi', at: () => [1500, 830], when: () => !!(st('c7_m2') && (st('c7_m2').done || ((c7() && (c7().s.got || 0) & 1)))) } ];
   function npcs() { const A = G.AMB; if (!A || !A.add) return; for (const p of NPCS) { if (SC.id !== p.map || !p.when() || A.list.some(n => n._ma2 === p.u)) continue; const xy = p.at();
-      A.add(p.u, xy[0], xy[1], { name: p.name, hold: 1, _ma2: p.u }).then(n => { if (n) n.face = -1; }).catch(() => {}); } }
+      A.add(p.u, xy[0], xy[1], { name: p.name, hold: 1, pace: 1, px: xy[0], py: xy[1], _ma2: p.u }).then(n => { if (n) n.face = -1; }).catch(() => {}); } }
   if (G.NPCD && G.NPCD.UNIT) { G.NPCD.UNIT.n_sumi = G.NPCD.UNIT.n_sumi || ['阿澄', 'woman']; G.NPCD.UNIT.n_porter_akichi = G.NPCD.UNIT.n_porter_akichi || ['阿吉', 'porter']; }
   /* ---------- 7. r3.276.2：物件效果（圖上不畫，程式加） ----------
    * 殘頁：暗紫光＋浮動；測量樁：布條擺動（整根輕晃）；燈籠：暖光；紙人灰燼：火星；熊靈 55%＋淡藍光＋雪花；身影 60%＋黑煙；

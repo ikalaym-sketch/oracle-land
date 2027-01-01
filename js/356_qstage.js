@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -73,6 +74,7 @@ G.MOD(3220, '356_qstage', (function () {
   /* ======================= 一、施法守點 ======================= */
   let R = null;
   function ritual(o, done) {
+    const shr = o.map === 'hub_shrine' && o.guard && G.HEART && G.HEART.shrineGuard; if (shr && !o._sg) o = Object.assign(G.HEART.shrineGuard(o), { _sg: 1 });   /* r3.885.0：神社守城戰——留守的夥伴一起打、敵人變多（163_stay） */
     if (R) return; pre(['x2_core', 'x2_ling', 'x2_st', 'fx_seal_big', 'fx_foeorb', 'fx_common', 'n_xue'].concat(o.wrap ? ['b_tsuchigumo'] : []).concat(o.bolts ? ['x2_boss', 'b_ol_zeus', 'b_gd_eqfx'] : [])); const ldE = G.ASSET.enemies([].concat(o.foes || [], (o.wave && o.wave.foes) || [])).catch(() => {}); let ready = 0; ldE.then(() => { ready = 1; if (R && R.o === o) R.ready = 1; });
     SAY(o.intro, () => {
       if (SC.id !== o.map) return;
@@ -84,7 +86,7 @@ G.MOD(3220, '356_qstage', (function () {
       if (!o.keepHero) { const hp = snap(p[0] - 120, p[1] + 50); H.x = hp[0]; H.y = hp[1]; H.face = 1; }
       LURE = { lure: 1, kind: 'rit', x: p[0], y: p[1], st: 'ok', hp: 1, hpMax: 1, id: 'lure' };
       R = { o, done, caster, p, hp: 100, ready, prog: 0, t: 0, rate: 100 / ((o.dur || 70) * 60), ms: {}, list: [], spT: 90, hitFx: 0, fin: 0, motesT: 0 };
-      R.gfx = persist('g', drawRitG); R.ofx = persist('o', drawRitO);
+      R.gfx = persist('g', drawRitG); R.ofx = persist('o', drawRitO); if (shr) G.HEART.guardOn();
       if (o.npc && G.AMB) { pre(['b_tsuchigumo']); G.AMB.add(o.npc.u, p[0], p[1], { name: o.npc.name, pid: o.npc.pid, hold: true, noMerge: 1 }).then(n => { if (!n) return; if (!R || R.o !== o) { G.AMB.remove(n); return; }
         Object.assign(n, { hold: true, st: 'idle', pace: 0, keep: 1, _evc: 1, _qsKeep: 1, noAct: 1, face: o.npc.face || -1 }); R.caster = n; R.npcN = n; }); }
       G.UI.banner(o.title || '收回寶珠之力', o.sub === undefined ? '別讓敵人靠近小雪' : o.sub);
@@ -115,7 +117,7 @@ G.MOD(3220, '356_qstage', (function () {
     /* 生怪：同時最多 5 隻（o.maxN），間隔隨進度縮短 */
     if (r.o.wave) { const W = r.o.wave; if (!r.wv && !r.ready) return; if (!r.wv) { r.wv = 1; r.wTot = W.n; r.list = r.list.concat(spawnRing(W.foes, W.n, r.p[0], r.p[1], lvNow(), { elite: W.elite, sfx: r.o.sfx, dist: r.o.dist || 300, front: W.side })); }
       const kills = Math.max(0, r.wTot - r.list.filter(alive).length); r.wTot = Math.max(r.wTot, r.list.length); r.prog = Math.min(100, kills / Math.max(1, r.wTot) * 100); r.spT = 1e9; }
-    const MX = r.o.maxN || 5; if (!r.o.wave && r.ready && --r.spT <= 0 && r.prog < 96) { const n = r.list.length < MX ? Math.min(MX - r.list.length, r.prog < 40 ? 2 : 3) : 0; if (n) r.list = r.list.concat(spawnRing(r.o.foes, n, r.p[0], r.p[1], lvNow(), { elite: r.o.elite !== false && r.prog > 45 && !r.el && (r.el = 1), sfx: r.o.sfx, dist: r.o.dist, front: r.o.side, at: r.o.zones, hp: r.o.foeHp })); r.spT = r.o.every || (r.prog < 50 ? 540 : 440); }
+    const MX = r.o.maxN || 5; if (!r.o.wave && r.ready && --r.spT <= 0 && r.prog < 96) { const n = r.list.length < MX ? Math.min(MX - r.list.length, r.prog < 40 ? 2 : 3) : 0; if (n) r.list = r.list.concat(spawnRing(r.o.foes, n, r.p[0], r.p[1], lvNow(), { elite: (r.o.elite !== false && r.prog > 45 && !r.el && (r.el = 1)) || (r.o.el2 && r.prog > 74 && !r.elx && (r.elx = 1)), sfx: r.o.sfx, dist: r.o.dist, front: r.o.side, at: r.o.zones, hp: r.o.foeHp })); r.spT = r.o.every || (r.prog < 50 ? 540 : 440); }
     if (r.o.bolts && r.t % (r.o.bolts > 1 ? r.o.bolts : 150) === 0) bolt(r);
     if (r.o.evac) evacStep(r);
     if (r.o.cam) { const k = HH(r.p[1]); G.CAMLOOK = { x: H.x * 0.55 + r.p[0] * 0.45, y: Math.min(H.y - 40, (r.p[1] - k * r.o.cam + H.y) / 2) }; }
@@ -721,5 +723,5 @@ G.MOD(3220, '356_qstage', (function () {
   const deadHands = (S, x, y, n, r, Y) => { for (let i = 0; i < n; i++) { const y1 = Math.min(Y[1], Math.max(Y[0], y + (Math.random() - 0.5) * r * 0.8)); S.fx('b_gd_hel', 'hel_fx_dead_hand', { x: x + (Math.random() - 0.5) * r * 2, y: y1, size: HH(y1) * (0.8 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 5, delay: i * 4 }); } };
   const rockHit = c => (S, x, y, k) => { S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: c[0] }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: c[1] }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); };
 
-  G.QSTAGE = { leave, takeBack, runTo, runTry, deadHands, rockHit, manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  G.QSTAGE = { leave, takeBack, runTo, runTry, deadHands, rockHit, manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, ritOn: () => !!R, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 }));

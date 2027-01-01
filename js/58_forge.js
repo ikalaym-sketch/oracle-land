@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 58_forge.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 鍛冶：打造、強化、詞條、訓練場、經濟
@@ -239,9 +240,7 @@ G.MOD(600, '58_forge', (function () {
   const F = G.FN.flags, LIVE = [];
   let chk = 0; const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
     if (G.SC.id === 'T_yokai') for (const o of LIVE) { if (!o.u) continue; o.t++;
-      if (o.say && --o.sayT <= 0) o.say = null; if (!o.say && Math.random() < 0.002) { o.say = o.lines[Math.floor(Math.random() * o.lines.length)]; o.sayT = 200; }
-      if (!o.tx || Math.hypot(o.tx - o.x, o.ty - o.y) < 3) { o.walking = false; o.clip = o.ci; if (Math.random() < 0.006) { for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, r = 30 + Math.random() * 70, x = o.hx + Math.cos(a) * r, y = o.hy + Math.sin(a) * r * 0.5; if (G.SC.walkable(x, y)) { o.tx = x; o.ty = y; break; } } } }
-      else { const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy); o.x += dx / d * 0.7; o.y += dy / d * 0.7; o.face = Math.sign(dx) || o.face; o.walking = true; o.clip = o.cw || o.ci; } }
+      if (o.say && --o.sayT <= 0) o.say = null; if (!o.say && Math.random() < 0.002) { o.say = o.lines[Math.floor(Math.random() * o.lines.length)]; o.sayT = 200; } }   /* r3.885.0：走動交給 20_npc（整個村子都走得到、有走路圖、看得到路） */
     if (++chk % 60 || G.DLG.active() || /^(CAMP|WAR)_/.test(G.SC.id) || (G.EV && G.EV.bossLock && G.EV.bossLock())) return;
     for (const [q, n] of VIL) if (q !== 'c2_b_mud' && G.QST.isDone && G.QST.isDone(q) && !F()['yv_' + q]) {   /* r3.754.0：河童大將改由 292 c2_x_move 自己說要搬（夜巡＋清淤都完成） */ F()['yv_' + q] = 1; G.SAVE.markDirty();
       const P = G.PARTY && G.PARTY.list[0], t = n + '說要搬到兩岸城東邊出口外的妖怪村住。之後可以去那裡看看。';
@@ -251,7 +250,7 @@ G.MOD(600, '58_forge', (function () {
       Promise.resolve(G.ANIM.load(key)).then(u => { if (!u || G.SC.id !== 'T_yokai') return; o.u = u; o.ci = u.act[ci] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; o.cw = cw && u.act[cw]; o.clip = o.ci; }, () => 0); } };
   /* 頭上泡泡（螢幕座標，固定字級） */
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0(); if (G.SC.id !== 'T_yokai') return; 
-    for (const o of LIVE) { if (!o.say || !o.u || !G.NPC.includes(o)) continue; const s = G.SC.depth(o.y), p = G.SC.overPt(o, G.HERO_H * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue;
+    for (const o of LIVE) { if (!o.say || !o.u || !G.NPC.includes(o)) continue; const s = G.SC.depth(o.y), p = G.SC.overPt(o, G.HERO_H * s * o.hk * 1.35); if (p.x < 0 || p.x > G.LW || p.y < 0) continue; { const ab = G.SUMI.above(o); if (ab !== null) p.y = Math.min(p.y, ab); }
       G.SUMI.bub(p.x, p.y, o.say, { a: o.sayT / 20, keep: 1 }); } };
   /* 走動時上下踏步 */
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n.anim && n.walking && n.u) { const b = Math.abs(Math.sin(G.t * 0.25)) * 2; n.y -= b; dn0(n); n.y += b; return; } return dn0(n); };

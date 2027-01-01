@@ -22,6 +22,7 @@ try{(function(){
 
 
 
+
 G.MOD(3670, '437_story_hud', (function () {
   'use strict';
   const ctx = G.ctx, SU = G.SUMI = {}, H = G.H;
@@ -91,8 +92,14 @@ G.MOD(3670, '437_story_hud', (function () {
     const tx = Math.max(bx + 22, Math.min(bx + w - 22, x)), by = y - h - 6; SU.both(bx, by, w, h, 18, 'cream'); ctx.fillStyle = '#EFE2C6'; ctx.beginPath(); ctx.moveTo(tx - 6, y - 8.5); ctx.lineTo(tx + 6, y - 8.5); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#2B211A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; L.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 7 + fs * .71 + i * fs * 1.42)); ctx.restore(); };
    
-  SU.tag = function (cx, cy, t, o) { o = o || {}; const z = o.z || 12, ico = o.ico || 0, q = Math.min(wd(t, z), o.max || 1e9), w = Math.ceil((q + ico + 28) / 8) * 8, h = Math.round(z * G.FS() * 1.25 + 9), x = o.al === 'right' ? cx - w : cx - w / 2;
-    SU.both(x, cy - h / 2, w, h, Math.min(16, w * .2), o.on ? 'red' : 'b'); fitT(t, x + (w + ico) / 2, cy + 1, q + 1, z, o.col || COL.txt, 'center'); return { x, y: cy - h / 2, w, h, tx: x + (w + ico) / 2 - q / 2 }; };
+   
+  const TR = []; let TF = -1; const lay = (own, x, y, w, h) => { const M = ctx.getTransform(), k = Math.abs(M.a) || 1, X = M.e / k + x, Y = M.f / k + y; if (TF !== G.RN) { TF = G.RN; TR.length = 0; } if (!TR.some(q => q[4] === own)) { let dy = 0;
+      for (let i = 0; i < 8; i++) { const q = TR.find(q => X < q[0] + q[2] + 4 && q[0] < X + w + 4 && Y + dy < q[1] + q[3] + 2 && q[1] < Y + dy + h + 2); if (!q) break; dy = q[1] - h - 3 - Y; } TR.push([X, Y + dy, w, h, own]); own._tdy = own._tdy === undefined ? dy : Math.abs(dy - own._tdy) < 0.5 ? dy : own._tdy + (dy - own._tdy) * 0.22; own._trY = Y + own._tdy; own._trN = G.RN; } return own._tdy || 0; };
+   
+  SU.above = o => o && o._trN >= G.RN - 1 ? o._trY - 3 - (o._trQ >= G.RN - 1 ? 17 * G.FS() : 0) : null;
+  SU.rects = () => TR;
+  SU.tag = function (cx, cy, t, o) { o = o || {}; const z = o.z || 12, ico = o.ico || 0, q = Math.min(wd(t, z), o.max || 1e9), w = Math.ceil((q + ico + 28) / 8) * 8, h = Math.round(z * G.FS() * 1.25 + 9), x = o.al === 'right' ? cx - w : cx - w / 2, dy = o.own ? lay(o.own, x, cy - h / 2, w, h) : 0; cy += dy;
+    SU.both(x, cy - h / 2, w, h, Math.min(16, w * .2), o.on ? 'red' : 'b'); fitT(t, x + (w + ico) / 2, cy + 1, q + 1, z, o.col || COL.txt, 'center'); return { x, y: cy - h / 2, w, h, dy, tx: x + (w + ico) / 2 - q / 2 }; };
   SU.red = function (x, y, w, h) { const c = cached('red', w, h, g => SU.stroke(g, 'red', 0, 0, w, h, Math.min(12, w * .2))); ctx.drawImage(c, x, y, w, h); };
    
   const plate = (key, x, y, w, h, tail) => { const c = cached('pl' + key, w, h, g => SU.stroke(g, key, 0, 0, w, h, tail, true)); ctx.save(); ctx.globalAlpha *= .95; ctx.drawImage(c, x, y, w, h); ctx.restore(); };
@@ -167,7 +174,7 @@ G.MOD(3670, '437_story_hud', (function () {
     if (o.life !== undefined) { ctx.fillStyle = COL.gold; ctx.fillRect(bx + 1, y + 25.6 * k, (bw - 2) * Math.max(0, Math.min(1, o.life)), 1.8 * k); }
     ctx.restore(); return { x: x - 4, y: y + 16 * k - PITCH() / 2, w: bx + bw + 14 * k - x, h: PITCH(), r: bx + bw + 14 * k, m: y + 14 * k }; }
   const bustOf = (id, face) => { const n = 'bust_' + id, I = G.IMG; if (I[n]) return I[n]; if (!I['_rq_' + n]) { I['_rq_' + n] = 1; G.ASSET.img(n, 'a/bust/' + n + '.webp?v=' + G.VER).catch(() => {}); } if (I[face]) return I[face]; if (!I['_rq_' + face]) { I['_rq_' + face] = 1; G.ASSET.img(face, 'a/' + face + '.webp').catch(() => {}); } return null; };
-  SU.party = function (PY, BTN, bubble) { const L = PY.list.map(P => { const D = PY.DEF[P.id], cd = P.cd.cmd || 0, down = P.st === 'down', rd = P.link >= 100; return { P, D, down, st: down ? '倒地' : rd ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + ' 秒' : '指令', stc: down ? '#B8AFA0' : rd ? COL.gold : cd > 0 ? COL.sub : COL.txt }; });
+  SU.party = function (PY, BTN, bubble) { const L = PY.list.filter(P => !P.gst).map(P => { const D = PY.DEF[P.id], cd = P.cd.cmd || 0, down = P.st === 'down', rd = P.link >= 100; return { P, D, down, st: down ? '倒地' : rd ? '大連攜' : cd > 0 ? Math.ceil(cd / 60) + ' 秒' : '指令', stc: down ? '#B8AFA0' : rd ? COL.gold : cd > 0 ? COL.sub : COL.txt }; });
     let w = 66 * K(); for (const o of L) w = Math.max(w, tw(o.D.name, 11.5, 900, G.FONT_S) + tw('大連攜', 11, 900, G.FONT_S) + 8 * K()); WR = w;    
     L.forEach((o, i) => { const P = o.P, b = row(i, { im: bustOf(P.id, o.D.face), nm: o.D.name, st: o.st, stc: o.stc, hp: P.hp / Math.max(1, P.hpMax), link: P.link, down: o.down }); BTN.push({ x: b.x, y: b.y, w: b.w, h: b.h, P }); bubble(P, b.r + 2, b.m); });
     SU.bot = rowY(L.length); };
@@ -843,6 +850,7 @@ G.MOD(3690, '441_ink_menu', (function () {
       if (st === 1 && HT.safe()) IP.btns(rx, by, rw, [['聽' + h.who + '說', () => { M.close(); HT.talk(id); }, 'main']]); if (st === 2) { const on = d().track === h.qid; IP.btns(rx, by, rw, [[on ? '取消追蹤' : '追蹤這件事', () => { d().track = on ? null : h.qid; dirty(); }, on ? 'sub' : 'main']]); } } };
    
   const spar = id => { const c = PY.data(id), nm = PY.DEF[id].name; if (!(G.SC.def && (G.SC.def.safe || /^hub_|^T_/.test(G.SC.id)))) return G.UI.toast('在神社或城鎮才能切磋'); if (!c.prac) { c.prac = 1; dirty(); return G.UI.toast(nm + '：切磋完成，技能點 +1'); } const m = d().mats, k = Object.keys(m).find(q => m[q] >= 10); if (!k) return G.UI.toast('需要任一素材 ×10'); m[k] -= 10; c.exp += G.RPG.need(c.lv) * .5; dirty(); G.UI.toast('切磋：獲得經驗'); };
+  G.PARTY.sparDo = spar;
   N['夥伴'] = { pine: () => (M.sel.ptab || 0) !== 1, enter: () => {},
     strip() { const L = ids(), HT = G.HEART, id = L[si()], j = PY.joined(id), s = PY.slots(); return { cur: si(), set: i => { M.sel.pt = i; M.sel.pnode = null; }, more: j && M.sel.ptab === 1 ? { t: '切磋・重置', f: () => IP.popup([PY.data(id).prac ? '切磋　素材 ×10' : '首次切磋　技能點 +1', '重置技能樹'], -1, i => (i ? PY.reset(id) : spar(id))) } : null, items: L.map(k => { const on = PY.joined(k); return { ring: s.includes(k) ? '#F0C05A' : null, off: !on, dot: on && ((HT && HT.mark(k)) || PY.free(k) > 0), draw: (x, y, r) => (on ? face(k, x, y, r) : IP.txt('？', x, y + 1, 15, '#A58C70', 'center', 900)) }; }) }; },
     draw(a) { const z = a.z, id = ids()[si()], def = PY.DEF[id]; if (PY.joined(id)) return T0[M.sel.ptab || 0](a, id, def); const { rw, rx } = right(a), q = G.RPG.COMP.find(t => t.id === id), y = IP.name('？？？', rx, a.y + 48 * z, rw, '未加入', 24) + 6 * z; IP.txt('？', (a.x + rx) / 2, a.y + a.h * .52, 90, 'rgba(110,74,48,.3)', 'center', 900); if (q && q.hidden) IP.sec('加入方式', q.hidden, rx, y, rw); else IP.sec('加入方式', '主線途中', rx, y, rw); } };
@@ -1365,6 +1373,7 @@ try{(function(){
 
 
 
+
 G.MOD(3710, '09_main', (function () {
   'use strict';
   const ctx = G.ctx; let hasSave = false, titleB = [], err = '', conf = null, memo = null, sel = null;
@@ -1421,12 +1430,12 @@ G.MOD(3710, '09_main', (function () {
     if (G.flash > 0) G.flash--; if (G.MAPFX && G.MAPFX.tick) G.MAPFX.tick();
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on) { const TL = G.TK.LIVE, g = (k, f) => { try { f(); } catch (e) { TL.err(k, e); } };
       g('主角', () => G.heroStep()); for (const e of G.E) { G.CURFOE = e; try { G.oniStep(e); } catch (x) { TL.err('敵人 ' + (e.name || e.t || e.type || ''), x); } } G.CURFOE = null;
-      G.E = G.E.filter(e => e.alpha > 0); if (G.PARTY) g('夥伴', () => G.PARTY.step()); g('劇情', () => G.STORY.step()); g('合戰', () => G.NPCLIFE.step()); g('掉落', () => G.lootStep()); g('傳送點', () => G.SC.checkPortals()); g('鏡頭', () => G.SC.step()); g('特效', () => G.fxStep()); return; }
+      G.E = G.E.filter(e => e.alpha > 0); if (G.PARTY) g('夥伴', () => G.PARTY.step()); g('劇情', () => G.STORY.step()); g('合戰', () => G.NPCLIFE.step()); g('掉落', () => G.lootStep()); g('傳送點', () => G.SC.checkPortals()); g('鏡頭', () => G.SC.step()); g('特效', () => G.fxStep()); if (G.SFX) G.SFX.flush(); return; }
     G.heroStep();
     for (const e of G.E) { G.CURFOE = e; G.oniStep(e); } G.CURFOE = null;
     G.E = G.E.filter(e => e.alpha > 0);
     if (G.PARTY) G.PARTY.step();
-    G.STORY.step(); if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.BANTER.step(); G.NPCLIFE.step();     G.lootStep(); G.SC.checkPortals(); G.SC.step(); G.fxStep();
+    G.STORY.step(); if (!(G.TK && G.TK.LIVE && G.TK.LIVE.on)) G.BANTER.step(); G.NPCLIFE.step();     G.lootStep(); G.SC.checkPortals(); G.SC.step(); G.fxStep(); if (G.SFX) G.SFX.flush();
     if (G.playT % 600 === 0) { G.SAVE.data.hp = G.H.hp; }
   };
   G.render = function () {
@@ -1492,4 +1501,4 @@ G.MOD(3710, '09_main', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
 G.MODRUN();
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[185,"437_story_hud.js〔438_ink_page〕",183],[462,"437_story_hud.js〔441_ink_menu〕",460],[1029,"437_story_hud.js〔440_ink_shop〕",1027],[1356,"09_main.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[192,"437_story_hud.js〔438_ink_page〕",190],[469,"437_story_hud.js〔441_ink_menu〕",467],[1037,"437_story_hud.js〔440_ink_shop〕",1035],[1364,"09_main.js",1]];

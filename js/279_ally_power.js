@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 279_ally_power.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 友軍：強度、地圖士兵、支援承傷、守護目標
@@ -136,7 +137,7 @@ G.MOD(1750, '190_defend', (function () {
       if (M.yuzu && w === 2 && ST && ST.on) { const S = ST; S.prop('a/p/objs/obj_big_pot.webp', 540, 616, { wk: 0.8 }); S.who('n_umeno', '梅乃婆婆', 484, 612, { pid: 'umeno', face: 1 }); S.later(80, () => G.UI.banner('梅乃', '「趁熱！柚吉說，要給打架的哥哥喝！」')); S.pt('soup', 540, 632, '熱粥', () => { S.rm('soup'); G.H.hp = Math.min(G.H.hpMax, G.H.hp + G.H.hpMax * 0.6); S.fx('fx_seal_big', 'mend', { x: G.H.x, y: G.H.y - 40, size: G.HERO_H * 1.8, by: 'w', tpf: 3, add: 1 }); G.UI.toast('體力恢復了'); }, { obj: null, free: 1 }); } };
     const go = () => { clearNpc(); D.manual = 1; G.DEF.allies([['n_t_human_guard', 700, 560, '神社士兵'], ['n_t_human_guard', 860, 560, '神社衛士'], ['n_t_human_guard', 780, 640, '神社守衛']]);   /* 同名會被去重，三人各取一名 */
       const end = () => { G.DEF.clearAllies(); backNpc(); if (ST) { ST.end(); ST = null; } }; helpers(() => {
-      G.HW.startFight({ map: 'hub_shrine', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: M.gen ? 88 : 130, name: '避難所' }, from: sides.map(k => FROM[k]), onWave: wave,
+      G.HW.startFight({ map: 'hub_shrine', el2: '道摩軍的先鋒', title: '守住神社的難民', sub: '別讓道摩軍衝進帳篷', guard: { x: 780, y: 575, r: M.gen ? 88 : 130, name: '避難所' }, from: sides.map(k => FROM[k]), onWave: wave,
         waves: [{ t: ['ashigun', 'yaribushi'], n: 5 }, { t: ['ashiyumi', 'akaoni', 'yaribushi'], n: 6 }, { t: ['ashigun', 'shikome'], n: 5, elite: '道摩軍的組頭', eliteT: 'yaribushi', eliteSub: '道摩親自點的兵' }],
         onWin: () => { end(); F().def_c11 = 'win'; G.SAVE.markDirty(); G.DLG.start([...G.LN('190_defend.6'), ...after], done); },
         onFail: () => { end(); const got = raid(1, '道摩軍衝進神社，從祭壇搶走了'); F().def_c11 = 'lose'; G.SAVE.markDirty();
@@ -220,15 +221,15 @@ G.MOD(2630, '281_mapally', (function () {
     if (s.st === 'hurt') { if (s.t > 14) { s.st = 'idle'; s.t = 0; } return; }
     const nm = s.name && s.name !== '士兵'; if (nm && s.st === 'atk' && s.cd > 0) s.cd--;   /* 有名字的盟友：冷卻跟夥伴一樣從出手就開始算 */
     if (s.st === 'atk') { const c = clip(un, 'attack', s), dur = c ? Math.max(500, A.dur(c)) : 600, ms = s.t * TK * (s._asp || 1);
-      if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg;
+      if (!s.hit && ms >= dur * (s.rg ? 0.55 : 0.45)) { s.hit = 1; const e = s.tg; if (G.SFX && s.rg) G.SFX.ally9(s.x, s.y, 0, /gun|teppo/.test(s.u || '') ? 'e05' : 'e01', 1, s.u);
         if (!s.rg && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const R = k * 1.9 * (1 + ((s.tks && s.tks.hx && s.tks.hx.genReach) || 0)), L = foes().filter(o => o.st !== 'dead' && o.hp > 0 && (o.x - s.x) * s.face > -k * 0.3 && (o.x - s.x) * s.face < R && Math.abs(o.y - s.y) < k * 0.75);   /* 天下爭霸：普攻照刀光的範圍（面向前方的扇面）打，不是只打鎖定的那一個 */
-          for (const o of L) G.damageOni(o, (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (o.bb || o.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
+          for (const o of L) G.damageOni(o, (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (o.bb || o.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y, u: s.u }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.sw) { try { s.sw(s, L, k); } catch (x) {} } else if (L.length && s.hfx) { try { s.hfx(s, L[0], k); } catch (x) {} } else if (L.length && s.cmb && G.spawnFx) G.spawnFx(['weapon_cut_a', 'weapon_cut_b', 'weapon_thrust_a'][s._rq || 0], 0, L[0].x, L[0].y - k * 0.45, s.face, SC.depth(L[0].y) * (s._rq === 2 ? 1.5 : 1.15));   /* r3.824：天下爭霸武將普攻三段，每段有刀光 */ }
         else if (s.rg && s.hfx && s.hfx.fly && G.TK && G.TK.LIVE && G.TK.LIVE.on) { const ok = e && e.st !== 'dead' && e.hp > 0, tx = ok ? e : { x: s.x + s.face * k * 5, y: s.y }, rk = s._rk || 1; try { s.hfx(s, tx, k); } catch (x) {}   /* 天下爭霸遠程普攻：飛到才算傷害；沒有目標也打得出來 */
-          if (ok) G.TK.KZ.later(s.hfx.fly, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * rk * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atk, crit: 5, critD: 150 }); }); }
-        else if (s.rg && !s.hfx && e && e.st !== 'dead' && e.hp > 0 && G.CAMP && G.CAMP.on && G.CAMP.arrow) G.CAMP.arrow(s, e, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atk, crit: 5, critD: 150 }); });   /* 攻寨：看得到箭，飛到才算 */
+          if (ok) G.TK.KZ.later(s.hfx.fly, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * rk * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y, u: s.u }, atk: s.atk, crit: 5, critD: 150 }); }); }
+        else if (s.rg && !s.hfx && e && e.st !== 'dead' && e.hp > 0 && G.CAMP && G.CAMP.on && G.CAMP.arrow) G.CAMP.arrow(s, e, () => { if (e.st !== 'dead' && e.hp > 0) G.damageOni(e, 1.4 * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y, u: s.u }, atk: s.atk, crit: 5, critD: 150 }); });   /* 攻寨：看得到箭，飛到才算 */
         else if (e && e.st !== 'dead' && e.hp > 0) {
-          G.damageOni(e, (s.rg ? 1.4 : 1) * (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
+          G.damageOni(e, (s.rg ? 1.4 : 1) * (s._rk || 1) * (s.tkAtkB > G.t ? 1.25 : 1) * s.ak * (e.bb || e.boss ? 0.15 : 1), false, false, { party: { face: s.face, mally: 1, x: s.x, y: s.y, u: s.u }, atk: s.atkFn ? s.atkFn() : s.atk, crit: s.atkFn ? 0 : 5, critD: 150 });
           if (s.hfx) { try { s.hfx(s, e, k); } catch (x) {} } else if (s.rg && G.spawnFx) G.spawnFx('feedback_hit_a', 0, e.x, e.y - k * 0.5, 1, SC.depth(e.y)); } }   /* r3.626.0：o.hfx＝自訂命中特效（外傳清怪 NPC） */
       if (ms >= dur) { s.st = 'idle'; s.t = 0; if (!nm) s.cd = (s.rg ? 110 : 60) + Math.random() * 40; } return; }   /* 有名字的盟友（劇情、隨行、協戰）出手間隔縮短 */
     if (s.cd > 0) s.cd--;

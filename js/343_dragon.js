@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 343_dragon.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 百鬼夜行與守護之龍：劇情、頭目、裝備
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -235,7 +236,7 @@ G.MOD(3090, '343_hyakki', (function () {
   const CAST = { nu: ['n_hk_nurarihyon', '滑瓢', 640, 560, -1], sh: ['n_hk_shirami', '白霙', 470, 560, 1], ch: ['n_hk_chiyomaru', '千代丸', 520, 516, 1], su: ['n_hk_suzu', '鈴', 578, 516, -1], cr: ['n_hk_yatagarasu', '八咫烏', 900, 640, -1], fu: ['n_hk_fuchine', '淵音', 1180, 560, 1], sp: ['n_hk_sleep_pair', '千代丸與鈴', 560, 520, 1] };
   const live = {}; let gen = 0;
   function cast(list) { const g = gen; return Promise.all(list.map(k => { if (live[k]) return live[k]; const c = CAST[k]; return G.AMB.add(c[0], c[2], c[3], { name: c[1], hold: 1, pace: 0, hk: hkOf(c[0]), onTalk: () => talk(k) }).then(n => { if (!n || g !== gen || SC.id !== CO) { if (n) G.AMB.remove(n); return null; } n.face = c[4]; n.hk = hkOf(c[0]); n.onTalk = () => talk(k); live[k] = n;   /* 67_cast 會把 onTalk 換成委託選單，這裡蓋回來 */
-      if (k === 'ch' || k === 'su') lock(n, F().hk_s2 ? 'idle' : 'clap'); if (k === 'cr') lock(n, 'perch'); if (k === 'fu') lock(n, 'float_idle'); if (k === 'sp') lock(n, 'sleep_pair'); return n; }); })); }
+      if (k === 'nu' || k === 'sh') n.pace = 1; if (k === 'ch' || k === 'su') { if (F().hk_s2) n.pace = 1; else lock(n, 'clap'); }   /* r3.885.0：事情結束後，滑瓢、白霙、兩個孩子在海邊走動 */ if (k === 'cr') lock(n, 'perch'); if (k === 'fu') lock(n, 'float_idle'); if (k === 'sp') lock(n, 'sleep_pair'); return n; }); })); }
   function story2() { const W = HW(); if (!W || W.sc) return; H.x = 300; H.y = 640; H.face = 1;
     cast(['nu', 'sh', 'ch', 'su']).then(() => W.run([{ wait: 30 },
       { say: () => clean([...G.LN('343_hyakki.17'),
@@ -253,7 +254,7 @@ G.MOD(3090, '343_hyakki', (function () {
       onWin: () => { delete SC.lock.west; after2(); }, onFail: () => { delete SC.lock.west; HW().run([{ say: G.LN('343_hyakki.20') }], () => defend()); } }); }
   function after2() { F().hk_s2 = 1; G.SAVE.markDirty(); for (const k of ['ch', 'su']) if (live[k]) lock(live[k], 'cheer');
     HW().run([{ say: () => clean(G.LN('343_hyakki.21')) }],
-      () => { for (const k of ['ch', 'su']) if (live[k]) lock(live[k], 'idle'); bgSt = -1; bgState(0); cast(['cr']); }); }
+      () => { for (const k of ['ch', 'su']) if (live[k]) { lock(live[k], null); live[k].pace = 1; } bgSt = -1; bgState(0); cast(['cr']); }); }
   /* 平時的對話（據點） */
   const TALK = { nu: () => [say('hk_nurarihyon', pick(['浪退得很慢。……急也沒用。', '飯糰？……三天前的，不要了。', '那排岩峰，是牠的背。']))],
     sh: () => [say('hk_shirami', pick(['結界我看著。你先顧好自己。', '大人又在偷懶。', '孩子們睡了。小聲一點。']))],
@@ -408,7 +409,7 @@ G.MOD(3090, '343_hyakki', (function () {
   function mPlace() { if (G.QSTAGE && G.QSTAGE.busy && G.QSTAGE.busy()) return; for (const e of MEV.L) { if (e._n && e._map === SC.id && G.NPC.includes(e._n)) continue; e._n = null;
       if (e._ld === SC.id || e._seen === SC.id) continue; let ok = false; try { ok = !!(e.when() && e.on(SC.id)); } catch (x) { ok = false; } if (!ok) continue;
       e._ld = SC.id; const p = mAt(e.dx == null ? 240 : e.dx, e.dy || 0), id = SC.id;
-      HW().add(e.u, p[0], p[1], nmOf(e), { hk: e.hk || undefined }).then(n => { e._ld = null; if (!n || SC.id !== id) return; e._n = n; e._map = id; e._seen = id; n.face = H.x < n.x ? -1 : 1; n.mev = 1; n._evc = 1; if (e.place) e.place(e, n); }); } }   /* _evc：事件自己的人，67_cast 遇怪不收起來 */
+      HW().add(e.u, p[0], p[1], nmOf(e), { hk: e.hk || undefined }).then(n => { e._ld = null; if (!n || SC.id !== id) return; e._n = n; e._map = id; e._seen = id; n.face = H.x < n.x ? -1 : 1; n.mev = 1; n._evc = 1; if (!e.place && !e.auto) { n.pace = 1; n.hx = n.x; n.hy = n.y; n.R = 150; }   /* r3.885.0：等你去說話的人在附近走動 */ if (e.place) e.place(e, n); }); } }   /* _evc：事件自己的人，67_cast 遇怪不收起來 */
   (function hkM() { if (!G.STORY || !G.STORY.onEnter || !G.STORY.step || !G.HW || !G.AMB) return G.WAIT(hkM, 80);
     const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); for (const e of MEV.L) { e._n = null; e._ld = null; e._seen = null; e._go = 0; } G.STORY.later(50, () => { if (SC.id === id) mPlace(); }); return r; };
     const as0 = SC.autoSpawn; SC.autoSpawn = function () { const f = G.HW && G.HW.fight; if (f && f.mev && f.map === this.id) return; return as0.apply(this, arguments); };
@@ -693,7 +694,7 @@ G.MOD(3100, '344_dragon_story', (function () {
         G.STORY.later(90, () => { if (SC.id !== M7) return; G.DLG.start(G.LN('344_dragon_story.40'), () => G.HUB.travel(0, '八咫烏穿過裂縫，把你們載回海邊……', [], CO)); }); }))); }
   /* 劇情之後的常駐：白霙守在龍身・後段、滑瓢在龍頭裂縫旁 */
   const LIVE = {}; let gen = 0;
-  function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 0, hk: (G.HKH && G.HKH[u]) || 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = (G.HKH && G.HKH[u]) || 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };
+  function stay() { const id = SC.id, g = gen; const put = (k, u, nm, x, y, f, lines) => { if (LIVE[k]) return; LIVE[k] = 1; G.AMB.add(u, x, y, { name: nm, hold: 1, pace: 1, px: x, py: y, R: 200, hk: (G.HKH && G.HKH[u]) || 1 }).then(n => { if (!n || g !== gen || SC.id !== id) { if (n) G.AMB.remove(n); return; } n.face = f; n.hk = (G.HKH && G.HKH[u]) || 1; n.onTalk = () => G.DLG.start([say(nm === '白霙' ? 'hk_shirami' : 'hk_nurarihyon', pick(lines))]); LIVE[k] = n; }); };
     if (id === M4 && F().dr_m3) put('sh', 'n_hk_shirami', '白霙', 210, 600, 1, ['退路我守著。', '冰撐得住。……你別回頭。', '那個人有沒有好好吃飯？']);
     if (id === M5 && F().dr_m4 && !F().dr_m6) put('nu', 'n_hk_nurarihyon', '滑瓢', 980, 660, -1, ['下面很深。……準備好了再下去。', '牠在做惡夢。我聽得到。', '那兩個蛇，在等我們。']); }
 

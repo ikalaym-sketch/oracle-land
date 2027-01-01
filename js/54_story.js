@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -172,6 +173,32 @@ G.MOD(540, '54_story_a', (function () {
       ...(F().gather ? G.LN('c1_after.3') : G.LN('c1_after.4')),
       ...蒼('……下次要出門，記得跟娘說一聲。'), ...G.LN('c1_after.2')] },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', text: '回神社，向小雪報告', lines: [...雪('辛苦了。……封印石，又裂了一道。', '鎌鼬說得沒錯，這不是第一次，也不會是最後一次。', '蒼真，接下來的路，可能會越來越遠。'), ...蒼('那就一起走。'), ...雪('……嗯。')] }] });
+
+  /* ---------- r3.885.0　告示板上另外兩個孩子：紅髮繩（望山台）→ 沒人顧牠（望山台・洞窟） ----------
+   * 鎌鼬把孩子藏起來躲赤鬼（跟小太一樣）；小桃不敢過橋，新吉放不下受傷的三弟。做完以後告示板的字會換（06_story_ch1.8c／8d） */
+  const 代丸 = (L, s) => L.map(l => l && (l.who === 'shiro' || l.who === '白丸') ? 丸真(l.text, s) : l);
+  Q.add({ id: 'c1_s_momo', ch: 1, title: '紅髮繩', desc: '告示板上還有兩個孩子沒回家。其中一個，綁著紅髮繩。', reward: { gold: 120, exp: 140 },
+    giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', need: () => Q.isDone('c1_after'), lines: () => 代丸(G.LN('c1_s_momo.1'), '上面沾著竹葉和木屑。是山上的東西。') },
+    steps: [{ t: 'fn', map: 'W_R01_05', at: 'center', text: '到望山台，看看岩石上的小屋', run: (q, done) => SCENE(q, done, S => {
+        S.pt('door', 500, 536, '岩石上的小屋', () => { S.rm('door'); S.cam(490, 440);
+          S.say(G.LN('c1_s_momo.2'), () => S.ask(G.LN('c1_s_momo.3'), [['把紅髮繩拿給她看', G.LN('c1_s_momo.4'), 1], ['告訴她小太回家了', G.LN('c1_s_momo.5'), 2]], () => {
+            const M = S.who('n_weaver_girl', '小桃', 510, 522, { pid: 'momo', face: 1 }); S.cam(); S.walk(M, 590, 590, () => S.face(M, G.H.x < 590 ? -1 : 1), 1.3);
+            S.later(70, () => S.say(G.LN('c1_s_momo.6'), () => { S.walk(M, 470, 540, () => S.face(M, 1), 2.4);
+              S.fight('追著孩子來的赤鬼', [{ t: ['akaoni'], n: 3 }], () => S.walk(M, G.H.x - 60, G.H.y + 4, () => { S.face(M, 1);
+                S.say(G.LN('c1_s_momo.7'), () => { G.QSTAGE.play('b_kama', 'kama_wind_lane', { x: 500, y: 470, size: HHY(520) * 2.2, by: 'w', tpf: 3, a: 0.8 }); S.later(36, () => { S.clear(); S.end(); G.HUB.travel(0, '小桃牽著你的袖子，一路說個不停……', [], 'hub_shrine'); }); }); }, 2.4)); })); })); }, { obj: null }); }) },
+      { t: 'fn', _si: 1, map: 'hub_shrine', at: 'xue_stand', text: '把小桃送回家人身邊', run: (q, done) => SCENE(q, done, S => { const M = S.who('n_weaver_girl', '小桃', 758, 752, { pid: 'momo', face: 1 }), O = S.who('n_sakubei', '小桃的爺爺', 1010, 720, { pid: 'momo_gramps', face: -1 }); S.walk(O, 866, 748, null, 1.5);
+        S.later(80, () => S.say(G.LN('c1_s_momo.8'), () => { S.walk(M, 1010, 800, null, 1.6); S.walk(O, 1060, 800, null, 1.4); S.later(70, () => S.end()); })); }, { quiet: false }) }] });
+  Q.add({ id: 'c1_s_shin', ch: 1, after: 'c1_s_momo', title: '沒人顧牠', desc: '岩壁下的小屋裡，還有一個孩子不肯回家。', reward: { gold: 160, exp: 180, item: [2, 2] },
+    giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', lines: G.LN('c1_s_shin.1') },
+    steps: [{ t: 'fn', map: 'W_R01_05B', at: 'center', text: '到望山台・洞窟找新吉', run: (q, done) => SCENE(q, done, S => { const X = 500, Y = 566, B = S.who('n_renta', '新吉', X, Y, { pid: 'shinkichi', face: -1 }), W = S.pet('b_kama', X - 74, Y - 6, 0.5, { name: '小鎌鼬', pid: 'kama_3', act: 'kama3_down_left3q', nat: -1, face: 1 }); S.here('小鎌鼬');
+        const HB = [[930, 540], [1230, 690], [1450, 548]], HP = HB.map(([x, y]) => S.prop(OBJ('herb_fever'), x, y, { wk: 0.5 })); let got = 0;
+        const back = () => S.pt('b', X + 54, Y + 14, '新吉', () => { S.rm('b'); W.face = 1; S.say(G.LN('c1_s_shin.6'), () => {
+            const A1 = S.pet('b_kama', X + 230, Y - 2, 0.95, { name: '鎌鼬長兄', pid: 'kamaitachi', act: 'kama1_idle_left3q', nat: -1, face: -1 }); S.here('鎌鼬長兄'); G.QSTAGE.play('b_kama', 'kama_spin_wake', { x: X + 230, y: Y - HHY(Y) * 0.4, size: HHY(Y) * 2, by: 'w', tpf: 3, a: 0.9 }); W.act = 'kama3_idle_left3q';
+            S.later(50, () => S.say(G.LN('c1_s_shin.7'), () => { S.clear(); S.end(); G.HUB.travel(0, '新吉一路哼著歌。真的很難聽……', [], 'hub_shrine'); })); }); }, { obj: null, free: 1, kind: 'talk' });
+        S.pt('a', X + 54, Y + 14, '新吉', () => { S.rm('a'); S.say(G.LN('c1_s_shin.2'), () => HB.forEach(([x, y], i) => S.pt('h' + i, x, y, '石頭旁的小白花', () => { S.rm('h' + i); S.drop(HP[i]); got++; G.AU && G.AU.sfx && G.AU.sfx('ui');
+            S.say(got === 1 ? G.LN('c1_s_shin.3') : got === 2 ? G.LN('c1_s_shin.4') : G.LN('c1_s_shin.5'), () => { if (got === 2) S.fight('回頭找人的赤鬼', [{ t: ['akaoni'], n: 2 }, { t: ['akaoni'], n: 3 }], () => 0); else if (got === 3) back(); }); }, { obj: null, free: 1 }))); }, { obj: null, free: 1, kind: 'talk' }); }) },
+      { t: 'fn', _si: 1, map: 'hub_shrine', at: 'xue_stand', text: '把新吉送回家人身邊', run: (q, done) => SCENE(q, done, S => { const B = S.who('n_renta', '新吉', 758, 752, { pid: 'shinkichi', face: 1 }), O = S.who('n_oharu', '新吉的娘', 1030, 720, { pid: 'shinkichi_mother', face: -1 }); S.walk(O, 812, 748, null, 2.4);
+        S.later(80, () => S.say(G.LN('c1_s_shin.8'), () => { S.walk(B, 1010, 800, null, 1.5); S.walk(O, 1050, 800, null, 1.5); S.later(70, () => S.end()); })); }, { quiet: false }) }] });
 
   /* ======================= 第二章 ======================= */
   const GATE = 'W_R02_04', EAST = 'T_higashimura';
@@ -398,6 +425,13 @@ G.MOD(540, '54_story_a', (function () {
     done() { F().foxFriend = 1; } });
 
   /* ======================= 第四章 ======================= */
+  /* ---------- r3.885.0　留在坑裡的鎬頭：三樣東西 → 雷妖 → 還給槇之介 ---------- */
+  Q.add({ id: 'c4_s_pick', ch: 4, title: '留在坑裡的鎬頭', desc: '雷打下來那天，礦工把工具丟在坑裡。有一把，是槇之介的爹留下來的。', reward: { gold: 180, exp: 220, item: [4, 2] },
+    giver: { map: 'W_R04_03', at: 'center', dx: -140, u: 'n_koroku', name: '小六', pid: 'koroku', need: () => !!F().boss_W_R04_07, lines: G.LN('c4_s_pick.1') },
+    steps: [{ t: 'fn', map: 'E04_1', at: 'center', text: '到雷擊礦坑，找回丟在裡面的工具', run: (q, done) => SCENE(q, done, S => { const L = [['miner_tools', 330, 566, 0.95, '刻著字的工具箱', G.LN('c4_s_pick.2')], ['mine_bucket', 800, 596, 0.42, '沒喝完的水', G.LN('c4_s_pick.3'), 1], ['hoe', 1350, 556, 0.62, '冒藍光的洞口', G.LN('c4_s_pick.4'), 2]]; let n = 0;
+        L.forEach(([o, x, y, wk, nm, T4, k], i) => { const P = S.prop(OBJ(o), x, y, { wk }); S.pt('t' + i, x, y + 6, nm, () => { S.rm('t' + i); S.say(T4, () => { if (k !== 1) S.drop(P); n++; const end = () => n >= 3 && S.later(20, () => S.say(G.LN('c4_s_pick.5'), () => { S.end(); G.HUB.travel(0, '你們把工具扛出礦坑，外面的風好涼……', [], 'W_R04_03'); }));
+              if (k === 2) S.fight('坑裡的雷', [{ t: ['fushiikazuchi'], n: 3 }, { t: ['fushiikazuchi', 'yamawaro'], n: 4 }], end); else end(); }); }, { obj: null, free: 1 }); }); }) },
+      { t: 'talk', _si: 1, map: 'W_R04_03', at: 'center', dx: 90, u: 'n_makinosuke', name: '槇之介', pid: 'makinosuke', text: '把鎬頭還給槇之介', lines: G.LN('c4_s_pick.6') }] });
   Q.add({ id: 'c4_m1', ch: 4, main: true, title: '受困的工人', desc: '雷原的工棚裡，還有工人沒逃出來。', reward: { exp: 240, gold: 150 }, need: () => F().ch4,
     steps: [{ t: 'talk', map: 'W_R04_01', at: 'center', u: 'n_p_heihachi', name: '平八', pid: 'heihachi', text: '在運鐵山道找到倖存者', lines: G.LN('c4_m1.1') },
       { t: 'kill', map: 'W_R04_03', at: 'center', n: 6, foes: ['enemy_raiju', 'muraiju'], text: '清除工棚周圍的雷獸幼獸' },
@@ -601,6 +635,14 @@ G.MOD(550, '54_story_b', (function () {
     done() { F().oniSmith = 1; } });
 
   /* ======================= 第六章　八岐試煉 ======================= */
+  /* ---------- r3.885.0　熄掉的石燈：替澄岳點亮地下墓的四盞燈 ---------- */
+  Q.add({ id: 'c6_s_lamps', ch: 6, title: '熄掉的石燈', desc: '山腳的地下墓，守燈的人走了以後，燈一盞一盞熄了。', reward: { gold: 200, exp: 260, item: [6, 2] },
+    giver: { map: 'W_R06_01', at: 'center', dx: -120, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', need: () => !!F().boss_W_R06_07, lines: G.LN('c6_s_lamps.1') },
+    steps: [{ t: 'fn', map: 'E06_2B', at: 'center', text: '到古戰場地下墓，點亮四盞石燈', run: (q, done) => SCENE(q, done, S => { const X = [300, 660, 1020, 1380], Y = 556, P = X.map(x => S.prop(OBJ('stone_lantern_off'), x, Y, { wk: 1.05 })), T6 = [G.LN('c6_s_lamps.2'), G.LN('c6_s_lamps.3'), G.LN('c6_s_lamps.4'), G.LN('c6_s_lamps.5')]; let n = 0;
+        X.forEach((x, i) => S.pt('l' + i, x, Y + 22, '熄掉的石燈', () => { S.rm('l' + i); S.drop(P[i]); S.prop(OBJ('stone_lantern_on'), x, Y, { wk: 1.05 }); S.lamp([x, Y - HHY(Y) * 0.8], 1.7, 0.5); const k = n++;
+          S.say(T6[k], () => { if (k === 2) return S.fight('爬起來的枯骨', [{ t: ['fuhai'], n: 3 }, { t: ['fuhai', 'hone_onna'], n: 4 }], () => 0); if (k === 3) S.later(30, () => { S.end(); G.HUB.travel(0, '身後的四盞燈，一直亮著……', [], 'W_R06_01'); }); }); }, { obj: null, free: 1 })); }) },
+      { t: 'talk', _si: 1, map: 'W_R06_01', at: 'center', dx: -120, u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '告訴澄岳燈都亮了', lines: G.LN('c6_s_lamps.6') }] });
+  DECO({ map: 'E06_2B', when: () => Q.isDone('c6_s_lamps'), props: [300, 660, 1020, 1380].map(x => [OBJ('stone_lantern_on'), x, 556, { wk: 1.05 }]) });
   Q.add({ id: 'c6_m1', ch: 6, main: true, title: '散落的古約', desc: '找回被撕散的三卷古約。', reward: { exp: 300, gold: 200 }, need: () => F().ch6,
     steps: [{ t: 'talk', map: 'W_R06_01', at: 'center', u: 'n_chogaku', name: '澄岳', pid: 'chogaku', text: '在雲上參道與澄岳會合', lines: G.LN('c6_m1.1') },
       /* r3.849.0：看木牌，照「地、天、人」的順序推書架；推錯全部退回去 */
@@ -1128,6 +1170,15 @@ G.MOD(560, '54_story_c', (function () {
   Q.trip.D_EZO_03 = { label: '驛馬・寒風雪原', who: '時雨', ask: '絲線指著北方的雪原。要出發嗎？', text: '你們順著絲線，一路往北……', need: () => Q.active('c9_m2') && Q.cur('c9_m2') && Q.cur('c9_m2').map === 'D_EZO_03' };
 
   /* ======================= 第十章　珊瑚海灘 ======================= */
+  /* ---------- r3.885.0　漂走的小船：海邊洞窟裡，小河童替人顧了三天船 ---------- */
+  Q.add({ id: 'c10_s_boat', ch: 10, title: '漂走的小船', desc: '阿海做了三天的小船，退潮的時候漂走了。', reward: { gold: 220, exp: 300, item: [3, 3] },
+    giver: { map: 'W_R10_03', at: 'center', dx: -130, u: 'n_kotaro', name: '阿海', pid: 'umi', need: () => !!F().boss_W_R10_07, lines: () => G.LN('c10_s_boat.1').map(l => l && (l.who === 'shion' || l.who === '汐音') && !(G.PARTY && G.PARTY.slots && G.PARTY.slots().includes('shion')) ? say('soma', l.text) : l) },
+    steps: [{ t: 'fn', map: 'E10_1', at: 'center', text: '到海邊洞窟找小船', run: (q, done) => SCENE(q, done, S => { const X = 1350, Y = 590, K = S.who('n_kappa_child', '小河童', X + 30, Y - 22, { pid: 'kappa_child', face: -1 }); S.prop(OBJ('carrier_boat'), X, Y, { wk: 1.5 });
+        S.pt('boat', X - 90, Y + 22, '卡在石頭中間的小船', () => { S.rm('boat'); S.say(G.LN('c10_s_boat.2'), () => S.fight('搶船的牛鬼', [{ t: ['wani'], n: 3 }, { t: ['ushioni'], n: 2 }], () => { S.walk(K, X - 120, Y + 20, () => S.face(K, -1), 1.6);
+            S.later(50, () => S.say(G.LN('c10_s_boat.3'), () => { S.clear(); S.end(); G.HUB.travel(0, '小河童在水裡推著船，跟你們一起回去……', [], 'W_R10_03'); })); })); }, { obj: null }); }) },
+      { t: 'fn', _si: 1, map: 'W_R10_03', at: 'center', text: '把小船還給阿海', run: (q, done) => SCENE(q, done, S => { const X = 640, Y = 600, A = S.who('n_kotaro', '阿海', X + 90, Y + 20, { pid: 'umi', face: -1 }), K = S.who('n_kappa_child', '小河童', X - 90, Y + 20, { pid: 'kappa_child', face: 1 }); S.prop(OBJ('carrier_boat'), X, Y, { wk: 1.5 });
+        S.pt('t', X + 90, Y + 34, '阿海', () => { S.rm('t'); S.say(G.LN('c10_s_boat.4'), () => { S.walk(A, X + 30, Y + 8, null, 2); S.walk(K, X - 34, Y + 8, null, 2); S.later(60, () => S.end()); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
+  DECO({ map: 'W_R10_03', when: () => Q.isDone('c10_s_boat'), props: [[OBJ('carrier_boat'), 640, 600, { wk: 1.5 }]], who: [['n_kappa_child', '小河童', 560, 622, ['輪到我了！……還有三下。', '我現在會划了。一點點。', '阿海說，下次要做兩艘。']]] });
   const LOG = OBJ('drift_log'), SPL = (S, x, y, k) => S.fx('b_gd_jorm', 'jor_fx_splash', { x, y: y + 6, size: HHY(y) * (k || 1.2), by: 'w', anc: 'b', tpf: 3 });
   /* 三種潮：0 早潮（往海裡）、1 午潮（推回東岸）、2 夜潮（帶到西岸）；水道 x 626～1276 */
   function tide10(q, done) { SCENE(q, done, S => { S.noTide(); const H = G.H, L0 = 640, R0 = 1262, S0 = [1430, 690], LEN = [300, 300, 460], im = S.img('a/p/objs/tide_water.webp'); let ph = 1, t = 0, bad = 0, over = 0, wet = 0, a = 1; H.x = S0[0]; H.y = S0[1]; H.face = -1;

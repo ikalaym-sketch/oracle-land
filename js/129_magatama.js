@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 129_magatama.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 靈紋、勾玉、器魂、狀態異常
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -95,7 +96,9 @@ G.MOD(870, '88_rune', (function () {
 
   /* ======================= 狀態異常 ======================= */
   function burn(e) { const s = e.st2 = e.st2 || {}; s.bn = Math.min(3, (s.bn || 0) + 1); s.bnT = sec(4); }
-  function frost(e) { const s = e.st2 = e.st2 || {}; if ((s.frzCd || 0) > G.t) return; s.fr = (s.fr || 0) + 1; s.frT = sec(4);
+  /* r3.885.0：頭目免疫冰凍——不結冰、不變慢；疊滿三層改成冰塊當場炸開多打一下（雪女之手甲、霜的靈紋對頭目照樣有用） */
+  function frostB(e) { const s = e.st2 = e.st2 || {}; if ((s.frzCd || 0) > G.t) return; s.fb = (s.fb || 0) + 1; if (s.fb < 3) return; s.fb = 0; s.frzCd = G.t + sec(6); s.frb = G.t + sec(1.5); const k = HH() * S(e.y) * Math.min(1.8, e.ratio || e.size || 1); AFX.play('p_shion_fx', 'freeze_snap', { x: e.x, y: e.y + k * 0.05, size: k * 1.5, by: 'h', anc: 'b', tpf: 3 }); KU('moon', () => { G.KF.burst(e.x, e.y, 0.5, 2.2); }); dmg(e, 1.2, true); }
+  function frost(e) { if (e.bb || e.boss) return frostB(e); const s = e.st2 = e.st2 || {}; if ((s.frzCd || 0) > G.t) return; s.fr = (s.fr || 0) + 1; s.frT = sec(4);
     if (s.fr >= 3) { KU('moon', () => { const K2 = G.KF; K2.burst(e.x, e.y, 0.5 * (e.ratio || 1), 2.2); K2.puff(e.x, e.y, 1.2); K2.glint(e.x, e.y, 0.6 * (e.ratio || 1), 0.5, 12); }); { const k = HH() * S(e.y) * (e.ratio || 1); AFX.play('p_shion_fx', 'freeze_snap', { x: e.x, y: e.y + k * 0.05, size: k * 1.7, by: 'h', anc: 'b', tpf: 4 }); }   /* r3.197.0：凍結瞬間＝夥伴紫苑的手繪冰牙合攏 */ if (!AFX.ok('p_shion_fx', 'freeze_snap')) KFa(22, 'o', (c2, u) => { const k = HH() * S(e.y) * (e.ratio || 1); for (let i = 0; i < 7; i++) { const an = i * 0.9 + 0.3, d = k * (0.2 + 0.5 * Math.min(1, u / 10)); snow(c2, e.x + Math.cos(an) * d, e.y - k * 0.5 + Math.sin(an) * d * 0.8, k * 0.07, u * 0.1 + i, 1 - u / 22); } }); s.fr = 0; s.frz = sec(1.5);   /* r3.196.0：凍住的瞬間白霜炸開＋雪花 */ s.frzCd = G.t + sec(6); s.frBig = !!e.bb; G.UI.toast && 0; } }
   function shock(e) { const s = e.st2 = e.st2 || {}; s.sk = sec(6); }
   function armor(e) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, 20); e.db.defT = Math.max(e.db.defT || 0, sec(5)); (e.st2 = e.st2 || {}).ha = sec(5); }
@@ -682,7 +685,7 @@ G.MOD(1250, '129_magatama', (function () {
     const r = dm0.apply(this, arguments); if (opt && (opt.rune || opt.dot)) return r;
     if (raw && e.hp < hp0) try { reso6(e, big, G.NUMS.length > n0 && G.NUMS[G.NUMS.length - 1] && G.NUMS[G.NUMS.length - 1].crit); } catch (x) { console.warn('reso6', x); }
     try { if (E.burn && Math.random() < E.burn / 100 && G.PROC('mgBurn', 180, e)) { e.bleed = Math.max(e.bleed || 0, 180); pop(e, '燃', '#ff8a50'); }
-      if (E.frz && e.hp > 0 && Math.random() < E.frz / 100 && G.PROC('mgFrz', 240, e)) { e.stun = Math.max(e.stun || 0, 36); pop(e, '凍', '#9fe0ff'); }
+      if (E.frz && e.hp > 0 && !e.bb && !e.boss && Math.random() < E.frz / 100 && G.PROC('mgFrz', 240, e)) { e.stun = Math.max(e.stun || 0, 36); pop(e, '凍', '#9fe0ff'); }
       if (E.thun && Math.random() < 0.12 && G.PROC('mgThun', 90)) for (const o of near(e, HH() * 3, E.thun2 ? 2 : 1)) { G.damageOni(o, E.thun / 100, false, false, { mg: 1 }); pop(o, '雷', '#c8b0ff'); }
       if (E.holy && G.PROC('mgHoly', 60)) heal(E.holy);
     } catch (x) {}

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 07_rpg.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 等級、裝備、難度與平衡
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -190,9 +191,9 @@ G.MOD(750, '73_diff', (function () {
   const isB = e => e.bb || e.boss;
   function phase(e, d) { if (!isB(e) || e.st === 'dead' || !(e.hp > 0) || e.doll) return; const nm = e.name || '頭目';
     if (d.form2 && !e._f2 && e.hp < e.hpMax * 0.5) { e._f2 = 1; if (e.enc) e.enc._f2 = 1; G.UI.banner(nm + '　第二型態', '出招更頻繁'); G.SC.shake = 7; }
-    if (d.rage && !e._rage && e.hp < e.hpMax * 0.3) { e._rage = 1; e.atk = Math.round(e.atk * 1.25); if (e.enc) e.enc._rage = 1; G.UI.banner(nm + '　狂暴', '攻擊提高、動作加快'); G.SC.shake = 8; }
-    const enc = e.enc; if (enc && enc.tk !== undefined) { if (enc.ck0 === undefined) enc.ck0 = enc.ck; enc.ck = enc.ck0 * (enc._rage ? 0.7 : 1) * (enc._f2 ? 0.85 : 1); } }
-  G.GDIFF.spOf = e => cur().sp * (e && e._rage ? 1.15 : 1);
+    if (d.rage && !e._rage && e.hp < e.hpMax * 0.3) { e._rage = 1; e.atk = Math.round(e.atk * 1.25); if (e.enc) e.enc._rage = 1; G.SC.shake = 8; }
+    }   /* r3.885.0：出招間隔統一在 26_boss encStep 算（原本這裡每格蓋回去，剩兩成五血的加快沒有作用） */
+  G.GDIFF.spOf = e => cur().sp * (e && e._rage ? 1.15 : 1) * (e && e._lo && e.enc && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) ? [1, 1.2, 1.4][e._lo] : 1);
   const st0 = G.oniStep; G.oniStep = function (e) { const d = cur(); if (d.rage) phase(e, d); const sp = G.GDIFF.spOf(e); if (sp === 1 || (e.mv && e.mv.t >= (e.mv.W || 0) && G.FOEAI && G.FOEAI.GAPM && G.FOEAI.GAPM.has(e.mv.k))) return st0(e);   /* r3.289.0：突進移動中不套難度加速 */
     e._sp = (e._sp || 0) + sp; let n = 0; while (e._sp >= 1 && n < 2) { e._sp -= 1; n++; st0(e); } };
   /* ---------- 經驗、稀品以上掉率 ---------- */
@@ -319,7 +320,7 @@ G.MOD(1190, '122_bal', (function () {
     Object.defineProperty(e, 'stun', { configurable: true, enumerable: true, get: () => v,
       set(n) { n = +n || 0; if (e._ccRaw) { e._ccRaw = 0; v = n; return; }   // r3.104.0：破韌倒地不縮短（131_foes）
         if (n <= v + 1) { v = n; return; }   // 遞減／不變：照常
-        const boss = e.bb || e.boss, elite = e.elite; if (!boss && !elite) { v = n; return; }
+        const boss = e.bb || e.boss, elite = e.elite; if (boss && n < 1e8 && !((e._stunOK || 0) > (G.t || 0))) return;   /* r3.885.0：頭目只有破防會停（破防走 _ccRaw），暈眩、冰凍、定身一律無效 */ if (!boss && !elite) { v = n; return; }
         const t = G.t || 0; if ((e._ccImm || 0) > t) return;
         const c = e._cc && t - e._cc.t < 600 ? e._cc : (e._cc = { n: 0, t }); c.n++; c.t = t;
         if (c.n >= 3) { e._ccImm = t + 180; e._cc = null; return; }

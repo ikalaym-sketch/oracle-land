@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -358,7 +358,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = Math.max(0, H.hp - d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
     else if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = Math.sign(srcX - H.x) || H.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }
-    G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; return true;
+    G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (gd || !(G.REACT && G.REACT(srcX))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; return true;
   };
   /* r3.557：怪物被打到「開著的出入口」前（主角追過去會換圖）→ 傳送回地圖中間。只處理 2 秒內被打過的怪（不動從邊上進場的波次）；頭目、合戰不處理 */
   function exitGuard(e) { if (e.flash > 0) e._lh = G.t; if (!(G.t - (e._lh || -1e9) < 120) || (G.t + (e.idx || 0)) % 6) return;
@@ -413,7 +413,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
       tryMove(e, mx, my);
     } else if (e.st === 'atk') {
       const ms = e.t * TK, hitMs = e.atkMs * 0.48;
-      if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; { const fx = (T.x - e.x) * e.face, hd = fx > -10 && fx < reach && Math.abs(T.y - e.y) < 30 ? 200 : 70; e.hold = hd; e.atkMs += hd; }   /* r3.221.0：命中那一格停 0.2 秒再收招；r3.832.0：揮空只停 0.07 秒 */ SC.shake = 3 + 2 * rr; if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */
+      if (!e.atkHit && ms >= hitMs) { e.atkHit = true; e.hm = ms; { const fx = (T.x - e.x) * e.face, hd = fx > -10 && fx < reach && Math.abs(T.y - e.y) < 30 ? 200 : 70; e.hold = hd; e.atkMs += hd; }   /* r3.221.0：命中那一格停 0.2 秒再收招；r3.832.0：揮空只停 0.07 秒 */ SC.shake = 3 + 2 * rr; if (G.SFX) G.SFX.land(e, { basic: 1, x: e.x + e.face * 40 * rr, y: e.y }); if (G.FOEAI && G.FOEAI.meleeFx && e._fc !== 'ranged' && e._fc !== 'spirit') G.FOEAI.meleeFx(e);   /* r3.197.0：普通近戰出手時有爪痕／揮擊弧光 */
         G.FX.push({ k: 'dust', x: e.x + e.face * 60 * rr, y: e.y, t: 0, life: 20 });
         const rx = (H.x - e.x) * e.face;
         if (G.FOEHIT && T === H) { const da = G.BODY2 && G.BODY2.pfo(), ox = da ? da.ox : H.x, oy = da ? da.oy : H.y, rxo = (ox - e.x) * e.face; if ((rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30) || (rxo > -10 && rxo < reach && Math.abs(oy - e.y) < 30)) G.FOEHIT(e, e.x); }   /* r3.720.0：真的會打中原位置的那一刻（完美閃避讀這個，不再讀 atkHit） */
@@ -424,7 +424,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !cheat('god') && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
           const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = Math.max(0, H.hp - d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
-          G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); G.hitstop = 4; G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
+          G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (!(G.REACT && G.REACT(e.x, e))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (45 + Math.random() * 45) * (e._cit || 1); }   /* r3.564：出手後冷卻 70～140 → 45～90 格 */
     }
   };
@@ -461,7 +461,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
 
   /* ---------- NPC（白丸：單張立繪＋呼吸起伏） ---------- */
   G.drawNpc = function (n) {
-    if (n.anim) { if (!n.u || !n.clip) return; const s = SC.depth(n.y), sc = (G.partyScale && G.partyScale(n.anim, s)) || G.HERO_H * n.hk * s / (n.u.refH || 130);   /* r3.266.1：夥伴圖集的站位跟出戰同一個身高基準（原本任務站位大 38～52%） */ if (Math.abs(n.x - (n._px || n.x)) > 0.2 || Math.abs(n.y - (n._py || n.y)) > 0.2) n._mvT = G.t; n._px = n.x; n._py = n.y; if (Math.abs(G.H.x - n.x) > 6 && !(G.t - n._mvT < 10)) n.face = Math.sign(G.H.x - n.x);   /* 正在走的人看前面，停下來才轉向主角（原本走路也一直看主角，變成倒著走） */ shadow(n.x, n.y, 16 * s * n.hk); A.draw(n.u, A.frameAt(n.clip, G.t * 16.7), n.x, n.y, sc, n.face * (n.nat || 1) < 0, n.alpha === undefined ? 1 : n.alpha); return; }   // r3.18.3：頭目／夥伴委託人
+    if (n.anim) { if (!n.u || !n.clip) return; const s = SC.depth(n.y), sc = (G.partyScale && G.partyScale(n.anim, s)) || G.HERO_H * n.hk * s / (n.u.refH || 130);   /* r3.266.1：夥伴圖集的站位跟出戰同一個身高基準（原本任務站位大 38～52%） */ if (Math.abs(n.x - (n._px || n.x)) > 0.2 || Math.abs(n.y - (n._py || n.y)) > 0.2) n._mvT = G.t; n._px = n.x; n._py = n.y; if (Math.abs(G.H.x - n.x) > 6 && !(G.t - n._mvT < 10)) n.face = Math.sign(G.H.x - n.x);   /* 正在走的人看前面，停下來才轉向主角（原本走路也一直看主角，變成倒著走） */ shadow(n.x, n.y, 16 * s * n.hk); A.draw(n.u, A.frameAt(n.clip, n._cms === undefined ? G.t * 16.7 : n._cms), n.x, n.y, sc, n.face * (n.nat || 1) < 0, n.alpha === undefined ? 1 : n.alpha); return; }   // r3.18.3：頭目／夥伴委託人
     if (n.npc) {   // 圖集 NPC：f[0]＝待機、f[1]＝說話；母稿面向右
       const d = G.D.npc[n.npc], s = SC.depth(n.y), f = d.f[G.DLG.who === n.name || n.speaking ? 1 : 0], sc = G.HERO_H * d.ratio * s / d.h;
       if (n.talkTo) { if (Math.abs(n.talkTo.x - n.x) > 4) n.face = Math.sign(n.talkTo.x - n.x); }

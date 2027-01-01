@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 163_heart.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴心事
@@ -66,7 +67,7 @@ G.MOD(1520, '163_heart', (function () {
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
     if (G.t % 30 || G.t - enT < 100 || G.mode !== 'play' || !safe() || G.DLG.active() || SC.trans || (G.MENU && G.MENU.open)) return;
     if (busy()) return;   /* r3.407.0：本圖有主線／劇情步驟、世界事件、頭目戰、剛結束對話 3 秒內：先不開口 */
-    const away = pid => F().post_bye && !(PY.slots && PY.slots().includes(pid));   /* r3.557：結局告別後，不在隊伍裡的夥伴（回到各自的地方）不主動開口 */
+    const away = pid => !(PY.slots && PY.slots().includes(pid));   /* r3.885.0：沒出戰的夥伴在神社等你去找他，不再隔空開口 */   /* r3.557：結局告別後，不在隊伍裡的夥伴（回到各自的地方）不主動開口 */
     for (const h of L) { if (F()['ha_' + h.qid] || HT.state(h.pid) !== 1 || away(h.pid)) continue; HT.talk(h.pid); break; } };
   /* 頭上的「…」：有心事還沒聽的夥伴（跟任務記號同一種字樣） */
   const BUB = new Image(); BUB.src = 'a/p/objs/ui_heart_bubble.webp?v=' + G.VER;
@@ -208,7 +209,7 @@ try {
   function echo() { if (fired || G.t - enT < 160 || G.t - doneAt < 600 || G.DLG.active() || (G.QSTAGE && G.QSTAGE.Z) || (G.HUB && G.HUB.card) || SC.trans || (G.MENU && G.MENU.open) || G.E.some(e => e.st !== 'dead')) return; if (Q.L.some(q => { const s = q.main && Q.cur(q.id); return s && s.map === SC.id && /^(fn|cut)$/.test(s.t); })) return;   /* 主線正要在這張圖演：夥伴的話等一下再說 */
     /* r3.753.0：掃墳回響原本與還白羽共用 id h6，舊檔若在破關前就有 he_h6，那一定是掃墳 → 轉成 h6b */
     if (F().he_h6 && !F().he_h6b && !F().he_h6m) { F().he_h6m = 1; if (!(F().gameClear || F().ending)) { F().he_h6b = 1; delete F().he_h6; } }
-    for (const e of EC) { if (F()['he_' + e.id] || !D(e.q)) continue; const hp = Q.by[e.q] && Q.by[e.q].heart; if (hp && G.PARTY && !G.PARTY.joined(hp)) continue; if (!e.ok()) continue;   /* r3.495.0：夥伴還沒加入（或已退出）不播回響 */ F()['he_' + e.id] = true; fired = 1; G.DLG.start(e.L(), () => G.SAVE.markDirty()); return; } }
+    for (const e of EC) { if (F()['he_' + e.id] || !D(e.q)) continue; const hp = Q.by[e.q] && Q.by[e.q].heart; if (hp && G.PARTY && (!G.PARTY.joined(hp) || (HT.at && HT.at(hp)))) continue;   /* 他就站在這裡：找他聊才說 */ if (!e.ok()) continue;   /* r3.495.0：夥伴還沒加入（或已退出）不播回響 */ F()['he_' + e.id] = true; fired = 1; G.DLG.start(e.L(), () => G.SAVE.markDirty()); return; } }
   for (const id of ['c9_s_hayate', 'c10_s_shion']) { const q = Q.by[id], d0 = q && q.done; if (q) q.done = function () { doneAt = G.t; fired = 1; d0 && d0.apply(this, arguments); }; }
 
   /* ============================ 接線 ============================ */
@@ -444,4 +445,90 @@ try {
   HT.T4 = { ap: () => AP, en: () => EN };
 })();
 } catch (e) { console.error('163_heart 原166段', e); }
+}));
+
+/* ■ 163_stay
+ * 內容    : 沒出戰的夥伴（結局前住在神社；結局後照 149 回各自的家，城裡、神社只是偶爾來玩）
+ *           1. 在哪裡：最多三位在神社、三位在兩岸城閒逛（大約 8 分鐘重新分一次；有新的話想說的先留在神社）。淪陷到收復之間都在神社。
+ *           2. 人＝路人系統（20_npc）的一員：用夥伴自己的圖走動、跟居民搭話、頭上泡泡。城裡有專屬的台詞（talk.json 的 b、c）。
+ *           3. 點他：先打招呼（看天氣、早晚、進度），選「聊一會兒」「給你這個」「切磋」「一起走吧」。心事、回響的小劇情也改成找他聊才說。
+ *           4. 變熟：聊天、吃飯、送點心、一起打贏頭目都算（rpg.comp[id].wm）。不顯示數字，五段：2 主動招呼；小連攜 +3%｜3 連攜條快 5%｜4 主角血少時喊話、擋在前面；小連攜再 +3%｜5 傷害 +5%。
+ *           5. 休息時可以選跟誰一起吃，那位 10 分鐘內傷害 +5%。
+ *           6. 神社的四場守城戰：留守的夥伴一起打（傷害 ×0.5），敵人也會打他們、會倒下、可以去扶；敵人變多、來得更快、最後多一隻精英。
+ * 依賴    : 20_npc（AMB）、49_party、10_banter（T.L、T.tw）、157 HW.startFight、356 QSTAGE.ritual
+ * 存檔    : rpg.comp[id].wm 熟度、wl 打過招呼的段、si 聊到第幾段、gt 上次送點心的時間
+ */
+G.MOD(1525, '163_stay', (function () {
+  'use strict';
+  const Q = G.QST, PY = G.PARTY, SC = G.SC, H = G.H, HT = G.HEART, AM = G.AMB, F = G.FN.flags, act = G.FN.act, say = G.FN.say; if (!Q || !PY || !HT || !AM) return;
+  const IDS = ['shiro', 'shion', 'kuzuha', 'hayate', 'ibaraki', 'yorimitsu', 'takemikazuchi', 'enno'], TL = () => (G.TEXT && G.TEXT.L && G.TEXT.L.h) || null, nm = id => PY.DEF[id].name, cd = id => PY.data(id), pick = G.FN.pick;
+  const slots = () => PY.slots(), out = id => PY.joined(id) && !slots().includes(id), bye = () => !!F().post_bye, tkOn = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
+  /* ---------- 變熟 ---------- */
+  const LV = [0, 6, 15, 28, 45], lvOf = id => { const w = cd(id).wm || 0; let l = 0; while (l < 4 && w >= LV[l + 1]) l++; return l + 1; };
+  HT.warm = (id, n) => { if (!PY.DEF[id] || !PY.joined(id)) return; const c = cd(id); c.wm = Math.min(60, (c.wm || 0) + n); G.SAVE.markDirty(); }; HT.close = lvOf;
+  /* ---------- 誰在哪裡 ---------- */
+  let SEED = Math.floor(Math.random() * 1e6), blk = -1, ORD = []; const news = id => HT.state(id) === 1 || !!nextSit(id) || !!echoOf(id);
+  const order = () => { const b = Math.floor(G.t / 28800); if (b !== blk || !ORD.length) { blk = b; SEED = (SEED * 16807 + 7) % 2147483647; let s = SEED; const r = () => (s = s * 16807 % 2147483647) / 2147483647; ORD = IDS.map(i => [i, r()]).sort((a, b2) => a[1] - b2[1]).map(a => a[0]); } return ORD; };
+  const cityOk = () => { const V = G.HUBV && G.HUBV.state && G.HUBV.state(); return !(Q.isDone('hw1') && !Q.isDone('hw8')) && !/^(ruin|war|rebuild)$/.test(V || ''); };
+  function plan() { const L = order().filter(out), S = [], C = []; if (bye()) { if (cityOk()) for (const id of L) if (id !== 'yorimitsu' && C.length < 2) C.push(id); return { S, C }; }   /* 結局後：各自回家（149），城裡偶爾來兩位 */
+    const ns = cityOk() ? (L.length < 2 ? 0 : Math.min(3, Math.max(1, Math.floor(L.length * 0.45)))) : 0, N = L.filter(news).concat(L.filter(i => !news(i))); N.forEach(i => { if (S.length < Math.min(3, L.length - ns)) S.push(i); else if (C.length < Math.max(ns, cityOk() ? Math.min(3, L.length - 3) : 0)) C.push(i); }); if (L.length === 1 && cityOk() && SEED % 3 === 0 && !news(L[0])) { S.length = 0; C.push(L[0]); } return { S, C }; }
+  /* 神社的位置 [白天, 晚上, 下雨]：離開小雪、澄岳、任務的人站的地方 */
+  const AT = { shiro: [[690, 506], [690, 446], [690, 440]], shion: [[1390, 548], [1390, 548], [960, 440]], kuzuha: [[272, 510], [272, 510], [735, 440]], hayate: [[1230, 558], [1010, 468], [1005, 440]], ibaraki: [[1160, 680], [510, 684], [825, 440]], yorimitsu: [[950, 566], [930, 452], [915, 440]], takemikazuchi: [[500, 636], [500, 636], [780, 440]], enno: [[1240, 786], [800, 446], [870, 440]] };
+  let mine = [], sid = null, adding = 0;
+  const inEv = () => tkOn() || !!(G.KASSEN && typeof G.KASSEN.on === 'function' && G.KASSEN.on()) || !!(G.INTRO && G.INTRO.active && G.INTRO.active()) || (G.QSTAGE && G.QSTAGE.Z && !GF) || !!GF || !AM.list;
+  function rm(id) { const n = mine.find(q => q.pt === id); if (!n) return; mine = mine.filter(q => q !== n); AM.remove(n); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'stay_' + id); }
+  function put(id, city) { const D = PY.DEF[id], u = D.unit({ id, stg: PY.stage ? PY.stage(id) : 1 }), me = SC.id; let p;
+    if (city) { for (let k = 0; k < 40 && !p; k++) { const x = 160 + Math.random() * (SC.def.w - 320), y = SC.y0 + Math.random() * (SC.y1 - SC.y0); if ((SC.room ? SC.room(x, y) >= 3 : SC.walkable(x, y)) && !(G.HUBV && G.HUBV.offBridge && G.HUBV.offBridge(x, y)) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && !AM.list.some(n => Math.hypot(n.x - x, n.y - y) < 90)) p = [x, y]; } }
+    else { const MF = G.MAPFX, w = (MF && MF.wxNow) || '', A = AT[id], a = /[rRS]/.test(w) ? A[2] : MF && MF.isNight && MF.isNight() ? A[1] : A[0]; p = SC.snap ? SC.snap(a[0], a[1], 'open', 160) : a; } if (!p) return;
+    const wet = !city && /[rRS]/.test((G.MAPFX && G.MAPFX.wxNow) || ''); adding++; Promise.resolve(G.ANIM.load(u)).then(un => { const X = un && un.act, pre = D.pre || ''; if (X) for (const k of ['idle', 'walk']) { const a = X[pre + k] || (k === 'walk' && X[pre + 'run']); if (a) X[k] = a; } return AM.add(u, p[0], p[1], { name: nm(id), pid: id, role: 'partner', pt: id, R: wet ? 50 : 420, roam: wet ? 0 : 1, spd: 0.62, r: D.ratio || 1, hold: false, alpha: 0, _fa: 0, flp: !!D.flip !== (id === 'ibaraki'), t: 120 + Math.random() * 200 }); }).then(n => { adding--; if (!n) return; if (SC.id !== me || !out(id) || mine.some(q => q.pt === id) || GF) { AM.remove(n); return; } n.onTalk = () => talk(id); n.bt = G.t + 200 + Math.random() * 400; mine.push(n); }, () => { adding--; }); }
+  function sync() { const id = SC.id, city = id === 'hub_city', shr = id === 'hub_shrine'; if (sid !== id) { sid = id; mine = []; } if (!city && !shr) return; if (mine.length) mine = mine.filter(n => AM.list.includes(n) || (G.DEF && G.DEF.on)); if (inEv() || SC.trans) { if (GF || tkOn()) for (const n of mine.slice()) rm(n.pt); return; } if (adding) return;
+    const P = plan(), L = city ? P.C : P.S; for (const n of mine.slice()) if (!out(n.pt) || (!L.includes(n.pt) && !n.chat && Math.hypot(n.x - H.x, n.y - H.y) > 700)) rm(n.pt); for (const i of L) if (!mine.some(n => n.pt === i) && mine.length < 3) put(i, city);
+    for (const n of mine) { const mid = 'stay_' + n.pt, M = G.HUB && G.HUB.marks, has = M && M.find(m => m.id === mid), on = news(n.pt) && !n.chat; if (M && on && !has) M.push({ id: mid, n, get x() { return n.x; }, set x(v) {}, get y() { return n.y; }, set y(v) {}, label: n.name, pid: n.pt, kind: 'talk', main: false, lh: 1.2, run: () => talk(n.pt) }); else if (has && !on) G.HUB.marks = M.filter(m => m !== has); } }
+  HT.at = id => mine.some(n => n.pt === id);
+  /* ---------- 城裡自己說的話（泡泡） ---------- */
+  const SAID = {}, fresh = (L, f) => { const A = L.filter(f), B = A.filter(r => !(G.t - (SAID[r[r.length - 1]] || -1e9) < 36000)); return B.length ? B : A; };
+  const fit = (r, o) => AM.inP(r[o + 2], r[o + 3]) && G.TEXT.tw(r[o], r[o + 1]);
+  function mono() { for (const n of mine) { if (G.t < n.bt || n.chat || n.st === 'talk' || n.st === 'meet' || G.DLG.active()) continue; n.bt = G.t + 700 + Math.random() * 700; if (SC.id !== 'hub_city' || Math.hypot(n.x - H.x, (n.y - H.y) * 1.3) > 520) continue; const L = fresh((G.TEXT.L.b || []).filter(r => r[0] === n.pt), r => fit(r, 1)), w = L.filter(r => r[1] !== 'any' || r[2] !== 'any'), A = w.length && Math.random() < 0.5 ? w : L; if (!A.length) continue; const r = pick(A); if (AM.bubble(n, r[5], 130 + r[5].length * 8) !== false) SAID[r[5]] = G.t; return; } }
+  /* ---------- 說話 ---------- */
+  const nextSit = id => { const h = TL(), L = h && h.sit[id], c = cd(id), r = L && L[c.si | 0]; return r && AM.P() >= r.p ? r : null; };
+  const echoOf = id => { const T = HT.T && HT.T.echo; if (!T) return null; return T.find(e => { if (F()['he_' + e.id] || !Q.isDone(e.q)) return false; const q = Q.by[e.q]; if (!q || q.heart !== id) return false; try { return !!e.ok(); } catch (x) { return false; } }) || null; };
+  const lines = L => L.map(([w, t]) => say(w === 'ibaraki' ? '茨木' : w, t));
+  function greet(id) { const h = TL(), c = cd(id), l = lvOf(id); if (l > (c.wl || 1)) { c.wl = l; G.SAVE.markDirty(); const s = l < 4 && h.up[id] && h.up[id][l]; if (typeof s === 'string') return s; }
+    if (SC.id === 'hub_city') { const L = fresh((G.TEXT.L.b || []).filter(r => r[0] === id), r => fit(r, 1)); if (L.length) { const r = pick(L); SAID[r[5]] = G.t; return r[5]; } }
+    const old = t => G.t - (SAID[t] || -1e9) < 36000, A = h.hi[id].filter(r => fit(r, 0) && !old(r[4])), w = A.filter(r => r[0] !== 'any' || r[1] !== 'any'), B = w.length && Math.random() < 0.6 ? w : A, t = B.length ? pick(B)[4] : ag(id); SAID[t] = G.t; return t; }
+  const ag = id => { const L = TL().again[id]; return L.slice().sort((a, b) => (SAID[a] || -1e9) - (SAID[b] || -1e9))[0]; };   /* 說過的排後面：不會連續講同一句 */
+  const LIKE = { shiro: 'daifuku', hayate: 'konpeito', kuzuha: 'mitarashi', ibaraki: 'amazake', shion: 'kuzuyu', yorimitsu: 'genmaicha', takemikazuchi: 'hojicha', enno: 'dango' };
+  const teas = () => { const I = (G.RPG.d().itm) || {}; return ((G.SHOP2 && G.SHOP2.TEA) || []).filter(t => I['tea_' + t.k] > 0); };
+  function talk(id, hello) { const n = mine.find(q => q.pt === id); if (!TL() || G.DLG.active()) return; if (n) { n.chat = true; n.st = 'idle'; AM.bubs = AM.bubs.filter(b => b.n !== n); if (AM.conv && (AM.conv.a === n || AM.conv.b === n)) AM.conv = null; n.face = H.x < n.x ? -1 : 1; }
+    const end = () => { if (n) { n.chat = false; n.t = 160; } }, go = f => [act(() => G.STORY.later(2, f))], c = cd(id), C = [{ label: '聊一會兒', then: go(() => sit(id)) }]; if (Date.now() - (c.gt || 0) > 12e5 && teas().length) C.push({ label: '給你這個', then: go(() => gift(id)) });
+    if (PY.sparDo && !PY.data(id).prac) C.push({ label: '切磋', then: go(() => PY.sparDo(id)) }); C.push({ label: '一起走吧', then: go(() => join(id)) }, { label: '再見', then: [] }); G.DLG.start([say(id === 'ibaraki' ? '茨木' : id, hello || greet(id)), { choice: C }], end); }
+  HT.stayTalk = (id, hello) => talk(id, hello);
+  const AG = {}, HQ = {};
+  function sit(id) { const n = mine.find(q => q.pt === id), c = cd(id), end = k => () => { if (n) { n.chat = false; n.t = 200; } HT.warm(id, k); }; if (n) n.chat = true;
+    if (HT.state(id) === 1 && !(G.t - (HQ[id] || -1e9) < 14400) && HT.talk(id)) { HQ[id] = G.t; if (n) n.chat = false; return; }   /* 心事：說過「晚點再說」就先聊別的，過一陣子才再提 */ const e = echoOf(id); if (e) { F()['he_' + e.id] = true; G.DLG.start(e.L(), end(3)); return; }
+    const r = nextSit(id); if (r) { c.si = (c.si | 0) + 1; G.SAVE.markDirty(); G.DLG.start(lines(r.L), end(3)); return; } const first = !(G.t - (AG[id] || -1e9) < 28800); AG[id] = G.t; const t = ag(id); SAID[t] = G.t; G.DLG.start([say(id === 'ibaraki' ? '茨木' : id, t)], end(first ? 1 : 0)); }
+  function gift(id) { const n = mine.find(q => q.pt === id), T = teas(); if (!T.length) return; if (n) n.chat = true; const like = LIKE[id]; T.sort((a, b) => (b.k === like) - (a.k === like));
+    G.DLG.start([{ choice: T.slice(0, 5).map(t => ({ label: t.n, then: [act(() => { const c = cd(id), ok = t.k === like; G.ITEMS.add('tea_' + t.k, -1); c.gt = Date.now(); HT.warm(id, ok ? 4 : 2); G.STORY.later(2, () => G.DLG.start([say(id === 'ibaraki' ? '茨木' : id, pick(TL().gift[id][ok ? 'like' : 'ok']))], () => { if (n) n.chat = false; })); })] })).concat([{ label: '算了', then: [] }]) }], () => { if (n) n.chat = false; }); }
+  function join(id) { const s = slots(), e = s.slice(0, 2).indexOf(null), set = i => { const n = mine.find(q => q.pt === id), p = n && [n.x, n.y]; rm(id); PY.setSlot(i, id); F()['post_back_' + id] = 1; G.SAVE.markDirty(); const P = PY.list.find(q => q.id === id); if (P && p) { P.x = p[0]; P.y = p[1]; } G.UI.toast(nm(id) + ' 一起走'); }; if (e >= 0) return set(e);
+    G.DLG.start([{ choice: s.slice(0, 2).map((o, i) => ({ label: '換下' + nm(o), then: [act(() => set(i))] })).concat([{ label: '算了', then: [] }]) }]); }
+  /* ---------- 休息：跟誰一起吃 ---------- */
+  let MB = null; const mealOk = id => MB && MB.id === id && G.t < MB.t;
+  HT.meal = go => { const h = TL(); if (!h || tkOn() || !(SC.id === 'hub_shrine' || SC.id === 'hub_city')) return false; const L = slots().filter(Boolean).filter(i => PY.joined(i) && h.meal[i]).concat(mine.map(n => n.pt)).filter((a, i, A) => A.indexOf(a) === i).slice(0, 5); if (!L.length) return false;
+    G.DLG.start([{ choice: L.map(i => ({ label: '跟' + nm(i) + '一起吃', then: [act(() => G.STORY.later(2, () => G.DLG.start(lines(pick(h.meal[i])), () => { MB = { id: i, t: G.t + 36000 }; HT.warm(i, 2); go(); })))] })).concat([{ label: '自己休息', then: [act(() => G.STORY.later(2, go))] }, { label: '算了', then: [] }]) }]); return true; };
+  /* ---------- 變熟的好處、守城戰的傷害 ---------- */
+  const d0 = PY.dmg; PY.dmg = function (P, e, mult, o) { if (P && !tkOn()) { const l = lvOf(P.id), ch = o && o.ch; mult *= (P.gst ? 0.5 : 1) * (l >= 5 ? 1.05 : 1) * (ch === 'smallCombo' ? (l >= 4 ? 1.06 : l >= 2 ? 1.03 : 1) : 1) * (mealOk(P.id) ? 1.05 : 1); const k0 = P.link || 0, r = d0.call(this, P, e, mult, o); if (l >= 3 && P.link > k0) P.link = Math.min(100, P.link + (P.link - k0) * 0.05); return r; } return d0.apply(this, arguments); };
+  let low = 0; const shout = () => { if (!(H.hp > 0) || H.hp > H.hpMax * 0.3 || G.t < low || tkOn() || !TL()) return; const P = PY.list.find(q => q.st !== 'down' && !q.gst && lvOf(q.id) >= 4); if (!P) return; low = G.t + 10800; const s = (TL().up[P.id] || {})[4]; if (s && G.BANTER) G.BANTER.say(P.id, s, true); P.taunt = Math.max(P.taunt || 0, 240); };
+  if (G.BOSS) { const be = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { const r = be && be.apply(this, arguments); if (!tkOn()) for (const P of PY.list) if (!P.gst) HT.warm(P.id, 1); return r; }; }
+  /* ---------- 神社的守城戰：留守的夥伴一起打 ---------- */
+  let GF = null; const POST = [[640, 560], [930, 560], [780, 690]];
+  function guard() { if (GF || tkOn()) return 0; const L = plan().S.concat(order().filter(out)).filter((a, i, A) => A.indexOf(a) === i && !bye()).slice(0, 3); GF = { L, t: G.t }; const P0 = {}; for (const n of mine) P0[n.pt] = [n.x, n.y]; for (const n of mine.slice()) rm(n.pt);
+    PY.guests = L.map((id, i) => ({ id, x: POST[i][0], y: POST[i][1], at: P0[id] })); PY.sync(); return L.length; }
+  function guardEnd() { if (!GF) return; GF = null; PY.guests = null; PY.sync(); }
+  /* 敵人：人數 ×1.35，每多一位夥伴再 +0.2；分批湧上來；最後一波多一隻精英 */
+  HT.shrineFight = o => { const g = guard(), k = 1.35 + 0.2 * g; o = Object.assign({}, o); o.cap = Math.min(13, 9 + g); o.waves = o.waves.map((w, i, A) => Object.assign({}, w, { n: Math.round(w.n * k), batch: 2, gap: 200, hpK: w.hpK, atkK: 1.1, els: (w.els || []).concat(i === A.length - 1 && w.eliteT ? [[o.el2 || '先鋒', w.t[w.t.length - 1], 3]] : []) })); for (const w of o.waves) if (!w.els.length) delete w.els; return o; };
+  HT.guardOn = guard; HT.shrineGuard = o => { const g = bye() ? 0 : Math.min(3, order().filter(out).length); return Object.assign({}, o, { maxN: (o.maxN || 5) + 2 + g, every: Math.round((o.every || 480) * 0.68), dur: (o.dur || 40) + 12, el2: 1 }); };
+  const fighting = () => (G.HW && G.HW.fight && G.HW.fight.map === 'hub_shrine') || (G.QSTAGE && G.QSTAGE.ritOn && G.QSTAGE.ritOn());
+  /* ---------- 每格 ---------- */
+  const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0(); try { if (GF && (SC.id !== 'hub_shrine' || (G.t - GF.t > 90 && !fighting()))) guardEnd(); if (G.t % 30 === 11 && G.mode === 'play' && !G.DLG.active()) { sync(); mono(); shout(); } } catch (x) { console.warn('stay', x); } };
+  G.STAY = { plan, talk, sit, gift, join, sync, get mine() { return mine; }, get GF() { return GF; }, lvOf, nextSit, AT };
 }));

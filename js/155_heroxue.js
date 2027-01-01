@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 155_heroxue.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -82,12 +83,24 @@ G.MOD(700, '68_xue', (function () {
     if (!hm || hm.n !== X.o || !M.includes(hm)) { G.HUB.marks = M.filter(m => m !== hm && m.id !== 'xhome'); hm = { id: 'xhome', n: X.o, x: X.o.x, y: X.o.y, label: '小雪', kind: 'talk', main: true, noTag: 1, run: homeAsk }; G.HUB.marks.push(hm); } hm.x = X.o.x; hm.y = X.o.y; }
   /* 進神社：跟著來的小雪，從你旁邊走到她平常站的地方（原本一進門她就已經站在那裡） */
   let wi = null, wiT = 0; const wiPut = () => { const n = SC.id === 'hub_shrine' && G.NPC.find(k => k.npc === 'xue' && k.x > -900); if (n) { wiT = 0; n.x = H.x + 46; n.y = H.y + 8; n.face = -1; wi = n; } };
-  function walkIn() { if (wiT > 0) { wiT--; wiPut(); } if (!wi) return; if (SC.id !== 'hub_shrine' || !G.NPC.includes(wi)) { wi = null; return; } if (G.DLG.active() || (G.STORY && G.STORY.cut) || SC.trans || homeC()) return;   /* 夜談、去後山之前，她就站在你旁邊 */ const dx = STAND[0] - wi.x, dy = STAND[1] - wi.y, d = Math.hypot(dx, dy);
-    if (d < 6 || wi.x < -900) { if (wi.x > -900) { wi.x = STAND[0]; wi.y = STAND[1]; wi.face = -1; } wi.walking = false; wi = null; return; } const v = Math.min(d, 2.1); wi.x += dx / d * v; wi.y += dy / d * v; wi.face = Math.sign(dx) || wi.face; wi.walking = true; }
+  function walkIn() { if (wiT > 0) { wiT--; wiPut(); } if (!wi) return; if (SC.id !== 'hub_shrine' || !G.NPC.includes(wi)) { wi = null; return; } if (G.DLG.active() || (G.STORY && G.STORY.cut) || SC.trans || homeC()) return;   /* 夜談、去後山之前，她就站在你旁邊 */ wi = null; }
+  /* r3.885.0：小雪在神社自己到處走：空地、手水舍、神木、屋簷下；下雨留在屋簷下；到了有時寫點東西、晚上舉燈看看、坐一下。
+   * 停下來的時候：主角靠近、有人說話、劇情演出、等著跟你去後山或夜談、任務要在她平常站的地方演。走路照 NAVF 的路線，不穿過房子。 */
+  const SW = { t: 90, p: null }; const atHome = () => Q.marks.some(m => m.q && m.q !== 1 && !m.n && m.x > -900 && Math.hypot(m.x - STAND[0], m.y - STAND[1]) < 140);
+  function goal(n, home) { const AM = G.AMB, wet = /[rRS]/.test((G.MAPFX && G.MAPFX.wxNow) || ''); if (!AM || !G.NAVF || !G.NAVF.path) return null; const free = (x, y) => SC.room(x, y) >= 3 && !(G.OCC && G.OCC.hid(x, y) > 0.25) && !AM.crowd(n, x, y);
+    const q0 = SC.walkable(n.x, n.y) ? [n.x, n.y] : (SC.snap && SC.snap(n.x, n.y, 'walk', 120)); if (!q0) return null;
+    for (let k = 0; k < 14; k++) { let x, y; if (home) { x = STAND[0] + (Math.random() - 0.5) * 120; y = STAND[1] + Math.random() * 40; } else if (wet) { x = 690 + Math.random() * 310; y = 438 + Math.random() * 12; } else { x = 90 + Math.random() * (SC.def.w - 180); y = 410 + Math.random() * 400; }
+      if (!free(x, y)) continue; const P = G.NAVF.path(q0[0], q0[1], x, y); if (!P || !P.length) continue; if (q0[0] !== n.x || q0[1] !== n.y) P.unshift(q0); let L = 0, a = [n.x, n.y]; for (const b of P) { L += Math.hypot(b[0] - a[0], b[1] - a[1]); a = b; } if (L > 60 && L < 900) return P; } return null; }
+  function stroll() { if (SC.id !== 'hub_shrine' || !F().prologue || wi || wiT > 0) return; const n = G.NPC.find(k => k.npc === 'xue' && k !== X.o && k.x > -900 && !k.evOff && !k._qsKeep); if (!n) return; const AM = G.AMB, halt = () => { SW.p = null; n.walking = false; };
+    if (!AM || AM.still() || (X.away && X.away()) || n._call || n._home || homeC() || (G.XE && G.XE.pend()) || (G.HW && G.HW.fight) || foeNear()) { halt(); SW.t = Math.max(SW.t, 60); return; }
+    if (Math.hypot(H.x - n.x, (H.y - n.y) * 1.5) < 110) { halt(); SW.t = Math.max(SW.t, 80); return; }
+    if (SW.p) { const g = SW.p[0], dx = g[0] - n.x, dy = g[1] - n.y, d = Math.hypot(dx, dy), v = 1.05 * SC.depth(n.y); if (d <= v) { n.x = g[0]; n.y = g[1]; SW.p.shift(); if (!SW.p.length) { halt(); SW.t = 150 + Math.random() * 360; const r = Math.random(), ng = G.MAPFX && G.MAPFX.isNight && G.MAPFX.isNight(); if (r < 0.6) n._do = { k: ng && r < 0.35 ? 'lantern' : r < 0.45 ? 'record' : 'sit', end: G.t + Math.min(SW.t - 20, 260 + Math.random() * 120) }; } return; }
+      n.x += dx / d * v; n.y += dy / d * v; if (Math.abs(dx) > 1) n.face = Math.sign(dx); n.walking = true; return; }
+    if (--SW.t <= 0) { n._do = null; SW.p = goal(n, atHome()); if (!SW.p) SW.t = 60; } }
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const came = !!X.o || Math.abs(G.t - (X.was || -9e9)) < 900; X.o = null; X.trail = []; X.entry = null; hm = null; wi = null; calm = 0;
     const sd = G.D.scenes.hub_shrine; if (id === 'hub_shrine' && sd && sd.nodes && F().prologue) sd.nodes.xue_stand = STAND.slice();
     en0(id); wiT = id === 'hub_shrine' && came && !(X.away && X.away()) ? 90 : 0; if (wiT) wiPut(); };
-  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); try { step(); walkIn(); if (++tk % 20 === 0) { shrine(); home(); } } catch (e) { console.warn('xue', e); } };
+  let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); try { step(); walkIn(); stroll(); if (++tk % 20 === 0) { shrine(); home(); } } catch (e) { console.warn('xue', e); } };
   /* r3.211.0：戰鬥中頭上的小盾牌已拿掉（改成第一次躲起來時提示一次，見上方 target()） */
 })();
 /* ---------- r3.53.0：小雪動作包（a/p/n_xue：idle walk run turn cast lantern record sit mirror_* gate_*） ----------
@@ -105,6 +118,7 @@ G.MOD(700, '68_xue', (function () {
   function motion(n) { const dx = n.x - (n._px ?? n.x), mv = Math.hypot(dx, n.y - (n._py ?? n.y)); n._px = n.x; n._py = n.y; n._v = (n._v || 0) * 0.7 + mv * 0.3; n._vx = (n._vx || 0) * 0.8 + dx * 0.2; }
   function pick(n) {
     if (X.pose && X.pose.end > G.t && (n === X.o || n.xe)) return X.pose.k;
+    if (n._do && n._do.end > G.t && !n.walking && U.act[n._do.k]) return n._do.k;
     if (n._turn && G.t - n._turn < 22) return 'turn';
     if (n._v > 0.6) return n._v > 3.4 ? 'run' : 'walk';
     if (n === X.o && still > 600 && !foe()) return 'sit';

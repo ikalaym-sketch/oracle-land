@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 256_items.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道具、名物、裝備技
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -99,7 +100,7 @@ G.MOD(990, '100_meibutsu', (function () {
     let m = mult, up = 0; const lo = H.hp < H.hpMax * 0.4;   // r3.94.0：名物增傷改相加（增傷區）
     if (on('dojigiri') && ONI.test(e.type || '')) up += 0.4 * k(ON.dojigiri);
     if (on('shuten') && lo) up += 0.4 * k(ON.shuten);
-    if (on('yukionna') && e.st2 && e.st2.frz > 0) up += 0.3 * k(ON.yukionna);
+    if (on('yukionna') && e.st2 && (e.st2.frz > 0 || e.st2.frb > G.t)) up += 0.3 * k(ON.yukionna);
     if (on('yoichi') && !e._yoichi) { e._yoichi = 1; fc = true; up += 0.5 * k(ON.yoichi); try { fanMark(e); } catch (x) {} }
     G.DZ.add(up);
     const n0 = G.NUMS.length, h0 = e.hp, r = do0.call(this, e, m, big, fc, opt); if (!(e.hp < h0)) return r;

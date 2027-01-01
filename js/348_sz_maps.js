@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 348_sz_maps.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州：地圖、百姓、世界事件
@@ -363,8 +364,8 @@ G.MOD(3150, '349_sz_folk', (function () {
     VEH.car = { u: 'n_sz_carriage', x: P.car[0], y: P.car[1], ms: Math.random() * 1600, go: 0, vx: 0 };
     if (P.boat) VEH.boat = { u: 'n_sz_ferry', x: P.boat[0], y: P.boat[1], ms: 0, go: 0, vx: 0 };
     for (const k of units) if (!A.get(k)) A.load(k).catch(() => {});
-    G.AMB.add(u('driver'), P.drv[0], P.drv[1], { name: '驛站車夫', hold: true, onTalk: n => talk(n, 'car'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '驛站車夫'), 'car') }).then(n => { if (n) { n.face = P.drv[0] < P.car[0] ? 1 : -1; strip(n); } });
-    if (P.man) G.AMB.add(u('boatman'), P.man[0], P.man[1], { name: '渡船船夫', hold: true, onTalk: n => talk(n, 'boat'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '渡船船夫'), 'boat') }).then(n => { if (n) { n.face = -1; strip(n); } }); }
+    G.AMB.add(u('driver'), P.drv[0], P.drv[1], { name: '驛站車夫', hold: true, pace: 1, px: P.drv[0], py: P.drv[1], R: 170, onTalk: n => talk(n, 'car'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '驛站車夫'), 'car') }).then(n => { if (n) { n.face = P.drv[0] < P.car[0] ? 1 : -1; strip(n); } });
+    if (P.man) G.AMB.add(u('boatman'), P.man[0], P.man[1], { name: '渡船船夫', hold: true, pace: 1, px: P.man[0], py: P.man[1], R: 170, onTalk: n => talk(n, 'boat'), fer: 1, ferTalk: n => talk(n || G.AMB.list.find(o => o.name === '渡船船夫'), 'boat') }).then(n => { if (n) { n.face = -1; strip(n); } }); }
   /* 甩鞭、撐篙只在出發時播：從隨機動作裡拿掉 */
   function strip(n) { const a = n.un && n.un.act; if (!a || n.un._sz) return; n.un._sz = { whip_up: a.whip_up, punt: a.punt }; delete a.whip_up; delete a.punt; }
 

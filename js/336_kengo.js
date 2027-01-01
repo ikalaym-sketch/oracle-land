@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 336_kengo.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 劍豪：框架、八位劍豪、敵方劍豪、裝備
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -89,7 +90,7 @@ G.MOD(3020, '336_kengo', (function () {
     if (E.kg_ten) TB[id] = T; return T; }
   let lastG = '';   /* 上一位劍豪的圖：換人就放掉 */
   const V = (e, fn, o) => { const M9 = G.MFX; if (!M9 || !M9.on || !e || !(e.kid || KP9[e.type])) return false; const id = 'kg:' + (e.kid || e.type); if (!M9.on(id)) { const w9 = M9.on(id, 1); if (!w9) { if (e.kid) { if (lastG && lastG !== id && M9.free) M9.free(lastG); lastG = id; } M9.need(id, tabOf(e)); } if (!M9.use(id)) return false; } const f = fn && tabOf(e)[fn]; if (!f) return false; M9.run(e, 2, f, o || {}); return true; };
-  function arc(e, r, col, o) { o = o || {}; curE = e; const [el] = palOf(e), up = o.a0 !== undefined && o.a1 !== undefined && o.a0 > o.a1, big = o.big || r >= (e.kid === 'kojiro' ? 2.05 : 1.7), k = Math.max(0.85, Math.min(1.9, r / 1.45));
+  function arc(e, r, col, o) { o = o || {}; curE = e; if (G.SFX) G.SFX.land(e, { kd: o.big || r >= 1.7 ? '重斬' : '斬' }); const [el] = palOf(e), up = o.a0 !== undefined && o.a1 !== undefined && o.a0 > o.a1, big = o.big || r >= (e.kid === 'kojiro' ? 2.05 : 1.7), k = Math.max(0.85, Math.min(1.9, r / 1.45));
     if (V(e, 'arc', { r, up, big, ox: o.ox, p: o.p, i: (e._arcN = (e._arcN || 0) + 1) })) return;
     const sl = G.SLASHFX && G.SLASHFX.foe && G.SLASHFX.foe(e.x + e.face * K(e.y) * ((o.ox || 0.35) - 0.35), e.y, e.face, { el, k, heavy: big, idx: up ? 1 : 0 });
     if (!sl && AF()) AF().play('b_mb_kamei', up ? 'kamei_shigekiyo_return_arc' : 'kamei_shigekiyo_turn_arc', { x: e.x + e.face * K(e.y) * 0.7, y: e.y - K(e.y) * 0.55, size: r * K(e.y) * 1.2, flip: e.face < 0, add: 1, tint: palOf(e)[1], tpf: 3 }); }
@@ -104,7 +105,7 @@ G.MOD(3020, '336_kengo', (function () {
   function ghost(e, life, tint) { const g = e._fx3; if (!g) return; const [u, fr, sc] = g, x = e.x, y = e.y, fl = e.face < 0; fx((q, c) => { const a = 0.5 * (1 - q.t / (life || 14)); if (a <= 0) return; c.save(); if (tint) c.filter = 'brightness(1.6) sepia(1) hue-rotate(170deg) saturate(3)'; A.draw(u, fr, x, y, sc, fl, a); c.restore(); }, life || 14); }
   function spark(x, y, n) { if (V(curE, 'hit', { x, y: y - 0.55 * K(y), w: n > 10 ? 2 : 1.5 })) return; if (G.spawnFx) G.spawnFx('feedback_guard_a', 0, x, y - 0.55 * K(y), H.face, S(y) * (n > 10 ? 1.5 : 1.15)); }
   function dust(x, y) { if (V(curE, 'dust', { x, y })) return; EL('rush_dust', x, y, {}, 30); }
-  function crack(x, y, r) { if (V(curE, 'crack', { x, y, r: r || 1.2 })) return; if (VX() && VX().crack) VX().crack({ x, y, r: r || 1.2, n: 9 }); EL('stone_crack', x, y, {}, 50); }
+  function crack(x, y, r) { if (G.SFX && curE) G.SFX.land(curE, { kd: '砸', add: 1, x, y, r: (r || 1.2) * K(y) }); if (V(curE, 'crack', { x, y, r: r || 1.2 })) return; if (VX() && VX().crack) VX().crack({ x, y, r: r || 1.2, n: 9 }); EL('stone_crack', x, y, {}, 50); }
   /* 居合一線：收刀閃光＋整條光痕＋命中處居合斬 */
   function iaiLine(e) { const y = e.y - K(e.y) * 0.55, W = Math.min(1400, (G.LW || 1600) / (SC.view ? SC.view().Z : 1)); curE = e; const k9 = K(e.y), nw = V(e, 'iai', { x0: e.x - e.face * 0.4 * k9, x1: e.x + e.face * 3.0 * k9, y: e.y }); if (nw && front(e, 2.9, 0.6)) V(e, 'iaiHit', { x: H.x, y: H.y });
     if (!nw && AF()) { AF().play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: e.x, y, size: K(e.y) * 1.6, add: 1, tpf: 3 }); beam(e.x - e.face * W * 0.2, y, e.x + e.face * W, y, 6, palOf(e)[1], 22);
@@ -117,7 +118,7 @@ G.MOD(3020, '336_kengo', (function () {
   const KD = G.KENGO = { on: null };
   const near = e => Math.hypot(H.x - e.x, (H.y - e.y) * 1.5);
   function front(e, r, back) { const dx = (H.x - e.x) * e.face, dy = Math.abs(H.y - e.y); return dx > -(back || 0.3) * K(e.y) && dx < r * K(e.y) && dy < 0.62 * K(e.y); }
-  function hurt(e, m, o) { o = o || {}; if (!G.hurtHero(Math.round(e.atk * m), e.x)) return false; const kb = (o.kb || 0.5) * K(H.y) * 0.25;
+  function hurt(e, m, o) { o = o || {}; G.RE9 = [e, { kd: m >= 1.5 || o.brk || o.kb >= 2 ? '重斬' : '斬' }]; let ok; try { ok = G.hurtHero(Math.round(e.atk * m), e.x); } finally { G.RE9 = null; } if (!ok) return false; const kb = (o.kb || 0.5) * K(H.y) * 0.25;
     for (let i = 0; i < 6; i++) { const nx = H.x + e.face * kb / 6; if (SC.walkable(nx, H.y)) H.x = nx; }
     if (o.brk) { H.act = null; if (G.VX && G.VX.flash) G.VX.flash(1); } spark(H.x - e.face * K(H.y) * 0.15, H.y, 8, e.face > 0 ? Math.PI : 0); return true; }
   function bubble(e, t) { if (KD.on) KD.on.bub = { e, t, life: 150 }; }
@@ -132,7 +133,7 @@ G.MOD(3020, '336_kengo', (function () {
     for (const m of a.mv) { if (el < m[0] || a.last > m[1]) continue; const s0 = Math.max(m[0], a.last), s1 = Math.min(m[1], el); if (s1 <= s0) continue; const k = (s1 - s0) / (m[1] - m[0]);
       const nx = e.x + e.face * m[2] * K(e.y) * k, ny = e.y + (m[3] || 0) * k; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } else if (SC.walkable(nx, e.y)) e.x = nx;
       if (m[4] && (G.t % 3 === 0)) ghost(e, 12, m[4] === 2); }
-    for (const h of a.hits) if (!h.done && el >= h.at) { h.done = 1; if (h.fx) h.fx(e); if (h.r && front(e, h.r, h.back)) { hurt(e, h.m || 1, h); if (h.onHit) h.onHit(e); } }
+    for (const h of a.hits) if (!h.done && el >= h.at) { h.done = 1; if (G.SFX) G.SFX.land(e, { kd: (h.m || 1) >= 1.5 || h.brk ? '重斬' : '斬' }); if (h.fx) h.fx(e); if (h.r && front(e, h.r, h.back)) { hurt(e, h.m || 1, h); if (h.onHit) h.onHit(e); } }
     if (!e._an || e._an.n !== a.an) e._an = { n: a.an, t0: G.t, u: G.t + 99999 }; e._an.t0 = G.t - el / TK;   /* 播放速度跟著 ak：畫面同步到邏輯時間 */
     if (a.loop && el >= a.tot) { a.t0 = G.t; a.last = 0; for (const h of a.hits) h.done = 0; return true; }
     a.last = el; if (el >= a.cut) { const f = a.end; e.ka = null; e._an = null; if (f) f(e); return false; } return true; }
@@ -248,7 +249,7 @@ G.MOD(3020, '336_kengo', (function () {
   const PUSH = { sword: ['stomp_wave', 1], power: ['stone_crack', 0], twin: ['stomp_wave', 2], base: ['stomp_wave', 0] };
   function push(e) { const sty = styleOf(e), k = K(e.y), P = PUSH[sty[2]] || PUSH.base; e.pushCd = G.t + 360; e.hits = []; e.ka = null; e.face = sgn(H.x - e.x); e._ivT = G.t + 12;
     const uu = U2(); if (uu && uu.circ) uu.circ(e, e.x, e.y, k * 1.8, 18); curE = e; dust(e.x, e.y);
-    fwPlay(e, anOr(e, 'guard', 'idle'), 560, { ev: [{ ms: 300, fn: e2 => { curE = e2; const nw = V(e2, 'push', { k: sty[2] === 'power' ? 2 : 0 }); if (!nw) EL(P[0], e2.x, e2.y, {}, 50); SC.shake = Math.max(SC.shake || 0, 6);
+    fwPlay(e, anOr(e, 'guard', 'idle'), 560, { ev: [{ ms: 300, fn: e2 => { curE = e2; if (G.SFX) G.SFX.land(e2, { kd: '砸', add: 1, r: k * 1.8 }); const nw = V(e2, 'push', { k: sty[2] === 'power' ? 2 : 0 }); if (!nw) EL(P[0], e2.x, e2.y, {}, 50); SC.shake = Math.max(SC.shake || 0, 6);
       if (!nw && sty[2] === 'power') { crack(e2.x, e2.y, 1.4); if (VX() && VX().debris2) VX().debris2({ x: e2.x, y: e2.y, n: 8, spd: 1.2, up: 1.6 }); }
       if (!nw && P[1] && G.SLASHFX && G.SLASHFX.foe) { const [el] = palOf(e2); G.SLASHFX.foe(e2.x, e2.y, 1, { el, k: 1.5, heavy: 1 }); G.SLASHFX.foe(e2.x, e2.y, -1, { el, k: 1.5, heavy: P[1] === 2 ? 1 : 0, idx: 1 }); }
       if (Math.hypot(H.x - e2.x, (H.y - e2.y) * 1.5) < k * 1.8) { G.hurtHero(Math.round(e2.atk * 0.3), e2.x); if (G.knockHero) G.knockHero(e2.x, e2.y, 3.2); } } }] }); }

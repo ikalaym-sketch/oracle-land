@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 76_vfx.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 特效元件：程式特效、手繪特效素材、光龍、護罩、地面預警
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -489,7 +490,7 @@ G.MOD(2030, '221_warnfx', (function () {
   const HHk = y => G.HERO_H * (G.SC && G.SC.depth ? G.SC.depth(y) : 1);
   /* 合併：同一施放者、出現時間差 6 格內的圓 ≥3 且排成一線 */
   function merge(L) { const out = [], used = new Set(), byE = new Map();
-    for (const t of L) { if (t.k !== 'circle' || !t.e || isSafe(t)) continue; const b = G.t - t.t; let g = byE.get(t.e); if (!g) byE.set(t.e, g = []); g.push([t, b]); }
+    for (const t of L) { if (t.k !== 'circle' || !t.e || t.one || isSafe(t)) continue; const b = G.t - t.t; let g = byE.get(t.e); if (!g) byE.set(t.e, g = []); g.push([t, b]); }
     for (const g of byE.values()) { if (g.length < 3) continue; g.sort((p, q) => p[1] - q[1]); const groups = []; for (const it of g) { const last = groups[groups.length - 1]; if (last && it[1] - last[0][1] <= 6) last.push(it); else groups.push([it]); }
       for (const gr of groups) { if (gr.length < 3) continue; const T = gr.map(p => p[0]); let a = T[0], b = T[0], dm = -1;
         for (const p of T) for (const q of T) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > dm) { dm = d; a = p; b = q; } }
@@ -524,6 +525,25 @@ G.MOD(2030, '221_warnfx', (function () {
       ctx.restore(); }
     /* 安全：藍色柔光圈 */
     for (const t of S) { const v = t._v === undefined ? 1 : t._v; if (t.k === 'circle') safeDraw(ctx, t.x, t.y, t.r, t.r * 0.42, v); } };
+  /* r3.885.0：一招好幾下 → 地上該畫什麼形狀。H＝[{t, x, y, r}…]，o.from＝[x,y]（衝刺：從哪裡出發）——一路都打得到的畫長條；跳過去、瞬移過去、從地下鑽出來的只畫落點。
+   * 先照時間分波（隔 22 格以上算下一波），每一波挑「蓋得住又不多蓋」的：一個圓 → 一條長條 → 照方向分幾條／照連在一起的分幾塊 → 各畫各的。
+   * 回傳 [{ k:'circle', x, y, r, t0, t1, w } | { k:'lane', x0, y0, x1, y1, w, … }]，t0／t1＝第一下、最後一下的時間，w＝第幾波 */
+  WF.shape = (H, o) => { const out = [], Q = .42, L = H.map(h => ({ t: h.t, x: h.x, y: h.y / Q, r: h.r })).sort((a, b) => a.t - b.t), wv = []; for (const h of L) { const w = wv[wv.length - 1]; if (w && h.t - w[w.length - 1].t <= 22) w.push(h); else wv.push([h]); }
+    const inn = (h, q) => Math.hypot(q.x - h.x, q.y - h.y) + h.r <= q.r * 1.02 + .01;
+    const area = G0 => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const h of G0) { x0 = Math.min(x0, h.x - h.r); x1 = Math.max(x1, h.x + h.r); y0 = Math.min(y0, h.y - h.r); y1 = Math.max(y1, h.y + h.r); } const N = 22, dx = (x1 - x0) / N, dy = (y1 - y0) / N; let n = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = x0 + (i + .5) * dx, y = y0 + (j + .5) * dy; for (const h of G0) if ((h.x - x) ** 2 + (h.y - y) ** 2 < h.r * h.r) { n++; break; } } return n * dx * dy; };
+    const cir = G0 => { let x = 0, y = 0; for (const h of G0) { x += h.x / G0.length; y += h.y / G0.length; } let R = 0; for (let n = 0, k = .5; n < 24; n++, k *= .86) { let f = null, d = -1; for (const h of G0) { const q = Math.hypot(h.x - x, h.y - y) + h.r; if (q > d) { d = q; f = h; } } R = d; x += (f.x - x) * k * .5; y += (f.y - y) * k * .5; } R = 0; for (const h of G0) R = Math.max(R, Math.hypot(h.x - x, h.y - y) + h.r); return { k: 'circle', x, y, r: R, A: Math.PI * R * R }; };
+    const lan = (G0, from) => { let a = G0[0], b = a, dm = -1; const P = from ? G0.concat([{ x: from[0], y: from[1] / Q, r: 0 }]) : G0; for (const p of P) for (const q of P) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d > dm) { dm = d; a = p; b = q; } } if (dm < .01) return null; if (from && b.r === 0) [a, b] = [b, a]; else if (!from && a.t > b.t) [a, b] = [b, a]; const ux = (b.x - a.x) / dm, uy = (b.y - a.y) / dm; let s0 = 1e9, s1 = -1e9, v0 = 1e9, v1 = -1e9; for (const p of P) { const s = (p.x - a.x) * ux + (p.y - a.y) * uy, v = -(p.x - a.x) * uy + (p.y - a.y) * ux; s0 = Math.min(s0, s - p.r); s1 = Math.max(s1, s + p.r); v0 = Math.min(v0, v - p.r); v1 = Math.max(v1, v + p.r); }
+      const vm = (v0 + v1) / 2, R = (v1 - v0) / 2; if (!from) { /* 長條只給「一路打過去」的：越後面的越遠、左右不歪 */ const rm = Math.max(...G0.map(h => h.r)), T = G0.map(h => [(h.x - a.x) * ux + (h.y - a.y) * uy, h.t]).sort((p, q) => p[0] - q[0]); if (R > rm * (G0.length > 4 ? 1.5 : 1.25)) return null; const ox0 = a.x - uy * vm, oy0 = a.y + ux * vm; let bad = 0; for (let i = 1; i < T.length; i++) if (T[i][1] < T[i - 1][1] - 1) bad++; if (o && o.at ? !(Math.abs(-(o.at[0] - ox0) * uy + (o.at[1] / Q - oy0) * ux) < Math.min(rm * .7, .8 * (o.k || 1)) && dm > rm * .6) : bad > T.length * .34) return null; } const ox = a.x - uy * vm, oy = a.y + ux * vm; return { k: 'lane', a: [ox + ux * s0, oy + uy * s0], b: [ox + ux * s1, oy + uy * s1], R, A: (s1 - s0) * R * 2 }; };
+    wv.forEach((W0, wi) => { const t0 = W0[0].t, t1 = W0[W0.length - 1].t, F0 = o && o.from, f1 = F0 && W0[0], path = F0 && W0.length > 1 && Math.hypot(f1.x - F0[0], f1.y - F0[1] / Q) - f1.r < .6 * (o.k || 1) && (D9 => D9 > .8 * (o.k || 1) && Math.hypot(f1.x - F0[0], f1.y - F0[1] / Q) < D9 * .62)(Math.max(...W0.map(h => Math.hypot(h.x - F0[0], h.y - F0[1] / Q)))), from = path && !wi ? F0 : null, spot = F0 && !path, put = (G1, s) => { const G0 = W0.filter(h => G1.includes(h) || G1.some(g => inn(h, g))), q = { k: s.k, t0: Math.min(...G0.map(h => h.t)), t1: Math.max(...G0.map(h => h.t)), w: wi, n: G0.length, A: s.A };   /* 被同一塊蓋住的那幾下也算進時間 */ if (s.k === 'circle') Object.assign(q, { x: s.x, y: s.y * Q, r: s.r }); else { const x0 = s.a[0], y0 = s.a[1] * Q, x1 = s.b[0], y1 = s.b[1] * Q, d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d; Object.assign(q, { x0, y0, x1, y1, w0: 1, lw: s.R * Math.hypot(uy, Q * ux) / .3 }); } out.push(q); };
+      /* 完全被大圈蓋住的不算；同一個圓心越來越大的只留最大的 */
+      const big = G0 => { const K = []; for (const h of G0.slice().sort((a, b) => b.r - a.r)) if (!K.some(q => inn(h, q))) K.push(h); return K.sort((a, b) => a.t - b.t); }, best = (G0, lim, fr) => { const K = big(G0), U = area(K), c = cir(K), l = spot ? null : lan(K, fr); if (fr && l) return l; if (c.A <= U * (l ? lim : Math.max(lim, 1.9)) && !(l && l.A < c.A * .8)) return c; return l && l.A <= U * lim ? l : null; };
+      if (from) { /* 衝刺：路上的用長條；最後那一下特別大（落地爆開）另外一個圓 */ const rs = W0.map(h => h.r).sort((a, b) => a - b), rm = rs[Math.floor((rs.length - 1) / 2)], A = W0.filter(h => h.r <= rm * 1.35), B = W0.filter(h => h.r > rm * 1.35); put(A, lan(A, from)); if (B.length) { const s = best(B, 1.6); if (s) put(B, s); else for (const h of big(B)) put([h], cir([h])); } return; }
+      let s = best(W0, 1.45); if (s) { put(W0, s); return; }
+      const K = big(W0), T = []; if (o && o.at) { const at = o.at, an = h => Math.atan2(h.y - at[1] / Q, h.x - at[0]), S9 = K.slice().sort((a, b) => an(a) - an(b)); let g = null; for (const h of S9) { if (g && an(h) - an(g[g.length - 1]) < .14) g.push(h); else T.push(g = [h]); } }
+      if (T.length > 1 && T.length < K.length && T.every(g => g.length > 1 && (g._s = best(g, 1.5)))) { for (const g of T) put(g, g._s); return; }
+      /* 連在一起的分一塊 */ const C = [], seen = new Set(); for (const h of K) { if (seen.has(h)) continue; const g = [h], st = [h]; seen.add(h); while (st.length) { const p = st.pop(); for (const q of K) if (!seen.has(q) && Math.hypot(p.x - q.x, p.y - q.y) < (p.r + q.r) * .8) { seen.add(q); g.push(q); st.push(q); } } C.push(g); }
+      for (const g of C) { const s9 = best(g, 1.6); if (s9) put(g, s9); else for (const h of g) put([h], cir([h])); } });
+    return out; };
   /* 扇形：一律紅（由中心往外填滿）；場地標記（安全、點火、高處…）：一律藍 */
   { const fan0 = WF.fan; WF.fan = (c, f, r, a0, a1) => fan0(c, f, r, a0, a1, RED); WF.mark = (c, x, y, rx, ry, col, on, label, t) => { if (!on) { safeDraw(c, x, y, rx * 0.45, ry * 0.45, 0.6); return; } safeDraw(c, x, y, rx, ry, 1, label); }; }
 
@@ -569,6 +589,7 @@ G.MOD(2030, '221_warnfx', (function () {
       try { if (G.mode === 'play' && !(G.BOSS && G.BOSS.enc) && !G.E.some(e => e && e.st !== 'dead' && e.hp > 0 && !e.ally)) { if (++idleT === 120) { const Y = G.YSK; if (Y && (Y.ZN.length || Y.PRJ.length)) { Y.ZN.length = 0; Y.PRJ.length = 0; } } } else idleT = 0; } catch (x) {}
       return r; }; })();
   (function hk() { if (!G.drawOni || !G.GLFX) return G.WAIT(hk, 100); const d0 = G.drawOni; G.drawOni = function (e) { const w = e && e._wr;
+      if ((!w || G.t - w.t > 1 || e.st !== 'atk') && e && (e._hu || e._lo) && e._fx3 && WF.on() && e.st !== 'dead' && e.hp > 0) { const a9 = arguments, me = this, hv = e._lo === 2, p9 = 0.5 + 0.5 * Math.sin(G.t * (hv ? 0.3 : 0.18) + (e.x || 0)); return G.GLR.rim(G.GLFX.rimSet(e._fx3[0]), hv ? [1, 0.1, 0.08] : [1, 0.36, 0.12], hv ? 0.45 + 0.45 * p9 : 0.25 + 0.3 * p9, () => d0.apply(me, a9)); }   /* r3.885.0：變急的敵人身上一圈會呼吸的光——一般敵人、發怒的頭目橘紅，狂暴的頭目深紅又快 */
       if (!w || G.t - w.t > 1 || !e._fx3 || !WF.on() || e.st !== 'atk') return d0.apply(this, arguments);
       const args = arguments, self = this, white = w.left <= 3, c = white ? [1, 1, 1] : [1, 0.22 + 0.25 * w.q, 0.12], s = white ? 1 : 0.25 + 0.75 * w.q * w.q;
       return G.GLR.rim(G.GLFX.rimSet(e._fx3[0]), c, s, () => d0.apply(self, args)); }; })();

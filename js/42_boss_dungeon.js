@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 42_boss_dungeon.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 副本頭目、小頭目、隱藏王、試煉石
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -707,9 +708,14 @@ G.MOD(450, '45_boss_mini', (function () {
     if (mv && mv.q && mv.q[mv.j] && KT[mv.q[mv.j].t]) return KT[mv.q[mv.j].t];   // 無間連招
     const T = KBOSS[id]; if (T) return (mv && T[mv.k]) || (m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0]);
     if (e.md || /^(mb_|h_|t_)/.test(id || '')) return m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0];
-    return null; };
+    if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return null;   /* 天下爭霸照舊 */
+    /* 其餘頭目（主線、外傳、終章）：照這一下的倍率。拉近、定身、持續傷害的招不推 */
+    if (mv && NOKB.test(mv.k || '')) return [0, 0]; return m >= 1.5 ? [1.8, 0.7] : m >= 1 ? [1.2, 0] : m >= 0.55 ? [0.6, 0] : [0.25, 0]; };
+  const NOKB = /vortex|whirl|charm|bind|net|coil|web|drain|pull|cage|hold|grab|mist|swamp|flood|fog|venom|link|chain|curse|domain|eclipse|ring_fire/;
   let kbT = -99; const ob0 = B.onHeroHit; B.onHeroHit = function (e, m) { if (ob0) ob0(e, m); if (!e || e.ally) return; const k = B.KBRULE.kbOf(e, m); if (!k || G.playT - kbT < 15) return; kbT = G.playT;
-    if (k[0] && G.knockHero) G.knockHero(e.x, e.y, k[0]); if (k[1] && B.launchHero) B.launchHero(k[1]); };
+    const H9 = G.H, g = (H9._rcT || 0) > G.t && !(k[1] > 0.9), st = g ? 3 : k[1] ? 11 : k[0] >= 1.5 ? 10 : k[0] >= 0.8 ? 7 : 5;   /* 停頓跟一般妖怪同一套（139 RC）；剛被打飛、打退過，0.8 秒內只算輕的 */
+    G.hitstop = Math.max(G.hitstop | 0, st); if (k[1] || k[0] >= 0.8) { if (!g) H9._rcT = G.t + 50; } if (g) { if (k[0] && G.knockHero) G.knockHero(e.x, e.y, Math.min(0.3, k[0])); return; }
+    if (k[0] && G.knockHero) G.knockHero(e.x, e.y, k[0]); if (k[1] && B.launchHero && !(H9._stn > 0)) B.launchHero(k[1]); };
   B.KBRULE = { KT, KBOSS, kbOf };
 }));
 

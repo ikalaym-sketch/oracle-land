@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 26_boss.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 頭目框架
@@ -82,7 +83,7 @@ G.MOD(260, '26_boss', (function () {
   /* 夥伴／地圖盟友被頭目招式打中：跟主角一樣擊退、震飛（招式表有就照表，沒有照倍率：重招 2.2＋震飛 0.8、中 1.6、輕 1） */
   const akb = (e, o, m) => { if (!G.knockAlly || !e) return; let k = null; try { k = B.KBRULE && B.KBRULE.kbOf(e, m); } catch (x) {} if (!k) k = m >= 1.5 ? [2.2, 0.8] : m >= 1 ? [1.6, 0] : [1, 0]; G.knockAlly(o, e.x, e.y, k[0], k[1]); };
   /* 傷害：本格有範圍判定 → 打範圍內所有人；否則打目前目標 */
-  const hit = (e, m) => { const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
+  const hit = (e, m) => { if (G.SFX && e) G.SFX.land(e, { m });   /* 判定打到人的那一格 */ const L = INT === G.playT && IN.length ? IN : [BCUR || HR]; let r = false;
     for (const o of L) { if (!o) continue; if (B.tkHitOK && e && !B.tkHitOK(e, o)) continue;   /* 天下爭霸攻城戰：隔著牆、離太遠（瞬移、橫越全場的招）不算打中 */ if (ALLY || (e && e.ally)) { if (o === HR || o.ally || (G.PARTY && G.PARTY.list.includes(o))) continue; G.damageOni(o, m * 1.2 * (o.bb || o.boss ? 0.5 : 1), true, false, { party: e, atk: (e && e.tkAtk) || G.RPG.S.atk, crit: 10, critD: 150 }); r = true; continue; }   /* tkAtk＝天下爭霸武將自己的攻擊（431） */
       if (o.tkU) { B.hurtX(o.tkU, e.atk * m * 0.6, e, m); continue; }   /* 天下爭霸合戰的我方士兵 */
       if (o.ally) { if (o.tkInv > G.t) continue; const KZ9 = o.tks && e.tks && G.TK.KZ.TKS ? G.TK.KZ : null; let d9 = (KZ9 ? KZ9.TKS.dmg(e, o) : e.atk * m * 0.6) * (o.tkSh > G.t ? 0.6 : 1); if (KZ9) d9 = KZ9.preHit(o, d9); if (!d9) continue; o.hp = Math.max(0, o.hp - d9); if (KZ9) KZ9.aftHit(e, o, d9);   /* 天下爭霸：照攻擊、防禦 */ o.flash = 8; r = true; continue; }
@@ -218,7 +219,7 @@ G.MOD(260, '26_boss', (function () {
 
   function director(enc) {   // 一次只派一人進攻；補藥另計
     enc.t++; if (enc.cd > 0) enc.cd--; if (enc.trioCd > 0) enc.trioCd--; if (enc.ultCd > 0) enc.ultCd--; if (enc.stormCd > 0) enc.stormCd--;
-    const L = alive(enc), ph = phase(enc), busy = L.some(e => e.mv && e.mv.k !== 'heal');
+    const L = alive(enc), ph = phase(enc), busy = L.filter(e => e.mv && e.mv.k !== 'heal').length > (enc.lo === 2 && !tkOn() ? 1 : 0);   /* 狂暴：兩隻可以同時出手 */
     const k3 = L.find(e => e.actor === 'kama3');
     if (k3 && !k3.mv && enc.stock > 0 && !(k3.healCd > 0)) { const to = L.filter(e => e !== k3 && e.hp < e.hpMax * 0.55).sort((p, q) => p.hp / p.hpMax - q.hp / q.hpMax)[0];
       if (to) { begin(k3, 'heal', { to }); k3.healCd = S(8); } }
@@ -235,7 +236,7 @@ G.MOD(260, '26_boss', (function () {
 
   /* r3.38.0：節奏。enc.tk＝預兆倍速、enc.ck＝出招間隔倍率；預兆期間＝自己放的危險區還沒結束 */
   function tempo(enc) { if (enc.tk !== undefined) return; const ex = /^(mb_|h_|t_)/.test(enc.id), hi = G.GDIFF && G.GDIFF.i && G.GDIFF.i() >= 3;
-    enc.tk0 = ex ? 1 : hi ? 1 : 1 / 1.15; enc.tk = 1; enc.ck = [1.0, 0.75, 0.65, 0.55, 0.45][Math.max(0, Math.min(4, dI()))]; }   /* r3.803.0：出招間隔依難度縮短（簡單 1.0、普通 0.75、困難 0.65、修羅 0.55、無間 0.45；原本普通還放慢 1.2 倍）；預兆放慢只留普通以下 1.15 */   /* r3.581.0：有 kit 的頭目喘息依難度 */   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
+    enc.tk0 = ex ? 1 : hi ? 1 : 1 / 1.15; enc.tk = 1; enc.ckb = enc.ck = [1.0, 0.75, 0.65, 0.55, 0.45][Math.max(0, Math.min(4, dI()))]; }   /* r3.803.0：出招間隔依難度縮短（簡單 1.0、普通 0.75、困難 0.65、修羅 0.55、無間 0.45；原本普通還放慢 1.2 倍）；預兆放慢只留普通以下 1.15 */   /* r3.581.0：有 kit 的頭目喘息依難度 */   // r3.94.0：預兆改逐招（m._k／m._W，123_btempo），tk0 只當舊手感基準
   const tkOf = e => { const m = e.mv; return m && m._k < 1 && m.t < m._W ? m._k : 1; };
   B.tempo = e => tkOf(e);
   function idleStep(e) {   // 沒在出招：與主角保持 2.5–4 身距，散開站位
@@ -296,19 +297,24 @@ G.MOD(260, '26_boss', (function () {
     ALLY = false; for (const p of B.props) { p.t++; ALLY = !!(p.e && p.e.ally); if (p.dmg && p.t === p.dmg.at && inLane(p.dmg.x0, p.dmg.y0, p.dmg.x1, p.dmg.y1, HH() * 0.5)) hit(p.e, 1.5);
       if (p.n === 'kama_bamboo_fall' && p.t === p.hold + 20) B.props.push({ n: 'kama_bamboo_regrow', x: p.x, y: p.y, face: p.face, t: 0, hold: S(0.8), s: p.s, e: p.e }); }
     B.props = B.props.filter(p => p.t < p.hold + 20);
-    ALLY = false; for (const t of B.tg) t.t += t.e ? tkOf(t.e) : 1; zoneNet(); B.tg = B.tg.filter(t => t.t < t.life && !(t.e && !t.e.enc && (t.e.st === 'dead' || !(t.e.hp > 0))));
+    ALLY = false; for (const t of B.tg) t.t += t.e ? tkOf(t.e) : 1; zoneNet(); if (G.SFX) for (const t of B.tg) if (t.t >= t.life && !t.safe) { const e = t.e || bossNear(t.k === 'lane' ? t.x0 : t.x, t.k === 'lane' ? t.y0 : t.y); if (e && e.st !== 'dead' && !(e.stun > 0)) G.SFX.land(e, { x: t.k === 'lane' ? e.x : t.x, y: t.k === 'lane' ? e.y : t.y, r: t.r, lane: t.k === 'lane' }); }   /* 預警時間到 */ B.tg = B.tg.filter(t => t.t < t.life && !(t.e && !t.e.enc && (t.e.st === 'dead' || !(t.e.hp > 0))));
     for (const f of B.fx) f.t++; B.fx = B.fx.filter(f => f.life === undefined || f.t < f.life);
   }
 
   /* ---------------- 勝負 ---------------- */
+  const tkOn = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 天下爭霸：照它自己的平衡，只留原本的「剩兩成五」 */
   function encStep() { const enc = B.enc; if (!enc) return;
     if (enc.done) { const k = ++enc.winT; if (k === 42) enc.units.forEach(e => { if (clip(e, 'loss')) play(e, 'loss'); });
       if (k === 156) { enc.units.forEach(e => e.alpha = 0); G.E = G.E.filter(x => !enc.units.includes(x));   /* r3.39.0：戰後清掉頭目單位（陰影殘留） */ B.enc = null; B.fx.length = 0; B.props.length = 0; enc.onWin && enc.onWin(); } return; }
     if (G.mode !== 'play' || G.DLG.active()) return;
     for (const u of enc.units) { if (u.stun > 0 && u.stun < 1e8 && !(u._stunOK > G.t)) u.stun = 0; if (u._openEnd && G.t >= u._openEnd) { u.open = 0; u._openEnd = 0; }   /* r3.803.0：霸體；破綻照時間結束（原本只有第 1～12 章頭目自己倒數，其他頭目破韌一次就永遠停在破綻） */
-      if (!u._desp && !u.ally && u.st !== 'dead' && u.hp > 0 && u.hp <= u.hpMax * 0.25 && !(enc.v && enc.v.duel)) { u._desp = 1; u.atk = Math.round(u.atk * 1.2); enc.ck = (enc.ck || 1) * 0.8; SC.shake = Math.max(SC.shake || 0, 10); if (B.roarFx) B.roarFx(u, null, u.face); u.flash = 12; } }   /* r3.803.0：剩兩成五血＝拚命：攻擊 +20%、出招再快兩成 */
-    tempo(enc); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (B.tkHold && B.tkHold(enc)) { /* 天下爭霸：附近沒有對手就不出招 */ if (enc.D.tkWalk) { tkRest(enc); dirV(enc); } } else if (B.tkDir && B.tkDir(enc)) { /* 天下爭霸：只打普攻和招式卡，不跑劇情的階段、機關（431） */ } else if (enc.D.director) dirV(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
-    if (enc.ck !== 1 && enc.cd > c0 + 1 && enc.cd < S(60)) enc.cd = Math.round(enc.cd * enc.ck);   // r3.38.0：出招間隔放慢
+      if (!u.ally && u.st !== 'dead' && u.hp > 0 && !(enc.v && enc.v.duel)) { const q = u.hp / u.hpMax, tk9 = tkOn(), lo = tk9 ? (q <= 0.25 ? 2 : 0) : q <= 0.3 ? 2 : q <= 0.7 ? 1 : 0; if (lo > (u._lo || 0)) { if (lo === 2) { u._desp = 1; u.atk = Math.round(u.atk * 1.2); if (!tk9) { enc.rq = 1; G.UI.banner((u.name || enc.name || '頭目') + '　狂暴', ''); } } u._lo = lo; SC.shake = Math.max(SC.shake || 0, lo === 2 ? 10 : 6); if (B.roarFx) B.roarFx(u, null, u.face); u.flash = 12; } } }
+    /* r3.885.0：兩段狂暴（每個難度都有）。
+     * 血 70%＝發怒：吼一聲，間隔 ×0.55、動作快 20%、三成機會不休息接著再出一招（橘紅的光）。
+     * 血 30%＝狂暴：先震開一大圈把人震飛，間隔 ×0.35、動作快 40%、六成接招、攻擊 +20%、震地更常來也更大（深紅的光）。
+     * 原本只有剩兩成五時間隔 ×0.8，間隔只占整場的兩成多，出手次數幾乎沒變；修羅、無間的狂暴還會把它蓋掉。間隔一律在這裡算，動作快慢在 73_diff 的 spOf；起手的預警時間不縮短 */
+    tempo(enc); enc.lo = 0; for (const u of enc.units) if (!u.ally && u.st !== 'dead' && u._lo > enc.lo) enc.lo = u._lo; enc.ck = (enc.ckb || 1) * (tkOn() ? (enc.lo === 2 ? 0.8 : 1) : [1, 0.55, 0.35][enc.lo]) * (enc._rage ? 0.8 : 1) * (enc._f2 ? 0.85 : 1); try { B.kit.pre(enc); } catch (x) { console.warn('kit', x); } const c0 = enc.cd; if (B.tkHold && B.tkHold(enc)) { /* 天下爭霸：附近沒有對手就不出招 */ if (enc.D.tkWalk) { tkRest(enc); dirV(enc); } } else if (B.tkDir && B.tkDir(enc)) { /* 天下爭霸：只打普攻和招式卡，不跑劇情的階段、機關（431） */ } else if (enc.D.director) dirV(enc); else director(enc); try { quakeStep(enc); } catch (x) { console.warn('quake', x); }   /* r3.579.0：反震；r3.581.0：普攻／近身／爆發 */
+    if (enc.cd > c0 + 1 && enc.cd < S(60)) { if (enc.lo && !tkOn() && Math.random() < [0, 0.3, 0.6][enc.lo]) enc.cd = Math.min(enc.cd, 8); else if (enc.ck !== 1) enc.cd = Math.round(enc.cd * enc.ck); }   // r3.38.0：出招間隔放慢
     // 長兄破鎌：暈眩中累積傷害達最大血量 18%
     for (const e of enc.units) if (e.actor === 'kama1' && !e.broken && e.brk >= e.hpMax * 0.18) { e.broken = 1; fx(e, 'kama_sickle_break', e.x - e.face * 30, chestY(e) + 30); G.UI.toast('長兄的大鎌碎了！'); G.SC.shake = 6; }
     if (!alive(enc).length) { enc.done = true; if (enc.D.finish) enc.D.finish(enc); if (B.onEnd) B.onEnd(enc); enc.winT = 0; B.tg.length = 0; B.zones.length = 0; B.proj.length = 0; G.UI.banner('擊敗　' + enc.name); }
@@ -371,7 +377,7 @@ G.MOD(260, '26_boss', (function () {
   B.ptr = (p, e, h, w) => { if (p._tr === undefined) { p._tr = 0; const M = G.MFX; if (M && e && e.enc && M.rdy(e)) { p._tr = 1; p._h = h || 0; const gone = () => p.dead || p.hit || (p.life !== undefined && p.t >= p.life); mx('ptr', e, { x: p.x, y: p.y - p._h, w: w || 0, f: (p.vx !== undefined ? p.vx : Math.cos(p.a || 0)) < 0 ? -1 : 1, life: Math.min(260, p.life || 90), at: () => gone() ? null : [p.x, p.y - p._h, p._r || 0] }); } }
     if (h !== undefined) p._h = h; if (p._px !== undefined) { const dx = p.x - p._px, dy = p.y - p._py; if (Math.abs(dx) + Math.abs(dy) > 0.4) p._r = Math.atan2(dy, Math.abs(dx) || 0.01); } p._px = p.x; p._py = p.y; };
   B.mx = mx; const DFT = { jab: 'jab', land: 'land', cue: 'cue', shock: 'shock', quake: 'nquake', bigpre: 'pre' };   /* 頭目檔沒寫的，用共用的 */
-  B.mf = (e, k, o) => { const M = G.MFX, f = e.D && e.D.vf && e.D.vf[k]; if (!M || !M.rdy(e)) return false; if (f) { M.run(e, B.mlv(e), f, o); return true; } return DFT[k] ? mx(DFT[k], e, o || {}) : false; };
+  B.mf = (e, k, o) => { if (G.SFX && e) G.SFX.mf(k, e, o || {}, elBase(e)); const M = G.MFX, f = e.D && e.D.vf && e.D.vf[k]; if (!M || !M.rdy(e)) return false; if (f) { M.run(e, B.mlv(e), f, o); return true; } return DFT[k] ? mx(DFT[k], e, o || {}) : false; };
 
   /* ---------- r3.592.0：頭目舊特效換新版（依名稱分類；判定、傷害不動，只換畫面）----------
    * B.fxNew(n, x, y, w, face, o)：n＝舊特效名，w＝舊圖畫出來的寬（像素）；換成功回傳 true，呼叫端就不畫舊圖
@@ -520,8 +526,8 @@ G.MOD(260, '26_boss', (function () {
   function airStep() { if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }
   B.launchHero = launchHero; B.airStep = airStep;   /* airStep：天下爭霸合戰不跑 STORY.step，由 430 呼叫 */
   (function hk() { if (!G.STORY || !G.STORY.step) return G.WAIT(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); airStep(); }; })();
-  MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)); e.face = sgn(HR.x - e.x);
-      for (const n of ['roar', 'stomp', 'slam', 'idle']) if (clip(e, n)) { play(e, n); break; } circle(e.x, e.y, m.R, S(0.6), '255,255,255');
+  MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)) * (e._lo === 2 && !tkOn() ? 1.3 : 1); e.face = sgn(HR.x - e.x);
+      for (const n of ['roar', 'stomp', 'slam', 'idle']) if (clip(e, n)) { play(e, n); break; } circle(e.x, e.y, m.R, S(0.6));   /* 會把人震飛＝危險色（原本白色，被當成安全圈畫成藍的） */
       const t = T5(); if (t) for (let i = 0; i < 3; i++) t.later(i * 12, () => t.star(e.x, chestY(e), HH() * e.size * 0.9, QP[m.typ] || QP.quake, 220)); },
     step(e, m) { if (m.t < S(0.6)) { e.at = Math.min(e.at, 200); return false; }
       if (m.t === S(0.6)) { if (!B.mf(e, 'shock', { x: e.x, y: e.y, r: m.R / HH() })) qFx(m.typ, e.x, e.y, m.R);
@@ -530,15 +536,15 @@ G.MOD(260, '26_boss', (function () {
           else if (G.PARTY && G.PARTY.list.includes(o)) { G.PARTY.hurt(o, e.atk * 0.4, e.x, e); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.7); } }
           else if (G.MALLY && G.MALLY.list.includes(o)) { G.MALLY.hurt(o, e.atk * 0.4 * 0.5); if (G.knockAlly) { o._kbG = 0; G.knockAlly(o, e.x, e.y, 2.4, 0.7); } } }   /* 震開：夥伴、地圖盟友一起震飛 */
         e._vulnT = G.t + S(1); }
-      return m.t > S(0.6) + S(1.0); } };
+      return m.t > S(0.6) + S(e._lo === 2 && !tkOn() ? 0.5 : 1.0); } };
   const BIGK = /ult|hyakki|burst|__burst|yako|storm|trio|mugen|final|big|daisumo|sessho|tamamo|banrai|raijin|hyaku|senjin|kaison_ult|tsunami|amano|__quake/;
   function quakeStep(enc) { if (!enc || enc.done) return; enc.qh = enc.qh || []; const now = G.t; if (enc.qcd > 0) enc.qcd--; enc.qh = enc.qh.filter(t => now - t < 240);
     /* r3.803.0：貼身計時——主角待在任一頭目身邊（約 1.6＋0.5×體型 個身高）連續 3 秒，就算打中次數不夠也震開 */
     const ppl = [HR].concat(G.PARTY ? G.PARTY.list.filter(P => P.st !== 'down') : [], mal()), near = alive(enc).some(u => !u.ally && ppl.some(o => Math.hypot(u.x - o.x, (u.y - o.y) * 1.6) < HH() * (1.6 + 0.5 * (u.size || 1))));   /* 主角、夥伴、地圖盟友任一人貼身都算 */ enc.melT = near ? (enc.melT || 0) + 1 : Math.max(0, (enc.melT || 0) - 3);
-    if (enc.qcd > 0 || (enc.qh.length < qN(enc) && enc.melT < S(3)) || qType(enc) === null || (enc.D && enc.D.noQuake)) return;
+    const lo = tkOn() ? 0 : enc.lo | 0; if (enc.rq) { if (qType(enc) === null || (enc.D && enc.D.noQuake)) enc.rq = 0; } else if (enc.qcd > 0 || (enc.qh.length < qN(enc) && enc.melT < S([3, 3, 2.6][lo]))) return; if (qType(enc) === null || (enc.D && enc.D.noQuake)) return;
     const L = alive(enc).filter(e => !e.ally); if (!L.length) return; const e = L.sort((a, b) => Math.hypot(a.x - HR.x, a.y - HR.y) - Math.hypot(b.x - HR.x, b.y - HR.y))[0];
     if (e.inv > 0 || e.open > 0 || e.stun >= 1e8 || e.dizzy || e.hide || (e.mv && (e.mv._big || BIGK.test(e.mv.k)))) return;
-    if (e.mv) end(e); enc.qh.length = 0; enc.melT = 0; enc.qcd = S(8); begin(e, '__quake'); }   /* r3.803.0：冷卻 10 → 8 秒 */
+    if (e.mv) end(e); enc.qh.length = 0; enc.melT = 0; enc.qcd = S([8, 7.5, 6.5][lo]); enc.rq = 0; begin(e, '__quake'); }   /* r3.803.0：冷卻 10 → 8 秒 */
   B.quakeStep = quakeStep;
   const kOf = (e, k) => { const o = (e.kit && e.kit[k]) || (e.D.kit && e.D.kit[k]);   /* r3.588.0：e.kit＝單位自己的設定（45 模板自動產生） */ return typeof o === 'function' ? o(e) : o; };
   const after = (e, t) => { if (e.enc) e.enc.cd = S(t); };

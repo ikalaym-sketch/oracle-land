@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -43,11 +44,11 @@ G.MOD(860, '87_story2', (function () {
     const nm = spec.who || spec.name, same = n => n && n.name && nm && (n.name === nm || (G.CAST && G.CAST.same(n.name, nm)));
     if (nm && G.STAGE && G.STAGE.lead) { const py = G.STAGE.lead(nm, p[0], p[1], () => !m.dead && !m.fired && Q.marks.includes(m)); if (py) { m.led = 1; m.lp = [py, p[0], p[1]]; (m.re = m.re || []).push(py); return null; } }   /* 他就在隊伍裡：本人走過去，不另外放一個 */
     if (nm) { const here = G.NPC.find(n => same(n) && !n.ally && !(m.sts || []).includes(n)); if (here) { m.reuse = 1; (m.re = m.re || []).push(here); return here; } }   // 地圖上本來就站著這個人 → 直接用他
-    if (spec.anim) { const o = { anim: spec.anim, hk: spec.hk || 1, nat: spec.nat || 1, name: spec.name, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o);
+    if (spec.anim) { const o = { anim: spec.anim, hk: spec.hk || 1, nat: spec.nat || 1, name: spec.name, x: p[0], y: p[1], face: -1, _R: m.main0 && (m.main0.with || []).length ? 110 : 260 }; G.NPC.push(o); (m.sts = m.sts || []).push(o);
       Promise.resolve(A.load(spec.anim)).then(u => { if (!u || !u.act || m.dead) return; o.u = u; o.clip = u.act[spec.clip] || u.act[Object.keys(u.act).find(k => /idle/.test(k))]; }, () => 0); return o; }
     const f = G.STAGE && G.STAGE.find(spec.who); if (!f) return null;
     if (f.k === 'npc') { const o = { npc: f.npc, name: spec.who, x: p[0], y: p[1], face: -1 }; G.NPC.push(o); (m.sts = m.sts || []).push(o); return o; }
-    if (f.k === 'amb') { if (!G.AMB) return null; G.AMB.add(f.u, p[0], p[1], { name: spec.who, hold: true }).then(n => { if (!n) return; if (m.dead) { G.AMB.remove(n); return; } (m.ns = m.ns || []).push(n); n.face = H.x < n.x ? -1 : 1; if (m.spec === spec) m.n0 = n; }); return null; }
+    if (f.k === 'amb') { if (!G.AMB) return null; G.AMB.add(f.u, p[0], p[1], { name: spec.who, hold: true, pace: 1, px: p[0], py: p[1], R: m.main0 && (m.main0.with || []).length ? 110 : 280 }).then(n => { if (!n) return; if (m.dead) { G.AMB.remove(n); return; } (m.ns = m.ns || []).push(n); n.face = H.x < n.x ? -1 : 1; if (m.spec === spec) m.n0 = n; }); return null; }
     const key = f.key && f.key(); if (!key) return null;
     return stand({ anim: key, clip: f.cn, hk: f.hk || 1, nat: f.nat || 1, name: spec.who }, p[0], p[1], m); }
   Q.stand = stand;   /* r3.767.0：給 350 神州劇情用（依名字把舊人物站到定點） */
@@ -1180,7 +1181,7 @@ G.MOD(2740, '292_main_more', (function () {
     if (e >= 0) { put(e); return; }
     G.DLG.start([...G.LN('292_main_more.25'), { choice: s.map((o, i) => ({ label: '換下' + (PN[o] || o), then: [{ do: () => put(i) }] })).concat([{ label: '算了', then: [] }]) }]); }
   function talk(id) { const H = HOME[id], f = F(), k = 'post_' + id;
-    const menu = () => G.DLG.start([say(id, H[5][(ci[id] = ((ci[id] || 0) + 1)) % H[5].length]), { choice: [{ label: '一起走吧', then: [{ do: () => G.STORY.later(6, () => joinParty(id)) }] }, { label: '再見', then: [] }] }]);
+    const menu = () => G.HEART && G.HEART.stayTalk ? G.HEART.stayTalk(id, H[5][(ci[id] = ((ci[id] || 0) + 1)) % H[5].length]) : G.DLG.start([say(id, H[5][(ci[id] = ((ci[id] || 0) + 1)) % H[5].length]), { choice: [{ label: '一起走吧', then: [{ do: () => G.STORY.later(6, () => joinParty(id)) }] }, { label: '再見', then: [] }] }]);
     if (!f[k]) G.DLG.start(H[4], () => { f[k] = 1; G.SAVE.markDirty(); menu(); }); else menu(); }
   /* 畫：自己畫（夥伴圖，大小照出戰時的比例） */
   const DR = {};

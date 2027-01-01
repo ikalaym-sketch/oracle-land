@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 10_banter.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -480,4 +481,18 @@ G.MOD(1170, '119_banter2', (function () {
     G.SUMI.both(x - 14, y - 4, w + 28, h + 9, 20);
     const tx = Math.max(x + 12, Math.min(x + w - 12, p.x)); ctx.fillStyle = 'rgba(24,21,18,.93)'; ctx.beginPath(); ctx.moveTo(tx - 6, y + h - 1); ctx.lineTo(tx + 6, y + h - 1); ctx.lineTo(tx, y + h + 8); ctx.closePath(); ctx.fill();
     G.txt(d.name, x + 11, y + 11, 10, G.C.gold, 'left', G.FONT_S, 900); lines.forEach((l, i) => G.txt(l, x + 11, y + 11 + (i + 1) * lh, 12, G.C.ink, 'left', G.FONT, 700)); ctx.restore(); };
+  /* ---------- r3.885.0：風景前面聊一段（talk.json 的 k：{ 地圖: { at, L:[[先開口的人, 進度起, 迄, 時段, 天氣, [[說話的人, 句子]…]]…] } }） ----------
+   * 走到那附近、四周沒有敵人 → 隊裡還沒在這裡聊過的一位先走過去等，點他就聊；每張圖每個人一次（flags.cs_圖_人）。等的時候不出新的妖怪（最多 40 秒） */
+  const SAME = { E07_2: 'E01_2' }, CS = G.CHATSPOT = { cur: null, t0: 0, hold: () => !!CS.cur && G.t - CS.t0 < 2400 && near(460) };
+  const spotOf = () => { const k = G.TEXT && G.TEXT.L && G.TEXT.L.k, id = SAME[G.SC.id] || G.SC.id; return k && k[id] ? { id, at: k[id].at, L: k[id].L } : null; }, near = r => !!CS.cur && Math.hypot(H.x - CS.cur.at[0], (H.y - CS.cur.at[1]) * 1.3) < r;
+  const foeNear = (x, y, r) => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train && !(e.delay > 0) && Math.hypot(e.x - x, (e.y - y) * 1.3) < r), key = (m, w) => 'cs_' + m + '_' + w;
+  const csEnd = () => { const c = CS.cur; if (!c) return; c.dead = 1; CS.cur = null; if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'cspot'); };
+  function csTalk(c) { const L = c.r[5].map(([w, t]) => G.FN.say(w === 'ibaraki' ? '茨木' : (B.L[w] || {}).name || w, t)); G.DLG.start(L, () => { F()[key(c.id, c.who)] = 1; if (G.HEART && G.HEART.warm) G.HEART.warm(c.who, 2); G.SAVE.markDirty(); csEnd(); }); }
+  function csStep() { const c = CS.cur, S9 = spotOf(); if (c && (!S9 || c.sid !== G.SC.id)) return csEnd(); if (!S9 || G.mode !== 'play' || G.SC.trans || G.DLG.active() || (G.STORY && G.STORY.cut) || (G.QSTAGE && G.QSTAGE.Z) || (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || B.war()) return;
+    if (c) { if (foeNear(H.x, H.y, 420) || foeNear(c.at[0], c.at[1], 420) || !near(640) || (c.who !== 'xue' && !party().includes(c.who))) csEnd(); return; }
+    const d = Math.hypot(H.x - S9.at[0], (H.y - S9.at[1]) * 1.3); if (d > 400 || foeNear(H.x, H.y, 480) || foeNear(S9.at[0], S9.at[1], 480)) return;
+    const T = G.TEXT, p = party(), xh = T.xueHere(), A = S9.L.filter(r => !F()[key(S9.id, r[0])] && (r[0] === 'xue' ? xh : p.includes(r[0])) && r[5].every(([w]) => w === HERO || (w === 'xue' ? xh : p.includes(w))) && (!G.AMB || !G.AMB.inP || G.AMB.inP(r[1], r[2])) && T.tw(r[3], r[4])); if (!A.length) return;
+    const r = A.find(r => r[0] !== 'xue') || A[0], q = (G.SC.snap && G.SC.snap(S9.at[0], S9.at[1], 'walk', 160)) || S9.at, me = CS.cur = { id: S9.id, sid: G.SC.id, at: [q[0], q[1]], who: r[0], r }; CS.t0 = G.t; const nm = (B.L[r[0]] || {}).name || r[0], X = r[0] === 'xue' && G.XUE && G.XUE.o; if (!X && G.STAGE && G.STAGE.lead) G.STAGE.lead(nm, q[0], q[1], () => !me.dead && CS.cur === me);
+    const P = !X && G.PARTY.list.find(m => m.id === r[0]), o = X || P; if (!o || !G.HUB || !G.HUB.marks) return csEnd(); G.HUB.marks.push({ id: 'cspot', get x() { return o.x; }, set x(v) {}, get y() { return o.y; }, set y(v) {}, label: nm + '・說說話', pid: r[0], kind: 'talk', main: false, lh: 1.25, run: () => csTalk(me) }); }
+  const st1 = B.step; B.step = function () { st1.apply(this, arguments); if (G.t % 20 === 0) try { csStep(); } catch (x) { console.warn('chatspot', x); } };
 }));

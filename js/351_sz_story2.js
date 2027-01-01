@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 351_sz_story2.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州劇情後半
  * ========================================================================== */
@@ -1767,7 +1768,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { if (id !== 'G12' || !F().ep_luo_north || !G.AMB) return;
       G.STORY.later(40, () => { if (SC.id !== 'G12') return; const luoTalk = n => { G.DLG.start(L(...rnd2([G.LN('351_sz_story2.74'),
           G.LN('351_sz_story2.75'),
-          G.LN('351_sz_story2.76')]))()); }; G.AMB.add(U_LUO, 1120, 640, { name: '洛千機', hold: 1, onTalk: luoTalk }).then(n => { if (n) { n.onTalk = luoTalk; n.face = -1; G.AMB.bubble(n, '（叩、叩、叩）', 160); } }); }); } catch (_) {} }; }
+          G.LN('351_sz_story2.76')]))()); }; G.AMB.add(U_LUO, 1120, 640, { name: '洛千機', hold: 1, pace: 1, px: 1120, py: 640, R: 130, onTalk: luoTalk }).then(n => { if (n) { n.onTalk = luoTalk; n.face = -1; G.AMB.bubble(n, '（叩、叩、叩）', 160); } }); }); } catch (_) {} }; }
   const rnd2 = G.FN.pick;
   /* 天京城內：昭寧常駐（尾聲之後），兇獸懸賞 */
   FREE.push({ id: 'szzn', map: 'SZ05', when: () => !!F().ep_tianjing, near: 'zn', r: 220, label: '昭寧公主', repeat: 1, walkIn: 1, cast: [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [1120, 620], face: -1 }],

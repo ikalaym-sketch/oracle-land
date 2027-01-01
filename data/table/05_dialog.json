@@ -176,7 +176,6 @@
   "後鬼": "goki",
   "形代御前": "h_katashiro",
   "道反之大神・荒魂": "h_chigaeshi",
-  "被綁住的小妖": "bound_imp",
   "黑符陰陽師": "kurofu",
   "黑符": "kurofu",
   "玄符": "kurofu",
@@ -240,7 +239,6 @@
   "阿岩": "oni_keeper",
   "鬼族孩子": "oni_child",
   "鬼族的老人": "oni_elder",
-  "被抓的小妖": "bound_imp",
   "道摩軍兵": "doma_soldier",
   "逃出來的小兵": "doma_soldier",
   "大禍津日": "b_omagatsuhi",
@@ -333,6 +331,7 @@
   "渡鴉": "huginn",
   "渡鴉（福金）": "huginn"
  },
+ "BAN": ["bound_imp"],
  "BUSTL": [
   "ep_erik",
   "ep_erin",

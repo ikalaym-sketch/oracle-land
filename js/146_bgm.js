@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 146_bgm.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 背景音樂與音效
@@ -106,6 +107,7 @@ G.MOD(1410, '146_bgm', (function () {
  * 說明    : 音效管理。設定都在 data/table/216_sfx.json（誰用哪一組喊聲、哪個特效用哪個聲音、哪張地圖有什麼環境音、每一類的機率與上限），這裡只有規則。
  *           1. 同時最多 18 聲，2 聲留給預警；滿了先丟不重要的、遠的、快播完的。同一種隔 0.08～0.3 秒才再響；音高隨機 ±5%；依左右位置分聲道、越遠越小聲。
  *           2. 喊聲：主角連段第一下看機率、最後一下與奧義一定喊；夥伴、妖怪、頭目出招時喊（同一組不連續用同一段）。頭目女性不喊。
+ *           2b. 出招聲：普攻、招式真的打下去的那一格才響（SX.land，所有妖怪、頭目同一條規則）；起手只有喊聲。
  *           3. 特效聲照屬性：205（妖怪、頭目舊特效）、26 mx（頭目共用畫面）、305 split（裂地）各叫一次 SX.el／SX.mx，不用每招各寫。
  *           4. 射擊：139（敵方弓、鐵砲）、205（妖怪丟的東西）、49（夥伴）、27（頭目）。
  *           5. 環境音另外算：天氣、地方、鳥叫蟲鳴，慢慢淡入淡出；設定「環境音」關／小／中／大（D.envV）。腳步聲只在附近沒有怪、3 秒沒在打時很小聲地響。
@@ -174,7 +176,7 @@ G.MOD(2930, '216_sfx', (function () {
   (function hkD() { if (!G.damageOni) return G.WAIT(hkD, 60); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
       if (!SX.on || !e || e.st === 'dead' || G.AOE) return d0.apply(this, arguments);   /* r3.340.0：大量命中時只響前幾下 */
       const h0 = e.hp, n0 = G.NUMS.length; inHit++; let r; try { r = d0.apply(this, arguments); } finally { inHit--; } if (!(e.hp < h0) && e.st !== 'dead') return r;
-      const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(nn && nn.crit), kill = e.st === 'dead' || e.hp <= 0, lv = crit && kill ? 3 : crit ? 2 : big ? 1 : 0, party = !!(opt && opt.party);
+      const nn = G.NUMS.length > n0 ? G.NUMS[G.NUMS.length - 1] : null, crit = !!(nn && nn.crit), kill = e.st === 'dead' || e.hp <= 0, lv = crit && kill ? 3 : crit ? 2 : big ? 1 : 0, party = !!(opt && opt.party), pt = party && opt.party; if (pt && !pt.enc && !(pt.id && T.ALLY[pt.id]) && !pt._s9) SX.ally9(pt.x === undefined ? e.x : pt.x, pt.y === undefined ? e.y : pt.y, big, '', 1, pt.u);
       if (!party) { if (G.t !== lastT) { lastT = G.t; bestLv = -1; } if (lv <= bestLv && lv < 2) return r; bestLv = Math.max(bestLv, lv); }   /* 同一格多段：輕擊只響一次 */
       const m = mat(e); SX.play(m === 'armor' ? (lv ? 'hit_armor_h' : 'hit_armor') : m === 'spirit' ? 'hit_spirit' : m === 'wood' ? 'hit_wood' : (lv ? 'hit_flesh_h' : 'hit_flesh'), { cl: party ? 'foeHurt' : 'heroHit', x: e.x, y: e.y, g: party ? 0.6 : 1 });   /* 會心、一閃不另外出聲，用重擊 */
       if (kill && (e.bb || e.boss)) SX.duck(900, 0.5); return r; }; })();
@@ -185,23 +187,62 @@ G.MOD(2930, '216_sfx', (function () {
   const bossV = e => { const id = e.enc && e.enc.id, r = T.BOSS[e.actor] || T.BOSS[String(e.unit || '').replace(/^b_/, '')] || T.BOSS[id]; return r === undefined ? voice(e.type || '') : r ? [r[0], r[1] || 1] : null; };
   const vg = (v, big) => big && GR[v[0] + 'L'] && GR[v[0] + 'L'].length ? v[0] + 'L' : v[0];   /* 大招、現身、倒下用長的那幾段（組名後面加 L）；沒有就用同一組 */
   function foeAct(e, big) { const bb = e.bb || e.boss, v = bb ? bossV(e) : voice(e.type || ''), o = { x: e.x, y: e.y }; if (v) SX.play(vg(v, big), Object.assign(o, { cl: bb ? 'boss' : e.elite ? 'elite' : 'foe', rate: v[1] * (e.elite && !bb ? 0.93 : 1), p: big ? 1 : undefined, g: big ? 1.2 : 1 }));
-    if (!bb && !/gun|yumi|archer|bow|sling/.test(e.type || '')) SX.play((e.ratio || 1) > 1.3 ? 'swing_h' : 'swing_l', { cl: 'foeSwing', x: e.x, y: e.y, g: 0.55 }); }
+    if (!bb && (e.kz || e._rg) && !/gun|yumi|archer|bow|sling/.test(e.type || '')) SX.play((e.ratio || 1) > 1.3 ? 'swing_h' : 'swing_l', { cl: 'foeSwing', x: e.x, y: e.y, g: 0.55 }); }
   /* ---------- 特效：照屬性分（跟畫面的色系同一張表），所有妖怪、頭目、招式共用 ---------- */
   SX.el = function (p, kd, n, x, y, e) { if (/heal|sigil|glint|trail|band|cloud|aura/.test(kd || '') || T.QUIET.includes(n)) return; if (kd === 'cry') { const v = e && (e.bb ? bossV(e) : voice(e.type || '')); if (v) SX.play(vg(v, 1), { cl: 'elite', x, y, p: 1, rate: v[1], g: 1.15 }); return; }
-    const m = T.EL[p]; if (!m) return; SX.play(kd === 'breath' && GR[m[1]] && GR[m[1]].length ? m[1] : m[0], { cl: e && (e.bb || e.boss) ? 'elB' : e && e !== H ? 'elF' : 'elH', x, y });
+    const m = T.EL[p]; if (!m) return; if (e) e._sfA = G.t; SX.play(kd === 'breath' && GR[m[1]] && GR[m[1]].length ? m[1] : m[0], { cl: e && (e.bb || e.boss) ? 'elB' : e && e !== H ? 'elF' : 'elH', x, y });
     if (/^(earth|wind|water|fire|holy)$/.test(p) && (!e || e === H || e.bb) && Math.random() < 0.5) { const k = m[0] + 'x'; if (GR[k]) G.STORY.later(12, () => SX.play(k, { cl: 'tail', x, y })); } };   /* 餘音：碎石散落、旋風、水花退去（主角、頭目的大招才有） */
   /* 施法起手：頭目大招預警、會放法術的妖怪、主角奧義（有屬性的時候） */
   SX.cast = (p, e, big) => { const k = T.CAST[T.ELN[p] || p]; if (k) SX.play(k, { cl: big ? 'warn' : e === H ? 'elH' : 'elF', x: e.x, y: e.y }); };
-  SX.mx = function (sh, e, o) { const k = T.MX[sh]; if (!k || !e) return; if (sh === 'pre') { if (o.big) { foeAct(e, 1); SX.cast(o.el, e, 1); } return; } SX.play(k, { cl: 'elB', x: o.x, y: o.y }); };
+  SX.mx = function (sh, e, o) { const k = T.MX[sh]; if (!k || !e) return; if (sh === 'pre') { if (o.big) { foeAct(e, 1); SX.cast(o.el, e, 1); } return; } e._sfA = G.t; SX.play(k, { cl: 'elB', x: o.x, y: o.y }); };
+  /* 頭目自己那套特效（26 B.mf）：照特效名（T.VF）決定是揮、砸、放還是屬性聲；沒列的名字（預兆、拖尾、身上的光）不出聲 */
+  SX.mf = (k, e, o, el) => { const v = T.VF[k]; if (v) SX.land(e, { kd: v === '#' ? '術' : v, el: v === '#' || v === '放' ? el || 'dark' : undefined, x: o.x, y: o.y }); };
   /* 妖怪丟的、吐的東西；打中的聲音 */
-  SX.prj = (n, e) => { const k = T.PRJ[n]; if (k) SX.play(k, { cl: 'foeShot', x: e.x, y: e.y }); }; SX.prjHit = (n, x, y) => { const k = T.PHIT[n]; if (k) SX.play(k, { cl: 'foeShot', x, y, p: 1 }); };
+  SX.prj = (n, e) => { const k = T.PRJ[n]; if (k) { e._sfA = G.t; SX.play(k, { cl: 'foeShot', x: e.x, y: e.y, p: e.kz || e._rg ? undefined : 1 }); } }; SX.prjHit = (n, x, y) => { const k = T.PHIT[n]; if (k) SX.play(k, { cl: 'foeShot', x, y, p: 1 }); };
+  /* ---------- 打下去的那一格：所有妖怪、頭目、每一招共用這一條 ----------
+   * 誰來叫：普攻判定（03）、紅色預警時間到（139、26）、招式的每一下（139 共用招、205 專屬招與加招）、法球發射與落地（139）。
+   * 聲音怎麼選：o.kd（怎麼打）→ T.LD（這一種招怎麼打）→ 看體型：大型、重甲、範圍大＝砸地，其餘＝揮擊；有屬性的用屬性聲（o.el，或招式分類 o.pool → T.POOL）。
+   * 同一隻 9 格內已經出過聲（舊特效的屬性聲、投射物、上一下）就不再疊。等這一格最後才決定，讓這一招自己的特效聲先登記。 */
+  const LQ = [], WT = {}, SPEAR = /yari|spear|lance|trident|naginata|spartoi|rider|centaur|dullahan|bow_|ashigaru/;
+  const info = e => { const i = G.YK && G.YK.of && G.YK.of(e.type || ''); return (i && i.d) || {}; };
+  function wt(e) { const r = e.ratio || e.size || 1, z = r >= 1.6 ? 3 : r >= 1.3 ? 2 : 1; if (e.bb || e.boss) return z; const k = e.type || ''; if (!(k in WT)) { const d = info(e), ro = d.role || e._fc; WT[k] = ro === 'giant' ? 3 : ro === 'armor' || d.sz === 'L' ? 2 : 1; } return Math.max(WT[k], z); }
+  /* 這一下是怎麼打的：{ kd 打法, el 屬性, W 體重 1～3, s 砸地大小 }；聲音（landS）和被打的反應（139 G.REACT）共用 */
+  function kindOf(e, o) { const W = wt(e), y = o.y === undefined ? e.y : o.y, a = (o.r || 0) / (HH() * G.FN.depth(y)), k0 = e.mv && typeof e.mv === 'object' ? e.mv.k : '', d = info(e);
+    let kd = o.kd || (o.pool ? T.MK[o.mk] || T.POOL[o.pool] : o.basic ? (W > 1 ? '重揮' : '揮') : o.late ? '砸' : T.LDT[e.type + ':' + (e.mv && e.mv.an || '')] || T.LDT[e.type + ':' + k0] || T.LD[k0]) || '', el = o.el && T.EL[T.ELN[o.el] || o.el] ? T.ELN[o.el] || o.el : o.el === undefined ? '' : 'curse';
+    if (kd[0] === '#') { el = kd.slice(1); kd = ''; } if (/^(steel|claw|blood)$/.test(el)) el = ''; if (/^(重揮|揮|刺|衝|撲|撞|砸|箭|斬|重斬|-|叫)$/.test(kd)) el = '';
+    if (!el && (!kd || kd === '放' || kd === '術' || kd === '著')) kd = e.bb || e.boss ? (W > 1 ? (a >= 1.25 ? '砸' : '重揮') : o.m >= 1.6 ? '重斬' : o.lane ? '衝' : '揮') : W > 1 || (a >= 1.25 && d.form && d.form !== '人') ? '砸' : o.lane ? '衝' : '揮';
+    return { kd, el, W, d, s: W + (a >= 1.4 ? 1 : 0) + (a >= 2.1 ? 1 : 0) }; }
+  SX.kindOf = kindOf;
+  function landS(e, o, t) { if (!o.add && ((e._sfA !== undefined && Math.abs(t - e._sfA) < 9) || (e._ldT !== undefined && t - e._ldT < 9))) return;
+    const x = o.x === undefined ? e.x : o.x, y = o.y === undefined ? e.y : o.y, bb = e.bb || e.boss, cl = bb ? 'elB' : e.kz || e._rg ? 'foeSwing' : 'foeAtk', { kd, el, W, d, s } = kindOf(e, o); if (kd === '-') return;
+    if (e.mv !== e._ldM) { e._ldM = e.mv; e._ldN = 0; } const n9 = e.mv && ++e._ldN > 2 ? 0.7 : 1, P = (k, g, rate, gap) => SX.play(k, { cl, x, y, g: g * n9, rate, gap });   /* 同一招連打很多下：第三下起小聲一點 */
+    e._ldT = t; if (kd === '叫') { const v = bb ? bossV(e) : voice(e.type || ''); if (v) SX.play(vg(v, 1), { cl: 'elite', x, y, p: 1, rate: v[1], g: 1.15 }); return; }
+    if (el) { const m = T.EL[el]; P(kd === '放' ? m[1] || m[0] : m[0], 0.95, 1, 0.14); return; }
+    const spear = SPEAR.test(e.type || ''), man = !d.form || d.form === '人';
+    if (kd === '揮') { if (spear) P('thrust', 1); else P(W > 1 || (man && d.sz !== 'S') ? 'swing_h' : 'swing_l', 0.95, W > 1 ? 0.88 : d.sz === 'S' ? 1.1 : 1); }
+    else if (kd === '重揮') { P('swing_h', 0.9, W > 2 ? 0.78 : 0.86); P('g_砸', W > 1 ? 0.95 : 0.75, W > 2 ? 0.85 : W > 1 ? 0.95 : 1.1); }
+    else if (kd === '斬') P('swing_h', 0.95, 1.06); else if (kd === '重斬') P('swing_h', 1.15, 0.84);
+    else if (kd === '刺') P('thrust', 1, W > 1 ? 0.85 : 1); else if (kd === '衝') { P('swing_h', 1, W > 1 ? 0.72 : 0.85); if (W > 1) P('g_砸', 0.6, 0.9); } else if (kd === '撲') P(W > 1 ? 'swing_h' : 'swing_l', 0.95, W > 1 ? 0.8 : 0.92);
+    else if (kd === '撞') P('g_砸', 0.9, 1.12); else if (kd === '箭') P('e01', 1); else if (T.ONE[kd]) P(T.ONE[kd], 1);
+    else { if (s >= 3) P('f_裂地', 1.15, s > 3 ? 0.92 : 1, 0.14); else P('g_砸', s > 1 ? 1.1 : 0.9, s > 1 ? 0.95 : 1.12); } }
+  /* 加招出手那一格：遠的招＝射出去的聲音，補血、加持＝結界聲；近身招等打到才響 */
+  SX.cast9 = (e, pool, ai, mk) => { if (/heal|buff|rally/.test(ai || '')) return SX.land(e, { kd: '盾' }); if (!/shot|orb|ysk|summon/.test(ai || '')) return; const q = T.MK[mk] || T.POOL[pool] || ''; SX.land(e, q[0] === '#' ? { kd: '放', el: q.slice(1) } : { kd: pool === '弓' ? '箭' : '揮' }); };
+  SX.land = (e, o) => { if (SX.ready && e && e !== H && LQ.length < 40) LQ.push([G.t, e, o || {}]); };
+  SX.flush = () => { if (!LQ.length) return; const L = LQ.splice(0); if (SX.on && AU.sfxOn()) for (const q of L) landS(q[1], q[2], q[0]); };   /* 每格最後由 09_main 叫：同一格就響，不會被命中停格拖慢 */
   /* 夥伴：出招（揮擊＋喊聲）；射出去的東西 */
-  SX.allyAct = P => { const a = T.ALLY[P.id]; if (!a) return; if (a[1]) SX.play(a[1], { cl: 'ally', x: P.x, y: P.y, g: 0.75 }); if (a[0]) SX.play(a[0], { cl: 'allyCry', x: P.x, y: P.y, rate: a[2] || 1 }); };
-  SX.allyShot = (P, ev, sid, i) => { const a = T.ASHOT[P.id]; if (!a) return; const k = a[ev.fx] || (i ? a.next : 0) || a['']; if (k) SX.play(k, { cl: 'ally', x: P.x, y: P.y, p: i ? undefined : 0.9 }); };
+  /* 出招那一下只有喊聲（普攻看機率，招式一定喊）；揮、砸、火雷水冰等到 49 的事件真的發生那一格才響：看特效名（T.PFX），沒有就看這位夥伴打的方式（T.PDEF：[一般, 大招]） */
+  SX.allyAct = P => { const a = T.ALLY[P.id]; if (a && a[0]) SX.play(a[0], { cl: 'allyCry', x: P.x, y: P.y, rate: a[2] || 1, p: P.cur && P.cur.sid !== 'ordinary' ? 1 : undefined }); };
+  const aL = (L, x, y, g) => { if (L) for (const q of L) SX.play(q[0], { cl: 'ally', x, y, g: (q[1] || 1) * (g || 1), rate: q[2] || 1 }); };
+  SX.allyEv = (P, ev, c) => { if (!SX.ready || ev.k === 'proj' || ev.k === 'taunt') return; const d = T.PDEF[P.id] || T.PDEF[''], e = (c && c.tg) || P.tg, far9 = ev.ranged && e; aL(T.PFX[ev.fx] || (ev.k === 'hit' ? d[ev.big || ev.r ? 1 : 0] : T.PEV[ev.z] || T.PEV[ev.k]), far9 ? e.x : P.x, far9 ? e.y : P.y, ev.echo ? 0.6 : 1); };
+  SX.allyHit = p => { if (SX.ready) aL(T.PFX[p.ev.hitFx], p.x, p.gy, 0.85); };
+  /* 友軍（士兵、助陣的人、英靈）：打中的那一格揮擊聲＋喊聲；在 damageOni 裡統一叫，弓、鐵砲由 279 自己指定 */
+  SX.ally9 = (x, y, big, k, cry, u) => { if (!SX.ready) return; const w = G.TK && G.TK.LIVE && G.TK.LIVE.on, cl = w ? 'foeSwing' : 'ally'; SX.play(k || (big ? 'swing_h' : 'swing_l'), { cl, x, y, g: 0.95, rate: big ? 0.9 : 1 }); if (cry && !w && u) SX.play(new RegExp(T.FEM).test(u) ? 'v_ef' : 'v_am', { cl: 'allyCry', x, y, rate: 0.94 }); };
+  SX.allyShot = (P, ev, sid, i) => { const a = T.ASHOT[P.id]; if (!a) return; const k = a[ev.fx] || (i ? a.next : 0) || a['']; if (k) SX.play(k, { cl: 'ally', x: P.x, y: P.y }); };
   /* ---------- 每一格：誰開始出招、腳步、起風、閃電 ---------- */
   let st9 = 0, gust9 = null, fl9 = 0, thT = -9, calmT = 0;
   SX.step = function () { if (!SX.on || !SX.ready || !AU.sfxOn()) return; const MF = G.MAPFX, AX = G.AMBX; let near = 0; const vw = SC.view ? SC.view().vw : 900;
-    for (const e of G.E) { if (e.st === 'dead' || !(e.hp > 0)) continue; if (!e.ally && !(e.delay > 0) && Math.abs(e.x - H.x) < vw * 0.9) near = 1; const m = e.mv && typeof e.mv === 'object' ? e.mv : null, on = m ? m !== e._sm : e.st === 'atk' && (e._ss !== 'atk' || e.t < e._su); if (m) e._sm = m; e._ss = e.st; e._su = e.t; if (e.bb && !e._rr) { e._rr = 1; const v = bossV(e); if (v && /貓虎|狼犬|獸|蛇龍|豬/.test(v[0])) SX.play('roar', { cl: 'warn', x: e.x, y: e.y, rate: v[1] < 0.75 ? 0.85 : 1 }); } if (on) { foeAct(e); if (/rider|centaur|dullahan|cavalry/.test(e.type || '')) SX.play('hoof', { cl: 'foeSwing', x: e.x, y: e.y, p: 1, gap: 2 }); } }
+    for (const e of G.E) { if (e.st === 'dead' || !(e.hp > 0)) continue; if (!e.ally && !(e.delay > 0) && Math.abs(e.x - H.x) < vw * 0.9) near = 1; const m = e.mv && typeof e.mv === 'object' ? e.mv : null, on = m ? m !== e._sm : e.st === 'atk' && (e._ss !== 'atk' || e.t < e._su); if (m) e._sm = m; e._ss = e.st; e._su = e.t; if (e.bb && !e._rr) { e._rr = 1; const v = bossV(e); if (v && /貓虎|狼犬|獸|蛇龍|豬/.test(v[0])) SX.play('roar', { cl: 'warn', x: e.x, y: e.y, rate: v[1] < 0.75 ? 0.85 : 1 }); } const ka = e.ka && e.ka.hits.length ? e.ka : e.fwA && e.fwA.ev.length ? e.fwA : null; if (ka && ka !== e._ska) foeAct(e); e._ska = ka; if (on) { foeAct(e); if (m && e.bb) for (const q of T.BK) if (new RegExp(q[0]).test(m.k)) { const k = q[1]; G.STORY.later(10, () => { if (e.hp > 0) SX.play(k, { cl: 'elB', x: e.x, y: e.y }); }); break; } if (/rider|centaur|dullahan|cavalry/.test(e.type || '')) SX.play('hoof', { cl: 'foeSwing', x: e.x, y: e.y, p: 1, gap: 2 }); } }
+    if (G.BOSS && G.BOSS.allies) for (const q of G.BOSS.allies) for (const u of q.units) { const m = u.mv && typeof u.mv === 'object' ? u.mv : null; if (m && m !== u._sm) foeAct(u); u._sm = m; }   /* 友軍頭目出招也喊 */
     const PL = G.PARTY && G.PARTY.list; if (PL) for (const P of PL) if (P.cur !== P._sc) { P._sc = P.cur; if (P.cur) SX.allyAct(P); }
     if (near || H.act) calmT = G.t; if (AX && AX.gust && AX.gust !== gust9 && envV()) { env('gust', 0.2); } gust9 = AX && AX.gust;
     if (MF && MF.fl > fl9 && envV()) { const n = Math.random() < 0.35, t = ac.currentTime; if (t - thT > 7) { thT = t; G.STORY.later(n ? 12 : 40 + ((Math.random() * 50) | 0), () => env(n ? 'thn' : 'thf', n ? 0.55 : 0.4)); } } fl9 = (MF && MF.fl) || 0;
