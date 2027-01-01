@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 任務系統：任務、波次、公告板、傳聞、流程
@@ -337,7 +338,7 @@ G.MOD(530, '53_quest', (function () {
   // 任務 NPC 的頭上記號
   const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx;
     for (const m of Q.marks) { if (!m.qmark || m.hide || m.x < -999 || Q.shadowed(m)) continue; const al = m.n ? (m.n.alpha === undefined ? 1 : m.n.alpha) : m._ld && G.t - m._ld < 240 ? 0 : 1; if (al < 0.05) continue;   /* 人還沒載入、還在淡入：記號跟著人一起出現（原本記號先跳出來，人才慢慢出現） */
-      const o = m.n || m, y9 = o.y - G.HERO_H * SC.depth(o.y), top = (G.markTop ? G.markTop(o.x, o.y, y9, m.label) : y9) - Math.sin(G.t * 0.1) * 3;
+      const ow = G.STAND.owner(m), o = ow || m, y9 = o.y - G.HERO_H * SC.depth(o.y), top = (G.markTop ? G.markTop(o.x, o.y, y9, m.label, ow) : y9) - Math.sin(G.t * 0.1) * 3;
       SC.over(o, top, () => { ctx.translate(0, -24 * G.FS());   /* 就在名牌正上方 */ ctx.globalAlpha *= al; ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
         ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); }); } };
   /* 同一位置（30px 內）多個任務：主線＞對話目標＞委託；被蓋過的不畫也不選 */
@@ -548,7 +549,7 @@ G.MOD(940, '95_board', (function () {
   const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village', T_dojo: 'board_city' }, SIGNI = {};
   for (const id in SIGNM) { const im = new Image(); im.src = 'a/' + SIGNM[id] + '.webp?v=' + G.VER; SIGNI[id] = im; }
   /* r3.348.0：看板改成跟人物一起依深度排序畫（G.OCC），不再被後方的人、前景屋簷蓋住或蓋到別人；bang＝頭上「！」高度（人高倍數） */
-  const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); return true; };
+  const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); G.STAND.sign(x, y, G.HERO_H * (hk || 1.6) * SC.depth(y), im === SIGN ? 'board_notice' : SIGNM[SC.id]); return true; };
   const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); for (const q of SQ) L.push({ y: q.y, oc: { sgn: q } }); SQ.length = 0; };
   const od0 = G.OCC.draw; G.OCC.draw = function (o) { if (o && o.sgn) { const q = o.sgn; signDraw(q.x, q.y, q.hk); if (q.bang) { const a = 0.6 + 0.4 * Math.sin(G.t * 0.12); G.txt('！', q.x, q.y - G.HERO_H * q.bang * SC.depth(q.y), 18, `rgba(255,214,110,${a})`, 'center', G.FONT_S, 900); } return; } return od0.call(this, o); };
   function signDraw(x, y, hk) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * im.naturalWidth / im.naturalHeight;

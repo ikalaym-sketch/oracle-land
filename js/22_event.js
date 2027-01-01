@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 22_event.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 隨機事件、世界事件、副本與合戰入口、陣地
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -93,7 +94,7 @@ G.MOD(220, '22_event', (function () {
     { k: 'ambush', n: '伏擊', w: 8, start(c) { const f = foesOf(SC.def); c.early = 1; waves(c, [[f, 6, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220, lvUp: 1 }]], () => { reward(c, 2, 0); finish(c, '突破伏擊'); });
       c.obj = () => '伏擊：撐過 3 波（第 ' + (c.wi + 1) + ' 波）'; G.UI.banner('伏擊！', '妖怪從四面八方圍上來了'); } },
     { k: 'chest', n: '路邊寶箱', w: 8, quiet: 1, start(c) { const p = spot(140, 320), mim = Math.random() < 0.3, ch = prop(Math.random() < 0.2 ? 'chest_village_rare_closed' : 'chest_village_normal_closed', p[0], p[1], { glow: 1, label: '寶箱' });
-      ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = ch.k.replace('closed', 'open');
+      ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = ch.k.replace('closed', 'open'); if (G.SFX) G.SFX.play('chest', { cl: 'ui' });
         if (mim) { const t = ['karakasa', 'onichochin', 'chochin'].filter(has); load(t).then(() => { const e = elite(G.spawnOni(ch.x + 30, ch.y, 10, c.lv + 2, rnd(t.length ? t : ['akaoni'])), 3); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(90, 180, ch.x, ch.y); G.spawnOni(q[0], q[1], 30 + i * 20, c.lv, rnd(t.length ? t : ['akaoni'])).ev = 1; } c.spawned = 1;   /* r3.567：寶箱妖帶 2 隻小妖 */ c.mim = 1; G.UI.banner('寶箱妖！', '寶箱咬人了'); }); SC.auto = false; }
         else { reward(c, 1.5, ch.k.includes('rare') ? 2 : 1); finish(c, '打開寶箱', ''); } };
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },

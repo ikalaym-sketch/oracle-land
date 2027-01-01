@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 139_foeai.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -125,7 +126,7 @@ G.MOD(1270, '131_foes', (function () {
     if (G.t >= (e._fireT || 0) && d > 1.2 * (e._rgk || 1) && (T !== H || onScr(e)) && (!G.SLOT || G.SLOT.ok(e, T, true))) { e._fireT = G.t + 100 + Math.random() * 60;   /* r3.564：遠程間隔 150～240 → 100～160 格 */ e.st = 'atk'; e.t = 0; e.atkHit = true; e.atkMs = 900; e.atkMs = 1200; const tx = T.x, ty = T.y, sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); G.STORY.later(sq ? Math.round(sq[3] * e.atkMs / TK) : 38, () => {   /* r3.214.0：遠程單發從舉弓到放箭 0.43 → 0.63 秒 */ if (e.st !== 'dead' && e.hp > 0) shoot(e, tx, ty, T); }); }
     return true; }
   function shoot(e, tx, ty, T) { const VX = G.VX; if (!VX || !VX.custom) return; let s = S(e.y), k = HH() * s, gun = /gun/.test(e.type), z = 0.55 * k, ang = Math.atan2(ty - e.y, tx - e.x), sp = (gun ? 9 : 6) * Math.max(0.6, s), atk = e.atk * (gun ? 1 : 0.8);
-    let x = e.x + e.face * 0.3 * k, y = e.y, dist = 0; const sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); if (sq) { x = sq[0]; z = sq[2]; }   /* r3.298.1：從放箭點／槍口射出 */
+    let x = e.x + e.face * 0.3 * k, y = e.y, dist = 0; const sq = G.shotXY && G.shotXY(e.type, e.x, e.y, e.face, e.ratio); if (sq) { x = sq[0]; z = sq[2]; } if (G.SFX) G.SFX.play(gun ? 'e05' : 'e01', { cl: 'foeShot', x, y: e.y });   /* r3.298.1：從放箭點／槍口射出 */
     const P = { x, y, z, dead: 0, gun }; const EP = G.EPROJ = (G.EPROJ || []).filter(p => !p.dead); EP.push(P);   /* r3.719.0：敵方飛行道具登記（疾駆打散用）；P.dead＝1 就消失 */
     const va = Math.atan2(Math.sin(ang) * 0.6, Math.cos(ang));   /* r3.252.0：畫的角度＝實際飛行方向（上下位移有壓 0.6，原本用沒壓的角度，看起來斜得怪） */
     VX.custom((q, c) => { if (!gun && G.AFX) { const lf = Math.cos(va) < 0; const ag = lf ? Math.PI - va : va; G.AFX.fr('b_mb_ise', 'ise_yoshimori_arrow_trail', 1 + Math.floor(G.t / 4) % 2, x - Math.cos(va) * k * 0.42, y - z - Math.sin(va) * k * 0.42, { size: k * 0.85, by: 'w', ang: ag, flip: lf, a: 0.75 });   /* r3.200.0：箭後面拖一道手繪的光痕、箭放大，飛行中看得清楚 */ if (G.AFX.fr('fx_common', 'projectile_arrow_a', Math.floor(G.t / 4) % 4, x, y - z, { size: k * 0.5, by: 'w', ang: ag, flip: lf })) return; }   /* r3.252.0：箭長約半個身高（原本 1.2 個身高太大） */   /* r3.199.0：遠程敵人的箭＝手繪箭矢 */ c.save(); c.translate(x, y - z); c.rotate(va); if (VX.arrow2) VX.arrow2(c, k * (gun ? 0.3 : 0.5), '', false); c.restore(); }, 200, 'o',
@@ -558,7 +559,7 @@ G.MOD(1340, '139_foeai', (function () {
     U: { begin, finish, lane, circ, hurt, inLane, inCirc, dust, glide, NF, wk, cd2, dist, walkTo, el, tgt: () => H } };   /* r3.314.0：給 205_yskill 用 */
   /* r3.197.0：場上有哪類敵人，就先備好那類招式的手繪素材（每秒看一次；已載入的不重讀） */
   setInterval(() => { try { if (G.mode !== 'play' || !G.AFX || !G.E.length) return; const L = {}; for (const e of G.E) { const c = e._fc; if (c === 'ranged') L.b_mb_ise = 1; if (c === 'spirit') { L.fx_foeorb = 1; L.b_doma = 1; } else if (c === 'giant') L.b_ibaraki = 1; if (c && c !== 'spirit' && c !== 'ranged' && !CLAW.test(e.type || '')) L.b_mb_benkei = 1; } G.AFX.pre(Object.keys(L)); } catch (x) {} }, 1000);
-  /* ---------- r3.154.0：受擊後仰＋敵人互相推開 ---------- */
+  /* ---------- r3.154.0：受擊後仰（敵人互相推開在 04_ui 的 106_play） ---------- */
   /* 受擊後仰：重擊（big）打中一般妖怪 → 往被打的方向後仰約 0.2 秒（12 格）；頭目、大型單位不仰 */
   (function hkLean() { if (!G.damageOni || !G.drawOni) return G.WAIT(hkLean, 50);
     const dm = G.damageOni; G.damageOni = function (e, mult, big) { const r = dm.apply(this, arguments);
@@ -566,19 +567,6 @@ G.MOD(1340, '139_foeai', (function () {
     const dw = G.drawOni; G.drawOni = function (e) { if (!e || !(e.lean > 0) || e.st === 'dead') return dw.apply(this, arguments);
       const k = e.lean / 12, a = e.leanD * 0.2 * Math.sin(k * Math.PI * 0.5 + 0.35); e.lean--;
       const ctx = G.ctx; ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); ctx.translate(-e.x, -e.y); try { return dw.apply(this, arguments); } finally { ctx.restore(); } }; })();
-  /* 推開：每格一次，兩隻一般妖怪靠太近 → 各往外推一點（最多 0.9px／格）。
-     被吸住、被擊退時（位置一格移動超過 3px）先不推，等 40 格（約 0.7 秒）不再被拉才恢復——吸怪招式結束後才會散開 */
-  let sepT = -1;
-  function separate() { const L = G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !e.bb && !e.boss && !e.wo && !(e.delay > 0)); if (L.length < 2 || L.length > 40) { for (const e of L) e._px = e.x; return; }
-    const ak = H.act && H.act.kind, casting = ak && !['atk', 'dash', 'dodge', 'guard', 'hurt'].includes(ak);   /* 主角放招中（含吸怪招）→ 全部先不推，招式結束 0.5 秒後才散開 */
-    for (const e of L) { if (casting) e.sepOff = Math.max(e.sepOff || 0, 30); else if (e._px !== undefined && Math.abs(e.x - e._px) > 3) e.sepOff = 40; else if (e.sepOff > 0) e.sepOff--; }
-    for (let i = 0; i < L.length; i++) { const a = L[i]; for (let j = i + 1; j < L.length; j++) { const b = L[j]; if (a.sepOff > 0 || b.sepOff > 0) continue;
-      const dy = b.y - a.y; if (Math.abs(dy) > 22) continue; const s = SC.depth((a.y + b.y) / 2), need = (G.bodyX(a) + G.bodyX(b)) * 0.6 + 46 * s * Math.min(1.3, (a.ratio + b.ratio) / 2 / 1.2), dx = b.x - a.x, ad = Math.abs(dx);
-      if (ad >= need) continue; const sg = dx ? Math.sign(dx) : (i % 2 ? 1 : -1), p = Math.min(0.9, (need - ad) * 0.08);
-      if (SC.walkable(a.x - sg * p, a.y)) a.x -= sg * p; if (SC.walkable(b.x + sg * p, b.y)) b.x += sg * p;
-      if (ad < need * 0.35) { const py = (dy ? Math.sign(dy) : sg) * 0.4; if (SC.walkable(a.x, a.y - py)) a.y -= py; if (SC.walkable(b.x, b.y + py)) b.y += py; } } }
-    for (const e of L) e._px = e.x; }
-  (function hkSep() { if (!G.oniStep) return G.WAIT(hkSep, 50); const os = G.oniStep; G.oniStep = function (e) { if (sepT !== G.t) { sepT = G.t; try { separate(); } catch (x) { console.warn('sep', x); } } return os.apply(this, arguments); }; })();
   /* ---------- r3.221.0：擊退（主角、夥伴被打）與夥伴出手的命中停格 ---------- */
   { const PY = G.PARTY, HH = G.HERO_H, KB = { x: 0, y: 0 };
     const armored = () => (G.BUFF && G.BUFF.get('armor')) || (G.GROW && G.GROW.armor && G.GROW.armor()) || (PY && PY.armorT > 0);

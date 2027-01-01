@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 205_yskill.js
- * 版本    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 編號系統、妖怪招式、主角異常狀態、緩速
@@ -565,7 +566,7 @@ G.MOD(1900, '205_yskill', (function () {
       switch (kd) { case 'stamp': return c.im ? B.mz('stamp', e, { c, k, R, f, x, y, gy }, P, pn) : false; case 'breath': return B.mz('breath', e, { x, y, w: R * k * 1.1, f, life: Math.max(45, life), gy }, P, pn); case 'cry': return B.mz('cry', e, { x, y, w: Math.max(1.4, R * 1.4) * k, f }, P, pn); case 'glint': return B.mz('glint', e, { x, y, w: R * k * 1.6 }, P, pn); case 'trail': return B.mz('trail', e, { x, y }, P, pn); case 'cloud': return B.mz('cloud', e, { x, y: gy, w: W, life }, P, pn);
         case 'field': case 'pool': case 'sigil': case 'heal': case 'nova': case 'roots': case 'strike': case 'spout': return B.mz(kd, e, { x, y: gy, w: W, life: Math.max(30, life || 40), gy }, P, pn); } return false; };
     for (const kd in KIND) { const f0 = KIND[kd]; KIND[kd] = (e, c, P, x, y, k, life, gy, R, o) => MZ(kd, e, c, P, x, y, k, life, gy, R, o) ? true : f0(e, c, P, x, y, k, life, gy, R, o); }
-    function go(e, name, x, y, o, life) { if (!ok()) return false; const c0 = R[name], P = PAL[c0.p]; if (!c0 || !P) return false;
+    function go(e, name, x, y, o, life) { if (!ok()) return false; const c0 = R[name], P = PAL[c0.p]; if (!c0 || !P) return false; if (G.SFX) G.SFX.el(c0.p, c0.k, name, x, y, e);
       if (c0.k === 'stamp' && !c0.im.every(n => ep(n))) return false;   /* 圖還沒到：這次先播舊圖 */
       if (Math.abs(x - G.H.x) > 1400) return true;
       const p = o.at ? o.at() : [x, y]; if (!p) return true; const cf = conf(e) || {}, m = e.mv || {};
@@ -640,9 +641,9 @@ G.MOD(1900, '205_yskill', (function () {
     return fx(e, ev.fx, x, y, { body: 1, k: ev.k, at: () => e.st === 'dead' ? null : sock(e, ev.d || [0, 0]) }); }
   /* 投射物：從插槽飛出，鎖定出手當下的方向，打中目標 m 倍攻擊（m＝0：純特效，飛 1.6 個身高就淡出） */
   function shoot(e, ev, tx, ty, m) { const u = unitOf(e); if (!u) return; const r = u.fx[ev.fx], [x, y0] = sock(e, ev.d || [0, 0]), z = Math.max(0, e.y - y0), k = HH() * S(e.y), a = Math.atan2((ty - e.y), (tx - e.x)) + (ev.ang || 0) * Math.PI / 180 * (tx < e.x ? -1 : 1);
-    PRJ.push({ e, u, r, n: ev.fx, x, y: e.y, z, vx: Math.cos(a), vy: Math.sin(a) * 0.6, sp: k * (m ? (conf(e) || {}).sp || 0.065 : 0.09), t: 0, life: m ? 150 : Math.round(1.6 / 0.09), m, root: m ? (conf(e) || {}).root || 0 : 0, sc: fxK(e, u) }); }
+    if (G.SFX) G.SFX.prj(ev.fx, e); PRJ.push({ e, u, r, n: ev.fx, x, y: e.y, z, vx: Math.cos(a), vy: Math.sin(a) * 0.6, sp: k * (m ? (conf(e) || {}).sp || 0.065 : 0.09), t: 0, life: m ? 150 : Math.round(1.6 / 0.09), m, root: m ? (conf(e) || {}).root || 0 : 0, sc: fxK(e, u) }); }
   function prjStep() { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; p.t++; p.x += p.vx * p.sp; p.y += p.vy * p.sp; const k = HH() * S(p.y);
-      if (p.m) { const T = G.H; if (T.hp > 0 && Math.abs(T.x - p.x) < k * 0.3 && Math.abs(T.y - p.y) < 22) { const h0 = T.hp; G.hurtHero(p.e.atk * p.m, p.x); if (p.root && T.hp < h0) T._stn = Math.max(T._stn || 0, p.root); PRJ.splice(i, 1); continue; }
+      if (p.m) { const T = G.H; if (T.hp > 0 && Math.abs(T.x - p.x) < k * 0.3 && Math.abs(T.y - p.y) < 22) { const h0 = T.hp; if (G.SFX) G.SFX.prjHit(p.n, p.x, p.y); G.hurtHero(p.e.atk * p.m, p.x); if (p.root && T.hp < h0) T._stn = Math.max(T._stn || 0, p.root); PRJ.splice(i, 1); continue; }
         const P = G.PARTY && G.PARTY.list; if (P) for (const q of P) if (q.hp > 0 && q.st !== 'down' && Math.abs(q.x - p.x) < k * 0.3 && Math.abs(q.y - p.y) < 22) { G.PARTY.hurt(q, p.e.atk * p.m, p.x, p.e); p.t = p.life; break; } }
       if (p.t >= p.life || !SC.walkable(p.x, p.y)) PRJ.splice(i, 1); } }
   function prjDraw() { for (const p of PRJ) { if (ELFX.prj(p)) continue; const fr = A.frameAt({ f: p.r.f, loop: true }, p.t * TK), a = Math.min(1, (p.life - p.t) / 8); A.draw(p.u, fr, p.x, p.y - p.z, p.sc, p.vx < 0, a); } }
@@ -653,7 +654,7 @@ G.MOD(1900, '205_yskill', (function () {
   const k0 = e => HH() * S(e.y) * (G.FOERK ? G.FOERK(e) : 1);   /* r3.596.0：招式判定、預警跟特效一起依體型放大 */
   function startMv(e, c, k, an, o) { const F = U(); if (!F) return false; if (c.an) an = c.an; const u = unitOf(e), rec = u && u.act[an]; if (!rec) return false;   /* r3.745.0：c.an＝第二招用別段動作（妖虎 roar） */
     const Wf = F.wk(e, c.W || 40), trg = rec.trgMs || (rec.hitMs && rec.hitMs[0]) || A.dur(rec) * 0.5, ak = trg / Math.max(1, Wf * TK);
-    F.begin(e, 'ys_' + k, Wf, o); const m = e.mv; m.an = an; m.ak = ak; m.c = c; m.rec = rec; m.end = Wf + Math.ceil((A.dur(rec) - trg) / TK / ak) + 4; m.tx = F.tgt().x; m.ty = F.tgt().y; m.evi = 0; m.hi = 0; return true; }
+    F.begin(e, 'ys_' + k, Wf, o); const m = e.mv; m.an = an; m.ak = ak; m.c = c; m.rec = rec; m.end = Wf + Math.ceil((A.dur(rec) - trg) / TK / ak) + 4; m.tx = F.tgt().x; m.ty = F.tgt().y; m.evi = 0; m.hi = 0; { const r = ELFX.R[c.efx || c.pre]; if (r && G.SFX) G.SFX.cast(r.p, e); } return true; }
   /* 這一格要觸發的事件／命中段（換算成招式時間） */
   function ticks(e, m) { const at = ms => Math.round(ms / TK / m.ak), R = m.rec, out = { ev: [], hit: 0 };
     const EV = R.ev || []; while (m.evi < EV.length && m.t >= at(EV[m.evi].ms)) out.ev.push(EV[m.evi++]);

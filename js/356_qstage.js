@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 任務現場戲共用工具
@@ -193,6 +194,7 @@ G.MOD(3220, '356_qstage', (function () {
     const jx = scared ? Math.sin(G.t * 1.7) * 1.4 : 0; if (n.rot) { const c = G.ctx; c.save(); c.translate(n.x, y); c.rotate(n.rot * (n.face < 0 ? -1 : 1)); A.draw(u, fr, 0, 0, sc, n.face < 0, n.a === undefined ? 1 : n.a); c.restore(); }   /* n.rot＝整隻歪倒（弧度，繞腳底） */
     else if (n.dye) { const im = dyeFr(u, fr, n.dye); if (im) { const c = G.ctx; c.save(); c.globalAlpha *= n.a === undefined ? 1 : n.a; if (n.face < 0) { c.translate(n.x * 2, 0); c.scale(-1, 1); } c.drawImage(im, n.x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }   /* n.dye＝換色（變異退掉以後恢復原本的毛色） */
     else A.draw(u, fr, n.x + jx, y, sc, n.face < 0, n.a === undefined ? 1 : n.a);
+    n._top = y - fr[5] * sc * (fr[8] || 1);   /* 頭頂：歪著身體、換色的畫法量不到，直接算 */
     if (n.flash > 0) { n.flash--; const w = A.white && A.white(u, fr); if (w) { const c = G.ctx; c.save(); c.globalAlpha = n.flash / 14; if (n.face < 0) { c.translate((n.x + jx) * 2, 0); c.scale(-1, 1); } c.drawImage(w, n.x + jx - fr[4] * sc, n.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } } }
   function ritFinish() { const r = R; r.fin = 1; const [x, y] = r.p, k = HH(y);
     if (r.o.fin === 'free') { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, sx = x, sy = y - k * 0.6; play('b_tsuchigumo', 'tsuchigumo_silk', { x: sx, y: sy, size: k * 0.6, by: 'w', tpf: 3, at: u => [sx + Math.cos(a) * u * k * 0.06, sy + Math.sin(a) * u * k * 0.035, 0] }); }
@@ -228,6 +230,7 @@ G.MOD(3220, '356_qstage', (function () {
     if (o.strikes) pre(['x2_boss', 'b_gd_eqfx']);
     if (o.boat) { pre(['b_kappa', 'b_gd_jorm']); G.ASSET.img('qs_' + o.boat.k, o.boat.src).catch(() => {}); }
     const start = () => { if (SC.id !== o.map) return; const p0 = o.boat ? path[0].slice() : snap(path[0][0], path[0][1]);
+      { const B = []; for (const m of (o.members || []).slice().sort((a, b) => a.off - b.off)) { const r = m.r = /^n_a_/.test(m.u) ? 0.62 : 1; let g = 0; while (!o.boat && g++ < 60 && B.some(q => Math.hypot((m.off - q.off) / (0.86 * (r + q.r) / 2), ((m.dy || 0) - (q.dy || 0)) / (24 * (r + q.r) / 2)) < 1)) m.off = +(m.off + 0.08).toFixed(2); B.push(m); } }   /* r3.883.0：排得太密的往後挪，照原本的前後順序（原本半個身位就站一個人，整隊疊在一起） */
       quiet(true); C = { o, done, path, dir, seg: 0, lx: p0[0], ly: p0[1], hp: 100, mem: [], list: [], amb: (o.ambush || []).map(a => Object.assign({ fired: 0 }, a)), hz: 0, hzT: 0, halt: 0, wait: 0, t: 0, out: 0, fin: 0, dustT: 0 };
       const PY = G.PARTY, aw = (o.members || []).map(m => m.pid).filter(id => id && PY && PY.DEF && PY.DEF[id]); if (aw.length) { PY.away = {}; for (const id of aw) PY.away[id] = 1; PY.sync(); }   /* r3.849.0：夥伴自己走在隊伍裡 → 身邊那一個先收起來 */
       const sp0 = shoreOf(C); LURE = { lure: 1, kind: 'conv', x: sp0[0], y: sp0[1], st: 'ok', hp: 1, hpMax: 1, id: 'lure' };
@@ -241,7 +244,7 @@ G.MOD(3220, '356_qstage', (function () {
   function shoreOf(c) { return c.o.boat ? snap(c.lx, c.ly + (c.o.boat.shore || 70), 200) : [c.lx, c.ly]; }
   const SIL = new Map(); function silOf(im) { let c = SIL.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0c18'; g.fillRect(0, 0, c.width, c.height); SIL.set(im, c); return c; }
   (function hkN() { if (!G.drawNpc) return G.WAIT(hkN, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.qsdraw) { try { n.qsdraw(n); } catch (x) {} return; } if (!n || !n.qsimg) return d0.apply(this, arguments);
-    const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); const c = G.ctx; c.save();
+    const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); n._top = y - h * n.base; n._otop = 1; const c = G.ctx; c.save();
     if (n.a !== undefined) c.globalAlpha *= n.a;   /* r3.843.0：a 透明度、rot 旋轉（繞圖中心，水車用） */
     if (n.shd) { const q = silOf(im); c.save(); c.globalAlpha *= n.shd; c.transform(1, 0, -0.75, -0.42, x, y); c.drawImage(q, -w / 2, -h * n.base, w, h); c.restore(); }   /* r3.847.0：shd＝把自己的形狀當影子，斜斜投在地上 */
     if (n.cutB) { const q = 1 - n.cutB, H2 = h * q; c.translate(x, y); if (n.rot) c.rotate(n.rot); c.drawImage(im, 0, 0, im.width, im.height * q, -w / 2, -H2, w, H2); }   /* r3.849.0：cutB＝圖的下面幾成不畫（插在身上的釘子），以底端為軸旋轉 */
@@ -295,7 +298,7 @@ G.MOD(3220, '356_qstage', (function () {
       if (!c.halt && ++c.dustT >= 26) { c.dustT = 0; play('b_kappa', 'kappataisho_water_splash', { x: c.lx - c.dir * k * 1.1, y: c.ly + 6, size: k * 0.45, by: 'w', anc: 'b', tpf: 3, a: 0.55 }); }
       return; }
     /* 隊員就位：照隊形站在帶頭位置後面；遇襲縮攏 */
-    for (const n of c.mem) { const m = n._cv, tight = threat ? 0.55 : 1, tx = c.lx - c.dir * m.off * k * tight, ty = c.ly + (m.dy || 0) * tight, d = Math.hypot(tx - n.x, ty - n.y);
+    for (const n of c.mem) { const m = n._cv, tight = threat ? 0.85 : 1, tx = c.lx - c.dir * m.off * k * tight, ty = G.STAND.dodge(n, tx, c.ly + (m.dy || 0) * tight), d = Math.hypot(tx - n.x, ty - n.y);   /* dodge：有人站在路上就從旁邊繞過去 */
       /* 跟著隊形的位置平順地走；走路面向前進的方向，站定了才轉頭看敵人（原本每一格都在走、站之間切換，遇襲縮攏時還會倒著走） */
       n.hold = true; n.st = 'conv'; n.tx = undefined; const go = G.AMB.gait(n, c.halt ? d : d + 40, 1.5, k * 0.25), v = go ? Math.min(d, Math.max(0.3, d * 0.12), 2.6) : 0; if (v) { n.x += (tx - n.x) / d * v; n.y += (ty - n.y) / d * v; }
       G.AMB.stride(n, go, v, HH(n.y)); if (go) { if (Math.abs(tx - n.x) > 4) n.face = Math.sign(tx - n.x); } else n.face = threat ? (Math.sign((c.list[0] ? c.list[0].x : n.x + c.dir) - n.x) || c.dir) : c.dir; }
@@ -429,7 +432,7 @@ G.MOD(3220, '356_qstage', (function () {
     const L9 = v => G.QST.Lx(v)(), sync = () => { const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z || z.marks.includes(m)); for (const m of z.marks) if (!Q.marks.includes(m)) Q.marks.push(m); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m.q && !m._z).concat(Q.marks); };
     z.sync = sync;
     const S = { z, get on() { return live(); }, get t() { return z.t; },
-      prop(src, x, y, p) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
+      prop(src, x, y, p) { if (p && p.wk && !p.small) p = Object.assign({}, p, { wk: G.STAND.fitW(src, p.wk) }); const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       drop(n) { z.props = z.props.filter(x => x !== n); G.NPC = G.NPC.filter(x => x !== n); },
       who(u, name, x, y, p) { const h = { n: null, q: [], name }, p0 = snap(x, y, 160); pre([u]); hidePk(name, p && p.pid);
         G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z && !PK.includes(z)) return rmv(n); lingerOut(name); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); if (!name && !(p && (p.kin || p.dye))) standFor(n, u); if (G.CAST && G.CAST.one) G.CAST.one(); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
@@ -442,7 +445,7 @@ G.MOD(3220, '356_qstage', (function () {
       walk(h, x, y, cb, spd) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); z.mv.push({ n, x, y, cb, spd: spd || 1.1 }); }); },
       do(h, act) { zAct(h, n => { if (n.un && n.un.act && n.un.act[act]) { n.act = act; n.ms = 0; n.st = 'act'; } }); },   /* 做一個動作（揮刀、吃飯糰…） */
       stop(h) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); n.st = 'idle'; }); },
-      pt(id, x, y, label, fn, p) { S.rm(id); p = p || {}; const q = p.free ? [x, y] : snap(x, y, 140), m = Object.assign({ _z: 1, _rs: 1, zid: id, id: (o.q ? o.q.id : 'z') + ':z' + id, q: o.q, x: q[0], y: q[1], label, kind: 'look', main: !!(o.q && o.q.main) }, p.obj !== undefined ? { objk: p.obj } : {}, p.kind ? { kind: p.kind } : {}, p.lh ? { lh: p.lh } : {});
+      pt(id, x, y, label, fn, p) { S.rm(id); p = p || {}; const q = p.free ? [x, y] : snap(x, y, 140), m = Object.assign({ _z: 1, _rs: 1, zid: id, id: (o.q ? o.q.id : 'z') + ':z' + id, q: o.q, x: q[0], y: q[1], label, kind: 'look', main: !!(o.q && o.q.main) }, p.obj !== undefined ? { objk: p.obj } : {}, p.kind ? { kind: p.kind } : {}, p.lh ? { lh: p.lh } : {}); if (m.kind === 'talk' && !p.lh) { const k = HH(m.y), a = p.n || G.NPC.filter(n => n && (n.pet || n.un || n.npc) && n.x > -900 && Math.abs(n.x - m.x) < k * 0.6 && Math.abs(n.y - m.y) < k * 0.6).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]; if (a) { m.n = a; m.keep = 1; } }   /* 跟人說話的點一定綁著那個人：牌子在他頭上、他走動也跟著 */
         m.run = () => { if (!live() || G.DLG.active()) return; if (typeof fn === 'function') return fn(m); S.say(fn, () => { S.rm(id); p.then && p.then(); }); }; z.marks.push(m); sync(); return m; },
       rm(id) { const n0 = z.marks.length; z.marks = z.marks.filter(m => m.zid !== id); if (z.marks.length !== n0) sync(); }, has(id) { return z.marks.some(m => m.zid === id); },
       say(L, cb) { const v = L9(L); if (!v.length) return cb && cb(); G.DLG.start(v, () => { if (Z === z) cb && cb(); }); },

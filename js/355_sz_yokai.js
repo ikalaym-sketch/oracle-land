@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 355_sz_yokai.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州妖怪互動
  * ========================================================================== */
@@ -256,7 +257,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
       if (!cv) { cv = TC[key] = document.createElement('canvas'); cv.width = im.width; cv.height = Math.round(im.height * (m.crop || 1)); const g = cv.getContext('2d'); g.drawImage(im, 0, 0); for (const [op, col] of m.dye || []) { g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); } }
       const w = m.wk * HK(m.y), h = w * cv.height / cv.width, c = G.ctx; let y0 = m.y + (m.bob || 0); if (m.hop > 0) { m.hop -= 1 / 16; y0 -= Math.abs(Math.sin(m.hop * Math.PI)) * HK(m.y) * 0.14; } c.save(); if (m.a !== undefined) c.globalAlpha *= m.a; c.translate(m.x + (m.jit || 0), y0); if (m.rot) c.rotate(m.rot); if (m.face < 0) c.scale(-1, 1); c.drawImage(cv, -w / 2, -h, w, h); c.restore(); };
     S.z.props.push(n); G.NPC.push(n); return n; }
-  const chest = (S, x, y) => { const n = X.prop('chest_village_normal_closed', x, y, { glow: 1 }); n.open = () => { n.k = 'chest_village_normal_open'; n.opened = 1; n.glow = 0; }; return n; };
+  const chest = (S, x, y) => { const n = X.prop('chest_village_normal_closed', x, y, { glow: 1 }); n.open = () => { if (G.SFX) G.SFX.play('chest', { cl: 'ui' }); n.k = 'chest_village_normal_open'; n.opened = 1; n.glow = 0; }; return n; };
   /* 落雷：地上先出圈，再劈下來 */
   function zap(S, x, y, cb) { const k = HK(y), P = G.QSTAGE.play; P('x2_boss', 'fx_warn_circle', { x, y, size: k * 2.0, by: 'w', sy: 0.45, tpf: 6, loop: 10, layer: 'g', a: 0.95, tint: '255,225,120' });
     S.later(66, () => { P('fx_common', 'skill_lightning_strike_a', { x, y, size: k * 3.0, by: 'h', anc: 'b', tpf: 2, add: 1 }); P('b_gd_eqfx', 'fx_thunder_hit', { x, y: y - k * 0.3, size: k * 1.4, by: 'w', tpf: 2, add: 1 }); SC.shake = Math.max(SC.shake || 0, 6); if (Math.hypot(H.x - x, (H.y - y) * 1.6) < k * 0.95) try { G.hurtHero(Math.round(H.hpMax * 0.12), x); } catch (_) {} S.later(24, cb); }); }

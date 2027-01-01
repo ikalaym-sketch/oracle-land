@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -93,7 +94,7 @@ G.SC = {
     }
   },
   step() {
-    if (this.trans) { const T = this.trans; T.t++; if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.MAPFX && G.MAPFX.arrive) G.MAPFX.arrive(T.to); if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
+    if (this.trans) { const T = this.trans; if (T.t++ === 0 && T.to) { if (G.AU && G.AU.pre) G.AU.pre(T.to); if (G.SFX) G.SFX.leave(this.id, T.to); }   /* 開始淡出就先抓那張圖的音樂 */ if (T.t === 24) { this._pin = !!T.pin; try { if (T.fn) T.fn(); else if (G.MAPFX && G.MAPFX.arrive) G.MAPFX.arrive(T.to); if (G.MAPFX && G.MAPFX.latch) G.MAPFX.latch(); this.enter(T.to, T.at); } finally { this._pin = false; } } if (T.t >= 48) this.trans = null; }
     if (this.shake > 0) this.shake *= 0.86;
     if (this.auto && !this.trans && !G.DLG.active() && !G.E.some(e => e.st !== 'dead')) { if (++this.respawnT === (townish(this.id, this.def) ? RESPAWN_TOWN : RESPAWN_T)) { this.autoSpawn(); if (G.t - (this._toastT || -1e9) > 1800) { this._toastT = G.t; G.UI.toast('妖氣又聚集起來了'); } } }
     else if (this.auto && !this.trans && !G.DLG.active()) this.refillStep();
@@ -171,9 +172,9 @@ G.MOD(150, '18_world', (function () {
     if (G.FOESET) G.FOESET.quest(id);   /* 任務地圖：先決定這一趟出什麼怪，才知道要載哪些圖（139） */
     const d = G.D.scenes[id];
     if (d && WD.is(id) && !d._ready) {
-      let T = this.trans; if (!T) T = this.trans = { t: 24, to: id, at: at, hold: true }; T.hold = true;
+      let T = this.trans; if (!T) T = this.trans = { t: 24, to: id, at: at, hold: true }; T.hold = true; if (G.AU && G.AU.pre) G.AU.pre(id);
       const list = (d.foes || []).concat(d.boss ? [d.boss] : []);
-      Promise.all([G.ASSET.img(id, 'a/m/' + id + '.webp'), G.ASSET.enemies(list), G.OCC.load(id)].concat((d.more || []).map(k => G.ASSET.img(k, 'a/m/' + k + '.webp')))).then(() => { d._ready = true; G.SC._pin = !!(T && T.pin); let ok2; try { ok2 = enter0.call(G.SC, id, at); } finally { G.SC._pin = false; } if (ok2) WD.onEnter(id);   /* r3.168.0：載入完才進圖時也保留「進場靠上」 */ if (T) { T.hold = false; } })
+      Promise.all([G.ASSET.img(id, 'a/m/' + id + '.webp'), G.ASSET.enemies(list), G.OCC.load(id)].concat((d.more || []).map(k => G.ASSET.img(k, 'a/m/' + k + '.webp')))).then(() => { d._ready = true; G.SC._pin = !!(T && T.pin); let ok2; try { ok2 = enter0.call(G.SC, id, at); } finally { G.SC._pin = false; } if (ok2) { WD.onEnter(id); if (G.AU && G.AU.scene) G.AU.scene(id); }   /* 地圖一出來就換曲（原本靠每 30 格檢查一次，剛進城格數跑得慢，要等好幾秒） */   /* r3.168.0：載入完才進圖時也保留「進場靠上」 */ if (T) { T.hold = false; } })
         .catch(e => { if (T) T.hold = false; G.UI.toast('地圖載入失敗，請重試'); console.warn(e); });
       return true;
     }

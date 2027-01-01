@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 305_wpn_rework.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 六把武器招式重做
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -155,7 +156,7 @@ G.MOD(2860, '306_nod_rework', (function () {
     function chips(x, y, k, sc) { sc = sc || 1; const s = sc2s('nd_chips', 1.1 * k * sc, y); SF.RS('nd_chips', x, y - 0.45 * k * sc, { s, life: 520, col: '#d8ccb4', mode: 'source-over', a: 0.95, ink: 0.5, rise: 22, grow: 0.5, fl: Math.random() < 0.5, fp: 2 });
       if (VX.debris2) VX.debris2({ x, y, n: Math.round(5 * sc), spd: 1.1 * sc, up: 1.4 }); }
     /* 裂地：地裂元件（亮裂縫）＋碎石＋揚塵 */
-    function split(x, y, k, sc) { sc = sc || 1; const z = sc >= 1.2 ? 'l' : sc >= 0.8 ? 'm' : 's', el = SF.curEl(), o = { x, y, size: k * 2.3 * sc, by: 'w', layer: 'g', flip: Math.random() < 0.5 };
+    function split(x, y, k, sc) { sc = sc || 1; if (G.SFX) G.SFX.el('earth', 'stamp', 'split', x, y); const z = sc >= 1.2 ? 'l' : sc >= 0.8 ? 'm' : 's', el = SF.curEl(), o = { x, y, size: k * 2.3 * sc, by: 'w', layer: 'g', flip: Math.random() < 0.5 };
       G.AFX.play('x2_core', 'fx_crack_' + z, Object.assign({ tpf: 90, fade: 26 }, o)); if (el === 'none' || el === 'fire') G.AFX.play('x2_core', 'fx_crack_glow_' + z, Object.assign({ tpf: 28, fade: 20, add: 1 }, o)); else VX.s2('fx_crack_glow_' + z, { x, y, k: 0.95 * sc, sy: 0.5, l: 'g', life: 30, a: 0.8, _nd: 1 });   /* 裂紋用手繪地裂圖（原本被換成細光紋，看不出地面裂開） */
       chips(x, y, k, sc); dust(x, y, k, sc * 0.9); }
     /* 掀飛的岩塊：地面隆起＋碎岩噴開＋塵浪（手繪素材 ep_EA8／IM6／IM7） */
@@ -944,7 +945,7 @@ G.MOD(2900, '310_yumi_rework', (function () {
         if (t === 1) { c.a.T = 50; const r = unitAct('charge'); if (r) c.a.r = r; }
         if (t === 2 || t === 12) charge(c);
         if (t === 22) { const r = unitAct('release'); if (r) c.a.r = r; c.a.animMs = undefined;   /* r3.537：裂地改成野太刀同款——沿箭道一格一格往前裂開（地裂元件＋碎石＋揚塵） */
-          shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10 }, 2); stop(6); shake(5); const M = MV2.mx; for (let i = 0; i < 3; i++) c.later(i * 3, () => M.trail(c, H.x + c.f * (0.6 + i * 1.6) * c.hh, H.x + c.f * (3.4 + i * 1.6) * c.hh, H.y, { cy: 0.62, w: 0.42, sq: 0.03, hold: 170 }));   /* 箭後面拖一道長光尾 */
+          shot(c, { m: 1.6, pierce: lv >= 5 ? 99 : 4, spd: 0.55, range: 10, st: 1 }, 2); stop(6); shake(5); const M = MV2.mx; for (let i = 0; i < 3; i++) c.later(i * 3, () => M.trail(c, H.x + c.f * (0.6 + i * 1.6) * c.hh, H.x + c.f * (3.4 + i * 1.6) * c.hh, H.y, { cy: 0.62, w: 0.42, sq: 0.03, hold: 170 }));   /* 箭後面拖一道長光尾 */
           const k = c.hh, x0 = H.x, y0 = H.y, f = c.f, n = 10, rows = lv >= 7 ? [-0.35, 0.35] : [0], sk = [];
           for (let i = 0; i < n; i++) c.later(2 + i * 2, () => { const x = x0 + f * (0.9 + i * 0.62) * k; for (const dy of rows) { const y = y0 + dy * k; if (!SC.walkable(x, y)) continue; NF.split(x, y, k, (0.75 + i * 0.06) * (lv >= 3 ? 1.3 : 1)); for (const e of c.hit({ shape: 'circle', x, y, r: R, m: 0.45, lv: 'mid', kind: 'blunt', skip: sk })) sk.push(e); } if (i % 2 === 0) shake(3);
               if (i === n - 1 && lv >= 10) { const ex = x, k2 = K(y0); NF.split(ex, y0, k2, 1.5); boom(ex, y0, k2, 1.8); c.hit({ shape: 'circle', x: ex, y: y0, r: 1.8, m: 1.6, lv: 'heavy', kind: 'blunt' }); stop(6); shake(7); } }); } },

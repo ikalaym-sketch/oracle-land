@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 89_obj.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 場景物件：可打破的物件、雜物、調查點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -389,12 +390,6 @@ G.MOD(1740, '189_mapart', (function () {
     A.enter = function (id) { try { if (id === 'hub_shrine' && SC.id === id) maskSet(refugeNow()); } catch (e) {} const C = G.NPCD.CAST, keep = C[id]; if (id !== 'hub_shrine' || !refugeNow() || !keep) return e0.apply(this, arguments);
       if (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.shops && !G.PLACE.hub_shrine.shops.curio_city) G.PLACE.hub_shrine.shops.curio_city = [1180, 700];
       C[id] = Object.assign({}, keep, { s: (keep.s || []).concat([['n_sagitsune', 'curio_city']]) }); try { return e0.apply(this, arguments); } finally { C[id] = keep; } }; })();
-  /* r3.278.0：A05／A11 互動對象分開站——會走動的路人／委託人離店家、互動點、彼此太近時往外讓開（每 6 格一次，最多 2px） */
-  (function hkSep() { if (!G.NPCLIFE || !G.NPCLIFE.step || !G.AMB) return G.WAIT(hkSep, 80); const l0 = G.NPCLIFE.step; let t = 0;
-    G.NPCLIFE.step = function () { const r = l0.apply(this, arguments); if (++t % 3 || G.mode !== 'play') return r;
-      try { const A = G.AMB.list.filter(n => !n.an && !n.fly && n.alpha > 0.3), marks = (G.HUB && G.HUB.marks || []).filter(m => m.x > -999 && !m.hide), fixed = A.filter(n => n.shop || n.hold).map(n => [n.x, n.y, n]).concat(marks.map(m => [m.x, m.y, m]));
-        for (const n of A) { if (n.shop || n.hold || n.follow || n.tk) continue; const R2 = 2 * 44 * SC.depth(n.y);
-          for (const [x, y, o] of fixed.concat(A.filter(q => q !== n && !q.shop && !q.hold).map(q => [q.x, q.y, q]))) { if (o === n || o.n === n) continue; const dx = n.x - x, dy = (n.y - y) * 1.6, d = Math.hypot(dx, dy); if (d >= R2 || d < 0.01) continue;
-            const k = Math.min(3, R2 - d), nx = n.x + dx / d * k, ny = n.y + dy / d * k / 1.6; if (SC.walkable(nx, ny)) { n.x = nx; n.y = ny; } } } } catch (e) {} return r; }; })();
+  /* 路人和店家、互動點分開站：改在 59（69_stand resid），用走的讓開（原本直接改位置，站著不動被推著滑） */
   G.MAPART = { build, refuge, refugeNow, npcs, POS, tk: () => tk };
 }));

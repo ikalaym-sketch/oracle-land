@@ -7128,6 +7128,7 @@ try{(function(){
 
 
 
+
 G.MOD(3590, '431_tk_kassen', (function () {
   'use strict';
   const ctx = G.ctx, SC = G.SC, H = G.H, A = G.ANIM, VX = G.VX, TK = 1000 / 60, HH = G.FN.hh, S = G.FN.depth;
@@ -7344,7 +7345,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
     c.spawnQ = c.foeQ.splice(0, n).map((q, k) => Object.assign(q, { r: M.routes[k % M.routes.length] }));
     if (c.wave === 1) { if (!(c.tk && c.tk.exp)) G.UI.banner(!c.tk || (c.sgm && c.sgm.mine !== 0) ? '敵軍來襲' : '開戰', '');     if (!(c.sgm && c.sgm.mine === 0)) { const m = Math.min(CAP() - 3, c.units.filter(u => u.hp > 0).length), L = c.spawnQ.splice(0, m); for (const q of L) { const p = rpt(q.r); spawnFoe(c, q.t, p[0] + R(-40, 40), p[1] + R(-30, 30), q); } } }    
     c.qT = 0; c.bq = []; }
-  function nextWave(c) { if (c.tk) return tkWave(c); for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
+  function nextWave(c) { if (c.tk) return tkWave(c); for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > 8 && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; if (G.SFX) G.SFX.env('march', 0.22); c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
     const i = c.diff, w = c.wave, M = c.M, n = Math.min(110, 18 + w * 6 + i * 4), Q = c.spawnQ = [], ex = Math.max(0, w - 8);        
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
     const mel = pool.filter(t => !RANGED.has(t)), pk = () => { const t = rnd(pool); return RANGED.has(t) && mel.length && Math.random() < 0.55 ? rnd(mel) : t; };    
@@ -7998,7 +7999,7 @@ G.MOD(3590, '431_tk_kassen', (function () {
    
    
   (function bgm() { if (!(G.AU && G.AU.tick)) return G.WAIT(bgm, 50); const AU = G.AU, t0 = AU.tick;
-    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) { if (!AU.el.war) { const a = AU.el.war = new Audio('a/au/bgm_war.mp3?v=' + G.VER); a.loop = true; a.preload = 'auto'; a.volume = 0; }
+    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) {
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
    
   K.zf = 1;
@@ -11120,4 +11121,4 @@ G.TK = G.TK || {};
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("436_tk_skillcards.js："+(e&&e.message));console.error("436_tk_skillcards.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js",1],[74,"400_tk_core.js〔401_tk_data〕",72],[108,"400_tk_core.js〔403_tk_turn〕",106],[345,"400_tk_core.js〔404_tk_city〕",343],[516,"400_tk_core.js〔405_tk_army〕",514],[652,"400_tk_core.js〔406_tk_war〕",650],[1108,"400_tk_core.js〔410_tk_tech〕",1106],[1216,"400_tk_core.js〔412_tk_hero〕",1214],[1479,"400_tk_core.js〔417_tk_diplo〕",1477],[1690,"400_tk_core.js〔420_tk_city_grid〕",1688],[1980,"400_tk_core.js〔425_tk_deal〕",1978],[2082,"400_tk_core.js〔427_tk_wall〕",2080],[2135,"400_tk_core.js〔428_tk_job〕",2133],[2214,"400_tk_core.js〔432_tk_zone〕",2212],[2345,"409_tk_battle.js",1],[2818,"409_tk_battle.js〔411_tk_ctrl〕",474],[3093,"409_tk_battle.js〔414_tk_battle_ui〕",749],[3447,"409_tk_battle.js〔424_tk_rein〕",1103],[3518,"409_tk_battle.js〔430_tk_live〕",1174],[3718,"409_tk_battle.js〔432_tk_siege〕",1374],[3982,"413_tk_ui.js",1],[4008,"413_tk_ui.js〔402_tk_map〕",27],[4256,"413_tk_ui.js〔407_tk_port〕",275],[4309,"413_tk_ui.js〔408_tk_kit〕",328],[5083,"413_tk_ui.js〔416_tk_hero_ui〕",1102],[5292,"413_tk_ui.js〔418_tk_diplo_ui〕",1311],[5471,"413_tk_ui.js〔426_tk_nego〕",1490],[5667,"413_tk_ui.js〔433_tk_test〕",1686],[5716,"419_tk_city_ui.js",1],[5739,"419_tk_city_ui.js〔421_tk_city_life〕",24],[6048,"419_tk_city_ui.js〔422_tk_explore〕",333],[6184,"419_tk_city_ui.js〔423_tk_intel〕",469],[6283,"419_tk_city_ui.js〔434_tk_news〕",568],[7109,"431_tk_kassen.js",1],[9233,"435_tk_card.js",1],[10254,"436_tk_skillcards.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).tk=[[3,"400_tk_core.js",1],[74,"400_tk_core.js〔401_tk_data〕",72],[108,"400_tk_core.js〔403_tk_turn〕",106],[345,"400_tk_core.js〔404_tk_city〕",343],[516,"400_tk_core.js〔405_tk_army〕",514],[652,"400_tk_core.js〔406_tk_war〕",650],[1108,"400_tk_core.js〔410_tk_tech〕",1106],[1216,"400_tk_core.js〔412_tk_hero〕",1214],[1479,"400_tk_core.js〔417_tk_diplo〕",1477],[1690,"400_tk_core.js〔420_tk_city_grid〕",1688],[1980,"400_tk_core.js〔425_tk_deal〕",1978],[2082,"400_tk_core.js〔427_tk_wall〕",2080],[2135,"400_tk_core.js〔428_tk_job〕",2133],[2214,"400_tk_core.js〔432_tk_zone〕",2212],[2345,"409_tk_battle.js",1],[2818,"409_tk_battle.js〔411_tk_ctrl〕",474],[3093,"409_tk_battle.js〔414_tk_battle_ui〕",749],[3447,"409_tk_battle.js〔424_tk_rein〕",1103],[3518,"409_tk_battle.js〔430_tk_live〕",1174],[3718,"409_tk_battle.js〔432_tk_siege〕",1374],[3982,"413_tk_ui.js",1],[4008,"413_tk_ui.js〔402_tk_map〕",27],[4256,"413_tk_ui.js〔407_tk_port〕",275],[4309,"413_tk_ui.js〔408_tk_kit〕",328],[5083,"413_tk_ui.js〔416_tk_hero_ui〕",1102],[5292,"413_tk_ui.js〔418_tk_diplo_ui〕",1311],[5471,"413_tk_ui.js〔426_tk_nego〕",1490],[5667,"413_tk_ui.js〔433_tk_test〕",1686],[5716,"419_tk_city_ui.js",1],[5739,"419_tk_city_ui.js〔421_tk_city_life〕",24],[6048,"419_tk_city_ui.js〔422_tk_explore〕",333],[6184,"419_tk_city_ui.js〔423_tk_intel〕",469],[6283,"419_tk_city_ui.js〔434_tk_news〕",568],[7109,"431_tk_kassen.js",1],[9234,"435_tk_card.js",1],[10255,"436_tk_skillcards.js",1]];

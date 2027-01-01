@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 304_slashfx.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 刀光畫法
@@ -644,9 +645,7 @@ float k=hl+(pow(m,2.2)*pow(1.-u,1.5)*(fw>0.5?smoothstep(0.3,0.,v)*0.5:v2>0.5&&el
     const kp0 = G.KF.pierce; if (kp0) G.KF.pierce = function () { if (isRng() && normAct() && ready()) return; return kp0.apply(this, arguments); };   /* 和弓普攻：舊的金光貫穿改由新命中效果取代 */
     /* 普攻時間軸（85 MV2.N）改寫：照 Gemini——和弓第 2 段三箭（傷害 0.5／0.25／0.25，間隔 4 格），鐵砲第 2 段雙發（各 0.6，間隔 5 格）、第 3 段單發貫穿整排 */
     const atF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e ? e.at : 8; }, dmF = c => { const e = c.a.ev0 && c.a.ev0[0]; return e && e.damage ? e.damage / 16 : 1; };
-    /* 名物的箭（烏勒爾之弓＝追魂箭）：普攻自動找前方最近的敵人追；穿透的打中一個後換下一個，沒有就直飛 */
-    const soulOn = () => wid() === 'yumi' && G.GDX && G.GDX.has('gd_ullr'), nextT = p => { let b = null, bd = KY(p.y) * 6; for (const e of G.E) { if (e.st === 'dead' || e.hp <= 0 || e.delay > 0 || e.ally || p.hits.includes(e)) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd && (e.x - p.x) * p.vx >= 0) { bd = d; b = e; } } return b; };
-    function rShot(c, kind, o, si, dz, sub) { let ln = 0; const soul = soulOn(); if (soul && !o.home && c.a && c.a.kind === 'atk' && G.MV2.near) { const e = G.MV2.near(c, 10); if (e) o = Object.assign({}, o, { home: e, turn: 0.14, range: Math.max(o.range || 9, 12), ang: (o.ang || 0) + (sub ? (dz > 0 ? 0.35 : -0.35) : 0) }); } if (!o.home && o.ang) { ln = Math.sin(o.ang); o = Object.assign({}, o, { ang: 0 }); }   /* r3.535：不斜射（追蹤箭除外）：有角度的改成平行錯開 */ const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (soul && p2.home && p2.pierce > 1) p2.home = nextT(p2); if (p2.gdA && G.GDFX && G.GDFX.ok()) { NOIMP = e; return; } if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
+    function rShot(c, kind, o, si, dz, sub) { let ln = 0; const soul = !o.home && !o.st && G.SOUL && G.SOUL(); if (soul && sub) o = Object.assign({}, o, { ang: (o.ang || 0) + (dz > 0 ? 0.35 : -0.35) });   /* 名物的箭（烏勒爾之弓）會自己追：在 225 seek */ if (!o.home && !soul && o.ang) { ln = Math.sin(o.ang); o = Object.assign({}, o, { ang: 0 }); }   /* r3.535：不斜射（追蹤箭除外）：有角度的改成平行錯開 */ const p = c.shoot(kind, Object.assign({}, o, { onHit: (e, p2, c2) => { const r0 = o.onHit ? o.onHit(e, p2, c2) : undefined; if (r0 === false) return false; if (p2.gdA && G.GDFX && G.GDFX.ok()) { NOIMP = e; return; } if (p2.sxr && ready()) { NOIMP = e; try { rHit(e, p2); } catch (err) { console.warn('slashfx rhit', err); } } } }));
       if (p && ln) { const kk = KY(G.H.y), ny = p.y + ln * kk * 1.1, nx = p.x + c.f * Math.abs(ln) * kk * 0.6; if (SC.walkable(nx, ny)) { p.y = ny; p.x = nx; } } if (p && ready()) { const H = G.H, U = uAt(H.y); p.sxr = { rng: wid(), si, el: curEl(), x0: p.x, U, f: c.f, sub }; p.k = 'sx'; p.gdK = si === 2 ? 1.35 : sub ? 0.8 : 1; p.trail = 0; if (dz) p.z += dz * U; ensureDrv(); }
       if (p && !p.dead) { p.hw = o.hw || 0.5; if (o.fall) { p.fall = o.fall * KY(G.H.y); p.zf = (o.zf || 0.55) * KY(G.H.y); } } return p; }   /* hw＝上下判定半寬（身高倍數）：普攻、武技 0.5；招式另外指定。fall＝空中射下 */
     /* r3.534：任意位置的鐵砲槍口效果／子彈（奧義幻影、鐵砲兵、大砲共用，與主角普攻同一套） */

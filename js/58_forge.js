@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 58_forge.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 鍛冶：打造、強化、詞條、訓練場、經濟
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -70,7 +71,7 @@ G.MOD(600, '58_forge', (function () {
   const enRate0 = it => { const n = (it.en || 0) + 1; return n <= 10 ? 1 : Math.min(1, (n <= 15 ? [0.6, 0.5, 0.4, 0.3, 0.2][n - 11] : Math.max(0.1, 0.2 - 0.01 * (n - 15))) + 0.1 * (it.fail || 0) + 0.02 * Math.max(0, shopLv('smith') - 5)); };   // r3.53.0：+16～+25；鍛冶 Lv6 起成功率 +2%／級
   const F = G.FORGE = { QM, GEMS, holes, shopLv, shrineLv, enCap, shopCost, shrCost, SHOPMAX: 10, SHRMAX: 20, sel: null, src: null, cs: 0, cset: 0,
     enhance(it) { if (G.FORGE2) return G.FORGE2.enhance(it); if ((it.en || 0) >= enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + enCap()); const c = enCost(it); if (!pay(c.g, 0, c.m)) return;
-      if (Math.random() < enRate(it)) { it.en = (it.en || 0) + 1; it.fail = 0; G.UI.toast('強化成功　' + R.name(it)); } else { it.fail = (it.fail || 0) + 1; G.UI.toast('強化失敗（下次成功率提高）'); }
+      if (Math.random() < enRate(it)) { it.en = (it.en || 0) + 1; it.fail = 0; G.SFX && G.SFX.forge(); G.UI.toast('強化成功　' + R.name(it)); } else { it.fail = (it.fail || 0) + 1; G.UI.toast('強化失敗（下次成功率提高）'); }
       R.recalc(); dirty(); },
     drill(it) { it.sock = it.sock || []; if (it.sock.length >= holes(it)) return G.UI.toast('這件裝備不能再打洞'); if (!pay(200 * (it.sock.length + 1), 1)) return; it.sock.push(null); G.UI.toast('打洞完成'); dirty(); },
     setGem(it, key) { const gm = rd().gems || {}, i = (it.sock || []).indexOf(null); if (i < 0) return G.UI.toast('沒有空孔'); if (!gm[key]) return; gm[key]--; it.sock[i] = key; R.recalc(); dirty(); G.UI.toast('鑲嵌完成'); },
@@ -91,7 +92,7 @@ G.MOD(600, '58_forge', (function () {
       let it; for (let i = 0; i < 400; i++) { it = R.roll(lv, set); if (R.TPL[it.t].slot === sl) break; }
       const r = Math.random(), sb = 0.03 * (shopLv('smith') - 1); it.q = r < 0.08 + sb ? 4 : r < 0.4 + sb ? 3 : 2; it.set = set;
       const nu = R.roll(lv, set); while (it.aff.length < R.QUAL[it.q].aff && nu.aff.length) it.aff.push(nu.aff.pop()); it.aff = it.aff.slice(0, R.QUAL[it.q].aff);
-      R.addItem(it); G.UI.toast('打造完成：' + R.name(it) + '（' + R.QUAL[it.q].n + '）'); dirty(); },
+      R.addItem(it); G.SFX && G.SFX.forge(); G.UI.toast('打造完成：' + R.name(it) + '（' + R.QUAL[it.q].n + '）'); dirty(); },
     upShop(ty) { const d = rd(), n = shopLv(ty), c = shopCost(n); if (n >= 10) return; if (!pay(c.g, 0, c.m)) return; (d.shopLv = d.shopLv || {})[ty] = n + 1; G.UI.toast('店舖升到 Lv ' + (n + 1)); },
     upShrine() { const d = rd(), n = shrineLv(), c = shrCost(n); if (n >= 20) return; if (!pay(c.g, 0, c.m)) return; d.shrine = n + 1; R.recalc(); const ms = F.SHRMS[n + 1]; void ms; G.UI.banner('奉納', '神社的守護變得更強了'); },
     SHRMS: { 5: '經驗 +10%', 10: '寶物發現 +20、金錢 +20', 15: '受到傷害 -8%', 20: '夥伴傷害 +20%、冷卻 -8%' },
@@ -135,7 +136,7 @@ G.MOD(600, '58_forge', (function () {
     const up = Math.random() < 0.15 + 0.03 * (shopLv('smith') - 1) ? 1 : 0; it.q = Math.min(4, F.cq + up); it.set = set;
     const AK = Object.keys(R.AFF); it.aff = it.aff.slice(0, R.QUAL[it.q].aff); while (it.aff.length < R.QUAL[it.q].aff) { const k = AK[Math.floor(Math.random() * AK.length)]; if (it.aff.some(a => a[0] === k)) continue; it.aff.push([k, R.affVal(k, lv)]); }
     if (F.caff && it.aff.length) { it.aff[0] = [F.caff, R.affVal(F.caff, lv, 1.1)]; }   /* r3.506.0：±25% */
-    R.addItem(it); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
+    R.addItem(it); G.SFX && G.SFX.forge(); G.UI.banner('打造完成', R.name(it) + '（' + R.QUAL[it.q].n + (up ? '・品質提升！' : '') + '）'); dirty(); };
   F.X = { itemsOf, SL, enCost, enRate, matOf, lockOf, setOpen, setCh, QG, MK, DMN, dmS };   /* r3.827.0：給水墨工坊頁（449）用 */
   /* ---------- 賣出：品質晶片＋確認 ---------- */
   F.sq = { 0: 1, 1: 1 };
@@ -403,7 +404,7 @@ G.MOD(1040, '105_forge2', (function () {
       if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); for (const k in c.m) if ((d.mats[k] || 0) < c.m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + c.m[k] + '）');
       if (f.stone < c.st) return G.UI.toast('精煉石不夠（需要 ' + c.st + '）');
       const r = F2.rate(it); d.gold -= c.g; for (const k in c.m) d.mats[k] -= c.m[k]; f.stone -= c.st; if (F2.useL && f.luck > 0) f.luck--;
-      if (Math.random() < r) { it.en = (it.en || 0) + 1; it.fail = 0; milestone(it); G.UI.toast('強化成功　' + R.name(it)); }
+      if (Math.random() < r) { it.en = (it.en || 0) + 1; it.fail = 0; milestone(it); G.SFX && G.SFX.forge(); G.UI.toast('強化成功　' + R.name(it)); }
       else { it.fail = (it.fail || 0) + 1; const n = (it.en || 0) + 1;
         if (n > 20) { if (F2.useG && f.guard > 0) { f.guard--; G.UI.toast('強化失敗——保護符碎了，裝備沒有掉級'); } else { it.en--; G.UI.toast('強化失敗，掉到 +' + it.en + '（下次成功率提高）'); } }
         else G.UI.toast('強化失敗（下次成功率提高）'); }

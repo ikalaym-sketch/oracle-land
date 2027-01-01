@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 155_heroxue.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 小雪跟隨、主角與小雪的故事
@@ -31,13 +32,13 @@ G.MOD(700, '68_xue', (function () {
     const e = F().ending; if (e === 'storm' || e === 'nameless') return false;
     if (G.NPC.some(n => n !== X.o && n.name === '小雪' && n.x > -999)) return false;   // 劇情已經安排了小雪
     return true; };
-  function make() { if (!X.entry) X.entry = (SC.snap && SC.snap(H.x, H.y, 'walk', 120)) || [H.x, H.y]; const o = X.o = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x - 60 * H.face, y: H.y + 6, face: H.face, walking: false, xf: 1, keep: 1 }; const p = SC.snap ? SC.snap(o.x, o.y, 'walk', 200) : null; if (p) { o.x = p[0]; o.y = p[1]; } G.NPC.push(o); X.trail = []; }
+  function make() { if (!X.entry) X.entry = (SC.snap && SC.snap(H.x, H.y, 'walk', 120)) || [H.x, H.y]; const o = X.o = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x - 60 * H.face, y: H.y + 6, face: H.face, walking: false, xf: 1, keep: 1 }; const p = SC.snap ? SC.snap(o.x, o.y, 'walk', 200) : null; if (p) { o.x = p[0]; o.y = p[1]; } G.NPC.push(o); X.trail = []; G.STAND.reset(); const q9 = G.STAND.TAIL(o); if (SC.walkable(q9[0], q9[1])) { o.x = q9[0]; o.y = q9[1]; } }
   function kill() { if (X.o) G.NPC = G.NPC.filter(n => n !== X.o); X.o = null; }
   const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && e.delay <= 0 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 520);
   function target() { const o = X.o;
     if (foeNear() || o.hid) { if (!o.safe && !o.hid && !F().xueHideHint) { F().xueHideHint = 1; G.SAVE.markDirty(); G.UI.toast('戰鬥時小雪會先躲起來，打完就回到你身邊'); }   /* r3.211.0：只在第一次提示一次（取代每次戰鬥頭上的盾牌） */ o.safe = 1; return X.entry || [o.x, o.y]; }   /* r3.127.4：戰鬥中跑回入口（進圖位置）躲起來等，不跟著主角跑 */
-    o.safe = 0; let t = null; for (let i = X.trail.length - 1; i >= 0; i--) if (Math.hypot(X.trail[i][0] - H.x, X.trail[i][1] - H.y) > 95) { t = X.trail[i]; break; }
-    if (!t) { const x = H.x - (H.face || 1) * 90; t = SC.stand ? SC.stand(x, H.y + 10) : [x, H.y]; } return [t[0], t[1] + 4]; }   // 隊伍最後：沿主角走過的路，約 95px 後
+    o.safe = 0; let t = null; const q9 = G.STAND.TAIL(o); if (Math.hypot(o.x - H.x, o.y - H.y) > 260) for (let i = X.trail.length - 1; i >= 0; i--) if (Math.hypot(X.trail[i][0] - H.x, X.trail[i][1] - H.y) > 95) { t = X.trail[i]; break; }
+    if (!t) t = q9; return t; }   // 平常站自己的位子（69_stand）；落後太遠才沿主角走過的路追上
   function step() { if (X.o && SC.id !== 'hub_shrine') X.was = G.t; if (!want()) { kill(); return; } if (!X.o || !G.NPC.includes(X.o)) make(); const o = X.o;
     const last = X.trail[X.trail.length - 1]; if (!last || Math.hypot(last[0] - H.x, last[1] - H.y) > 3) { X.trail.push([H.x, H.y]); if (X.trail.length > 90) X.trail.shift(); }
     if (G.DLG.active() || SC.trans) { o.walking = false; return; }

@@ -27,6 +27,7 @@ try{(function(){
 
 
 
+
 G.MOD(470, '47_partner', (function () {
   'use strict';
   const R = G.RPG, BT = G.BANTER, B = G.BOSS; if (!R || !BT) return;
@@ -183,7 +184,7 @@ G.MOD(490, '49_party', (function () {
     const dur = A.dur(r), main = sk.ev.filter(e => !e.after), last = main.length ? main[main.length - 1].t : 0, k = PY.DEF[P.id].pre && !sk.noFit && last > dur * 0.85 ? dur * 0.85 / last : 1;    
     const ev = main.map(e => k === 1 ? e : Object.assign({}, e, { t: Math.round(e.t * k) }));
     for (const e of sk.ev) if (e.after) PY.pend.push({ P, ev: e, n: Math.round(e.t / TK), c: { sid, ch, sk, tg: P.tg } });
-    P.cur = { sid, ch, sk, ev, t: 0, fired: 0, tg: P.tg, why }; P.r = r; P.clip = sk.clip; P.ms = 0; P.loop = false; P.st = 'cast';
+    P.cur = { sid, ch, sk, ev, t: 0, fired: 0, tg: P.tg, why }; P._shn = 0; P.r = r; P.clip = sk.clip; P.ms = 0; P.loop = false; P.st = 'cast';
     if (P.tg && Math.abs(P.tg.x - P.x) > 4) P.face = Math.sign(P.tg.x - P.x);
     if (ch !== 'ordinary') { P.say = { t: 70, n: sk.name, sp: ch === 'grandCombo' }; kpi(P.id, 'n_' + sid, 1); } else kpi(P.id, 'n_ordinary', 1);
     return true; };
@@ -238,20 +239,22 @@ G.MOD(490, '49_party', (function () {
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       const want = def.ranged ? def.keep : def.reach * 0.8, dx = e.x - P.x, d = dist(e, P);
       const f0 = P.face, near = Math.abs(dx) < want * 2.2 + 40;    
-      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -AN.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
+      const S9 = AN === H ? G.STAND.SPOT(P, e, want * 0.95) : [e.x + (Math.sign(P.x - e.x) || -AN.face) * want * 0.95, e.y + (P.slot ? 10 : -6)], far9 = d > want + 30 || Math.abs(S9[1] - P.y) > 26;
+      if (far9) { moving = !moveTo(P, S9[0], S9[1], def.spd); if (near) P.face = f0; }
       else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
       if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
-      if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
+      if (!far9 && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
        
       if (P.side === undefined) P.side = -AN.face;
       if (-AN.face !== P.side) { if ((P.sideT = (P.sideT || 0) + 1) > 24) { P.side = -AN.face; P.sideT = 0; } } else P.sideT = 0;
-      const crossing = Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
-      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : AN.x + P.side * (def.follow + P.slot * 34), ty = AN.y + 6 + P.slot * 12 + (crossing ? 34 : 0);    
+      const q9 = AN === H ? G.STAND.TAIL(P) : [AN.x + P.side * (def.follow + P.slot * 34), AN.y + 6 + P.slot * 12, 0];    
+      const crossing = !q9[2] && Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
+      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : q9[0], ty = q9[1] + (crossing ? 34 : 0);    
       const fd2 = Math.hypot(tx - P.x, ty - P.y);
        
-      if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28)) { P.fm = true;
+      if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28 * G.STAND.lag(P))) { P.fm = true;
         sp = Math.max(def.spd * 0.6, Math.min(PY.hv * 1.05 + fd2 * 0.04, def.spd * 1.6));
         moving = !moveTo(P, tx, ty, sp) || PY.hv > 0.6; if (!moving) P.fm = false; }    
       else { P.fm = false; if (Math.abs(fdx) > 6) P.face = Math.sign(fdx); }
@@ -306,7 +309,7 @@ G.MOD(490, '49_party', (function () {
 
    
   PY.enter = function () { PY.proj.length = 0; PY.zones.length = 0; PY.pend.length = 0; PY.sync();
-    PY.list.forEach((P, i) => { P.x = H.x - H.face * (40 + i * 34); P.y = H.y + 6 + i * 12; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
+    G.STAND.reset(); PY.list.forEach((P, i) => { const q9 = G.STAND.TAIL(P); P.x = q9[0]; P.y = q9[1]; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
 }));
 
 
@@ -519,6 +522,7 @@ G.MOD(500, '50_party_kit', (function () {
     proj(P, ev, c) { const e = alive(c.tg) ? c.tg : P.tg; if (!e && !ev.pierce) return; const def = PY.DEF[P.id], s = SC.depth(P.y);
       const sx = P.x + P.face * HH() * def.ratio * 0.35, sy = P.y - HH() * def.ratio * s * (def.mz || 0.58) + (ev.dy || 0) * 0.3;
       const tx = e ? e.x : P.x + P.face * 400; let m = ev.m; if (ev.useRead && P.read >= 3) { m *= 1.5; P.read = 0; }
+      P._shn = (P._shn || 0) + 1; if (G.SFX) G.SFX.allyShot(P, ev, c.sid, P._shn - 1);
       PY.proj.push({ P, ch: c.ch, sid: c.sid, ev, m, x: sx, y: sy, gy: P.y + (ev.dy || 0) * 0.2, vx: Math.sign(tx - sx || P.face) * 9, tg: e, life: 70, hit: new Set(), face: Math.sign(tx - sx || P.face) });
       if (ev.lv5x && lv5(P, c.sid)) PY.proj.push(Object.assign({}, PY.proj[PY.proj.length - 1], { y: sy - 10, hit: new Set(), life: 76 })); },
      
@@ -1283,6 +1287,7 @@ try{(function(){
 
 
 
+
 G.MOD(1750, '190_defend', (function () {
   'use strict';
   const Q = G.QST, SC = G.SC, F = G.FN.flags; if (!Q || !SC) return;
@@ -1505,10 +1510,11 @@ G.MOD(2630, '281_mapally', (function () {
     let e = s.tg; if (!e) { move(s, s.hx, s.hy, k, 1); return; }
     if (G.TK && G.TK.SG && G.TK.SG.viaM) { const v = G.TK.SG.viaM(s, e); if (v && v.mp) { move(s, v.x, v.y, k); if (v.cross) v.cross(s); return; } if (v) e = s.tg = v; }
     if (G.CAMP && G.CAMP.on && s.map === SC.id) { const v = G.CAMP.via(s, e); if (v && v.mp) { move(s, v.x, v.y, k); return; } if (v) e = s.tg = v; }
-    const bx = G.bodyX ? G.bodyX(e) : k * 0.3, reach = s.rg ? k * 4 : k * 0.7 + bx,     dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
+    const bx = G.bodyX ? G.bodyX(e) : k * 0.3, fr9 = !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && !(G.CAMP && G.CAMP.on), reach = s.rg ? k * 4 : k * (fr9 ? 0.9 : 0.7) + bx,     dx = e.x - s.x, dy = e.y - s.y, d = Math.hypot(dx, dy * 1.4);
     s.face = Math.sign(dx) || s.face;
-    if (d <= reach && (s.rg || Math.abs(dy) < 30)) { s.mv = 0; if (s.cd <= 0) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }
-    else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 6, k);
+    const p9 = fr9 && !s.rg ? G.STAND.SPOT(s, e, k * 0.5 + bx) : null;
+    if (d <= reach && (s.rg || Math.abs(dy) < Math.max(30, fr9 ? k * 0.45 : 0)) && !(p9 && s.cd > 12 && Math.hypot(p9[0] - s.x, p9[1] - s.y) > k * 0.3)) { s.mv = 0; if (s.cd <= 0) { if (s.rg && s.hfx && s.hfx.pre) try { s.hfx.pre(s); } catch (x) {} s.st = 'atk'; s.t = 0; s.hit = 0; if (nm) { s.cd = (s.rg ? 60 : 42) + Math.random() * 10; rot(s, un); } } }
+    else if (p9) move(s, p9[0], p9[1], k); else move(s, e.x - Math.sign(dx || 1) * (s.rg ? k * 3 : k * 0.5 + bx), e.y + ((s.ph % 3) - 1) * 6, k);
 
     if (!s.noTick && --s.hurtCd <= 0) { s.hurtCd = 90; const near = foes().filter(o => Math.hypot(o.x - s.x, (o.y - s.y) * 1.4) < k * 1.1); if (near.length) { const o = near[Math.floor(Math.random() * near.length)]; hurt(s, (o.atk || 10) * 0.7 * (0.85 + Math.random() * 0.3)); if ((o.elite || o.bb || o.boss) && G.knockAlly) G.knockAlly(s, o.x, o.y, o.bb || o.boss ? 1.4 : 1.0, 0); } } }
 
@@ -1519,7 +1525,7 @@ G.MOD(2630, '281_mapally', (function () {
 
   function move(s, tx, ty, k, soft) { if (G.CAMP && G.CAMP.on && s.map === SC.id && G.CAMP.way) { const w = G.CAMP.way(s, tx); if (w) { tx = w[0]; ty = w[1]; } } const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy); if (soft ? !G.AMB.gait(s, d, 6, k * 0.35, 24) : d < 6) { s.mv = 0; return; } const sp = (soft ? Math.min(d, 2.4 + Math.max(0, Math.min(1, (d - k * 1.5) / k)), Math.max(0.5, d * 0.08)) : d > k * 3 ? 3.4 : 2.4) * SC.depth(s.y);
     s.wm = (s.wm || 0) + TK * G.AMB.pace(sp, k); s._wt = G.t; if (soft && d < 1) { s.mv = 1; return; } const     nx = s.x + dx / d * sp, ny = s.y + dy / d * sp * 0.7;
-    if (SC.walkable(nx, ny)) { s.x = nx; s.y = ny; } else if (SC.walkable(nx, s.y)) s.x = nx; else { const u = sp * 0.8, a = Math.sign(dy) || 1; if (SC.walkable(s.x, s.y + a * u)) s.y += a * u; else if (SC.walkable(s.x, s.y - a * u)) s.y -= a * u; }     if (!soft || Math.abs(dx) > 6) s.face = Math.sign(dx) || s.face; s.mv = 1; }
+    const B9 = (x, y) => SC.walkable(x, y) && !G.STAND.block(s.x, s.y, x, y); if (B9(nx, ny)) { s.x = nx; s.y = ny; } else if (B9(nx, s.y)) s.x = nx; else { const u = sp * 0.8, a = Math.sign(dy) || 1; if (SC.walkable(s.x, s.y + a * u)) s.y += a * u; else if (SC.walkable(s.x, s.y - a * u)) s.y -= a * u; }     if (!soft || Math.abs(dx) > 6) s.face = Math.sign(dx) || s.face; s.mv = 1; }
   function draw(s) { const inSc = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene(); if (s.scHide && inSc) return;     if (s.szHide) { if (inSc) return; s.szHide = 0; }     const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
     const I = clip(un, 'idle', s) || X.idle, c = s.kn > 0 ? X.kneel || X.death || X.down || clip(un, 'hurt', s) || I : s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
     if (!c) return; const fr = s.kn > 0 ? A.frameAt(Object.assign({}, c, { loop: false }), Math.min(50 - s.kn, s.kn, 25) / 25 * Math.max(1, A.dur(c) - 1)) : A.frameAt(c, s.st !== 'atk' && s.st !== 'hurt' && s.st !== 'dead' && s.mv && G.t - s._wt < 3 ? s.wm + s.ph : s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK * (s.st === 'atk' ? (s._asp || 1) : 1)); const ref = un.refH || un.vm || un.refE || 140;
@@ -3101,6 +3107,7 @@ try{(function(){
 
 
 
+
 G.MOD(700, '68_xue', (function () {
   'use strict';
 (function () {
@@ -3113,13 +3120,13 @@ G.MOD(700, '68_xue', (function () {
     const e = F().ending; if (e === 'storm' || e === 'nameless') return false;
     if (G.NPC.some(n => n !== X.o && n.name === '小雪' && n.x > -999)) return false;
     return true; };
-  function make() { if (!X.entry) X.entry = (SC.snap && SC.snap(H.x, H.y, 'walk', 120)) || [H.x, H.y]; const o = X.o = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x - 60 * H.face, y: H.y + 6, face: H.face, walking: false, xf: 1, keep: 1 }; const p = SC.snap ? SC.snap(o.x, o.y, 'walk', 200) : null; if (p) { o.x = p[0]; o.y = p[1]; } G.NPC.push(o); X.trail = []; }
+  function make() { if (!X.entry) X.entry = (SC.snap && SC.snap(H.x, H.y, 'walk', 120)) || [H.x, H.y]; const o = X.o = { npc: 'xue', name: '小雪', pid: 'xue', x: H.x - 60 * H.face, y: H.y + 6, face: H.face, walking: false, xf: 1, keep: 1 }; const p = SC.snap ? SC.snap(o.x, o.y, 'walk', 200) : null; if (p) { o.x = p[0]; o.y = p[1]; } G.NPC.push(o); X.trail = []; G.STAND.reset(); const q9 = G.STAND.TAIL(o); if (SC.walkable(q9[0], q9[1])) { o.x = q9[0]; o.y = q9[1]; } }
   function kill() { if (X.o) G.NPC = G.NPC.filter(n => n !== X.o); X.o = null; }
   const foeNear = () => (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && e.delay <= 0 && Math.hypot(e.x - H.x, (e.y - H.y) * 1.5) < 520);
   function target() { const o = X.o;
     if (foeNear() || o.hid) { if (!o.safe && !o.hid && !F().xueHideHint) { F().xueHideHint = 1; G.SAVE.markDirty(); G.UI.toast('戰鬥時小雪會先躲起來，打完就回到你身邊'); }     o.safe = 1; return X.entry || [o.x, o.y]; }
-    o.safe = 0; let t = null; for (let i = X.trail.length - 1; i >= 0; i--) if (Math.hypot(X.trail[i][0] - H.x, X.trail[i][1] - H.y) > 95) { t = X.trail[i]; break; }
-    if (!t) { const x = H.x - (H.face || 1) * 90; t = SC.stand ? SC.stand(x, H.y + 10) : [x, H.y]; } return [t[0], t[1] + 4]; }
+    o.safe = 0; let t = null; const q9 = G.STAND.TAIL(o); if (Math.hypot(o.x - H.x, o.y - H.y) > 260) for (let i = X.trail.length - 1; i >= 0; i--) if (Math.hypot(X.trail[i][0] - H.x, X.trail[i][1] - H.y) > 95) { t = X.trail[i]; break; }
+    if (!t) t = q9; return t; }
   function step() { if (X.o && SC.id !== 'hub_shrine') X.was = G.t; if (!want()) { kill(); return; } if (!X.o || !G.NPC.includes(X.o)) make(); const o = X.o;
     const last = X.trail[X.trail.length - 1]; if (!last || Math.hypot(last[0] - H.x, last[1] - H.y) > 3) { X.trail.push([H.x, H.y]); if (X.trail.length > 90) X.trail.shift(); }
     if (G.DLG.active() || SC.trans) { o.walking = false; return; }
@@ -3380,6 +3387,7 @@ try{(function(){
 
 
 
+
 G.MOD(180, '11_npclife', (function () {
   'use strict';
   const F = G.FN.flags;
@@ -3572,7 +3580,7 @@ G.MOD(200, '20_npc', (function () {
     return A.frameAt(rec, n.act === 'dialogue' && n.st === 'idle' && !has(n, 'idle') ? n.ms * 0.7 : n.ms);
   }
   const busy = n => n.st === 'talk' || n.st === 'meet' || n.chat;
-  function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); for (let i = 1; i <= k; i++) if (!canW(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k)) return false; return true; }
+  function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); let px = x0, py = y0; for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, y = y0 + (y1 - y0) * i / k; if (!canW(x, y) || G.STAND.block(px, py, x, y)) return false; px = x; py = y; } return true; }
   function pickTarget(n) {
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, r = 50 + Math.random() * n.R, x = n.hx + Math.cos(a) * r, y = n.hy + Math.sin(a) * r * 0.45;
       if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && pathOk(n.x, n.y, x, y)) return [x, y]; }
@@ -3583,11 +3591,11 @@ G.MOD(200, '20_npc', (function () {
     if (G.mode !== 'play') return; if (!AM.list.length) { if (AM.bubs.length) { for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life); } return; }
     if (!G.NPC.includes(AM.list[0])) G.NPC.push(...AM.list.filter(n => !G.NPC.includes(n)));
     const H = G.H, dt = 16.7;
-    let fo9 = 0; for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) { const s9 = n._fa === n.alpha; n.alpha = Math.min(1, n.alpha + 0.04); if (s9) n._fa = n.alpha; } if (n.gcd > 0) n.gcd--;
+    for (const n of AM.list) { if (n._fz >= 0) n.ms = n._fz; else n.ms += dt;     if (n.alpha < 1) { const s9 = n._fa === n.alpha; n.alpha = Math.min(1, n.alpha + 0.04); if (s9) n._fa = n.alpha; } if (n.gcd > 0) n.gcd--;
       if (n._call) continue;
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
-      if (n.follow) { const fi = fo9++, tx = H.x - H.face * (38 + fi * 34), ty = H.y + 6 + (fi % 2) * 9, dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
-        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26)) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));     if (d > 0.5) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 8) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
+      if (n.follow) { const [tx, ty] = G.STAND.TAIL(n), dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
+        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26 * G.STAND.lag(n))) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));     if (d > 0.5 && !G.tryMove(n, dx / d * sp, dy / d * sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 8) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
       if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'walk'); continue; }
       if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'idle'); continue; }
       if (!n.an && !n.shop && !n.march && dh < 70 && n.st !== 'meet') {
@@ -3603,10 +3611,10 @@ G.MOD(200, '20_npc', (function () {
           if (ex.length && r < 0.3) { n.st = 'act'; play(n, ex[Math.floor(Math.random() * ex.length)]); }
           else { const t = pickTarget(n); if (t) { n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; } else n.t = 60; } } }
       else if (n.st === 'act') { const rec = n.un.act[n.act]; if (rec && n.lock === n.act) { if (!rec.loop) n.ms = Math.min(n.ms, A.dur(rec) - 1); } else if (!rec || (!rec.loop && n.ms >= A.dur(rec)) || (rec.loop && n.ms > 2600)) { n.st = 'idle'; n.t = 80 + Math.random() * 240; } }
-      else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y);
+      else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y) * (n._yd > G.t ? n._hs || 1 : 1);
         play(n, moveAct(n)); if (Math.abs(dx) > 2) n.face = Math.sign(dx);
         if (d <= sp) { n.x = n.tx; n.y = n.ty; if (n.st === 'meet') { n.st = 'talk'; } else { n.st = 'idle'; n.t = 90 + Math.random() * 300; if (n.onArrive) n.onArrive(n); } }
-        else { const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp; if (SC.walkable(nx, ny)) { n.x = nx; n.y = ny; } else { n.st = n.st === 'meet' ? 'talk' : 'idle'; n.t = 60; } }
+        else { const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp; if (SC.walkable(nx, ny) && (n.onArrive || !G.STAND.block(n.x, n.y, nx, ny))) { n.x = nx; n.y = ny; } else { n.st = n.st === 'meet' ? 'talk' : 'idle'; n.t = 60; } }
         if (n.st === 'meet' && --n.mt <= 0) { n.st = 'talk'; } } }
     convStep();
     for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life);
@@ -3691,14 +3699,16 @@ G.MOD(200, '20_npc', (function () {
     const a = Math.min(1, b.t / 8, (b.life - b.t) / 10);
     SC.over(n, top, () => { const mk = G.t - (n._mk || -99) < 30 && G.t >= n._mk, p = SC.toScreen(n.x, top, n.y); G.SUMI.bub(0, mk ? -26 * G.FS() : 0, b.text, { a, top: 4 + G.SAFE.t - p.y, alt: mk ? 4 : undefined }); }, 1); }
 
-  let curN = null; const dwT = G.drawNpc; G.drawNpc = function (n) { const p = curN; curN = n; if (n) n._top = undefined; try { return dwT.apply(this, arguments); } finally { curN = p; } };
+
+  let curN = null; G.NTOP = n => { const p = curN; curN = n; if (n) n._top = undefined; try { G.drawNpc(n); } finally { curN = p; } };
   const adT = G.ANIM.draw; G.ANIM.draw = function (u, fr, x, y, sc) { if (curN && fr && sc) { const t = y - fr[5] * sc; if (curN._top === undefined || t < curN._top) curN._top = t; } return adT.apply(this, arguments); };
-  G.markTop = (x, y, def, nm) => { let o = null, bd = 1e9; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46) { let d = Math.hypot(n.x - x, n.y - y); if (nm && n.name && (n.name === nm || String(nm).endsWith(n.name) || String(n.name).endsWith(nm))) d -= 1000; if (d < bd) { bd = d; o = n; } }
+  G.markTop = (x, y, def, nm, n0) => { if (n0 && n0._top !== undefined) { n0._mk = G.t; return n0._otop ? n0._top - 8 : n0._top - 16; }     let o = null, bd = 1e9; for (const n of G.NPC) if (n && n._top !== undefined && Math.abs(n.x - x) < 46 && Math.abs(n.y - y) < 46) { let d = Math.hypot(n.x - x, n.y - y); if (nm && n.name && (n.name === nm || String(nm).endsWith(n.name) || String(n.name).endsWith(nm))) d -= 1000; if (d < bd) { bd = d; o = n; } }
     if (o) o._mk = G.t; return o ? (o._otop ? o._top - 8 : Math.min(def, o._top - 16)) : def; };
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("20_npc.js："+(e&&e.message));console.error("20_npc.js",e)}
 try{(function(){
+
 
 
 
@@ -3794,7 +3804,7 @@ G.MOD(220, '22_event', (function () {
     { k: 'ambush', n: '伏擊', w: 8, start(c) { const f = foesOf(SC.def); c.early = 1; waves(c, [[f, 6, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220 }], [f, 7, { r0: 120, r1: 220, lvUp: 1 }]], () => { reward(c, 2, 0); finish(c, '突破伏擊'); });
       c.obj = () => '伏擊：撐過 3 波（第 ' + (c.wi + 1) + ' 波）'; G.UI.banner('伏擊！', '妖怪從四面八方圍上來了'); } },
     { k: 'chest', n: '路邊寶箱', w: 8, quiet: 1, start(c) { const p = spot(140, 320), mim = Math.random() < 0.3, ch = prop(Math.random() < 0.2 ? 'chest_village_rare_closed' : 'chest_village_normal_closed', p[0], p[1], { glow: 1, label: '寶箱' });
-      ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = ch.k.replace('closed', 'open');
+      ch.run = () => { if (ch.opened) return; ch.opened = 1; ch.glow = 0; ch.k = ch.k.replace('closed', 'open'); if (G.SFX) G.SFX.play('chest', { cl: 'ui' });
         if (mim) { const t = ['karakasa', 'onichochin', 'chochin'].filter(has); load(t).then(() => { const e = elite(G.spawnOni(ch.x + 30, ch.y, 10, c.lv + 2, rnd(t.length ? t : ['akaoni'])), 3); e.ev = 1; for (let i = 0; i < 2; i++) { const q = spot(90, 180, ch.x, ch.y); G.spawnOni(q[0], q[1], 30 + i * 20, c.lv, rnd(t.length ? t : ['akaoni'])).ev = 1; } c.spawned = 1;     c.mim = 1; G.UI.banner('寶箱妖！', '寶箱咬人了'); }); SC.auto = false; }
         else { reward(c, 1.5, ch.k.includes('rare') ? 2 : 1); finish(c, '打開寶箱', ''); } };
       c.step = () => { if (c.mim && c.spawned && !alive()) { reward(c, 2.5, 2); finish(c, '寶箱妖　擊敗'); } }; c.obj = () => ch.opened ? (c.mim && !c.done ? '寶箱妖：擊敗牠' : '') : '附近有個寶箱'; } },
@@ -4317,6 +4327,7 @@ try{(function(){
 
 
 
+
 G.MOD(520, '52_hub', (function () {
   'use strict';
   const F = G.FN.flags, SC = G.SC, WD = G.WORLD;
@@ -4380,7 +4391,7 @@ G.MOD(520, '52_hub', (function () {
     const H = G.H, dir = H.x < SC.def.w / 2 ? 1 : -1, hk = G.HERO_H * SC.depth(H.y), used = [];
     o.wait.forEach(([u, a, name], k) => { const q = opSnap(H.x + dir * hk * (2.6 + k * 1.1), H.y - (k % 2 ? 8 : 0), used), p = pt(a);
       G.AMB.add(u, p[0], p[1], { name, hold: true }).then(n => { if (!n) return; if (OPN !== me || SC.id !== id) { G.AMB.remove(n); return; } me.ns.push(n); if (G.STAGE && G.STAGE.walk) G.STAGE.walk(n, q, { stay: 1 }); if (!k) mark(n, name); }); }); }
-  function runOpening(me) { const c = me.c, o = OP[c]; if (F()['op' + c] || G.DLG.active()) return; F()['op' + c] = 1; G.SAVE.markDirty(); OPN = null; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); gKey = ''; const ns = me.ns, id = me.id, H = G.H;
+  function runOpening(me) { const c = me.c, o = OP[c]; if (F()['op' + c] || G.DLG.active()) return; F()['op' + c] = 1; G.SAVE.markDirty(); OPN = null; HUB.marks = HUB.marks.filter(m => m.id !== 'op'); gKey = ''; const ns = me.ns.map(G.CAST.who), id = me.id, H = G.H; me.lead = G.CAST.who(me.lead);
     const go = () => { if (SC.id !== id) return; G.DLG.start([act(() => G.UI.banner(HUB.chName(c), '序幕'))].concat(o.lines), () => { if (!o.stay) return travel(c, o.travel, ns); for (const n of ns) G.AMB && G.AMB.remove(n); F()['ch' + c] = 1; G.SAVE.markDirty(); if (G.QST && G.QST.build) G.QST.build(); }); };
      
     if (!o.npc.length || !G.AMB) return go(); const h = SC.view().vw / 2 + 40, sd = me.lead && me.lead.x < H.x ? 1 : -1; let left = o.npc.length, on = 0; const one = () => { if (--left <= 0 && !on) { on = 1; go(); } };
@@ -4497,7 +4508,7 @@ G.MOD(520, '52_hub', (function () {
       G.STORY.later(c === 1 ? 50 : 40, () => { if (SC.id === id) placeOpening(c); }); };
   const st0 = G.STORY.step.bind(G.STORY);
   let lastDone = null;
-  G.STORY.step = function () { st0(); for (const m of HUB.marks) if (m.n && m.keep && m.n.x > -999) { m.x = m.n.x; m.y = m.n.y; }    
+  G.STORY.step = function () { st0(); for (const m of HUB.marks) if (m.n && m.n.x > -999 && (m.keep || m.x > -999)) { m.x = m.n.x; m.y = m.n.y; }    
     const ch = chOf(SC.id); if (ch) { const dn = HUB.done(ch); if (dn !== lastDone) { lastDone = dn; buildMarks(SC.id); gKey = ''; } }    
     if (G.DLG.active() || HUB.card) return; const cur = G.UI.near; if (cur && HUB.marks.includes(cur)) return; const R0 = 54 * SC.depth(G.H.y); let best = R0, pick = null;    
     const Q = G.QST; for (const m of HUB.marks) { if (m.hide || m.hit === false || (Q && m.q && Q.shadowed && Q.shadowed(m))) continue; const hp = m.hit || [m.x, m.y], d = Math.hypot(G.H.x - hp[0], (G.H.y - hp[1]) * 1.6); if (d >= R0) continue;    
@@ -4514,10 +4525,11 @@ G.MOD(520, '52_hub', (function () {
   G.STORY.drawMarks = function () { for (const m of (G.QST && G.QST.marks) || []) if (m.n && m.n.x > -999 && (G.NPC.includes(m.n) || (G.AMB && G.AMB.list && G.AMB.list.includes && G.AMB.list.includes(m.n)) || !G.AMB)) { m.x = m.n.x; m.y = m.n.y; }    
     if ((G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.QSTAGE && G.QSTAGE.dim)) return; dm0(); const ctx = G.ctx, Z = SC.zoom();    
     const seenL = []; for (const m of HUB.marks) { if (m.hide || m.noTag) continue;   if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);     const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
-      if (!m._obj) { const rx = 24 + a * 5, ry = 7.5 + a * 2; ctx.save(); ctx.translate(m.x, m.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }    
-      const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(m.x, m.y, ly0, m.label) : ly0;        
-      if (SC.P3 && SC.P3.w > 0.5 && G.UI.near !== m) { const q = SC.toScreen(m.x, ly, m.y), hw = G.SUMI.wd('◇ ' + m.label, 12) / 2 + 12; if ((q.x - hw < 150 + (G.SAFE.l || 0) && q.y < 170 + (G.SAFE.t || 0)) || (q.x + hw > G.LW - 252 - (G.SAFE.r || 0) && q.y < 92 + (G.SAFE.t || 0))) continue; }    
-      SC.over(m, ly, () => G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' })); } };
+      const ow = G.STAND.owner(m), at = ow || m;    
+      if (!m._obj) { const w9 = ow && ow.qsimg && ow.wk ? Math.min(2.2, Math.max(1, ow.wk * 0.8)) : 1, rx = (24 + a * 5) * w9, ry = 7.5 + a * 2; ctx.save(); ctx.translate(at.x, at.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }    
+      const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(at.x, at.y, ly0, m.label, ow) : ly0;        
+      if (SC.P3 && SC.P3.w > 0.5 && G.UI.near !== m) { const q = SC.toScreen(at.x, ly, at.y), hw = G.SUMI.wd('◇ ' + m.label, 12) / 2 + 12; if ((q.x - hw < 150 + (G.SAFE.l || 0) && q.y < 170 + (G.SAFE.t || 0)) || (q.x + hw > G.LW - 252 - (G.SAFE.r || 0) && q.y < 92 + (G.SAFE.t || 0))) continue; }    
+      SC.over(at, ly, () => G.SUMI.tag(0, 0, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' })); } };
   let cT = -1; const card = () => { if (cT !== G.t) { cT = G.t; cardStep(); } cardDraw(); };    
   const ud0 = G.UI.draw.bind(G.UI); G.UI.draw = function () { ud0(); card(); };
   const dd0 = G.DLG.draw.bind(G.DLG); G.DLG.draw = function () { dd0(); card(); };
@@ -5053,6 +5065,7 @@ try{(function(){
 
 
 
+
 G.MOD(530, '53_quest', (function () {
   'use strict';
   const F = G.FN.flags, SV = G.FN.save, SC = G.SC, HUB = G.HUB, WD = G.WORLD;
@@ -5366,7 +5379,7 @@ G.MOD(530, '53_quest', (function () {
    
   const dm0 = G.STORY.drawMarks; G.STORY.drawMarks = function () { dm0.call(G.STORY); const ctx = G.ctx;
     for (const m of Q.marks) { if (!m.qmark || m.hide || m.x < -999 || Q.shadowed(m)) continue; const al = m.n ? (m.n.alpha === undefined ? 1 : m.n.alpha) : m._ld && G.t - m._ld < 240 ? 0 : 1; if (al < 0.05) continue;    
-      const o = m.n || m, y9 = o.y - G.HERO_H * SC.depth(o.y), top = (G.markTop ? G.markTop(o.x, o.y, y9, m.label) : y9) - Math.sin(G.t * 0.1) * 3;
+      const ow = G.STAND.owner(m), o = ow || m, y9 = o.y - G.HERO_H * SC.depth(o.y), top = (G.markTop ? G.markTop(o.x, o.y, y9, m.label, ow) : y9) - Math.sin(G.t * 0.1) * 3;
       SC.over(o, top, () => { ctx.translate(0, -24 * G.FS());     ctx.globalAlpha *= al; ctx.fillStyle = m.main ? '#ffd65a' : '#9fe0ff'; ctx.strokeStyle = 'rgba(20,10,6,.9)'; ctx.lineWidth = 3;
         ctx.font = `900 ${22 * G.FS()}px ${G.FONT}`; ctx.textAlign = 'center'; ctx.strokeText(m.qmark === '!' ? '！' : '？', 0, 0); ctx.fillText(m.qmark === '!' ? '！' : '？', 0, 0); }); } };
    
@@ -5577,7 +5590,7 @@ G.MOD(940, '95_board', (function () {
   const SIGNM = { hub_city: 'board_city', W_R01_01: 'board_village', T_dojo: 'board_city' }, SIGNI = {};
   for (const id in SIGNM) { const im = new Image(); im.src = 'a/' + SIGNM[id] + '.webp?v=' + G.VER; SIGNI[id] = im; }
    
-  const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); return true; };
+  const SQ = []; G.SIGN = function (x, y, hk, bang) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return false; if (SQ.length < 4) SQ.push({ x, y, hk, bang }); G.STAND.sign(x, y, G.HERO_H * (hk || 1.6) * SC.depth(y), im === SIGN ? 'board_notice' : SIGNM[SC.id]); return true; };
   const oa0 = G.OCC.add; G.OCC.add = function (L) { oa0.call(this, L); for (const q of SQ) L.push({ y: q.y, oc: { sgn: q } }); SQ.length = 0; };
   const od0 = G.OCC.draw; G.OCC.draw = function (o) { if (o && o.sgn) { const q = o.sgn; signDraw(q.x, q.y, q.hk); if (q.bang) { const a = 0.6 + 0.4 * Math.sin(G.t * 0.12); G.txt('！', q.x, q.y - G.HERO_H * q.bang * SC.depth(q.y), 18, `rgba(255,214,110,${a})`, 'center', G.FONT_S, 900); } return; } return od0.call(this, o); };
   function signDraw(x, y, hk) { const n = SIGNI[SC.id], im = n && n.complete && n.naturalWidth ? n : SIGN; if (!im.complete || !im.naturalWidth) return; const c = G.ctx, h = G.HERO_H * (hk || 1.6) * SC.depth(y), w = h * im.naturalWidth / im.naturalHeight;
@@ -5844,6 +5857,7 @@ try{(function(){
 
 
 
+
 G.MOD(610, '59_stage', (function () {
   'use strict';
   const SC = G.SC, A = G.ANIM, ST = G.STAGE = { on: [], miss: {} };
@@ -6083,15 +6097,22 @@ G.MOD(690, '67_cast', (function () {
     C.push({ label: '閒聊', then: later(() => G.DLG.start(chat(n))) }, { label: '離開', then: [] });
     const g = (D && D.GREET[n.role]) || ['有什麼事？']; G.DLG.start([{ who: n.name, text: g[Math.floor(Math.random() * g.length)] }, { choice: C }]); }
 
+
+
+  const allM = () => [...new Set(Q.marks.concat((G.HUB && G.HUB.marks) || []))], calls = () => (G.STAGE && G.STAGE.calls) || [];
+  const bound = n => allM().some(m => m.n === n) || calls().some(c => c.n === n && !c.back);
+  function swap(dup, keep) { for (const m of allM()) { if (m.n === dup) m.n = keep; if (m._an === dup) m._an = keep; if (m.st === dup) { m.st = keep; m.x = keep.x; m.y = keep.y; } }
+    if (G.STAGE) for (const s of G.STAGE.on) if (s.a === dup) s.a = keep;
+    const c = calls().find(q => q.n === dup); if (c) { if (calls().some(q => q.n === keep)) calls().splice(calls().indexOf(c), 1); else { if (!keep._home) keep._home = { x: keep.x, y: keep.y, hold: keep.hold, face: keep.face, sid: SC.id }; c.n = keep; } dup._call = 0; }
+    if (bound(keep)) { keep.hold = true; if (keep.st === 'walk') keep.st = 'idle'; } }
   function sync() { if (!SC.id || SC.trans) return;
     for (const m of Q.marks) { if (m.n || m.st || !m.q || !(m.x > -999) || !m.run) continue; const s = story(m.label, m.pid); if (s && Math.hypot(m.x - s.x, m.y - s.y) > 8) { m.x = s.x; m.y = s.y; } }
     if (new Set(G.NPC).size !== G.NPC.length) G.NPC = [...new Set(G.NPC)];
     const H = G.NPC.filter(o => o.amb && human(o) && !o.noMerge), seen = [];
     for (const n of H) { const k = seen.find(o => samePer(o, n.name, pidOf(n))); if (!k) { seen.push(n); continue; }
-      const keep = k.qnew && !n.qnew ? n : k, dup = keep === k ? n : k; if (dup.qnew && !keep.qnew) { keep.x = dup.x; keep.y = dup.y; }
-      for (const m of Q.marks) if (m.n === dup) m.n = keep; if (G.STAGE) for (const o of G.STAGE.on) if (o.a === dup) o.a = keep;
+      const keep = k.qnew && !n.qnew ? n : k, dup = keep === k ? n : k; swap(dup, keep); if (dup.qnew && !keep.qnew) { keep.x = dup.x; keep.y = dup.y; }
       if (dup.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } if (dup.pace && !keep.pace) { keep.pace = 1; keep.px = keep.x; keep.py = keep.y; }     if (dup.onArrive && !keep.onArrive) keep.onArrive = dup.onArrive;
-      for (const m of Q.marks) if (m._an === dup) m._an = keep; if (keep.qnew) keep._ref = (keep._ref || 1) + (dup._ref || 1); keep.borrowed = (keep.borrowed || 0) + (dup._ref || 1); dup._to = keep;
+      if (keep.qnew) keep._ref = (keep._ref || 1) + (dup._ref || 1); keep.borrowed = (keep.borrowed || 0) + (dup._ref || 1); dup._to = keep;
       rm0(dup); if (keep !== k) seen[seen.indexOf(k)] = keep; }
 
     const S = G.NPC.filter(o => o.anim && !o.amb && o.x > -999 && !(G.PARTY && G.PARTY.list.includes(o))), ss = [];
@@ -6106,16 +6127,15 @@ G.MOD(690, '67_cast', (function () {
   function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
     const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }
     const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
-    const ref = o => Q.marks.some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
+    const ref = o => allM().some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
     for (const [, g] of by) { const live = g.filter(o => !o._dupX);
       if (!live.length) { const o = g[0]; o.x = o._dupX[0]; o.y = o._dupX[1]; delete o._dupX; continue; }
       if (live.length < 2) continue;
       const keep = live.find(o => o._qsKeep) || live.find(o => ref(o) && !o.amb) || live.find(ref) || live.find(o => !o.amb) || live.find(o => o.qnew) || live[0];
-      for (const o of live) { if (o === keep || (o._cv && keep._cv)) continue;     o._dupX = [o.x, o.y]; o.x = -5000;
-        for (const m of Q.marks) { if (m.n === o) m.n = keep; if (m.st === o) { m.st = keep; m.x = keep.x; m.y = keep.y; } } if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = keep;
+      for (const o of live) { if (o === keep || (o._cv && keep._cv)) continue;     swap(o, keep); o._dupX = [o.x, o.y]; o.x = -5000;
         if (o.onTalk && !keep.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } } }
 
-    for (const m of Q.marks) { if (m.kind !== 'talk' || !m.q || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
+    for (const m of allM()) { if (m.kind !== 'talk' || !((m.q && m.q !== 1) || (m.n && m.n.amb)) || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
       const k = m.pid || (G.ID && G.ID.NM[m.label]) || null; if (!k && !m.label) continue;
       const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; m.x = p.x; m.y = p.y; } } }
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0) { try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
@@ -6181,11 +6201,127 @@ G.MOD(690, '67_cast', (function () {
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
 
   const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
-  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
+  G.CAST = { who: n => { while (n && n._to) n = n._to; return n; }, same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
+}));
+
+
+
+
+
+
+
+
+
+
+
+
+G.MOD(705, '69_stand', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H, HH = y => G.HERO_H * SC.depth(y), AX = 0.7, AY = 0.36;
+  const war = () => (G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.CAMP && G.CAMP.on) || (G.WARLITE && G.WARLITE());
+  let T0 = -1, P = [];
+
+  function ppl() { if (T0 === G.t) return P; T0 = G.t; P = []; const PY = G.PARTY, X = G.XUE && G.XUE.o, put = (o, m, r) => P.push({ o, m, r: r || 1 });
+    for (const p of (PY && PY.list) || []) if (p.st !== 'down' && !p.air) put(p, p.cur || p.led || p.tkCtl ? 0 : 1);
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || n.an || n.fly || n.lie || n.prop || n.wp || n.hwimg || n.qsimg || (n.deco && !n.pet) || n.objd || n.evOff || n._gone || n.gone || n.hide || n.hid || n.z > 8 || (typeof n.alpha === 'number' && n.alpha < 0.3)) continue;
+      if (n.pet) { const t = String(n.pet.type || ''); if (n.a === 0 || n.moving === 2 || (!/^n_/.test(t) && !(n.pet.k > 0.8))) continue; put(n, 0, /^n_a_/.test(t) ? Math.min(1, (n.pet.k || 0.5) * 1.1) : 1); continue; }
+      if (!n.un && !n.npc && !n.anim && !n.u) continue; if (/^n_a_/.test(String(n.u || '')) && !n._cv) continue;
+      put(n, n === X || n.follow || (n.djB && !n.still && !n.to && !n.pose) || (n.ally && n.def) ? 1 : 0); }
+    if (G.MALLY) for (const s of G.MALLY.list) if (s.map === SC.id && s.st !== 'dead' && !s.scHide) put(s, s.off ? 0 : 1);
+    return P; }
+  const gap = (ax, ay, dx, dy) => Math.hypot(dx / ax, dy / ay);
+  const taken = (x, y, me, k, w) => ppl().some(q => q.o !== me && !q.m && gap(AX * k * (1 + q.r) / 2, AY * k * (1 + q.r) / 2, q.o.x - x, q.o.y - y) < (w || 1));
+  const hides = (x, y, me, k) => ppl().some(q => q.o !== me && !q.m && gap(0.74 * k * (1 + q.r) / 2, 0.66 * k * (1 + q.r) / 2, q.o.x - x, q.o.y - y) < 1);
+
+  let side = 0, sT = 0, sG = -1;
+  function sideOf() { if (sG !== G.t) { sG = G.t; if (!side) side = -(H.face || 1); if (-(H.face || 1) !== side) { if (++sT > 24) { side = -side; sT = 0; } } else sT = 0; } return side; }
+  function line() { const PY = G.PARTY, X = G.XUE && G.XUE.o, L = [];
+    for (const p of (PY && PY.list) || []) if (p.st !== 'down') L.push(p); for (const n of (G.AMB && G.AMB.list) || []) if (n.follow) L.push(n);
+    if (X && !X.hid && !X.safe && G.NPC.includes(X)) L.push(X); for (const n of G.NPC) if (n && n.djB && !n.still && !n.home) L.push(n); return L; }
+
+  const FAN = [[0.86, -0.28], [1.06, 0.4], [1.76, -0.02], [2.0, 0.56], [2.16, -0.5], [2.78, 0.12]], HS = new WeakMap(), SLN = new WeakMap(); let lT = -1, hv = 0, hy0 = null; const LP = new Map();
+  const own = o => { let v = HS.get(o); if (!v) { const s = String(o.id || o.name || o.k || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; HS.set(o, v = [(h % 17) / 8 - 1, (h % 23) / 11 - 1, (h % 13) / 12]); } return v; };
+  function lay() { if (lT === G.t) return LP; lT = G.t; LP.clear(); const k = HH(H.y), s = sideOf(), got = []; if (hy0 !== null && Math.abs(H.y - hy0) < 8) { const v = Math.max(-1, Math.min(1, (hy0 - H.y) / 1.4)); if (Math.abs(v) > 0.1 || H.st !== 'idle') hv += (v - hv) * 0.05; } hy0 = H.y;
+    line().forEach((o, i) => { const w = own(o), C = [], at = (f, d, n) => C.push([H.x + d * (f[0] + 0.07 * w[0]) * k, H.y + (f[1] + 0.05 * w[1] + hv * 0.3) * k, n]), f0 = FAN[i] || [2.62 + (i - 5) * 0.62, i % 2 ? -0.3 : 0.35];
+      at(f0, s, 0); at([f0[0], -f0[1]], s, 0); for (const f of FAN) at(f, s, 0); for (const r of [0.5, -0.5]) at([0.1, r], s, 1); for (const f of FAN) at(f, -s, 1);
+      const pv = SLN.get(o); if (pv > 0 && C[pv] && SC.walkable(C[pv][0], C[pv][1]) && !taken(C[pv][0], C[pv][1], o, k, 0.8) && G.t - (o._slT || 0) < 90) C.unshift(C[pv]);
+      const q = C.find(c => SC.walkable(c[0], c[1]) && !hides(c[0], c[1], o, k) && !got.some(g => gap(AX * k, AY * k, g[0] - c[0], g[1] - c[1]) < 0.95)) || C[0]; { const i9 = C.indexOf(q); if (!(i9 === 0 && C[0] === C[(SLN.get(o) || 0) + 1]) && i9 !== (SLN.get(o) || 0)) { SLN.set(o, i9); o._slT = G.t; } } got.push(q); LP.set(o, q); }); return LP; }
+  const TAIL = o => lay().get(o) || [H.x + sideOf() * 0.84 * HH(H.y), H.y + 6, 0], lag = o => 0.7 + 0.8 * own(o)[2];
+
+  const CLM = new WeakMap(), WANT = new Map(), ROW = [0, 1, -1], RX = [1, 0.78, 1.2];
+  function SPOT(o, e, reach) { const k = HH(e.y); let M = CLM.get(e); if (!M) CLM.set(e, M = new Map()); for (const [q, v] of M) if (G.t - v.t > 20) M.delete(q);
+    const used = i => { for (const [q, v] of M) if (q !== o && v.i === i) return true; return false; }, my = M.get(o); let best = null, bd = 1e9;
+    for (let i = 0; i < 6; i++) { if (used(i)) continue; const s = i % 2 ? 1 : -1, r = ROW[i >> 1], x = e.x + s * reach * RX[i >> 1], y = e.y + 4 + r * 0.36 * k;
+      let d = Math.hypot(x - o.x, (y - o.y) * 1.4) + (i >> 1) * 0.35 * k - (my && my.i === i ? 0.8 * k : 0); if (!SC.walkable(x, y)) d += 6 * k; if (gap(AX * k, AY * k, H.x - x, H.y - y) < 0.8 || taken(x, y, o, k)) d += 2.5 * k; for (const [q, v] of WANT) if (q !== o && G.t - v[2] < 20 && gap(AX * k, AY * k, v[0] - x, v[1] - y) < 0.95) d += 2.5 * k;
+      if (d < bd) { bd = d; best = [x, y, i]; } }
+    if (!best) return [e.x + (o.x < e.x ? -1 : 1) * reach, e.y + 6]; M.set(o, { i: best[2], t: G.t }); WANT.set(o, [best[0], best[1], G.t]); if (WANT.size > 24) for (const [q, v] of WANT) if (G.t - v[2] > 60) WANT.delete(q); return best; }
+
+  const TB = G.DATA['69_stand'].T, MV = new WeakMap(); let SO = [], sT0 = -99, sN = 0, sId = ''; const SGN = new Map();
+  const nameOf = n => { const o = n.objd || (n.nav && n.save && 'img:obj_' + (/^O\d/.test(SC.id) ? 'pray_greek' : /^E\d/.test(SC.id) ? 'pray_west' : '')) || ''; let k = o.slice(0, 4) === 'img:' ? o.slice(4) : /^obj_/.test(o) ? o : n.qsimg ? (/_objs_(obj_.+)_webp$/.exec(n.qsimg) || [])[1] : ''; return k && k.slice(0, 4) === 'obj_' ? k.slice(4) : ''; };
+  function solids() { if (sId === SC.id && G.t - sT0 < 12 && sN === G.NPC.length) return SO; sId = SC.id; sT0 = G.t; sN = G.NPC.length; SO = [];
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || (typeof n.alpha === 'number' && n.alpha < 0.5) || n.z > 4 || n.fade || (n.m && n.m.hang) || n.noSolid) continue; const k = HH(n.y);
+      if (n.nav && !n.broken && (n.save || /^sign_|statue|lantern|pillar/.test(n.k || '')) && !nameOf(n)) { if (n.k === 'sign_village_idle' && SC.id === 'hub_city') continue; SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (n.save ? 0.26 : 0.16) * k, ay: 0.08 * k, o: n }); continue; }
+      if (n.prop && /^sign_/.test(n.k || '')) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: 0.16 * k, ay: 0.07 * k, o: n }); continue; }
+      if (n.wp && !n.dead) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (/banner/.test(n.s) ? 0.08 : 0.34) * k * (n.k || 1), ay: 0.1 * k, o: n }); continue; }
+      const nm = nameOf(n), D = nm && TB.OBJ[nm]; if (!D) { if (nm && G.STAND.miss) G.STAND.miss[nm] = SC.id; continue; }
+      const w = MV.get(n); if (!w || w.x !== n.x || w.y !== n.y) { MV.set(n, { x: n.x, y: n.y, t: w ? G.t : -99 }); if (w) continue; } else if (G.t - w.t < 40) continue;
+      const e = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D.w * k)) / D.w : k, f = n.qsimg && n.face < 0 ? -1 : 1; for (const [c, r] of D.s) SO.push({ x: n.x + c * e * f, y: n.y + (n.bob || 0) - (D.u + D.d * 0.7) * e, ax: r * e, ay: D.d * e, o: n }); }
+    for (const [key, q] of SGN) { if (G.t - q.t > 30 || q.id !== SC.id) { SGN.delete(key); continue; } SO.push(q); }
+    return SO; }
+
+  function fitW(src, wk) { const n = (/obj_(.+?)[._]webp/.exec(String(src)) || [])[1], h = n && TB.MINH[n], D = h && TB.OBJ[n]; return D && wk ? Math.max(wk, +(h * D.w / D.h).toFixed(2)) : wk; }
+
+
+
+  function owner(m) { if (m.n) return m.n; if (m._own && G.NPC.includes(m._own)) return m._own; if (G.t - (m._ownT || -99) < 20) return null; m._ownT = G.t; const k = HH(m.y); let b = null, bd = 1;
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || n === m) continue; if (n.m === m) { b = n; break; } if (n.m || n._dec || n._ma || n.an || !(n.qsimg || n.nav || n.wp || n.hwimg || n.prop || n._hill || n.pet)) continue;
+      const nm = nameOf(n), D = nm && TB.OBJ[nm], w = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D ? D.w * k : k)) : D ? D.w * k : k * 0.5, d = Math.hypot((n.x - m.x) / (w * 0.5 + k * 0.3), (n.y - m.y) / (k * 0.85)); if (d < bd) { bd = d; b = n; } }
+    return (m._own = b); }
+
+  function sign(x, y, h, nm) { const D = TB.SIGN[nm] || TB.SIGN.board_notice; if (D) SGN.set((x | 0) + ',' + (y | 0), { x: x + D[0] * h, y: y - 0.05 * h, ax: D[1] * h, ay: 0.07 * h, t: G.t, id: SC.id }); }
+
+  const inObj = (q, x0, y0, x1, y1, k) => { const ax = q.ax + 0.12 * k, ay = q.ay + 0.05 * k, d1 = Math.hypot((x1 - q.x) / ax, (y1 - q.y) / ay); return d1 < 1 && d1 < Math.hypot((x0 - q.x) / ax, (y0 - q.y) / ay); };
+  function block(x0, y0, x1, y1) { if (war()) return false; const L = solids(); if (!L.length) return false; const k = HH(y0); for (const q of L) if (Math.abs(x1 - q.x) < q.ax + k && Math.abs(y1 - q.y) < q.ay + k && inObj(q, x0, y0, x1, y1, k)) return true; return false; }
+
+  const BX = 0.44, BY = 0.24; let pass = 0, stk = 0;
+
+  const hitP = (x0, y0, x1, y1, L) => { let b = null, bd = 1; for (const q of L) { const d1 = Math.hypot((x1 - q.x) / q.ax, (y1 - q.y) / q.ay); if (d1 < bd && d1 < Math.hypot((x0 - q.x) / q.ax, (y0 - q.y) / q.ay)) { bd = d1; b = q; } } return b; };
+  function slide(dx, dy) { if (war() || (!dx && !dy)) return [dx, dy]; const k0 = HH(H.y), L = [];
+    if (G.t >= pass) for (const q of ppl()) if (!q.m && Math.abs(q.o.x - H.x) < k0 && Math.abs(q.o.y - H.y) < k0 * 0.7) { const k = HH(q.o.y); const z = 0.35 + 0.65 * q.r; L.push({ x: q.o.x, y: q.o.y, ax: BX * k * z, ay: BY * k * z, man: 1 }); }
+    for (const q of solids()) if (Math.abs(q.x - H.x) < q.ax + k0 && Math.abs(q.y - H.y) < q.ay + k0) L.push({ x: q.x, y: q.y, ax: q.ax + 0.12 * k0, ay: q.ay + 0.05 * k0 }); if (!L.length) { stk = 0; return [dx, dy]; }
+    const b = hitP(H.x, H.y, H.x + dx, H.y + dy, L); if (!b) { stk = 0; return [dx, dy]; }
+    const nx = (H.x - b.x) / b.ax, ny = (H.y - b.y) / b.ay, nl = Math.hypot(nx, ny) || 1, tx = -ny / nl, ty = nx / nl, sp = Math.hypot(dx, dy), vt = dx / b.ax * tx + dy / b.ay * ty, vl = Math.hypot(dx / b.ax, dy / b.ay) || 1;
+    let sg = H._sl9 && G.t - H._slT < 30 ? H._sl9 : Math.abs(vt) > 0.12 * vl ? Math.sign(vt) : ty > 0 ? 1 : -1;
+    for (let j = 0; j < 2; j++, sg = -sg) { let vx = tx * b.ax * sg + nx / nl * b.ax * 0.15, vy = ty * b.ay * sg + ny / nl * b.ay * 0.15; const l = Math.hypot(vx, vy) || 1; vx = vx / l * sp * 0.85; vy = vy / l * sp * 0.85;
+      if (SC.walkable(H.x + vx, H.y + vy) && !hitP(H.x, H.y, H.x + vx, H.y + vy, L.filter(q => q !== b))) { H._sl9 = sg; H._slT = G.t; stk = 0; return [vx, vy]; } }
+    if (b.man) { pass = G.t + 40; return [dx, dy]; } if (++stk > 45) { H._thru = G.t + 60; stk = 0; } return H._thru > G.t ? [dx, dy] : [0, 0]; }
+
+  function step() { if (war()) return; const L = ppl(), n = L.length; if (!n) return;
+    for (let i = 0; i < n; i++) { const a = L[i]; if (!a.m) continue; const k = HH(a.o.y); let px = 0, py = 0;
+      for (let j = -1; j < n; j++) { if (j === i) continue; const b = j < 0 ? H : L[j].o; if (b === a.o || (j < 0 && a.o.ally === undefined && a.o.st === undefined)) continue; const dx = a.o.x - b.x, dy = a.o.y - b.y, z = (1 + (j < 0 ? 1 : L[j].r)) / 2, d = gap(AX * k * z, AY * k * z, dx, dy); if (d >= 1) continue;
+        const ux = d > 0.02 ? dx / (AX * k) / d : (i + j) % 2 ? 1 : -1, uy = d > 0.02 ? dy / (AY * k) / d : 0.4, w = (1 - d) * (j >= 0 && L[j].m ? 0.5 : 1); px += ux * w * AX * k; py += uy * w * AY * k; }
+      if (!px && !py) continue; const q = 0.16, mx = Math.max(-1.8, Math.min(1.8, px * q)), my = Math.max(-1.2, Math.min(1.2, py * q)); if (Math.abs(mx) + Math.abs(my) < 0.08) continue;
+      if (SC.walkable(a.o.x + mx, a.o.y + my)) { a.o.x += mx; a.o.y += my; } else if (SC.walkable(a.o.x, a.o.y + my)) a.o.y += my; else if (SC.walkable(a.o.x + mx, a.o.y)) a.o.x += mx; } }
+
+  const VEL = new WeakMap(); let yT = 0;
+  function resid() { const AM = G.AMB; if (++yT % 6 || !AM || war() || G.DLG.active()) return; const L = ppl(), M = ((G.HUB && G.HUB.marks) || []).filter(m => m.x > -999 && !m.hide && !m.n), k0 = HH(H.y);
+    for (const q of L) { const v = VEL.get(q.o); VEL.set(q.o, { x: q.o.x, y: q.o.y, vx: v ? (q.o.x - v.x) / 6 : 0, vy: v ? (q.o.y - v.y) / 6 : 0 }); }
+    for (const n of AM.list) { if (!n || n.an || n.fly || n.shop || n.hold || n.follow || n.tk || n._qsKeep || n._cv || n._call || n.chat || n.lock || n.march || !(n.alpha > 0.3) || !(n.x > -900) || (n.st !== 'idle' && n.st !== 'act' && n.st !== 'walk') || n._yd > G.t) continue; const k = HH(n.y);
+      const bad = (x, y, w) => { for (const q of L) { if (q.o === n || q.m) continue; const z = (1 + q.r) / 2; if (gap(0.86 * k * z, 0.44 * k * z, q.o.x - x, q.o.y - y) < w) return 1; const v = VEL.get(q.o); if (v && Math.hypot(v.vx, v.vy) > 0.25 && q.o.st !== 'walk') { const s = Math.hypot(v.vx, v.vy), t = ((x - q.o.x) * v.vx + (y - q.o.y) * v.vy) / s; if (t > 0 && t < k * 3 && Math.abs((x - q.o.x) * v.vy - (y - q.o.y) * v.vx) / s < k * 0.5) return 2; } }
+        for (const m of M) if (gap(0.7 * k, 0.4 * k, m.x - x, m.y - y) < w) return 1; return G.STAND.block(n.x, n.y, x, y) ? 1 : 0; };
+      const b = bad(n.x, n.y, 0.9); if (!b) continue; let best = null, bd = 1e9; for (const R of [1.1, 1.7, 2.4]) for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39, x = n.x + Math.cos(a) * R * k, y = n.y + Math.sin(a) * R * k * 0.62; if ((SC.room ? SC.room(x, y) < 2 : !SC.walkable(x, y)) || bad(x, y, 1.15)) continue; const d = R + (Math.hypot(x - H.x, y - H.y) < k ? 1 : 0); if (d < bd) { bd = d; best = [x, y]; } }
+      if (best) { n.st = 'walk'; n.tx = best[0]; n.ty = best[1]; n._yd = G.t + 150; n._hs = b === 2 ? 1.7 : 1.2; } else n._yd = G.t + 40; } }
+
+  function dodge(n, x, y) { let o = n._dg || 0, w = 0; const k = HH(y); for (const q of [{ o: H, r: 1 }].concat(ppl())) { if (q.o === n || q.o._cv || q.m) continue; const dx = q.o.x - n.x, dy = q.o.y - y; if (Math.abs(dx) < k * 1.15 && Math.abs(dy) < k * 0.42) { w = (dy > 0 ? -1 : 1) * (k * 0.46 - Math.abs(dy) + 2); if (!SC.walkable(x, y + w)) w = -Math.sign(w) * (k * 0.46 + Math.abs(dy)); break; } }
+    n._dg = o + Math.max(-0.7, Math.min(0.7, w - o)); return y + n._dg; }
+
+  let mp = null, mt = 0; function tick() { resid(); if (mp !== SC.id) { mp = SC.id; mt = G.t; side = 0; } if (G.t - mt < 12) for (let i = 0; i < 6; i++) { T0 = -1; step(); } }
+  G.STAND = { owner, fitW, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = 0; hy0 = null; }, lag, miss: {}, solids, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("59_stage.js："+(e&&e.message));console.error("59_stage.js",e)}
 try{(function(){
+
 
 
 
@@ -6578,17 +6714,12 @@ G.MOD(1740, '189_mapart', (function () {
       if (G.PLACE && G.PLACE.hub_shrine && G.PLACE.hub_shrine.shops && !G.PLACE.hub_shrine.shops.curio_city) G.PLACE.hub_shrine.shops.curio_city = [1180, 700];
       C[id] = Object.assign({}, keep, { s: (keep.s || []).concat([['n_sagitsune', 'curio_city']]) }); try { return e0.apply(this, arguments); } finally { C[id] = keep; } }; })();
    
-  (function hkSep() { if (!G.NPCLIFE || !G.NPCLIFE.step || !G.AMB) return G.WAIT(hkSep, 80); const l0 = G.NPCLIFE.step; let t = 0;
-    G.NPCLIFE.step = function () { const r = l0.apply(this, arguments); if (++t % 3 || G.mode !== 'play') return r;
-      try { const A = G.AMB.list.filter(n => !n.an && !n.fly && n.alpha > 0.3), marks = (G.HUB && G.HUB.marks || []).filter(m => m.x > -999 && !m.hide), fixed = A.filter(n => n.shop || n.hold).map(n => [n.x, n.y, n]).concat(marks.map(m => [m.x, m.y, m]));
-        for (const n of A) { if (n.shop || n.hold || n.follow || n.tk) continue; const R2 = 2 * 44 * SC.depth(n.y);
-          for (const [x, y, o] of fixed.concat(A.filter(q => q !== n && !q.shop && !q.hold).map(q => [q.x, q.y, q]))) { if (o === n || o.n === n) continue; const dx = n.x - x, dy = (n.y - y) * 1.6, d = Math.hypot(dx, dy); if (d >= R2 || d < 0.01) continue;
-            const k = Math.min(3, R2 - d), nx = n.x + dx / d * k, ny = n.y + dy / d * k / 1.6; if (SC.walkable(nx, ny)) { n.x = nx; n.y = ny; } } } } catch (e) {} return r; }; })();
   G.MAPART = { build, refuge, refugeNow, npcs, POS, tk: () => tk };
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("89_obj.js："+(e&&e.message));console.error("89_obj.js",e)}
 try{(function(){
+
 
 
 
@@ -6784,6 +6915,7 @@ G.MOD(3220, '356_qstage', (function () {
     const jx = scared ? Math.sin(G.t * 1.7) * 1.4 : 0; if (n.rot) { const c = G.ctx; c.save(); c.translate(n.x, y); c.rotate(n.rot * (n.face < 0 ? -1 : 1)); A.draw(u, fr, 0, 0, sc, n.face < 0, n.a === undefined ? 1 : n.a); c.restore(); }
     else if (n.dye) { const im = dyeFr(u, fr, n.dye); if (im) { const c = G.ctx; c.save(); c.globalAlpha *= n.a === undefined ? 1 : n.a; if (n.face < 0) { c.translate(n.x * 2, 0); c.scale(-1, 1); } c.drawImage(im, n.x - fr[4] * sc, y - fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } }
     else A.draw(u, fr, n.x + jx, y, sc, n.face < 0, n.a === undefined ? 1 : n.a);
+    n._top = y - fr[5] * sc * (fr[8] || 1);
     if (n.flash > 0) { n.flash--; const w = A.white && A.white(u, fr); if (w) { const c = G.ctx; c.save(); c.globalAlpha = n.flash / 14; if (n.face < 0) { c.translate((n.x + jx) * 2, 0); c.scale(-1, 1); } c.drawImage(w, n.x + jx - fr[4] * sc, n.y - fr[5] * sc, fr[2] * sc, fr[3] * sc); c.restore(); } } }
   function ritFinish() { const r = R; r.fin = 1; const [x, y] = r.p, k = HH(y);
     if (r.o.fin === 'free') { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, sx = x, sy = y - k * 0.6; play('b_tsuchigumo', 'tsuchigumo_silk', { x: sx, y: sy, size: k * 0.6, by: 'w', tpf: 3, at: u => [sx + Math.cos(a) * u * k * 0.06, sy + Math.sin(a) * u * k * 0.035, 0] }); }
@@ -6819,6 +6951,7 @@ G.MOD(3220, '356_qstage', (function () {
     if (o.strikes) pre(['x2_boss', 'b_gd_eqfx']);
     if (o.boat) { pre(['b_kappa', 'b_gd_jorm']); G.ASSET.img('qs_' + o.boat.k, o.boat.src).catch(() => {}); }
     const start = () => { if (SC.id !== o.map) return; const p0 = o.boat ? path[0].slice() : snap(path[0][0], path[0][1]);
+      { const B = []; for (const m of (o.members || []).slice().sort((a, b) => a.off - b.off)) { const r = m.r = /^n_a_/.test(m.u) ? 0.62 : 1; let g = 0; while (!o.boat && g++ < 60 && B.some(q => Math.hypot((m.off - q.off) / (0.86 * (r + q.r) / 2), ((m.dy || 0) - (q.dy || 0)) / (24 * (r + q.r) / 2)) < 1)) m.off = +(m.off + 0.08).toFixed(2); B.push(m); } }
       quiet(true); C = { o, done, path, dir, seg: 0, lx: p0[0], ly: p0[1], hp: 100, mem: [], list: [], amb: (o.ambush || []).map(a => Object.assign({ fired: 0 }, a)), hz: 0, hzT: 0, halt: 0, wait: 0, t: 0, out: 0, fin: 0, dustT: 0 };
       const PY = G.PARTY, aw = (o.members || []).map(m => m.pid).filter(id => id && PY && PY.DEF && PY.DEF[id]); if (aw.length) { PY.away = {}; for (const id of aw) PY.away[id] = 1; PY.sync(); }
       const sp0 = shoreOf(C); LURE = { lure: 1, kind: 'conv', x: sp0[0], y: sp0[1], st: 'ok', hp: 1, hpMax: 1, id: 'lure' };
@@ -6832,7 +6965,7 @@ G.MOD(3220, '356_qstage', (function () {
   function shoreOf(c) { return c.o.boat ? snap(c.lx, c.ly + (c.o.boat.shore || 70), 200) : [c.lx, c.ly]; }
   const SIL = new Map(); function silOf(im) { let c = SIL.get(im); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0c18'; g.fillRect(0, 0, c.width, c.height); SIL.set(im, c); return c; }
   (function hkN() { if (!G.drawNpc) return G.WAIT(hkN, 60); const d0 = G.drawNpc; G.drawNpc = function (n) { if (n && n.qsdraw) { try { n.qsdraw(n); } catch (x) {} return; } if (!n || !n.qsimg) return d0.apply(this, arguments);
-    const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); const c = G.ctx; c.save();
+    const im = G.IMG[n.qsimg]; if (!im) return; const w = n.aw || (n.wk ? n.wk * HH(n.y) : n.w ? n.w * SC.depth(n.y) : im.width / 256 * HH(n.y)), h = n.ah || w * im.height / im.width, x = n.x + (n.jit || 0), y = n.y + (n.bob || 0); n._top = y - h * n.base; n._otop = 1; const c = G.ctx; c.save();
     if (n.a !== undefined) c.globalAlpha *= n.a;
     if (n.shd) { const q = silOf(im); c.save(); c.globalAlpha *= n.shd; c.transform(1, 0, -0.75, -0.42, x, y); c.drawImage(q, -w / 2, -h * n.base, w, h); c.restore(); }
     if (n.cutB) { const q = 1 - n.cutB, H2 = h * q; c.translate(x, y); if (n.rot) c.rotate(n.rot); c.drawImage(im, 0, 0, im.width, im.height * q, -w / 2, -H2, w, H2); }
@@ -6886,7 +7019,7 @@ G.MOD(3220, '356_qstage', (function () {
       if (!c.halt && ++c.dustT >= 26) { c.dustT = 0; play('b_kappa', 'kappataisho_water_splash', { x: c.lx - c.dir * k * 1.1, y: c.ly + 6, size: k * 0.45, by: 'w', anc: 'b', tpf: 3, a: 0.55 }); }
       return; }
 
-    for (const n of c.mem) { const m = n._cv, tight = threat ? 0.55 : 1, tx = c.lx - c.dir * m.off * k * tight, ty = c.ly + (m.dy || 0) * tight, d = Math.hypot(tx - n.x, ty - n.y);
+    for (const n of c.mem) { const m = n._cv, tight = threat ? 0.85 : 1, tx = c.lx - c.dir * m.off * k * tight, ty = G.STAND.dodge(n, tx, c.ly + (m.dy || 0) * tight), d = Math.hypot(tx - n.x, ty - n.y);
 
       n.hold = true; n.st = 'conv'; n.tx = undefined; const go = G.AMB.gait(n, c.halt ? d : d + 40, 1.5, k * 0.25), v = go ? Math.min(d, Math.max(0.3, d * 0.12), 2.6) : 0; if (v) { n.x += (tx - n.x) / d * v; n.y += (ty - n.y) / d * v; }
       G.AMB.stride(n, go, v, HH(n.y)); if (go) { if (Math.abs(tx - n.x) > 4) n.face = Math.sign(tx - n.x); } else n.face = threat ? (Math.sign((c.list[0] ? c.list[0].x : n.x + c.dir) - n.x) || c.dir) : c.dir; }
@@ -7020,7 +7153,7 @@ G.MOD(3220, '356_qstage', (function () {
     const L9 = v => G.QST.Lx(v)(), sync = () => { const Q = G.QST; Q.marks = Q.marks.filter(m => !m._z || z.marks.includes(m)); for (const m of z.marks) if (!Q.marks.includes(m)) Q.marks.push(m); if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !m.q && !m._z).concat(Q.marks); };
     z.sync = sync;
     const S = { z, get on() { return live(); }, get t() { return z.t; },
-      prop(src, x, y, p) { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
+      prop(src, x, y, p) { if (p && p.wk && !p.small) p = Object.assign({}, p, { wk: G.STAND.fitW(src, p.wk) }); const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, p || {}); z.props.push(n); G.NPC.push(n); return n; },
       drop(n) { z.props = z.props.filter(x => x !== n); G.NPC = G.NPC.filter(x => x !== n); },
       who(u, name, x, y, p) { const h = { n: null, q: [], name }, p0 = snap(x, y, 160); pre([u]); hidePk(name, p && p.pid);
         G.AMB.add(u, p0[0], p0[1], Object.assign({ name, hold: true, noMerge: 1, _evc: 1, _qsKeep: 1, keep: 1, noAct: 1, qnew: 1, march: 1 }, p || {})).then(n => { if (!n) return; if (Z !== z && !PK.includes(z)) return rmv(n); lingerOut(name); n._sp = n.spd; n.pace = 0; n.st = 'idle'; n.face = (p && p.face) || (H.x < n.x ? -1 : 1); h.n = n; z.ppl.push(n); if (!name && !(p && (p.kin || p.dye))) standFor(n, u); if (G.CAST && G.CAST.one) G.CAST.one(); for (const f of h.q) f(n); h.q.length = 0; }); return h; },
@@ -7033,7 +7166,7 @@ G.MOD(3220, '356_qstage', (function () {
       walk(h, x, y, cb, spd) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); z.mv.push({ n, x, y, cb, spd: spd || 1.1 }); }); },
       do(h, act) { zAct(h, n => { if (n.un && n.un.act && n.un.act[act]) { n.act = act; n.ms = 0; n.st = 'act'; } }); },
       stop(h) { zAct(h, n => { z.mv = z.mv.filter(m => m.n !== n); n.st = 'idle'; }); },
-      pt(id, x, y, label, fn, p) { S.rm(id); p = p || {}; const q = p.free ? [x, y] : snap(x, y, 140), m = Object.assign({ _z: 1, _rs: 1, zid: id, id: (o.q ? o.q.id : 'z') + ':z' + id, q: o.q, x: q[0], y: q[1], label, kind: 'look', main: !!(o.q && o.q.main) }, p.obj !== undefined ? { objk: p.obj } : {}, p.kind ? { kind: p.kind } : {}, p.lh ? { lh: p.lh } : {});
+      pt(id, x, y, label, fn, p) { S.rm(id); p = p || {}; const q = p.free ? [x, y] : snap(x, y, 140), m = Object.assign({ _z: 1, _rs: 1, zid: id, id: (o.q ? o.q.id : 'z') + ':z' + id, q: o.q, x: q[0], y: q[1], label, kind: 'look', main: !!(o.q && o.q.main) }, p.obj !== undefined ? { objk: p.obj } : {}, p.kind ? { kind: p.kind } : {}, p.lh ? { lh: p.lh } : {}); if (m.kind === 'talk' && !p.lh) { const k = HH(m.y), a = p.n || G.NPC.filter(n => n && (n.pet || n.un || n.npc) && n.x > -900 && Math.abs(n.x - m.x) < k * 0.6 && Math.abs(n.y - m.y) < k * 0.6).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]; if (a) { m.n = a; m.keep = 1; } }
         m.run = () => { if (!live() || G.DLG.active()) return; if (typeof fn === 'function') return fn(m); S.say(fn, () => { S.rm(id); p.then && p.then(); }); }; z.marks.push(m); sync(); return m; },
       rm(id) { const n0 = z.marks.length; z.marks = z.marks.filter(m => m.zid !== id); if (z.marks.length !== n0) sync(); }, has(id) { return z.marks.some(m => m.zid === id); },
       say(L, cb) { const v = L9(L); if (!v.length) return cb && cb(); G.DLG.start(v, () => { if (Z === z) cb && cb(); }); },
@@ -7672,6 +7805,7 @@ try{(function(){
 
 
 
+
 G.MOD(540, '54_story_a', (function () {
   'use strict';
   const Q = G.QST, say = Q.say, act = Q.act, F = G.FN.flags, C = G.FN.choice;
@@ -7938,8 +8072,9 @@ G.MOD(540, '54_story_a', (function () {
 
 
   const FX9 = (u, name, off, dy, o) => Object.assign({ u, name, off, dy }, o || {});
-  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.3, -14, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -0.85, 18, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 30, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 0.5, -6), FX9('n_fox_parasol', '撐傘狐', 0.9, -12),
-    FX9('n_fox_lantern', '提燈狐', 1.35, -18, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 1.4, 24, { lamp: 1 }), ...[[1.8, -20], [1.85, 20], [2.25, 0], [2.65, -22], [2.7, 20], [3.1, -4], [3.45, 18]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
+
+  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.05, -19, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -1.05, 19, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 2, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 1, 2), FX9('n_fox_parasol', '撐傘狐', 1.68, -13),
+    FX9('n_fox_lantern', '提燈狐', 2.55, -19, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 2.55, 19, { lamp: 1 }), ...[[3.3, -15], [3.4, 17], [3.95, 1], [4.5, -16], [4.6, 18], [5.15, -2], [5.6, 16]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
   const C3W = { start: '走吧，腳步放慢。新娘的步子亂不得。', wait: '劍士，別走太遠，隊伍跟不上。', low: '撐住！燈不能滅！' };
   const c3leg = (map, text, path, ambush, end, lines) => ({ t: 'fn', map, at: path[0], text, run: (q, done) => { if (G.C3FOX) try { G.C3FOX.stage(map); } catch (x) {}
     const s = q.steps.find(x => x.map === map && x.t === 'fn'), L = s && s.lines ? (typeof s.lines === 'function' ? s.lines() : s.lines) : null;
@@ -7948,9 +8083,9 @@ G.MOD(540, '54_story_a', (function () {
 
   function c3count(q, done) { SCENE(q, done, S => { const cx = 836, A = [], el = S.who('n_t_fox_elder', '狐族長者', 470, 716, { pid: 'fox_elder', face: 1 });
       const put = (u, x, y, k, o) => { const n = S.pet(u, cx + (x - cx) * 0.55, y + 6, k, Object.assign({ face: 1, ph: A.length * 210 }, o || {})); S.go(n, x, y, () => { n.face = -1; }, 1.6); A.push(n); return n; };
-      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 640, F[i] === 'n_a_fox' ? 0.5 : 1));
+      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 604, F[i] === 'n_a_fox' ? 0.5 : 1));
       const small = put('n_a_fox', 556, 724, 0.32), lan = put('n_fox_lantern', 646, 722, 1), f2 = put('n_a_fox', 736, 728, 0.5), br = put('n_fox_bride', 826, 720, 1, { noSh: 1 }), box = put('n_a_fox', 930, 728, 0.52), par = put('n_fox_parasol', 1030, 722, 1); put('n_a_fox', 1118, 728, 0.5);
-      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; lan.ox = Math.sin(S.t * 1.1) * 1.1; if (lan.st !== 'walk') { lan.x = 646 + lan.ox; } });
+      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; });
       const P9 = [['提燈狐', 646, 744, G.LN('54_story_a.7')], ['撐傘狐', 1030, 744, G.LN('54_story_a.8')],
         ['背禮盒的狐', 930, 748, G.LN('54_story_a.9')], ['最小的狐', 556, 744, G.LN('54_story_a.10')],
         ['新娘', 826, 744, G.LN('54_story_a.11')]];
@@ -7976,7 +8111,7 @@ G.MOD(540, '54_story_a', (function () {
 
     steps: [{ t: 'fn', _si: 0, map: 'W_R03_04', text: '在宴席上試探新娘', lines: 蒼('她就坐在那裡。別讓她發現我們在試她。'), run: (q, done) => SCENE(q, done, S => { const FX = G.C3FOX; if (FX) FX.stage('W_R03_04'); const br = () => FX && FX.bride(), B = [916, 729]; let st = 0;
         S.who('n_t_fox_elder', '狐族長者', 640, 640, { pid: 'fox_elder', face: 1 }); const ha = S.who('n_hanasumi', '花澄', 700, 742, { pid: 'hanasumi', face: 1 }); S.prop(OBJ('banquet_cup_table'), 800, 800); const lamp = S.prop(OBJ('banquet_lantern'), 1190, 690);
-        S.every(() => { if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: lamp.x, y: lamp.y - HHY(lamp.y) * 0.92, size: HHY(lamp.y) * 1.1, tpf: 6, loop: 2, tint: '255,206,130', a: 0.55 }); });
+        S.lamp(() => [lamp.x, lamp.y - HHY(lamp.y) * 0.92], 1.05, 0.26);
         const stare = d => { const n = br(); if (n) n.face = d || (G.H.x < n.x ? -1 : 1); }, bad = (id, L, re) => { S.rm(id); stare(); S.say(L, () => S.later(260, () => { stare(1); re(); })); };
         const dance = () => S.pt('d', 700, 764, '花澄', () => { S.rm('d'); S.say([...蒼('花澄，跳一小段。跳給新娘看。'), ...G.LN('c3_m2.1')], () => { S.cam(860, 660); S.walk(ha, 850, 748, () => { S.do(ha, 'fan_dance'); S.later(70, () => S.do(ha, 'fan_dance')); S.later(140, () => S.say(G.LN('c3_m2.2'), () => S.walk(ha, 700, 742, () => { S.cam(); st = 1; S.say(G.LN('c3_m2.3')); }, 1.8))); }, 1.6); }); }, { obj: null, free: 1, kind: 'talk' });
         const tea = () => S.pt('t', 800, 816, '茶', () => { if (st < 1) return bad('t', G.LN('c3_m2.4'), tea); S.rm('t'); S.cam(870, 670);
@@ -9138,6 +9273,7 @@ try{(function(){
 
 
 
+
 G.MOD(860, '87_story2', (function () {
   'use strict';
   const Q = G.QST, SC = G.SC, A = G.ANIM, H = G.H, HH = G.FN.hh, F = G.FN.flags; if (!Q || !SC) return;
@@ -9310,9 +9446,9 @@ G.MOD(860, '87_story2', (function () {
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act[a.idle]; o.t0 = G.t; o.cd = 70 + Math.random() * 40; } return; }
     const e = o.tg = target(o); if (o.cd > 0) o.cd--;
     if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { o.x += Math.sign(dx) * 2; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
-    const many = ALLY.list.length > 1, side = many ? (o.k % 2 ? 1 : -1) : (o.x < e.x ? -1 : 1), tx = e.x + side * HH() * (1.15 + 0.35 * (o.k >> 1)) * (e.bb ? Math.max(1, e.size || 1) : 1), ty = e.y + (many ? (o.k - 1) * 30 : (o.y > e.y ? 14 : -14)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+    const [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     o.face = e.x > o.x ? 1 : -1;
-    if (d > 10) { const s = Math.min(d, 2.6), nx = o.x + dx / d * s, ny = o.y + dy / d * s; if (!SC.walkable || SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else o.x = nx; o.clip = u.act[a.walk] || u.act[a.idle]; }
+    if (d > 10) { const s = Math.min(d, 2.6); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; }
     if (d <= 10 || Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.6 * Math.max(1, e.size || 1)) { if (d <= 10) o.clip = u.act[a.idle]; if (o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.clip = u.act[a.atk[Math.floor(Math.random() * a.atk.length)]] || u.act[a.idle]; o.t0 = G.t; } } }
   const st2 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st2(); if (!ALLY.list.length) return;
     const enc = B && B.enc; if (!enc || enc.done || SC.id !== ALLY.list[0].sid) { for (const o of ALLY.list) o.alpha -= 0.04; if (ALLY.list.every(o => o.alpha <= 0) || SC.id !== ALLY.list[0].sid) clear(); return; }
@@ -9991,8 +10127,8 @@ G.MOD(2740, '292_main_more', (function () {
     const put = (u, dx, dy, name, face) => { const p = G.MEV ? G.MEV.at(dx, dy) : [SC.def.w / 2 + dx, 600 + dy]; return G.AMB ? G.AMB.add(u, p[0], p[1], { name, hold: true, noMerge: 1 }).then(n => { tagE(n); if (n) n.face = face || -1; return n; }) : Promise.resolve(null); };
     const procession = () => Promise.all([put('n_fox_bride', 120, 10, '狐嫁新娘'), put('n_fox_lantern', 230, -20, '提燈的狐'), put('n_fox_lantern', 260, 26, '提燈的狐'), put('n_fox_parasol', 60, -10, '撐傘的侍女'), put('n_t_fox_elder', -60, 20, '狐族長者', 1)]);
     const clearP = L => { for (const n of L || []) if (n && G.AMB) G.AMB.remove(n); };
-    const WEDMEM = [{ u: 'n_fox_lantern', name: '提燈的狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈的狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
-      { u: 'n_fox_bride', name: '狐嫁新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘的侍女', off: 0.9, dy: -12 }];
+    const WEDMEM = [{ u: 'n_fox_lantern', name: '提燈的狐', off: -1.05, dy: -19, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈的狐', off: -1.05, dy: 19, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
+      { u: 'n_fox_bride', name: '狐嫁新娘', off: 1, dy: 2 }, { u: 'n_fox_parasol', name: '撐傘的侍女', off: 1.68, dy: -13 }];
 
      
     Q.add({ id: 'c3_x_wed', ch: 3, title: '最後一段路', desc: '真新娘找回來了，狐族長者想請你把迎親隊護送到狐社。', reward: { exp: 300, gold: 220 },
@@ -14400,6 +14536,7 @@ try{(function(){
 
 
 
+
 G.MOD(920, '93_kassen', (function () {
   'use strict';
 (function () {
@@ -14587,7 +14724,7 @@ G.MOD(920, '93_kassen', (function () {
   const inZ = (b, x, y, w) => bt(b, 'A') >= 10 ? Math.hypot(x - b.x, (y - b.y) * 1.4) < w * 1.2 : b.rot ? Math.abs(x - b.x) < 40 && Math.abs(y - b.y) < w * 0.72 : Math.abs(x - b.x) < w && Math.abs(y - b.y) < 40;
    
   const adj = b => K.c && K.c.st.some(q => q !== b && q.k === b.k && q.hp > 0 && Math.hypot(q.x - b.x, q.y - b.y) < 130) ? 1.2 : 1;
-  function nextWave(c) { for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > WN(c) && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
+  function nextWave(c) { for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > WN(c) && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; if (G.SFX) G.SFX.env('march', 0.22); c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
     if (c.sto) return stoWave(c);
     const i = c.diff, w = c.wave, M = c.M, n = Math.min(110, 18 + w * 6 + i * 4), Q = c.spawnQ = [], ex = Math.max(0, w - 8);        
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
@@ -14716,9 +14853,9 @@ G.MOD(920, '93_kassen', (function () {
     if (e.wo === 'ram') { const pushers = Math.max(c.sto && !c.ramHit ? 5 : 0, G.E.filter(q => q.ram === e && q.st !== 'dead' && q.kt && q.kt.push).length);    
        const dx = B.x - e.x, dy = B.y + 20 - e.y, d = Math.hypot(dx, dy);
       if (e.roll) { e.roll = Math.min(5.5, e.roll * 1.045); e.face = Math.sign(dx) || 1; e.mv = 1; if (G.t % 5 === 0) G.FX.push({ k: 'dust', x: e.x, y: e.y + 6, t: 0, life: 18 }); const gy = B.y - 12 - e.y, gd = Math.hypot(dx, gy); if (gd > 8) { e.x += dx / gd * e.roll; e.y += gy / gd * e.roll; return; }
-        B.hurt(c.bhpMax * 0.04, e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 5; VX.s2('fx_blast', { x: B.x, y: B.y - 14, k: 1.1, life: 26 }); e.hp = 0; e.st = 'dead'; e.t = 0; e.hold = 90; return; }    
+        B.hurt(c.bhpMax * 0.04, e); c.ramHit = (c.ramHit || 0) + 1; if (G.SFX) G.SFX.play('ram', { cl: 'war', x: B.x, y: B.y }); SC.shake = 5; VX.s2('fx_blast', { x: B.x, y: B.y - 14, k: 1.1, life: 26 }); e.hp = 0; e.st = 'dead'; e.t = 0; e.hold = 90; return; }    
       if (d > (c.sto ? 46 : 70)) { if (pushers) { const sp = 0.32 + 0.06 * pushers; e.x += dx / d * sp; e.y += dy / d * sp; e.face = Math.sign(dx) || 1; e.mv = 1; } else e.mv = 0; }
-      else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15) * (c.hold9 || 1), e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
+      else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15) * (c.hold9 || 1), e); c.ramHit = (c.ramHit || 0) + 1; if (G.SFX) G.SFX.play('ram', { cl: 'war', x: B.x, y: B.y }); SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
     else if (e.wo === 'cart') { const dx = B.x - e.x, dy = B.y - e.y, d = Math.hypot(dx, dy); e.face = Math.sign(dx) || 1; if (d > 260) { e.x += dx / d * 0.38; e.y += dy / d * 0.38; e.mv = 1; } else e.mv = 0;
       for (const q of G.E) if (q.cart === e && q.st === 'walk' && !(q.kt && q.kt === null)) {   if (d > 260 && Math.hypot(q.x - e.x, q.y - e.y) > 50) { q.x += (e.x - e.face * 55 - q.x) * 0.08; q.y += (e.y + (q.y > e.y ? 18 : -18) - q.y) * 0.08; } } }
     else if (e.wo === 'ecannon') { e.face = -1; if ((e.fT = (e.fT || 200) - 1) <= 0) { e.fT = 360 - c.diff * 40; const inR = o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 700, L = [H].concat(c.units.filter(u => u.hp > 0), c.st.filter(b => b.hp > 0)).filter(inR); if (!L.length) { e.fT = 60; return; } const t = inR(H) && Math.random() < 0.55 ? H : rnd(L);    
@@ -15009,7 +15146,7 @@ G.MOD(920, '93_kassen', (function () {
       if (K.dt % 1200 === 600) { K.drumT = 480; G.BUFF && G.BUFF.add('atk', 15, 480); VX.ring && VX.ring({ x: H.x, y: H.y, r1: 3, life: 30, col: '255,210,120', lw: 0.06 }); G.AU && G.AU.sfx('heavy'); } }; })();
    
   (function bgm() { if (!(G.AU && G.AU.tick)) return G.WAIT(bgm, 50); const AU = G.AU, t0 = AU.tick;
-    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) { if (!AU.el.war) { const a = AU.el.war = new Audio('a/au/bgm_war.mp3?v=' + G.VER); a.loop = true; a.preload = 'auto'; a.volume = 0; }
+    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) {
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
    
   K.zf = 1;
@@ -15458,13 +15595,13 @@ G.MOD(920, '93_kassen', (function () {
     const fast = () => (D.owl ? F.night : !F.night);
      
     const prop = F.prop = (n, x, y, p) => S.prop(IMG9(n), x, y, Object.assign({ wk: WK[n] || 1, base: 1 }, p || {})), swap = F.swap = (o, n, p) => { const q = prop(n, o.x, o.y, Object.assign({ face: o.face }, p || {})); S.drop(o); return q; };
-    const boom = F.boom = (x, y, k) => { SC.shake = Math.max(SC.shake || 0, 7); S.smoke(x, y, k || 1.6); elx('drop_dust', x, y, 30); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
+    const boom = F.boom = (x, y, k) => { SC.shake = Math.max(SC.shake || 0, 7); S.smoke(x, y, k || 1.6); elx('drop_dust', x, y, 30); if (G.SFX) G.SFX.play((k || 0) >= 2 ? 'wbig' : 'wall', { cl: 'war', x, y }); };
     const sbub = F.sbub = (k, t, life) => { const h = F.L[k] || Object.values(F.L)[0]; if (!h || !t) return; if (h.ma) return fbub(h.ma, t, life); S.act(h, n => S.bub(h, t, life || 170)); }, capt = () => D.cap || (F.L.mago ? 'mago' : 'toma'), bark = k => { const L = Object.assign({}, BARK, D.bark || {})[k], t = typeof L === 'function' ? L(F) : L; if (t) sbub(capt(), t, 220); };
      
     const hit = F.hit = (id, x, y, hits, on, o) => { const e = G.spawnOni(x, y, 0, lvC(), D.mob[0]); if (!e) return null; const h = refHp() * 0.9 * hits; Object.assign(e, { hwObj: 'camp', wo: 'hw', kz: 1, cid: id, hp: h, hpMax: h, atk: 0, def: 0, st: 'walk', stun: 1e9, face: -1, ratio: 0.9, r0: 0.9, delay: 0, alpha: 1, _nel: 1, _gd: 1, capD: 1 / hits, minD: 0.9 / hits, on9: on }, o || {}); e.odraw = () => { if (e.st === 'dead' || e.hp >= e.hpMax) return; const w = 44, yy = e.y - HK(e.y) * (e.bh || 1.6); ctx.fillStyle = 'rgba(10,8,12,.75)'; ctx.fillRect(e.x - w / 2 - 1, yy - 1, w + 2, 6); ctx.fillStyle = '#e0b050'; ctx.fillRect(e.x - w / 2, yy, w * Math.max(0, e.hp) / e.hpMax, 4); }; F.O[id] = e; return e; };
      
     const brk = F.brk = (id, n, n2, x, y, hits, on, o) => { const im = prop(n, x, y), e = hit(id, x, y + 3, hits, () => { boom(x, y, 1.6); F.im[id] = n2 ? swap(im, n2) : (S.drop(im), null); on && on(e); }, Object.assign({ hOnly: 1 }, o || {}, { bh: (o && o.bh) || 1.7 })); (F.im = F.im || {})[id] = im; return e; };
-    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; p.open = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : p.weak ? 'w' : 'p' + F.P.indexOf(p)] = 1; mark(); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
+    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; p.open = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : p.weak ? 'w' : 'p' + F.P.indexOf(p)] = 1; mark(); if (G.SFX) G.SFX.play(p.k === 'g' ? 'gateb' : 'wbig', { cl: 'war', x: LX(p.yc), y: p.yc, g: 1.2 }); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
     const wallHit = (id, p, hits, on) => { if (p.hp <= 0) return on(); if (F.wx && F.wx.p9 === p) dropX(); p.h9 = hits; F.wo = hit(id, 0, 0, hits, () => { breakP(p); F.wo = null; on(); }, { bh: 2.6, p9: p, hOnly: 1 }); if (F.wo) { if (p.wh < 1) F.wo.hp *= p.wh; follow(F.wo); } };
     const dropO = () => { const e = F.wo; F.wo = null; if (e) { delete F.O[e.cid]; G.E = G.E.filter(q => q !== e); } };
      
@@ -15633,7 +15770,7 @@ G.MOD(920, '93_kassen', (function () {
     const mkRam = x => { const r = F.ram = { lure: 1, _cu: 1, wo: 1, x, y: 866, cd: 60, mv: 1, k: 1, hp: 1, hpMax: 1, onHit(a) { if (r.hp <= 0) return; r.hp -= Math.max(1, a || 1); r.fl = 6; if (r.hp <= 0) { r.hp = 0; r.fix = REST; boom(r.x, r.y, 1.8); bark('ram'); } } }; r.hp = r.hpMax = HU() * 22; };
     function ramStep() { const r = F.ram; if (!r || F.ph === 'talk') return; if (r.fl > 0) r.fl--; if (gate.hp <= 0 || gate.stay || F.ph !== 'go') { r.mv = 0; if (F.ph !== 'go' && (r.a = (r.a === undefined ? 1 : r.a) - 0.004) <= 0) F.ram = null; return; } r.mv = 0; if (r.hp <= 0) { if (--r.fix <= 0) { r.hp = r.hpMax * 0.7; bark('ramok'); elx('drop_dust', r.x, r.y, 24); } return; }
       const tx = LX(902) - gate.hl - 96, near = F.foes.some(e => alive(e) && sideOf(F, e) < 0 && Math.hypot(e.x - r.x, (e.y - r.y) * 1.4) < 150);
-      if (r.x < tx) { if (!near) { r.x += 1.3 * r.k; r.mv = 1; } } else if (!gate.open && --r.cd <= 0) { r.cd = 110 / r.k; r.hit = 16; const o = F.wo; if (o && o.st !== 'dead') { o.hp -= o.hpMax / 22; o.flash = 10; gate.jit = 14; SC.shake = Math.max(SC.shake || 0, 5); elx('drop_dust', LX(902) - gate.hl, 896, 26); G.AU && G.AU.sfx && G.AU.sfx('hit'); if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; } } } if (r.hit > 0) r.hit--; }
+      if (r.x < tx) { if (!near) { r.x += 1.3 * r.k; r.mv = 1; } } else if (!gate.open && --r.cd <= 0) { r.cd = 110 / r.k; r.hit = 16; const o = F.wo; if (o && o.st !== 'dead') { o.hp -= o.hpMax / 22; o.flash = 10; gate.jit = 14; SC.shake = Math.max(SC.shake || 0, 5); elx('drop_dust', LX(902) - gate.hl, 896, 26); if (G.SFX) G.SFX.play('ram', { cl: 'war', x: LX(902), y: 896 }); if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; } } } if (r.hit > 0) r.hit--; }
 
      
     CP.see = (s, e) => { if (!F.night || D.owl) return true; if (Math.hypot(e.x - s.x, e.y - s.y) < HK(s.y) * 2 || e.tor) return true; for (const q of F.lamp || []) if (Math.hypot(e.x - q.x, (e.y - q.y) * 1.4) < q.r * 0.9) return true; return false; };
@@ -16359,6 +16496,7 @@ G.MOD(760, '74_endui', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("70_ending.js："+(e&&e.message));console.error("70_ending.js",e)}
 try{(function(){
+
 
 
 
@@ -17236,11 +17374,11 @@ G.MOD(3000, '334_dojo_quest', (function () {
       if (!o.hit && ms >= dur * 0.45) { o.hit = 1; const e = o.tg; if (alive(e) && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 2.2) { if (o.pct && !e.boss) e.hp = Math.max(1, e.hp - e.hpMax * o.pct * (e.elite ? 0.3 : 1));     G.damageOni(e, o.dmg || (o.k === 'gensai' ? 1.1 : 0.6), false); if (!alive(e)) { e._kb = o.k; o.n = (o.n || 0) + 1; } if (G.VX && G.VX.impact) G.VX.impact({ x: e.x, y: e.y, z: 0.6 }); } }
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act.idle; o.t0 = G.t; o.cd = 40 + Math.random() * 40; } return; }
     o.cd--; const e = near(o); let tx, ty, reach = false;
-    if (e) { const sd = o.x < e.x ? -1 : 1; tx = e.x + sd * HH() * 1.1; ty = e.y + 6; o.face = e.x > o.x ? 1 : -1; reach = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.5; }
-    else if (o.home) { tx = o.home[0]; ty = o.home[1]; } else { const i = Math.max(0, crew.indexOf(o)); tx = H.x - (H.face || 1) * HH() * (1.2 + i * 0.55); ty = H.y + [14, -16, 34][i]; }
+    if (e) { [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.1);     o.face = e.x > o.x ? 1 : -1; reach = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.5; }
+    else if (o.home) { tx = o.home[0]; ty = o.home[1]; } else [tx, ty] = G.STAND.TAIL(o);
     const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (reach && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[A[Math.floor(Math.random() * A.length)]]; o.t0 = G.t; return; }
-    if (d > (e ? 8 : 40)) { const s = Math.min(d, e ? 3 : 2.8), nx = o.x + dx / d * s, ny = o.y + dy / d * s; if (!SC.walkable || SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else o.x = nx; if (!e) o.face = dx > 0 ? 1 : -1;
+    if (d > (e ? 8 : 40)) { const s = Math.min(d, e ? 3 : 2.8); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (!e) o.face = dx > 0 ? 1 : -1;
       if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } }
     else { if (!e && o.hf) o.face = o.hf; if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } } }
   function drop(o) { if (o) G.NPC = G.NPC.filter(n => n !== o); return null; }
@@ -17265,7 +17403,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
   const up = e => e && e.st !== 'dead' && e.hp > 0 && !(e.delay > 0), mine = d => G.E.filter(e => e.qid === d.id && up(e)), K9 = G.FN.hhAt, OBJ = G.FN.objImg;
   const say9 = (L, cb) => { if (!G.DLG.active()) G.DLG.start(L, cb); }, qfx = (u, c, o) => { if (G.QSTAGE) G.QSTAGE.play(u, c, o); }, warn1 = (r, i, L) => { r.said = r.said || {}; if (r.said[i]) return 0; r.said[i] = 1; say9(L); return 1; };
   let RP = [], rNote = null;
-  const rProp = (src, x, y, o) => { const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, o || {}); G.NPC.push(n); RP.push(n); return n; };
+  const rProp = (src, x, y, o) => { if (o && o.wk) o = Object.assign({}, o, { wk: G.STAND.fitW(src, o.wk) }); const k = 'zs_' + src.replace(/\W/g, '_'); G.ASSET.img(k, src).catch(() => {}); const n = Object.assign({ qsimg: k, x, y, base: 1, face: 1, name: '', deco: 1, hold: true, keep: 1, _evc: 1, _qsKeep: 1 }, o || {}); G.NPC.push(n); RP.push(n); return n; };
   const RULE = {
 
     dj_d1: { on(r) { r.net = rProp(OBJ('net_tangle'), 640, 560, { wk: 1.2 }); r.hp = 100; }, tick(r, d, s) { const [x, y] = [r.net.x, r.net.y]; let n = 0; for (const e of mine(d)) { if (Math.hypot(e.x - x, (e.y - y) * 1.4) < K9(y) * 1.1) n++; else if (!e._net && (G.t + (e.x | 0)) % 240 === 0 && Math.hypot(e.x - H.x, e.y - H.y) > 160) e._net = 200; if (e._net > 0) { e._net--; const dx = x - e.x, dy = y - e.y, D = Math.hypot(dx, dy); if (D > 30 && (e.st === 'walk' || e.st === 'idle')) { const nx = e.x + dx / D * 1.3, ny = e.y + dy / D * 1.0; if (SC.walkable(nx, ny)) { e.x = nx; e.y = ny; } } } }
@@ -17514,9 +17652,9 @@ G.MOD(3050, '340_dojo_events', (function () {
   function allyStep(o) { if (!G.NPC.includes(o)) G.NPC.push(o); o.alpha = Math.min(1, o.alpha + 0.06); const u = o.u; if (!u) return;
     if (o.st === 'atk') { const ms = (G.t - o.t0) * 16.7, dur = G.ANIM.dur(o.clip) || 700; if (!o.hit && ms >= dur * 0.45) { o.hit = 1; if (alive(o.tg) && Math.abs(o.tg.x - o.x) < K(o.y) * 2) { G.damageOni(o.tg, 1.4, true); if (G.VX && G.VX.impact) G.VX.impact({ x: o.tg.x, y: o.tg.y, z: 0.6 }); } } if (ms >= dur) { o.st = 'idle'; o.clip = u.act.idle; o.t0 = G.t; o.cd = 30 + Math.random() * 30; } return; }
     o.cd--; let e = null, bd = 1e9; for (const q of G.E) { if (!alive(q)) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; e = q; } } if (!e) { if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } return; }
-    o.face = e.x > o.x ? 1 : -1; const tx = e.x - o.face * K(e.y) * 1.1, dx = tx - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy);
+    o.face = e.x > o.x ? 1 : -1; const [tx, ty] = G.STAND.SPOT(o, e, K(e.y) * 1.1), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (d < 14 && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[pick(A)]; o.t0 = G.t; return; }
-    if (d > 6) { const s = Math.min(d, 3.4); const nx = o.x + dx / d * s, ny = o.y + dy / d * s; if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else o.x = nx; if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } } }
+    if (d > 6) { const s = Math.min(d, 3.4); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } } }
   function yashu() { const o = st(); if (o.yashu || SC.id !== DM || busy() || !(Q && Q.isDone('dj_m3'))) return false; o.yashu = 1; G.SAVE.markDirty();
     const help = MAIN8.filter(won).sort(() => Math.random() - 0.5).slice(0, 2);
     G.STORY.later(60, () => G.DLG.start(G.LN('340_dojo_events.13'), () => nights(help)));
@@ -20378,6 +20516,7 @@ try{(function(){
 
 
 
+
 G.MOD(2070, '225_gaiden', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
@@ -21100,11 +21239,21 @@ G.MOD(2230, '241_gd_art', (function () {
 
   let curse = null;
 
-  (function hs() { const W = G.WPN; if (!W || !W.shoot) return G.WAIT(hs, 80); const sh0 = W.shoot; W.shoot = function () { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
-      const k = W.curId() === 'yumi' && on('gd_ullr') ? 'soul' : W.curId() === 'teppo' && on('gd_mjolnir') ? 'bolt' : null; if (k) for (let i = n0; i < G.PROJ.length; i++) G.PROJ[i].gdA = k; return r; }; })();
+
+  G.PROJTAG = n0 => { const k = G.WPN.curId() === 'yumi' && on('gd_ullr') ? 'soul' : G.WPN.curId() === 'teppo' && on('gd_mjolnir') ? 'bolt' : null; if (!k) return;
+    for (let i = n0; i < G.PROJ.length; i++) { const p = G.PROJ[i]; p.gdA = k; if (k !== 'soul' || p.home) continue; const e = pickT(p); if (e) { p.home = 1; p.tgt = e; p.left = Math.max(p.left, HH() * SC.depth(p.y) * 12); } } };
+
+
+
+  const near = (x, y, f, R, skip) => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.ally && !(skip && skip.includes(e)) && (e.x - x) * f > -10 && Math.hypot(e.x - x, e.y - y) < R).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  const VO = { act: null, i: 0 }, fSoul = () => G.WPN.curId() === 'yumi' && !!on('gd_ullr');
+  const pickT = p => { const T = near(H.x, H.y, Math.sign(p.vx) || H.face, HH() * SC.depth(p.y) * 10); if (VO.act !== H.act) { VO.act = H.act; VO.i = 0; } return T.length ? T[VO.i++ % T.length] : null; };
+  function seek(p) { if (p.home || p.grav || p.st || Math.abs(p.vy) > Math.abs(p.vx) * 1.6) return; const f = Math.sign(p.vx) || H.face, k = HH() * SC.depth(p.y), e = pickT(p); if (!e) return; p.home = e; p.turn = 0.14; p.range = Math.max(p.range, k * 12);
+    const h0 = p.onHit; p.onHit = function (e, q) { const r = h0 ? h0.apply(this, arguments) : undefined; if (q.pierce > 1) q.home = near(q.x, q.y, Math.sign(q.vx) || f, k * 6, q.hits)[0] || null; return r; }; }
+  G.SOUL = () => fSoul() && near(H.x, H.y, H.face, HH() * SC.depth(H.y) * 10).length > 0;
 
   (function hv() { const V = G.VX; if (!V || !V.shot) return G.WAIT(hv, 80); const s0 = V.shot; V.shot = function (o) { const p = s0.apply(this, arguments);
-      try { if (p && !p.gdA && !p.foe) { const w = G.WPN.curId(); if (w === 'teppo' && /^(bullet|pellet|tb|tp)$/.test(p.k) && on('gd_mjolnir')) p.gdA = 'bolt'; else if (w === 'yumi' && /arrow/.test(p.k) && on('gd_ullr')) p.gdA = 'soul'; } } catch (x) {} return p; }; })();
+      try { if (p && !p.gdA && !p.foe) { const w = G.WPN.curId(); if (w === 'teppo' && /^(bullet|pellet|tb|tp)$/.test(p.k) && on('gd_mjolnir')) p.gdA = 'bolt'; else if (w === 'yumi' && /arrow/.test(p.k) && fSoul()) { p.gdA = 'soul'; seek(p); } } } catch (x) {} return p; }; })();
   (function hd() { if (!G.damageOni || !G.RPG) return G.WAIT(hd, 80); const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { const h0 = e && e.hp, r = d0.apply(this, arguments);
       try { if (fu && e && e.hp < h0 && !(opt && (opt.party || opt.rune)) && !e.ally) { const w = G.WPN.curId();
           if (w === 'yumi' && on('gd_ullr')) fx('fx_soul_arrow_hit', e.x, e.y - HH() * SC.depth(e.y) * (e.ratio || 1) * 0.55, { h: 1.1 });
@@ -30459,6 +30608,7 @@ try{(function(){
 
 
 
+
 G.MOD(3210, '355_sz_yokai', (function () {
   'use strict';
 (function boot() {
@@ -30694,7 +30844,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
       if (!cv) { cv = TC[key] = document.createElement('canvas'); cv.width = im.width; cv.height = Math.round(im.height * (m.crop || 1)); const g = cv.getContext('2d'); g.drawImage(im, 0, 0); for (const [op, col] of m.dye || []) { g.globalCompositeOperation = op; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); } }
       const w = m.wk * HK(m.y), h = w * cv.height / cv.width, c = G.ctx; let y0 = m.y + (m.bob || 0); if (m.hop > 0) { m.hop -= 1 / 16; y0 -= Math.abs(Math.sin(m.hop * Math.PI)) * HK(m.y) * 0.14; } c.save(); if (m.a !== undefined) c.globalAlpha *= m.a; c.translate(m.x + (m.jit || 0), y0); if (m.rot) c.rotate(m.rot); if (m.face < 0) c.scale(-1, 1); c.drawImage(cv, -w / 2, -h, w, h); c.restore(); };
     S.z.props.push(n); G.NPC.push(n); return n; }
-  const chest = (S, x, y) => { const n = X.prop('chest_village_normal_closed', x, y, { glow: 1 }); n.open = () => { n.k = 'chest_village_normal_open'; n.opened = 1; n.glow = 0; }; return n; };
+  const chest = (S, x, y) => { const n = X.prop('chest_village_normal_closed', x, y, { glow: 1 }); n.open = () => { if (G.SFX) G.SFX.play('chest', { cl: 'ui' }); n.k = 'chest_village_normal_open'; n.opened = 1; n.glow = 0; }; return n; };
 
   function zap(S, x, y, cb) { const k = HK(y), P = G.QSTAGE.play; P('x2_boss', 'fx_warn_circle', { x, y, size: k * 2.0, by: 'w', sy: 0.45, tpf: 6, loop: 10, layer: 'g', a: 0.95, tint: '255,225,120' });
     S.later(66, () => { P('fx_common', 'skill_lightning_strike_a', { x, y, size: k * 3.0, by: 'h', anc: 'b', tpf: 2, add: 1 }); P('b_gd_eqfx', 'fx_thunder_hit', { x, y: y - k * 0.3, size: k * 1.4, by: 'w', tpf: 2, add: 1 }); SC.shake = Math.max(SC.shake || 0, 6); if (Math.hypot(H.x - x, (H.y - y) * 1.6) < k * 0.95) try { G.hurtHero(Math.round(H.hpMax * 0.12), x); } catch (_) {} S.later(24, cb); }); }
@@ -30974,4 +31124,4 @@ G.MOD(3210, '355_sz_yokai', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("355_sz_yokai.js："+(e&&e.message));console.error("355_sz_yokai.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[30,"49_party.js〔47_partner〕",28],[320,"49_party.js〔50_party_kit〕",318],[600,"49_party.js〔51_party_grow〕",598],[720,"49_party.js〔60_pkit2〕",718],[800,"49_party.js〔75_partyup〕",798],[873,"49_party.js〔97_partner5〕",871],[999,"49_party.js〔99_partner6〕",997],[1174,"49_party.js〔167_pskill〕",1172],[1263,"279_ally_power.js",1],[1286,"279_ally_power.js〔190_defend〕",24],[1459,"279_ally_power.js〔281_mapally〕",197],[1547,"279_ally_power.js〔286_support_hit〕",285],[1569,"91_pfx.js",1],[1697,"91_pfx.js〔120_pfx2〕",129],[2133,"91_pfx.js〔171_art2〕",565],[2175,"10_banter.js",1],[2298,"10_banter.js〔63_text〕",124],[2446,"10_banter.js〔64_fix〕",272],[2489,"10_banter.js〔66_lines〕",315],[2591,"10_banter.js〔119_banter2〕",417],[2634,"163_heart.js",1],[3083,"155_heroxue.js",1],[3104,"155_heroxue.js〔68_xue〕",22],[3319,"155_heroxue.js〔255_xue_trip〕",237],[3364,"20_npc.js",1],[3383,"20_npc.js〔11_npclife〕",20],[3439,"20_npc.js〔20_npcdata〕",76],[3702,"22_event.js",1],[3987,"22_event.js〔23_warp〕",286],[4060,"22_event.js〔136_fort〕",359],[4162,"22_event.js〔140_events〕",461],[4224,"22_event.js〔141_wboss〕",523],[4277,"22_event.js〔280_wev_gate〕",576],[4294,"52_hub.js",1],[4538,"52_hub.js〔65_maps〕",245],[4627,"52_hub.js〔98_explore〕",334],[4754,"52_hub.js〔108_route〕",461],[4851,"52_hub.js〔147_hubview〕",558],[4905,"52_hub.js〔295_newmaps〕",612],[5030,"53_quest.js",1],[5417,"53_quest.js〔61_qwave〕",388],[5511,"53_quest.js〔95_board〕",482],[5643,"53_quest.js〔185_evfix〕",614],[5752,"53_quest.js〔191_rumor〕",723],[5778,"53_quest.js〔193_storyfirst〕",749],[5798,"53_quest.js〔260_flow〕",769],[5829,"59_stage.js",1],[6042,"59_stage.js〔67_cast〕",214],[6189,"89_obj.js",1],[6326,"89_obj.js〔90_fix〕",138],[6363,"89_obj.js〔137_props〕",175],[6446,"89_obj.js〔189_mapart〕",258],[6592,"356_qstage.js",1],[7317,"06_story_ch1.js",1],[7566,"06_story_ch1.js〔283_ch1_intro〕",250],[7657,"54_story.js",1],[7675,"54_story.js〔54_story_a〕",19],[8123,"54_story.js〔54_story_b〕",467],[8671,"54_story.js〔54_story_c〕",1015],[9110,"149_main1.js",1],[9141,"149_main1.js〔87_story2〕",32],[9383,"149_main1.js〔96_choice〕",274],[9430,"149_main1.js〔148_link〕",321],[9787,"149_main1.js〔292_main_more〕",678],[10358,"104_side.js",1],[10382,"104_side.js〔102_fstory〕",25],[10864,"104_side.js〔151_side1〕",507],[11287,"154_doma.js",1],[11308,"154_doma.js〔62_doma〕",22],[11388,"154_doma.js〔177_fumu〕",102],[11505,"154_doma.js〔178_fumu2〕",219],[11698,"154_doma.js〔201_majin〕",412],[11766,"154_doma.js〔293_doma_more〕",480],[11811,"173_jewels.js",1],[11976,"173_jewels.js〔174_jwtalk〕",166],[12121,"173_jewels.js〔175_ch12〕",311],[12290,"173_jewels.js〔181_ch3fox〕",480],[12368,"173_jewels.js〔182_hill〕",558],[12443,"173_jewels.js〔184_carrier〕",633],[12477,"144_rebirth.js",1],[12617,"144_rebirth.js〔192_kobun〕",141],[12673,"144_rebirth.js〔194_ng2〕",197],[13010,"144_rebirth.js〔195_book〕",534],[13106,"157_hubwar.js",1],[13916,"157_hubwar.js〔160_hwside〕",811],[13996,"157_hubwar.js〔198_hubrestore〕",891],[14073,"157_hubwar.js〔199_hwrside〕",968],[14196,"157_hubwar.js〔200_hwrhide〕",1091],[14369,"157_hubwar.js〔266_hwrcast〕",1264],[14382,"93_kassen.js",1],[16020,"94_gojo.js",1],[16198,"70_ending.js",1],[16271,"70_ending.js〔74_endui〕",74],[16362,"332_dojo.js",1],[16548,"332_dojo.js〔333_dojo_map〕",187],[16965,"332_dojo.js〔334_dojo_quest〕",604],[17357,"332_dojo.js〔335_dojo_board〕",996],[17460,"332_dojo.js〔340_dojo_events〕",1099],[17798,"336_kengo.js",1],[18256,"336_kengo.js〔338_kengo2〕",459],[18583,"336_kengo.js〔339_kengo_enemy〕",786],[18728,"336_kengo.js〔337_kengo_gear〕",931],[18921,"291_port_story.js",1],[19188,"222_gd_bosses.js",1],[19212,"222_gd_bosses.js〔222_gd_hraes〕",25],[19352,"222_gd_bosses.js〔223_gd_sigrun〕",165],[19461,"222_gd_bosses.js〔224_gd_oslin〕",274],[19587,"222_gd_bosses.js〔226_gd_fenrir〕",400],[19736,"222_gd_bosses.js〔227_gd_jorm〕",549],[19892,"222_gd_bosses.js〔228_gd_hel〕",705],[20047,"222_gd_bosses.js〔229_gd_loki〕",860],[20191,"222_gd_bosses.js〔230_gd_norns〕",1004],[20348,"225_gaiden.js",1],[20653,"225_gaiden.js〔231_gaiden2〕",306],[20812,"225_gaiden.js〔232_gd_after〕",465],[20980,"225_gaiden.js〔233_gd_scene〕",633],[21018,"225_gaiden.js〔240_gd_true〕",671],[21053,"225_gaiden.js〔241_gd_art〕",706],[21176,"225_gaiden.js〔268_g12npc〕",829],[21218,"225_gaiden.js〔269_gdobj〕",871],[21271,"225_gaiden.js〔270_gdscene〕",924],[21389,"225_gaiden.js〔271_gd_sigrun_npc〕",1042],[21517,"225_gaiden.js〔275_gd_fix〕",1170],[21601,"225_gaiden.js〔282_gd_guard〕",1254],[21641,"225_gaiden.js〔288_gd_pair〕",1294],[21705,"234_ragnarok.js",1],[21892,"234_ragnarok.js〔235_rg_war〕",188],[22129,"234_ragnarok.js〔242_rg_art〕",425],[22208,"234_ragnarok.js〔274_rg_mix〕",504],[22229,"234_ragnarok.js〔277_rg_loot〕",525],[22243,"234_ragnarok.js〔278_rg_assist〕",539],[22250,"237_tsushima.js",1],[22270,"237_tsushima.js〔236_ts_mobs〕",21],[22372,"237_tsushima.js〔237_ts_story〕",123],[22539,"237_tsushima.js〔238_ts_chiyou〕",290],[22758,"237_tsushima.js〔239_ts_oni〕",509],[22946,"247_vampire.js",1],[22968,"247_vampire.js〔245_vp_base〕",23],[23039,"247_vampire.js〔246_vp_dracula〕",94],[23266,"247_vampire.js〔247_vp_story〕",321],[23645,"247_vampire.js〔248_vp_mobs〕",700],[23749,"247_vampire.js〔290_vp_g06〕",804],[23776,"249_olympus.js",1],[23800,"249_olympus.js〔249_ol_base〕",25],[23850,"249_olympus.js〔250_ol_mobs〕",75],[23969,"249_olympus.js〔251_ol_bosses〕",194],[24236,"249_olympus.js〔252_ol_field〕",461],[24322,"249_olympus.js〔253_ol_arena〕",547],[24647,"249_olympus.js〔254_ol_story〕",872],[24753,"264_gd_common.js",1],[24779,"264_gd_common.js〔258_rewards〕",27],[24859,"264_gd_common.js〔264_gdroam〕",107],[24929,"264_gd_common.js〔265_gdlv〕",177],[24946,"264_gd_common.js〔267_gdnpc〕",194],[25007,"264_gd_common.js〔301_gdfoes〕",255],[25022,"343_dragon.js",1],[25054,"343_dragon.js〔343_hyakki〕",33],[25514,"343_dragon.js〔344_dragon_story〕",493],[25773,"343_dragon.js〔345_dragon_boss〕",752],[26018,"343_dragon.js〔346_dragon_gear〕",997],[26202,"348_sz_maps.js",1],[26477,"348_sz_maps.js〔349_sz_folk〕",276],[26647,"348_sz_maps.js〔354_sz_wev〕",446],[26798,"350_sz_story.js",1],[27332,"350_sz_story.js〔357_sz_chat〕",535],[27572,"350_sz_story.js〔360_sz_follow〕",775],[27669,"350_sz_story.js〔362_sz_scnfx〕",872],[27806,"351_sz_story2.js",1],[29786,"347_sz_boss.js",1],[30225,"347_sz_boss.js〔359_sz_ally〕",440],[30287,"347_sz_boss.js〔363_sz_defense〕",502],[30439,"355_sz_yokai.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[31,"49_party.js〔47_partner〕",29],[323,"49_party.js〔50_party_kit〕",321],[604,"49_party.js〔51_party_grow〕",602],[724,"49_party.js〔60_pkit2〕",722],[804,"49_party.js〔75_partyup〕",802],[877,"49_party.js〔97_partner5〕",875],[1003,"49_party.js〔99_partner6〕",1001],[1178,"49_party.js〔167_pskill〕",1176],[1267,"279_ally_power.js",1],[1291,"279_ally_power.js〔190_defend〕",25],[1464,"279_ally_power.js〔281_mapally〕",198],[1553,"279_ally_power.js〔286_support_hit〕",287],[1575,"91_pfx.js",1],[1703,"91_pfx.js〔120_pfx2〕",129],[2139,"91_pfx.js〔171_art2〕",565],[2181,"10_banter.js",1],[2304,"10_banter.js〔63_text〕",124],[2452,"10_banter.js〔64_fix〕",272],[2495,"10_banter.js〔66_lines〕",315],[2597,"10_banter.js〔119_banter2〕",417],[2640,"163_heart.js",1],[3089,"155_heroxue.js",1],[3111,"155_heroxue.js〔68_xue〕",23],[3326,"155_heroxue.js〔255_xue_trip〕",238],[3371,"20_npc.js",1],[3391,"20_npc.js〔11_npclife〕",21],[3447,"20_npc.js〔20_npcdata〕",77],[3711,"22_event.js",1],[3997,"22_event.js〔23_warp〕",287],[4070,"22_event.js〔136_fort〕",360],[4172,"22_event.js〔140_events〕",462],[4234,"22_event.js〔141_wboss〕",524],[4287,"22_event.js〔280_wev_gate〕",577],[4304,"52_hub.js",1],[4550,"52_hub.js〔65_maps〕",247],[4639,"52_hub.js〔98_explore〕",336],[4766,"52_hub.js〔108_route〕",463],[4863,"52_hub.js〔147_hubview〕",560],[4917,"52_hub.js〔295_newmaps〕",614],[5042,"53_quest.js",1],[5430,"53_quest.js〔61_qwave〕",389],[5524,"53_quest.js〔95_board〕",483],[5656,"53_quest.js〔185_evfix〕",615],[5765,"53_quest.js〔191_rumor〕",724],[5791,"53_quest.js〔193_storyfirst〕",750],[5811,"53_quest.js〔260_flow〕",770],[5842,"59_stage.js",1],[6056,"59_stage.js〔67_cast〕",215],[6218,"59_stage.js〔69_stand〕",377],[6324,"89_obj.js",1],[6462,"89_obj.js〔90_fix〕",139],[6499,"89_obj.js〔137_props〕",176],[6582,"89_obj.js〔189_mapart〕",259],[6722,"356_qstage.js",1],[7450,"06_story_ch1.js",1],[7699,"06_story_ch1.js〔283_ch1_intro〕",250],[7790,"54_story.js",1],[7809,"54_story.js〔54_story_a〕",20],[8258,"54_story.js〔54_story_b〕",469],[8806,"54_story.js〔54_story_c〕",1017],[9245,"149_main1.js",1],[9277,"149_main1.js〔87_story2〕",33],[9519,"149_main1.js〔96_choice〕",275],[9566,"149_main1.js〔148_link〕",322],[9923,"149_main1.js〔292_main_more〕",679],[10494,"104_side.js",1],[10518,"104_side.js〔102_fstory〕",25],[11000,"104_side.js〔151_side1〕",507],[11423,"154_doma.js",1],[11444,"154_doma.js〔62_doma〕",22],[11524,"154_doma.js〔177_fumu〕",102],[11641,"154_doma.js〔178_fumu2〕",219],[11834,"154_doma.js〔201_majin〕",412],[11902,"154_doma.js〔293_doma_more〕",480],[11947,"173_jewels.js",1],[12112,"173_jewels.js〔174_jwtalk〕",166],[12257,"173_jewels.js〔175_ch12〕",311],[12426,"173_jewels.js〔181_ch3fox〕",480],[12504,"173_jewels.js〔182_hill〕",558],[12579,"173_jewels.js〔184_carrier〕",633],[12613,"144_rebirth.js",1],[12753,"144_rebirth.js〔192_kobun〕",141],[12809,"144_rebirth.js〔194_ng2〕",197],[13146,"144_rebirth.js〔195_book〕",534],[13242,"157_hubwar.js",1],[14052,"157_hubwar.js〔160_hwside〕",811],[14132,"157_hubwar.js〔198_hubrestore〕",891],[14209,"157_hubwar.js〔199_hwrside〕",968],[14332,"157_hubwar.js〔200_hwrhide〕",1091],[14505,"157_hubwar.js〔266_hwrcast〕",1264],[14518,"93_kassen.js",1],[16157,"94_gojo.js",1],[16335,"70_ending.js",1],[16408,"70_ending.js〔74_endui〕",74],[16499,"332_dojo.js",1],[16686,"332_dojo.js〔333_dojo_map〕",188],[17103,"332_dojo.js〔334_dojo_quest〕",605],[17495,"332_dojo.js〔335_dojo_board〕",997],[17598,"332_dojo.js〔340_dojo_events〕",1100],[17936,"336_kengo.js",1],[18394,"336_kengo.js〔338_kengo2〕",459],[18721,"336_kengo.js〔339_kengo_enemy〕",786],[18866,"336_kengo.js〔337_kengo_gear〕",931],[19059,"291_port_story.js",1],[19326,"222_gd_bosses.js",1],[19350,"222_gd_bosses.js〔222_gd_hraes〕",25],[19490,"222_gd_bosses.js〔223_gd_sigrun〕",165],[19599,"222_gd_bosses.js〔224_gd_oslin〕",274],[19725,"222_gd_bosses.js〔226_gd_fenrir〕",400],[19874,"222_gd_bosses.js〔227_gd_jorm〕",549],[20030,"222_gd_bosses.js〔228_gd_hel〕",705],[20185,"222_gd_bosses.js〔229_gd_loki〕",860],[20329,"222_gd_bosses.js〔230_gd_norns〕",1004],[20486,"225_gaiden.js",1],[20792,"225_gaiden.js〔231_gaiden2〕",307],[20951,"225_gaiden.js〔232_gd_after〕",466],[21119,"225_gaiden.js〔233_gd_scene〕",634],[21157,"225_gaiden.js〔240_gd_true〕",672],[21192,"225_gaiden.js〔241_gd_art〕",707],[21325,"225_gaiden.js〔268_g12npc〕",840],[21367,"225_gaiden.js〔269_gdobj〕",882],[21420,"225_gaiden.js〔270_gdscene〕",935],[21538,"225_gaiden.js〔271_gd_sigrun_npc〕",1053],[21666,"225_gaiden.js〔275_gd_fix〕",1181],[21750,"225_gaiden.js〔282_gd_guard〕",1265],[21790,"225_gaiden.js〔288_gd_pair〕",1305],[21854,"234_ragnarok.js",1],[22041,"234_ragnarok.js〔235_rg_war〕",188],[22278,"234_ragnarok.js〔242_rg_art〕",425],[22357,"234_ragnarok.js〔274_rg_mix〕",504],[22378,"234_ragnarok.js〔277_rg_loot〕",525],[22392,"234_ragnarok.js〔278_rg_assist〕",539],[22399,"237_tsushima.js",1],[22419,"237_tsushima.js〔236_ts_mobs〕",21],[22521,"237_tsushima.js〔237_ts_story〕",123],[22688,"237_tsushima.js〔238_ts_chiyou〕",290],[22907,"237_tsushima.js〔239_ts_oni〕",509],[23095,"247_vampire.js",1],[23117,"247_vampire.js〔245_vp_base〕",23],[23188,"247_vampire.js〔246_vp_dracula〕",94],[23415,"247_vampire.js〔247_vp_story〕",321],[23794,"247_vampire.js〔248_vp_mobs〕",700],[23898,"247_vampire.js〔290_vp_g06〕",804],[23925,"249_olympus.js",1],[23949,"249_olympus.js〔249_ol_base〕",25],[23999,"249_olympus.js〔250_ol_mobs〕",75],[24118,"249_olympus.js〔251_ol_bosses〕",194],[24385,"249_olympus.js〔252_ol_field〕",461],[24471,"249_olympus.js〔253_ol_arena〕",547],[24796,"249_olympus.js〔254_ol_story〕",872],[24902,"264_gd_common.js",1],[24928,"264_gd_common.js〔258_rewards〕",27],[25008,"264_gd_common.js〔264_gdroam〕",107],[25078,"264_gd_common.js〔265_gdlv〕",177],[25095,"264_gd_common.js〔267_gdnpc〕",194],[25156,"264_gd_common.js〔301_gdfoes〕",255],[25171,"343_dragon.js",1],[25203,"343_dragon.js〔343_hyakki〕",33],[25663,"343_dragon.js〔344_dragon_story〕",493],[25922,"343_dragon.js〔345_dragon_boss〕",752],[26167,"343_dragon.js〔346_dragon_gear〕",997],[26351,"348_sz_maps.js",1],[26626,"348_sz_maps.js〔349_sz_folk〕",276],[26796,"348_sz_maps.js〔354_sz_wev〕",446],[26947,"350_sz_story.js",1],[27481,"350_sz_story.js〔357_sz_chat〕",535],[27721,"350_sz_story.js〔360_sz_follow〕",775],[27818,"350_sz_story.js〔362_sz_scnfx〕",872],[27955,"351_sz_story2.js",1],[29935,"347_sz_boss.js",1],[30374,"347_sz_boss.js〔359_sz_ally〕",440],[30436,"347_sz_boss.js〔363_sz_defense〕",502],[30588,"355_sz_yokai.js",1]];

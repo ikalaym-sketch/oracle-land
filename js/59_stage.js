@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -255,15 +256,22 @@ G.MOD(690, '67_cast', (function () {
     C.push({ label: '閒聊', then: later(() => G.DLG.start(chat(n))) }, { label: '離開', then: [] });
     const g = (D && D.GREET[n.role]) || ['有什麼事？']; G.DLG.start([{ who: n.name, text: g[Math.floor(Math.random() * g.length)] }, { choice: C }]); }
   /* ---------- 3. 每 20 幀：合併同名、歸還借用 ---------- */
+  /* 兩位合成一位：指著 dup 的東西（任務記號、章節開場／回報的名牌、劇情站位、正要走過去的路）一次全部改指 keep。
+   * 原本只換任務記號（Q.marks），章節開場的名牌（HUB.marks）還指著收掉的那位 → 名牌留在原地，人照樣走動 */
+  const allM = () => [...new Set(Q.marks.concat((G.HUB && G.HUB.marks) || []))], calls = () => (G.STAGE && G.STAGE.calls) || [];
+  const bound = n => allM().some(m => m.n === n) || calls().some(c => c.n === n && !c.back);
+  function swap(dup, keep) { for (const m of allM()) { if (m.n === dup) m.n = keep; if (m._an === dup) m._an = keep; if (m.st === dup) { m.st = keep; m.x = keep.x; m.y = keep.y; } }
+    if (G.STAGE) for (const s of G.STAGE.on) if (s.a === dup) s.a = keep;
+    const c = calls().find(q => q.n === dup); if (c) { if (calls().some(q => q.n === keep)) calls().splice(calls().indexOf(c), 1); else { if (!keep._home) keep._home = { x: keep.x, y: keep.y, hold: keep.hold, face: keep.face, sid: SC.id }; c.n = keep; } dup._call = 0; }
+    if (bound(keep)) { keep.hold = true; if (keep.st === 'walk') keep.st = 'idle'; } }
   function sync() { if (!SC.id || SC.trans) return;
     for (const m of Q.marks) { if (m.n || m.st || !m.q || !(m.x > -999) || !m.run) continue; const s = story(m.label, m.pid); if (s && Math.hypot(m.x - s.x, m.y - s.y) > 8) { m.x = s.x; m.y = s.y; } }   // r3.141.0：記號移到劇情人物身上
     if (new Set(G.NPC).size !== G.NPC.length) G.NPC = [...new Set(G.NPC)];   // 同一物件放兩次
     const H = G.NPC.filter(o => o.amb && human(o) && !o.noMerge), seen = [];   /* r3.127.2：noMerge＝事件裡的同名群眾（救援士兵）不合併 */
     for (const n of H) { const k = seen.find(o => samePer(o, n.name, pidOf(n))); if (!k) { seen.push(n); continue; }
-      const keep = k.qnew && !n.qnew ? n : k, dup = keep === k ? n : k; if (dup.qnew && !keep.qnew) { keep.x = dup.x; keep.y = dup.y; }   // 留下原本的路人，站到任務位置
-      for (const m of Q.marks) if (m.n === dup) m.n = keep; if (G.STAGE) for (const o of G.STAGE.on) if (o.a === dup) o.a = keep;
+      const keep = k.qnew && !n.qnew ? n : k, dup = keep === k ? n : k; swap(dup, keep); if (dup.qnew && !keep.qnew) { keep.x = dup.x; keep.y = dup.y; }   // 留下原本的路人，站到任務位置
       if (dup.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } if (dup.pace && !keep.pace) { keep.pace = 1; keep.px = keep.x; keep.py = keep.y; }   /* r3.151.3：合併後保留原地小走動 */ if (dup.onArrive && !keep.onArrive) keep.onArrive = dup.onArrive;
-      for (const m of Q.marks) if (m._an === dup) m._an = keep; if (keep.qnew) keep._ref = (keep._ref || 1) + (dup._ref || 1); keep.borrowed = (keep.borrowed || 0) + (dup._ref || 1); dup._to = keep;   /* 併成一位：兩邊的份數加在一起 */
+      if (keep.qnew) keep._ref = (keep._ref || 1) + (dup._ref || 1); keep.borrowed = (keep.borrowed || 0) + (dup._ref || 1); dup._to = keep;   /* 併成一位：兩邊的份數加在一起 */
       rm0(dup); if (keep !== k) seen[seen.indexOf(k)] = keep; }
     // 立繪／劇情演員（不在路人名單裡的）同名重複
     const S = G.NPC.filter(o => o.anim && !o.amb && o.x > -999 && !(G.PARTY && G.PARTY.list.includes(o))), ss = [];
@@ -278,16 +286,15 @@ G.MOD(690, '67_cast', (function () {
   function onePer() { const L = G.NPC.filter(o => o && o.name && !o.an && !o.wisp && (!o.follow || (o._qsKeep && !o._mate)) && !(G.PARTY && G.PARTY.list.includes(o)) && (o.x > -999 || o._dupX));
     const nm = new Map(); for (const o of L) { const k = pidOf(o); if (k) nm.set(o.name, k); }   /* 沒編號的同名者，跟著有編號的那位歸成同一人 */
     const by = new Map(); for (const o of L) { const k = pidOf(o) || nm.get(o.name); if (!k) continue; (by.get(k) || by.set(k, []).get(k)).push(o); }
-    const ref = o => Q.marks.some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
+    const ref = o => allM().some(m => m.n === o || m.st === o) || (G.STAGE && G.STAGE.on.some(s => s.a === o));
     for (const [, g] of by) { const live = g.filter(o => !o._dupX);
       if (!live.length) { const o = g[0]; o.x = o._dupX[0]; o.y = o._dupX[1]; delete o._dupX; continue; }   /* 留下的那位不見了 → 放回一位 */
       if (live.length < 2) continue;
       const keep = live.find(o => o._qsKeep) || live.find(o => ref(o) && !o.amb) || live.find(ref) || live.find(o => !o.amb) || live.find(o => o.qnew) || live[0];
-      for (const o of live) { if (o === keep || (o._cv && keep._cv)) continue;   /* 同一隊護送的人，同名也是不同人（提燈的狐有兩位） */ o._dupX = [o.x, o.y]; o.x = -5000;
-        for (const m of Q.marks) { if (m.n === o) m.n = keep; if (m.st === o) { m.st = keep; m.x = keep.x; m.y = keep.y; } } if (G.STAGE) for (const s of G.STAGE.on) if (s.a === o) s.a = keep;
+      for (const o of live) { if (o === keep || (o._cv && keep._cv)) continue;   /* 同一隊護送的人，同名也是不同人（提燈的狐有兩位） */ swap(o, keep); o._dupX = [o.x, o.y]; o.x = -5000;
         if (o.onTalk && !keep.onTalk) { keep.onTalk = () => talk(keep); keep.hold = true; } } }
     /* 對話／委託記號：綁定的人不在了或還沒綁 → 綁到地圖上同一人（記號跟著走，不會一個在人身上、一個留在原地） */
-    for (const m of Q.marks) { if (m.kind !== 'talk' || !m.q || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
+    for (const m of allM()) { if (m.kind !== 'talk' || !((m.q && m.q !== 1) || (m.n && m.n.amb)) || !(m.x > -999) || m.st) continue; if (vis(m.n)) continue;
       const k = m.pid || (G.ID && G.ID.NM[m.label]) || null; if (!k && !m.label) continue;
       const p = G.NPC.find(o => vis(o) && o.name && !o.an && samePer(o, m.label, k)); if (p) { m.n = p; m.x = p.x; m.y = p.y; } } }
   let tk = 0; const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (++tk % 20 === 0) { try { sync(); } catch (e) { console.warn('cast', e); } try { onePer(); } catch (e) { console.warn('cast1', e); } } };
@@ -353,5 +360,120 @@ G.MOD(690, '67_cast', (function () {
   let tk2 = 0; const ls1 = G.NPCLIFE.step; G.NPCLIFE.step = function () { if (++tk2 % 15 === 0) try { evSync(); fieldSync(); markSync(); } catch (e) { console.warn('cast sync', e); } ls1(); };
   /* r3.307.5：對外的「同一人」：兩邊都有人物編號就比編號，否則比名字（過場演員、任務波次、小雪等都用這個） */
   const sameX = (a, b) => { const x = G.ID && G.ID.NM[a], y = G.ID && G.ID.NM[b]; return x && y ? x === y : same(a, b); };
-  G.CAST = { same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
+  G.CAST = { who: n => { while (n && n._to) n = n._to; return n; }, same: sameX, core, talk, marksOf, sync, unit, evOn, one: onePer };
+}));
+
+/* ■ 69_stand
+ * 說明    : 站位：人不重疊、不能從別人身上走過去。全遊戲只在這裡算。
+ *           一、TAIL：跟著主角走的人（夥伴、護送的人、小雪、道場同行）一起分配位子：三三兩兩散在身後，前後左右錯開，不排成一列；起步快慢也不同。
+ *           二、SPOT：一起打同一隻怪的人分站左右、前後，不走到同一點。
+ *           三、slide：主角走向站著的人 → 順著他旁邊滑過去；兩邊都沒路才放行，所以不會被卡死。
+ *           四、step：還是疊到了就互相讓開。劇情、任務、店家的人不動，由走動的人讓；路人（resid）看到有人擋著、有隊伍走過來，自己走到旁邊；護送的隊伍（dodge）遇到站著的人會繞過去。
+ *           五、block：大型固定物件（攤位、車、箱、井、碑、像、告示牌…）擋住去路；鳥居、燈籠架只擋柱腳。寬度從圖的底部量，存在 data/table/69_stand.json。
+ *              會動的、掛著的、被人拿著的不擋；人已經在物件裡面（劇情站位、傳送）可以往外走，不會被卡住。
+ *           天下爭霸、合戰、攻寨有自己的陣形，不經過這裡。
+ * 依賴    : 02_scene（walkable）、20_npc（AMB）、49_party、155（小雪）、281（MALLY）、332（道場同行）；呼叫端：03（主角走路）、04（step）、20、49、149、155、281、332
+ */
+G.MOD(705, '69_stand', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H, HH = y => G.HERO_H * SC.depth(y), AX = 0.7, AY = 0.36;   /* 兩個人中心至少隔這麼多身高（橫、直） */
+  const war = () => (G.TK && G.TK.LIVE && G.TK.LIVE.on) || (G.CAMP && G.CAMP.on) || (G.WARLITE && G.WARLITE());
+  let T0 = -1, P = [];
+  /* 場上的人：m＝1 會讓開的（夥伴、同行、友軍），0 不動的（劇情、任務、店家、居民、正在出招的） */
+  function ppl() { if (T0 === G.t) return P; T0 = G.t; P = []; const PY = G.PARTY, X = G.XUE && G.XUE.o, put = (o, m, r) => P.push({ o, m, r: r || 1 });   /* r＝體型（小狐狸只占半個人的位置） */
+    for (const p of (PY && PY.list) || []) if (p.st !== 'down' && !p.air) put(p, p.cur || p.led || p.tkCtl ? 0 : 1);
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || n.an || n.fly || n.lie || n.prop || n.wp || n.hwimg || n.qsimg || (n.deco && !n.pet) || n.objd || n.evOff || n._gone || n.gone || n.hide || n.hid || n.z > 8 || (typeof n.alpha === 'number' && n.alpha < 0.3)) continue;
+      if (n.pet) { const t = String(n.pet.type || ''); if (n.a === 0 || n.moving === 2 || (!/^n_/.test(t) && !(n.pet.k > 0.8))) continue; put(n, 0, /^n_a_/.test(t) ? Math.min(1, (n.pet.k || 0.5) * 1.1) : 1); continue; }   /* 現場戲擺出來的人 */
+      if (!n.un && !n.npc && !n.anim && !n.u) continue; if (/^n_a_/.test(String(n.u || '')) && !n._cv) continue;
+      put(n, n === X || n.follow || (n.djB && !n.still && !n.to && !n.pose) || (n.ally && n.def) ? 1 : 0); }
+    if (G.MALLY) for (const s of G.MALLY.list) if (s.map === SC.id && s.st !== 'dead' && !s.scHide) put(s, s.off ? 0 : 1);
+    return P; }
+  const gap = (ax, ay, dx, dy) => Math.hypot(dx / ax, dy / ay);
+  const taken = (x, y, me, k, w) => ppl().some(q => q.o !== me && !q.m && gap(AX * k * (1 + q.r) / 2, AY * k * (1 + q.r) / 2, q.o.x - x, q.o.y - y) < (w || 1));
+  const hides = (x, y, me, k) => ppl().some(q => q.o !== me && !q.m && gap(0.74 * k * (1 + q.r) / 2, 0.66 * k * (1 + q.r) / 2, q.o.x - x, q.o.y - y) < 1);   /* 挑位子用：不要剛好站在別人正後面、正前面被擋住 */
+  /* ---------- 一、隊伍 ---------- */
+  let side = 0, sT = 0, sG = -1;
+  function sideOf() { if (sG !== G.t) { sG = G.t; if (!side) side = -(H.face || 1); if (-(H.face || 1) !== side) { if (++sT > 24) { side = -side; sT = 0; } } else sT = 0; } return side; }   /* 主角轉身超過 0.4 秒才換邊 */
+  function line() { const PY = G.PARTY, X = G.XUE && G.XUE.o, L = [];
+    for (const p of (PY && PY.list) || []) if (p.st !== 'down') L.push(p); for (const n of (G.AMB && G.AMB.list) || []) if (n.follow) L.push(n);
+    if (X && !X.hid && !X.safe && G.NPC.includes(X)) L.push(X); for (const n of G.NPC) if (n && n.djB && !n.still && !n.home) L.push(n); return L; }
+  /* 三三兩兩跟著，不排成一列：前後、左右都錯開，每個人再有一點自己的偏差；主角往上走，他們就落在下面一點（往下走相反） */
+  const FAN = [[0.86, -0.28], [1.06, 0.4], [1.76, -0.02], [2.0, 0.56], [2.16, -0.5], [2.78, 0.12]], HS = new WeakMap(), SLN = new WeakMap(); let lT = -1, hv = 0, hy0 = null; const LP = new Map();
+  const own = o => { let v = HS.get(o); if (!v) { const s = String(o.id || o.name || o.k || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; HS.set(o, v = [(h % 17) / 8 - 1, (h % 23) / 11 - 1, (h % 13) / 12]); } return v; };
+  function lay() { if (lT === G.t) return LP; lT = G.t; LP.clear(); const k = HH(H.y), s = sideOf(), got = []; if (hy0 !== null && Math.abs(H.y - hy0) < 8) { const v = Math.max(-1, Math.min(1, (hy0 - H.y) / 1.4)); if (Math.abs(v) > 0.1 || H.st !== 'idle') hv += (v - hv) * 0.05; } hy0 = H.y;
+    line().forEach((o, i) => { const w = own(o), C = [], at = (f, d, n) => C.push([H.x + d * (f[0] + 0.07 * w[0]) * k, H.y + (f[1] + 0.05 * w[1] + hv * 0.3) * k, n]), f0 = FAN[i] || [2.62 + (i - 5) * 0.62, i % 2 ? -0.3 : 0.35];
+      at(f0, s, 0); at([f0[0], -f0[1]], s, 0); for (const f of FAN) at(f, s, 0); for (const r of [0.5, -0.5]) at([0.1, r], s, 1); for (const f of FAN) at(f, -s, 1);   /* 身後是牆、地圖邊：站到旁邊或前面 */
+      const pv = SLN.get(o); if (pv > 0 && C[pv] && SC.walkable(C[pv][0], C[pv][1]) && !taken(C[pv][0], C[pv][1], o, k, 0.8) && G.t - (o._slT || 0) < 90) C.unshift(C[pv]);   /* 換到別的位子後至少待 1.5 秒，不會兩邊跳 */
+      const q = C.find(c => SC.walkable(c[0], c[1]) && !hides(c[0], c[1], o, k) && !got.some(g => gap(AX * k, AY * k, g[0] - c[0], g[1] - c[1]) < 0.95)) || C[0]; { const i9 = C.indexOf(q); if (!(i9 === 0 && C[0] === C[(SLN.get(o) || 0) + 1]) && i9 !== (SLN.get(o) || 0)) { SLN.set(o, i9); o._slT = G.t; } } got.push(q); LP.set(o, q); }); return LP; }
+  const TAIL = o => lay().get(o) || [H.x + sideOf() * 0.84 * HH(H.y), H.y + 6, 0], lag = o => 0.7 + 0.8 * own(o)[2];   /* TAIL 回傳 [x, y, 1＝站在旁邊或前面]；lag＝每個人起步快慢不同（倍率） */
+  /* ---------- 二、打同一隻 ---------- */
+  const CLM = new WeakMap(), WANT = new Map(), ROW = [0, 1, -1], RX = [1, 0.78, 1.2];   /* 前後三排，左右也錯開，才看得出是幾個人 */
+  function SPOT(o, e, reach) { const k = HH(e.y); let M = CLM.get(e); if (!M) CLM.set(e, M = new Map()); for (const [q, v] of M) if (G.t - v.t > 20) M.delete(q);
+    const used = i => { for (const [q, v] of M) if (q !== o && v.i === i) return true; return false; }, my = M.get(o); let best = null, bd = 1e9;
+    for (let i = 0; i < 6; i++) { if (used(i)) continue; const s = i % 2 ? 1 : -1, r = ROW[i >> 1], x = e.x + s * reach * RX[i >> 1], y = e.y + 4 + r * 0.36 * k;
+      let d = Math.hypot(x - o.x, (y - o.y) * 1.4) + (i >> 1) * 0.35 * k - (my && my.i === i ? 0.8 * k : 0); if (!SC.walkable(x, y)) d += 6 * k; if (gap(AX * k, AY * k, H.x - x, H.y - y) < 0.8 || taken(x, y, o, k)) d += 2.5 * k; for (const [q, v] of WANT) if (q !== o && G.t - v[2] < 20 && gap(AX * k, AY * k, v[0] - x, v[1] - y) < 0.95) d += 2.5 * k;   /* 別人要站的地方（打別隻怪也算）也避開 */
+      if (d < bd) { bd = d; best = [x, y, i]; } }
+    if (!best) return [e.x + (o.x < e.x ? -1 : 1) * reach, e.y + 6]; M.set(o, { i: best[2], t: G.t }); WANT.set(o, [best[0], best[1], G.t]); if (WANT.size > 24) for (const [q, v] of WANT) if (G.t - v[2] > 60) WANT.delete(q); return best; }
+  /* ---------- 五、固定物件 ---------- */
+  const TB = G.DATA['69_stand'].T, MV = new WeakMap(); let SO = [], sT0 = -99, sN = 0, sId = ''; const SGN = new Map();
+  const nameOf = n => { const o = n.objd || (n.nav && n.save && 'img:obj_' + (/^O\d/.test(SC.id) ? 'pray_greek' : /^E\d/.test(SC.id) ? 'pray_west' : '')) || ''; let k = o.slice(0, 4) === 'img:' ? o.slice(4) : /^obj_/.test(o) ? o : n.qsimg ? (/_objs_(obj_.+)_webp$/.exec(n.qsimg) || [])[1] : ''; return k && k.slice(0, 4) === 'obj_' ? k.slice(4) : ''; };
+  function solids() { if (sId === SC.id && G.t - sT0 < 12 && sN === G.NPC.length) return SO; sId = SC.id; sT0 = G.t; sN = G.NPC.length; SO = [];
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || (typeof n.alpha === 'number' && n.alpha < 0.5) || n.z > 4 || n.fade || (n.m && n.m.hang) || n.noSolid) continue; const k = HH(n.y);
+      if (n.nav && !n.broken && (n.save || /^sign_|statue|lantern|pillar/.test(n.k || '')) && !nameOf(n)) { if (n.k === 'sign_village_idle' && SC.id === 'hub_city') continue; SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (n.save ? 0.26 : 0.16) * k, ay: 0.08 * k, o: n }); continue; }
+      if (n.prop && /^sign_/.test(n.k || '')) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: 0.16 * k, ay: 0.07 * k, o: n }); continue; }
+      if (n.wp && !n.dead) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (/banner/.test(n.s) ? 0.08 : 0.34) * k * (n.k || 1), ay: 0.1 * k, o: n }); continue; }
+      const nm = nameOf(n), D = nm && TB.OBJ[nm]; if (!D) { if (nm && G.STAND.miss) G.STAND.miss[nm] = SC.id; continue; }
+      const w = MV.get(n); if (!w || w.x !== n.x || w.y !== n.y) { MV.set(n, { x: n.x, y: n.y, t: w ? G.t : -99 }); if (w) continue; } else if (G.t - w.t < 40) continue;   /* 正在動的（推著走的車、漂流木）不擋 */
+      const e = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D.w * k)) / D.w : k, f = n.qsimg && n.face < 0 ? -1 : 1; for (const [c, r] of D.s) SO.push({ x: n.x + c * e * f, y: n.y + (n.bob || 0) - (D.u + D.d * 0.7) * e, ax: r * e, ay: D.d * e, o: n }); }
+    for (const [key, q] of SGN) { if (G.t - q.t > 30 || q.id !== SC.id) { SGN.delete(key); continue; } SO.push(q); }
+    return SO; }
+  /* 大型的東西不能比人小：場景指定的寬度太小時，照表（MINH＝至少幾個主角高）放大。鳥居原圖是 3 個人高，被指定寬度縮到跟人一樣高 */
+  function fitW(src, wk) { const n = (/obj_(.+?)[._]webp/.exec(String(src)) || [])[1], h = n && TB.MINH[n], D = h && TB.OBJ[n]; return D && wk ? Math.max(wk, +(h * D.w / D.h).toFixed(2)) : wk; }
+  /* ---------- 名牌屬於誰（全遊戲只在這裡決定） ----------
+   * 一、有綁定人（m.n）就是那個人；二、物件自己登記是這個點的（o.m === m）；三、都沒有 → 找腳邊最近的物件（照它畫出來的寬度算）。找到就記住，物件收掉才重找。
+   * 名牌、地上的光、驚嘆號都放在它身上，不再用「點的座標」去猜高度 */
+  function owner(m) { if (m.n) return m.n; if (m._own && G.NPC.includes(m._own)) return m._own; if (G.t - (m._ownT || -99) < 20) return null; m._ownT = G.t; const k = HH(m.y); let b = null, bd = 1;
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || n === m) continue; if (n.m === m) { b = n; break; } if (n.m || n._dec || n._ma || n.an || !(n.qsimg || n.nav || n.wp || n.hwimg || n.prop || n._hill || n.pet)) continue;
+      const nm = nameOf(n), D = nm && TB.OBJ[nm], w = n.qsimg ? (n.aw || (n.wk ? n.wk * k : n.w ? n.w * SC.depth(n.y) : D ? D.w * k : k)) : D ? D.w * k : k * 0.5, d = Math.hypot((n.x - m.x) / (w * 0.5 + k * 0.3), (n.y - m.y) / (k * 0.85)); if (d < bd) { bd = d; b = n; } }
+    return (m._own = b); }
+  /* 告示牌（53 G.SIGN 每次畫都會叫）：x, y＝腳底；h＝畫出來的高度 */
+  function sign(x, y, h, nm) { const D = TB.SIGN[nm] || TB.SIGN.board_notice; if (D) SGN.set((x | 0) + ',' + (y | 0), { x: x + D[0] * h, y: y - 0.05 * h, ax: D[1] * h, ay: 0.07 * h, t: G.t, id: SC.id }); }
+  /* 往物件裡面走才算擋；身體有寬度，所以多留 0.12 個身高 */
+  const inObj = (q, x0, y0, x1, y1, k) => { const ax = q.ax + 0.12 * k, ay = q.ay + 0.05 * k, d1 = Math.hypot((x1 - q.x) / ax, (y1 - q.y) / ay); return d1 < 1 && d1 < Math.hypot((x0 - q.x) / ax, (y0 - q.y) / ay); };
+  function block(x0, y0, x1, y1) { if (war()) return false; const L = solids(); if (!L.length) return false; const k = HH(y0); for (const q of L) if (Math.abs(x1 - q.x) < q.ax + k && Math.abs(y1 - q.y) < q.ay + k && inObj(q, x0, y0, x1, y1, k)) return true; return false; }
+  /* ---------- 三、主角不穿過站著的人 ---------- */
+  const BX = 0.44, BY = 0.24; let pass = 0, stk = 0;
+  /* 碰到的東西一律當成橢圓：{ x, y, ax, ay }，人和物件同一套滑法 */
+  const hitP = (x0, y0, x1, y1, L) => { let b = null, bd = 1; for (const q of L) { const d1 = Math.hypot((x1 - q.x) / q.ax, (y1 - q.y) / q.ay); if (d1 < bd && d1 < Math.hypot((x0 - q.x) / q.ax, (y0 - q.y) / q.ay)) { bd = d1; b = q; } } return b; };
+  function slide(dx, dy) { if (war() || (!dx && !dy)) return [dx, dy]; const k0 = HH(H.y), L = [];
+    if (G.t >= pass) for (const q of ppl()) if (!q.m && Math.abs(q.o.x - H.x) < k0 && Math.abs(q.o.y - H.y) < k0 * 0.7) { const k = HH(q.o.y); const z = 0.35 + 0.65 * q.r; L.push({ x: q.o.x, y: q.o.y, ax: BX * k * z, ay: BY * k * z, man: 1 }); }
+    for (const q of solids()) if (Math.abs(q.x - H.x) < q.ax + k0 && Math.abs(q.y - H.y) < q.ay + k0) L.push({ x: q.x, y: q.y, ax: q.ax + 0.12 * k0, ay: q.ay + 0.05 * k0 }); if (!L.length) { stk = 0; return [dx, dy]; }
+    const b = hitP(H.x, H.y, H.x + dx, H.y + dy, L); if (!b) { stk = 0; return [dx, dy]; }
+    const nx = (H.x - b.x) / b.ax, ny = (H.y - b.y) / b.ay, nl = Math.hypot(nx, ny) || 1, tx = -ny / nl, ty = nx / nl, sp = Math.hypot(dx, dy), vt = dx / b.ax * tx + dy / b.ay * ty, vl = Math.hypot(dx / b.ax, dy / b.ay) || 1;
+    let sg = H._sl9 && G.t - H._slT < 30 ? H._sl9 : Math.abs(vt) > 0.12 * vl ? Math.sign(vt) : ty > 0 ? 1 : -1;   /* 正對著：先挑往畫面下方那一側；選了就繞到底，那邊是牆才換邊（不然會在原地來回） */
+    for (let j = 0; j < 2; j++, sg = -sg) { let vx = tx * b.ax * sg + nx / nl * b.ax * 0.15, vy = ty * b.ay * sg + ny / nl * b.ay * 0.15; const l = Math.hypot(vx, vy) || 1; vx = vx / l * sp * 0.85; vy = vy / l * sp * 0.85;
+      if (SC.walkable(H.x + vx, H.y + vy) && !hitP(H.x, H.y, H.x + vx, H.y + vy, L.filter(q => q !== b))) { H._sl9 = sg; H._slT = G.t; stk = 0; return [vx, vy]; } }
+    if (b.man) { pass = G.t + 40; return [dx, dy]; } if (++stk > 45) { H._thru = G.t + 60; stk = 0; } return H._thru > G.t ? [dx, dy] : [0, 0]; }   /* 兩邊都沒路：人馬上放行；物件推超過 0.75 秒也放行，不會被卡死 */
+  /* ---------- 四、疊到了就讓開 ---------- */
+  function step() { if (war()) return; const L = ppl(), n = L.length; if (!n) return;
+    for (let i = 0; i < n; i++) { const a = L[i]; if (!a.m) continue; const k = HH(a.o.y); let px = 0, py = 0;
+      for (let j = -1; j < n; j++) { if (j === i) continue; const b = j < 0 ? H : L[j].o; if (b === a.o || (j < 0 && a.o.ally === undefined && a.o.st === undefined)) continue; const dx = a.o.x - b.x, dy = a.o.y - b.y, z = (1 + (j < 0 ? 1 : L[j].r)) / 2, d = gap(AX * k * z, AY * k * z, dx, dy); if (d >= 1) continue;
+        const ux = d > 0.02 ? dx / (AX * k) / d : (i + j) % 2 ? 1 : -1, uy = d > 0.02 ? dy / (AY * k) / d : 0.4, w = (1 - d) * (j >= 0 && L[j].m ? 0.5 : 1); px += ux * w * AX * k; py += uy * w * AY * k; }
+      if (!px && !py) continue; const q = 0.16, mx = Math.max(-1.8, Math.min(1.8, px * q)), my = Math.max(-1.2, Math.min(1.2, py * q)); if (Math.abs(mx) + Math.abs(my) < 0.08) continue;
+      if (SC.walkable(a.o.x + mx, a.o.y + my)) { a.o.x += mx; a.o.y += my; } else if (SC.walkable(a.o.x, a.o.y + my)) a.o.y += my; else if (SC.walkable(a.o.x + mx, a.o.y)) a.o.x += mx; } }
+  /* ---------- 路人讓路：擋到人、有隊伍走過來 → 自己走到旁邊（一定是用走的，不會站著被推走） ---------- */
+  const VEL = new WeakMap(); let yT = 0;
+  function resid() { const AM = G.AMB; if (++yT % 6 || !AM || war() || G.DLG.active()) return; const L = ppl(), M = ((G.HUB && G.HUB.marks) || []).filter(m => m.x > -999 && !m.hide && !m.n), k0 = HH(H.y);
+    for (const q of L) { const v = VEL.get(q.o); VEL.set(q.o, { x: q.o.x, y: q.o.y, vx: v ? (q.o.x - v.x) / 6 : 0, vy: v ? (q.o.y - v.y) / 6 : 0 }); }
+    for (const n of AM.list) { if (!n || n.an || n.fly || n.shop || n.hold || n.follow || n.tk || n._qsKeep || n._cv || n._call || n.chat || n.lock || n.march || !(n.alpha > 0.3) || !(n.x > -900) || (n.st !== 'idle' && n.st !== 'act' && n.st !== 'walk') || n._yd > G.t) continue; const k = HH(n.y);
+      const bad = (x, y, w) => { for (const q of L) { if (q.o === n || q.m) continue; const z = (1 + q.r) / 2; if (gap(0.86 * k * z, 0.44 * k * z, q.o.x - x, q.o.y - y) < w) return 1; const v = VEL.get(q.o); if (v && Math.hypot(v.vx, v.vy) > 0.25 && q.o.st !== 'walk') { const s = Math.hypot(v.vx, v.vy), t = ((x - q.o.x) * v.vx + (y - q.o.y) * v.vy) / s; if (t > 0 && t < k * 3 && Math.abs((x - q.o.x) * v.vy - (y - q.o.y) * v.vx) / s < k * 0.5) return 2; } }
+        for (const m of M) if (gap(0.7 * k, 0.4 * k, m.x - x, m.y - y) < w) return 1; return G.STAND.block(n.x, n.y, x, y) ? 1 : 0; };
+      const b = bad(n.x, n.y, 0.9); if (!b) continue; let best = null, bd = 1e9; for (const R of [1.1, 1.7, 2.4]) for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39, x = n.x + Math.cos(a) * R * k, y = n.y + Math.sin(a) * R * k * 0.62; if ((SC.room ? SC.room(x, y) < 2 : !SC.walkable(x, y)) || bad(x, y, 1.15)) continue; const d = R + (Math.hypot(x - H.x, y - H.y) < k ? 1 : 0); if (d < bd) { bd = d; best = [x, y]; } }
+      if (best) { n.st = 'walk'; n.tx = best[0]; n.ty = best[1]; n._yd = G.t + 150; n._hs = b === 2 ? 1.7 : 1.2; } else n._yd = G.t + 40; } }
+  /* 隊伍走過來，有人站在路上（主角、任務的人）→ 隊員自己從旁邊繞過去；回傳要走的 y */
+  function dodge(n, x, y) { let o = n._dg || 0, w = 0; const k = HH(y); for (const q of [{ o: H, r: 1 }].concat(ppl())) { if (q.o === n || q.o._cv || q.m) continue; const dx = q.o.x - n.x, dy = q.o.y - y; if (Math.abs(dx) < k * 1.15 && Math.abs(dy) < k * 0.42) { w = (dy > 0 ? -1 : 1) * (k * 0.46 - Math.abs(dy) + 2); if (!SC.walkable(x, y + w)) w = -Math.sign(w) * (k * 0.46 + Math.abs(dy)); break; } }
+    n._dg = o + Math.max(-0.7, Math.min(0.7, w - o)); return y + n._dg; }
+  /* 剛進地圖：畫面亮起來以前先排好 */
+  let mp = null, mt = 0; function tick() { resid(); if (mp !== SC.id) { mp = SC.id; mt = G.t; side = 0; } if (G.t - mt < 12) for (let i = 0; i < 6; i++) { T0 = -1; step(); } }
+  G.STAND = { owner, fitW, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = 0; hy0 = null; }, lag, miss: {}, solids, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
 }));

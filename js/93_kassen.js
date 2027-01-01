@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 93_kassen.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 合戰（劇情模式）
  * ========================================================================== */
@@ -206,7 +207,7 @@ G.MOD(920, '93_kassen', (function () {
   const inZ = (b, x, y, w) => bt(b, 'A') >= 10 ? Math.hypot(x - b.x, (y - b.y) * 1.4) < w * 1.2 : b.rot ? Math.abs(x - b.x) < 40 && Math.abs(y - b.y) < w * 0.72 : Math.abs(x - b.x) < w && Math.abs(y - b.y) < 40;
   /* r3.56.0：同類防禦物相鄰（130 內）效果 +20% */
   const adj = b => K.c && K.c.st.some(q => q !== b && q.k === b.k && q.hp > 0 && Math.hypot(q.x - b.x, q.y - b.y) < 130) ? 1.2 : 1;
-  function nextWave(c) { for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > WN(c) && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
+  function nextWave(c) { for (const b of c.st) b.rev = 0; c.wave++; if (c.wave > WN(c) && !c.endless) return win(c, '守住 8 波'); c.ph = 'wave'; if (G.SFX) G.SFX.env('march', 0.22); c.wkill = 0; c.edit = false; K.menu = null; clearField(c); if (gu('rice') >= 6) { c.rice += 150; G.NUMS.push({ x: c.M.base.x, y: c.M.base.y - 60, v: '兵糧 +150', t: 0 }); }
     if (c.sto) return stoWave(c);
     const i = c.diff, w = c.wave, M = c.M, n = Math.min(110, 18 + w * 6 + i * 4), Q = c.spawnQ = [], ex = Math.max(0, w - 8);   /* r3.69.0：每波敵人更多（第 8 波約 66 隻） */   // r3.60.0：無限模式第 9 波起越來越強   // r3.56.0：第 8 波約 42 隻（原 22）
     const pool = M.human.concat(w >= 3 ? M.yokai : []).concat(w >= 5 && M.night ? [] : w >= 4 ? ['ninja'] : []);
@@ -335,9 +336,9 @@ G.MOD(920, '93_kassen', (function () {
     if (e.wo === 'ram') { const pushers = Math.max(c.sto && !c.ramHit ? 5 : 0, G.E.filter(q => q.ram === e && q.st !== 'dead' && q.kt && q.kt.push).length);   /* 劇情合戰：第一下一定撞得到門（之後才照平常：推的人倒了就停） */
        const dx = B.x - e.x, dy = B.y + 20 - e.y, d = Math.hypot(dx, dy);
       if (e.roll) { e.roll = Math.min(5.5, e.roll * 1.045); e.face = Math.sign(dx) || 1; e.mv = 1; if (G.t % 5 === 0) G.FX.push({ k: 'dust', x: e.x, y: e.y + 6, t: 0, life: 18 }); const gy = B.y - 12 - e.y, gd = Math.hypot(dx, gy); if (gd > 8) { e.x += dx / gd * e.roll; e.y += gy / gd * e.roll; return; }
-        B.hurt(c.bhpMax * 0.04, e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 5; VX.s2('fx_blast', { x: B.x, y: B.y - 14, k: 1.1, life: 26 }); e.hp = 0; e.st = 'dead'; e.t = 0; e.hold = 90; return; }   /* 月夜城第 2 波：打壞的破城槌衝到門前，撞一下就散掉 */
+        B.hurt(c.bhpMax * 0.04, e); c.ramHit = (c.ramHit || 0) + 1; if (G.SFX) G.SFX.play('ram', { cl: 'war', x: B.x, y: B.y }); SC.shake = 5; VX.s2('fx_blast', { x: B.x, y: B.y - 14, k: 1.1, life: 26 }); e.hp = 0; e.st = 'dead'; e.t = 0; e.hold = 90; return; }   /* 月夜城第 2 波：打壞的破城槌衝到門前，撞一下就散掉 */
       if (d > (c.sto ? 46 : 70)) { if (pushers) { const sp = 0.32 + 0.06 * pushers; e.x += dx / d * sp; e.y += dy / d * sp; e.face = Math.sign(dx) || 1; e.mv = 1; } else e.mv = 0; }
-      else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15) * (c.hold9 || 1), e); c.ramHit = (c.ramHit || 0) + 1; SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
+      else { e.mv = 0; if (pushers && (e.hitT = (e.hitT || 0) + 1) % 120 === 0) { B.hurt(c.bhpMax * 0.04 * (1 + c.diff * 0.15) * (c.hold9 || 1), e); c.ramHit = (c.ramHit || 0) + 1; if (G.SFX) G.SFX.play('ram', { cl: 'war', x: B.x, y: B.y }); SC.shake = 3; G.FX.push({ k: 'dust', x: B.x, y: B.y + 10, t: 0, life: 20 }); } } }
     else if (e.wo === 'cart') { const dx = B.x - e.x, dy = B.y - e.y, d = Math.hypot(dx, dy); e.face = Math.sign(dx) || 1; if (d > 260) { e.x += dx / d * 0.38; e.y += dy / d * 0.38; e.mv = 1; } else e.mv = 0;
       for (const q of G.E) if (q.cart === e && q.st === 'walk' && !(q.kt && q.kt === null)) { /* 鐵砲兵跟在車後 */ if (d > 260 && Math.hypot(q.x - e.x, q.y - e.y) > 50) { q.x += (e.x - e.face * 55 - q.x) * 0.08; q.y += (e.y + (q.y > e.y ? 18 : -18) - q.y) * 0.08; } } }
     else if (e.wo === 'ecannon') { e.face = -1; if ((e.fT = (e.fT || 200) - 1) <= 0) { e.fT = 360 - c.diff * 40; const inR = o => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < 700, L = [H].concat(c.units.filter(u => u.hp > 0), c.st.filter(b => b.hp > 0)).filter(inR); if (!L.length) { e.fT = 60; return; } const t = inR(H) && Math.random() < 0.55 ? H : rnd(L);   /* r3.301.0：射程 700 */
@@ -628,7 +629,7 @@ G.MOD(920, '93_kassen', (function () {
       if (K.dt % 1200 === 600) { K.drumT = 480; G.BUFF && G.BUFF.add('atk', 15, 480); VX.ring && VX.ring({ x: H.x, y: H.y, r1: 3, life: 30, col: '255,210,120', lw: 0.06 }); G.AU && G.AU.sfx('heavy'); } }; })();
   /* 合戰專用 BGM（Drive：battlefield5）；頭目在場仍用頭目曲 */
   (function bgm() { if (!(G.AU && G.AU.tick)) return G.WAIT(bgm, 50); const AU = G.AU, t0 = AU.tick;
-    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) { if (!AU.el.war) { const a = AU.el.war = new Audio('a/au/bgm_war.mp3?v=' + G.VER); a.loop = true; a.preload = 'auto'; a.volume = 0; }
+    AU.tick = function () { const c = K.c; if (G.mode === 'play' && c && SC.id === c.id && !(G.t % 30)) {
         AU.play(G.E.some(e => e.boss && e.st !== 'dead' && e.delay <= 0) ? 'boss' : 'war'); return; } return t0.apply(this, arguments); }; })();
   /* r3.340.0：選了要蓋的建築（點地圖放置中）→ 鏡頭平滑拉遠（約 0.3 秒）看大半個戰場；放好或取消再拉回 */
   K.zf = 1;
@@ -1077,13 +1078,13 @@ G.MOD(920, '93_kassen', (function () {
     const fast = () => (D.owl ? F.night : !F.night);
     /* 擺設 */
     const prop = F.prop = (n, x, y, p) => S.prop(IMG9(n), x, y, Object.assign({ wk: WK[n] || 1, base: 1 }, p || {})), swap = F.swap = (o, n, p) => { const q = prop(n, o.x, o.y, Object.assign({ face: o.face }, p || {})); S.drop(o); return q; };
-    const boom = F.boom = (x, y, k) => { SC.shake = Math.max(SC.shake || 0, 7); S.smoke(x, y, k || 1.6); elx('drop_dust', x, y, 30); G.AU && G.AU.sfx && G.AU.sfx('hit'); };
+    const boom = F.boom = (x, y, k) => { SC.shake = Math.max(SC.shake || 0, 7); S.smoke(x, y, k || 1.6); elx('drop_dust', x, y, 30); if (G.SFX) G.SFX.play((k || 0) >= 2 ? 'wbig' : 'wall', { cl: 'war', x, y }); };
     const sbub = F.sbub = (k, t, life) => { const h = F.L[k] || Object.values(F.L)[0]; if (!h || !t) return; if (h.ma) return fbub(h.ma, t, life); S.act(h, n => S.bub(h, t, life || 170)); }, capt = () => D.cap || (F.L.mago ? 'mago' : 'toma'), bark = k => { const L = Object.assign({}, BARK, D.bark || {})[k], t = typeof L === 'function' ? L(F) : L; if (t) sbub(capt(), t, 220); };
     /* 打得到的東西：hits＝大約要打幾下（每一下最多扣這麼多） */
     const hit = F.hit = (id, x, y, hits, on, o) => { const e = G.spawnOni(x, y, 0, lvC(), D.mob[0]); if (!e) return null; const h = refHp() * 0.9 * hits; Object.assign(e, { hwObj: 'camp', wo: 'hw', kz: 1, cid: id, hp: h, hpMax: h, atk: 0, def: 0, st: 'walk', stun: 1e9, face: -1, ratio: 0.9, r0: 0.9, delay: 0, alpha: 1, _nel: 1, _gd: 1, capD: 1 / hits, minD: 0.9 / hits, on9: on }, o || {}); e.odraw = () => { if (e.st === 'dead' || e.hp >= e.hpMax) return; const w = 44, yy = e.y - HK(e.y) * (e.bh || 1.6); ctx.fillStyle = 'rgba(10,8,12,.75)'; ctx.fillRect(e.x - w / 2 - 1, yy - 1, w + 2, 6); ctx.fillStyle = '#e0b050'; ctx.fillRect(e.x - w / 2, yy, w * Math.max(0, e.hp) / e.hpMax, 4); }; F.O[id] = e; return e; };
     /* 擺設＋打得到：打壞換成 n2；hOnly＝只有主角會去打（士兵、夥伴專心打人） */
     const brk = F.brk = (id, n, n2, x, y, hits, on, o) => { const im = prop(n, x, y), e = hit(id, x, y + 3, hits, () => { boom(x, y, 1.6); F.im[id] = n2 ? swap(im, n2) : (S.drop(im), null); on && on(e); }, Object.assign({ hOnly: 1 }, o || {}, { bh: (o && o.bh) || 1.7 })); (F.im = F.im || {})[id] = im; return e; };
-    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; p.open = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : p.weak ? 'w' : 'p' + F.P.indexOf(p)] = 1; mark(); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
+    const breakP = F.breakP = p => { if (p.hp <= 0 && !p.poly) return; p.hp = 0; p.open = 0; if (p.poly) free(p); br[p.k === 'g' ? 'g' : p.weak ? 'w' : 'p' + F.P.indexOf(p)] = 1; mark(); if (G.SFX) G.SFX.play(p.k === 'g' ? 'gateb' : 'wbig', { cl: 'war', x: LX(p.yc), y: p.yc, g: 1.2 }); for (const y of [p.top + 30, p.yc, p.bot - 30]) boom(LX(y), y, 2); SC.shake = 12; };
     const wallHit = (id, p, hits, on) => { if (p.hp <= 0) return on(); if (F.wx && F.wx.p9 === p) dropX(); p.h9 = hits; F.wo = hit(id, 0, 0, hits, () => { breakP(p); F.wo = null; on(); }, { bh: 2.6, p9: p, hOnly: 1 }); if (F.wo) { if (p.wh < 1) F.wo.hp *= p.wh; follow(F.wo); } };
     const dropO = () => { const e = F.wo; F.wo = null; if (e) { delete F.O[e.cid]; G.E = G.E.filter(q => q !== e); } };
     /* 牆是斜的、一段一百多寬：能打的那一點跟著主角的高度走，牆外、牆裡都打得到 */
@@ -1252,7 +1253,7 @@ G.MOD(920, '93_kassen', (function () {
     const mkRam = x => { const r = F.ram = { lure: 1, _cu: 1, wo: 1, x, y: 866, cd: 60, mv: 1, k: 1, hp: 1, hpMax: 1, onHit(a) { if (r.hp <= 0) return; r.hp -= Math.max(1, a || 1); r.fl = 6; if (r.hp <= 0) { r.hp = 0; r.fix = REST; boom(r.x, r.y, 1.8); bark('ram'); } } }; r.hp = r.hpMax = HU() * 22; };
     function ramStep() { const r = F.ram; if (!r || F.ph === 'talk') return; if (r.fl > 0) r.fl--; if (gate.hp <= 0 || gate.stay || F.ph !== 'go') { r.mv = 0; if (F.ph !== 'go' && (r.a = (r.a === undefined ? 1 : r.a) - 0.004) <= 0) F.ram = null; return; } r.mv = 0; if (r.hp <= 0) { if (--r.fix <= 0) { r.hp = r.hpMax * 0.7; bark('ramok'); elx('drop_dust', r.x, r.y, 24); } return; }
       const tx = LX(902) - gate.hl - 96, near = F.foes.some(e => alive(e) && sideOf(F, e) < 0 && Math.hypot(e.x - r.x, (e.y - r.y) * 1.4) < 150);
-      if (r.x < tx) { if (!near) { r.x += 1.3 * r.k; r.mv = 1; } } else if (!gate.open && --r.cd <= 0) { r.cd = 110 / r.k; r.hit = 16; const o = F.wo; if (o && o.st !== 'dead') { o.hp -= o.hpMax / 22; o.flash = 10; gate.jit = 14; SC.shake = Math.max(SC.shake || 0, 5); elx('drop_dust', LX(902) - gate.hl, 896, 26); G.AU && G.AU.sfx && G.AU.sfx('hit'); if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; } } } if (r.hit > 0) r.hit--; }
+      if (r.x < tx) { if (!near) { r.x += 1.3 * r.k; r.mv = 1; } } else if (!gate.open && --r.cd <= 0) { r.cd = 110 / r.k; r.hit = 16; const o = F.wo; if (o && o.st !== 'dead') { o.hp -= o.hpMax / 22; o.flash = 10; gate.jit = 14; SC.shake = Math.max(SC.shake || 0, 5); elx('drop_dust', LX(902) - gate.hl, 896, 26); if (G.SFX) G.SFX.play('ram', { cl: 'war', x: LX(902), y: 896 }); if (o.hp <= 0) { o.hp = 0; o.st = 'dead'; } } } if (r.hit > 0) r.hit--; }
 
     /* ---------- 亮著的地方：火盆、火把、著火的糧倉（晚上弓兵只射得到亮處的人） ---------- */
     CP.see = (s, e) => { if (!F.night || D.owl) return true; if (Math.hypot(e.x - s.x, e.y - s.y) < HK(s.y) * 2 || e.tor) return true; for (const q of F.lamp || []) if (Math.hypot(e.x - q.x, (e.y - q.y) * 1.4) < q.r * 0.9) return true; return false; };

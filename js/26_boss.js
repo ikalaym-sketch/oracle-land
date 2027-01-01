@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 26_boss.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 頭目框架
  * ========================================================================== */
@@ -117,7 +118,7 @@ G.MOD(260, '26_boss', (function () {
         const tx = H.x, ty = H.y; m.tg = lane(e.x, e.y, tx + sgn(tx - e.x) * HH(), ty, HH() * 0.4, S(0.6) + S(0.18) * (m.n - 1), '230,120,40'); },
       step(e, m) {
         m.rel.forEach((r, i) => { if (m.t === r) { const off = (i - (m.n - 1) / 2) * HH() * 0.9, tx = H.x + sgn(H.x - e.x) * HH() * 1.2, ty = H.y + off;
-          B.proj.push({ k: 'sickle', e, x: e.x, y: e.y, sx: e.x, sy: e.y, tx, ty, t: 0, life: S(1.5), hit: [0, 0] }); e.noBlade = (e.noBlade || 0) + 1; } });
+          if (G.SFX) G.SFX.play('b01', { cl: 'elB', x: e.x, y: e.y }); B.proj.push({ k: 'sickle', e, x: e.x, y: e.y, sx: e.x, sy: e.y, tx, ty, t: 0, life: S(1.5), hit: [0, 0] }); e.noBlade = (e.noBlade || 0) + 1; } });
         if (e.noBlade > 0) e.at = Math.min(Math.max(e.at, 600), 1600);                           // 尾端無刃格：等飛鎌回收
         if (m.t > m.rel[m.rel.length - 1] && !e.noBlade && !m.back) { m.back = m.t; e.at = 2100; }  // 回收 → 播最後落位格
         return m.back && m.t > m.back + S(0.25); } },
@@ -282,7 +283,7 @@ G.MOD(260, '26_boss', (function () {
     for (const p of B.proj) { p.t++; ALLY = !!(p.e && p.e.ally); if (ALLY) BCUR = tgtOf(p.e);
       if (p.k === 'sickle') { const h = p.life / 2, back = p.t > h, q = back ? (p.t - h) / h : p.t / h, e = p.e;
         if (!back) { const s = Math.sin(q * Math.PI / 2); p.x = p.sx + (p.tx - p.sx) * s; p.y = p.sy + (p.ty - p.sy) * s - Math.sin(q * Math.PI) * 30; }
-        else { if (!p.bx) { p.bx = p.x; p.by = p.y; } const s = 1 - Math.cos(q * Math.PI / 2); p.x = p.bx + (e.x - p.bx) * s; p.y = p.by + (e.y - p.by) * s + Math.sin(q * Math.PI) * 30; }
+        else { if (!p.bx) { p.bx = p.x; p.by = p.y; if (G.SFX) G.SFX.play('b02', { cl: 'elB', x: p.x, y: p.y }); } const s = 1 - Math.cos(q * Math.PI / 2); p.x = p.bx + (e.x - p.bx) * s; p.y = p.by + (e.y - p.by) * s + Math.sin(q * Math.PI) * 30; }
         const leg = back ? 1 : 0; if (!p.hit[leg] && Math.abs(H.x - p.x) < HH() * 0.45 && Math.abs(H.y - p.y) < 24 && e.st !== 'dead') p.hit[leg] = hit(e, 1.0) ? 1 : 0;
         if (p.t >= p.life) { p.dead = 1; e.noBlade = Math.max(0, (e.noBlade || 1) - 1); } }
       else if (p.k === 'amp') { const q = p.t / p.life; p.x = p.sx + (p.tx - p.sx) * q; p.y = p.sy + (p.ty - p.sy) * q;
@@ -356,7 +357,7 @@ G.MOD(260, '26_boss', (function () {
   /* 畫一個共用特效；附近沒有頭目、圖還沒載好 → 回 false，走舊畫面 */
   const mobE = (x, y) => ({ enc: { id: '_' }, D: { el: 'earth' }, name: '', x, y, face: 1, size: 1 });   /* 附近沒有頭目：一般妖怪砸地、倒下的塵土 */
   const P3 = P => P[0] === '#c9d3e4' ? 'silver' : P.slice(0, 3).join(',');   /* 鋼的三色幾乎全白：換成有深淺的銀色 */
-  const mx = (sh, e, o, P, el) => { const M = G.MFX; if (!M || !M.bx) return false; e = e || TCUR || VCUR || bossNear(o.x, o.y) || (M.mobOk ? mobE(o.x, o.y) : null); if (!e || !e.enc || (e.enc.id !== '_' && !M.rdy(e))) return false; o.el = el || o.el || elOf(P, e); if (P && P[2] && P[0][0] === '#') o.P = P3(P); if (e.enc.id === '_') o.mob = 1; return M.bx(sh, e, B.mlv(e), o); };
+  const mx = (sh, e, o, P, el) => { const M = G.MFX; if (!M || !M.bx) return false; e = e || TCUR || VCUR || bossNear(o.x, o.y) || (M.mobOk ? mobE(o.x, o.y) : null); if (!e || !e.enc || (e.enc.id !== '_' && !M.rdy(e))) return false; o.el = el || o.el || elOf(P, e); if (P && P[2] && P[0][0] === '#') o.P = P3(P); if (e.enc.id === '_') o.mob = 1; else if (G.SFX) G.SFX.mx(sh, e, o); return M.bx(sh, e, B.mlv(e), o); };
   /* 舊特效引擎（205 的 KIND 與普攻）呼叫：頭目的招 → 新特效庫；一般妖怪的招 → 也用（要等 G.MFX.mobOk：這張地圖的妖怪特效圖載好） */
   const ELN = { steel: '', claw: '', earth: 'earth', curse: 'dark', ghost: 'fox', charm: 'rose', gorgon: 'poison', song: 'rose' };
   const NODK = new Set(['hell', 'fire', 'earth', 'steel', 'sand', 'beast', 'wind', 'thunder', 'water', 'ice', 'leaf']);   /* 這些屬性的頭目不畫紫色咒氣，照自己的屬性 */
@@ -457,7 +458,7 @@ G.MOD(260, '26_boss', (function () {
   /* 吸取：從 (x0,y0) 流向 (x1,y1) 的能量絲（DV3，轉向對準），P 色系 */
   B.streamFx = function (x0, y0, x1, y1, P, a) { if (mx('stream', null, { x: x0, y: y0, x1, y1, a }, P)) return true; const t = T5(); if (!t || !t.ep('DV3')) return false; const d = Math.hypot(x1 - x0, y1 - y0), rot = Math.atan2(y1 - y0, x1 - x0);
     inkPart(t, 'DV3', (x0 + x1) / 2, (y0 + y1) / 2, d * 1.05, P, { rot, life: 300, sy: 0.7, a: a || 0.9 }); return true; };
-  B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
+  B.fxNew = function (n, x, y, w, face, o) { const c = fxCls(n); if (!c) return false; if (G.SFX) G.SFX.el(c[1], c[0], n, x, y, TCUR || VCUR || bossNear(x, y)); const EL = G.YSK && G.YSK.ELFX, t = T5(); if (!EL || !EL.on || !EL.KIND || !t) return false;
     o = o || {}; const [kd, pk] = c; if (o.gy !== undefined && /^(pillar|spout|strike)$/.test(kd)) y = Math.min(o.gy, y + HH() * SC.depth(y) * 2.5);   /* 直立類（火柱、水柱、落雷）：貼舊圖底部；平貼地面的（環、地裂、水花）舊圖中心就是地面 */
     const P = FP[pk] || FP.fire, k = HH() * SC.depth(y), R = Math.max(FMIN[kd] || 0.4, Math.min(5, (w || k * 1.6) / k / 2)), f = face || 1, E = { face: f, x, y }, K = EL.KIND;
     if (Math.abs(x - G.H.x) > 1400) return true;

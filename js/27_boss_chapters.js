@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 27_boss_chapters.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 章節頭目 14 位
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -66,7 +67,7 @@ G.MOD(270, '27_boss_kappa', (function () {
     spit: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); const [mx, my] = mouth(e); m.L = HH() * (e.broken ? 4.6 : 6.6); m.x0 = mx; m.y0 = e.y; lane(mx, e.y, mx + e.face * m.L, e.y, HH() * 0.55, S(0.75), '90,160,230'); },
       step(e, m) { const T = S(0.75), Bm = S(0.85);
         if (m.t < T) { e.at = Math.min(e.at, 400); return false; }
-        if (m.t < T + Bm) { e.at = 560; if (m.t === T) { const [mx, my] = mouth(e); e.enc.v.jets.push({ e, x: mx, y: my, gy: e.y, L: m.L, face: e.face, t: 0, life: Bm }); }
+        if (m.t < T + Bm) { e.at = 560; if (m.t === T) { if (G.SFX) G.SFX.play('b03', { cl: 'elB', x: e.x, y: e.y }); const [mx, my] = mouth(e); e.enc.v.jets.push({ e, x: mx, y: my, gy: e.y, L: m.L, face: e.face, t: 0, life: Bm }); }
           if (!m.hit && m.t > T + 6 && inLane(m.x0, m.y0, m.x0 + e.face * m.L, m.y0, HH() * 0.55)) m.hit = hit(e, 1.4);
           if (m.t === T + 10) splash(e, m.x0 + e.face * m.L, e.y); return false; }
         if (m.t === T + Bm) e.at = 700; return m.t > T + Bm + S(0.25); } },
@@ -217,7 +218,7 @@ G.MOD(290, '29_boss_kyubi', (function () {
   const tip = e => [e.x + e.face * 117 * sc(e), 129 * sc(e)];   // 揮扇第 13 格扇尖（相對腳底）
   const seg = (r, a, ms) => { let t = ms; for (let i = a; i < a + 4; i++) { t -= r.f[i][6]; if (t < 0) return r.f[i]; } return r.f[a + 3]; };   // 起／收段（各 4 格）
   const segD = (r, a) => r.f.slice(a, a + 4).reduce((s, f) => s + f[6], 0);
-  const ffire = (e, x, y, vx, vy, o) => e.enc.v.proj.push(Object.assign({ e, x, y, vx, vy, t: 0, life: S(1.6), hit: 0, fake: !!(o && o.fake) }, o || {})) && boltVf(e.enc.v.proj[e.enc.v.proj.length - 1]);
+  const ffire = (e, x, y, vx, vy, o) => (G.SFX && G.SFX.play('b04', { cl: 'elB', x, y }), 1) && e.enc.v.proj.push(Object.assign({ e, x, y, vx, vy, t: 0, life: S(1.6), hit: 0, fake: !!(o && o.fake) }, o || {})) && boltVf(e.enc.v.proj[e.enc.v.proj.length - 1]);
 
   /* ================= 招式畫面（B.mf 呼叫；圖用 431 特效庫，狐火一律青藍 ghost）=================
    * X.wr(o.r)＝剛好蓋滿紅圈的寬；X.L 等級：1 第一階段、2 第二階段起、3 修羅與無間。人形的火柱、龍捲、護盾、狐靈沿用原本的圖，只加外圍 */
@@ -799,7 +800,7 @@ G.MOD(310, '31_boss_oni', (function () {
         if (!done) return false; if (++m.i >= 3) return true; m.sub = { t: 0, tl: 0.45 }; return false; } },
     /* 火盆投擲（三階）：預備 0.25s → 三個火盆（0／0.28／0.56s）飛向主角附近 → 火區 4s → 收招 0.5s */
     pots: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'chain'); },
-      step(e, m) { [0, 0.28, 0.56].forEach((o, i) => { if (m.t === S(0.25 + o)) { const tx = H.x + (i - 1) * HH() * 1.4 + rnd(-12, 12), ty = H.y + rnd(-14, 14); circle(tx, ty, HH() * 0.95, S(0.6), '240,120,40'); e.enc.v.pots.push({ e, sx: e.x + e.face * 20, sy: e.y, tx, ty, t: 0, life: S(0.6) }); } });
+      step(e, m) { [0, 0.28, 0.56].forEach((o, i) => { if (m.t === S(0.25 + o)) { const tx = H.x + (i - 1) * HH() * 1.4 + rnd(-12, 12), ty = H.y + rnd(-14, 14); circle(tx, ty, HH() * 0.95, S(0.6), '240,120,40'); if (G.SFX) G.SFX.play('b05', { cl: 'elB', x: e.x, y: e.y }); e.enc.v.pots.push({ e, sx: e.x + e.face * 20, sy: e.y, tx, ty, t: 0, life: S(0.6) }); } });
         return m.t > S(0.25 + 0.56) + S(0.5); } },
     /* 必殺・鬼王怒號（三階）：全場警告 1.6s（沒有掩體就先砸一塊）→ 全場震波：殘骸後方安全 → 收招 1.0s */
     ult: { go(e, m) { const v = e.enc.v; play(e, 'roar'); if (!v.debris.length) { const p = SC.snap(H.x + (e.x - H.x) * 0.5, H.y, 'open', 200) || [H.x, H.y]; drop(e, p[0], p[1], 0.8, 'falling_boulder'); }
@@ -1135,7 +1136,7 @@ G.MOD(330, '33_boss_osakabe', (function () {
     fan: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'fan'); m.w = 0; m.t0 = 0; },
       step(e, m) { const k = m.t - m.t0, n = e.broken ? 3 : 5;
         if (k === 1) fanTel(e, e.x, e.y, n, 0.55);
-        if (k === S(0.55)) { orbs(e, e.x + e.face * 20, e.y, n, 4.6, 0.8, { fan: 1 }); if (++m.w < 3) m.t0 = m.t + S(0.35); }
+        if (k === S(0.55)) { if (G.SFX) G.SFX.play('b06', { cl: 'elB', x: e.x, y: e.y }); orbs(e, e.x + e.face * 20, e.y, n, 4.6, 0.8, { fan: 1 }); if (++m.w < 3) m.t0 = m.t + S(0.35); }
         return m.w >= 3 && k > S(0.55) + S(0.5); } },
     /* 詛咒圈：抬手 → 主角位置紫圈預兆 0.8s → 詛咒霧 3s（圈內移動減半，每 0.5s 傷害） */
     curse: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'curse'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.2, S(0.8), '160,90,200'); },
@@ -1148,7 +1149,7 @@ G.MOD(330, '33_boss_osakabe', (function () {
     /* 紙門夾擊：主角左右各立一扇紙門（預兆 0.85s 橫線）→ 兩側同時射針（判定一次）→ 收招 0.4s */
     needle: { go(e, m) { play(e, 'needle'); const v = e.enc.v; m.y = H.y; m.xs = [H.x - HH() * 3, H.x + HH() * 3]; for (const x of m.xs) v.panels.push({ x, y: m.y, t: 0, life: S(1.5) });
         lane(m.xs[0], m.y, m.xs[1], m.y, HH() * 0.45, S(0.85), '230,60,40'); },
-      step(e, m) { if (m.t === S(0.85)) { const v = e.enc.v; v.needles.push({ x0: m.xs[0], x1: m.xs[1], y: m.y, t: 0, life: 18 }); if (B.inkFx) for (const sd of [0, 1]) for (let i = 0; i < 3; i++) B.inkFx('PR7', m.xs[sd] + (sd ? -1 : 1) * HH() * (0.6 + i * 1.4), m.y - HH() * (0.4 + i * 0.12), HH() * 1.2, ['#c86ad8', '#f8e0ff', '#24102a'], { f: sd ? -1 : 1, life: 320 });   /* r3.620.0：兩側紙壁射出飛針 */ if (inLane(m.xs[0], m.y, m.xs[1], m.y, HH() * 0.45)) hit(e, 1.0); }
+      step(e, m) { if (m.t === S(0.85)) { if (G.SFX) G.SFX.play('b07', { cl: 'elB', x: H.x, y: H.y }); const v = e.enc.v; v.needles.push({ x0: m.xs[0], x1: m.xs[1], y: m.y, t: 0, life: 18 }); if (B.inkFx) for (const sd of [0, 1]) for (let i = 0; i < 3; i++) B.inkFx('PR7', m.xs[sd] + (sd ? -1 : 1) * HH() * (0.6 + i * 1.4), m.y - HH() * (0.4 + i * 0.12), HH() * 1.2, ['#c86ad8', '#f8e0ff', '#24102a'], { f: sd ? -1 : 1, life: 320 });   /* r3.620.0：兩側紙壁射出飛針 */ if (inLane(m.xs[0], m.y, m.xs[1], m.y, HH() * 0.45)) hit(e, 1.0); }
         return m.t > S(0.85) + S(0.4); } },
     /* 影繪（二階）：燭火熄滅 → 黑暗 9s，場上 3 座燭台；站在燭台旁 1s 點亮；全亮＝破除＋長壁姬破綻 2s；黑暗中每 1.5s 從影子射針（預兆 0.7s） */
     shadow: { go(e, m) { play(e, 'shadow'); const v = e.enc.v; v.dark = { t: 0, life: S(9) }; v.candles = [];
@@ -1487,7 +1488,7 @@ G.MOD(350, '35_boss_tsuchigumo', (function () {
         return m.ph === 2 && m.t - m.t0 > S(1.3); },
       stop(e) { e.hide = 0; e.nobar = 0; e.enc.v.shadow = null; } },
     /* 蛛網投擲：預兆 0.9s（落點圈）→ 網球落地：留蛛網 8s，落點中招＝傷害＋定身 0.8s */
-    net: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.1, S(0.9), '235,235,220'); e.enc.v.balls.push({ sx: e.x + e.face * HH() * 0.6, sy: e.y, tx: m.x, ty: m.y, t: 0, life: S(0.9) }); if (B.T5 && B.T5() && B.T5().ep('BD1')) { const T = B.T5(), g0 = G.t, N0 = S(0.9), sx = e.x + e.face * HH() * 0.6, sy = e.y, at = () => { const q = Math.min(1, (G.t - g0) / N0); return [sx + (m.x - sx) * q, sy + (m.y - sy) * q - HH() * (0.6 + 2.2 * q * (1 - q))]; }; T.part('BD1', sx, sy, HH() * 0.9, { life: N0 * 16.7, mode: 'source-over', col: '#f4f0e8', a: 1, at, spin: 0.04 }); } },   /* r3.618.0：網球拋出 */
+    net: { go(e, m) { e.face = sgn(H.x - e.x); play(e, 'spit'); m.x = H.x; m.y = H.y; circle(m.x, m.y, HH() * 1.1, S(0.9), '235,235,220'); if (G.SFX) G.SFX.play('b08', { cl: 'elB', x: e.x, y: e.y }); e.enc.v.balls.push({ sx: e.x + e.face * HH() * 0.6, sy: e.y, tx: m.x, ty: m.y, t: 0, life: S(0.9) }); if (B.T5 && B.T5() && B.T5().ep('BD1')) { const T = B.T5(), g0 = G.t, N0 = S(0.9), sx = e.x + e.face * HH() * 0.6, sy = e.y, at = () => { const q = Math.min(1, (G.t - g0) / N0); return [sx + (m.x - sx) * q, sy + (m.y - sy) * q - HH() * (0.6 + 2.2 * q * (1 - q))]; }; T.part('BD1', sx, sy, HH() * 0.9, { life: N0 * 16.7, mode: 'source-over', col: '#f4f0e8', a: 1, at, spin: 0.04 }); } },   /* r3.618.0：網球拋出 */
       step(e, m) { const v = e.enc.v;
         if (m.t === S(0.9)) { fx(e, N + '_web', m.x, m.y, { s: HH() * 2.2 / 256 }); if (B.inkFx) B.inkFx('BD2', m.x, m.y - HH() * 0.1, HH() * 2.4, ['#e8e4d8', '#ffffff', '#2a2620'], { sy: 0.45, life: 8000, fi: 0.02, fp: 6, a: 0.9 });   /* r3.618.0：地上蛛網（留 8 秒） */ addWeb(v, m.x, m.y, S(8)); if (near(m.x, m.y, HH() * 1.1) && hit(e, 0.6)) bind(v, S(0.8)); }
         return m.t > S(1.4); } },
@@ -1801,7 +1802,7 @@ G.MOD(370, '37_boss_izanami', (function () {
         return m.t > S(0.8) + 56 + S(0.5); } },
     /* 鬼火：三團鬼火射出，慢速追人 3s（碰到＝傷害）；3s 後回到女神身邊 */
     wisps: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'wisps'); },
-      step(e, m) { const v = e.enc.v; if (m.t === S(0.45) && !v.wOut) { v.wOut = S(3); for (let i = 0; i < 3; i++) { const a = v.t * 0.05 + i * 2.094; v.shots.push({ x: e.x + Math.cos(a) * HH() * 0.8, y: e.y - HH() * 0.9 + Math.sin(a) * HH() * 0.3, t: -i * 12, life: S(3) }); } }
+      step(e, m) { const v = e.enc.v; if (m.t === S(0.45) && !v.wOut) { if (G.SFX) G.SFX.play('b09', { cl: 'elB', x: e.x, y: e.y }); v.wOut = S(3); for (let i = 0; i < 3; i++) { const a = v.t * 0.05 + i * 2.094; v.shots.push({ x: e.x + Math.cos(a) * HH() * 0.8, y: e.y - HH() * 0.9 + Math.sin(a) * HH() * 0.3, t: -i * 12, life: S(3) }); } }
         return m.t > S(1.0); } },
     /* 黃泉之霧：主角附近 3 團霧（預兆 0.8s）→ 6s：減速 30%＋每 0.5s 傷害 */
     mist: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'mist'); m.p = [[H.x, H.y], [H.x + HH() * 1.8, H.y + 30], [H.x - HH() * 1.8, H.y - 30]]; for (const [x, y] of m.p) circle(x, y, HH() * 1.2, S(0.8), '150,170,140'); },

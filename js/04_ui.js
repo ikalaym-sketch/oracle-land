@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
@@ -434,7 +435,7 @@ G.MOD(160, '19_ui8', (function () {
  *           1. 劇情跳過：對話框右上「跳過」（按兩下才生效）。對話瞬間跑完（每句照樣寫進「記錄」、旗標與後續流程照常觸發），
  *              遇到選項會停下讓玩家選；過場走位 ×6 速。劇情結束後提示可在「記錄」回看。
  *           2. 第一次能操作時提示操作方式（只出現一次）。
- *           3. 敵人互斥：只推開互相重疊的敵人（每幀最多 1.2 像素，推過去不能走就不推），頭目不會被推。
+ *           3. 敵人互斥：重疊的敵人互相推開（間隔照身高、體型、遠近），頭目不會被推。人跟人的站位在 59（69_stand）。
  *           4. 傷害數字：同一隻敵人 0.33 秒內的連擊合併成一個數字（標 ×N），出現位置左右錯開。
  *           5. 受傷時畫面邊緣閃紅；生命低於 30% 邊緣持續脈動。
  *           6. 附近有敵人時村民變半透明（純顯示，不改位置）。
@@ -458,20 +459,25 @@ G.MOD(1050, '106_play', (function () {
   /* ---------- 2～6. 主迴圈外掛 ---------- */
   let st0 = null; const bt0 = G.ASSET.boot.bind(G.ASSET); G.ASSET.boot = () => bt0().then(r => { st0 = G.step; G.step = step; return r; });   /* G.step 由 09_main 定義，開機後才包 */
   function step() { st0();
-    if (G.mode !== 'play') return;
+    if (G.mode !== 'play') return; G.STAND.tick();
     if (SK.on) { const S = G.STORY;
       if (!D.active() && S && S.cut) { for (let i = 0; i < 5 && S.cut && !D.active(); i++) st0(); SK.idle = 0; }
       else if (!D.active() && !G.SC.trans) { if (++SK.idle > 90) { SK.on = false; G.UI.toast('已跳過劇情'); } } else SK.idle = 0; }
     if (D.active() || G.MENU.open || G.SC.trans || (G.STORY && G.STORY.cut)) return;
     if (!F().ctlHint && F().prologue && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* 天下爭霸每一仗都是新的暫存檔，不擋會每場都跳一次 */ F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左邊拖曳移動　斬＝攻擊　閃＝閃避'); }
-    separate(); if (SK.hurt > 0) SK.hurt--;
+    separate(); G.STAND.step(); if (SK.hurt > 0) SK.hurt--;
     if (G.t % 10 === 0) fadeNpc(); }
-  function separate() { const E = G.E, A = []; for (const e of E) if (e.st !== 'dead' && e.delay <= 0 && !e.hidden) A.push(e); const n = A.length; if (n < 2 || n > 60) return;
-    const SC = G.SC; for (let i = 0; i < n; i++) { const a = A[i]; for (let j = i + 1; j < n; j++) { const b = A[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy), r = 24 * ((a.ratio || 1) + (b.ratio || 1));   /* r3.146.0：15→24，避免 4 隻疊成一團 */
-        if (d >= r) continue; const vy = Math.abs(dy) < 6 ? ((i + j) % 2 ? 1 : -1) * (Math.abs(dx) * 0.9 + 6) : dy, vx = d > 0.01 ? dx : (i % 2 ? 1 : -1), vl = Math.hypot(vx, vy), ux = vx / vl, uy = vy / vl / 1.6,   /* 同一橫列時往上下錯開，避免排成一列 */ push = Math.min(1.8, (r - d) / 2), ab = !!a.boss, bb = !!b.boss; if (ab && bb) continue;
-        const pa = bb ? push * 2 : ab ? 0 : push, pb = ab ? push * 2 : bb ? 0 : push;
-        if (pa) { const x = a.x - ux * pa, y = a.y - uy * pa; if (SC.walkable(x, y)) { a.x = x; a.y = y; } }
-        if (pb) { const x = b.x + ux * pb, y = b.y + uy * pb; if (SC.walkable(x, y)) { b.x = x; b.y = y; } } } } }
+  /* r3.883.0：怪物互相推開只剩這一處（原本 139 也有一份，兩邊力道都小，看起來還是疊著）。間隔照身高、體型、遠近算；頭目、場上的物件不動，由小怪讓開。
+   * 主角放招中、剛被吸住或打飛（一格移動超過 3px）力道放小，吸怪招式結束後才散開 */
+  function separate() { const E = G.E, A = [], SC = G.SC, H = G.H; for (const e of E) if (e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.hidden) A.push(e); const n = A.length; if (n < 2 || n > 60) { for (const e of A) e._px = e.x; return; }
+    const ak = H.act && H.act.kind, casting = ak && !['atk', 'dash', 'dodge', 'guard', 'hurt'].includes(ak), fix = e => !!(e.boss || e.bb || e.wo || e.hwObj);
+    for (const e of A) { if (casting) e.sepOff = Math.max(e.sepOff || 0, 30); else if (e._px !== undefined && Math.abs(e.x - e._px) > 3) e.sepOff = 40; else if (e.sepOff > 0) e.sepOff--; }
+    for (let i = 0; i < n; i++) { const a = A[i], fa = fix(a); for (let j = i + 1; j < n; j++) { const b = A[j], fb = fix(b); if (fa && fb) continue; const k = G.HERO_H * SC.depth((a.y + b.y) / 2), dx = b.x - a.x, dy = (b.y - a.y) * 1.8, d = Math.hypot(dx, dy), r = k * 0.42 * (Math.min(2.6, a.ratio || 1) + Math.min(2.6, b.ratio || 1)); if (d >= r) continue;
+        const vy = Math.abs(dy) < 6 ? ((i + j) % 2 ? 1 : -1) * (Math.abs(dx) * 0.9 + 6) : dy, vx = d > 0.01 ? dx : (i % 2 ? 1 : -1), vl = Math.hypot(vx, vy), ux = vx / vl, uy = vy / vl / 1.8,   /* 同一橫列時往上下錯開，避免排成一列 */
+          push = Math.min(2.4, (r - d) * 0.35) * (a.sepOff > 0 || b.sepOff > 0 ? 0.35 : 1), pa = fa ? 0 : fb ? push * 1.6 : push, pb = fb ? 0 : fa ? push * 1.6 : push;
+        if (pa) { const x = a.x - ux * pa, y = a.y - uy * pa; if (SC.walkable(x, y)) { a.x = x; a.y = y; } else if (SC.walkable(x, a.y)) a.x = x; }
+        if (pb) { const x = b.x + ux * pb, y = b.y + uy * pb; if (SC.walkable(x, y)) { b.x = x; b.y = y; } else if (SC.walkable(x, b.y)) b.x = x; } } }
+    for (const e of A) e._px = e.x; }
   function fadeNpc() { const A = G.E.filter(e => e.st !== 'dead' && e.delay <= 0);
     for (const nn of G.NPC) { if (nn.noMerge || nn.npc === 'xue' || nn.ally || nn.kamaF || nn.qnew || nn.qp) { nn._fa = 1; continue; }   /* r3.263.0：任務 NPC 不淡化 */   /* r3.143.0：援軍／支援角色／鎌鼬三兄弟不淡化（原本靠近敵人就變 40%） */ const near = A.some(e => Math.abs(e.x - nn.x) < 180 && Math.abs(e.y - nn.y) < 90); nn._fa = near ? 0.4 : 1; } }
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (!n || !(n._fa < 1)) return dn0.apply(this, arguments); ctx.save(); ctx.globalAlpha *= n._fa; try { return dn0.apply(this, arguments); } finally { ctx.restore(); } };

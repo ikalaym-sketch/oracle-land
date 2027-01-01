@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
@@ -554,7 +555,7 @@ G.MOD(2140, '232_gd_after', (function () {
   const bs0 = B.start; B.start = function () { revived = 0; return bs0.apply(this, arguments); };
   /* 擊殺：金環 */
   const ok0 = R.onKill; R.onKill = function (e) { ok0.apply(this, arguments); if (on('gd_draupnir') && e && !e.kz && Math.random() < 0.2 * kk(on('gd_draupnir'))) { const g = Math.round((8 + (e.lv || 1) * 3) * kk(on('gd_draupnir'))); d().gold += g; GX('gold', e); G.NUMS.push({ x: e.x, y: e.y - HH() * 1.2, v: '+' + g + ' 錢', t: 0 }); } };
-  /* 烏勒爾之弓：普攻自動追蹤寫在 304 rShot（所有新箭都從那裡射出）；圖和命中在下面〈追魂箭／雷彈〉 */
+  /* 烏勒爾之弓：追蹤、圖、命中都在下面〈追魂箭／雷彈〉 */
   /* ---------- 每格：昆古尼爾、八足神駒、冰痕、諾倫之線 ---------- */
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
@@ -753,11 +754,21 @@ G.MOD(2230, '241_gd_art', (function () {
   /* 提爾鋒低血詛咒：持續纏身 */
   let curse = null;
   /* 追魂箭／雷彈：標記投射物、命中時播命中特效 */
-  (function hs() { const W = G.WPN; if (!W || !W.shoot) return G.WAIT(hs, 80); const sh0 = W.shoot; W.shoot = function () { const n0 = G.PROJ.length, r = sh0.apply(this, arguments);
-      const k = W.curId() === 'yumi' && on('gd_ullr') ? 'soul' : W.curId() === 'teppo' && on('gd_mjolnir') ? 'bolt' : null; if (k) for (let i = n0; i < G.PROJ.length; i++) G.PROJ[i].gdA = k; return r; }; })();
+  /* 照動作時間軸射出的（普攻按住、停頓的三矢齊放、舊招式）：03 射完就叫這裡 */
+  G.PROJTAG = n0 => { const k = G.WPN.curId() === 'yumi' && on('gd_ullr') ? 'soul' : G.WPN.curId() === 'teppo' && on('gd_mjolnir') ? 'bolt' : null; if (!k) return;
+    for (let i = n0; i < G.PROJ.length; i++) { const p = G.PROJ[i]; p.gdA = k; if (k !== 'soul' || p.home) continue; const e = pickT(p); if (e) { p.home = 1; p.tgt = e; p.left = Math.max(p.left, HH() * SC.depth(p.y) * 12); } } };
+  /* 烏勒爾之弓：這把弓射出的每一支箭都自己找敵人——普攻、招式、技、秘傳都從這一個入口（原本只寫在普攻那一條路，招式一次射三支、五支的都直飛）。
+   * 同一招射好幾支：由近到遠分給不同的敵人，敵人不夠就輪流；先照原本張開的方向飛，再轉過去。貫穿的打中一個換下一個，前面沒人就直飛。
+   * 不追的：往天上射的、拋物線的、標明走直線的（st，破壞矢：地面是沿著直線裂開） */
+  const near = (x, y, f, R, skip) => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && !e.ally && !(skip && skip.includes(e)) && (e.x - x) * f > -10 && Math.hypot(e.x - x, e.y - y) < R).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  const VO = { act: null, i: 0 }, fSoul = () => G.WPN.curId() === 'yumi' && !!on('gd_ullr');
+  const pickT = p => { const T = near(H.x, H.y, Math.sign(p.vx) || H.face, HH() * SC.depth(p.y) * 10); if (VO.act !== H.act) { VO.act = H.act; VO.i = 0; } return T.length ? T[VO.i++ % T.length] : null; };
+  function seek(p) { if (p.home || p.grav || p.st || Math.abs(p.vy) > Math.abs(p.vx) * 1.6) return; const f = Math.sign(p.vx) || H.face, k = HH() * SC.depth(p.y), e = pickT(p); if (!e) return; p.home = e; p.turn = 0.14; p.range = Math.max(p.range, k * 12);
+    const h0 = p.onHit; p.onHit = function (e, q) { const r = h0 ? h0.apply(this, arguments) : undefined; if (q.pierce > 1) q.home = near(q.x, q.y, Math.sign(q.vx) || f, k * 6, q.hits)[0] || null; return r; }; }
+  G.SOUL = () => fSoul() && near(H.x, H.y, H.face, HH() * SC.depth(H.y) * 10).length > 0;   /* 304 rShot：會追的箭才張開角度射，不會追的照舊平行錯開 */
   /* r3.475.0：新出手流程（77 c.shoot → VX.shot：普攻、招式、奧義）的子彈／箭也套裝備圖：雷神之鎚＋火槍＝雷彈、烏勒爾之弓＋和弓＝追魂箭 */
   (function hv() { const V = G.VX; if (!V || !V.shot) return G.WAIT(hv, 80); const s0 = V.shot; V.shot = function (o) { const p = s0.apply(this, arguments);
-      try { if (p && !p.gdA && !p.foe) { const w = G.WPN.curId(); if (w === 'teppo' && /^(bullet|pellet|tb|tp)$/.test(p.k) && on('gd_mjolnir')) p.gdA = 'bolt'; else if (w === 'yumi' && /arrow/.test(p.k) && on('gd_ullr')) p.gdA = 'soul'; } } catch (x) {} return p; }; })();
+      try { if (p && !p.gdA && !p.foe) { const w = G.WPN.curId(); if (w === 'teppo' && /^(bullet|pellet|tb|tp)$/.test(p.k) && on('gd_mjolnir')) p.gdA = 'bolt'; else if (w === 'yumi' && /arrow/.test(p.k) && fSoul()) { p.gdA = 'soul'; seek(p); } } } catch (x) {} return p; }; })();
   (function hd() { if (!G.damageOni || !G.RPG) return G.WAIT(hd, 80); const d0 = G.damageOni; G.damageOni = function (e, m, big, fc, opt) { const h0 = e && e.hp, r = d0.apply(this, arguments);
       try { if (fu && e && e.hp < h0 && !(opt && (opt.party || opt.rune)) && !e.ally) { const w = G.WPN.curId();
           if (w === 'yumi' && on('gd_ullr')) fx('fx_soul_arrow_hit', e.x, e.y - HH() * SC.depth(e.y) * (e.ratio || 1) * 0.55, { h: 1.1 });

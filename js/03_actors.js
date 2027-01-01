@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -26,9 +27,9 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     const far = Math.hypot(H.x - o.x, H.y - o.y) > G.HERO_H * 5; if (!far && !((o._stk || 0) > 12)) return null; const toward = (H.x - o.x) * dx + (H.y - o.y) * dy > 0; if (!toward && !far) return null;
     if (!toward) return null; const f = G.NAVF.dir(o.x, o.y); return f ? [f[0] * L, f[1] * L] : null; }
   function tryMove(o, dx, dy) { if (o.tkMv && !o.act && o.st !== 'atk' && o.st !== 'skill' && o.st !== 'dash' && o.st !== 'dodge') { dx *= o.tkMv; dy *= o.tkMv; }   /* 天下爭霸・急行：只加快走路，招式位移不變 */ { const a = navAdj(o, dx, dy); if (a) { dx = a[0]; dy = a[1]; } const r = tryMove0(o, dx, dy); if (o.type) o._stk = r ? 0 : (o._stk || 0) + 1; return r; } }
-  function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy;
-    if (SC.walkable(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && SC.walkable(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && SC.walkable(o.x, ny)) { o.y = ny; return true; }
-    const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (SC.walkable(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }   /* r3.21.0：正面撞牆時沿牆滑開，不卡在矮屋／障礙角 */
+  function tryMove0(o, dx, dy) { const nx = o.x + dx, ny = o.y + dy, big = o.bb || o.boss || (o === H && H._thru > G.t), ok = (x, y) => SC.walkable(x, y) && (big || !G.STAND.block(o.x, o.y, x, y));   /* r3.883.0：固定物件也擋（69_stand）；頭目太大，不受物件影響 */
+    if (ok(nx, ny)) { o.x = nx; o.y = ny; return true; } if (Math.abs(dx) > 0.05 && ok(nx, o.y)) { o.x = nx; return true; } if (Math.abs(dy) > 0.05 && ok(o.x, ny)) { o.y = ny; return true; }
+    const L = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx); if (L > 0.3) { const sg = o.sl || 1; for (const r of [0.6 * sg, -0.6 * sg, 1.2 * sg, -1.2 * sg, 1.57 * sg, -1.57 * sg]) { const ax = o.x + Math.cos(a0 + r) * L, ay = o.y + Math.sin(a0 + r) * L; if (ok(ax, ay)) { o.x = ax; o.y = ay; o.sl = Math.sign(r); return true; } } }   /* r3.21.0：正面撞牆時沿牆滑開，不卡在矮屋／障礙角 */
     return false; }
   G.tryMove = tryMove;
   const U = () => G.WPN.unit(), REC = n => { const u = U(); return u && u.act[n]; };
@@ -122,7 +123,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         const run = H.run ? m > 0.3 : H.mvT * TK >= RUN_MS;
         if (run !== H.run) { H.run = run; H.ms = 0; if (run) G.FX.push({ k: 'dust', x: H.x - H.face * 12, y: H.y, t: 0, life: 16 }); }
         const base = run ? 3.1 : 1.0,   /* r3.416.0：跑步步幅加大（2.75→3.1），跑步動作放慢 1.25 倍 */  k = Math.min(1, m) * base * sp0 * ((SC.def && SC.def.moveK) || 1);   /* r3.286.0：場景 moveK（內殿人物放大，步幅跟著放大） */ H.dist += k; H.ms += TK * Math.max(0.5, Math.min(1.3, k / base));
-        tryMove(H, mx / Math.max(m, .01) * k, my / Math.max(m, .01) * k * 0.7); }
+        const v9 = G.STAND.slide(mx / Math.max(m, .01) * k, my / Math.max(m, .01) * k * 0.7); tryMove(H, v9[0], v9[1]); }   /* r3.883.0：碰到站著的人順著旁邊滑過去（69_stand） */
       else { if (H.st !== 'idle') { H.st = 'idle'; H.t = 0; } H.ms += TK; H.mvT = 0; H.run = false; }
     }
     G.fieldStep(); G.SKB && G.SKB.step();
@@ -170,11 +171,11 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (md.heal && last) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.08);
     if (md.wave && last) G.PROJ.push({ x: H.x + H.face * 24 * s, y: H.y, h: 34 * s, vx: H.face * 9, vy: 0, left: G.HERO_H * 6, mult: mult * 0.8, big: true, pierce: 9, hits: [], face: H.face, img: 'skill_wind_blade_a', sc: 1.6 });
     if (ev.shape === 'buff') { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.05); return; }
-    if (ev.shape === 'projectile') { if (G.WPN.shoot && G.WPN.shoot(ev, a, mult, big)) return; const ang = ev.angles && ev.angles.length ? ev.angles : [0], sp = (ev.speed || 6) * K;
+    if (ev.shape === 'projectile') { const n0 = G.PROJ.length, tag = () => { if (G.PROJTAG) G.PROJTAG(n0); };   /* 名物的箭、子彈（225）：標圖、追蹤 */ if (G.WPN.shoot && G.WPN.shoot(ev, a, mult, big)) return tag(); const ang = ev.angles && ev.angles.length ? ev.angles : [0], sp = (ev.speed || 6) * K;
       for (const an of ang) G.PROJ.push({ x: H.x + H.face * 20 * s, y: H.y, h: 34 * s, vx: H.face * Math.cos(an) * sp, vy: Math.sin(an) * sp * 0.5, left: (ev.range || ev.reach || 150) * K * area,
         mult, big, pierce: (wp.id === 'yumi' && a.kind !== 'atk') || wp.id === 'yari' || md.pierce ? 3 : 1, hits: [], face: H.face, stun: md.stun,
         img: wp.id === 'teppo' ? 'projectile_bullet_a' : wp.id === 'yumi' ? 'projectile_arrow_a' : wp.id === 'ono' ? 'projectile_stone_a' : 'projectile_release_a' });
-      return; }
+      return tag(); }
     const reach = (ev.reach || 50) * K * s * area, wdt = Math.max(26, (ev.width || 6) * K * 3) * s * Math.sqrt(area);
     let any = 0;
     for (const e of G.E) { if (e.st === 'dead' || e.delay > 0) continue;
@@ -573,7 +574,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);   /* 攻寨：斜牆的前後 */
-    L.sort((a, b) => a.y - b.y); const dk9 = G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 秘傳、奧義把背景壓黑時，擺設、木箱、擋路的樹和屋頂遮罩也不畫（不然會亮亮地擋在太陽、主角前面） */ for (const o of L) if (dk9 && (o.n ? o.n.objd || (G.FN.isObj && G.FN.isObj(o.n)) : o.oc && !o.fx && !o.lb && (o.oc.p || o.oc.st || !o.oc.fn))) continue; else if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.drawNpc(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    L.sort((a, b) => a.y - b.y); const dk9 = G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 秘傳、奧義把背景壓黑時，擺設、木箱、擋路的樹和屋頂遮罩也不畫（不然會亮亮地擋在太陽、主角前面） */ for (const o of L) if (dk9 && (o.n ? o.n.objd || (G.FN.isObj && G.FN.isObj(o.n)) : o.oc && !o.fx && !o.lb && (o.oc.p || o.oc.st || !o.oc.fn))) continue; else if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.NTOP(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
     if (HD) { HD.cast = null; HD.dim(null); HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }

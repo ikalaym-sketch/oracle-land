@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -201,9 +202,9 @@ G.MOD(860, '87_story2', (function () {
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act[a.idle]; o.t0 = G.t; o.cd = 70 + Math.random() * 40; } return; }
     const e = o.tg = target(o); if (o.cd > 0) o.cd--;
     if (!e) { const dx = H.x - 70 * o.face - o.x; if (Math.abs(dx) > 60) { o.x += Math.sign(dx) * 2; o.clip = u.act[a.walk] || u.act[a.idle]; } else o.clip = u.act[a.idle]; return; }
-    const many = ALLY.list.length > 1, side = many ? (o.k % 2 ? 1 : -1) : (o.x < e.x ? -1 : 1), tx = e.x + side * HH() * (1.15 + 0.35 * (o.k >> 1)) * (e.bb ? Math.max(1, e.size || 1) : 1), ty = e.y + (many ? (o.k - 1) * 30 : (o.y > e.y ? 14 : -14)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+    const [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.15 * (e.bb ? Math.max(1, e.size || 1) : 1)), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     o.face = e.x > o.x ? 1 : -1;
-    if (d > 10) { const s = Math.min(d, 2.6), nx = o.x + dx / d * s, ny = o.y + dy / d * s; if (!SC.walkable || SC.walkable(nx, ny)) { o.x = nx; o.y = ny; } else o.x = nx; o.clip = u.act[a.walk] || u.act[a.idle]; }
+    if (d > 10) { const s = Math.min(d, 2.6); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; o.clip = u.act[a.walk] || u.act[a.idle]; }
     if (d <= 10 || Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.6 * Math.max(1, e.size || 1)) { if (d <= 10) o.clip = u.act[a.idle]; if (o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.clip = u.act[a.atk[Math.floor(Math.random() * a.atk.length)]] || u.act[a.idle]; o.t0 = G.t; } } }
   const st2 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st2(); if (!ALLY.list.length) return;
     const enc = B && B.enc; if (!enc || enc.done || SC.id !== ALLY.list[0].sid) { for (const o of ALLY.list) o.alpha -= 0.04; if (ALLY.list.every(o => o.alpha <= 0) || SC.id !== ALLY.list[0].sid) clear(); return; }
@@ -882,8 +883,8 @@ G.MOD(2740, '292_main_more', (function () {
     const put = (u, dx, dy, name, face) => { const p = G.MEV ? G.MEV.at(dx, dy) : [SC.def.w / 2 + dx, 600 + dy]; return G.AMB ? G.AMB.add(u, p[0], p[1], { name, hold: true, noMerge: 1 }).then(n => { tagE(n); if (n) n.face = face || -1; return n; }) : Promise.resolve(null); };
     const procession = () => Promise.all([put('n_fox_bride', 120, 10, '狐嫁新娘'), put('n_fox_lantern', 230, -20, '提燈的狐'), put('n_fox_lantern', 260, 26, '提燈的狐'), put('n_fox_parasol', 60, -10, '撐傘的侍女'), put('n_t_fox_elder', -60, 20, '狐族長者', 1)]);
     const clearP = L => { for (const n of L || []) if (n && G.AMB) G.AMB.remove(n); };
-    const WEDMEM = [{ u: 'n_fox_lantern', name: '提燈的狐', off: -1.0, dy: -14, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈的狐', off: -0.55, dy: 18, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
-      { u: 'n_fox_bride', name: '狐嫁新娘', off: 0.5, dy: -6 }, { u: 'n_fox_parasol', name: '撐傘的侍女', off: 0.9, dy: -12 }];
+    const WEDMEM = [{ u: 'n_fox_lantern', name: '提燈的狐', off: -1.05, dy: -19, lamp: 1 }, { u: 'n_fox_lantern', name: '提燈的狐', off: -1.05, dy: 19, lamp: 1 }, { u: 'n_t_fox_elder', name: '狐族長者', pid: 'fox_elder', off: 0, dy: 30, lead: 1 },
+      { u: 'n_fox_bride', name: '狐嫁新娘', off: 1, dy: 2 }, { u: 'n_fox_parasol', name: '撐傘的侍女', off: 1.68, dy: -13 }];
 
     /* ---------- A 最後一段路 ---------- */
     Q.add({ id: 'c3_x_wed', ch: 3, title: '最後一段路', desc: '真新娘找回來了，狐族長者想請你把迎親隊護送到狐社。', reward: { exp: 300, gold: 220 },

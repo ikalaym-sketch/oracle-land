@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -282,8 +283,9 @@ G.MOD(540, '54_story_a', (function () {
   /* ======================= 第三章 ======================= */
   /* r3.847.0：隊伍真的有 13 隻（長者不算在內） */
   const FX9 = (u, name, off, dy, o) => Object.assign({ u, name, off, dy }, o || {});
-  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.3, -14, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -0.85, 18, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 30, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 0.5, -6), FX9('n_fox_parasol', '撐傘狐', 0.9, -12),
-    FX9('n_fox_lantern', '提燈狐', 1.35, -18, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 1.4, 24, { lamp: 1 }), ...[[1.8, -20], [1.85, 20], [2.25, 0], [2.65, -22], [2.7, 20], [3.1, -4], [3.45, 18]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
+  /* 隊形：兩盞燈開路 → 長者 → 新娘、撐傘的在她斜後面 → 兩盞燈押後 → 隨行的狐兩兩跟著 */
+  const C3MEM = [FX9('n_fox_lantern', '提燈狐', -1.05, -19, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', -1.05, 19, { lamp: 1 }), FX9('n_t_fox_elder', '狐族長者', 0, 2, { pid: 'fox_elder', lead: 1 }), FX9('n_fox_bride', '新娘', 1, 2), FX9('n_fox_parasol', '撐傘狐', 1.68, -13),
+    FX9('n_fox_lantern', '提燈狐', 2.55, -19, { lamp: 1 }), FX9('n_fox_lantern', '提燈狐', 2.55, 19, { lamp: 1 }), ...[[3.3, -15], [3.4, 17], [3.95, 1], [4.5, -16], [4.6, 18], [5.15, -2], [5.6, 16]].map(([o, d]) => FX9('n_a_fox', '隨行狐', o, d))];
   const C3W = { start: '走吧，腳步放慢。新娘的步子亂不得。', wait: '劍士，別走太遠，隊伍跟不上。', low: '撐住！燈不能滅！' };
   const c3leg = (map, text, path, ambush, end, lines) => ({ t: 'fn', map, at: path[0], text, run: (q, done) => { if (G.C3FOX) try { G.C3FOX.stage(map); } catch (x) {}
     const s = q.steps.find(x => x.map === map && x.t === 'fn'), L = s && s.lines ? (typeof s.lines === 'function' ? s.lines() : s.lines) : null;
@@ -292,9 +294,9 @@ G.MOD(540, '54_story_a', (function () {
   /* 停下來數人：13 隻站成兩排，走近看，覺得誰怪就指誰（記在 c3odd，下一個任務會有人提） */
   function c3count(q, done) { SCENE(q, done, S => { const cx = 836, A = [], el = S.who('n_t_fox_elder', '狐族長者', 470, 716, { pid: 'fox_elder', face: 1 });
       const put = (u, x, y, k, o) => { const n = S.pet(u, cx + (x - cx) * 0.55, y + 6, k, Object.assign({ face: 1, ph: A.length * 210 }, o || {})); S.go(n, x, y, () => { n.face = -1; }, 1.6); A.push(n); return n; };
-      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 640, F[i] === 'n_a_fox' ? 0.5 : 1));
+      const b2 = [600, 690, 780, 870, 960, 1050], F = ['n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox', 'n_fox_lantern', 'n_a_fox']; b2.forEach((x, i) => put(F[i], x, 604, F[i] === 'n_a_fox' ? 0.5 : 1));   /* 兩排隔開：前排的名牌才不會壓在後排的人身上 */
       const small = put('n_a_fox', 556, 724, 0.32), lan = put('n_fox_lantern', 646, 722, 1), f2 = put('n_a_fox', 736, 728, 0.5), br = put('n_fox_bride', 826, 720, 1, { noSh: 1 }), box = put('n_a_fox', 930, 728, 0.52), par = put('n_fox_parasol', 1030, 722, 1); put('n_a_fox', 1118, 728, 0.5);
-      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; lan.ox = Math.sin(S.t * 1.1) * 1.1; if (lan.st !== 'walk') { lan.x = 646 + lan.ox; } });
+      const bento = S.prop(OBJ('bento_box'), 930, 728.5, { wk: 0.34 }); S.every(() => { bento.x = box.x - box.face * 2; bento.y = box.y + 0.5; bento.bob = -G.HERO_H * G.SC.depth(box.y) * 0.4; par.rot = 0.12 + Math.sin(S.t * 0.03) * 0.05; });   /* r3.883.0：提燈狐不再左右抖（原本每格來回移 1 像素，放大看是一直抖） */
       const P9 = [['提燈狐', 646, 744, G.LN('54_story_a.7')], ['撐傘狐', 1030, 744, G.LN('54_story_a.8')],
         ['背禮盒的狐', 930, 748, G.LN('54_story_a.9')], ['最小的狐', 556, 744, G.LN('54_story_a.10')],
         ['新娘', 826, 744, G.LN('54_story_a.11')]];
@@ -320,7 +322,7 @@ G.MOD(540, '54_story_a', (function () {
     /* r3.847.0：當著她的面試三件事（看舞 → 敬茶 → 移燈）；太早做，她會轉頭盯著你，過一會兒才能再試 */
     steps: [{ t: 'fn', _si: 0, map: 'W_R03_04', text: '在宴席上試探新娘', lines: 蒼('她就坐在那裡。別讓她發現我們在試她。'), run: (q, done) => SCENE(q, done, S => { const FX = G.C3FOX; if (FX) FX.stage('W_R03_04'); const br = () => FX && FX.bride(), B = [916, 729]; let st = 0;
         S.who('n_t_fox_elder', '狐族長者', 640, 640, { pid: 'fox_elder', face: 1 }); const ha = S.who('n_hanasumi', '花澄', 700, 742, { pid: 'hanasumi', face: 1 }); S.prop(OBJ('banquet_cup_table'), 800, 800); const lamp = S.prop(OBJ('banquet_lantern'), 1190, 690);
-        S.every(() => { if (S.t % 40 === 0) S.fx('fx_foeorb', 'wisp', { x: lamp.x, y: lamp.y - HHY(lamp.y) * 0.92, size: HHY(lamp.y) * 1.1, tpf: 6, loop: 2, tint: '255,206,130', a: 0.55 }); });
+        S.lamp(() => [lamp.x, lamp.y - HHY(lamp.y) * 0.92], 1.05, 0.26);   /* r3.883.0：燈籠只有柔柔的光；原本拿鬼火的特效蓋在上面，燈籠上一直有一團火在閃 */
         const stare = d => { const n = br(); if (n) n.face = d || (G.H.x < n.x ? -1 : 1); }, bad = (id, L, re) => { S.rm(id); stare(); S.say(L, () => S.later(260, () => { stare(1); re(); })); };
         const dance = () => S.pt('d', 700, 764, '花澄', () => { S.rm('d'); S.say([...蒼('花澄，跳一小段。跳給新娘看。'), ...G.LN('c3_m2.1')], () => { S.cam(860, 660); S.walk(ha, 850, 748, () => { S.do(ha, 'fan_dance'); S.later(70, () => S.do(ha, 'fan_dance')); S.later(140, () => S.say(G.LN('c3_m2.2'), () => S.walk(ha, 700, 742, () => { S.cam(); st = 1; S.say(G.LN('c3_m2.3')); }, 1.8))); }, 1.6); }); }, { obj: null, free: 1, kind: 'talk' });
         const tea = () => S.pt('t', 800, 816, '茶', () => { if (st < 1) return bad('t', G.LN('c3_m2.4'), tea); S.rm('t'); S.cam(870, 670);

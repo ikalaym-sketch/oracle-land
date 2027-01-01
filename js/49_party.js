@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 49_party.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴：隊伍、跟隨、招式、成長、強化、專長
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -181,7 +182,7 @@ G.MOD(490, '49_party', (function () {
     const dur = A.dur(r), main = sk.ev.filter(e => !e.after), last = main.length ? main[main.length - 1].t : 0, k = PY.DEF[P.id].pre && !sk.noFit && last > dur * 0.85 ? dur * 0.85 / last : 1;   // r3.59.0：noFit＝事件照原時點（賴光鎮惡門架勢）
     const ev = main.map(e => k === 1 ? e : Object.assign({}, e, { t: Math.round(e.t * k) }));
     for (const e of sk.ev) if (e.after) PY.pend.push({ P, ev: e, n: Math.round(e.t / TK), c: { sid, ch, sk, tg: P.tg } });
-    P.cur = { sid, ch, sk, ev, t: 0, fired: 0, tg: P.tg, why }; P.r = r; P.clip = sk.clip; P.ms = 0; P.loop = false; P.st = 'cast';
+    P.cur = { sid, ch, sk, ev, t: 0, fired: 0, tg: P.tg, why }; P._shn = 0; P.r = r; P.clip = sk.clip; P.ms = 0; P.loop = false; P.st = 'cast';
     if (P.tg && Math.abs(P.tg.x - P.x) > 4) P.face = Math.sign(P.tg.x - P.x);
     if (ch !== 'ordinary') { P.say = { t: 70, n: sk.name, sp: ch === 'grandCombo' }; kpi(P.id, 'n_' + sid, 1); } else kpi(P.id, 'n_ordinary', 1);
     return true; };
@@ -236,20 +237,22 @@ G.MOD(490, '49_party', (function () {
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       const want = def.ranged ? def.keep : def.reach * 0.8, dx = e.x - P.x, d = dist(e, P);
       const f0 = P.face, near = Math.abs(dx) < want * 2.2 + 40;   /* r3.251.0：戰鬥中小幅調位置時面向敵人（不跟著走路方向轉）；左右差很小時不轉身、要維持 0.2 秒才轉 */
-      if (d > want + 30 || Math.abs(e.y - P.y) > 26) { const side = Math.sign(P.x - e.x) || -AN.face; moving = !moveTo(P, e.x + side * want * 0.95, e.y + (P.slot ? 10 : -6), def.spd); if (near) P.face = f0; }
+      const S9 = AN === H ? G.STAND.SPOT(P, e, want * 0.95) : [e.x + (Math.sign(P.x - e.x) || -AN.face) * want * 0.95, e.y + (P.slot ? 10 : -6)], far9 = d > want + 30 || Math.abs(S9[1] - P.y) > 26;
+      if (far9) { moving = !moveTo(P, S9[0], S9[1], def.spd); if (near) P.face = f0; }
       else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
       if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
-      if (!(d > want + 30 || Math.abs(e.y - P.y) > 26) && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
+      if (!far9 && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       // 換邊延遲：主角持續朝新方向 24 格（0.4 秒）才換到另一側，避免急轉時穿身亂竄
       if (P.side === undefined) P.side = -AN.face;
       if (-AN.face !== P.side) { if ((P.sideT = (P.sideT || 0) + 1) > 24) { P.side = -AN.face; P.sideT = 0; } } else P.sideT = 0;
-      const crossing = Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
-      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : AN.x + P.side * (def.follow + P.slot * 34), ty = AN.y + 6 + P.slot * 12 + (crossing ? 34 : 0);   // 換邊：先往外側（下方）讓開再繞過去
+      const q9 = AN === H ? G.STAND.TAIL(P) : [AN.x + P.side * (def.follow + P.slot * 34), AN.y + 6 + P.slot * 12, 0];   /* 跟著主角走的人一起分配位子（69_stand） */
+      const crossing = !q9[2] && Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
+      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : q9[0], ty = q9[1] + (crossing ? 34 : 0);   // 換邊：先往外側（下方）讓開再繞過去
       const fd2 = Math.hypot(tx - P.x, ty - P.y);
       // 遲滯：超過 28 才起步、進 6 以內才停，主角連續移動時不再走停走停
-      if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28)) { P.fm = true;
+      if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28 * G.STAND.lag(P))) { P.fm = true;
         sp = Math.max(def.spd * 0.6, Math.min(PY.hv * 1.05 + fd2 * 0.04, def.spd * 1.6));
         moving = !moveTo(P, tx, ty, sp) || PY.hv > 0.6; if (!moving) P.fm = false; }   // 主角還在動：到位也持續跟走，不停下
       else { P.fm = false; if (Math.abs(fdx) > 6) P.face = Math.sign(fdx); }
@@ -304,7 +307,7 @@ G.MOD(490, '49_party', (function () {
 
   /* ---------- 換場：重新就位 ---------- */
   PY.enter = function () { PY.proj.length = 0; PY.zones.length = 0; PY.pend.length = 0; PY.sync();
-    PY.list.forEach((P, i) => { P.x = H.x - H.face * (40 + i * 34); P.y = H.y + 6 + i * 12; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
+    G.STAND.reset(); PY.list.forEach((P, i) => { const q9 = G.STAND.TAIL(P); P.x = q9[0]; P.y = q9[1]; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
 }));
 
 /* ■ 50_party_kit
@@ -517,6 +520,7 @@ G.MOD(500, '50_party_kit', (function () {
     proj(P, ev, c) { const e = alive(c.tg) ? c.tg : P.tg; if (!e && !ev.pierce) return; const def = PY.DEF[P.id], s = SC.depth(P.y);
       const sx = P.x + P.face * HH() * def.ratio * 0.35, sy = P.y - HH() * def.ratio * s * (def.mz || 0.58) + (ev.dy || 0) * 0.3;
       const tx = e ? e.x : P.x + P.face * 400; let m = ev.m; if (ev.useRead && P.read >= 3) { m *= 1.5; P.read = 0; }
+      P._shn = (P._shn || 0) + 1; if (G.SFX) G.SFX.allyShot(P, ev, c.sid, P._shn - 1);
       PY.proj.push({ P, ch: c.ch, sid: c.sid, ev, m, x: sx, y: sy, gy: P.y + (ev.dy || 0) * 0.2, vx: Math.sign(tx - sx || P.face) * 9, tg: e, life: 70, hit: new Set(), face: Math.sign(tx - sx || P.face) });
       if (ev.lv5x && lv5(P, c.sid)) PY.proj.push(Object.assign({}, PY.proj[PY.proj.length - 1], { y: sy - 10, hit: new Set(), life: 76 })); },
     /* r3.832.0：頭目戰中，白丸自己放的護衛至少隔 15 秒才再蓋一次（原本輪流續盾，9 成時間都有）；玩家點頭像下的指令不受限，但一樣重算 15 秒。沒有頭目時照舊 */
