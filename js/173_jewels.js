@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 173_jewels.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 十二玉；第 3、4、12 章專用演出
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -433,8 +434,7 @@ G.MOD(1610, '175_ch12', (function () {
     if (f.ending === 'storm' && !f.endBreak) G.STORY.later(25, () => { G.NPC = G.NPC.filter(n => n.name !== '小雪'); });
     if (f.ending === 'nameless') for (const t of [25, 90, 200]) G.STORY.later(t, () => { for (const n of G.NPC) if (n.name === '小雪') n.name = '神社的巫女'; });   /* r3.710.0：無名結局：互動提示叫不出名字 */
     if (f.xe_12) return; const T2 = G.TEXT, sl = T2 && T2.slots && T2.slots['xue_end:ch12']; if (!sl) return; f.xe_12 = 1; G.SAVE.markDirty();   /* 先記下，避免後山再跳「封印檢查」 */
-    const go = k => { if (G.SC.id !== 'hub_shrine') { f.xe_12 = 0; return; } if (G.DLG.list) { if (k < 200) G.STORY.later(30, () => go(k + 1)); return; } G.DLG.start(T2.pick(sl.lines)); };   /* 有別的對話先等它播完 */
-    G.STORY.later(110, () => go(0)); }
+    G.QST.solo('xe12', { pr: -1, drop: () => { f.xe_12 = 0; G.SAVE.markDirty(); }, go: end => G.DLG.start(T2.pick(sl.lines), end) }); }   /* 排隊：別的事演完才播 */
   /* ---------- 掛上去（等 104／155／173 都包好） ---------- */
   (function hook(n) { n = n || 0; const m4 = Q.by && Q.by.c12_m4, m5 = Q.by && Q.by.c12_m5, ed = Q.by && Q.by.c12_end;
     const ready = m4 && m4.steps[0]._jw && m5 && m5._final && ed && ed._final && ed._jw; if (!ready) { if (n < 600) setTimeout(() => hook(n + 1), 150); return; }

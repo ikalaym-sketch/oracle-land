@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -103,10 +103,18 @@ G.MOD(530, '53_quest', (function () {
    *   正在等玩家走動的現場戲，玩家改追另一件時先停著（356 的 PK），另一件演完再接回來；追人、護送、儀式這類停不下來的就等它做完。
    *   原本同一瞬間全部開演，後開的對話蓋掉前一段，前一場永遠等不到結束（礁灣的海賊＋汐音的母親互卡）。 */
   let AQ = [], AR = [], arT = -99, arI = 0;
-  const arOk = r => r.map === SC.id && cur(r.q) === r.step, auto = (q, step, f) => { AQ.push({ q, step, f, map: SC.id, t: G.t }); };
-  const arPr = x => (x.q.id === G.RPG.d().track || x.q.id === Q.tapQ ? 0 : x.q.main ? 1 : 2);
-  function autoStep() { G.DLG.pump(); const n = AR.length; AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || (HUB && HUB.card) || G.DLG.active() || G.mode !== 'play') return;   /* 換場卡片還蓋著（三天後、天黑了…）：等卡片退掉才開演，不在黑畫面底下說話 */
-    const S = G.QSTAGE, x = AQ.reduce((a, b) => (arPr(b) < arPr(a) ? b : a)), Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || Z || S.PK.length)) || !!(G.HW && G.HW.fight), tn = !!(TN.cur && TN.cur.q !== x.q); if (G.t - x.t < 30) return;
+  /* r3.884.0：不是任務、自己會開演的事（章末去後山看封印石、結局後日談、夥伴進地圖的話…）也一律排進同一個隊伍，不再各演各的。
+   *   Q.solo(編號, { pr 順序（-1 最先、0 主線、2 支線）, title, map, alive() 還要不要演, go(做完呼叫) }) */
+  Q.solo = (k, o) => { const map = o.map || SC.id; if (AQ.concat(AR).some(x => x.k === k && x.map === map)) return; AQ.push({ k, q: { id: k, title: o.title || '', main: o.pr < 1 }, step: null, map, t: G.t, pr: o.pr, solo: o, f() { o.go(() => { this.fin = 1; }); } }); };
+  /* 這張圖現在正在演別的事（任務的戲、打鬥、現場戲） */
+  Q.acting = k => { const S = G.QSTAGE; return AR.some(x => x.k !== k && arOk(x)) || !!(TN.cur && TN.cur.map === SC.id) || !!(S && (S.R || S.C || S.K || S.Z)); };
+  const arOk = r => r.map === SC.id && (r.solo ? !r.fin && (!r.solo.alive || r.solo.alive()) : cur(r.q) === r.step), auto = (q, step, f) => { AQ.push({ q, step, f, map: SC.id, t: G.t }); };
+  const arPr = x => (x.solo ? x.pr : x.q.id === G.RPG.d().track || x.q.id === Q.tapQ ? 0 : x.q.main ? 1 : 2);
+  /* 同一趟進來，主線或章末的事演過了 → 支線不接著自己開演：在要說話的人頭上掛標記，等玩家找他；離開再進來照舊 */
+  let bigAt = '', bigL = 0; const hold = x => { const pr = x.pr && typeof x.pr === 'function' ? (x.q.main ? 0 : 2) : arPr(x); if (x.ok || bigAt !== SC.id || x.q.main || (pr < 1 && bigL >= 0)) return false; if (!x.m || !(HUB.marks || []).includes(x.m)) { const n = G.NPC.find(o => o.djB && !o.home && o.x > -900) || null, H = G.H, p = n ? [n.x, n.y] : SC.snap ? SC.snap(H.x + (H.face || 1) * 150, H.y, 'open', 160) || [H.x, H.y] : [H.x, H.y];
+      x.m = { id: 'aq:' + x.q.id, n, x: p[0], y: p[1], label: n ? n.name : x.q.title, kind: 'talk', run: () => { x.ok = 1; x.t = G.t - 60; HUB.marks = HUB.marks.filter(m => m !== x.m); } }; HUB.marks.push(x.m); } if (x.m.n) { x.m.x = x.m.n.x; x.m.y = x.m.n.y; } return true; };
+  function autoStep() { G.DLG.pump(); if (bigAt && bigAt !== SC.id) { bigAt = ''; bigL = 0; } for (const r of AR) if (arOk(r) && arPr(r) < 1) { bigAt = SC.id; bigL = Math.min(bigL, arPr(r)); } const n = AR.length; for (const x of AQ) if (x.solo && x.solo.drop && !arOk(x)) x.solo.drop(); AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || (HUB && HUB.card) || G.DLG.active() || G.mode !== 'play') return;   /* 換場卡片還蓋著（三天後、天黑了…）：等卡片退掉才開演，不在黑畫面底下說話 */
+    const A9 = AQ.filter(x => !hold(x)); if (!A9.length) return; const S = G.QSTAGE, x = A9.reduce((a, b) => (arPr(b) < arPr(a) ? b : a)), Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || Z || S.PK.length)) || !!(G.HW && G.HW.fight), tn = !!(TN.cur && TN.cur.q !== x.q); if (G.t - x.t < 30) return;
     if (AR.length || act || tn) { arI = act ? 0 : arI + (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally) ? 1 : 3); const sw = arPr(x) === 0 && Z && Z.o.q && Z.o.q !== x.q && S.canPark();
       /* 前一件什麼都沒在演就不一直擋著：三十秒讓位（場上有敵人算九十秒，可能正在打）；玩家追蹤的那件只等五秒（十五秒） */
       if (sw) S.park(); else if (act || arI < (arPr(x) === 0 ? 900 : 5400)) return; } else if (G.t - arT < 60) return;
@@ -120,11 +128,18 @@ G.MOD(530, '53_quest', (function () {
   function turnStep() { for (const [k, o] of TN.W) if (o.map !== SC.id || !o.alive()) TN.W.delete(k); if (TN.cur && (TN.cur.map !== SC.id || !TN.cur.alive())) { TN.cur = null; TN.t = G.t; } if (G.DLG.active() || SC.trans || G.mode !== 'play') return;
     /* 看板的精英、掛札還沒去打，又接了任務：讓任務先 */
     if (TN.cur) { if (TN.cur.pr() < 4 || !TN.W.size) return; const p = TN.cur.pr(), up = [...TN.W.values()].some(o => o.pr() < p), hot = G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && Math.hypot(e.x - G.H.x, e.y - G.H.y) < 420); if (!up || hot) { TN.w = 0; return; } if (++TN.w < 1200) return; TN.w = 0; TN.cur = null; }
-    if (!TN.W.size || G.t - TN.t < 180) return; const o = [...TN.W.values()].reduce((a, b) => (b.pr() < a.pr() ? b : a)), S = G.QSTAGE, Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || (Z && Z.o.q !== o.q))) || !!(G.HW && G.HW.fight) || !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || !!(G.KENGO && G.KENGO.on) || AR.some(r => r.q !== o.q); if (AQ.some(x => x.q !== o.q && qPr(x.q) <= o.pr())) return;   /* 有要先演的戲：演完再開打 */
+    if (!TN.W.size || G.t - TN.t < 180) return; const W9 = [...TN.W.values()].filter(o => !(o.q && hold(o))); if (!W9.length) return; const o = W9.reduce((a, b) => (b.pr() < a.pr() ? b : a)), S = G.QSTAGE, Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || (Z && Z.o.q !== o.q))) || !!(G.HW && G.HW.fight) || !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || !!(G.KENGO && G.KENGO.on) || AR.some(r => r.q !== o.q); if (AQ.some(x => x.q !== o.q && (x.solo ? x.pr : qPr(x.q)) <= o.pr())) return;   /* 有要先演的戲：演完再開打 */
     if (act) { if (Z && Z.o.q && Z.o.q !== o.q && o.pr() === 1 && S.canPark()) S.park(); else if (++TN.w < 5400 || S.R || S.C || S.K || (G.HW && G.HW.fight)) return; } TN.w = 0; TN.W.delete(o.key); TN.cur = o; if (o.go) o.go(); }
   Q.TN = TN;
   /* 這件在等哪一件做完（任務列、箭頭用） */
   Q.autoWait = q => { const tw = [...TN.W.values()].some(o => o.q === q); if (tw && TN.cur && TN.cur.q && TN.cur.q !== q) { const e = G.E.find(e => e.qid === TN.cur.q.id && e.st !== 'dead' && e.hp > 0); return { title: TN.cur.q.title, at: e ? { x: e.x, y: e.y } : null }; } if (!tw && !AQ.some(x => x.q === q)) return null; const S = G.QSTAGE, Z = S && S.Z, r = AR.find(x => x.q !== q) || (Z && Z.o.q && Z.o.q !== q ? { q: Z.o.q } : null); if (!r) return null; const m = Q.marks.find(k => k.q === r.q && k.x > -900), a = !m && S && S.aim(r.q); return { title: r.q.title, at: m || (a ? { x: a[0], y: a[1] } : null) }; };
+  /* ========== 這張圖現在在忙什麼（r3.884.0：全遊戲只問這裡）==========
+   * 有兩件不一樣的事，以前混在一起用，所以有時一起發生、有時卡著等：
+   *   Q.mapBusy(圖)＝有任務「會用到」這張圖（接了還沒做也算）→ 只拿來挑地點：世界事件、懸賞不要挑這張。
+   *   Q.now(1)     ＝只問怪要不要停：路上的小事件（不清場的）不算，怪照常在。
+   *   Q.now()      ＝這張圖「現在正在」演戲、打任務的怪，或輪到了馬上要開始 → 平常的怪先不出、別的劇情先不開口。
+   * 支線只是接了、還沒去做：不算在忙。支線在等玩家來找的（標記掛在頭上）：也不算。 */
+  Q.now = sp => { const S = G.QSTAGE; if (AR.some(arOk) || (S && (S.R || S.C || S.K || (S.Z && (!sp || S.Z.q0)))) || (Q.hold && Q.hold.step && Q.hold.step.map === SC.id)) return 'play'; if (TN.cur && TN.cur.map === SC.id) return 'fight'; if (AQ.some(x => arOk(x) && !hold(x)) || [...TN.W.values()].some(o => o.map === SC.id && o.alive() && o.pr() < 4 && !(o.q && hold(o)))) return 'next'; return ''; };
   Q.AQ = () => ({ AQ, AR });
   const run = (lines, cb) => G.DLG.start(typeof lines === 'function' ? lines() : lines, cb);
   /* r3.18.3：沒有路人圖的委託人（頭目／夥伴）→ 用頭目／夥伴圖集的待機動作站在標記處 */
@@ -604,6 +619,7 @@ G.MOD(940, '95_board', (function () {
 /* ■ 185_evfix
  * 內容    : ・先戰後查：地圖上有事件、任務波次、頭目戰、守點，或任何進行中的任務步驟落在這張圖時，不自動出怪；
  *             全部結束約 1 秒後恢復，3 秒後出第一批（跟世界事件同一套規則）。
+ *             r3.884.0：只看「現在正在演、正在打」（53 Q.now）；支線接了還沒去做，照常出怪，只是不生在任務點旁邊（03 fieldNpcs）。
  *           ・事件場次（B01）：世界事件開始／每格執行期間生出的人物記上場次；結束後（對話講完）淡出退場；
  *             載入較晚、場次已結束才登場的人直接退場；事件陣地物件（含大筒）一起淡出。
  *           ・分裂（B03）：分裂出來的子怪繼承事件歸屬（ev）與母體；救援類事件母體倒下後，子怪全倒才結算。
@@ -616,8 +632,6 @@ G.MOD(1700, '185_evfix', (function () {
   'use strict';
   const SC = G.SC, H = G.H, RT = 360;   /* 02_scene 的 RESPAWN_T（r3.564：1500 → 360） */
   /* ======================= 一、先戰後查 ======================= */
-  function qBusy(id) { const Q = G.QST; if (!Q || !Q.L) return false; if (Q.hold && Q.hold.step && Q.hold.step.map === id) return true; const qs = G.SAVE.data.qs || {};
-    return Q.L.some(q => { const s = qs[q.id]; if (!s || s.done) return false; const st = q.steps && q.steps[s.s]; return !!(st && st.map === id && st.t !== 'goto' && !st.spawnOk); }); }
   /* r3.373.0：第一次打頭目（章節頭目、副本小頭目）的那一趟，地圖不出小怪；打完後要重新進圖才開始生怪 */
   /* r3.374.0：主線任務在這張圖（進行中的這一步、或剛好要開始的主線第一步）→ 這一趟整趟不生怪（一經判定到離開地圖為止）；
    *  進場 6 秒內判定到的話，已經生出來的一般怪一起收掉。任務做完也要換圖再進來才生怪。 */
@@ -625,7 +639,7 @@ G.MOD(1700, '185_evfix', (function () {
   function mainPend(id) { const Q = G.QST; if (!Q || !Q.L) return false; const qs = G.SAVE.data.qs || {}, H = G.HUB;
     return Q.L.some(q => { if (!q.main) return false; const s = qs[q.id]; if (s && s.done) return false; let st = null;
       if (s) st = q.steps && q.steps[s.s];
-      else { if (q.after && ![].concat(q.after).every(Q.isDone)) return false; let ok = !q.need; if (!ok) { try { ok = !!q.need(); } catch (x) {} } if (!ok && H && H.chOf && q.ch && H.chOf(id) === q.ch) ok = !q.postBoss; if (!ok) return false;
+      else { if (q.after && ![].concat(q.after).every(Q.isDone)) return false; let ok = !q.need; if (!ok) { try { ok = !!q.need(); } catch (x) {} } if (!ok && q.ch > 1 && H && H.chOf && H.chOf(id) === q.ch && !(G.SAVE.data.flags || {})['ch' + q.ch]) ok = !q.postBoss; if (!ok) return false;   /* 章節旗標要踏進來才設，只有這種「馬上就能開始」的才先算；條件真的沒到的不算（原本第一章〈回禮〉要打完三兄弟才能接，卻讓杉林溪橋一直不出怪） */
         st = (q.steps || []).find(x => !(x.skip && x.skip())); }
       return !!(st && st.map === id && st.t !== 'goto' && !st.spawnOk); }); }   /* r3.435.0：spawnOk＝這一步要靠打怪（收集神石），照常生怪 */
   G.SPAWNHOLD = id => !!id && (id === NOQ || id === FIRST);   /* 給懸賞／妖怪委託等進場生精英的模組查 */
@@ -636,7 +650,8 @@ G.MOD(1700, '185_evfix', (function () {
   function busy(id) { if (FIRST && FIRST === id) return 'first'; if (NOQ && NOQ === id) return 'main';
     if (id && !SC.trans && G.t % 15 === 0 && mainPend(id)) { NOQ = id; if (G.t - enT < 360) sweep(); return 'main'; }   /* 每 15 格查一次 */
     const c = G.EV && G.EV.cur; if (c && !c.done && !c.keepSpawn && !c.quiet) return 'ev';
-    if (G.QWAVE && G.QWAVE.on) return 'qw'; const B = G.BOSS; if (B && B.enc && !B.enc.done) return 'boss'; return qBusy(id) ? 'q' : ''; }
+    if (G.QWAVE && G.QWAVE.on) return 'qw'; const B = G.BOSS; if (B && B.enc && !B.enc.done) return 'boss'; const w = id === SC.id && G.QST && G.QST.now ? G.QST.now(1) : ''; if (w && G.t - enT < 360) sweep(); return w; }   /* 剛進來就輪到任務開打：已經生出來的一般怪先收掉，不混在一起 */
+  G.QST.hush = busy;   /* '' 可以出怪｜first 頭目第一次｜main 主線在這裡等你（這一趟不出）｜ev 事件｜qw 波次｜boss 頭目戰｜play／fight／next 正在演、正在打、馬上要開始 */
   let HELD = null, relT = 0;
   (function hkA(n) { n = n || 0; if (!SC.autoSpawn || !G.EV || !G.QST || !G.NPCLIFE) { if (n < 400) setTimeout(() => hkA(n + 1), 50); return; }
     const as0 = SC.autoSpawn; SC.autoSpawn = function () { if (busy(SC.id)) { this.auto = false; HELD = SC.id; relT = 0; if (G.SPAWNQ) G.SPAWNQ.on = false; return; } return as0.apply(this, arguments); }; })();
@@ -736,7 +751,7 @@ G.MOD(1760, '191_rumor', (function () {
       { label: '之後再說', then: [] }] }]); }
   let tk = 0;
   (function hk() { if (!G.STORY || !G.STORY.step) return G.WAIT(hk, 80); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0();
-      if (++tk % 45 || G.mode !== 'play' || busy() || (G.QSTAGE && (G.QSTAGE.Z || G.QSTAGE.R || G.QSTAGE.C || G.QSTAGE.K)) || !['hub_city', 'hub_shrine'].includes(SC.id)) return;
+      if (++tk % 45 || G.mode !== 'play' || busy() || Q.now() || (G.QSTAGE && (G.QSTAGE.Z || G.QSTAGE.R || G.QSTAGE.C || G.QSTAGE.K)) || !['hub_city', 'hub_shrine'].includes(SC.id)) return;
       if (Q.L.some(q => { if (!q.main || !Q.active(q.id)) return false; const c = Q.cur(q.id); return c && c.map === SC.id && (c.t === 'fn' || c.t === 'kill' || c.t === 'cut'); })) return;   /* r3.847.0：主線正在這張圖演戲或打架，先不邀別的事 */
       const seen = F().rum || {}; for (const r of R) { const q = Q.by[r[0]]; if (!q || seen[r[0]] || !Q.avail(q)) continue; try { ask(r); } catch (x) { console.warn('rumor', x); } break; } }; })();
 }));

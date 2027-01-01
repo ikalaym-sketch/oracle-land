@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 332_dojo.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道場：段位、地圖、任務、掛札、事件
@@ -876,13 +876,13 @@ G.MOD(3000, '334_dojo_quest', (function () {
       if (!o.hit && ms >= dur * 0.45) { o.hit = 1; const e = o.tg; if (alive(e) && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 2.2) { if (o.pct && !e.boss) e.hp = Math.max(1, e.hp - e.hpMax * o.pct * (e.elite ? 0.3 : 1));   /* pct＝每一下至少扣這個比例：不管等級，他們都真的打得倒妖怪 */ G.damageOni(e, o.dmg || (o.k === 'gensai' ? 1.1 : 0.6), false); if (!alive(e)) { e._kb = o.k; o.n = (o.n || 0) + 1; } if (G.VX && G.VX.impact) G.VX.impact({ x: e.x, y: e.y, z: 0.6 }); } }
       if (ms >= dur) { o.st = 'idle'; o.clip = u.act.idle; o.t0 = G.t; o.cd = 40 + Math.random() * 40; } return; }
     o.cd--; const e = near(o); let tx, ty, reach = false;
-    if (e) { [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.1);   /* 一起打同一隻：分站左右前後（69_stand），原本三個人算出來是同一點 */ o.face = e.x > o.x ? 1 : -1; reach = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.5; }
+    if (e) { [tx, ty] = G.STAND.SPOT(o, e, HH() * 1.1);   /* 一起打同一隻：分站左右前後（69_stand），原本三個人算出來是同一點 */ G.STAND.turn(o, e.x - o.x); reach = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < HH() * 1.5; }
     else if (o.home) { tx = o.home[0]; ty = o.home[1]; } else [tx, ty] = G.STAND.TAIL(o);
     const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-    if (reach && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[A[Math.floor(Math.random() * A.length)]]; o.t0 = G.t; return; }
-    if (d > (e ? 8 : 40)) { const s = Math.min(d, e ? 3 : 2.8); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (!e) o.face = dx > 0 ? 1 : -1;
+    if (reach && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; G.STAND.turn(o, e.x - o.x, 1); const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[A[Math.floor(Math.random() * A.length)]]; o.t0 = G.t; return; }
+    if (e ? d > 8 : G.AMB.gait(o, d, 6, 40)) { const s = Math.min(d, e ? 3 : 2.8); if (d > 0.5 && !G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (!e) { if (o.home) G.STAND.turn(o, dx); else G.STAND.head(o, dx, d); }
       if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } }
-    else { if (!e && o.hf) o.face = o.hf; if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } } }
+    else { if (!e) { if (o.hf) o.face = o.hf; else if (!o.home && Math.abs(H.x - o.x) > 6) G.STAND.turn(o, H.x - o.x); } if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } } }
   function drop(o) { if (o) G.NPC = G.NPC.filter(n => n !== o); return null; }
   /* 借隊伍：DJ.crewOn([[誰, x, y, 其他設定]…]) → { L, off() }；說話時人站在原地，off() 收掉 */
   DJ.crewOn = L => { if (CW) CW.L.forEach(drop); const c = CW = { sid: SC.id, L: L.map(([k, x, y, p]) => mk(k, x, y, 0, p)) }; c.off = () => { c.L.forEach(drop); if (CW === c) CW = null; }; return c; };
@@ -1154,8 +1154,8 @@ G.MOD(3050, '340_dojo_events', (function () {
   function allyStep(o) { if (!G.NPC.includes(o)) G.NPC.push(o); o.alpha = Math.min(1, o.alpha + 0.06); const u = o.u; if (!u) return;
     if (o.st === 'atk') { const ms = (G.t - o.t0) * 16.7, dur = G.ANIM.dur(o.clip) || 700; if (!o.hit && ms >= dur * 0.45) { o.hit = 1; if (alive(o.tg) && Math.abs(o.tg.x - o.x) < K(o.y) * 2) { G.damageOni(o.tg, 1.4, true); if (G.VX && G.VX.impact) G.VX.impact({ x: o.tg.x, y: o.tg.y, z: 0.6 }); } } if (ms >= dur) { o.st = 'idle'; o.clip = u.act.idle; o.t0 = G.t; o.cd = 30 + Math.random() * 30; } return; }
     o.cd--; let e = null, bd = 1e9; for (const q of G.E) { if (!alive(q)) continue; const d = Math.hypot(q.x - o.x, q.y - o.y); if (d < bd) { bd = d; e = q; } } if (!e) { if (o.clip !== u.act.idle) { o.clip = u.act.idle; o.t0 = G.t; } return; }
-    o.face = e.x > o.x ? 1 : -1; const [tx, ty] = G.STAND.SPOT(o, e, K(e.y) * 1.1), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-    if (d < 14 && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[pick(A)]; o.t0 = G.t; return; }
+    G.STAND.turn(o, e.x - o.x); const [tx, ty] = G.STAND.SPOT(o, e, K(e.y) * 1.1), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+    if (d < 14 && o.cd <= 0) { o.st = 'atk'; o.hit = 0; o.tg = e; G.STAND.turn(o, e.x - o.x, 1); const A = ['atk1', 'atk2', 'atk3'].filter(a => u.act[a]); o.clip = u.act[pick(A)]; o.t0 = G.t; return; }
     if (d > 6) { const s = Math.min(d, 3.4); if (!G.tryMove(o, dx / d * s, dy / d * s)) o.x += dx / d * s; if (o.clip !== u.act.walk) { o.clip = u.act.walk || u.act.idle; o.t0 = G.t; } } }
   function yashu() { const o = st(); if (o.yashu || SC.id !== DM || busy() || !(Q && Q.isDone('dj_m3'))) return false; o.yashu = 1; G.SAVE.markDirty();
     const help = MAIN8.filter(won).sort(() => Math.random() - 0.5).slice(0, 2);
@@ -1180,7 +1180,7 @@ G.MOD(3050, '340_dojo_events', (function () {
     if (F().dj_hw7) return place(); F().dj_hw7 = 1; G.SAVE.markDirty();
     G.DLG.start(G.LN('340_dojo_events.16'), place); }
   function gate() { if (F().dj_gate || st().r < 0 || SC.id !== 'hub_city') return; const s7 = F().hw7s; if (!(s7 && s7.south) || !F().dj_hw7) return; if (G.HW && G.HW.W7 && G.HW.W7.W && G.HW.W7.W.on) return;
-    F().dj_gate = 1; G.SAVE.markDirty(); G.STORY.later(90, () => { if (!G.DLG.active()) G.DLG.start(G.LN('340_dojo_events.17')); }); }
+    G.QST.solo('dj_gate', { pr: 2, go: end => { F().dj_gate = 1; G.SAVE.markDirty(); G.DLG.start(G.LN('340_dojo_events.17'), end); } }); }
 
   /* ---------- 每格／進圖 ---------- */
   (function hkS() { if (!G.step) return G.WAIT(hkS, 80); const s0 = G.step; G.step = function () { const r = s0.apply(this, arguments); if (G.mode !== 'play') return r;

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 10_banter.js
- * 版本    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴閒聊與台詞檔匯入
@@ -43,7 +44,12 @@ G.MOD(170, '10_banter', (function () {
   B.stage = () => { const t = B.tier(); return t === 't1' ? 'early' : t === 't2' ? 'mid' : t === 't3' || t === 't4' ? 'late' : 'post'; };
   /* 場景類別（依地圖名）：雪／海／洞／林／黃泉／沙 */
   const CTX = [['snow', /雪|冰|天池/], ['yomi', /黃泉|冥界/], ['cave', /地底湖/], ['sea', /海|港|灣|潮|礁|濱|浦|灘|漁|湖/], ['cave', /洞|窟|岩屋|坑道|礦坑|地底|地下/], ['desert', /荒漠|綠洲|沙/], ['forest', /林|竹|杉|森|松|後山/]];
-  B.ctx = () => { const n = ((G.D.scenes[G.SC.id] || {}).name) || ''; const c = CTX.find(([, re]) => re.test(n)); return c ? c[0] : null; };
+  const NOT = { sea: /樹海|東海道|雲海|海市|河灘|河港/, forest: /奧林匹斯/, snow: /雪見|岩漿/ };   /* 名字有這個字，可是圖上沒有 */
+  B.ctx = () => { const n = ((G.D.scenes[G.SC.id] || {}).name) || ''; const c = CTX.find(([k, re]) => re.test(n) && !(NOT[k] && NOT[k].test(n))); return c ? c[0] : null; };
+  /* r3.884.0：先看現在的天氣、早晚、這張圖有沒有話可說，沒有才說平常的；同一句 12 分鐘內不重複 */
+  B.line = (id, here) => { const T = G.TEXT; if (!T || !T.L || !T.L.s.length) return null; const A = T.L.s.filter(r => r[0] === id && (!here || r[1].length) && T.fit(r, 1) && !(G.t - (B.pairT[r[7]] || -1e9) < 43200)); if (!A.length) return null;
+    const g = [0, 1, 2].map(k => A.filter(r => T.spec(r, 1) === k)), q = Math.random(), L9 = [q < 0.45 ? 2 : q < 0.85 ? 1 : 0, 1, 2, 0].map(k => g[k]).find(x => x.length); const r = L9[Math.floor(Math.random() * L9.length)]; B.pairT[r[7]] = G.t; return r[7]; };
+  const say1 = l => { const T = G.TEXT; return (l || []).filter(x => typeof x === 'string' || !x.c || !T || T.ok(x.c)).map(x => typeof x === 'string' ? x : x.s); };   /* 有條件的句子寫成 { s, c } */
   /* 抽籤袋：同一池整輪抽完才重洗，換池（台詞變多／換段）就重洗 */
   const BAG = B.bag = {}; B.pairT = {};
   B.bagPick = (key, arr) => { if (!arr || !arr.length) return null; let b = BAG[key];
@@ -61,11 +67,13 @@ G.MOD(170, '10_banter', (function () {
   B.trigger = function (kind, force) {
     const p = party(); if (!p.length || G.mode !== 'play') return;
     if (kind === 'enter') { const sid = G.SC.id, reg = sid.slice(0, 5); if (sid === 'hub_shrine' && !G.SAVE.data.flags.matsu) return;   // 剛開場不說「回來了」
+      for (const id of p.slice().sort(() => Math.random() - 0.5)) { const key = 'n' + id + sid; if (B.seen[key] && Math.random() < 0.3) continue; const t = B.line(id, 1); if (!t) continue; B.seen[key] = 1; if (B.say(id, t, true)) return; }   /* 這張圖有話說的先說 */
       for (const id of p) { const e = L[id].enter, lines = e[sid] || e[reg]; if (!lines) continue;
         const key = id + sid; if (B.seen[key] && Math.random() < 0.6) continue; B.seen[key] = 1; if (B.say(id, pick(id, lines, 'e' + sid), true)) return; } return; }
     if (kind === 'idle' && p.length >= 2 && Math.random() < 0.35) { const ok = PAIR.filter(c => pairOk(c, p) && !(G.t - (B.pairT[(Array.isArray(c) ? c : c.l)[0][1]] || -1e9) < 15 * 3600)); if (ok.length) { const c = B.bagPick('pair:' + p.slice().sort().join('+') + ':' + B.tier(), ok); B.pairT[(Array.isArray(c) ? c : c.l)[0][1]] = G.t;   /* 同一組對話 15 分鐘內不再說 */ B.queue = (Array.isArray(c) ? c : c.l).slice(); const [id, t] = B.queue.shift(); B.say(id, t, true); return; } }
     const id = p[Math.floor(Math.random() * p.length)];
-    if (kind === 'idle') { const o = L[id], st = o.stage || {}, tr = B.tier(), tl = st[tr] || st[B.stage()] || [], cx = B.ctx(), cl = cx && o.ctx ? o.ctx[cx] || [] : [];
+    if (kind === 'idle') { { const t = Math.random() < 0.72 ? B.line(id) : null; if (t) { B.say(id, t, force); return; } }
+      const o = L[id], st = o.stage || {}, tr = B.tier(), tl = say1(st[tr] || st[B.stage()]), cx = B.ctx(), cl = cx && o.ctx ? o.ctx[cx] || [] : [];
       if (cl.length && Math.random() < 0.3) { B.say(id, pick(id, cl, 'c' + cx), force); return; }
       if (tl.length && Math.random() < 0.6) { B.say(id, pick(id, tl, tr), force); return; }   /* 這一段的劇情台詞優先 */
       B.say(id, pick(id, o.idle, 'idle'), force); return; }
@@ -85,7 +93,7 @@ G.MOD(170, '10_banter', (function () {
   /* r3.19.1：說話的夥伴在場時，改畫在夥伴頭頂的泡泡（不再與左側頭像重疊） */
   /* r3.146.0：左上頭像欄範圍（主角＋夥伴＋放招泡泡） */
   const hudRect = () => { const n = (G.PARTY && G.PARTY.list ? G.PARTY.list.length : 0); return { x1: Math.max(Math.min(G.SAFE.l, 6) + 8 + 44 + 46 + 120, (G.UI && G.UI.PR) || 0), y1: (G.SUMI && G.SUMI.bot && n ? G.SUMI.bot : G.SUMI && G.SUMI.top) || G.SAFE.t + 84 + n * 58 }; };
-  function head(c, d, a) { const P = G.PARTY && G.PARTY.list.find(q => q.id === c.id && q.st !== 'down'); if (!P || G.DLG.active()) return false;
+  function head(c, d, a) { const P = c.id === 'xue' ? (G.XUE && G.XUE.o && !G.XUE.o.hid && G.NPC.includes(G.XUE.o) ? G.XUE.o : G.NPC.find(n => n.npc === 'xue' && n.x > -900)) : G.PARTY && G.PARTY.list.find(q => q.id === c.id && q.st !== 'down'); if (!P || G.DLG.active()) return false;
     const sc = G.SC.depth(P.y), p = G.SC.overPt(P, G.HERO_H * sc * 1.25); if (p.x < 0 || p.x > G.LW || p.y < 0 || p.y > G.LH) return false;
     ctx.globalAlpha = Math.max(0, a); ctx.font = `700 ${12 * G.FS()}px ${G.FONT}`;
     const lines = G.wrap(c.text, Math.min(240, G.LW * 0.32)), lh = 16 * G.FS(), w = Math.max(...lines.map(l => ctx.measureText(l).width), ctx.measureText(d.name).width) + 22, h = 20 + lines.length * lh;
@@ -134,13 +142,27 @@ G.MOD(650, '63_text', (function () {
     if (c.choice) for (const k in c.choice) if ((Q.choice ? Q.choice(k) : null) !== c.choice[k]) return false;
     if (c.notchoice) for (const k in c.notchoice) if ((Q.choice ? Q.choice(k) : null) === c.notchoice[k]) return false;   /* r3.27.2：抉擇不是某值 */
     if (c.done && !Q.isDone(c.done)) return false; if (c.notdone && Q.isDone(c.notdone)) return false;   /* r3.27.2：任務完成／未完成 */
-    if (c.joined && !F()['join_' + c.joined]) return false; if (c.notjoined && F()['join_' + c.notjoined]) return false;   /* r3.27.6 */
-    if (c.ending && F().ending !== c.ending) return false;   /* r3.27.6：結局 */
+    if (c.joined && ![].concat(c.joined).every(joined)) return false; if (c.notjoined && F()['join_' + c.notjoined]) return false;   /* r3.27.6 */
+    if (c.ending && ![].concat(c.ending).includes(F().ending)) return false;   /* r3.27.6：結局 */
+    /* r3.884.0：city＝兩岸城沒有被佔；xue＝小雪在畫面上；home＝不在神州；dojo＝道場段位；hp＝血少的時候；wx／t＝天氣、早晚 */
+    if (c.city && Q.isDone('hw1') && !Q.isDone('hw8')) return false; if (c.xue && !T.xueHere()) return false; if (c.home && G.SZM && G.SZM.SCN && G.SZM.SCN[G.SC.id]) return false;
+    if (c.dojo !== undefined) { const d = G.RPG.d().dojo; if (!d || !(d.r >= c.dojo)) return false; } if (c.hp && !(G.H.hp < G.H.hpMax * 0.5)) return false; if ((c.wx !== undefined || c.t) && !T.tw(c.t || 'any', c.wx === undefined ? 'any' : c.wx)) return false;
     if (c.gte) for (const k in c.gte) if (!((Q[k] ? Q[k]() : 0) >= c.gte[k])) return false;   /* r3.27.4：數值 ≥ */
     if (c.lt) for (const k in c.lt) if (!((Q[k] ? Q[k]() : 0) < c.lt[k])) return false;   /* r3.27.4：數值 < */
     return true; }
   const pick = L => (G.ID && G.ID.norm ? G.ID.norm(L) : L).filter(l => ok(l.cond)).map(l => l.choice ? { choice: l.choice } : Object.assign({ who: l.who || '', text: l.text }, l.pid ? { pid: l.pid } : null, l.sky ? { sky: l.sky } : null));   /* r3.266.0：保留 pid（指定半身像）；r3.710.0：保留選項行（後日談的小動作） */
   T.ok = ok; T.pick = pick;
+  /* ---------- 看天氣、早晚、地點、進度的台詞（a/text/talk.json）----------
+   * r 居民單句 [誰, 地圖[], 時段, 天氣, 進度起, 進度迄, 條件, 句子]；c 居民互聊 [[甲, 乙], 地圖[], …, [[0|1, 句子]…]]
+   * s 夥伴單句 [夥伴, 地圖[], …, 句子]；y 夥伴互聊 [地圖[], 時段, 天氣, 起, 迄, 條件, [[說話的人, 句子]…]]
+   * 地圖空的＝到處都會說；時段 dawn／day／dusk／night／any；天氣同 217（''晴 c 陰 r 雨 f 霧 R 大風雪 S 風沙，可寫兩種）／any */
+  T.L = { r: [], c: [], s: [], y: [] };
+  T.xueHere = () => { const X = G.XUE && G.XUE.o; return !!(X && !X.hid && !X.safe && X.x > -900 && G.NPC.includes(X)) || G.NPC.some(n => n.npc === 'xue' && n.x > -900 && !n.evOff); };
+  T.tw = (t, wx) => { const MF = G.MAPFX, id = G.SC.id; if (!MF || !MF.can) return t === 'any' && wx === 'any';
+    if (t !== 'any') { if (!MF.can(id)) { if (t !== 'night' || !(MF.isN && MF.isN(id))) return false; } else { const m = MF.clk(), b = m >= 19.1 || m < 1 ? 'dawn' : m < 8.4 ? 'day' : m < 10.9 ? 'dusk' : 'night'; if (b !== t) return false; } }
+    if (wx !== 'any') { const w = MF.wxNow || ''; if (wx === '' ? w !== '' || !(MF.wxCan && MF.wxCan(id)) : !w || !wx.includes(w)) return false; } return true; };
+  T.fit = (r, o) => { const m = r[o]; return (!m.length || m.includes(G.SC.id)) && (!G.AMB || !G.AMB.inP || G.AMB.inP(r[o + 3], r[o + 4])) && T.tw(r[o + 1], r[o + 2]) && (!r[o + 5] || ok(r[o + 5])); };
+  T.spec = (r, o) => r[o + 1] !== 'any' || r[o + 2] !== 'any' ? 2 : r[o].length ? 1 : 0;   /* 2＝看現在的天氣早晚；1＝這張圖專屬；0＝哪裡都行 */
   /* r3.280.0：跟隊插話只留最相關的一位——連續兩句以上的夥伴插話，依專長關鍵字、本章主場挑一句 */
   const KW = { shiro: /味|聞|鼻|嗅/, kuzuha: /符|術|式神|狐|幻|墨|紙/, hayate: /路|風|天上|方向|傳|飛|前頭|看前/, shion: /水|潮|河|海|浪|傷|喘|吃|喝|累/, ibaraki: /鬼|人類|酒/, yorimitsu: /鬼|刀/, takemikazuchi: /雷/, enno: /山|符|修行/ };
   const HOST = { 2: 'shion', 3: 'kuzuha', 4: 'hayate', 5: 'ibaraki', 8: 'ibaraki', 10: 'shion' }, WEAK = /站穩|守後面|我守後|別走散|別分散/;
@@ -208,7 +230,7 @@ G.MOD(650, '63_text', (function () {
   /* r3.56.0：後山封印石旁固定站一個小雪（不靠跟隨），找她說話才開始；對話時鏡頭移到封印石 */
   let xeN = null;
   const xeSpot = () => { const n = xeStand(); if (!n) return null; return (G.SC.snap && G.SC.snap(n[0] - 110, n[1] - 30, 'open', 120)) || [n[0] - 110, n[1] - 30]; };
-  function xePlace() { if (G.SC.id !== 'hub_mountain' || !xePend() || busyQ('hub_mountain')) return; const p = xeSpot(); if (!p) return;
+  function xePlace() { if (G.SC.id !== 'hub_mountain' || !xePend() || Q.acting('xe')) return; const p = xeSpot(); if (!p) return;
     if (!xeN || !G.NPC.includes(xeN)) { xeN = { npc: 'xue', xe: 1, name: '小雪', pid: 'xue', x: p[0], y: p[1], face: 1, keep: 1 }; G.NPC.push(xeN); }
     if (!G.HUB.marks.some(m => m.id === 'xue_end')) G.HUB.marks.push({ id: 'xue_end', n: xeN, x: xeN.x, y: xeN.y, label: xePend().c >= 11 ? '小雪・說說話' : '小雪・封印檢查', kind: 'talk', main: true, run: xeRun }); }
   let XB = 0;
@@ -221,15 +243,16 @@ G.MOD(650, '63_text', (function () {
   /* r3.263.0：後日談回神社報告完，小雪直接邀你去後山（淡出到封印石前、自動開始）；第 11 章封印石已碎，就在神社說話；封印檢查做完才出「第X章 完」與下一章開場 */
   let XA = 0, PE = 0;   /* PE＝走進神社時就已經該去後山了 → 小雪頭上掛標記，等你找她說話（r3.879.0；原本一進神社就自動開口） */
   const xeMark = () => { if (G.SC.id !== 'hub_shrine' || G.HUB.marks.some(m => m.id === 'xue_inv')) return; const n = G.NPC.find(o => o.npc === 'xue' && o.x > -999); if (n) G.HUB.marks.push({ id: 'xue_inv', keep: 'hub_shrine', n, x: n.x, y: n.y, label: '小雪', kind: 'talk', main: true, run: () => { const p = xePend(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'xue_inv'); if (p) { F()['xi_' + p.c] = 1; G.SAVE.markDirty(); xeInvite(); } } }); };
-  function xeInvite() { const p = xePend(); if (!p || G.DLG.list || busyQ('hub_shrine') || (G.HUB.pending && G.HUB.pending(p.c + 1) && false)) return;
+  function xeInvite() { const p = xePend(); if (!p || G.DLG.list || Q.acting() || (G.HUB.pending && G.HUB.pending(p.c + 1) && false)) return;
     if (p.c >= 11) { G.STORY.later(30, () => { if (G.SC.id === 'hub_shrine' && xePend()) xeRun(); }); return; }
     G.DLG.start(G.LN('63_text.1'), () => { XA = p.c; G.SC.trans = { t: 0, to: 'hub_mountain', at: xeBelow() }; }); }
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); G.CAMLOOK = null; xeN = null; PE = id === 'hub_shrine' && !!xePend(); if (id !== 'hub_shrine' && id !== 'hub_mountain') return;
-    if (id === 'hub_mountain' && xePend() && !busyQ('hub_mountain')) { if (!XA) xeDrop(); XA = XA || xePend().c; }   /* r3.783.0：自己走進後山也一樣：站到封印石下方、直接開始 */
+    if (id === 'hub_mountain' && xePend()) { if (!XA) xeDrop(); XA = 0;   /* r3.884.0：排進同一個隊伍、排最前面：後山還有別的任務（例：新八挖山鐵砂）就等封印石看完；原本只有「自己走進來」會檢查，小雪邀過來的沒檢查，兩件一起演 */
+      Q.solo('xe', { pr: -1, title: '和小雪看封印石', alive: () => !!(XB || xePend()), go: () => { xePlace(); xeRun(); } }); }   /* r3.783.0：自己走進後山也一樣：站到封印石下方、直接開始 */
     G.STORY.later(80, () => { if (G.SC.id !== id || !xePend()) { XA = 0; return; }
-      if (id === 'hub_shrine') return; xePlace(); if (XA) { XA = 0; G.STORY.later(30, () => { if (G.SC.id === 'hub_mountain' && xePend() && !G.DLG.list) xeRun(); }); } }); };
-  let xiT = 0; (function hkInv() { if (!G.STORY || !G.STORY.step) return G.WAIT(hkInv, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.SC.id === 'hub_shrine' && ++xiT % 45 === 0 && !G.DLG.list && G.mode === 'play' && xePend() && !G.SC.trans) { const p = xePend(); if (PE || F()['xi_' + p.c]) { if (!busyQ('hub_shrine')) xeMark(); } else { F()['xi_' + p.c] = 1; xeInvite(); } } }; })();   /* 在神社報告完（同一張圖）時也邀一次 */
+      if (id === 'hub_mountain') xePlace(); }); };
+  let xiT = 0; (function hkInv() { if (!G.STORY || !G.STORY.step) return G.WAIT(hkInv, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); if (G.SC.id === 'hub_shrine' && ++xiT % 45 === 0 && !G.DLG.list && G.mode === 'play' && xePend() && !G.SC.trans) { const p = xePend(); if (Q.acting()) return; if (PE || F()['xi_' + p.c]) xeMark(); else { F()['xi_' + p.c] = 1; xeInvite(); } } }; })();   /* 在神社報告完（同一張圖）時也邀一次 */
   G.XE = { pend: xePend, run: () => xeRun(), npc: () => xeN, busy: () => !!XB,
     /* 從外面直接一起過去（小雪開口邀的，68）：第 11 章起在神社說話，之前到封印石前直接開始 */
     go() { const p = xePend(); if (!p || G.SC.trans) return; F()['xi_' + p.c] = 1; if (p.c < 11) XA = p.c; G.SC.trans = p.c >= 11 ? { t: 0, to: 'hub_shrine', at: null } : { t: 0, to: 'hub_mountain', at: xeBelow() }; },
@@ -401,7 +424,7 @@ G.MOD(680, '66_lines', (function () {
   /* ---------- 5. 開機載入 ---------- */
   const get = f => fetch('a/text/' + f + '?v=' + G.VER).then(x => x.ok ? x.json() : null).catch(() => null);
   const boot0 = G.ASSET.boot.bind(G.ASSET);
-  G.ASSET.boot = () => boot0().then(r => Promise.all([get('npc_daily.json'), get('party_banter.json')]).then(([a, b]) => { try { npc(a); banter(b); battle(); } catch (x) { console.warn('lines', x); } LN.yokai = Object.keys(T.slots).filter(k => /^yokai:/.test(k)).length; return r; }));
+  G.ASSET.boot = () => boot0().then(r => Promise.all([get('npc_daily.json'), get('party_banter.json'), get('talk.json')]).then(([a, b, c]) => { try { npc(a); banter(b); battle(); if (c && c.y) Object.assign(T.L, c); } catch (x) { console.warn('lines', x); } LN.yokai = Object.keys(T.slots).filter(k => /^yokai:/.test(k)).length; return r; }));
 }));
 
 /* ■ 119_banter2
@@ -422,28 +445,32 @@ G.MOD(1170, '119_banter2', (function () {
   const im0 = VX.impact; VX.impact = function () { const h0 = G.hitstop || 0, chain = G.t - hsT < 14; const r = im0.apply(this, arguments);
     if ((G.hitstop || 0) > h0) { if (chain) G.hitstop = Math.max(h0, Math.min(G.hitstop, h0 + 2)); else hsT = G.t; } return r; };
   /* ---------- 夥伴雙人對話 ---------- */
+  B.L.xue = B.L.xue || { face: null, name: '小雪', pid: 'xue' };
   const HERO = 'soma'; B.L[HERO] = B.L[HERO] || { face: 'face_soma', name: '蒼真', pid: 'soma' };
   const F = G.FN.flags, joined = id => id === 'shiro' ? !!F().shiroJoin : !!F()['join_' + id];
   const party = () => (G.PARTY && G.PARTY.slots ? G.PARTY.slots() : []).filter(id => id && joined(id) && B.L[id] && (!B.here || B.here(id)));   /* r3.486.0：不在場／合戰中不算 */
   const busy = () => G.mode !== 'play' || B.cur || (B.queue && B.queue.length) || G.DLG.active() || (G.MENU && G.MENU.open) || (G.STORY && G.STORY.cut) || G.SC.trans;
   const fighting = () => G.E.some(e => e.st !== 'dead' && !(e.delay > 0) && !e.npc && !e.train);
-  let bag = [], lastPair = -1e9, nextWalk = 0, pendT = 0, wasFight = false, lastScene = null;
+  let wn = 0, bag = [], lastPair = -1e9, nextWalk = 0, pendT = 0, wasFight = false, lastScene = null;
   /* r3.793.0：對話組可寫成 { t:[進度段], c:條件, l:[[id,句]…] }（舊的純陣列照用） */
   const PL = c => Array.isArray(c) ? c : c.l, gate = c => Array.isArray(c) || ((!c.t || !B.tier || c.t.includes(B.tier())) && (!c.c || !G.TEXT || G.TEXT.ok(c.c)));
   function usable(c, p) { if (!gate(c)) return false; c = PL(c); const sp = [...new Set(c.map(l => l[0]))], have = sp.filter(id => p.includes(id)); return have.length >= 2 || (sp.length === 2 && have.length === 2); }
-  function pair() { if (busy() || fighting() || G.t - lastPair < 40 * 60) return false; const p = party(); if (p.length < 2) return false;
+  /* r3.884.0：talk.json 的夥伴互聊——說話的人（最多兩位夥伴＋小雪＋主角）都在畫面上才說；看天氣早晚的、這張圖的優先 */
+  function talkY(p) { const T = G.TEXT; if (!T || !T.L || !T.L.y.length) return false; const xh = T.xueHere(), A = T.L.y.filter(r => r[6].every(([w]) => w === HERO || (w === 'xue' ? xh : p.includes(w))) && T.fit(r, 0) && !(G.t - (B.pairT[r[6][0][1]] || -1e9) < 54000)); if (!A.length) return false;
+    const g = [0, 1, 2].map(k => A.filter(r => T.spec(r, 0) === k)), q = Math.random(), L9 = [q < 0.4 ? 2 : q < 0.8 ? 1 : 0, 1, 2, 0].map(k => g[k]).find(x => x.length), r = L9[Math.floor(Math.random() * L9.length)]; B.pairT[r[6][0][1]] = G.t; B.queue = r[6].slice(1); B.say(r[6][0][0], r[6][0][1], true); lastPair = G.t; return true; }
+  function pair() { if (busy() || fighting() || G.t - lastPair < 25 * 60) return false; const p = party(); if (!p.length) return false; if (Math.random() < 0.75 && talkY(p)) return true; if (p.length < 2) return talkY(p);
     if (!bag.length) bag = B.PAIR.map((_, i) => i).sort(() => Math.random() - 0.5);
     for (let n = bag.length; n > 0; n--) { const i = bag.shift(), c = B.PAIR[i]; if (!c || !usable(c, p)) { bag.push(i); continue; }
       if (B.pairT && G.t - (B.pairT[PL(c)[0][1]] || -1e9) < 15 * 3600) { bag.push(i); continue; } if (B.pairT) B.pairT[PL(c)[0][1]] = G.t;
       const lines = PL(c).map(([id, t]) => [p.includes(id) ? id : HERO, t]); B.queue = lines.slice(1); B.say(lines[0][0], lines[0][1], true); lastPair = G.t; return true; }
-    return false; }
+    return talkY(p); }
   B.pairNow = pair;
   const st0 = B.step; B.step = function () { st0.apply(this, arguments); if (G.mode !== 'play') return;
     const f = fighting(), safe = G.SC.def && G.SC.def.safe;
-    if (G.SC.id !== lastScene) { lastScene = G.SC.id; pendT = (safe || !f) && Math.random() < 0.55 ? G.t + 360 : 0; nextWalk = G.t + (60 + Math.random() * 30) * 60; }
+    if (G.SC.id !== lastScene) { lastScene = G.SC.id; pendT = (safe || !f) && Math.random() < 0.8 ? G.t + 360 : 0; nextWalk = G.t + (38 + Math.random() * 22) * 60; }
     if (wasFight && !f && Math.random() < 0.45) pendT = Math.max(pendT, G.t + 120); wasFight = f;
     if (pendT && G.t >= pendT) { if (pair() || G.t - pendT > 600) pendT = 0; }
-    if ((safe || !f) && G.t >= nextWalk) { const moving = H.st === 'walk' || G.t - (G.IN.lastAct || 0) < 120; if (moving && pair()) nextWalk = G.t + (60 + Math.random() * 30) * 60; else if (!moving) nextWalk = G.t + 600; } };
+    if ((safe || !f) && G.t >= nextWalk) { const moving = H.st === 'walk' || G.t - (G.IN.lastAct || 0) < 120; if (!moving) nextWalk = G.t + 600; else { nextWalk = G.t + (38 + Math.random() * 22) * 60; if (!(wn++ % 3 === 2 ? 0 : pair()) && !busy()) B.trigger('idle', true); } } };   /* 走路時大約 50 秒一次：兩次互聊、一次單句 */
   /* 主角說的那句：泡泡畫在主角頭上 */
   const dr0 = B.draw; B.draw = function () { const c = B.cur; if (!c || c.id !== HERO) return dr0.apply(this, arguments); if (G.DLG.active()) return;
     const ctx = G.ctx, d = B.L[HERO], a = Math.max(0, Math.min(1, c.t / 10, (c.life - c.t) / 15)), sc = G.SC.depth(H.y), p = G.SC.overPt(H, G.HERO_H * sc * 1.25);

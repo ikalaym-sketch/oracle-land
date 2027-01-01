@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 264_gd_common.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 外傳共用：出怪、等級、獎勵、兌換人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -122,7 +123,7 @@ G.MOD(2460, '264_gdroam', (function () {
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); const L = FOES[id]; if (!L) return r;
     try { G.ASSET.enemies(L); } catch (e) {}
     G.STORY.later(70, () => { if (SC.id !== id) return; const t0 = G.t; const wait = () => { if (SC.id !== id) return; if (!L.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait);
-        if (busy(id)) return; const d = SC.def; if (d.foes && d.foes.length && !d.safe) return;   /* 別的模組已經接手 */
+        if (/main|first/.test(G.QST && G.QST.hush ? G.QST.hush(id) : '') || (id === 'G12' && war())) return; const d = SC.def;   /* 正在演、正在打的時候由 53 的 185 段先擋著，結束自己接著出 */ if (d.foes && d.foes.length && !d.safe) return;   /* 別的模組已經接手 */
         d.foes = L.slice(); d.safe = false; d.spawn = [3, 5]; if (!G.E.some(e => e.st !== 'dead')) SC.autoSpawn(); };
       wait(); });
     return r; };

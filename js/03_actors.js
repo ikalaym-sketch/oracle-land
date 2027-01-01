@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
@@ -371,10 +371,10 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
       if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 4 }); } catch (x) {} } e.x = q[0]; e.y = q[1]; e.kb = 0; if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 4 }); } catch (x) {} } return; } }
   /* r3.564：野外有名字的 NPC（旅人、行商、任務要找的人；城鎮、安全區、動物、事件自己的人、跟隨者不算） */
   G.fieldNpcs = function () { const d = SC.def, id = SC.id || ''; if (!d || d.safe || d.town || /^(hub_|T_)/.test(id)) return [];
-    return G.NPC.filter(n => n && n.name && !n.an && !(n.u && /^n_a_/.test(n.u)) && !n.prop && !n.k && !n._evc && !n.ally && !n.allyU && !n.hwAlly && !n.follow && !n.keep && !n.gone && n.x > -999); };
+    return G.NPC.filter(n => n && n.name && !n.an && !(n.u && /^n_a_/.test(n.u)) && !n.prop && !n.k && !n._evc && !n.ally && !n.allyU && !n.hwAlly && !n.follow && !n.keep && !n.gone && n.x > -999).concat(((G.QST && G.QST.marks) || []).filter(m => m.q && !m.n && m.x > -900)); };   /* r3.884.0：任務要調查的點也算：怪不生在旁邊，走進來會繞開 */
   /* r3.564：NPC 保護區——2 秒內沒被打的怪走進 NPC 周圍 370 內，推回 400 外（67_cast 的 NPC 躲避半徑是 300／360，推到外面 NPC 才回得來；NPC 不會因為怪而一直躲起來、任務點得到） */
   function npcGuard(e) { if ((G.t + (e.idx || 0) * 3) % 6 || e.boss || e.bb || e.ev || e.qid || e.ally || e.train || G.t - (e._lh || -1e9) < 120) return;
-    const H = G.H, L = G.fieldNpcs().filter(q => Math.hypot(H.x - q.x, (H.y - q.y) * 1.3) >= 400), dz =   /* 主角自己在 NPC 旁邊打（400 內）就不推，照原本規則 NPC 先躲 */ (x, y) => L.some(q => Math.hypot(x - q.x, (y - q.y) * 1.3) < 370); if (!L.length || !dz(e.x, e.y)) return;
+    const H = G.H, L = G.fieldNpcs().filter(q => !q.roam && Math.hypot(H.x - q.x, (H.y - q.y) * 1.3) >= 400)   /* roam：會自己跑開，不用把怪移走 */, dz =   /* 主角自己在 NPC 旁邊打（400 內）就不推，照原本規則 NPC 先躲 */ (x, y) => L.some(q => Math.hypot(x - q.x, (y - q.y) * 1.3) < 370); if (!L.length || !dz(e.x, e.y)) return;
     const q = L.reduce((a, b) => Math.hypot(e.x - a.x, e.y - a.y) < Math.hypot(e.x - b.x, e.y - b.y) ? a : b), a0 = Math.atan2((e.y - q.y) * 1.3, e.x - q.x);
     for (const R of [400, 480, 600]) for (let k = 0; k < 8; k++) { const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4, nx = q.x + Math.cos(a) * R, ny = q.y + Math.sin(a) * R / 1.3;   /* 先往原方向推，不行再轉角度；要避開所有 NPC 的保護區 */
       if (SC.walkable(nx, ny) && !dz(nx, ny)) { e.x = nx; e.y = ny; e.kb = 0; return; } } }
@@ -574,7 +574,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     for (const n of G.NPC) L.push({ y: n.y, n });
     if (G.OCC) G.OCC.add(L); if (G.PARTY) G.PARTY.add(L);
     if (G.CAMP && G.CAMP.on) G.CAMP.sortY(L);   /* 攻寨：斜牆的前後 */
-    L.sort((a, b) => a.y - b.y); const dk9 = G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 秘傳、奧義把背景壓黑時，擺設、木箱、擋路的樹和屋頂遮罩也不畫（不然會亮亮地擋在太陽、主角前面） */ for (const o of L) if (dk9 && (o.n ? o.n.objd || (G.FN.isObj && G.FN.isObj(o.n)) : o.oc && !o.fx && !o.lb && (o.oc.p || o.oc.st || !o.oc.fn))) continue; else if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.NTOP(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
+    L.sort((a, b) => a.y - b.y); const dk9 = G.VX && G.VX.dimT > 5 && G.VX.dimA >= 0.8 && !(G.TK && G.TK.LIVE && G.TK.LIVE.on);   /* 秘傳、奧義把背景壓黑時，擺設、木箱、擋路的樹和屋頂遮罩也不畫（不然會亮亮地擋在太陽、主角前面） */ for (const o of L) if (dk9 && (o.n ? o.n.objd || (G.FN.isObj && G.FN.isObj(o.n)) : o.oc && !o.fx && !o.lb && (o.oc.p || o.oc.st || !o.oc.fn))) continue; else if (o.oc && o.oc.p) SC.layer('g', () => G.OCC.draw(o.oc)); /* 屋頂、樹、鳥居的遮罩是從地圖切下來的：跟地面一起變形，才會疊得準 */ else SC.row(o.ry || o.y, () => { if (HD) { const w = o.e || o.n || o.pa || (o.h ? H : null); HD.zset(o.rz || o.ry || o.y, o.fx ? 2 : w || o.sfb || (o.oc && o.oc.kzU) ? 1 : 0);   /* fx＝招式圖（431 照前後排序的那些）、kzU＝合戰的兵 */ HD.cast = w ? (!w.fly && !w.noSh ? w : null) : o.oc && o.oc.fn && !o.fx && !o.lb && o.y > 0 ? HD.rowCast(o.ry || o.y, !!o.oc.ma) : null; HD.dim(w);   /* oc.fn＝各外傳、終章自己畫的人物（宙斯、雅典娜、同伴…）：同樣有影子、邊緣光（219 castOf） */ } if (o.lb) SC.over(o.lb[0], o.lb[1], o.lb[2], o.lb[3]); else if (o.e) G.drawOni(o.e); else if (o.n) G.NTOP(o.n); else if (o.oc) G.OCC.draw(o.oc); else if (o.pa) G.PARTY.draw(o.pa); else if (o.sfb) G.SLASHFX.back(ctx); else if (!(G.TK && G.TK.KZ && G.TK.KZ.pos && !G.TK.KZ.hAI)) G.drawHero(); });   /* 操作別的武將時主角不畫（外觀模組包在外層也擋住） */
     if (HD) { HD.cast = null; HD.dim(null); HD.zset(H.y, 2); }
     SC.layer('o', () => { if (G.PEV) G.PEV.drawProj(); G.drawFx(Z); G.NPCLIFE && G.NPCLIFE.draw(Z); }); if (HD) HD.zset(null); SC.end();
     if (G.flash > 0) { ctx.fillStyle = `rgba(160,20,20,${G.flash / 30})`; ctx.fillRect(0, 0, G.LW, G.LH); }

@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 104_side.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 支線
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -65,7 +66,7 @@ G.MOD(1010, '102_fstory', (function () {
   TIDE.man = null; TIDE.to = 0; TIDE.sp = 0; G.FLOOD = (lv, sp) => { if (lv === null) { TIDE.man = null; return; } if (TIDE.man === null) TIDE.man = sp ? 0 : lv; TIDE.to = lv; TIDE.sp = sp || 9; };
   G.TIDEOFF = off => { TIDE.on = !off && !!SC.def && /^W_R10_0[1-6]B?$/.test(SC.id); };   /* r3.847.0：任務演出自己管海水的時候，平常的漲退潮先停（356 S.noTide） */
   function onEnter(id) { TIDE.man = null; TIDE.on = /^W_R10_0[1-6]B?$/.test(id); TIDE.seat = []; TIDE.gift = null; TIDE.ph = -1;
-    if (/^W_R11_/.test(id) && majin() && !F().yomiAbsorb) { F().yomiAbsorb = 1; G.SAVE.markDirty(); G.STORY.later(90, () => G.DLG.start(G.LN('102_fstory.2'))); }
+    if (/^W_R11_/.test(id) && majin() && !F().yomiAbsorb) { F().yomiAbsorb = 1; G.SAVE.markDirty(); G.QST.solo('yomiAbsorb', { pr: 0, go: end => G.DLG.start(G.LN('102_fstory.2'), end) }); }
     if (TIDE.on) { wgInit(); placeSeats(); } }
   /* 避潮台：每 560px 一座，放在會淹到的地面正中間（原本放在最上面三成，水永遠淹不到，用不上） */
   function placeSeats() { const d = SC.def, N = Math.max(3, Math.round(d.w / 560)), P9 = (d.portals || []).map(p => p.arrival || (p.rect ? [(p.rect[0] + p.rect[2]) / 2, p.rect[1]] : null)).filter(Boolean);
@@ -910,7 +911,7 @@ try {
   const pairs = { D_IZUMO: 'yorimitsu' };   // 出雲另一位相關夥伴：賴光（當年與晴明一起討伐酒吞）
   const PAIR = G.LN('151_side1.25');
   const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { en0.apply(this, arguments); const k = /^(D_[A-Z]+)_01$/.exec(id || ''); if (!k) return; const t = TALK[k[1]]; if (!t || !inParty(t.who) || said[id]) return;
-    said[id] = 1; later(90, () => { if (G.DLG.active() || SC.id !== id) return; const L = t.enter.slice(); if (pairs[k[1]] && inParty(pairs[k[1]])) L.push(...PAIR); G.DLG.start(L); }); };
+    G.QST.solo('dgn:' + id, { pr: 1, alive: () => inParty(t.who), go: end => { said[id] = 1; const L = t.enter.slice(); if (pairs[k[1]] && inParty(pairs[k[1]])) L.push(...PAIR); G.DLG.start(L, end); } }); };
   if (B.start) { const bs0 = B.start; B.start = function (id) { const enc = bs0.apply(this, arguments); const k = BOSSMAP[id], t = k && TALK[k];
     if (enc && t && inParty(t.who) && SC.id && SC.id.startsWith(k)) { enc._pt = t; later(60, () => { if (B.enc === enc && !G.DLG.active()) G.DLG.start(t.start.slice()); }); } return enc; }; }
   const oe0 = B.onEnd; B.onEnd = function (enc) { if (oe0) oe0.apply(this, arguments); const t = enc && enc._pt; if (t && !enc._spar) later(200, () => { if (!G.DLG.active()) G.DLG.start(t.end.slice()); }); };

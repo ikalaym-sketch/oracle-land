@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -46,6 +46,7 @@ G.SC = {
     this.snapCam();
     const S = G.SAVE.data; S.scene = id; S.x = p[0]; S.y = p[1]; S.hp = G.H.hp; G.SAVE.markDirty(); G.SAVE.flush();   // 換場景＝一次寫入
     G.LOOT = []; G.UI.place = { text: d.name, t: 150 }; G.NPCLIFE && G.NPCLIFE.reset(); G.STORY.onEnter(id);
+    if (G.AMB) G.AMB._w = null;   /* 有居民的章節地圖：重新決定妖怪在哪一頭（20_npc wild） */
     if (G.STORY.autoSpawnOk(id)) this.autoSpawn();
     if (G.BANTER) G.BANTER.pendingEnter = 100;   // 進場約 1.7 秒後夥伴說話（有劇情對話時順延）
     return true;
@@ -58,7 +59,7 @@ G.SC = {
     if (ok(p[0], p[1])) return p; for (let r = 12; r <= 760; r += 12) for (let a = 0; a < 6.283; a += 12 / r) { const x = p[0] + Math.cos(a) * r, y = p[1] + Math.sin(a) * r * 0.7; if (ok(x, y)) return [x, y]; } return p; },
   /* 自動生怪：在距主角 260px 以上的可走點，分批出現；等級＝場景等級＋0～2 */
   autoSpawn() {
-    const d = this.def; if (d.safe || !d.spawn) return; this.auto = true; this.respawnT = 0; const rf = this._refillN; this._refillN = 0; const n = rf || Math.round((d.spawn[0] + Math.floor(Math.random() * (d.spawn[1] - d.spawn[0] + 1))) * (townish(this.id, d) ? 1 : WAVE_K) * ((G.CAMP && G.CAMP.less && G.CAMP.less(this.id)) || 1));   /* 攻下寨子以後，那一帶的敵人變少（93 第十二節） */   /* r3.564：補怪時只補 rf 隻 */
+    const d = this.def; if (d.safe || !d.spawn) return; this.auto = true; this.respawnT = 0; const rf = this._refillN; this._refillN = 0; const n = rf || Math.round((d.spawn[0] + Math.floor(Math.random() * (d.spawn[1] - d.spawn[0] + 1))) * (townish(this.id, d) ? 1 : WAVE_K) * ((G.CAMP && G.CAMP.less && G.CAMP.less(this.id)) || 1) * (G.AMB && G.AMB.wild() ? 0.6 : 1));   /* 攻下寨子以後，那一帶的敵人變少（93 第十二節） */   /* r3.564：補怪時只補 rf 隻 */
     for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const x = 120 + Math.random() * (d.w - 240), y = this.y0 + Math.random() * (this.y1 - this.y0);
       if (!this.walkable(x, y) || Math.hypot(x - G.H.x, y - G.H.y) < 260) continue; G.spawnOni(x, y, 30 + i * 50, (d.lv || 1) + Math.floor(Math.random() * 3)); i++; }
   },
@@ -602,8 +603,7 @@ G.MOD(580, '56_camera', (function () {
     P3.hy = () => SC.cam.y + P3.low * SC.view().vh;
     /* 牆腳線 P3.yt 以上是立起來的背景：整塊同一個縮放，站在那裡的人和物件也跟背景黏在一起 */
     /* 主角站到牆腳線裡面（後緣是斜的圖）時，從牆腳線開始算，主角不會被放大 */
-    /* 前排線 botOf() 以下（最前面的欄杆、橋墩、屋頂、樹叢）也是立起來的：同一個縮放，不會跟著地面斜（r3.862.0）。FRONT＝欄杆比可走範圍高的圖，指定從欄杆頂開始 */
-    P3.FRONT = { W_R01_03: 574, Q_gojo_bridge_duel: 551 };
+    /* 前排線 botOf() 以下（最前面的欄杆、橋墩、屋頂、樹叢）也是立起來的：同一個縮放，不會跟著地面斜（r3.862.0）。橋面有直的木板、前面又有欄杆的圖（杉林溪橋、五條大橋）用分層：橋面一路畫到欄杆腳，欄杆另外立著，木板才不會折兩種方向（48_occlude LAY） */
     const cl = y => { const t = P3.yt || 0; return P3.iso ? Math.max(y, t) : Math.min(Math.max(y, t), Math.max(t, botOf())); }, den = y => Math.max(0.18, 1 + P3.K * P3.w * (cl(P3.Hy) - cl(y)));
     P3.s = y => 1 / den(y);
     P3.Y = y => { const g = cl(y), h = cl(P3.Hy), n = den(g); return P3.hs - (P3.iso ? P3.Z * Math.log(n) / (P3.K * P3.w) : P3.mm * (h - g) / n) - (g - y) * P3.Z / n + (h - P3.Hy) * P3.Z; };
@@ -636,7 +636,7 @@ G.MOD(580, '56_camera', (function () {
     const LY = () => { const l = PSET[SC.id] || G.OCC && G.OCC.LAY && G.OCC.LAY[SC.id]; return l && G.D.scenes[SC.id] === SC.def ? l : null; };   /* 換圖那一刻地圖資料和代號可能還對不上，不能記下來 */
     function topOf() { if (P3.iso) return 0; const d = SC.def, l = LY(); if (l) return l.yt; if (d._ptop === undefined) { if (G.D.scenes[SC.id] !== d) return SC.y0; const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y0; y < SC.y1; y += 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._ptop = Math.round(F.length ? F[Math.floor((F.length - 1) * 0.8)] : SC.y0); } return d._ptop; }   /* 牆腳線：八成的地方從這裡開始是地面（取太高，房子底部會跟上半截分開動） */
     /* 每一直排最前面走得到的地方，取偏後面的（兩成），橋面短、路面長的圖才會從橋邊開始 */
-    function botOf() { const d = SC.def, l = LY(); if (l) return l.yb; if (d._pbot === undefined) { if (G.D.scenes[SC.id] !== d) return SC.y1; const F = []; if (!P3.FRONT[SC.id]) for (let x = 10; x < d.w; x += 20) for (let y = SC.y1; y > SC.y0; y -= 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._pbot = P3.FRONT[SC.id] || (F.length ? F[Math.floor((F.length - 1) * 0.2)] : SC.y1); } return d._pbot; }
+    function botOf() { const d = SC.def, l = LY(); if (l) return l.yb; if (d._pbot === undefined) { if (G.D.scenes[SC.id] !== d) return SC.y1; const F = []; for (let x = 10; x < d.w; x += 20) for (let y = SC.y1; y > SC.y0; y -= 2) if (SC.walkable(x, y)) { F.push(y); break; } F.sort((a, b) => a - b); d._pbot = F.length ? F[Math.floor((F.length - 1) * 0.2)] : SC.y1; } return d._pbot; }
     /* 一直跑的地圖（def.loop）：幾張同樣大小、左右接得起來的圖輪流接下去，走到哪畫到哪；稜線後面是另一張遠景，捲得比較慢。
      *   loop：{ w 一張多寬, seq:[圖的代號…] 從左到右, far 遠景的代號, fk 遠景捲多快（1＝跟路一樣） } */
     const loopG = (O, sx, sy) => { const W1 = O.w, H9 = SC.def.h, Z = P3.Z, yt = P3.yt, s0 = P3.s(yt), z0 = Z * s0, Y0 = P3.Y(yt), L9 = G.LW, h = L9 / 2 + sx, q0 = ctx.imageSmoothingQuality, ok = i => i && i.complete !== false && i.naturalWidth > 0, F = G.IMG[O.far], R = []; ctx.imageSmoothingQuality = 'medium';

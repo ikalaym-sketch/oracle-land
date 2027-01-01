@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 48_occlude.js
- * 版本    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 前景遮擋與可走範圍修正
@@ -25,10 +26,6 @@ G.MOD(480, '48_occlude', (function () {
      每一段各有自己的底線 b（柱腳），站到柱子外側、比柱腳更前面的人不會被蓋到。 */
   const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   const FRONT = {
-    /* 杉林溪橋：上橫木、下橫木（橋面邊）、左右大柱、四根短柱 */
-    W_R01_03: [
-      { b: 640, p: [R(585, 583, 1244, 601), R(580, 617, 1247, 638), R(732, 600, 750, 618), R(865, 600, 883, 618), R(995, 600, 1012, 618), R(1116, 600, 1134, 618), R(603, 574, 624, 644), R(1208, 575, 1227, 644)] }
-    ],
     /* 神社東邊的木橋：前排、後排各一 */
     hub_shrine: [
       { b: 605, p: [R(1318, 561, 1336, 605), R(1582, 560, 1600, 605), R(1336, 574, 1582, 583), R(1336, 590, 1582, 599), R(1364, 582, 1373, 591), R(1400, 582, 1409, 591), R(1452, 582, 1461, 591), R(1504, 582, 1513, 591), R(1542, 582, 1551, 591)] },
@@ -45,7 +42,7 @@ G.MOD(480, '48_occlude', (function () {
   const VAR = {}; for (const [id, cur] of [['hub_city', () => G.HUBV && G.HUBV.cur], ['hub_mountain', () => G.HILLN && G.HILLN.cur]]) { const day = LAY[id]; day.ok = () => !cur(); VAR[id] = () => [day].concat(Object.keys(LAY).filter(k => k.startsWith(id + '_')).map(k => LAY[k])); Object.defineProperty(LAY, id, { get: () => (cur() && LAY[id + '_' + cur()]) || day, enumerable: true }); }
   const dropL = (l, n) => { const im = l.im; if (!im) return; G.PACK.drop(im); im.src = ''; delete G.IMG[n + '_l']; l.im = null; l.px = null; };
   const swapL = id => { if (VAR[id]) for (const l of VAR[id]()) if (l !== LAY[id]) dropL(l, l.id || id); };   /* 換樣子：原本那張物件圖放掉 */
-  const layOn = id => { const l = LAY[id]; if (l && !l.im && id === 'hub_shrine') { l.im = G.IMG.hub_shrine_l; if (G.IMG.hub_shrine) G.IMG.hub_shrine._lay = 1; }   /* 神社兩張開機就載好（01_assets） */ return l && l.im && G.SC.img && G.SC.img._lay ? l : null; };
+  const BOOTL = { hub_shrine: 1, W_R01_03: 1 }, layOn = id => { const l = LAY[id]; if (l && !l.im && BOOTL[id]) { l.im = G.IMG[id + '_l']; if (G.IMG[id]) G.IMG[id]._lay = 1; }   /* 神社、杉林溪橋開機就載好（00_core） */ return l && l.im && G.SC.img && G.SC.img._lay ? l : null; };
   /* 圖集的透明度縮成 1/4 存起來：人的身體有沒有被這一件擋到 */
   function maskOf(l) { if (l.px) return l.px; const c = document.createElement('canvas'), im = l.im; c.width = Math.ceil(im.width / 4); c.height = Math.ceil(im.height / 4); const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height); const d = g.getImageData(0, 0, c.width, c.height).data, a = new Uint8Array(c.width * c.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return (l.px = { a, w: c.width }); }
   /* 遠近鏡頭下，人身上的一點（離地 up）對到這一件圖上的哪裡：畫的時候每一段縮放不同，反過來要試幾次才會準 */
@@ -54,7 +51,8 @@ G.MOD(480, '48_occlude', (function () {
   /* 每一件拆成一段一段，各有自己的前後線 */
   function prep(l) {
     if (!l.q) l.q = l.o.map(o => { const q = { al: 1, lie: o[10] || 0, bend: !!o[9], ft: o[9] ? lineAt(o[9]) : () => o[6] }, A = Array.isArray(o[8]) ? o[8] : [[0, o[8] || o[6]]]; q.at = x => { let v = A[0][1]; for (const a of A) if (x - o[4] >= a[0]) v = a[1]; return v; };
-      q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], oc: { st: 1, fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) { P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); } else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
+      q.s = A.map(([x0, y], i) => { const x1 = i < A.length - 1 ? A[i + 1][0] : o[2]; return { y, ry: o[6], get rz() { const d = o[6] - G.H.y; return l.nf && d > 0 ? G.H.y + Math.max(0, d - l.nf) : 0; },   /* l.nf：貼在人前面這麼近的欄杆跟人一樣清楚，不當成前景糊掉 */
+        oc: { st: 1, fn: () => { const c = G.ctx, P3 = G.SC.P3; c.save(); c.globalAlpha *= q.al; if (P3 && P3.w > 0.002) { P3.stand(l.im, o, x0, x1, q.ft, q.lie, q.bend); } else c.drawImage(l.im, o[0] + x0, o[1], x1 - x0, o[3], o[4] + x0, o[5], x1 - x0, o[3]); c.restore(); } } }; }); return q; });
   }
   function layAdd(L, l) { if (!l.im) return; const m = maskOf(l), H0 = G.H, hit1 = (o, q, up, dx) => { const [x, y] = onPic(o, q, { x: H0.x + dx, y: H0.y }, up); return x >= o[4] && y >= o[5] && x < o[4] + o[2] && y < o[5] + o[3] && m.a[((o[1] + y - o[5]) >> 2) * m.w + ((o[0] + x - o[4]) >> 2)] > 100; }, hit = (o, q, up, k) => hit1(o, q, up, -k * 0.2) && hit1(o, q, up, k * 0.2);   /* 只碰到邊緣不算在後面 */
     prep(l);

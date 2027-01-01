@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 348_sz_maps.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州：地圖、百姓、世界事件
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -134,7 +135,7 @@ G.MOD(3140, '348_sz_maps', (function () {
     try { const L0 = GATE[id]; if (L0) for (const k in L0) if (L0[k][1] && !L0[k][0]()) SC.lock[k] = L0[k][1]; } catch (x) {}
     try { const d = G.D.scenes[id]; if (d && G.WALK && G.WALK.M && !G.WALK.M[id]) grid(id, d); } catch (x) {}
     if (c.foes) { try { G.ASSET.enemies(c.foes); } catch (e) {} const t0 = G.t;
-      const wait = () => { if (SC.id !== id) return; if (!c.foes.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait); if (busy(id)) return;
+      const wait = () => { if (SC.id !== id) return; if (!c.foes.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait); if (/main|first/.test(G.QST && G.QST.hush ? G.QST.hush(id) : '')) return;
         const d = SC.def; d.foes = c.foes.slice(); d.safe = false; d.spawn = [3, 5]; if (!G.E.some(e => e.st !== 'dead')) SC.autoSpawn(); };
       G.STORY.later(70, wait); }
     return r; };

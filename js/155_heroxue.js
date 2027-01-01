@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 155_heroxue.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -42,15 +42,15 @@ G.MOD(700, '68_xue', (function () {
   function step() { if (X.o && SC.id !== 'hub_shrine') X.was = G.t; if (!want()) { kill(); return; } if (!X.o || !G.NPC.includes(X.o)) make(); const o = X.o;
     const last = X.trail[X.trail.length - 1]; if (!last || Math.hypot(last[0] - H.x, last[1] - H.y) > 3) { X.trail.push([H.x, H.y]); if (X.trail.length > 90) X.trail.shift(); }
     if (G.DLG.active() || SC.trans) { o.walking = false; return; }
-    const [tx, ty] = target(), dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+    const tg9 = target(), [tx, ty] = tg9, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (o.hid) { o.walking = false; if (foeNear()) { o.calm = 0; return; } if (++o.calm < 90) return;   // 打完 1.5 秒：回到主角身後出現
       const bx = H.x - (H.face || 1) * 90, p = SC.stand ? SC.stand(bx, H.y + 10) : [bx, H.y]; o.x = p[0]; o.y = p[1]; o.hid = 0; o.calm = 0; o.safe = 0; return; }
     if (o.safe && d < 14) { o.hid = 1; o.calm = 0; o.walking = false; return; }   // 到入口：隱身
     if (o.safe && d > 700) { o.hid = 1; o.calm = 0; return; }   // 入口太遠（傳送進來）：直接隱身
     if (d > 700) { o.x = tx; o.y = ty; o.walking = false; return; }   // 跟丟（傳送、跳躍）直接到位
     const stop = o.safe ? 8 : 18; if (d < stop) { o.walking = false; return; }
-    if (!o.safe && Math.hypot(o.x - H.x, (o.y - H.y) * 1.5) < 64 && d < 120) { o.walking = false; return; }   // r3.30.1：別貼在主角身上
-    const sp = Math.min(d - stop + 1, o.safe ? 4.2 : Math.max(2.2, Math.min(5.2, d / 22))); o.walking = true; o.face = Math.sign(dx) || o.face;
+    if (!o.safe && !tg9[3] && Math.hypot(o.x - H.x, (o.y - H.y) * 1.5) < 64 && d < 120) { o.walking = false; return; }   // r3.30.1：別貼在主角身上
+    const sp = Math.min(d - stop + 1, o.safe ? 4.2 : Math.max(2.2, Math.min(5.2, d / 22))); o.walking = true; if (o.safe) G.STAND.turn(o, dx); else G.STAND.head(o, dx, d);
     if (!(G.tryMove && G.tryMove(o, dx / d * sp, dy / d * sp))) { o.x += dx / d * sp; o.y += dy / d * sp; } }
   /* 神社：站位上移；劇情委託黏在小雪身上 */
   function shrine() { if (SC.id !== 'hub_shrine') return; const xs = G.NPC.find(n => n.npc === 'xue' && n !== X.o); if (!xs) return; xs.keep = 1; if (X.away && X.away()) { if (xs.x > -900) { xs._aw = xs.x; xs.x = -9999; } return; } if (xs._aw !== undefined) { xs.x = xs._aw; xs._aw = undefined; }   /* 她先去了後山：神社裡也不在 */
@@ -112,7 +112,7 @@ G.MOD(700, '68_xue', (function () {
     return 'idle'; }
   const dn0 = G.drawNpc; G.drawNpc = function (n) { if (n === X.o && n.hid) return; if (n.npc !== 'xue' || n.evOff) return dn0(n); U = A.get('n_xue'); if (!U) { if (!A.wait.n_xue) ld(); return dn0(n); }   // 57_mem 可能釋放：每次取，沒有就重載、先畫舊立繪
     const KX = { turn: 201 / 169 };   /* 轉身圖畫得比較小；跑步的頭跟站姿一樣大，不用補（原本補了 5%，跑起來會變大） */
-    motion(n); if (n === X.o) { if (n._v > 0.6) { if (Math.abs(n._vx) > 0.8) n.face = Math.sign(n._vx); } else if (Math.abs(H.x - n.x) > 40) n.face = Math.sign(H.x - n.x); }   // 平滑方向，避免來回翻面
+    motion(n); if (n === X.o) { if (!n.walking && Math.abs(H.x - n.x) > 6) G.STAND.turn(n, H.x - n.x); }   // 走路的方向在 step 決定，這裡只管站著的時候
     else if (!n.walking && Math.abs(H.x - n.x) > 6 && Math.hypot(H.x - n.x, H.y - n.y) < 160) n.face = Math.sign(H.x - n.x);
     if (n._f !== undefined && n._f !== n.face && (n._v || 0) < 1.2 && !(n._turn && G.t - n._turn < 40)) n._turn = G.t; n._f = n.face;
     const k = pick(n); if (k !== n._k) { n._k = k; n._t0 = G.t; } const rec = U.act[k] || U.act.idle;

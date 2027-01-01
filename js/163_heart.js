@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 163_heart.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴心事
  * ========================================================================== */
@@ -58,7 +59,7 @@ G.MOD(1520, '163_heart', (function () {
     G.DLG.start([say(h.who, h.open[0]), say(h.who, h.open[1]),
       { choice: [{ label: '聽' + h.who + '說', then: [{ do: () => { yes = 1; } }, ...G.LN('163_heart.1')] }, { label: '晚點再說', then: [say(h.who, h.later)] }] }],
       () => { if (yes) accept(h); else if (!F().heartTip) F().heartTip = true; G.SAVE.markDirty(); }); return true; };
-  const busy = () => { try { if ((G.QSTAGE && G.QSTAGE.Z) || (G.HUB && G.HUB.card)) return true; if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
+  const busy = () => { try { if (Q.now && Q.now()) return true; if ((G.QSTAGE && G.QSTAGE.Z) || (G.HUB && G.HUB.card)) return true; if (G.DLG._endT && G.t - G.DLG._endT < 180) return true; if (G.EV && G.EV.cur) return true; if (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) return true; if (G.KASSEN && G.KASSEN.on) return true;
       if (Q.L.some(q => { const s = Q.cur && Q.cur(q.id); return s && (q.main || s.t === 'cut' || s.t === 'fn' || s.t === 'hold') && (s.map === SC.id || (Array.isArray(s.at) && s.map === SC.id)); })) return true;
       if (Q.hold) return true; } catch (x) {} return false; };
   let enT = 0; const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { try { mig(); } catch (e) { } enT = G.t; return en0(id); };

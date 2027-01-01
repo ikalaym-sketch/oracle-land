@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 吸血鬼外傳：地圖、怪、德古拉、劇情
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -67,7 +68,7 @@ G.MOD(2270, '245_vp_base', (function () {
   const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); const L = FOES[id]; if (!L) return;
     G.ASSET.enemies(L.concat([ELITE[id]]));
     G.STORY.later(60, () => { if (SC.id !== id) return; const t0 = G.t; const wait = () => { if (SC.id !== id) return; if (!L.every(k => G.enemyUnit(k)) && G.t - t0 < 600) return G.STORY.later(20, wait);
-        if (qBusyMap(id) || (G.VPH && G.VPH.line(id))) return;   /* r3.392.0：劇情步驟、獵人戰線時不自動出怪 */
+        if (/main|first/.test(G.QST && G.QST.hush ? G.QST.hush(id) : '') || (G.VPH && G.VPH.line(id))) return;   /* r3.392.0：劇情步驟、獵人戰線時不自動出怪 */
         const def = SC.def; def.foes = L; def.safe = false; def.spawn = [3, 5]; SC.autoSpawn();
         if (Math.random() < 0.35 && G.enemyUnit(ELITE[id]) && !(G.QSTAGE && G.QSTAGE.Z && G.QSTAGE.Z.q0)) { const c = def.nodes.center, e = G.spawnOni(c[0] + 200, c[1], 30, def.lv || 106, ELITE[id]); if (e) { e.elite = ELITE[id] === 'vp_bride' ? '吸血鬼新娘' : '狼人首領'; e.hp = e.hpMax = e.hpMax * 3; e.ratio *= 1.0; } } };
       wait(); }); };

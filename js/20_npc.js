@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 20_npc.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -27,21 +27,21 @@ G.MOD(180, '11_npclife', (function () {
       { when: () => !F().nest, lines: [['gen', '告示我替妳看著，妳去睡一會兒。'], ['xue', '我睡不著，權爺。'], ['gen', '……當年那場大水，妳也才二十二歲。'], ['xue', '別說了。']] },
       { when: () => !F().nest, lines: [['xue', '權爺，夜裡鐘樓那邊，還有看見黑衣人嗎？'], ['gen', '昨晚沒有。可風一直沒停。'], ['xue', '……謝謝您。']] },
       { when: () => !F().nest, lines: [['gen', '白丸那傢伙跟著蒼真去了？'], ['xue', '嗯。牠嘴上不說，其實很擔心。'], ['gen', '跟妳一樣。']] },
-      { when: () => !!F().nest, lines: [['xue', '風口那邊……風停了嗎？'], ['gen', '還沒。鐘繩一直在晃。'], ['xue', '他會回來的。']] }
+      { when: () => !!F().nest && !F().ch2, lines: [['xue', '權爺，風真的停了。'], ['gen', '嗯，鐘繩一動也不動。'], ['xue', '今晚大家都能睡了。']] }
     ],
     W_R01_01: [
       { when: () => !F().shoe, lines: [['okan', '阿松，喝口熱茶。妳一夜沒睡了。'], ['matsu', '我睡不著……一閉上眼，就聽見風在笑。'], ['okan', '蒼真那孩子靠得住。']] },
       { when: () => !F().shoe, lines: [['smith', '水車我先停一會兒。有聲音，我才聽得見。'], ['matsu', '謝謝你，鐵心。'], ['smith', '……嗯。']] },
       { when: () => true, lines: [['okan', '鐵心，那把刀，你賣給武士老爺多少錢？'], ['smith', '……沒賣。'], ['okan', '哼，難得。']] },
-      { when: () => true, lines: [['matsu', '勘婆，退熱草還有嗎？'], ['okan', '有，給妳留了一把最嫩的。'], ['matsu', '等小太回來，我要煮一大鍋粥。']] },
-      { when: () => !!F().shoe, lines: [['matsu', '聽說找到小太的草鞋了……'], ['smith', '鞋繩是從裡面割開的。他自己跑的，聰明。'], ['matsu', '那孩子……就是太會替別人想了。']] }
+      { when: () => !!F().nest, lines: [['matsu', '勘婆，退熱草還有嗎？'], ['okan', '有，給妳留了一把最嫩的。'], ['matsu', '小太說還要一碗。我再煮一鍋。']] },
+      { when: () => !!F().shoe && !F().nest, lines: [['matsu', '聽說找到小太的草鞋了……'], ['smith', '鞋繩是從裡面割開的。他自己跑的，聰明。'], ['matsu', '那孩子……就是太會替別人想了。']] }
     ]
   };
   const L = G.NPCLIFE = { cur: null, wait: 300, bub: null,
     find(id) { return G.NPC.find(n => n.npc === id); },
     step() {
       if (G.DLG.active() || G.MENU.open || G.mode !== 'play') return;
-      for (const n of G.NPC) if (n.npc && !n.talkTo && Math.random() < 0.004) n.face = -n.face;   // 偶爾轉頭張望
+      for (const n of G.NPC) if (n.npc && !n.talkTo && !n.follow && !(G.XUE && n === G.XUE.o) && Math.random() < 0.004) n.face = -n.face;   // 偶爾轉頭張望
       const c = L.cur;
       if (c) { c.t++;
         if (c.t >= c.life) { const pr = c.lines[c.i], sp = L.find(pr[0]); if (sp) sp.speaking = false; c.i++;
@@ -95,13 +95,21 @@ G.MOD(200, '20_npc', (function () {
   const AM = G.AMB = { idx: null, list: [], bubs: [], used: [], chatT: 400, conv: null, sid: null };
   fetch('a/p/npcs.json?v=' + G.VER).then(r => r.json()).then(j => { AM.idx = j; if (G.SC.id) AM.enter(G.SC.id); }).catch(e => console.warn('npcs', e));
   /* 劇情進度：已進入的最高章；終章頭目擊敗＝13 */
-  AM.P = function () { const f = F(); let c = 1; for (let i = 2; i <= 12; i++) if (f['ch' + i]) c = i; if (f.boss_W_R12_06) c = 13; return c; };
-  const ok = (a, b) => { const p = AM.P(); return p >= a && p <= b; };
+  AM.P = function () { const f = F(); let c = 1; for (let i = 2; i <= 12; i++) if (f['ch' + i]) c = i; if (f.boss_W_R12_06) return 13; return c + (G.HUB && G.HUB.done && G.HUB.done(c) ? 0.5 : 0); };   /* r3.884.0：頭目打完、下一章還沒開始＝多半格；台詞才不會事情結束了還在說 */
+  /* 進度在不在 a～b：b 是整數＝到那一章結束；寫 .4＝到那一章頭目打倒前；.5 起＝頭目打倒後 */
+  AM.inP = (a, b) => { const p = AM.P(); return p >= a && (b % 1 ? p <= b : Math.floor(p) <= b); };
+  const ok = (a, b) => AM.inP(a, b);
   /* r3.793.0：台詞列 [起,迄,句,條件]——第 4 欄是 63_text 的條件（done／flag…，神州與通關後分段用）；輪播時本章附近的新台詞出現兩倍 */
   const okc = l => ok(l[0], l[1]) && (!l[3] || !G.TEXT || !G.TEXT.ok || G.TEXT.ok(l[3]));
-  AM.roleLine = function (n) { const P = AM.P(), all = (D.ROLE[n.role] || []).concat(D.PLACE[AM.sid] || []).filter(okc); if (!all.length) return null;
+  /* 居民的話從哪裡來：① 看現在天氣、早晚的（talk.json）② 這張圖專屬的 ③ 這一段進度的 ④ 平常的；輪流說，同一句 10 分鐘內不重複 */
+  const SAID = new Map(), old9 = k => G.t - (SAID.has(k) ? SAID.get(k) : -1e9) < 36000, fresh = (A, f) => { const B9 = A.filter(x => !old9(f(x))); return B9.length ? B9 : A; };
+  const isR = AM.isR = (n, r) => !r || n.role === r || !!(n.name && (n.name === r || (r.length > 1 && n.name.includes(r))));   /* 英文＝身分；中文＝指定那個人 */
+  function talkR(n) { const T = G.TEXT; if (!T || !T.L || !T.L.r.length) return null; const A = T.L.r.filter(r => isR(n, r[0]) && T.fit(r, 1)); if (!A.length) return null; const S = A.filter(r => T.spec(r, 1) === 2), M = A.filter(r => T.spec(r, 1) < 2);
+    n.lk = (n.lk || 0) + 1; const src = S.length && (n.lk % 2 || !M.length) ? S : M, B9 = fresh(src, r => r[7]), x = B9[Math.floor(Math.random() * B9.length)]; SAID.set(x[7], G.t); return x[7]; }
+  AM.roleLine = function (n) { { n.lt = (n.lt == null ? 0 : n.lt) + 1; const t = n.lt % 3 ? talkR(n) : null; if (t) return t; }   /* 三句裡兩句看現在，一句照原本的輪 */
+    const P = AM.P(), all = (D.ROLE[n.role] || []).concat(D.PLACE[AM.sid] || []).filter(okc); if (!all.length) return null;
     const cur = all.filter(l => l[0] >= P - 1 || l[3]); n.li = (n.li == null ? Math.floor(Math.random() * 997) : n.li) + 1;
-    const src = cur.length && n.li % 3 ? cur : all; return src[n.li % src.length][2]; };
+    const src = fresh(cur.length && n.li % 3 ? cur : all, l => l[2]), l9 = src[n.li % src.length][2]; SAID.set(l9, G.t); return l9; };
   /* 種子亂數：同一張地圖每次進來，商店位置一樣 */
   const seeded = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909), (h >>> 0) / 4294967296)); };
   const SPD = { n_a_cat: 0.55, n_a_dog: 0.8, n_a_hen: 0.32, n_a_chick: 0.38, n_a_rooster: 0.34, n_a_sparrow: 0.5, n_a_crow: 0.42, n_a_deer: 0.6, n_a_rabbit: 0.85, n_a_fox: 0.8,
@@ -110,10 +118,15 @@ G.MOD(200, '20_npc', (function () {
   const FLY = { n_a_butterfly: 1, n_a_dragonfly: 1 };
 
   /* ---------- 進場：配置 ---------- */
+  /* r3.884.0：章節地圖的居民（CAST 有 p 的）：打完那一章的頭目（進度到 p）才住進來，整張圖自由走動；nm＝在這張圖叫什麼、什麼身分 */
+  const castOf = id => { const c = D.CAST[id]; return c && c.p && AM.P() < c.p ? null : c; };
+  AM.town = id => { const c = D.CAST[id]; return !!(c && !c.p); };   /* 城鎮、村莊的居民（一開打全員退場）；章節地圖的不算，他們自己跑開 */
+  /* 有居民住的章節地圖：妖怪只在離入口遠的那一頭（三分之一），數量少一點；其他三分之二居民走動、聊天。主角把怪引過來，居民才跑 */
+  AM.wild = () => { const d = SC.def, c = castOf(SC.id); if (!d || !c || !c.p || d.safe || !d.spawn) return null; if (!AM._w || AM._w.id !== SC.id) AM._w = { id: SC.id, r: G.H.x < d.w / 2 ? [d.w * 0.68, d.w - 110] : [110, d.w * 0.32] }; return AM._w.r; };
+  const inWild = x => { const r = AM.wild(); return !!r && x > r[0] - 130 && x < r[1] + 130; };
   AM.enter = function (id) {
     AM.list = []; AM.bubs = []; AM.conv = null; AM.chatT = 300; AM.sid = id; NT.pos = {}; if (!AM.idx) return;
-    const d = G.D.scenes[id]; if (!d || d.boss || d.dungeon) return;
-    const cast = D.CAST[id], want = [];   // [unit, shopId|null, isAnimal]
+    const cast = castOf(id), want = []; const d = G.D.scenes[id]; if (!d || (d.boss && !(cast && cast.p)) || d.dungeon) return;   // [unit, shopId|null, isAnimal]
     if (cast) { (cast.h || []).forEach(u => want.push([u, null])); (cast.s || []).forEach(([u, s]) => want.push([u, s])); (cast.a || []).forEach(u => want.push([u, null])); }
     else if (!d.safe && (d.ch || /^W_R01/.test(id))) { const ch = d.ch || 1, pool = D.FIELD[ch] || [], n = Math.floor(Math.random() * 4);   // 野外：0～3 隻動物＋偶爾一位旅人
       for (let i = 0; i < n && pool.length; i++) want.push([pool[Math.floor(Math.random() * pool.length)], null]);
@@ -129,7 +142,7 @@ G.MOD(200, '20_npc', (function () {
   function spot(rnd, avoid, minGap) {
     const d = SC.def, P = d.portals || [];
     for (let k = 0; k < 120; k++) { const x = 90 + rnd() * (d.w - 180), y = SC.y0 + rnd() * (SC.y1 - SC.y0);
-      if ((SC.room ? SC.room(x, y) : SC.walkable(x, y) ? 3 : 0) < 3 || offB(x, y)) continue; if (P.some(p => { const px = p.line ? p.line[0][0] : p.x !== undefined ? p.x : (p.rect ? p.rect[0] : -999); return Math.abs(px - x) < 150; })) continue;
+      if ((SC.room ? SC.room(x, y) : SC.walkable(x, y) ? 3 : 0) < 3 || offB(x, y) || inWild(x)) continue; if (P.some(p => { const px = p.line ? p.line[0][0] : p.x !== undefined ? p.x : (p.rect ? p.rect[0] : -999); return Math.abs(px - x) < 150; })) continue;
       if (avoid.some(o => Math.hypot(o[0] - x, (o[1] - y) * 1.5) < minGap)) continue; return [x, y]; }
     return null;
   }
@@ -144,7 +157,7 @@ G.MOD(200, '20_npc', (function () {
       else if (PL && !shop) { const ak = u.replace('n_a_', ''), Z = I.an ? (PL.azones && (PL.azones[ak] || PL.azones.default)) || PL.zones : PL.zones; if (Z && Z.length) { zone = Z[(zi++) % Z.length]; p = inZone(zone, taken); } }
       if (u === 'n_t_human_clerk' && id === 'hub_city') { const c = (SC.def.nodes || {}).center; if (c) p = [100, 652]; }   // r3.128.3：時雨站在西邊神社傳點下方   // r3.41.1：時雨直接站在渡口（原本先出現在店位、再被搬到渡口，看起來像閃一下就不見）
       if (!p) p = spot(shop ? rs : rr, taken, shop ? 170 : 60); if (!p) continue; if (!I.an && G.OCC && G.OCC.hid(p[0], p[1]) > 0.3) p = SC.stand(p[0], p[1]);   /* 站的地方被房子、樹擋住：換到看得到的地方 */ taken.push(p);
-      const n = mk(u, p, shop); if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
+      const n = mk(u, p, shop), C9 = castOf(id), m9 = C9 && C9.nm && C9.nm[u]; if (m9) { n.name = m9[0]; n.role = m9[1] || n.role; } if (C9 && C9.p && !I.an) n.roam = 1; if (zone) n.R = Math.min(n.R, zone[2]); AM.list.push(n); }
     for (const n of AM.list) if (!G.NPC.includes(n)) G.NPC.push(n);   /* r3.30.0：先加進來的任務 NPC 不再重複放進 G.NPC（同一人畫兩次） */
   }
   /* ======================= 夜晚（r3.868.0） =======================
@@ -212,10 +225,17 @@ G.MOD(200, '20_npc', (function () {
   const busy = n => n.st === 'talk' || n.st === 'meet' || n.chat;
   function pathOk(x0, y0, x1, y1) { const L = Math.hypot(x1 - x0, y1 - y0), k = Math.ceil(L / 24); let px = x0, py = y0; for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, y = y0 + (y1 - y0) * i / k; if (!canW(x, y) || G.STAND.block(px, py, x, y)) return false; px = x; py = y; } return true; }
   function pickTarget(n) {
+    if (n.roam) { n.hx = n.x; n.hy = n.y; n.R = 420; }   /* 章節地圖的居民：從現在的位置接著走，整張圖都會走到 */
     for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, r = 50 + Math.random() * n.R, x = n.hx + Math.cos(a) * r, y = n.hy + Math.sin(a) * r * 0.45;
+      if (n.roam && inWild(x) && !inWild(n.x)) continue;
       if ((SC.room ? SC.room(x, y) >= 2 : SC.walkable(x, y)) && !(G.OCC && G.OCC.hid(x, y) > 0.3) && pathOk(n.x, n.y, x, y)) return [x, y]; }   /* 不逛到牆、房子後面：看不到也點不到 */
     return null;
   }
+  /* 章節地圖的居民遇到妖怪：190 內有就跑開，離最近的一隻越遠越好；拉開 300 才停。妖怪只追主角和夥伴，不打居民 */
+  const foeD = (x, y) => { let m = 1e9; for (const e of G.E) { if (e.st === 'dead' || !(e.hp > 0) || e.ally || e.train || e.delay > 0) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.3); if (d < m) m = d; } return m; };
+  function fleeStep(n) { if ((G.t + ((n.hx | 0) & 7)) % 12 || n.hold || n.chat) return; const d0 = foeD(n.x, n.y); if (d0 > (n.run ? 300 : 190)) { if (n.run) { n.run = 0; if (n.st === 'walk') { n.st = 'idle'; n.t = 60 + Math.random() * 120; } } return; }
+    if (n.run && n.st === 'walk' && foeD(n.tx, n.ty) > 200) return; let b = null, bs = d0 + 20; for (let k = 0; k < 12; k++) { const a = k * 0.5236, r = k % 2 ? 260 : 170, x = n.x + Math.cos(a) * r, y = n.y + Math.sin(a) * r * 0.5; if (!canW(x, y) || !pathOk(n.x, n.y, x, y)) continue; const s = Math.min(foeD(x, y), 520); if (s > bs) { bs = s; b = [x, y]; } }
+    if (!b) return; if (AM.conv && (AM.conv.a === n || AM.conv.b === n)) endConv(); n.run = 1; n.st = 'walk'; n.tx = b[0]; n.ty = b[1]; }
   /* ---------- 每格更新 ---------- */
   AM.step = function () {
     if (G.mode !== 'play') return; if (!AM.list.length) { if (AM.bubs.length) { for (const b of AM.bubs) b.t++; AM.bubs = AM.bubs.filter(b => b.t < b.life); } return; }   /* 沒有居民的地圖，泡泡也要計時（原本停在第 0 格，永遠看不見） */
@@ -225,10 +245,11 @@ G.MOD(200, '20_npc', (function () {
       if (n._call) continue;   /* 被叫過來說話、說完走回去：59 帶著走 */
       const dh = Math.hypot(H.x - n.x, (H.y - n.y) * 1.5);
       if (n.follow) { const [tx, ty] = G.STAND.TAIL(n), dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);   // 護送：跟在主角身後；和夥伴、同行的人一起分配位子（69_stand）
-        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26 * G.STAND.lag(n))) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));   /* 落後就跑快一點（原本固定速度，落後兩百多才瞬間補位）；快到了自然放慢，跟著主角的速度走 */ if (d > 0.5 && !G.tryMove(n, dx / d * sp, dy / d * sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); if (Math.abs(dx) > 8) n.face = Math.sign(dx); } else play(n, idleAct(n) || 'idle'); continue; }
+        if (d > 260) { n.x = tx; n.y = ty; } else if (AM.gait(n, d, 6, 26 * G.STAND.lag(n))) { const sp = Math.min(d, n.spd * 2.6 * (d > 60 ? Math.min(1.7, 1 + (d - 60) / 90) : 1), Math.max(0.5, d * 0.09));   /* 落後就跑快一點（原本固定速度，落後兩百多才瞬間補位）；快到了自然放慢，跟著主角的速度走 */ if (d > 0.5 && !G.tryMove(n, dx / d * sp, dy / d * sp)) { n.x += dx / d * sp; n.y += dy / d * sp; } AM.stride(n, 1, sp, G.HERO_H * SC.depth(n.y)); G.STAND.head(n, dx, d); } else { play(n, idleAct(n) || 'idle'); if (Math.abs(H.x - n.x) > 6) G.STAND.turn(n, H.x - n.x); } continue; }
       if (n.chat) { if (Math.abs(H.x - n.x) > 4) n.face = Math.sign(H.x - n.x); play(n, has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'walk'); continue; }
       if (n.st === 'talk') { const o = n.mate; if (o && Math.abs(o.x - n.x) > 4) n.face = Math.sign(o.x - n.x); play(n, n.speaking && has(n, 'dialogue') ? 'dialogue' : idleAct(n) || 'idle'); continue; }
-      if (!n.an && !n.shop && !n.march && dh < 70 && n.st !== 'meet') {   // 主角靠近：停下、轉頭、偶爾打招呼
+      if (n.roam) fleeStep(n);
+      if (!n.an && !n.shop && !n.march && !n.run && dh < 70 && n.st !== 'meet') {   // 主角靠近：停下、轉頭、偶爾打招呼
         if (n.st === 'walk') { n.st = 'idle'; n.t = 90; } if (Math.abs(H.x - n.x) > 6) n.face = Math.sign(H.x - n.x);
         if (n.gcd <= 0 && Math.random() < 0.02) { const g = D.GREET[n.role]; if (g) bubble(n, g[Math.floor(Math.random() * g.length)], 110); n.gcd = 1200; } }
       if (n.shop) { if (n.st === 'act') { if (n.ms > A.dur(n.un.act[n.act])) { n.st = 'idle'; n.t = 300 + Math.random() * 400; } }
@@ -241,8 +262,8 @@ G.MOD(200, '20_npc', (function () {
           if (ex.length && r < 0.3) { n.st = 'act'; play(n, ex[Math.floor(Math.random() * ex.length)]); }
           else { const t = pickTarget(n); if (t) { n.st = 'walk'; n.tx = t[0]; n.ty = t[1]; } else n.t = 60; } } }
       else if (n.st === 'act') { const rec = n.un.act[n.act]; if (rec && n.lock === n.act) { if (!rec.loop) n.ms = Math.min(n.ms, A.dur(rec) - 1); } else if (!rec || (!rec.loop && n.ms >= A.dur(rec)) || (rec.loop && n.ms > 2600)) { n.st = 'idle'; n.t = 80 + Math.random() * 240; } }
-      else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y) * (n._yd > G.t ? n._hs || 1 : 1);
-        play(n, moveAct(n)); if (Math.abs(dx) > 2) n.face = Math.sign(dx);
+      else if (n.st === 'walk' || n.st === 'meet') { const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy), sp = n.spd * SC.depth(n.y) * (n._yd > G.t ? n._hs || 1 : 1) * (n.run ? 2.6 : 1);
+        play(n, moveAct(n)); if (n.run) n.ms += dt * (AM.pace(sp, G.HERO_H * SC.depth(n.y)) - 1); if (Math.abs(dx) > 2) n.face = Math.sign(dx);
         if (d <= sp) { n.x = n.tx; n.y = n.ty; if (n.st === 'meet') { n.st = 'talk'; } else { n.st = 'idle'; n.t = 90 + Math.random() * 300; if (n.onArrive) n.onArrive(n); } }
         else { const nx = n.x + dx / d * sp, ny = n.y + dy / d * sp; if (SC.walkable(nx, ny) && (n.onArrive || !G.STAND.block(n.x, n.y, nx, ny))) { n.x = nx; n.y = ny; } else { n.st = n.st === 'meet' ? 'talk' : 'idle'; n.t = 60; } }
         if (n.st === 'meet' && --n.mt <= 0) { n.st = 'talk'; } } }
@@ -261,16 +282,17 @@ G.MOD(200, '20_npc', (function () {
       if (c.t >= c.life) { c.who.speaking = false; c.i++; if (c.i >= c.lines.length) return endConv(); say(c); }
       return; }
     if (--AM.chatT > 0) return; AM.chatT = 420 + Math.random() * 420;
-    const P = AM.P(), pools = (D.CONV[AM.sid] || []).concat(D.CONV._).filter(v => P >= v.p[0] && P <= v.p[1] && (!v.c || !G.TEXT || G.TEXT.ok(v.c)));
-    const free = AM.list.filter(n => !n.an && !n.shop && !n._qsKeep && !busy(n) && n.st !== 'ev' && Math.hypot(G.H.x - n.x, G.H.y - n.y) > 90);
-    if (free.length < 2 || !pools.length) return;
-    for (let k = 0; k < 8; k++) { const v = pools[Math.floor(Math.random() * pools.length)], r = v.r || [null, null];
-      const A1 = free.filter(n => !r[0] || n.role === r[0]); if (!A1.length) continue; const a = A1[Math.floor(Math.random() * A1.length)];
-      const B1 = free.filter(n => n !== a && (!r[1] || n.role === r[1]) && Math.hypot(n.x - a.x, n.y - a.y) < 340); if (!B1.length) continue; const b = B1[Math.floor(Math.random() * B1.length)];
+    const T9 = G.TEXT, pools = (D.CONV[AM.sid] || []).concat(D.CONV._).filter(v => AM.inP(v.p[0], v.p[1]) && (!v.c || !T9 || T9.ok(v.c))), N9 = T9 && T9.L ? T9.L.c.filter(r => T9.fit(r, 1)).map(r => ({ r: r[0], l: r[7], s: T9.spec(r, 1) })) : [], N2 = N9.filter(v => v.s === 2), N1 = N9.filter(v => v.s < 2), cid = v => v.l[0][1];
+    const free = AM.list.filter(n => !n.an && !n.shop && !n._qsKeep && !n.run && !(n.roam && foeD(n.x, n.y) < 320) && !busy(n) && n.st !== 'ev' && Math.hypot(G.H.x - n.x, G.H.y - n.y) > 90);
+    if (free.length < 2 || !(pools.length || N9.length)) return;
+    const F9 = [N2, N1, pools].map(A => A.filter(v => !old9(cid(v)))); if (!F9.some(A => A.length)) return;   /* 都說過了就先不聊，不重複同一段 */
+    for (let k = 0; k < 14; k++) { const q9 = Math.random(), src = [q9 < 0.4 ? 0 : q9 < 0.8 ? 1 : 2, 0, 1, 2].map(i => F9[i]).find(A => A.length), v = src[Math.floor(Math.random() * src.length)], r = v.r || [null, null];
+      const A1 = free.filter(n => isR(n, r[0])); if (!A1.length) continue; const a = A1[Math.floor(Math.random() * A1.length)];
+      const B1 = free.filter(n => n !== a && isR(n, r[1]) && Math.hypot(n.x - a.x, n.y - a.y) < 340); if (!B1.length) continue; const b = B1[Math.floor(Math.random() * B1.length)];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, sx = a.x < b.x ? -1 : 1;
       const ta = [mx + sx * 26, my], tb = [mx - sx * 26, my]; if (!canW(ta[0], ta[1]) || !canW(tb[0], tb[1])) continue; if (offB((a.x + ta[0]) / 2, (a.y + ta[1]) / 2) || offB((b.x + tb[0]) / 2, (b.y + tb[1]) / 2)) continue;
       for (const [n, t, m] of [[a, ta, b], [b, tb, a]]) { n.st = 'meet'; n.tx = t[0]; n.ty = t[1]; n.mate = m; n.mt = 360; }
-      AM.conv = { a, b, lines: v.l, ph: 'meet', t: 0, i: 0 }; return; }
+      SAID.set(cid(v), G.t); AM.conv = { a, b, lines: v.l, ph: 'meet', t: 0, i: 0 }; return; }
   }
   function say(c) { const [k, text] = c.lines[c.i], n = k ? c.b : c.a; c.who = n; n.speaking = true; c.t = 0; c.life = 100 + text.length * 8; AM.bubs = AM.bubs.filter(b => b.n !== c.a && b.n !== c.b); AM.bubs.push({ n, text, t: 0, life: c.life }); }
   function endConv() { const c = AM.conv; if (!c) return; for (const n of [c.a, c.b]) { n.speaking = false; n.mate = null; if (n.st === 'talk' || n.st === 'meet') { n.st = 'idle'; n.t = 60 + Math.random() * 120; } } AM.conv = null; }

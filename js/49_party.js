@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 49_party.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴：隊伍、跟隨、招式、成長、強化、專長
@@ -205,10 +205,11 @@ G.MOD(490, '49_party', (function () {
     for (const e of G.E) { if (!alive(e) || e.hOnly) continue; const d = dist(e, P), dh = dist(e, AN); if (dh > range + 120 && d > range) continue;
       let s = d * 0.6 + dh * 0.4; if (e === ht) s -= 80; if (e.tgO === H) s -= def.guard ? 140 : 40; if (e.boss) s += def.guard ? -60 : 30; if (s < bs) { bs = s; best = e; } }
     return best; }
-  function moveTo(P, tx, ty, sp) { const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy); if (d < 3) return true;
+  /* f＝往哪邊看：數字＝面向那個方向（打架時看敵人）；'walk'＝跟著隊伍走；不給＝看走的方向 */
+  function moveTo(P, tx, ty, sp, f) { const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy); if (d < 3) return true;
     const k = Math.min(sp, d) / d, nx = P.x + dx * k, ny = P.y + dy * k * 0.8;
     if (G.tryMove(P, nx - P.x, ny - P.y)) P.stk = 0; else if ((P.stk = (P.stk || 0) + 1) > 45 || d > 200) { const q = SC.snap ? SC.snap(tx, ty, 'walk', 80) : null; if (q) { P.x = q[0]; P.y = q[1]; } P.stk = 0; }   /* r3.21.0：沿牆滑開；卡住 0.75 秒就跟到主角旁 */
-    if (Math.abs(dx) > 2) P.face = Math.sign(dx); return false; }
+    if (f === 'walk') G.STAND.head(P, dx, d); else if (f !== undefined ? Math.abs(f) > 12 : Math.abs(dx) > 2) G.STAND.turn(P, f !== undefined ? f : dx, P.tkCtl && f === undefined); return false; }
   // 升階：先沿用舊外觀並背景下載新階，載完才換圖（保留目前動作與進度）；沒有分階的夥伴不受影響
   function stageWatch(P) { const def = PY.DEF[P.id]; if (def.pre) return; const ns = PY.stage(P.id); if (P.stg === ns) return;
     const nu = 'p_' + P.id + '_' + ns; if (A.get(nu)) { P.stg = ns; const r = rec(P, P.clip) || rec(P, 'idle'); if (r) P.r = r; if (P.cur) P.r = rec(P, P.cur.sk.clip) || P.r; return; }
@@ -225,7 +226,7 @@ G.MOD(490, '49_party', (function () {
     if (P.after && P.ms < A.dur(P.r || {}) ) { P.ms += TK; return; } P.after = null;
     if (P.tkCtl) { const c = P.tkCtl, def = PY.DEF[P.id];   /* r3.824：天下爭霸合戰：玩家操作這位夥伴——按鍵放他自己的招（普攻、自主、指令、小連攜、大連攜），搖桿移動 */
       if (c.k) { const ch = c.k === 1 ? 'ordinary' : c.k; c.k = null; let b = null, bd = 1e9; for (const e of G.E) { if (!alive(e) || e.ally || e.hp <= 0) continue; const d = dist(e, P); if (d < bd) { bd = d; b = e; } }
-        if (b && bd < 700) { P.tg = b; P.face = Math.sign(b.x - P.x) || P.face; } if (PY.cast(P, ch, 'tk')) return; }
+        if (b && bd < 700) { P.tg = b; G.STAND.turn(P, b.x - P.x, 1); } if (PY.cast(P, ch, 'tk')) return; }
       const mv = Math.hypot(c.vx, c.vy) > 0.15, sp = def.spd * 1.3; if (mv) moveTo(P, P.x + c.vx * 80, P.y + c.vy * 80, sp); loco(P, mv, mv ? sp : 0); return; }
     const AN = anc(P);   /* 天下爭霸合戰：跟著自己的前線點（431 PY.anchorOf），不是跟主角 */
     const def = PY.DEF[P.id], fdx = AN.x - P.x, fd = Math.hypot(fdx, AN.y - P.y);
@@ -236,26 +237,25 @@ G.MOD(490, '49_party', (function () {
       // 自主技：情境符合就放
       if (!(P.cd.auto > 0) && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
       const want = def.ranged ? def.keep : def.reach * 0.8, dx = e.x - P.x, d = dist(e, P);
-      const f0 = P.face, near = Math.abs(dx) < want * 2.2 + 40;   /* r3.251.0：戰鬥中小幅調位置時面向敵人（不跟著走路方向轉）；左右差很小時不轉身、要維持 0.2 秒才轉 */
+      const near = Math.abs(dx) < want * 2.2 + 40, fx9 = near ? dx : undefined;   /* r3.251.0：戰鬥中小幅調位置時面向敵人，不跟著走路方向轉（轉身的規則在 59 turn） */
       const S9 = AN === H ? G.STAND.SPOT(P, e, want * 0.95) : [e.x + (Math.sign(P.x - e.x) || -AN.face) * want * 0.95, e.y + (P.slot ? 10 : -6)], far9 = d > want + 30 || Math.abs(S9[1] - P.y) > 26;
-      if (far9) { moving = !moveTo(P, S9[0], S9[1], def.spd); if (near) P.face = f0; }
-      else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp); P.face = f0; }
-      if (near) { const tw = Math.abs(dx) > 12 ? Math.sign(dx) : P.face; if (tw !== P.face) { if ((P._ft = (P._ft || 0) + 1) > 12) { P.face = tw; P._ft = 0; } } else P._ft = 0; }
+      if (far9) { moving = !moveTo(P, S9[0], S9[1], def.spd, fx9); }
+      else if (def.ranged && d < def.keep * 0.55) { sp = def.spd * 0.8; moving = !moveTo(P, P.x + Math.sign(P.x - e.x) * 40, P.y, sp, dx); }
+      if (near && !moving && Math.abs(dx) > 12) G.STAND.turn(P, dx);
       if (!far9 && !(def.ranged && d < def.keep * 0.55)) { if (!(P.cd.atk > 0)) { if (PY.cast(P, 'ordinary', 'atk')) P.cd.atk = P.cur && P.cur.nx !== undefined ? P.cur.T + P.cur.nx : def.atkCd; return; } }
     } else {
       if (!(P.cd.auto > 0) && def.autoIdle && PY.cast(P, 'autonomous', 'auto')) { P.cd.auto = PY.cdOf(P, 'autonomous'); return; }
-      // 換邊延遲：主角持續朝新方向 24 格（0.4 秒）才換到另一側，避免急轉時穿身亂竄
+      // 合戰前線點：持續朝新方向 24 格（0.4 秒）才換到另一側（跟著主角的由 59 決定）
       if (P.side === undefined) P.side = -AN.face;
       if (-AN.face !== P.side) { if ((P.sideT = (P.sideT || 0) + 1) > 24) { P.side = -AN.face; P.sideT = 0; } } else P.sideT = 0;
-      const q9 = AN === H ? G.STAND.TAIL(P) : [AN.x + P.side * (def.follow + P.slot * 34), AN.y + 6 + P.slot * 12, 0];   /* 跟著主角走的人一起分配位子（69_stand） */
-      const crossing = !q9[2] && Math.sign(P.x - AN.x) !== P.side && Math.abs(P.x - AN.x) < def.follow + 20;
-      const dip = crossing && P.y - AN.y < 26, tx = dip ? P.x - P.side * 6 : q9[0], ty = q9[1] + (crossing ? 34 : 0);   // 換邊：先往外側（下方）讓開再繞過去
+      const q9 = AN === H ? G.STAND.TAIL(P) : G.STAND.around(P, [AN.x + P.side * (def.follow + P.slot * 34), AN.y + 6 + P.slot * 12, 0], AN, 0);   /* 跟著主角走的人一起分配位子（69_stand） */
+      const tx = q9[0], ty = q9[1];   /* 換邊怎麼走由 59 around 決定 */
       const fd2 = Math.hypot(tx - P.x, ty - P.y);
       // 遲滯：超過 28 才起步、進 6 以內才停，主角連續移動時不再走停走停
-      if ((P.fm && PY.hv > 0.6) || (P.fm ? fd2 > 6 : fd2 > 28 * G.STAND.lag(P))) { P.fm = true;
+      if ((P.fm && PY.hv > 0.6 && !q9[3]) || (P.fm ? fd2 > 6 : fd2 > 28 * G.STAND.lag(P))) { P.fm = true;
         sp = Math.max(def.spd * 0.6, Math.min(PY.hv * 1.05 + fd2 * 0.04, def.spd * 1.6));
-        moving = !moveTo(P, tx, ty, sp) || PY.hv > 0.6; if (!moving) P.fm = false; }   // 主角還在動：到位也持續跟走，不停下
-      else { P.fm = false; if (Math.abs(fdx) > 6) P.face = Math.sign(fdx); }
+        moving = !moveTo(P, tx, ty, sp, q9[3] ? fdx : 'walk') || (PY.hv > 0.6 && !q9[3]); if (!moving) P.fm = false; }   // 主角還在動：到位也持續跟走，不停下
+      else { P.fm = false; if (Math.abs(fdx) > 6) G.STAND.turn(P, fdx); }
     }
     loco(P, moving, sp);
   }
@@ -307,7 +307,7 @@ G.MOD(490, '49_party', (function () {
 
   /* ---------- 換場：重新就位 ---------- */
   PY.enter = function () { PY.proj.length = 0; PY.zones.length = 0; PY.pend.length = 0; PY.sync();
-    G.STAND.reset(); PY.list.forEach((P, i) => { const q9 = G.STAND.TAIL(P); P.x = q9[0]; P.y = q9[1]; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
+    G.STAND.reset(); PY.list.forEach((P, i) => { const q9 = G.STAND.SLOT(P); P.x = q9[0]; P.y = q9[1]; P.cur = null; P.tg = null; if (!unitOf(P)) A.load(PY.DEF[P.id].unit(P)).catch(e => err('enter ' + P.id, e)); if (P.st !== 'down') { P.st = 'follow'; play(P, 'idle', true); } }); };
 }));
 
 /* ■ 50_party_kit

@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -511,12 +511,13 @@ G.MOD(1060, '107_ux2', (function () {
   const SC = G.SC, M = G.MENU, Q = G.QST;
   /* ---------- 1. 出怪分散（開機後包在最外層，所有 autoSpawn／spawnOni 包裝都已就緒） ---------- */
   const SP = { on: false, seg: null, k: 0, pts: [] };
-  function pick(x0, y0) { const d = SC.def, H = G.H, segs = SP.seg, n = segs.length, k = segs[SP.k++ % n], sw = (d.w - 240) / n, live = G.E.filter(e => e.st !== 'dead').map(e => [e.x, e.y]).concat(SP.pts);
+  function pick(x0, y0) { const d = SC.def, H = G.H, wl = G.AMB && G.AMB.wild(), segs = SP.seg, n = segs.length, k = segs[SP.k++ % n], X0 = wl ? wl[0] : 120, sw = (wl ? wl[1] - wl[0] : d.w - 240) / n,   /* wl：有居民住的章節地圖，妖怪只在遠的那一頭 */ live = G.E.filter(e => e.st !== 'dead').map(e => [e.x, e.y]).concat(SP.pts);
     for (const gap of [140, 100, 60]) for (let t = 0; t < 40; t++) {
-      const x = 120 + sw * (k + Math.random()), y = SC.y0 + Math.random() * (SC.y1 - SC.y0);
+      const x = X0 + sw * (k + Math.random()), y = SC.y0 + Math.random() * (SC.y1 - SC.y0);
       if (!SC.walkable(x, y) || Math.hypot(x - H.x, y - H.y) < 260) continue; if (d.mask && SC.room && SC.room(x, y) < 3) continue;
-      if (G.fieldNpcs && G.fieldNpcs().some(q => Math.hypot(q.x - x, (q.y - y) * 1.3) < 450)) continue;   /* r3.564：離野外 NPC 至少 450 */
+      if (G.fieldNpcs && G.fieldNpcs().some(q => !q.roam && Math.hypot(q.x - x, (q.y - y) * 1.3) < 450)) continue;   /* r3.564：離野外 NPC 至少 450 */
       if (live.some(p => Math.hypot(p[0] - x, (p[1] - y) * 1.4) < gap)) continue; return [x, y]; }
+    if (wl) for (let t = 0; t < 60; t++) { const x = wl[0] + Math.random() * (wl[1] - wl[0]), y = SC.y0 + Math.random() * (SC.y1 - SC.y0); if (SC.walkable(x, y)) return [x, y]; }
     const q = G.fieldNpcs && G.fieldNpcs().find(n => Math.hypot(n.x - x0, (n.y - y0) * 1.3) < 450);   /* r3.564：找不到好位置時，原位置太靠近野外 NPC 就推到 460 外 */
     if (q) { const dx = x0 - q.x, dy = (y0 - q.y) * 1.3, dd = Math.hypot(dx, dy) || 1; for (const R of [460, 560, 700]) for (const sg of [1, -1]) { const nx = q.x + sg * dx / dd * R, ny = q.y + sg * dy / dd * R / 1.3; if (SC.walkable(nx, ny)) return [nx, ny]; } }
     return [x0, y0]; }

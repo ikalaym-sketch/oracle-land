@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -318,13 +318,13 @@ G.MOD(690, '67_cast', (function () {
     G.STORY.later(20, tryGo); return true; }; }
   /* ---------- 6. r3.30.2：世界事件（妖怪入侵等）進行中，城裡的人與動物暫時退場，事件結束再回來 ---------- */
   const FIGHT = /入侵|據點|浪人團|道摩軍|討伐|奪還|捕|伏擊|攔路|斥候|精英|討公道/;   /* r3.127.4：戰鬥類事件在任何有村民的地圖（村莊在章節地圖裡）也退場 */
-  const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || D.CAST[SC.id] || FIGHT.test(G.EV.cur.n || '')));
+  const evOn = () => !!(G.EV && G.EV.cur && !G.EV.cur.done && !G.EV.cur.skip && SC.def && (SC.def.town || SC.def.safe || AM.town(SC.id) || FIGHT.test(G.EV.cur.n || '')));
   /* r3.284.0：戰鬥類世界事件在安全區／城鎮：所有人（含店家、傳送役、任務要找的人、頭目住民）直接消失；事件結束、地圖上沒有敵人 3 秒後才回來，不淡入 */
   let quietT = 0; const hostile = () => G.E.some(e => e.st !== 'dead' && e.hp > 0 && !e.ally && !e.train);
   const ownEv = n => n._evc || n.st === 'ev' || n._def || n.hwAlly || n.allyU || n.ally || n.objd || n.portal || n.valve || n._jw || n._dec || n.deco || n.hwimg || n.hwA;
   function evSync() { const ev = evOn(), fight0 = ev && FIGHT.test(G.EV.cur.n || ''), war = fight0 && SC.def && !(G.HW && (G.HW.sc || G.HW.fight));   /* r3.306.6：任何地圖的戰鬥事件都一樣：人物全部退場 */
     /* r3.367.0：城鎮／安全區只要有敵人在打（任務波次、劇情入侵、頭目，不只世界事件）→ 一樣全員退場 */
-    const townish = !!(SC.def && (SC.def.safe || SC.def.town || D.CAST[SC.id] || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && G.HW.sc) && hostile();   /* r3.788.0：城戰防守（HW.fight，如守住避難所）也讓住民退場；HW 道具／盟友不在此列 */
+    const townish = !!(SC.def && (SC.def.safe || SC.def.town || AM.town(SC.id) || /^(hub_|T_)/.test(SC.id))), raid = townish && !(G.HW && G.HW.sc) && hostile();   /* r3.788.0：城戰防守（HW.fight，如守住避難所）也讓住民退場；HW 道具／盟友不在此列 */
     if (war || raid || (quietT > 0 && hostile())) quietT = 180; else if (quietT > 0) quietT -= 15;
     const hideAll = quietT > 0; if (hideAll) { for (const n of G.NPC) { if (ownEv(n) || !n.name && !n.anim && !n.u) continue; if (!n.evOff) { n.evOff = 1; n.hold0 = n.hold; n.hold = true; n.st = n.st === 'walk' ? 'idle' : n.st; } } }
     else for (const n of G.NPC) if (n.evOff === 1 && !AM.list.includes(n)) { n.evOff = 0; }
@@ -342,9 +342,10 @@ G.MOD(690, '67_cast', (function () {
     if (!d || d.safe || d.town || /^(hub_|T_)/.test(SC.id)) { for (const n of G.NPC) if (n.evOff === 2) { n.evOff = 0; n.hold = n.hold0; } return; }
     /* r3.787.0：任務人物（任務生出來的、任務點借用的、護送對象、任務點的替身）不躲——原本野外附近有怪就整個人消失，只剩名牌（很多任務看起來「沒有圖」就是這個） */
     const QB = !!(G.QSTAGE && G.QSTAGE.busy && G.QSTAGE.busy()), qPer = n => !!((!n._res && ((n.qnew && QB) || n.qp || n.keep || n.follow)) ||   /* qnew＝程式放上去的人：只有這張圖正在演任務時才不躲（原本永遠不躲，後來加的人就跟原本的路人不一樣）；有任務記號的照舊不躲 */   /* _res＝任務做完以後留在這裡的人（356 DECO、演完的人）：跟旅人一樣，有妖怪就躲 */ Q.marks.some(m => m.n === n || m.st === n || (m.sts && m.sts.includes(n))) || marksOf(n).length);
+    const B9 = !!(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done);   /* 頭目在打：住在這裡的人先離開 */
     const E = hostE(); for (const n of G.NPC) { if (n.evOff === 2 && qPer(n)) { n.evOff = 0; n.hold = n.hold0; continue; }
       if (!n.name || animal(n) || ownEv(n) || n.prop || n.k || n.seal || (n.evOff && n.evOff !== 2) || qPer(n)) continue;
-      const near = E.some(e => Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < (n.evOff === 2 ? 360 : 300));
+      const near = (n.roam && B9) || (!n.roam || QB || E.some(e => e.qid || e.boss || e.bb)) && E.some(e => Math.hypot(e.x - n.x, (e.y - n.y) * 1.3) < (n.evOff === 2 ? 360 : 300));   /* roam＝住在章節地圖的人：平常的妖怪自己跑開（20_npc fleeStep）；任務、頭目在打才先收起來 */
       if (near) { n._fzT = 120; if (n.evOff !== 2) { n.evOff = 2; n.hold0 = n.hold; n.hold = true; n.st = 'idle'; } }
       else if (n.evOff === 2 && (n._fzT -= 15) <= 0) { n.evOff = 0; n.hold = n.hold0; } } }
   function markSync() { const H = G.HUB, off = G.NPC.filter(n => n.evOff), all = quietT > 0;
@@ -393,7 +394,8 @@ G.MOD(705, '69_stand', (function () {
   const hides = (x, y, me, k) => ppl().some(q => q.o !== me && !q.m && gap(0.74 * k * (1 + q.r) / 2, 0.66 * k * (1 + q.r) / 2, q.o.x - x, q.o.y - y) < 1);   /* 挑位子用：不要剛好站在別人正後面、正前面被擋住 */
   /* ---------- 一、隊伍 ---------- */
   let side = 0, sT = 0, sG = -1;
-  function sideOf() { if (sG !== G.t) { sG = G.t; if (!side) side = -(H.face || 1); if (-(H.face || 1) !== side) { if (++sT > 24) { side = -side; sT = 0; } } else sT = 0; } return side; }   /* 主角轉身超過 0.4 秒才換邊 */
+  let hvx = 0, hx9 = null, hId = '';   /* hvx＝主角左右走的速度（平滑） */
+  function sideOf() { if (sG !== G.t) { const dt = G.t - sG; sG = G.t; if (!side) side = -(H.face || 1); const v = hx9 === null || hId !== SC.id || dt > 3 || Math.abs(H.x - hx9) > 40 ? 0 : H.x - hx9; hx9 = H.x; hId = SC.id; hvx += (v - hvx) * 0.2; if (Math.abs(hvx) > 0.5 && Math.sign(hvx) === side) { if (++sT > 16) { side = -side; sT = 0; } } else sT = 0; } return side; }   /* 主角真的往回走了一小段才換邊；只是原地轉身，同伴不用跑到另一邊 */
   function line() { const PY = G.PARTY, X = G.XUE && G.XUE.o, L = [];
     for (const p of (PY && PY.list) || []) if (p.st !== 'down') L.push(p); for (const n of (G.AMB && G.AMB.list) || []) if (n.follow) L.push(n);
     if (X && !X.hid && !X.safe && G.NPC.includes(X)) L.push(X); for (const n of G.NPC) if (n && n.djB && !n.still && !n.home) L.push(n); return L; }
@@ -405,7 +407,19 @@ G.MOD(705, '69_stand', (function () {
       at(f0, s, 0); at([f0[0], -f0[1]], s, 0); for (const f of FAN) at(f, s, 0); for (const r of [0.5, -0.5]) at([0.1, r], s, 1); for (const f of FAN) at(f, -s, 1);   /* 身後是牆、地圖邊：站到旁邊或前面 */
       const pv = SLN.get(o); if (pv > 0 && C[pv] && SC.walkable(C[pv][0], C[pv][1]) && !taken(C[pv][0], C[pv][1], o, k, 0.8) && G.t - (o._slT || 0) < 90) C.unshift(C[pv]);   /* 換到別的位子後至少待 1.5 秒，不會兩邊跳 */
       const q = C.find(c => SC.walkable(c[0], c[1]) && !hides(c[0], c[1], o, k) && !got.some(g => gap(AX * k, AY * k, g[0] - c[0], g[1] - c[1]) < 0.95)) || C[0]; { const i9 = C.indexOf(q); if (!(i9 === 0 && C[0] === C[(SLN.get(o) || 0) + 1]) && i9 !== (SLN.get(o) || 0)) { SLN.set(o, i9); o._slT = G.t; } } got.push(q); LP.set(o, q); }); return LP; }
-  const TAIL = o => lay().get(o) || [H.x + sideOf() * 0.84 * HH(H.y), H.y + 6, 0], lag = o => 0.7 + 0.8 * own(o)[2];   /* TAIL 回傳 [x, y, 1＝站在旁邊或前面]；lag＝每個人起步快慢不同（倍率） */
+  const SLOT = o => lay().get(o) || [H.x + sideOf() * 0.84 * HH(H.y), H.y + 6, 0];   /* 分到的位子（換場直接站上去用） */
+  /* 換邊怎麼走（夥伴、護送的人、小雪、道場同行、合戰前線都用這個）：主角正朝他走來 → 原地讓開，等主角走過去再跟上；主角沒有朝他走 → 從上面或下面繞過去，不往回退 */
+  function around(o, q, A, vx) { const rx = o.x - A.x, come = Math.abs(vx) > 0.5 && vx * rx > 0; if (q[2] || (!come && rx * (q[0] - A.x) >= 0)) return q; const k = HH(A.y), b = o.y >= A.y ? 1 : -1, ln = [b, -b].map(z => A.y + z * 0.46 * k).find(y => SC.walkable(o.x, y)) || o.y;
+    if (come) return [o.x, Math.abs(rx) < 1.6 * k && Math.abs(o.y - A.y) < 0.4 * k ? ln : o.y, 0, 1]; return [q[0], Math.abs(rx) < 1.6 * k ? ln : q[1], 0]; }
+  const WTT = new WeakMap(), TAIL = o => { const r = around(o, SLOT(o), H, hvx); if (r[3]) WTT.set(o, G.t); return r; };   /* WTT＝正在讓主角走過去 */
+  /* ---------- 轉身：跟著走、一起打的人全部用這兩個（不自己寫 face） ----------
+   * turn(o, d)＝想面向 d 的方向：連續想轉 0.17 秒才轉，轉過去 0.5 秒內不再轉回來；差很遠的轉快一點。hard＝馬上轉（出手、玩家操作）
+   * head(o, dx, d)＝走路時的方向：在讓路 → 看著主角；離自己的位子很近、主角在走 → 跟主角同方向；否則看自己往哪走 */
+  const TW = new WeakMap();
+  function turn(o, d, hard) { const s = Math.sign(d); if (!s) return; let v = TW.get(o); if (!v) TW.set(o, v = { n: 0, l: -9, t: -99 }); if (s === o.face || !o.face) { o.face = s; v.n = 0; return; } if (hard) { o.face = s; v.t = G.t; v.n = 0; return; }
+    if (v.l === G.t) return; if (G.t - v.l > 2) v.n = 0; v.l = G.t; if (++v.n >= (Math.abs(d) > HH(o.y) * 1.5 ? 4 : 10) && G.t - v.t > 30) { o.face = s; v.t = G.t; v.n = 0; } }
+  const head = (o, dx, d) => { if (WTT.get(o) === G.t) turn(o, H.x - o.x); else if (Math.abs(hvx) > 0.5 && d < HH(o.y) * 0.9) turn(o, hvx); else if (Math.abs(dx) > 3) turn(o, dx); };
+  const lag = o => 0.7 + 0.8 * own(o)[2];   /* TAIL 回傳 [x, y, 1＝站在旁邊或前面]；lag＝每個人起步快慢不同（倍率） */
   /* ---------- 二、打同一隻 ---------- */
   const CLM = new WeakMap(), WANT = new Map(), ROW = [0, 1, -1], RX = [1, 0.78, 1.2];   /* 前後三排，左右也錯開，才看得出是幾個人 */
   function SPOT(o, e, reach) { const k = HH(e.y); let M = CLM.get(e); if (!M) CLM.set(e, M = new Map()); for (const [q, v] of M) if (G.t - v.t > 20) M.delete(q);
@@ -475,5 +489,5 @@ G.MOD(705, '69_stand', (function () {
     n._dg = o + Math.max(-0.7, Math.min(0.7, w - o)); return y + n._dg; }
   /* 剛進地圖：畫面亮起來以前先排好 */
   let mp = null, mt = 0; function tick() { resid(); if (mp !== SC.id) { mp = SC.id; mt = G.t; side = 0; } if (G.t - mt < 12) for (let i = 0; i < 6; i++) { T0 = -1; step(); } }
-  G.STAND = { owner, fitW, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = 0; hy0 = null; }, lag, miss: {}, solids, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
+  G.STAND = { owner, fitW, turn, head, around, SLOT, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = hvx = 0; hy0 = hx9 = null; }, lag, miss: {}, solids, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
 }));

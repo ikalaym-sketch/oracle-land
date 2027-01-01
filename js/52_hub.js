@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 神諭之地 — 52_hub.js
- * 版本    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
+ * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -678,9 +678,9 @@ G.MOD(2770, '295_newmaps', (function () {
     try { if (SC.def && SC.def !== G.D.scenes[id]) setPortals(id, SC.def); onEnter(id); } catch (e) { console.warn('newmaps enter', e); } return r; };
   function onEnter(id) {
     if (id === 'Q_mountain_cedar' && route) G.STORY.later(40, () => G.UI.banner('山道・往深谷', '一路往東走'));
-    if (id === 'D_TRAIN') { if (route) { route = false; G.STORY.later(50, () => G.DLG.start(G.LN('295_newmaps.1'))); }
+    if (id === 'D_TRAIN') { if (route) { route = false; G.QST.solo('ykRoute', { pr: 1, go: end => G.DLG.start(G.LN('295_newmaps.1'), end) }); }
       F().ykTrain = 1; G.SAVE.markDirty(); G.STORY.later(30, trainNpc); }
-    if (id === 'T_yokai' && DN('c9_m3') && !fog()) G.STORY.later(110, () => { if (SC.id !== 'T_yokai' || G.DLG.active()) return; G.DLG.start([...G.LN('295_newmaps.2'), act(() => { F().yk_fog = 1; G.SAVE.markDirty(); setPortals('T_yokai'); setPortals('D_TRAIN'); G.UI.banner('濃霧散了', '妖怪村往東：雪見舊神社 → 修練場'); })]); });
+    if (id === 'T_yokai' && DN('c9_m3') && !fog()) G.QST.solo('ykFog', { pr: 1, go: end => G.DLG.start([...G.LN('295_newmaps.2'), act(() => { F().yk_fog = 1; G.SAVE.markDirty(); setPortals('T_yokai'); setPortals('D_TRAIN'); G.UI.banner('濃霧散了', '妖怪村往東：雪見舊神社 → 修練場'); })], end) });
     if (id === YK) G.STORY.later(45, yukimiCast);
     if (id === KA) G.STORY.later(35, kawaCast); }
   /* 有些地圖進場後會換成另一份場景資料（探索圖）→ 每 0.3 秒確認目前這張的出口 */
