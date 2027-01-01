@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 355_sz_yokai.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州妖怪互動
@@ -200,7 +201,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
   if (!G.SZYK || !G.QSTAGE || !G.QSTAGE.scene || !G.MALLY || !G.EV || !G.EV.H || !G.QST || !G.QST.Lx || !G.MEV) return G.WAIT(bootM, 120);
   const SC = G.SC, H = G.H, EV = G.EV, X = EV.H, Q = G.QST, F = G.FN.flags, HK = G.FN.hhAt, rnd = X.rnd;
   const D = () => { const s = G.SAVE.data, m = s.mye || (s.mye = {}); for (const k of ['done', 'skip', 'v', 'bond', 'heard', 'at', 'fx']) if (!m[k]) m[k] = {}; m.cnt = m.cnt || 0; return m; }, dirty = G.FN.dirty;
-  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('蒼真', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
+  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('soma', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
   const OBJ = G.FN.objImg, elx = (n, x, y, l) => { try { G.YSK.ELFX.go({ x, y, face: 1 }, n, x, y, { g: 1 }, l || 40); } catch (_) {} };
   /* 放東西的位置：離地圖兩邊、出口遠一點（站太靠近會走出去） */
   const doors = () => ((SC.def && SC.def.portals) || []).map(p => p.rect ? [(p.rect[0] + p.rect[2]) / 2, (p.rect[1] + p.rect[3]) / 2] : p.line ? [p.line[0][0], (p.line[0][1] + p.line[1][1]) / 2] : null).filter(Boolean);
@@ -283,7 +284,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
       ask(S, G.LN('355_sz_yokai.42'), [
         pay ? ['幫牠付三十文', G.LN('355_sz_yokai.43'), () => { g.gold -= 30; dirty(); n.hop = 3; S.off2(n); fin(S, e, { v: 'pay', bond: '狸', gift: 1.2, wait: 110 }); }] : null,
         ['叫牠自己去道歉', G.LN('355_sz_yokai.44'), () => { S.off2(n); fin(S, e, { v: 'kettle', bond: '狸', gift: 1.2, wait: 110 }); }]].filter(Boolean)); }); })); });
-  ev('kappa', 2, (S, e) => { const p = spot(180, 300), n = pet(S, 'akakappa', p, 0.58), w = t => say('小河童', t); S.here('小河童');
+  ev('kappa', 2, (S, e) => { const p = spot(180, 300), n = pet(S, 'akakappa', p, 0.58), w = t => say('kappa_child', t); S.here('小河童');
     mark(S, 'a', n, '小河童', () => ask(S, G.LN('355_sz_yokai.45'), [
       ['分牠一根', [], () => { const g = S.prop('a/ic2/gift_cucumber.webp', n.x + n.face * 16, n.y + 2, { wk: 0.34, bob: -14 }); n.hop = 2; S.later(50, () => { S.drop(g); S.say(G.LN('355_sz_yokai.46'), () => {
         const q = n.x < SC.def.w / 2 ? near(p, 420, -10) : near(p, -420, -10), reed = S.prop(OBJ('flat_reeds'), q[0], q[1] + 10, { wk: 1.6 }), box = chest(S, q[0], q[1] - 2);
@@ -362,7 +363,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
 
   /* ================= 第 8 章 鬼宴（避難山谷之後） ================= */
   const aft8 = () => Q.isDone('c8_m4');
-  ev('sentry', 8, (S, e) => { const p = spot(210, 320), h = S.who('n_t_oni_veteran', '鬼族哨兵', p[0], p[1]), w = t => say('鬼族哨兵', t); S.later(40, () => S.bub(h, '站住！', 160));
+  ev('sentry', 8, (S, e) => { const p = spot(210, 320), h = S.who('n_t_oni_veteran', '鬼族哨兵', p[0], p[1]), w = t => say('oni_sentry', t); S.later(40, () => S.bub(h, '站住！', 160));
     S.pt('a', p[0], p[1] + 4, '鬼族哨兵', () => { S.rm('a'); S.hush(true); const raid = Q.choice('c8_feast') === 'raid';
       ask(S, G.LN('355_sz_yokai.90').concat(raid ? G.LN('355_sz_yokai.91') : []), [
         ['酒吞在曙火營地等你們', G.LN('355_sz_yokai.92'), () => { S.later(20, () => S.walk(h, p[0] + (p[0] < SC.def.w / 2 ? -1 : 1) * 420, p[1], () => S.gone(h), 1.5)); fin(S, e, { v: 'home', gift: 1.8, q: 1, wait: 240 }); }],
@@ -458,7 +459,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
       ['退開', G.LN('355_sz_yokai.151'), () => { go = 2; S.later(50, () => { EV.fog = 0; }); fin(S, e, { v: 'back', gift: 1, wait: 60 }); }]])); }); void f; }, { maps: { T01: 1, T04: 1 } });
 
   /* ================= 外傳 血腥魔物 ================= */
-  ev('knight', 'vp', (S, e) => half(S, e, 'vp_knight', '騎士', C => { const w = t => say('騎士', t), n = C.n, end = () => S.say(G.LN('355_sz_yokai.152'), () => { n.lie = 1; S.smoke(n.x, n.y, 1.4); S.off2(n, 0, null, 0.05); fin(S, e, { v: 'relieve', gift: 2, q: 2, wait: 110 }); });
+  ev('knight', 'vp', (S, e) => half(S, e, 'vp_knight', '騎士', C => { const w = t => say('knight_waiting', t), n = C.n, end = () => S.say(G.LN('355_sz_yokai.152'), () => { n.lie = 1; S.smoke(n.x, n.y, 1.4); S.off2(n, 0, null, 0.05); fin(S, e, { v: 'relieve', gift: 2, q: 2, wait: 110 }); });
     ask(S, G.LN('355_sz_yokai.153'), [
       ['我來換班', [], () => ask(S, [w('口令呢？')], [['月亮下面', G.LN('355_sz_yokai.154'), end], ['我忘了', G.LN('355_sz_yokai.155'), end]])],
       ['繼續打', [], () => C.fight()]]); }));

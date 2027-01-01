@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            540　54_story_a
@@ -73,7 +73,7 @@ G.MOD(540, '54_story_a', (function () {
         intro: [...G.LN('c1_s2_b.5'), ...蒼('那不是玩具。放下！')] }, done) },
       { t: 'talk', _si: 1, map: MILL, at: [1290, 470], u: 'n_t_human_carrier', name: '木匠多吉', text: '把工具交給多吉，一起修水車',
         play: (q, nx) => SCENE(q, nx, S => { S.say(G.LN('c1_s2_b.6'), () => {
-          const Z9 = say('木匠多吉', '線還沒畫，鑿下去就歪了。再來。'), Z8 = say('木匠多吉', '還沒開槽，敲不進去的。再來。');
+          const Z9 = say('tokichi', '線還沒畫，鑿下去就歪了。再來。'), Z8 = say('tokichi', '還沒開槽，敲不進去的。再來。');
           S.ask(G.LN('c1_s2_b.7'), [['槌子', [Z9], false], ['墨斗', G.LN('c1_s2_b.8'), 1], ['鑿子', [Z9], false]], () =>
             S.ask(G.LN('c1_s2_b.9'), [['鑿子', G.LN('c1_s2_b.10'), 1], ['槌子', [Z8], false]], () =>
               S.say(G.LN('c1_s2_b.11'), () => { F().c1wheel = 1; G.SAVE.markDirty(); if (G.QSTAGE.decoRe) G.QSTAGE.decoRe(MILL); S.cam(1360, 420); S.later(90, () => { S.cam(); S.say(G.LN('c1_s2_b.12'), () => S.end()); }); }))); }); }, { quiet: false }) }],
@@ -569,7 +569,7 @@ G.MOD(550, '54_story_b', (function () {
   Q.add({ id: 'c5_s_longhouse', ch: 5, title: '長屋的冬天', desc: '沒有火，長屋的老人撐不過冬天。', reward: { gold: 160, exp: 150, mat: { cloth: 2 } }, mig: { v: 1, m: [0, 1] },
     giver: { map: 'W_R05_05', at: 'center', u: 'n_p_otoku', name: '阿久婆婆', lines: G.LN('c5_s_longhouse.1') },
     steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 200, dy: 40, u: 'n_okon', name: '染布的阿紺', pid: 'okon', text: '到城裡找阿紺買棉被', lines: G.LN('c5_s_longhouse.2') },
-      { t: 'fn', _si: 'n0', map: 'W_R05_05', at: 'center', text: '看看誰最冷，把三床棉被分下去', run: (q, done) => SCENE(q, done, S => { const H = {}, 竹 = t => say('竹造爺爺', t), 種 = t => say('阿種婆婆', t), own = '先給隔壁那個。……別說是我說的。'; let left = 3; const got = {}, seen = {}, extra = [];
+      { t: 'fn', _si: 'n0', map: 'W_R05_05', at: 'center', text: '看看誰最冷，把三床棉被分下去', run: (q, done) => SCENE(q, done, S => { const H = {}, 竹 = t => say('takezo_gp', t), 種 = t => say('otane_gm', t), own = '先給隔壁那個。……別說是我說的。'; let left = 3; const got = {}, seen = {}, extra = [];
         for (const k in ELD) { const [u, nm, x, pid, f] = ELD[k]; H[k] = S.who(u, nm, x, EY, { pid: pid || undefined, face: f }); }
         extra.push(S.prop(OBJ('two_sake_jars'), 672, 646, { wk: 0.42 }), S.prop(OBJ('sealed_sake_open'), 706, 640, { wk: 0.3 })); const cat = S.pet('n_a_cat', 1160, 652, 0.36, { act: 'idle', face: 1 }); extra.push(cat);
         const LOOK = { a: G.LN('c5_s_longhouse.3'), j: G.LN('c5_s_longhouse.4'), t: [...G.LN('c5_s_longhouse.5'), 竹(own)], o: [...G.LN('c5_s_longhouse.6'), 種(own)], y: G.LN('c5_s_longhouse.7') };
@@ -794,7 +794,7 @@ G.MOD(550, '54_story_b', (function () {
       { t: 'fn', _si: 'n1', map: 'W_R07_04', text: '在議事院前躲開提燈的紙人', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H, S0 = [130, 700], y0 = 610, y1 = 800; H.x = S0[0]; H.y = S0[1]; H.face = 1;
         const G4 = [[430, y0, 430, y1], [690, y1, 690, y0], [830, 700, 1090, 700], [1210, y0 + 10, 1210, y1]].map(([a, b, c, d], i) => { const h = S.pet('n_t_human_guard', a, b, 1, { noSh: 1, ph: i * 200 }), lp = S.pet('fx_c3fox', a, b, 0.3, { act: 'lantern', noSh: 1 }); return { h, lp, a: [a, b], b: [c, d], sp: i === 2 ? 1.15 : 1.0, stop: 30 }; });
         S.every(() => { for (const g of G4) { const n = g.h, k = HHY(n.y); g.lp.x = n.x + n.face * k * 0.3; g.lp.y = n.y + 0.5; g.lp.z = G.HERO_H * 0.45; } });
-        S.say(Lx(雪('提燈的都是紙人。別走進光裡。'), ifp('shiro', '……我走路沒聲音。你呢。')), () => { let ok = 0; S.sneak(G4, { safe: S0, off: () => ok, caught: n => Lx(say('提燈的紙人', '……誰。……誰。……誰。'), n === 1 ? ifp('kuzuha', '問了三次都不會換句話。紙就是紙。') : null) });
+        S.say(Lx(雪('提燈的都是紙人。別走進光裡。'), ifp('shiro', '……我走路沒聲音。你呢。')), () => { let ok = 0; S.sneak(G4, { safe: S0, off: () => ok, caught: n => Lx(say('paper_lantern_man', '……誰。……誰。……誰。'), n === 1 ? ifp('kuzuha', '問了三次都不會換句話。紙就是紙。') : null) });
           S.pt('g', 1430, 640, '圍牆', () => { ok = 1; S.rm('g'); const k = S.who('n_kagetsuna', '景綱', 1340, 700, { pid: 'kagetsuna', face: 1 }); S.later(30, () => S.say(綱('（跟上來）我在這裡辦公十年，第一次爬自己的牆。'), () => S.end())); }, { obj: null, free: 1 }); }); }) },
       { t: 'fn', _si: 'n2', map: 'W_R07_06', text: '在倉庫巷把人救出來', run: (q, done) => SCENE(q, done, S => { S.sky({ night: 1 }); const H = G.H; H.x = 200; H.y = 690; H.face = 1; const kg = S.who('n_kagetsuna', '景綱', 130, 700, { pid: 'kagetsuna', face: 1 }); let F9 = [];
         S.prop(OBJ('bento_box'), 1150, 536, { wk: 0.4 }); S.prop(OBJ('bento_box'), 1186, 545, { wk: 0.4 }); S.prop(OBJ('indoor_water_jar'), 1378, 532);

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -413,36 +413,36 @@ G.MOD(240, '24_nav', (function () {
     const f = S.every(() => { if (!S.has('blk')) return S.off(f); if (Math.abs(H.x - W.x) > 330) return; m.y += (y() - m.y) * 0.2; m.x = W.cx(m.y) - W.dir * (W.hw + 16); }); };
   const hint = S => G.UI.toast('揮刀打開它');
 
-  add('rock', [1, 4, 5, 12, 'gd'], (S, e, W) => { const h = who(S, W, 'n_handcart_porter', '挑夫'), T = [say('挑夫', '得救了！我喊了半天沒人，都開始跟石頭聊天了。')]; S.here('挑夫', '聲音');
+  add('rock', [1, 4, 5, 12, 'gd'], (S, e, W) => { const h = who(S, W, 'n_handcart_porter', '挑夫'), T = [say('porter_man', '得救了！我喊了半天沒人，都開始跟石頭聊天了。')]; S.here('挑夫', '聲音');
     const open = () => { S.rm('blk'); S.off(f); W.open('rock_done', 1.6); thanks(S, W, h, T, { e }); }, f = chop(S, W, [3, 6], n => { S.rm('blk'); if (n === 3) { W.set('rock_crack', 1); S.say([蒼('裂了。再幾下。')]); } else open(); });
     talk(S, W, '落石', [say('聲音', '有人嗎！我的車過不去！')], ['自己打', [], () => hint(S)], [
       inP('ibaraki') && [1, '請茨木搬開', () => S.say([say('ibaraki', '讓開。這點石頭，還不夠我暖手。')], () => { S.off(f); SC.shake = 6; W.aside(() => thanks(S, W, h, T, { e })); })],
       inP('shiro') && [1, '請白丸撞開', () => S.say([say('shiro', '退後。……從哪裡撞會裂，我最清楚。')], () => { W.set('rock_crack', 1); SC.shake = 9; elx('stomp', W.x, W.y, 30); S.later(30, open); })]]); });
-  add('tree', [1, 2, 3, 8, 'gd'], (S, e, W) => { const h = who(S, W, 'n_sohachi', '商隊老闆'), T = [say('商隊老闆', '太好了！這個給你們，路上吃。')]; S.here('商隊老闆');
+  add('tree', [1, 2, 3, 8, 'gd'], (S, e, W) => { const h = who(S, W, 'n_sohachi', '商隊老闆'), T = [say('caravan_boss', '太好了！這個給你們，路上吃。')]; S.here('商隊老闆');
     const f = chop(S, W, [5], () => { S.rm('blk'); W.open('tree_done', 1.3); thanks(S, W, h, T, { e }); });
-    talk(S, W, '倒下的大樹', [say('商隊老闆', '這棵樹昨晚倒的！貨再晚一天就要爛了！')], ['自己砍', [], () => hint(S)], [
+    talk(S, W, '倒下的大樹', [say('caravan_boss', '這棵樹昨晚倒的！貨再晚一天就要爛了！')], ['自己砍', [], () => hint(S)], [
       inP('hayate') && [1, '請颯推開', () => S.say([say('hayate', '它本來就快滾了，我再幫它一把。')], () => { S.off(f); elx('wing_gust', W.x, W.y - 20, 50); W.aside(() => S.say([nar('（大樹滾到路邊。）'), say('hayate', '看吧，一片葉子都沒掉。')], () => { elx('leaf_smoke', H.x - H.face * 40, H.y - 60, 60); S.later(26, () => S.say([nar('（一堆葉子掉在他頭上。）')], () => thanks(S, W, h, T, { e }))); })); })]]); });
   add('vine', [1, 3, 6, 8, 11], (S, e, W) => { const p = W.far(96, W.y0 + 34), sh = S.prop('a/p/objs/obj_hokora_ts.webp', p[0], p[1], { wk: 0.9 }); void sh;
     const box = () => { S.say([nar('（後面是一座很久沒人來的小祠。供桌上有一個小箱子。）')], () => { const c = chest(S, p[0] + W.dir * 40, p[1] + 14); S.pt('c', c.x, c.y + 16, '小箱子', () => { S.rm('c'); c.open(); fin(S, e, { again: 1, gift: 2.6, q: 2, wait: 120 }); }, { obj: null, free: 1 }); }); };
     const f = chop(S, W, [4], () => { S.rm('blk'); W.open('vine_done', 1.2); S.say([nar('（藤蔓一動，裡面有東西醒了。）')], () => S.fight('藤蔓裡的妖怪', [{ t: foes(), n: 5 }], box)); });
     talk(S, W, '藤蔓牆', [], ['自己砍', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉燒掉', () => S.say([say('kuzuha', '火小一點，牠們就不會醒。')], () => { S.off(f); W.items.forEach((b, j) => S.later(j * 14, () => elx('fire_burst', b.x, b.y - 30, 40))); S.later(56, () => { W.open('vine_done', 0.8); S.say([nar('（藤蔓一條一條安靜地燒光了。）'), say('kuzuha', '……噓。走吧。')], box); }); })]]); });
-  add('web', [1, 8, 9, 11], (S, e, W) => { const b = W.items[W.items.length >> 1], h = who(S, W, 'n_jinpei', '採藥人', [b.x, b.y - 5]), T = [say('採藥人', '謝謝！斗笠不要了，送給蜘蛛吧。')]; S.here('採藥人');
+  add('web', [1, 8, 9, 11], (S, e, W) => { const b = W.items[W.items.length >> 1], h = who(S, W, 'n_jinpei', '採藥人', [b.x, b.y - 5]), T = [say('herb_picker', '謝謝！斗笠不要了，送給蜘蛛吧。')]; S.here('採藥人');
     const f = chop(S, W, [4], () => { S.rm('blk'); W.open('web_done', 1); S.say([nar('（網一震，大蜘蛛從上面下來了。）')], () => { S.walk(h, W.far(170)[0], W.y, null, 2.4); S.fight('大蜘蛛', [{ t: ['kogumo', 'kumohei'], n: 4, elite: '大蜘蛛', eliteT: 'jorogumo', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.6 })); }); });
-    talk(S, W, '蛛網牆', [say('採藥人', '救命……別拉我的斗笠，它也黏住了……')], ['自己砍', [], () => hint(S)], [
+    talk(S, W, '蛛網牆', [say('herb_picker', '救命……別拉我的斗笠，它也黏住了……')], ['自己砍', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉燒掉', () => S.say([say('kuzuha', '別動。燒到頭髮，我可不賠。')], () => { S.off(f); W.items.forEach((q, j) => S.later(j * 12, () => elx('fire_burst', q.x, q.y - 40, 40))); S.later(56, () => { W.open('web_done', 0.7); thanks(S, W, h, T, { e }); }); })]]); });
-  add('ice', ['gd', 6], (S, e, W) => { const h = who(S, W, 'n_t_human_carrier', '旅人'), T = [say('旅人', '我躲進來避風雪，睡一覺起來，門口就結冰了。')]; S.here('旅人');
+  add('ice', ['gd', 6], (S, e, W) => { const h = who(S, W, 'n_t_human_carrier', '旅人'), T = [say('traveler_man', '我躲進來避風雪，睡一覺起來，門口就結冰了。')]; S.here('旅人');
     const f = chop(S, W, [3, 6], n => { S.rm('blk'); if (n === 3) W.set('ice_crack', 0.8); else { W.open('ice_done', 1.2); thanks(S, W, h, T, { e }); } });
     talk(S, W, '冰牆', [], ['自己打', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉融開', () => S.say([say('kuzuha', '這種冰，摸一下就好了。')], () => { S.off(f); W.items.forEach((q, j) => S.later(j * 10, () => elx('fire_burst', q.x, q.y - 40, 50))); S.later(50, () => { W.open('ice_done', 1); S.say([nar('（她把手貼上去。冰從中間化開一個洞。）'), 蒼('手給我看。'), say('kuzuha', '……不冰啦。')], () => thanks(S, W, h, T, { e })); }); })]]); });
   add('mud', [2, 5, 10], (S, e, W) => { const dir = W.dir, h = who(S, W, 'n_old_man', '推車的老伯', W.far(40)), cart = S.prop('a/p/objs/obj_log_cart.webp', W.cx(W.y) - dir * 6, W.y, { wk: 1.5, face: dir }); S.here('推車的老伯');
-    const T = [say('推車的老伯', '輪子又會轉了！')], go = L => S.go(cart, W.cx(W.y) + dir * (W.hw + 60), cart.y, () => { S.say(L, () => { S.walk(h, W.x + dir * 480, W.y, () => S.gone(h), 1.3); S.go(cart, W.x + dir * 440, cart.y, () => S.drop(cart), 1.3); fin(S, e, { again: 1, gift: 2.2, q: 1, wait: 190 }); }); }, 1.1);
+    const T = [say('cart_uncle', '輪子又會轉了！')], go = L => S.go(cart, W.cx(W.y) + dir * (W.hw + 60), cart.y, () => { S.say(L, () => { S.walk(h, W.x + dir * 480, W.y, () => S.gone(h), 1.3); S.go(cart, W.x + dir * 440, cart.y, () => S.drop(cart), 1.3); fin(S, e, { again: 1, gift: 2.2, q: 1, wait: 190 }); }); }, 1.1);
     const push = () => { W.free(); let n = 0; const one = () => S.pt('p', cart.x - dir * 62, cart.y + 3, '推車', () => { S.rm('p'); n++; SC.shake = 3; elx('drop_dust', cart.x, cart.y, 30); S.go(cart, cart.x + dir * 26, cart.y, () => (n < 3 ? one() : go(T)), 1); }, { obj: null, free: 1 }); one(); };
-    talk(S, W, '淤泥', [say('推車的老伯', '別過來！越踩越深！')], ['自己來', [], push], [
-      inP('shion') && [1, '請汐音把水引走', () => S.say([say('shion', '水只是找不到路。我帶它走。')], () => { elx('water_jet', W.x, W.y - 10, 60); S.later(50, () => { W.open('mud_done', 0.7); S.say([nar('（她輕輕哼了一小段。水慢慢流進旁邊的溝裡。）')], () => go([say('推車的老伯', '輪子又會轉了！姑娘，妳這首歌，能不能教教我們村的水溝？')])); }); })]]); });
-  add('bandit', [1, 2, 7, 8, 12], (S, e, W) => { const h = who(S, W, 'n_sohachi', '被綁的商人'), T = [say('被綁的商人', '他們說這條路要收過路費。我說這條路是我爺爺修的，他們就把我綁起來了。')], men = () => (G.CAMP && G.CAMP.guard(SC.id)) || G.MALLY.list.some(s => s.map === SC.id && s.st !== 'dead' && s.name === '士兵'); S.here('被綁的商人', '山賊', '士兵');
-    const f = chop(S, W, [3], () => { S.rm('blk'); S.say([say('山賊', '誰准你動我們的門！')], () => { W.open('bandit_done', 1.3); S.fight('山賊', [{ t: ['bandit_knife', 'bandit_axe', 'sanzoku'], n: 5 }, { t: ['bandit_archer', 'bandit_knife'], n: 3, elite: '山賊小頭目', eliteT: 'bandit_leader', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.8 })); }); });
-    talk(S, W, '山賊的路障', [], ['自己打', [], () => hint(S)], [men() && [1, '請士兵一起推', () => S.say([say('士兵', '一起推！一、二、三！')], () => { S.off(f); W.open('bandit_done', 1.3); S.say([nar('（山賊看到人多，跑了。）')], () => thanks(S, W, h, T, { e })); })]]); });
+    talk(S, W, '淤泥', [say('cart_uncle', '別過來！越踩越深！')], ['自己來', [], push], [
+      inP('shion') && [1, '請汐音把水引走', () => S.say([say('shion', '水只是找不到路。我帶它走。')], () => { elx('water_jet', W.x, W.y - 10, 60); S.later(50, () => { W.open('mud_done', 0.7); S.say([nar('（她輕輕哼了一小段。水慢慢流進旁邊的溝裡。）')], () => go([say('cart_uncle', '輪子又會轉了！姑娘，妳這首歌，能不能教教我們村的水溝？')])); }); })]]); });
+  add('bandit', [1, 2, 7, 8, 12], (S, e, W) => { const h = who(S, W, 'n_sohachi', '被綁的商人'), T = [say('bound_merchant', '他們說這條路要收過路費。我說這條路是我爺爺修的，他們就把我綁起來了。')], men = () => (G.CAMP && G.CAMP.guard(SC.id)) || G.MALLY.list.some(s => s.map === SC.id && s.st !== 'dead' && s.name === '士兵'); S.here('被綁的商人', '山賊', '士兵');
+    const f = chop(S, W, [3], () => { S.rm('blk'); S.say([say('bandit_man', '誰准你動我們的門！')], () => { W.open('bandit_done', 1.3); S.fight('山賊', [{ t: ['bandit_knife', 'bandit_axe', 'sanzoku'], n: 5 }, { t: ['bandit_archer', 'bandit_knife'], n: 3, elite: '山賊小頭目', eliteT: 'bandit_leader', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.8 })); }); });
+    talk(S, W, '山賊的路障', [], ['自己打', [], () => hint(S)], [men() && [1, '請士兵一起推', () => S.say([say('soldier_man', '一起推！一、二、三！')], () => { S.off(f); W.open('bandit_done', 1.3); S.say([nar('（山賊看到人多，跑了。）')], () => thanks(S, W, h, T, { e })); })]]); });
 })();
 }));
 

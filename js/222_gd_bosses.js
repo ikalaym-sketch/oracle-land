@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 222_gd_bosses.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 北歐外傳頭目 8 位
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -37,7 +38,7 @@ G.MOD(2040, '222_gd_hraes', (function () {
   const dxAt = (e, n, t) => { const c = CL(n); if (!c || !c.dx) return 0; let ms = t * TK, i = 0; while (i < c.f.length - 1 && ms >= c.f[i][6]) { ms -= c.f[i][6]; i++; } return c.dx[i] * sc(e); };
   const near = (x, y, r) => Math.hypot(H.x - x, (H.y - y) * 1.6) < r;
   const LINES = { summit: '繞了遠路還是來了？那就讓風來決定，誰配站在這裡。', retreat: '交易只到這裡。那個術士要的東西……會讓天空裂開。' };
-  const say = t => G.DLG.start([{ who: '赫拉斯瓦爾格', text: t }]);
+  const say = t => G.DLG.start([{ who: 'gd_hraes', text: t }]);
   /* 背風處：岩石往「遠離巨鷹」方向偏移的橢圓 */
   const lee = (v, e, r) => { const bx = r.x - e.x, by = r.y - e.y, L = Math.hypot(bx, by) || 1; return [r.x + bx / L * HH() * 0.7, r.y + by / L * HH() * 0.28]; };
   const safe = (v, e) => v.rocks.some(r => { const [x, y] = lee(v, e, r); return near(x, y, HH() * 0.75); });
@@ -411,7 +412,7 @@ G.MOD(2080, '226_gd_fenrir', (function () {
   const fiOf = (c, ms, loop) => { if (!c) return 0; const n = c.f.length, tot = A.dur(c); let t = loop ? ms % tot : Math.min(ms, tot - 1); for (let i = 0; i < n; i++) { t -= c.f[i][6]; if (t < 0) return i; } return n - 1; };
   const locAt = (e, n, key, i) => { const c = CL(n), s = sc(e), L = c && c[key], o = L && L[Math.min(i, L.length - 1)]; if (!o) return [e.x + e.face * HH() * 1.5, e.y - HH()]; return [e.x + o[0] * s * e.face, e.y + o[1] * s]; };
   const dxAt = (e, n, t) => { const c = CL(n); if (!c || !c.dx) return 0; return c.dx[fiOf(c, t * TK)] * sc(e); };
-  const say = t => G.DLG.start([{ who: '芬里爾', text: t }]);
+  const say = t => G.DLG.start([{ who: 'gd_fenrir', text: t }]);
   const LINES = { start: '又是一群拿著繩子的騙子……這次，我先咬斷你們的手。', free: '天空……我終於能吞下天空了！', defeat: '……繩子……又來了……' };
   const RAD = [270, 465, 1e9], PROP_S = 0.22083, WPS = 2 * 64 / 420;   /* 世界像素／原圖像素（肩高 420＝2 人高） */
   const fS = (n, k) => { const c = CL(n); return c ? WPS * (k || 1) / c.k : 1; };
@@ -874,7 +875,7 @@ G.MOD(2110, '229_gd_loki', (function () {
   const M = (x, y) => [x * 1672 / 2048, (y + 64) * 941 / 1153];   /* G13 場景稿（2048×1024，上裁 64）→ 地圖 1672×941 */
   const SLOTS = [M(698, 690), M(1063, 652), M(1442, 697)];
   const ROOTS = [['arched_root', M(415, 951), 349], ['forked_root', M(1596, 478), 282], ['knotted_root', M(1765, 843), 325]];
-  const say = t => G.DLG.start([{ who: '洛基', text: t }]);
+  const say = t => G.DLG.start([{ who: 'gd_loki', text: t }]);
   const LINES = { reveal: '玩夠了？好啊，那就換我認真一點。', broken: '哎呀，被看穿了。你比那個術士聰明多了。', defeat: '……又是繩子。你們這些傢伙，就不能換點新花樣嗎？' };
   const fakes = () => G.E.filter(o => o.fake && !o.gone);
   const relP = (e, n, i) => { const c = CL(n), s = sc(e), L = c && c.rel, o = L && L[Math.min(i, L.length - 1)]; if (!o) return [e.x + e.face * HH() * 0.5, e.y - HH() * 0.6]; return [e.x + o[0] * s * e.face, e.y + o[1] * s]; };
@@ -1058,7 +1059,7 @@ G.MOD(2120, '230_gd_norns', (function () {
         return m.t >= m.L; } },
     rewind: { go(e, m) { e.inv = 9999; play(e, 'rewind'); m.T = evT('urd_rewind'); m.L = durT('urd_rewind'); G.UI.banner('回溯', '兀兒德要把倒下的姊妹拉回來'); },
       step(e, m) { if (m.t === m.T) { { const t = T5x(), g = GX(); if (t) { t.part('DV1', e.x, e.y - HH() * 1.0, HH() * 3.0, { life: 1400, mode: 'lighter', col: '#e8b84a', a: 0.7, spin: -0.02, grow: -0.25, fi: 0.1 }); t.part('DV1', e.x, e.y - HH() * 1.0, HH() * 2.0, { life: 1400, mode: 'lighter', col: '#fff4d0', a: 0.5, spin: 0.03, grow: -0.3, fi: 0.15, fl: 1 }); } if (g) { g.darken(0.25, S(1)); g.flash(0.18, '255,240,200'); } }   /* r3.663.0：回溯一定有時光漩渦（逆轉縮小） */ for (const u of e.enc.units) if (u !== e && u.st === 'dead') { u.st = 'walk'; u.hp = u.hpMax * 0.5; u.t = 0; u.alpha = 1; u.mv = null; play(u, 'idle', true); fx(u, 'nr_fx_rewind', u.x, u.y - HH() * 0.5, { s: fS('nr_fx_rewind', 0.25) }); if (B.inkFx) { B.inkFx('DV1', u.x, u.y - HH() * 0.6, HH() * 1.8, ['#e8b84a', '#fff4d0', '#3a2a0a'], { life: 900, spin: -0.006, grow: -0.3 }); B.streamFx(e.x, e.y - HH() * 0.8, u.x, u.y - HH() * 0.8, ['#e8b84a', '#fff4d0', '#3a2a0a']); } }   /* r3.617.0：時光倒流金漩＋金線拉回 */
-          say('兀兒德', '過去還沒有結束。'); }
+          say('gd_urd', '過去還沒有結束。'); }
         if (m.t >= m.L) { e.inv = 0; return true; } return false; } },
     /* ---------- 薇兒丹蒂 ---------- */
     shuttle: { go(e, m) { e.face = sgn(H.x - e.x) || e.face; play(e, 'shuttle'); m.T = evT('ver_shuttle'); m.L = durT('ver_shuttle'); m.ang = Math.atan2((H.y - e.y) * 1.6, H.x - e.x);

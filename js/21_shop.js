@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 21_shop.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -298,5 +299,5 @@ G.MOD(2710, '289_xshop', (function () {
     S.XS = Object.assign(S.XS || {}, XS); for (const k in XS) G.NPCD.SHOPN[k] = '兌換';
     I.shopOL = open('olx'); I.shopVP = open('vpx'); if (G.GDSHOP) G.GDSHOP.shop = open('gdx'); })();
   /* 芙蕾雅的商店記號：原本直接接 232 的對話選單 → 改開商店頁 */
-  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (m.id === 'gdshop' && !m._x) { m._x = 1; const go = open('gdx'), FJ = { name: '芙蕾雅' }, say9 = () => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(FJ)) || [{ who: '芙蕾雅', text: '用那些孩子掉下來的東西，來換點好東西吧。' }]; m.run = () => G.SHOPTALK ? G.SHOPTALK(FJ, { open: say9(), chat: say9, acts: [{ label: '看看商品', run: go }] }) : go(); } } catch (x) {} }, 400);
+  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (m.id === 'gdshop' && !m._x) { m._x = 1; const go = open('gdx'), FJ = { name: '芙蕾雅' }, say9 = () => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(FJ)) || [{ who: 'gd_freyja', text: '用那些孩子掉下來的東西，來換點好東西吧。' }]; m.run = () => G.SHOPTALK ? G.SHOPTALK(FJ, { open: say9(), chat: say9, acts: [{ label: '看看商品', run: go }] }) : go(); } } catch (x) {} }, 400);
 }));

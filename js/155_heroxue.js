@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 155_heroxue.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 小雪跟隨、主角與小雪的故事
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            700　68_xue
@@ -77,7 +77,7 @@ G.MOD(700, '68_xue', (function () {
   const homeOK = c => !!(c && X.o && G.NPC.includes(X.o) && !X.o.hid && !X.o.safe && G.mode === 'play' && !/^hub_(shrine|mountain)$/.test(SC.id) && !SC.trans && !G.DLG.active() && !G.HUB.card && !(G.STORY && G.STORY.cut) && !(Q.hold && Q.hold.step.map === SC.id) && !foeNear() && !(G.BOSS && G.BOSS.enc && !G.BOSS.enc.done));
   function homeGo() { const q = homeQ(); if (!q) return G.XE.go(); G.HUB.travel(0, '兩個人一起走回神社。天色慢慢暗了下來……', null, 'hub_shrine'); }
   function homeAsk() { const c = homeC(); if (!homeOK(c)) return; X.o.face = Math.sign(H.x - X.o.x) || 1; H.face = -X.o.face;
-    G.DLG.start([{ who: '小雪', text: INV[c] || INV[7] }, { choice: [{ label: '走吧', then: [{ do: () => G.STORY.later(6, homeGo) }] }, { label: '再等一下', then: G.LN('68_xue.1') }] }]); }
+    G.DLG.start([{ who: 'xue', text: INV[c] || INV[7] }, { choice: [{ label: '走吧', then: [{ do: () => G.STORY.later(6, homeGo) }] }, { label: '再等一下', then: G.LN('68_xue.1') }] }]); }
   let calm = 0, hm = null; const drop = () => { calm = 0; if (!hm) return; G.HUB.marks = (G.HUB.marks || []).filter(m => m !== hm); if (G.UI.near === hm) G.UI.near = null; hm = null; };
   function home() { const c = homeC(), M = G.HUB.marks || []; if (!c || !X.o || /^hub_(shrine|mountain)$/.test(SC.id)) return drop();
     if (!homeOK(c)) { if (foeNear() || !X.o || X.o.hid || X.o.safe) drop(); else calm = 0; return; } const k = 'hi_' + c; if (!F()[k]) { if (++calm < 5) return; calm = 0;   /* 事情講完、大約過 1.5 秒再開口；別的劇情在排隊時讓它先演 */

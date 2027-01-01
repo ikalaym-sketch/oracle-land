@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 163_heart.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -166,7 +167,7 @@ try {
     { choice: [pick('她是想回來把它做完的。', 'shion_b', 'back', G.LN('163_heart.25')),
       pick('另一邊袖子，妳自己縫吧。', 'shion_b', 'sew', G.LN('163_heart.26'))] },
     ...G.LN('163_heart.24')];
-  const SONG = [['汐音', '河啊河，你從山上來——'], ['海裡的聲音', '海啊海，你把河收下——'], ['汐音', '……河不見了……'], ['海裡的聲音', '——水還在啊。']];
+  const SONG = [['shion', '河啊河，你從山上來——'], ['海裡的聲音', '海啊海，你把河收下——'], ['shion', '……河不見了……'], ['海裡的聲音', '——水還在啊。']];
   function chorRun(q, done) { G.DLG.start(G.LN('163_heart.27'),
     () => { if (SC.id !== REEF) return; if (G.AFX) G.AFX.pre(['p_shion_fx']); G.E.length = 0; CH = { done, i: 0, t: 0, join: 0, wait: 0 }; }); }
   const LEN = 170, PEAK = 120;
@@ -180,7 +181,7 @@ try {
     if (G.AFX && G.AFX.ok('p_shion_fx', 'heal_main')) { G.AFX.fr('p_shion_fx', 'heal_main', Math.floor(G.t / 5), cx, cy, { size: (150 + 260 * k) * (f.join ? 1.25 : 1), by: 'h', anc: 'c', a: 0.35 + 0.6 * k, add: true }); }
     else { ctx.globalAlpha = 0.3 + 0.6 * k; ctx.fillStyle = '#bfe8ff'; ctx.beginPath(); ctx.arc(cx, cy, 20 + 50 * k, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
     for (let i = 0; i < 4; i++) { const on = i === f.i, x = cx + (i - 1.5) * 26; ctx.fillStyle = i < f.i ? '#bfe8ff' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x, Hh * 0.72, on ? 6 : 4, 0, 6.283); ctx.fill(); }
-    G.txt(f.join && f.i === SONG.length - 1 ? '汐音、蒼真' : s[0], cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
+    G.txt(f.join && f.i === SONG.length - 1 ? '汐音、蒼真' : G.ID.who({ who: s[0] }), cx, Hh * 0.79, 12, '#9fd0f0', 'center', G.FONT_S, 800); G.txt(s[1], cx, Hh * 0.86, 20, '#fff3d6', 'center', G.FONT_S, 900);
     ctx.restore(); }
   const chorEnd = all => (all ? G.LN('163_heart.28') : G.LN('163_heart.29')).concat([...G.LN('163_heart.30'),
     { choice: [pick('汐音，把妳想說的說出來。', 'shion_end', 'angry', G.LN('163_heart.32')),

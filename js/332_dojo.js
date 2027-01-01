@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 332_dojo.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -336,7 +337,7 @@ G.MOD(2990, '333_dojo_map', (function () {
     if (r < 0) { if (k === 'onizuka') return G.DLG.start([...G.LN('333_dojo_map.1'), { choice: [{ label: '入門', then: [act(() => G.STORY.later(1, entry))] }, { label: '再想想', then: G.LN('333_dojo_map.2') }] }]);
       const T = { gensai: '……', katada: '還不是門下的人，就別在道場裡亂走。', chizuru: '要入門，找鬼塚。', shinpachi: '你要入門嗎？鬼塚師兄在那邊！' }; return G.DLG.start([say(id(k), T[k])]); }
     const L = DJ.qOpts ? DJ.qOpts(k) : [];   /* 334：委託／回報 */
-    if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('堅田', r >= 6 ? '你已經免許皆傳了。' : why)])))] }); }
+    if (k === 'katada') { const [ok, why] = canRank(); L.push({ label: '申請升段', then: [act(() => G.STORY.later(1, () => ok ? rankUp() : G.DLG.start([say('dj_katada', r >= 6 ? '你已經免許皆傳了。' : why)])))] }); }
     if (k === 'gensai' && G.CMB2 && G.CMB2.lesson) L.push({ label: '稽古・普攻的三條路', then: [...G.LN('333_dojo_map.3'),
       act(() => G.STORY.later(1, () => G.CMB2.lesson(() => { G.SAVE.data.flags.dj_brLesson = 1; G.SAVE.markDirty(); G.DLG.start(G.LN('333_dojo_map.4')); })))] });   /* r3.715.0 */
     if (k === 'gensai') { const T = DJ.RANKN.slice(0, r + 1).map((t, i) => i).filter(i => LESSON[i]), nx = T.find(i => !o.ls[i]); if (nx !== undefined) L.unshift({ label: '接著學・' + DJ.RANKN[nx], then: [act(() => G.STORY.later(1, () => lesson(nx)))] }); else if (T.length) L.push({ label: '再教我一次', then: [...G.LN('333_dojo_map.5'), { choice: T.slice().reverse().map(i => ({ label: DJ.RANKN[i], then: [act(() => G.STORY.later(1, () => lesson(i)))] })) }] });   /* r3.850.0：師父的傳授（中斷的接著學、學過的可以重看） */
@@ -385,19 +386,19 @@ G.MOD(2990, '333_dojo_map', (function () {
       ['eye', 3],
       ['say', G.LN('333_dojo_map.26')],
       ['demo', 'chizuru', ['atk2', 'atk3']],
-      ['say', [say('千鶴', q2(mvR(0)) + '。這兩招，都是接在第一下後面的。'), ...G.LN('333_dojo_map.27')]],
+      ['say', [say('dj_chizuru', q2(mvR(0)) + '。這兩招，都是接在第一下後面的。'), ...G.LN('333_dojo_map.27')]],
       ['mv', 'chizuru', mvR(0)],
-      ['say', [...G.LN('333_dojo_map.28'), say('堅田', '還有一招，「' + skR(0).n + '」。這招用完要喘口氣，才能再用。看準了再出。')]],
+      ['say', [...G.LN('333_dojo_map.28'), say('dj_katada', '還有一招，「' + skR(0).n + '」。這招用完要喘口氣，才能再用。看準了再出。')]],
       ['sk', 'katada'],
       ['say', G.LN('333_dojo_map.29')]],
     /* 初段：收尾、技 2 */
-    () => [['say', [say('堅田', '先讓我看看，千鶴教你的有沒有忘記。「' + MVN(mvR(0)[0]) + '」，做一次。')]],
+    () => [['say', [say('dj_katada', '先讓我看看，千鶴教你的有沒有忘記。「' + MVN(mvR(0)[0]) + '」，做一次。')]],
       ['mv', 'katada', mvR(0).slice(0, 1)],
       ['say', [...G.LN('333_dojo_map.30'), ...sam('堅田', '第一步也踏得比以前遠了。就是這樣，別縮回去。'), ...G.LN('333_dojo_map.31')]],
       ['demo', 'katada', ['atk3', 'skill']],
-      ['say', [say('堅田', q2(mvR(1)) + '。各一百次。'), ...G.LN('333_dojo_map.32')]],
+      ['say', [say('dj_katada', q2(mvR(1)) + '。各一百次。'), ...G.LN('333_dojo_map.32')]],
       ['mv', 'katada', mvR(1)],
-      ['say', [...G.LN('333_dojo_map.33'), say('堅田', '還有這招，「' + skR(1).n + '」。')]],
+      ['say', [...G.LN('333_dojo_map.33'), say('dj_katada', '還有這招，「' + skR(1).n + '」。')]],
       ['sk', 'katada'],
       ['say', G.LN('333_dojo_map.34')]],
     /* 二段：連段、技 3 */
@@ -405,26 +406,26 @@ G.MOD(2990, '333_dojo_map', (function () {
       ['mv', 'onizuka', mvR(1).slice(0, 1)],
       ['say', [...G.LN('333_dojo_map.36'), ...sam('堅田', '收尾之後，你沒有馬上鬆掉。很好，那一刻最容易挨打。'), ...G.LN('333_dojo_map.37')]],
       ['demo', 'onizuka', ['atk2', 'skill']],
-      ['say', [say('鬼塚', q2(mvR(2)) + '！一邊走一邊打，停下來就輸了！'), ...G.LN('333_dojo_map.38')]],
+      ['say', [say('dj_onizuka', q2(mvR(2)) + '！一邊走一邊打，停下來就輸了！'), ...G.LN('333_dojo_map.38')]],
       ['mv', 'onizuka', mvR(2)],
-      ['say', [...G.LN('333_dojo_map.39'), say('鬼塚', '還有這招，「' + skR(2).n + '」！我學了半年，師兄你一定比我快！')]],
+      ['say', [...G.LN('333_dojo_map.39'), say('dj_onizuka', '還有這招，「' + skR(2).n + '」！我學了半年，師兄你一定比我快！')]],
       ['sk', 'onizuka'],
       ['say', G.LN('333_dojo_map.40')]],
     /* 三段：收尾、技 4 */
-    () => [['say', [say('堅田', '三段。先來一次「' + MVN(mvR(2)[0]) + '」。')]],
+    () => [['say', [say('dj_katada', '三段。先來一次「' + MVN(mvR(2)[0]) + '」。')]],
       ['mv', 'katada', mvR(2).slice(0, 1)],
       ['say', [...sam('堅田', '一路接下來，你的氣勢整個起來了。記住那個感覺。'), ...G.LN('333_dojo_map.41')]],
       ['demo', 'katada', ['skill', 'atk3']],
-      ['say', [say('堅田', q2(mvR(3)) + '。來。')]],
+      ['say', [say('dj_katada', q2(mvR(3)) + '。來。')]],
       ['mv', 'katada', mvR(3)],
-      ['say', [...G.LN('333_dojo_map.42'), say('堅田', '最後一招，「' + skR(3).n + '」。')]],
+      ['say', [...G.LN('333_dojo_map.42'), say('dj_katada', '最後一招，「' + skR(3).n + '」。')]],
       ['sk', 'katada'],
       ['say', G.LN('333_dojo_map.43')]],
     /* 四段：無刀取、架勢 */
     () => [['say', G.LN('333_dojo_map.44')],
       ['muto', 'katada', 2],
       ['say', [...G.LN('333_dojo_map.45'), ...sam('千鶴', '你閃得很準。我一出手，你就不在那裡了。閃開之後那一下，最容易打中。'),
-        say('千鶴', '「' + MVN(mvR(4)[0]) + '」。架好，等我出手。')]],
+        say('dj_chizuru', '「' + MVN(mvR(4)[0]) + '」。架好，等我出手。')]],
       ['mv', 'chizuru', mvR(4)],
       ['say', G.LN('333_dojo_map.46')]],
     /* 五段：奧義 */
@@ -433,7 +434,7 @@ G.MOD(2990, '333_dojo_map', (function () {
       ['say', [...G.LN('333_dojo_map.48'), ...sam('玄齋', '你快輸的時候，出手反而更重。很少有人做得到。'), ...G.LN('333_dojo_map.49')]],
       ['sk', 'gensai'],
       ['back', 'gensai'],
-      ['say', [...G.LN('333_dojo_map.50'), say('玄齋', '「' + skR(5).n + '」。這一招，以後就是你的了。'), ...G.LN('333_dojo_map.51')]]],
+      ['say', [...G.LN('333_dojo_map.50'), say('dj_gensai|玄齋', '「' + skR(5).n + '」。這一招，以後就是你的了。'), ...G.LN('333_dojo_map.51')]]],
     /* 免許皆傳：教新八 */
     () => [['say', G.LN('333_dojo_map.52')],
       ['copy', 'onizuka', 0],
@@ -576,7 +577,7 @@ G.MOD(2990, '333_dojo_map', (function () {
         if (!w2 && (by || E.length <= 2)) { w2 = 1; spawn(4); DJ.say2(on, '還有！喂，那邊的！手有空就來幫忙！'); return G.STORY.later(30, wait); }
         if (E.length || !w2) return G.STORY.later(15, wait); if (end++) return;
         const mine = Math.max(0, n - C.L.reduce((s, a) => s + (a.n || 0), 0));
-        G.STORY.later(24, () => DJ.lineUp([[C.L[0], 1.5, 0.05], [C.L[1], 2.3, -0.35], [C.L[2], 1.15, 0.55]].concat(man ? [[man, 3.1, 0.1]] : []), H.x < cx ? 1 : -1, () => G.DLG.start(G.LN('333_dojo_map.55').concat(mine ? [say('千鶴', '他打倒了' + DJ.cnt(mine) + '隻。我有數。')] : G.LN('333_dojo_map.56'), [...G.LN('333_dojo_map.57'),
+        G.STORY.later(24, () => DJ.lineUp([[C.L[0], 1.5, 0.05], [C.L[1], 2.3, -0.35], [C.L[2], 1.15, 0.55]].concat(man ? [[man, 3.1, 0.1]] : []), H.x < cx ? 1 : -1, () => G.DLG.start(G.LN('333_dojo_map.55').concat(mine ? [say('dj_chizuru', '他打倒了' + DJ.cnt(mine) + '隻。我有數。')] : G.LN('333_dojo_map.56'), [...G.LN('333_dojo_map.57'),
           { choice: [{ label: '好，我去看看', then: [...G.LN('333_dojo_map.58'), act(() => { o.met = 1; G.SAVE.markDirty(); G.STORY.later(30, entry); })] },
             { label: '現在沒空', then: [...G.LN('333_dojo_map.59'), act(() => { o.met = 1; G.SAVE.markDirty(); })] }] },
           act(() => { SC.auto = a0; a0 = null; SC.respawnT = 0; G.STORY.later(200, () => { C.off(); if (man) G.AMB.remove(man); }); })])))); };
@@ -608,7 +609,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
   'use strict';
   const DJ = G.DOJO, Q = G.QST, SC = G.SC, H = G.H, B = G.BOSS; if (!DJ || !Q || !Q.add) return;
   const say = (who, text, pid) => pid ? { who, text, pid } : { who, text }, nar = t => say('', t), act = G.FN.act, W = (n, pid) => t => say(n, t, pid);
-  const st = () => DJ.st(), HH = G.FN.hh, DM = 'T_dojo', 塚 = W('鬼塚'), 千 = W('千鶴'), 新 = W('新八'), 堅 = W('堅田');
+  const st = () => DJ.st(), HH = G.FN.hh, DM = 'T_dojo', 塚 = W('dj_onizuka'), 千 = W('dj_chizuru'), 新 = W('dj_shinpachi'), 堅 = W('dj_katada');
   const N = { gensai: '玄齋', katada: '堅田', onizuka: '鬼塚', chizuru: '千鶴', shinpachi: '新八' };
 
   /* ---------- 任務表 ---------- */
@@ -661,7 +662,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
   const onto = (o, hit) => ({ lure: 1, get x() { return o.x; }, get y() { return o.y; }, st: 'ok', hp: 1, hpMax: 1, id: 'djl', onHit: () => hit && hit() });
   const live9 = L => L.filter(e => G.E.includes(e) && e.st !== 'dead' && e.hp > 0);
   const CNT = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十'], cnt = n => (n <= 10 ? CNT[n] : '十' + (n % 10 ? CNT[n % 10].replace('兩', '二') : '')).replace(/^十$/, '十');
-  function NEWQ() { const 伯 = W('看田的老伯', 'mohei'), 嬸 = W('種田的大嬸', 'farm_wife'), 農 = W('農婦', 'farm_wife'), 老 = W('擦刀的老人', 'old_man'), 蓮 = W('蓮太', 'renta'), 娘 = W('茶屋老闆娘', 'landlady'), 漁 = W('漁夫', 'res_fisher_jp'), 狸 = W('化狸', 'tk_baketanuki'); return [
+  function NEWQ() { const 伯 = W('field_uncle', 'mohei'), 嬸 = W('farm_aunt', 'farm_wife'), 農 = W('farm_wife', 'farm_wife'), 老 = W('blade_elder', 'old_man'), 蓮 = W('renta', 'renta'), 娘 = W('tea_lady', 'landlady'), 漁 = W('fisherman', 'res_fisher_jp'), 狸 = W('化狸', 'tk_baketanuki'); return [
     { id: 'dj_e1', by: 'onizuka', r: 0, c: 1, gone: ['onizuka'], title: '道場・竹子比他硬', desc: '鬼塚在竹林舊社旁邊找到一根很粗的竹子，說今天一定要劈斷它。',
       lines: G.LN('dj_e1.1'),
       steps: [scn('W_R01_04', '到竹林舊社看鬼塚劈竹子', S => { pre9('bamboo', 'kodama'); const P = [470, 610], B = S.prop(OBJ('dry_bamboo'), P[0] + 58, P[1] - 6, { wk: 1.75 }), [o] = troop(S, [['onizuka', P[0], P[1], { home: P, hf: 1, pose: 'guard', dmg: 0.8 }]]); let stuck = 1; S.every(() => { B.jit = stuck && S.t % 80 < 26 ? Math.sin(S.t) * 2 : 0; if (stuck) o.x = P[0] - (S.t % 80 < 26 ? 4 : 0); });
@@ -930,7 +931,7 @@ G.MOD(3000, '334_dojo_quest', (function () {
     dj_d4: { on(r) { if (RL.ore) rProp(ORE, RL.ore[0], RL.ore[1], { wk: 1.05 }); say9(G.LN('334_dojo_quest.10')); r.cd = 0; }, tick(r, d) { rNote = '護住新八的背後'; if (!bud || !bud.u) return; if (r.cd > 0) { r.cd--; return; } const k = K9(bud.y), b = mine(d).find(e => (e.x - bud.x) * (bud.face || 1) < -10 && Math.hypot(e.x - bud.x, (e.y - bud.y) * 1.4) < k * 1.3); if (!b) { r.t = 0; return; } r.t = (r.t || 0) + 1; if (r.t < 130) return; r.t = 0; r.cd = 300; r.bad++; qfx('x2_core', 'fx_hit_blunt', { x: bud.x, y: bud.y - k * 0.5, size: k * 0.8, by: 'h', tpf: 2 }); if (r.bad === 1) say9(G.LN('334_dojo_quest.11')); else say2(bud, '哇！'); } },
     /* 三群狐火，只有一群是真的 */
     dj_d5: { on(r) { r.set = 0; }, tick(r, d) { const L = mine(d); if (!r.set) { if (L.length < 4 || G.E.some(e => e.qid === d.id && e.delay > 0)) return; r.set = 1; r.real = Math.random() * 3 | 0; const C = [[-300, 10], [0, -70], [300, 10]]; L.forEach((e, i) => { e._g = e.elite ? r.real : i % 3; const c = C[e._g], p = SC.snap(H.x + c[0] + (i % 2) * 46, H.y + c[1] + (i % 4) * 14, 'walk', 260); if (p) { e.x = p[0]; e.y = p[1]; } e.hp0 = e.hp; });
-          G.STORY.later(16, () => say9([say('千鶴', '一、二、三……' + ['左邊', '後面', '右邊'][r.real] + '那群，沒有跟著我的呼吸動。那是真的。')])); return; }
+          G.STORY.later(16, () => say9([say('dj_chizuru', '一、二、三……' + ['左邊', '後面', '右邊'][r.real] + '那群，沒有跟著我的呼吸動。那是真的。')])); return; }
         rNote = '只有一群是真的'; const br = Math.sin(G.t * 0.05); for (const e of L) { if (e._g === undefined) continue; if (e._g === r.real) continue; e.alpha = 0.72 + br * 0.24; e.atk = 1; if (e.hp < e.hp0) { qfx('fx_foeorb', 'fox', { x: e.x, y: e.y - 30, size: K9(e.y) * 1.2, tpf: 3, add: 1 }); e.hp = 0; e.st = 'dead'; e.t = 90; try { G.RPG.onKill(e); } catch (x9) {} r.bad++; if (G.hurtHero) G.hurtHero(Math.round(H.hpMax * 0.03), e.x); warn1(r, 0, G.LN('334_dojo_quest.12')); } }
         if (!L.some(e => e._g === r.real || e._g === undefined)) for (const e of L) { qfx('x2_core', 'fx_smoke', { x: e.x, y: e.y - 20, size: K9(e.y), by: 'w', tpf: 3, a: 0.7 }); e.hp = 0; e.st = 'dead'; e.t = 90; try { G.RPG.onKill(e); } catch (x9) {} } } },
     /* 別把人打下橋；最後跟黑田一對一 */
@@ -1121,7 +1122,7 @@ G.MOD(3050, '340_dojo_events', (function () {
   const WHO = [{ n: '浪人流派頭', open: '我們是天流的！聽說玄武館很有名，來請教一下！', type: 'nobushi' }, { n: '吉岡門人', open: '吉岡一門，前來討教！', type: 'bushi' }];
   function kickStart() { const o = st(), k = kick(); if (o.r < 3 || k.n >= k.max || Date.now() - k.last < 180000 || busy()) return false; if (Math.random() > 0.6) return false;
     k.n++; k.last = Date.now(); G.SAVE.markDirty(); const zen = won('ittosai') && Math.random() < 0.3, w = zen ? null : pick(WHO);
-    const L = [...G.LN('340_dojo_events.1'), zen ? say('小野善鬼', Q.isDone('kga_ittosai') ? '小野善鬼！今天沒有流派，就我一個人！' : '一刀流在這裡！有誰敢來？') : say(w.n, w.open), ...G.LN('340_dojo_events.2')];
+    const L = [...G.LN('340_dojo_events.1'), zen ? say('ek_zenki', Q.isDone('kga_ittosai') ? '小野善鬼！今天沒有流派，就我一個人！' : '一刀流在這裡！有誰敢來？') : say(w.n, w.open), ...G.LN('340_dojo_events.2')];
     G.STORY.later(60, () => busy() ? (k.n--, k.last = 0) : G.DLG.start(L, () => { H.x = 700; H.y = 680; H.face = 1;
       if (zen) KD.start('zenki', { di: 2, open: Q.isDone('kga_ittosai') ? '這是我自己的刀。來，試試看！' : '瓶割刀在我手上！我才是一刀流！', onWin: () => { KD.won && KD.won('zenki'); DJ.win('zenki', 2); winLines('小野善鬼'); }, onLose: loseLines });
       else duel(w); }));
@@ -1217,8 +1218,8 @@ G.MOD(3050, '340_dojo_events', (function () {
   const SC = G.SC, H = G.H, QS = G.QSTAGE, DM = 'T_dojo', ks = KD.ks, KN = KD.NAME, UN = KD.NPCK, ifp = Q.ifp, st = () => DJ.st(), HK = G.FN.hhAt, dirty = G.FN.dirty;
   const OBJ = G.FN.objImg, CMP = n => 'a/p/objs/camp_' + n + '.webp', ONI3 = 'a/p/objs/item_three_onigiri.webp', { elx, kOf } = G.MYE.X;
   const say = (who, text, pid) => pid ? { who, text, pid } : { who, text }, nar = t => say('', t), W = (n, pid) => t => say(n, t, pid), act = G.FN.act;
-  const 蒼 = W('蒼真'), 甚 = W('林崎甚助'), 卜 = W('塚原卜傳'), 刀 = W('伊東一刀齋'), 重 = W('東郷重位'), 石 = W('柳生石舟齋'), 次 = W('佐佐木小次郎'), 武 = W('宮本武藏'), 信 = W('上泉信綱'), 典 = W('神子上典膳'), 善 = W('小野善鬼'),
-    新 = W('新八'), 塚 = W('鬼塚'), 千 = W('千鶴'), 堅 = W('堅田'), 玄 = W('玄齋'), 直 = W('阿直'), 宗 = W('宗八'), 浪 = W('浪人'), 頭 = W('浪人頭');
+  const 蒼 = W('soma'), 甚 = W('kg_hayashizaki'), 卜 = W('kg_bokuden'), 刀 = W('kg_ittosai'), 重 = W('kg_togo'), 石 = W('kg_sekishusai'), 次 = W('kg_kojiro'), 武 = W('kg_musashi'), 信 = W('kg_nobutsuna'), 典 = W('tenzen'), 善 = W('ek_zenki'),
+    新 = W('dj_shinpachi'), 塚 = W('dj_onizuka'), 千 = W('dj_chizuru'), 堅 = W('dj_katada'), 玄 = W('dj_gensai|玄齋'), 直 = W('naoki'), 宗 = W('sohachi'), 浪 = W('ronin_man'), 頭 = W('ronin_boss');
   const MAIN8 = ['hayashizaki', 'bokuden', 'ittosai', 'togo', 'sekishusai', 'kojiro', 'musashi', 'nobutsuna'], won = k => !!ks(k).won, qid = k => 'kga_' + k, fin9 = k => Q.isDone(qid(k)), on9 = k => !!Q.active(qid(k));
 
   /* ---------- 現場小工具 ---------- */
@@ -1273,7 +1274,7 @@ G.MOD(3050, '340_dojo_events', (function () {
           const g = n => ({ who: kid, title: '守住阿直', sub: '', barLabel: '阿直', guard: 1, hitDmg: 4, wave: { foes: ['nobushi', 'sanzoku'], n }, dist: 150, keepHero: 1, sigil: false, aura: false, inflow: false, shards: false, marks: [], fin: 'plain', doneTitle: '', lines: { hit: '放開我！', near: '別讓他們靠近阿直！' }, failTitle: '阿直被抓走了' });
           S.guard(g(4), () => S.guard(g(5), () => { const [h2] = back(); free(S, kid); to(S, h2, c[0] - 70, c[1] + 6, () => { S.face(h2, 1); S.face(kid, -1); S.say(G.LN('340_dojo_events.20'), () => {
             S.walk(kid, SC.def.w - 140, 620, () => S.gone(kid), 2.3); S.later(50, () => S.say(G.LN('340_dojo_events.21'), () => S.later(60, () => S.end()))); }); }, 2.4); })); }); }); }),
-      scn('W_R02_06', '跟著阿直，去河灣小徑', S => { const h = fol(S, 'hayashizaki'), g = [1126, 474]; S.prop(OBJ('sword_grave'), g[0], g[1], { wk: 0.95 }); const man = S.who('n_sakubei', '男人', g[0] - 62, g[1] + 16, { pid: 'res_ronin_jp', face: 1 }), kid = S.who(NAO, '阿直', 938, 560, { face: 1 }), 男 = W('男人', 'res_ronin_jp'); S.later(20, () => pose(S, man, 'work'));
+      scn('W_R02_06', '跟著阿直，去河灣小徑', S => { const h = fol(S, 'hayashizaki'), g = [1126, 474]; S.prop(OBJ('sword_grave'), g[0], g[1], { wk: 0.95 }); const man = S.who('n_sakubei', '男人', g[0] - 62, g[1] + 16, { pid: 'res_ronin_jp', face: 1 }), kid = S.who(NAO, '阿直', 938, 560, { face: 1 }), 男 = W('grave_man', 'res_ronin_jp'); S.later(20, () => pose(S, man, 'work'));
         come(S, 940, 566, 3.0, () => { S.cam(1040, 470); S.say(G.LN('340_dojo_events.22'), () => { stand(S, 862, 548, 1); to(S, h, 912, 590, () => S.face(h, 1)); S.walk(kid, g[0] - 132, g[1] + 20, () => { S.face(kid, 1); S.say([...G.LN('340_dojo_events.23'), act(() => { free(S, man); S.face(man, -1); }), ...G.LN('340_dojo_events.24')], () => { freeze(S, kid, 'draw', 1);
           S.ask(G.LN('340_dojo_events.25'), [['我認識一個報了仇的人', [...G.LN('340_dojo_events.26'), act(() => thaw(S, kid)), ...G.LN('340_dojo_events.27')], 1], ['什麼都不說，站到他旁邊', [], 2]], v => { pick9('hayashizaki', v);
             const tail = () => S.say([...G.LN('340_dojo_events.28'), ifp('ibaraki', '那個男的，每個月都在等人來砍他。……他一定也很累。'), ifp('shion', '他剛才抱刀，像抱著石頭。現在比較輕了。'), ifp('shiro', '收刀比拔刀難。那個孩子會學很久。'), ifp('hayate', '我還以為他會砍下去。……還好。')], () => { stand(S); S.cam(); S.walk(h, 700, 590, null, 1.4); S.walk(kid, 760, 580, null, 1.5); S.later(110, () => S.end()); });
@@ -1285,7 +1286,7 @@ G.MOD(3050, '340_dojo_events', (function () {
     [...G.LN('340_dojo_events.31'), ifp('shion', '老爺爺。那天，後來有人去接他嗎？'), ...G.LN('340_dojo_events.32')], [
       scn('W_R02_02', '去歸帆灣，把渡口的人勸開', S => { pre('nobushi', 'sanzoku', 'kengo', 'bandit_leader', 'bandit_knife'); let fought = 0; const p0 = near(1420, 690, 160); if (H.x < 1100) { H.x = p0[0]; H.y = p0[1]; H.face = -1; SC.snapCam && SC.snapCam(); } const h = fol(S, 'bokuden'), zo = S.who('n_sohachi', '宗八', 1290, 670, { face: 1 }); S.here('浪人', '年輕浪人', '浪人頭');
         const G1 = [['kengo', 1020, 640], ['nobushi', 996, 706], ['sanzoku', 1040, 584]].map(([t, x, y]) => foe(S, t, x, y, { face: 1 })), pot = S.prop(OBJ('big_pot_empty'), 1086, 612, { wk: 0.62 });
-        const yg = S.who('n_t_human_clerk', '年輕浪人', 730, 650, { pid: 'res_ronin_jp', face: 1 }), ysw = carry(S, yg, OBJ('long_sword'), 0.17, 0.18, 0.06), 年 = W('年輕浪人', 'res_ronin_jp');
+        const yg = S.who('n_t_human_clerk', '年輕浪人', 730, 650, { pid: 'res_ronin_jp', face: 1 }), ysw = carry(S, yg, OBJ('long_sword'), 0.17, 0.18, 0.06), 年 = W('young_ronin', 'res_ronin_jp');
         const G3 = [['bandit_leader', 420, 560], ['nobushi', 372, 516], ['sanzoku', 368, 612]].map(([t, x, y]) => foe(S, t, x, y, { face: 1 })), pass = (x, cb) => { const f = S.every(() => { if (H.x < x) { S.off(f); cb(); } }); };
         const sit = (L, d) => L.forEach((n, i) => S.go(n, n.x + (i - 1) * 16, n.y + (n.y > 660 ? 60 : -46) * (d || 1), () => { n.face = 1; }, 1.3));
         const lay = (T9, P) => T9.map((t, i) => { const q = near(P[i][0], P[i][1], 90); return foe(S, t, q[0], q[1], { lie: 1, face: i % 2 ? 1 : -1 }); });
@@ -1336,7 +1337,7 @@ G.MOD(3050, '340_dojo_events', (function () {
   /* ======================= 柳生石舟齋〈還了九戶〉 ======================= */
   story('sekishusai', '還了九戶', '以前的山賊頭，現在是村長。捕快帶著名冊來抓他。',
     G.LN('340_dojo_events.69'), [
-      scn('W_R06_06', '去松林山坡，攔住捕快', S => { pre('yaribushi', 'bushi'); const VP = 'res_bandit_jp', 村 = W('村長', VP), 捕 = W('捕快頭', 'res_constable_jp'), 門 = W('門裡的人'), h = fol(S, 'sekishusai'); S.here('門裡的人', '捕快');
+      scn('W_R06_06', '去松林山坡，攔住捕快', S => { pre('yaribushi', 'bushi'); const VP = 'res_bandit_jp', 村 = W('village_chief', VP), 捕 = W('constable_head', 'res_constable_jp'), 門 = W('behind_door'), h = fol(S, 'sekishusai'); S.here('門裡的人', '捕快');
         S.prop(CMP('granary'), 1190, 512, { wk: 2.0 }); S.prop(OBJ('small_huts'), 930, 498, { wk: 2.6 }); S.prop(OBJ('rice_rack'), 1370, 520, { wk: 1.5 }); const HX = 262; S.prop(OBJ('long_hut'), HX, 506, { wk: 2.9 });
         const cap = S.who('n_t_human_guard', '捕快頭', 836, 640, { pid: 'res_constable_jp', face: 1 }), C = [[780, 590], [776, 650], [782, 712], [726, 616], [722, 684]].map(([x, y]) => foe(S, 'yaribushi', x, y, { face: 1 }));
         const V = [['n_t_human_carrier', 1010, 620], ['n_t_human_townswoman', 1046, 668], ['n_p_heihachi', 1006, 706]].map(([u, x, y], i) => { const n = S.who(u, i ? '' : '村民', x, y, { face: -1 }); carry(S, n, OBJ('hoe'), 0.42, 0.2, 0.12); return n; }), boss = S.who('n_jinzo', '村長', 1120, 640, { pid: VP, face: -1 }), hoe = carry(S, boss, OBJ('hoe'), 0.44, 0.24, 0.12);
@@ -1356,7 +1357,7 @@ G.MOD(3050, '340_dojo_events', (function () {
     G.LN('340_dojo_events.83'), [
       scn('W_R08_03', '去紅葉茶屋，把信交給武藏', S => { const p = [430, 606], m = S.pet(MR, p[0], p[1], 1, { act: 'paint', face: 1 }); S.here('宮本武藏'); [[-78, 4, 0.5], [-52, 30, 0.42], [96, 10, 0.46], [70, 34, 0.5], [6, 40, 0.4], [-104, 26, 0.38], [118, 32, 0.36], [32, 48, 0.44]].forEach(([a, b, w], i) => S.prop(OBJ('torn_receipt'), p[0] + a, p[1] + b, { wk: w * 0.8, face: i % 2 ? 1 : -1 }));
         come(S, p[0], p[1], 2.8, () => { S.cam(p[0] + 40, p[1] - 50); H.face = H.x < p[0] ? 1 : -1; S.say(G.LN('340_dojo_events.84'), () => { once1(m, 'idle'); S.say(G.LN('340_dojo_events.85'), () => S.ask(G.LN('340_dojo_events.86'), [['我去叫你', [], 1], ['你自己想辦法', [], 2]], v => { pick9('kojiro', v); S.cam(); S.later(30, () => S.end()); })); }); }); }),
-      scn('W_R02_02', '三天後的日出，去歸帆灣', S => { yoshi(); const v = ks('kojiro').af || 1, 吉 = W('吉岡門人'); G.MAPFX.go('n'); S.prop(OBJ('tide_rocks'), 1330, 560, { wk: 2.0 }); S.here('吉岡門人');
+      scn('W_R02_02', '三天後的日出，去歸帆灣', S => { yoshi(); const v = ks('kojiro').af || 1, 吉 = W('yoshioka_man'); G.MAPFX.go('n'); S.prop(OBJ('tide_rocks'), 1330, 560, { wk: 2.0 }); S.here('吉岡門人');
         const c = [820, 640]; let mu = null, sit = null; const p0 = near(700, 700, 160); H.x = p0[0]; H.y = p0[1]; H.face = 1; SC.snapCam && SC.snapCam(); S.hush(true);
         if (v === 1) mu = S.who(UN.musashi, KN.musashi, 650, 690, { face: 1 }); else { sit = S.pet(MR, c[0], c[1], 1, { act: 'idle', face: 1 }); S.here('宮本武藏'); }
         S.later(24, () => { S.cam(c[0], c[1] - 40); const beg = v === 1 ? G.LN('340_dojo_events.87') : G.LN('340_dojo_events.88'); if (mu) S.walk(mu, c[0], c[1], () => S.face(mu, 1), 1.4); S.later(v === 1 ? 70 : 10, () => S.say(beg, () => { if (sit) { S.drop(sit); mu = S.who(UN.musashi, KN.musashi, c[0], c[1], { face: 1 }); }
@@ -1369,7 +1370,7 @@ G.MOD(3050, '340_dojo_events', (function () {
   /* ======================= 宮本武藏〈畫到一半〉 ======================= */
   story('musashi', '畫到一半', '武藏想畫人。可是他畫的人，每個都像要砍人。',
     G.LN('340_dojo_events.96'), [
-      scn('W_R08_04', '去山路宿場，幫忙顧那鍋飯', S => { pre('gaki', 'n_oni_child'); const h = fol(S, 'musashi'), 老 = W('宿場的老闆'), 鬼 = W('鬼族的孩子'), raid = Q.choice('c8_feast') === 'raid', c = [836, 664], pot = S.prop(OBJ('big_pot'), c[0], c[1], { wk: 1.0 }), ow = S.who('n_sakubei', '宿場的老闆', c[0] + 96, c[1] - 26, { face: -1 }); S.here('小餓鬼');
+      scn('W_R08_04', '去山路宿場，幫忙顧那鍋飯', S => { pre('gaki', 'n_oni_child'); const h = fol(S, 'musashi'), 老 = W('post_owner'), 鬼 = W('oni_child'), raid = Q.choice('c8_feast') === 'raid', c = [836, 664], pot = S.prop(OBJ('big_pot'), c[0], c[1], { wk: 1.0 }), ow = S.who('n_sakubei', '宿場的老闆', c[0] + 96, c[1] - 26, { face: -1 }); S.here('小餓鬼');
         const kid = S.who('n_oni_child', '鬼族的孩子', raid ? 1420 : 1010, raid ? 610 : 700, { pid: 'oni_child', face: -1 }), E = [['n_t_human_carrier', 690, 640], ['n_t_human_townswoman', 706, 712], ['n_oni_uncle', 996, 640]].map(([u, x, y]) => S.who(u, '', x, y, { face: x < c[0] ? 1 : -1 })); void pot;
         come(S, c[0], c[1], 3.0, () => { S.cam(c[0], c[1] - 50); S.say(G.LN('340_dojo_events.97'), () => { const nx = () => S.say(G.LN('340_dojo_events.98'), () => { S.cam(); const back = allies(S, [K1(h, 'musashi')]); [ow, kid].concat(E).forEach((n, i) => S.walk(n, 640 + i * 78, 580, () => S.face(n, 1), 2.4));
           const g = n => ({ p: [c[0], c[1]], caster: false, title: '守住大鍋', sub: '', barLabel: '大鍋', guard: 1, hitDmg: 4, wave: { foes: ['gaki'], n }, dist: 340, keepHero: 1, sigil: false, aura: false, inflow: false, shards: false, marks: [], fin: 'plain', doneTitle: '', lines: { hit: '鍋子要翻了！', near: '餓鬼靠近鍋子了！' }, failTitle: '鍋子被搬走了' });
@@ -1386,13 +1387,13 @@ G.MOD(3050, '340_dojo_events', (function () {
   story('nobutsuna', '免許皆傳那天', '免許皆傳那天，上泉信綱來了。外面卻有人在喊救命。', [], [
       scn('W_R07_02', '去河港糧倉，救出那個孩子', S => { pre('n_dj_shinpachi', 'n_t_human_guard'); const D = [474, 506], FP = 'res_farmer_jp', h = fol(S, 'nobutsuna'), sh = S.who('n_dj_shinpachi', '新八', near(H.x - (H.face || 1) * 110, H.y + 26, 120)[0], H.y + 26, { face: H.face }); S.follow(sh, false); S.here('裡面的男人', '男人', '巡檢'); sky(S);
         const CR = [['n_t_human_townswoman', 566, 566, '孩子的娘'], ['n_t_human_carrier', 600, 612, ''], ['n_p_heihachi', 632, 560, ''], ['n_t_human_elder', 668, 604, '']].map(([u, x, y, n]) => S.who(u, n, x, y, { face: -1 })); let sw9 = null;
-        come(S, D[0] + 60, 580, 3.4, () => { S.cam(D[0] + 60, 540); S.walk(sh, 640, 660, () => S.face(sh, -1), 2.2); to(S, h, 610, 650, () => S.face(h, -1)); S.say([...G.LN('340_dojo_events.109'), say('裡面的男人', '不要過來！誰帶刀進來，我就動手！', FP)], () => ask1()); });
-        const ask1 = () => S.ask(G.LN('340_dojo_events.110'), [['踢開門衝進去', [], 1], ['帶著刀，慢慢走進去', [], 2], ['把刀交給上泉信綱', [], 3]], v => { if (v === 1) { SC.shake = 4; return S.say(G.LN('340_dojo_events.111'), ask1); } if (v === 2) return S.say([say('裡面的男人', '刀！我看到刀了！退後！', FP), ...G.LN('340_dojo_events.112')], ask1);
+        come(S, D[0] + 60, 580, 3.4, () => { S.cam(D[0] + 60, 540); S.walk(sh, 640, 660, () => S.face(sh, -1), 2.2); to(S, h, 610, 650, () => S.face(h, -1)); S.say([...G.LN('340_dojo_events.109'), say('granary_man', '不要過來！誰帶刀進來，我就動手！', FP)], () => ask1()); });
+        const ask1 = () => S.ask(G.LN('340_dojo_events.110'), [['踢開門衝進去', [], 1], ['帶著刀，慢慢走進去', [], 2], ['把刀交給上泉信綱', [], 3]], v => { if (v === 1) { SC.shake = 4; return S.say(G.LN('340_dojo_events.111'), ask1); } if (v === 2) return S.say([say('granary_man', '刀！我看到刀了！退後！', FP), ...G.LN('340_dojo_events.112')], ask1);
             sw9 = carry(S, h, OBJ('long_sword'), 0.18, 0.2, 0.18); S.later(14, () => S.say(G.LN('340_dojo_events.113'), () => S.walk(sh, 560, 610, () => S.say(G.LN('340_dojo_events.114'), () => S.say(G.LN('340_dojo_events.115'), inside)), 3))); });
         function inside() { let man = null, kid = null, on1 = null; const I = [];
-          S.onEnd(() => { QS.dim = 0; }); black(S, () => { SKY.vig = 0.85; QS.dim = 1; for (const n of CR.concat([h, sh])) S.act(n, q => { q._x9 = q.x; q.x = -3000; }); if (sw9) sw9.off = 1, sw9.x = -3000; I.push(S.prop(OBJ('carrier_rice'), 1180, 540, { wk: 1.15 }), S.prop(OBJ('carrier_rice'), 1560, 548, { wk: 1.2 }), S.prop(OBJ('carrier_rice'), 1130, 610, { wk: 1.2 }), S.prop(OBJ('straw_heap'), 1590, 620, { wk: 1.0 })); man = S.who('n_p_gohei', '男人', 1452, 552, { pid: FP, face: -1 }); kid = S.who('n_yuzukichi', '孩子', 1426, 564, { face: -1 }); on1 = S.prop(OBJ('relic_blade'), 1432, 558, { wk: 0.12, rot: 1.2, base: 0.5, bob: -46 }); stand(S, 1290, 576, 1); S.cam(1390, 505); }, () => S.say([...G.LN('340_dojo_events.116'), say('男人', '……放在地上！退後！', FP), ...G.LN('340_dojo_events.117')], () => { const o = [S.prop('a/ic2/gift_onigiri.webp', 1356, 578, { wk: 0.34 }), S.prop('a/ic2/gift_onigiri.webp', 1388, 586, { wk: 0.34 })];
+          S.onEnd(() => { QS.dim = 0; }); black(S, () => { SKY.vig = 0.85; QS.dim = 1; for (const n of CR.concat([h, sh])) S.act(n, q => { q._x9 = q.x; q.x = -3000; }); if (sw9) sw9.off = 1, sw9.x = -3000; I.push(S.prop(OBJ('carrier_rice'), 1180, 540, { wk: 1.15 }), S.prop(OBJ('carrier_rice'), 1560, 548, { wk: 1.2 }), S.prop(OBJ('carrier_rice'), 1130, 610, { wk: 1.2 }), S.prop(OBJ('straw_heap'), 1590, 620, { wk: 1.0 })); man = S.who('n_p_gohei', '男人', 1452, 552, { pid: FP, face: -1 }); kid = S.who('n_yuzukichi', '孩子', 1426, 564, { face: -1 }); on1 = S.prop(OBJ('relic_blade'), 1432, 558, { wk: 0.12, rot: 1.2, base: 0.5, bob: -46 }); stand(S, 1290, 576, 1); S.cam(1390, 505); }, () => S.say([...G.LN('340_dojo_events.116'), say('grave_man', '……放在地上！退後！', FP), ...G.LN('340_dojo_events.117')], () => { const o = [S.prop('a/ic2/gift_onigiri.webp', 1356, 578, { wk: 0.34 }), S.prop('a/ic2/gift_onigiri.webp', 1388, 586, { wk: 0.34 })];
             S.later(30, () => { on1.x += 36; on1.bob = -26; S.act(kid, n => { n.x -= 26; }); S.say(G.LN('340_dojo_events.118'), () => S.ask(G.LN('340_dojo_events.119'), [['抓住他的手', [], 1], ['等他吃完', [], 2]], v => { pick9('nobutsuna', v); if (v === 1) { stand(S, 1402, 576, 1); drop9(S, on1, 1482, 572, 1.5); SC.shake = 2; } S.later(20, () => { if (v === 2) { o[1].gone = 1; S.drop(o[1]); drop9(S, on1, 1362, 562, 1.5); }
-              S.say(v === 1 ? G.LN('340_dojo_events.120') : G.LN('340_dojo_events.121'), () => S.say([say('男人', '……我的田被水沖掉了。我去問要找誰，每個人都叫我明天再來。', FP), say('男人', '我去了二十幾天。……我只是想要有人聽我講完。', FP)], () => { let pt = null; black(S, () => { SKY.vig = 0; QS.dim = 0; I.concat(o, [on1]).forEach(S.drop); for (const n of CR.concat([h, sh])) S.act(n, q => { q.x = q._x9 || q.x; }); if (sw9) sw9.off = 0; stand(S, 500, 590, 1); S.act(man, n => { n.x = 560; n.y = 566; n.face = 1; }); S.act(kid, n => { n.x = 520; n.y = 580; }); pt = S.who('n_t_human_guard', '巡檢', 606, 566, { face: -1 }); S.cam(580, 540); }, () => { S.say(G.LN('340_dojo_events.122'), () => { S.walk(man, 1180, 640, null, 1.3); S.walk(pt, 1130, 646, null, 1.3); S.walk(kid, CR[0].n ? CR[0].n.x - 26 : 546, CR[0].n ? CR[0].n.y + 6 : 572, () => S.say(G.LN('340_dojo_events.123'), () => { S.cam(); S.later(70, () => S.end()); }), 3); }); }); })); }); })); }); })); } }),
+              S.say(v === 1 ? G.LN('340_dojo_events.120') : G.LN('340_dojo_events.121'), () => S.say([say('grave_man', '……我的田被水沖掉了。我去問要找誰，每個人都叫我明天再來。', FP), say('grave_man', '我去了二十幾天。……我只是想要有人聽我講完。', FP)], () => { let pt = null; black(S, () => { SKY.vig = 0; QS.dim = 0; I.concat(o, [on1]).forEach(S.drop); for (const n of CR.concat([h, sh])) S.act(n, q => { q.x = q._x9 || q.x; }); if (sw9) sw9.off = 0; stand(S, 500, 590, 1); S.act(man, n => { n.x = 560; n.y = 566; n.face = 1; }); S.act(kid, n => { n.x = 520; n.y = 580; }); pt = S.who('n_t_human_guard', '巡檢', 606, 566, { face: -1 }); S.cam(580, 540); }, () => { S.say(G.LN('340_dojo_events.122'), () => { S.walk(man, 1180, 640, null, 1.3); S.walk(pt, 1130, 646, null, 1.3); S.walk(kid, CR[0].n ? CR[0].n.x - 26 : 546, CR[0].n ? CR[0].n.y + 6 : 572, () => S.say(G.LN('340_dojo_events.123'), () => { S.cam(); S.later(70, () => S.end()); }), 3); }); }); })); }); })); }); })); } }),
       scn(DM, '回玄武館', S => { const RS = { '嶽山玄齋': [930, 470, 1], '堅田': [330, 640, 1], '鬼塚': [330, 740, 1], '千鶴': [1330, 640, -1], '新八': [640, 530, 1] }, keep = []; const find = nm => G.NPC.find(n => n && n.name && (n.name === nm || n.name.includes(nm)) && n.x > -900); sky(S, { bk: 1 }); S.hush(true); S.here('玄齋', '堅田', '鬼塚', '千鶴', '新八');
         for (const k in RS) { const n = find(k); if (n) { keep.push([n, n.x, n.y, n.face, n.lock, n.hold]); n.x = RS[k][0]; n.y = RS[k][1]; n.face = RS[k][2]; n.hold = true; } } S.onEnd(() => { for (const [n, x, y, f, l, h] of keep) { n.x = x; n.y = y; n.face = f; n.lock = l; n.hold = h; } });
         const p0 = near(800, 520, 90); H.x = p0[0]; H.y = p0[1]; H.face = 1; const no = S.who(UN.nobutsuna, KN.nobutsuna, 868, 486, { face: -1 }); S.later(20, () => { skyTo({ bk: 0 }); S.cam(860, 450); S.later(40, () => S.say(G.LN('340_dojo_events.124'), () => { const b = S.prop(SHI, 834, 512, { wk: 0.7 }); elx('holy_glint', 834, 488, 40); S.say(G.LN('340_dojo_events.125'), () => { S.drop(b); ks('nobutsuna').gift = 1; dirty(); black(S, () => dine(no), () => talk()); }); })); });
@@ -1423,8 +1424,8 @@ G.MOD(3050, '340_dojo_events', (function () {
   const seats = (S, RS) => { const keep = []; for (const k in RS) { const n = G.NPC.find(q => q && q.name && (q.name === k || q.name.includes(k)) && q.x > -900); if (!n) continue; keep.push([n, n.x, n.y, n.face, n.lock, n.hold]); [n.x, n.y, n.face] = RS[k]; n.hold = true; if (n.st !== 'act') { n.st = 'idle'; n.act = 'idle'; } } S.onEnd(() => { for (const [n, x, y, f, l, h] of keep) { n.x = x; n.y = y; n.face = f; n.lock = l; n.hold = h; } }); };
   function stranger() { const s = strg(), o = st(); if (!o.on || o.r < 0) return false; const k = !s.bokuden && !won('bokuden') && !ks('bokuden').ru ? 'bokuden' : !s.musashi && !won('musashi') && !ks('musashi').ru && o.r >= 1 && (G.SAVE.data.flags.ch5 || G.SAVE.data.flags.ch6) ? 'musashi' : null; if (!k) return false;
     QS.scene({ q: { id: 'dj_strg', title: '', steps: [] }, map: DM, quiet: false }, S => { S.here('鬼塚', '堅田', '新八', '千鶴', '老人', '浪人'); s[k] = 1; dirty();
-      if (k === 'bokuden') { S.prop(OBJ('go_board'), 650, 598, { wk: 0.72 }); seats(S, { '鬼塚': [586, 600, 1], '堅田': [714, 600, -1] }); const p = [650, 552], n = S.who(UN.bokuden, '老人', p[0], p[1], { pid: 'kg_bokuden', face: 1 }), 老 = W('老人', 'kg_bokuden'); const f = S.every(() => { if (!S.near(p[0], p[1], 3.4)) return; S.off(f); S.cam(660, 590); S.say(G.LN('340_dojo_events.153'), () => { S.cam(); S.later(60, () => S.walk(n, 836, 838, () => { S.gone(n); S.later(200, () => S.end()); }, 1.2)); }); }); }
-      else { seats(S, { '新八': [756, 742, 1], '千鶴': [930, 738, -1] }); const n = S.who(UN.musashi, '浪人', 836, 790, { pid: 'kg_musashi', face: 1 }), 客 = W('浪人', 'kg_musashi'); const f = S.every(() => { if (!S.near(836, 780, 3.4)) return; S.off(f); S.cam(836, 722); S.say(G.LN('340_dojo_events.154'), () => { S.prop('a/ic2/ic_tea_mugicha.webp', 872, 796, { wk: 0.3 }); S.later(70, () => S.say(G.LN('340_dojo_events.155'), () => { S.walk(n, 836, 842, () => S.gone(n), 1.3); S.later(50, () => S.say(G.LN('340_dojo_events.156'), () => { S.cam(); S.later(100, () => S.end()); })); })); }); }); } });
+      if (k === 'bokuden') { S.prop(OBJ('go_board'), 650, 598, { wk: 0.72 }); seats(S, { '鬼塚': [586, 600, 1], '堅田': [714, 600, -1] }); const p = [650, 552], n = S.who(UN.bokuden, '老人', p[0], p[1], { pid: 'kg_bokuden', face: 1 }), 老 = W('old_man|老人', 'kg_bokuden'); const f = S.every(() => { if (!S.near(p[0], p[1], 3.4)) return; S.off(f); S.cam(660, 590); S.say(G.LN('340_dojo_events.153'), () => { S.cam(); S.later(60, () => S.walk(n, 836, 838, () => { S.gone(n); S.later(200, () => S.end()); }, 1.2)); }); }); }
+      else { seats(S, { '新八': [756, 742, 1], '千鶴': [930, 738, -1] }); const n = S.who(UN.musashi, '浪人', 836, 790, { pid: 'kg_musashi', face: 1 }), 客 = W('ronin_man', 'kg_musashi'); const f = S.every(() => { if (!S.near(836, 780, 3.4)) return; S.off(f); S.cam(836, 722); S.say(G.LN('340_dojo_events.154'), () => { S.prop('a/ic2/ic_tea_mugicha.webp', 872, 796, { wk: 0.3 }); S.later(70, () => S.say(G.LN('340_dojo_events.155'), () => { S.walk(n, 836, 842, () => S.gone(n), 1.3); S.later(50, () => S.say(G.LN('340_dojo_events.156'), () => { S.cam(); S.later(100, () => S.end()); })); })); }); }); } });
     return true; }
 
   /* ======================= 之後：地圖上看得到的 ======================= */

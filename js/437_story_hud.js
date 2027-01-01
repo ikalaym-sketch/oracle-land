@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 437_story_hud.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 水墨介面：HUD、頁面外框、選單、店舖
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           3670　437_story_hud
@@ -1074,7 +1074,7 @@ G.MOD(3700, '440_ink_shop', (function () {
 
   /* ---------- 頁 ---------- */
   IP.shop = { get icon() { const w = where(); return w.fn ? (w.t === 'smith' ? 'equip' : 'study') : 'shop'; }, get title() { const w = where(); return w.fn ? SU.WS[w.t] || w.k : NM[w.t] || (S.XS && S.XS[w.t] && !S.XS[w.t].day && S.npc && S.npc.name) || G.NPCD.SHOPN[w.t] || '店舖'; }, get pine() { const w = where(); return !(w.fn || w.k === '賣出'); },
-    get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, n = S.npc || {}, k = K && ((n.name && K(n.name)) || (n.pid && K('#' + n.pid))); return k ? String(k).replace(/^bust_/, '') : null; },
+    get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, b = G.ID.face(G.ID.ofN(S.npc)), k = K && b && K('#' + b); return k ? String(k).replace(/^bust_/, '') : null; },
     tabs() { const w = where(); if (w.fn) return w.fns.map(n => ({ t: n, on: n === w.k, f: () => go(w.xb + w.xt.indexOf(n)) })); const L = [{ t: '購買', on: S.tab === 0, f: () => go(0) }]; if (w.xb === 2) L.push({ t: '賣出', on: S.tab === 1, f: () => go(1) });
       if (w.fns.length) L.push({ t: SU.WS[w.t] || w.fns[0], on: false, f: () => go(w.xb + w.xt.indexOf(w.fns[0])) }); if (w.xt.includes('升級')) L.push({ t: '升級', on: w.k === '升級', f: () => go(w.xb + w.xt.indexOf('升級')) }); return L.length > 1 ? L : []; },
     link() { const w = where(); return w.fn ? { t: NM[w.t] || '店舖', f: () => go(0) } : null; }, stat() { const w = where(); return w.fn ? null : [SU.CUR(w.t), num(SU.haveOf(SU.CUR(w.t)))]; },

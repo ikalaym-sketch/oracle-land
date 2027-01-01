@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 351_sz_story2.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 神州劇情後半
  * ========================================================================== */
 
@@ -483,7 +483,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* 代用：長老＝高原老人、巫祝＝九黎織布婦、守封印的戰士／平原醒來的戰士＝九黎獵手、說災星的老人＝村長、聖母黎素心＝貴婦（人物包未交，均無半身像）
    *       蚩尤＝對馬現有圖（不持斧；半身像只有持斧版，先不放）、赫爾＝北歐現有圖半透明 */
   const U_ELD = 'n_sz_jiuli_elder', U_WU = 'n_sz_jiuli_shaman', U_GRD = 'n_sz_jiuli_guard', U_KID = 'n_sz_folk_jiuli_child', U_OLD = 'n_sz_jiuli_oldman', U_SU = 'n_sz_li_suxin';
-  const 巫 = t => say('巫祝', t), 素 = t => say('黎素心', t);
+  const 巫 = t => say('sz_jiuli_shaman', t), 素 = t => say('li_suxin', t);
   /* 〔白〕：暴雨結局時這句換人說（who＝替代的人） */
   const XW = (t, who) => () => xueHere() ? say('xue', t) : say(who, t);
   /* 〔夥〕不指定誰：隊伍裡第一位說 */
@@ -682,7 +682,7 @@ G.MOD(3170, '351_sz_story2', (function () {
 
   /* ======================= 第十段　長白・真女仙（台詞稿 2026-12-16_0710_SZ_CH10_LINGHAN_SCRIPT_v1） ======================= */
   /* 凌寒仙子（真）：岩漿洞的封印冰柱（SZO7）裡就畫著她，站位只放冰光（不另放人）；冰蠶沒有圖 → 并封、雪怪代替 */
-  const 凌 = t => say('凌寒仙子', t), ICEW = [870, 470];
+  const 凌 = t => say('linghan', t), ICEW = [870, 470];
   /* 修蛇：冰牆有耐久，牠在冰牆附近撞（出招）就扣；冰牆破了 → 修蛇回滿血重來 */
   const xiusheStep = { t: 'fn', map: 'SZ13', text: '天池岩漿洞：打倒撞冰牆的修蛇', run: (q, done) => { const B = G.BOSS; if (!B || !B.DEF.sz_xiushe) { done(); return; }
       Promise.resolve(B.load('sz_xiushe')).then(() => { if (SC.id !== 'SZ13') return; let dur = 100, mark = 4, fin = 0;
@@ -731,7 +731,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* ======================= 第十一段　妖界（台詞稿 2026-12-16_0720_SZ_CH11_YAOJIE_SCRIPT_v1） ======================= */
   /* 代用：壺公＝拄杖的村長圖（壺公本人沒有圖；「壺公寄身」機關身是第十三段之後的樣子、煉妖壺化身是器冢頭目，都不能借）；他的大青銅壺用壺心背景裡的壺
    *       第二考「打」：壺公沒有頭目圖 → 改成「壺口吐出的妖」一波一波打，打掉一半他就收手（台詞照稿） */
-  const U_HUG = 'n_sz_hugong', U_QL = 'n_sz_qin_xiaoling', 壺 = t => say('壺公', t), 鈴 = t => say('禽小鈴', t), 吳 = t => say('天吳', t);
+  const U_HUG = 'n_sz_hugong', U_QL = 'n_sz_qin_xiaoling', 壺 = t => say('hugong', t), 鈴 = t => say('qin_xiaoling', t), 吳 = t => say('天吳', t);
   /* r3.771.0：壺公頭目圖到了（Chara03）→ 正式頭目戰（347 sz_hugong）；打掉一半他就收手（考驗，不打倒） */
   const potFight = { t: 'fn', map: 'SZ31', text: '壺心：壺公的第二考', run: (q, done) => { const B = G.BOSS, id = 'sz_hugong'; if (!B || !B.DEF[id]) { done(); return; }
       Promise.resolve(B.load(id)).then(() => { if (SC.id !== 'SZ31') return; let fin = 0; const end = () => { if (!fin) { fin = 1; G.STORY.later(10, done); } };
@@ -812,7 +812,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* ======================= 第十二段　醉仙湖（台詞稿 2026-12-16_0730_SZ_CH12_LAKE_SCRIPT_v1） ======================= */
   /* 柳三娘＝湖岸客棧本來就在的老闆娘（進客棧時名牌改成柳三娘，劇情直接借她站）；湖心亭＝湖岸的棋桌（涼亭 SZQ21 待出圖）
    * 水虎沒有圖 → 旋龜、鮫人代替；蛟＝蛟放大的精英頭目 */
-  const U_INN = 'n_sz_folk_innkeeper', U_SAGE = 'n_sz_lake_sage', 仙2 = t => say('湖心亭的仙人', t);
+  const U_INN = 'n_sz_folk_innkeeper', U_SAGE = 'n_sz_lake_sage', 仙2 = t => say('sz_lake_sage', t);
   (function ids2() { const ID = G.ID; if (!ID || !ID.CH) return G.WAIT(ids2, 60); const BN = G.DLG && G.DLG.BN;
     for (const [id, n, b] of [['sz_lake_sage', '湖心亭的仙人', 'lake_sage'], ['sz_jiao_chief', '鮫人族長', 'jiao_chief'], ['sz_jiao_girl', '鮫人少女', 'jiao_girl'], ['sz_liu3', '柳三娘', 'sz_folk_innkeeper']]) {
       ID.CH[id] = { id, n, bust: b, names: [n] }; ID.NM[n] = ID.NM[n] || id; if (BN) BN[n] = BN[n] || b; } })();
@@ -928,7 +928,7 @@ G.MOD(3170, '351_sz_story2', (function () {
 
   /* ======================= 墨家支線（台詞稿 2026-12-16_0750_SZ_MOHIST_SCRIPT_v1） ======================= */
   /* 第十一段見過禽小鈴後開放；第十五段崑崙會合前要完成（壺公要穿機關身體回崑崙）。謎題用選項做（陣盤方位、踏板），錯了出衛士 */
-  const 守2 = t => say('墨守', t), QL_O = { cl: { walk: 'walk', hurt: 'idle' }, q: ['atk1', 'skill1'] };
+  const 守2 = t => say('sz_moshou', t), QL_O = { cl: { walk: 'walk', hurt: 'idle' }, q: ['atk1', 'skill1'] };
   (function ids3() { const ID = G.ID; if (!ID || !ID.CH) return G.WAIT(ids3, 60); if (!ID.NM['墨守']) { ID.CH.sz_moshou = { id: 'sz_moshou', n: '墨守', bust: 'moshou', names: ['墨守'] }; ID.NM['墨守'] = 'sz_moshou'; if (G.DLG && G.DLG.BN) G.DLG.BN['墨守'] = 'moshou'; } })();
   const guards = (n, at) => Promise.resolve(G.ASSET.enemies(['sz_jiguan_guard'])).then(() => { const out = []; for (let i = 0; i < n; i++) { const e = G.spawnOni(at[0] + (i - (n - 1) / 2) * 140, at[1], 20, lvUp(1), 'sz_jiguan_guard'); if (e) { e.qid = '_ck'; out.push(e); } } return out; });
   /* 謎題：選項答對才過；答錯出 n 具衛士，打完再選 */
@@ -1130,7 +1130,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   /* ======================= 第十六段　青藏高原（台詞稿 2026-12-16_0830_SZ_CH16_PLATEAU_SCRIPT_v1） ======================= */
   /* 洛基＝深淵終局版（b_sz_ab_loki：merge 合體動作、半身像 gd_loki_abyss）；黎鳶從這段起用黎鳶的正式圖（n_sz_liyuan：被鎖、醒來、頭痛動作） */
   (function ids5() { const ID = G.ID; if (!ID || !ID.CH) return G.WAIT(ids5, 60); ID.CH.sz_loki_abyss = { id: 'sz_loki_abyss', n: '洛基', bust: 'gd_loki_abyss', names: [] }; ID.CH.sz_fenrir_abyss = { id: 'sz_fenrir_abyss', n: '芬里爾', bust: 'gd_fenrir_abyss', names: [] }; })();
-  const 黎 = t => say('黎鳶', t), U_LY = 'n_sz_liyuan', trustLuo = () => F().sz_trust === 1;
+  const 黎 = t => say('liyuan', t), U_LY = 'n_sz_liyuan', trustLuo = () => F().sz_trust === 1;
   const NORNS = (x) => [{ k: 'ur', who: '兀兒德', at: [x, 600] }, { k: 've', who: '薇兒丹蒂', at: [x + 120, 580] }, { k: 'sk', who: '詩蔻蒂', at: [x + 240, 600] }, { k: 'as', who: '阿斯蒙德', at: [x - 140, 630] }];
   const LIa = at => ({ k: 'li', u: U_LI, name: '李長歌', at, face: 1 });
   Q.add({ id: 'sz16', ch: 17, main: true, after: 'sz15', title: '青藏高原', desc: '那個黑影帶著黎鳶，往西邊很高很冷的地方去了。', reward: { exp: 7000, gold: 4200 },
@@ -1198,7 +1198,7 @@ G.MOD(3170, '351_sz_story2', (function () {
 
   /* ======================= 第十七段　香格里拉（台詞稿 2026-12-16_0840_SZ_CH17_SHANGRILA_SCRIPT_v1） ======================= */
   /* 各國的神用既有人物站位（who）；守堡的神兵沒有圖 → 光點；前夜「一個一個去說話」先做成一段連續的城中漫步 */
-  const 須 = t => say('susanoo', t), 伊 = t => say('izanami', t), 姜2 = t => say('姜芷', t);
+  const 須 = t => say('susanoo', t), 伊 = t => say('izanami', t), 姜2 = t => say('jiang_zhi', t);
   const GODS2 = () => [standIn('nw', 'nuwa', '女媧', [820, 580], -1), standIn('fx', 'fuxi', '伏羲', [940, 570], -1)];
   Q.add({ id: 'sz17', ch: 17, main: true, after: 'sz16', title: '香格里拉', desc: '高原的盡頭，雲海裡有一座白色的城。各地的人和神，都會往那裡去。', reward: { exp: 4800, gold: 3000 },
     steps: [
@@ -1629,7 +1629,7 @@ G.MOD(3170, '351_sz_story2', (function () {
     ['haotian', G.LN('351_sz_story2.38'), G.LN('351_sz_story2.39'), G.LN('351_sz_story2.40')],
     ['pangu', G.LN('351_sz_story2.41'), G.LN('351_sz_story2.42'), G.LN('351_sz_story2.43')],
     ['donghuang', G.LN('351_sz_story2.44'), G.LN('351_sz_story2.45'), G.LN('351_sz_story2.46')],
-    ['xuanyuan', [...G.LN('351_sz_story2.47'), () => F().sz19_li ? say('軒轅劍君', '我身上這道傷，是替一個女孩擋下來的。我不後悔。') : null, ...G.LN('351_sz_story2.48')],
+    ['xuanyuan', [...G.LN('351_sz_story2.47'), () => F().sz19_li ? say('sz_av_xuanyuan', '我身上這道傷，是替一個女孩擋下來的。我不後悔。') : null, ...G.LN('351_sz_story2.48')],
       G.LN('351_sz_story2.49'),
       G.LN('351_sz_story2.50')]];
   (function avIds() { const ID = G.ID; if (!ID || !ID.CH) return G.WAIT(avIds, 60); const nm = { kongtong: '印龍君', shennong: '百草仙姑', fuxi: '忘弦樂君', nuwa: '補天神女', kunlun: '鏡中人', lianyao: '化妖仙翁', haotian: '七曜神將', donghuang: '東皇神女', pangu: '開天戰神', xuanyuan: '軒轅劍君' };
@@ -1647,7 +1647,7 @@ G.MOD(3170, '351_sz_story2', (function () {
     ['sz_jiguan_chief', 'mo_core', G.LN('351_sz_story2.58')], ['sz_chiyou_axe', 'sz14_axe', G.LN('351_sz_story2.59')], ['sz_ab_fenrir', 'sz16_fenrir', G.LN('351_sz_story2.60')],
     ['sz_ab_surtr', 'sz18_w10', G.LN('351_sz_story2.61')],
     ['sz_ab_loki', 'sz18_done', [...G.LN('351_sz_story2.62'),
-      () => F().sz_trust === 1 ? say('洛基的影子', '至於另一半——聽說在北邊修樹根？真丟臉。') : null, ...G.LN('351_sz_story2.63')], G.LN('351_sz_story2.64')],
+      () => F().sz_trust === 1 ? say('gd_loki_shade', '至於另一半——聽說在北邊修樹根？真丟臉。') : null, ...G.LN('351_sz_story2.63')], G.LN('351_sz_story2.64')],
     ['sz_hyperion', 'zy_top', G.LN('351_sz_story2.65')], ['sz_iapetus', 'zy_top', G.LN('351_sz_story2.66')],
     ['sz_kronos', 'zy_top', G.LN('351_sz_story2.67'),
       G.LN('351_sz_story2.68')]];
@@ -1666,7 +1666,7 @@ G.MOD(3170, '351_sz_story2', (function () {
       if (nb) best[i] = sec; let tok = ok ? Math.round((sh ? sh.tok : replay ? 2 : 3) * (dd ? DK[dd.d] : 1)) : 0; const day = Math.floor((Date.now() / 864e5) + 8 / 24); if (tok && f.zy_day !== day) { f.zy_day = day; tok *= 2; }   /* r3.776.0：每天第一次打贏加倍 */
       f.zy_tok = (f.zy_tok || 0) + tok; G.SAVE.markDirty();
       G.UI.toast((ok ? '用時 ' + zyT(sec) + (nb ? '　新紀錄！' : sh ? '' : '　紀錄 ' + zyT(best[i])) : '超過 ' + zyT(ZYLIM) + '，這次不給代幣') + (tok ? '　鎮妖塔代幣 +' + tok : ''));
-      if (replay) { afterTalk([say('守塔老兵', sh ? '（聲音從底下傳上來）……影子散了。代幣收好。' : nb ? '（聲音從底下傳上來）……刻上去了！' : '（聲音從底下傳上來）……打完了。下來吧。')], () => { delete F().zy_replay; G.SAVE.markDirty(); goMap('SZ49'); }); return; }
+      if (replay) { afterTalk([say('sz_veteran', sh ? '（聲音從底下傳上來）……影子散了。代幣收好。' : nb ? '（聲音從底下傳上來）……刻上去了！' : '（聲音從底下傳上來）……打完了。下來吧。')], () => { delete F().zy_replay; G.SAVE.markDirty(); goMap('SZ49'); }); return; }
       afterTalk((z[3] || []).concat(G.LN('351_sz_story2.69')), () => {
         F().zy_floor = i + 1; if (z[0] === 'sz_kronos') { F().zy_clear = 1; toastItem('深淵之鑰'); } G.SAVE.markDirty(); if (zyFloor() < zyOpen().length) goMap('SZ50'); else G.UI.toast(F().sz_end ? '鎮妖塔：已經全部壓回去了' : '鎮妖塔：上面的封印還沒裂——之後會再多幾層'); }); });
     const w = () => { const enc = B && B.enc; if (SC.id !== 'SZ50') return; if (!enc || enc.id !== z[0]) { G.STORY.later(10, w); return; } const e = enc.units[0]; if (!e) return;
@@ -1698,7 +1698,7 @@ G.MOD(3170, '351_sz_story2', (function () {
   FREE.push({ id: 'szzyh', map: 'SZ49', when: () => F().wr_done, near: 'vt', r: 200, label: '守塔老兵', repeat: 1, walkIn: 1, cast: [{ k: 'vt', u: 'n_sz_folk_soldier', name: '守塔老兵', at: [900, 600], face: -1 }],
     beats: () => [{ say: L(() => F().sz_end && !F().zy_top ? [{ do: () => { F().zy_top = 1; G.SAVE.markDirty(); } }, ...G.LN('szzyh.1')]
         : [...G.LN('szzyh.2'),
-          say('守塔老兵', '已經壓回去 ' + zyFloor() + ' 層，還有 ' + Math.max(0, zyOpen().length - zyFloor()) + ' 層。五分鐘內打倒的，我才刻上牆。'),
+          say('sz_veteran', '已經壓回去 ' + zyFloor() + ' 層，還有 ' + Math.max(0, zyOpen().length - zyFloor()) + ' 層。五分鐘內打倒的，我才刻上牆。'),
           { choice: [{ label: '挑戰鎮妖塔', then: [{ do: () => G.STORY.later(2, zyPanel) }] }, { label: '用代幣換東西', then: [{ do: () => G.STORY.later(2, shopPanel) }] }, { label: '看紀錄牆', then: zyWall() }, { label: '走了', then: [] }] }]) }] });
   /* ======================= r3.781.0：挑戰面板（照本傳五條大橋的再戰頁）＋難度 ======================= */
   /* 難度＝遊戲難度（普通／困難／修羅／無間，數值照 73_diff）：開打時暫時換成選的難度，打完或離開就換回（存在 save.gdRe，跟五條大橋同一套）；
@@ -1738,7 +1738,7 @@ G.MOD(3170, '351_sz_story2', (function () {
     beats: () => { const r = F().hb_rp; if (!r) return []; RPB = 1; return [{ say: L(nar(q[0] === 'nm' ? '（火又燒起來了。山頂上，那個牛頭的身影，扛著混鐵棍站起來。）' : '（光一下子沒了。六隻翅膀的影子，從上面慢慢落下來。）')) }, { fn: () => { if (RPS) return; RPS = 1; gdSet(r.d);
         freeBoss(q[3], q[1], q[4], q[5], [], () => { gdBack(); const n = tokDay(Math.round(5 * DK[r.d])); G.UI.toast(q[2] + '再戰　鎮妖塔代幣 +' + n); delete F().hb_rp; G.SAVE.markDirty(); RPB = 0; RPS = 0; goMap('SZ19', [760, 640]); }, Math.round(lvUp(q[5]) * dLv(r.d))); }, wait: 2 }]; } });
   FREE.push({ id: 'szfx', map: 'SZ19', when: () => !!F().sz_end, near: 'fx', r: 220, label: '伏羲', repeat: 1, walkIn: 1, cast: [standIn('fx', 'fuxi', '伏羲', [860, 600], -1), standIn('nw', 'nuwa', '女媧', [960, 620], -1)],
-    beats: () => [{ say: L(() => { const any = HB.some(q => q[6]()); return [say('伏羲', any ? '（撥了一下琴弦）打過的那些大傢伙，我可以替你們把牠們的影子叫回來。' : '（撥了一下琴弦）……火焰山、深淵底下，還有很兇的東西。'), say('女媧', any ? '打完就回來。我們在這裡等。' : '先去看看吧。打得過，再回來找我們。')]
+    beats: () => [{ say: L(() => { const any = HB.some(q => q[6]()); return [say('fuxi', any ? '（撥了一下琴弦）打過的那些大傢伙，我可以替你們把牠們的影子叫回來。' : '（撥了一下琴弦）……火焰山、深淵底下，還有很兇的東西。'), say('nuwa', any ? '打完就回來。我們在這裡等。' : '先去看看吧。打得過，再回來找我們。')]
         .concat(any ? [{ choice: [{ label: '再戰隱藏頭目', then: [{ do: () => G.STORY.later(2, hbPanel) }] }, { label: '下次再說', then: [] }] }] : []); }) }] });
   /* 離開挑戰地圖：難度換回、未完成的再戰取消 */
   { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { en0(id); try { const f = F();
@@ -1884,7 +1884,7 @@ G.MOD(3170, '351_sz_story2', (function () {
       done: () => !!F().b10_join },
     /* ---------- 可重複 ---------- */
     { id: 'C1', who: '壺公', maps: ['SZ19', 'SZ38', 'SZ40'], cond: () => F().sz15_five, cast: () => [KG([900, 620], -1)],
-      lines: () => { const c = F().c1_fix = (F().c1_fix || 0) + 1; return [[...G.LN('C1.1'), say('禽小鈴', '（遠遠的聲音）第' + (c + 7) + '次！')], G.LN('C1.2'), G.LN('C1.3'), G.LN('C1.4')][repN('C1', 4)].concat([nar('（拿機關零件替他修好了。壺公修理次數：' + c + '）')]); }, end: () => reward('機關零件 ×1') },
+      lines: () => { const c = F().c1_fix = (F().c1_fix || 0) + 1; return [[...G.LN('C1.1'), say('qin_xiaoling', '（遠遠的聲音）第' + (c + 7) + '次！')], G.LN('C1.2'), G.LN('C1.3'), G.LN('C1.4')][repN('C1', 4)].concat([nar('（拿機關零件替他修好了。壺公修理次數：' + c + '）')]); }, end: () => reward('機關零件 ×1') },
     { id: 'C2', who: '昭寧公主', maps: TOWNS, cond: () => evDone('A3'), cast: () => [{ k: 'zn', u: U_ZN, name: '昭寧公主', at: [900, 630], face: -1 }],
       lines: m => [G.LN('C2.1'), [昭('我想吃這裡的' + (TOWNFOOD[m] || '名產') + '。吃完就走！')], G.LN('C2.2'), G.LN('C2.3')][repN('C2', 4)], end: m => reward((TOWNFOOD[m] || '名產') + ' ×1') },
     { id: 'C3', who: '李長歌', maps: ['SZ28'], cond: () => aft(), cast: () => [LIa([880, 630])],

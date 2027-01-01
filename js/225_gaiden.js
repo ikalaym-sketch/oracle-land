@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2070　225_gaiden
@@ -39,9 +39,9 @@ G.MOD(2070, '225_gaiden', (function () {
   const Q = G.QST; if (!Q || !Q.add) return;
   const F = G.FN.flags, SC = G.SC, act = Q.act;
   const GDM = G.GDMAPS = ['G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G09', 'G10'];   /* 外傳前半可去的地圖 */
-  const say = G.FN.say, 蒼 = t => say('蒼真', t);
+  const say = G.FN.say, 蒼 = t => say('soma', t);
   const dyn = (o, f) => Object.defineProperty(o, 'text', { get: () => o._tx != null ? o._tx : f(), set: v => { o._tx = v; }, enumerable: true, configurable: true });   /* r3.753.0：外傳前兆分支用（台詞陣列不動，保留 _flag 掃描） */
-  const 阿 = t => say('阿斯蒙德', t);
+  const 阿 = t => say('gd_asmund', t);
   const gdTrue = () => !!((F().endSeen_true || F().ending === 'true') && F().ng2_done);   /* r3.713.0：雪與道滿要等「雪的歸來」之後才在場 */
   const OPEN = G.GDOPEN = () => !!(F().gameClear || (G.HUB && G.HUB.done && G.HUB.done(7)));   /* r3.386.0：第七章結束就開放（原本要主線通關） */
   const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
@@ -59,7 +59,7 @@ G.MOD(2070, '225_gaiden', (function () {
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
   /* 〔隊伍〕：dict 可只給 shiro（＝任何人都說同一句，講者換成隊伍第一位） */
-  const T = d => () => { const L = team(); const id = L.find(i => d[i]) || (d._any ? L[0] : null); if (id) return say(PN[id], d[id] || d._any); return G.DOGHERE() ? say('白丸', d.shiro || d._any) : d.solo === 0 ? [] : say(d.solo || G.SOLOWHO(), d.shiro || d._any); };   /* solo: 0＝只有白丸會這樣說，他不在就不出現；solo: '蒼真'＝這句換蒼真說 */
+  const T = d => () => { const L = team(); const id = L.find(i => d[i]) || (d._any ? L[0] : null); if (id) return say(PN[id], d[id] || d._any); return G.DOGHERE() ? say('shiro', d.shiro || d._any) : d.solo === 0 ? [] : say(d.solo || G.SOLOWHO(), d.shiro || d._any); };   /* solo: 0＝只有白丸會這樣說，他不在就不出現；solo: '蒼真'＝這句換蒼真說 */
   const any = t => T({ _any: t, shiro: t });
   /* 重點時刻：隊伍裡每位各一句（沒人帶就白丸） */
   const moment = d => () => { const L = team().filter(i => d[i]); return (L.length ? L : G.DOGHERE() ? ['shiro'] : []).map(i => say(PN[i], d[i])); };
@@ -95,8 +95,8 @@ G.MOD(2070, '225_gaiden', (function () {
   Q.add({ id: 'gd_m1', ch: 13, main: true, title: '異國的船', desc: '港外來了一艘從沒見過的大船，沿岸冒出不流血的怪物。', reward: { exp: 400, gold: 300 }, need: OPEN,
     steps: [
       /* r3.768.0：改成到兩岸城找孫六（原本在神社，孫六只出現在旁白裡、人沒出現）；孫六站在城門口的巡檢帳篷前 */
-      { t: 'talk', map: 'hub_city', at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', text: '兩岸城：孫六在找你們', lines: L(...G.LN('gd_m1.1'), () => gdTrue() ? say('雪', '（望著海的方向）……那股氣很冷。不是妖，也不是神社認得的東西。') : say('小雪', '（望著海的方向）……那股氣很冷。不是妖，也不是神社認得的東西。'),
-        () => gdTrue() ? say('道滿', '從海的另一頭來的。很遠、很老的東西。') : G.DOGHERE() ? say('白丸', '味道很陌生。我不喜歡。') : [],
+      { t: 'talk', map: 'hub_city', at: 'center', dx: -120, u: 'n_t_human_guard', name: '巡檢孫六', pid: 'magoroku', text: '兩岸城：孫六在找你們', lines: L(...G.LN('gd_m1.1'), () => gdTrue() ? say('yuki', '（望著海的方向）……那股氣很冷。不是妖，也不是神社認得的東西。') : say('xue', '（望著海的方向）……那股氣很冷。不是妖，也不是神社認得的東西。'),
+        () => gdTrue() ? say('doman', '從海的另一頭來的。很遠、很老的東西。') : G.DOGHERE() ? say('shiro', '味道很陌生。我不喜歡。') : [],
         ...G.LN('gd_m1.2'),
         () => F().gameClear ? [] : [act(fumiOn), ...G.LN('gd_m1.4'), act(fumiOff)],   /* r3.713.0：主線未完時出海，留一張紙；r3.768.0：文也本人走過來說（城裡就有文也，不再由孫六轉交） */
         ...G.LN('gd_m1.3'), flag('gd_open')) },
@@ -183,15 +183,15 @@ G.MOD(2070, '225_gaiden', (function () {
         ...G.LN('gd_m4.2'), flag('gd_wake')) },
       { t: 'cut', map: 'G04', lines: [...G.LN('gd_m4.3'), flag('gd_kidnap')] },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '回神社商量對策', lines: L(...G.LN('gd_m4.4'),
-        () => gdTrue() ? say('雪', '靈脈的位置，神社有記錄。各地的頭目……守過的地方，靈脈最濃。') : say('小雪', '靈脈的位置，神社有記錄。各地的頭目……守過的地方，靈脈最濃。'),
+        () => gdTrue() ? say('yuki', '靈脈的位置，神社有記錄。各地的頭目……守過的地方，靈脈最濃。') : say('xue', '靈脈的位置，神社有記錄。各地的頭目……守過的地方，靈脈最濃。'),
         ...G.LN('gd_m4.5'),
-        () => gdTrue() ? G.LN('gd_m4.7') : say('白丸', '那個術士的味道，跟以前的道摩有點像。'),
+        () => gdTrue() ? G.LN('gd_m4.7') : say('shiro', '那個術士的味道，跟以前的道摩有點像。'),
         ...G.LN('gd_m4.6'), flag('gd_leyline_start')) }] });
 
   /* 靈脈入侵 ×6：並行任務，順序自由 */
   const LEY = [
     ['W_R01_07', '紫色符文', () => any('每一隻身上都有同樣的印。同一個人做的。')()],
-    ['W_R03_07', '抽乾的靈脈', () => say('小雪', '（蹲下摸了摸地面）靈脈被吸乾了……像在替什麼東西充力。')],
+    ['W_R03_07', '抽乾的靈脈', () => say('xue', '（蹲下摸了摸地面）靈脈被吸乾了……像在替什麼東西充力。')],
     ['W_R04_07', '往東的霧', () => any('倒下的怪化成霧，全都往東飄。')()],
     ['W_R06_07', '鷹羽', () => 蒼('（撿起鷹羽）……是她的。她還活著，被帶著經過這裡。')],
     ['W_R09_07', '渡鴉', () => [any('那隻烏鴉，從上一個地方就一直跟著我們。')(), ...G.LN('225_gaiden.1')]],
@@ -221,7 +221,7 @@ G.MOD(2070, '225_gaiden', (function () {
         play: (q, nx) => { const xw = gdTrue() ? '雪' : '小雪'; let v = 0; const ask = first => G.DLG.start((first ? [say(xw, '六個地方，我都畫上去了。……蒼真，你看得出來嗎？')] : []).concat([{ choice: [
               { label: '港口', then: [say(xw, '可是霧是往東飄的。港口不在那邊。')] }, { label: '神社後山', then: G.LN('gd_m5.1') },
               { label: '妖怪村的訓練場', then: [say(xw, '東邊，妖氣又最重的地方……'), ...G.LN('gd_m5.2'), { do: () => { v = 1; } }] }] }]), () => { if (!v) return G.STORY.later(6, () => ask(0)); const l = q.steps[0].lines; G.DLG.start(typeof l === 'function' ? l() : l, nx); }); ask(1); }, lines: L(...G.LN('gd_m5.3'),
-        () => gdTrue() ? say('雪', '（看著他）……你在想著一個人。很久了。') : say('小雪', '（看著他）……你在想著一個人。很久了。'), ...G.LN('gd_m5.4'), flag('gd_brother_back')) },
+        () => gdTrue() ? say('yuki', '（看著他）……你在想著一個人。很久了。') : say('xue', '（看著他）……你在想著一個人。很久了。'), ...G.LN('gd_m5.4'), flag('gd_brother_back')) },
       { t: 'choice', map: 'D_TRAIN', dx: -160, u: 'n_gd_asmund', name: '阿斯蒙德', key: 'gd_rift', text: '妖怪村訓練場：跟阿斯蒙德會合', lines: L(...G.LN('gd_m5.5'),
         moment({ shiro: '……這裡，是妖怪住的地方。', kuzuha: '等一下，這不是我們常來練功的地方嗎？', ibaraki: '妖怪村妖氣重？你繞了一大圈就發現這個？', hayate: '妖怪住的地方，妖氣當然多啊！', shion: '好像……也不能怪他。',
           yorimitsu: '嗯。燈下黑。', enno: '前鬼笑到翻過去了。', takemikazuchi: '……（沉默地看向天空）' }),
@@ -381,10 +381,10 @@ G.MOD(2130, '231_gaiden2', (function () {
   const FEEL2 = { shiro: '他等到了。所以我知道，等是有用的。', kuzuha: '下次要是見到她，我要用狐火幫她暖手。神界一定很冷。', ibaraki: '下次那個紅盔甲的來港口，我要跟他打一場。英靈殿的劍，我想見識。',
     hayate: '如果我飛得夠高，會不會看到神界的花原？……我去試試看。', shion: '我把世界蛇的事，編成歌了。要聽嗎？……很短。', yorimitsu: '英靈殿的戰士，死後還在練劍。我們這些活著的，更沒有理由偷懶。',
     enno: '放心，我沒看。看了，就捨不得罵他們了。', takemikazuchi: '天外有天。這次是真的看到了。' };
-  const PAIR = [['kuzuha', 'ibaraki', [['茨木', '妳還在想那兩隻貓？'], ['葛葉', '才、才沒有！……好啦，有。'], ['茨木', '……其實我也有點想摸。']]],
-    ['shiro', 'hayate', [['颯', '白丸，你說等是有用的。那我師父等的人，也等到了嗎？'], ['白丸', '……他等到你了。']]],
-    ['shion', 'yorimitsu', [['汐音', '賴光大人，執念真的斬不斷嗎？'], ['源賴光', '斬不斷。只能放下。'], ['汐音', '那……放下的人，會比較輕鬆嗎？'], ['源賴光', '會比較輕。不一定比較輕鬆。']]],
-    ['enno', 'takemikazuchi', [['役小角', '雷神大人，北歐的雷神比較大，還是你比較大？'], ['建御雷', '……'], ['役小角', '前鬼說你在生氣。'], ['建御雷', '沒有。（遠方打了一聲雷）']]]];
+  const PAIR = [['kuzuha', 'ibaraki', [['ibaraki', '妳還在想那兩隻貓？'], ['kuzuha', '才、才沒有！……好啦，有。'], ['ibaraki', '……其實我也有點想摸。']]],
+    ['shiro', 'hayate', [['hayate', '白丸，你說等是有用的。那我師父等的人，也等到了嗎？'], ['shiro', '……他等到你了。']]],
+    ['shion', 'yorimitsu', [['shion', '賴光大人，執念真的斬不斷嗎？'], ['yorimitsu', '斬不斷。只能放下。'], ['shion', '那……放下的人，會比較輕鬆嗎？'], ['yorimitsu', '會比較輕。不一定比較輕鬆。']]],
+    ['enno', 'takemikazuchi', [['enno', '雷神大人，北歐的雷神比較大，還是你比較大？'], ['takemikazuchi', '……'], ['enno', '前鬼說你在生氣。'], ['takemikazuchi', '沒有。（遠方打了一聲雷）']]]];
   const who = () => Object.keys(PN).filter(id => id === 'shiro' || joined(id));
   const feelings = () => who().flatMap(id => FEEL[id].map(t => say(PN[id], t)));
 
@@ -392,8 +392,8 @@ G.MOD(2130, '231_gaiden2', (function () {
     steps: [
       { t: 'talk', map: 'G11', at: 'center', dx: 260, u: 'n_gd_odin', name: '奧丁', text: '奧丁大廳：謁見奧丁', lines: [...G.LN('gd_m12.1'), flag('gd_odin'), go('hub_shrine')] },
       { t: 'talk', map: 'hub_shrine', at: 'xue_stand', name: '小雪', pid: 'xue', text: '神社：和小雪回到神社', lines: L(...G.LN('gd_m12.2'),
-        () => gdTrue() ? say('雪', '（輕笑）她一定很喜歡。') : say('白丸', '她一直讓你梳。'), ...G.LN('gd_m12.3'),
-        () => gdTrue() ? G.LN('gd_m12.5') : say('白丸', '他等錯了方向。'),
+        () => gdTrue() ? say('yuki', '（輕笑）她一定很喜歡。') : say('shiro', '她一直讓你梳。'), ...G.LN('gd_m12.3'),
+        () => gdTrue() ? G.LN('gd_m12.5') : say('shiro', '他等錯了方向。'),
         feelings, ...G.LN('gd_m12.4'), act(() => { F().gd_end = 1; G.SAVE.markDirty(); G.STORY.later(30, () => G.UI.banner('外傳　來自遠方的神話　完', '神界大廳、白鈴花田、港口都有後續')); })) }] });
 
   /* ---------- 外傳後：神社「夥伴們的近況」（第二段＋兩人都入隊過的互動，看一次） ---------- */
@@ -496,7 +496,7 @@ G.MOD(2140, '232_gd_after', (function () {
     if (SC.id === L.map) return go(); SC.trans = { t: 0, to: L.map, at: null }; let n = 0; const iv = setInterval(() => { if (SC.id === L.map && !SC.trans) { clearInterval(iv); setTimeout(go, 400); } else if (++n > 100) clearInterval(iv); }, 150); }
   const challenge = id => { if (id !== 'gd_norns') return trial(id); G.DLG.start(G.LN('232_gd_after.1'), () => trial(id)); };
   function odinTalk() { const f = F();
-    G.DLG.start([say('奧丁', f.gd_trial_all ? '人間的劍士。你的刀，已經讓英靈殿都記住了。' : '要試試你的命運嗎？'), { choice: [
+    G.DLG.start([say('gd_odin', f.gd_trial_all ? '人間的劍士。你的刀，已經讓英靈殿都記住了。' : '要試試你的命運嗎？'), { choice: [
       { label: '挑選對手', then: [{ do: () => G.STORY.later(2, () => G.INKP.odin()) }] },   /* r3.827.0：對手改到挑戰頁（451 IP.odin） */
       { label: '聊一聊', then: [{ do: () => G.STORY.later(2, () => { const d = G.AMB.dayLine(ODN); if (d) G.DLG.start(d); }) }] },
       { label: '離開', then: [] }] }]); }
@@ -518,7 +518,7 @@ G.MOD(2140, '232_gd_after', (function () {
   function buy(id) { const g = GD[id]; if (!unlocked(id)) { G.UI.toast('還不能換：' + g[3]); return; } if (coin() < g[1]) { G.UI.toast('英靈之證不夠（' + coin() + '／' + g[1] + '）'); return; }
     d().eiyu -= g[1]; const it = MB.make(id, R.effLv ? R.effLv() : d().lv); R.addItem(it); G.SAVE.markDirty(); G.UI.banner('換到了　' + g[0][0], '隨你的等級與巔峰成長　剩餘英靈之證 ' + coin()); }
   const row = id => { const g = GD[id], ok = unlocked(id); return { label: g[0][0] + '　' + g[1] + (ok ? '' : '　🔒' + g[3]), then: [{ do: () => G.DLG.start([nar(g[0][5]), { choice: [{ label: ok ? '交換（' + g[1] + '）' : '還不能換', then: [{ do: () => buy(id) }] }, { label: '再看看', then: [{ do: shop }] }] }]) }] }; };
-  function shop() { G.DLG.start([say('芙蕾雅', '用那些孩子掉下來的東西，來換點好東西吧。（英靈之證 ' + coin() + '）'), { choice: [
+  function shop() { G.DLG.start([say('gd_freyja', '用那些孩子掉下來的東西，來換點好東西吧。（英靈之證 ' + coin() + '）'), { choice: [
     { label: '武器', then: [{ choice: ['gd_tyrfing', 'gd_gram', 'gd_helscythe', 'gd_gungnir', 'gd_ullr', 'gd_mjolnir'].map(row).concat([{ label: '返回', then: [{ do: shop }] }]) }] },
     { label: '防具（英靈殿套裝）', then: [{ choice: SETS.map(row).concat([{ label: '返回', then: [{ do: shop }] }]) }] },
     { label: '飾品', then: [{ choice: ['gd_draupnir', 'gd_norn'].map(row).concat([{ label: '返回', then: [{ do: shop }] }]) }] },
@@ -565,8 +565,8 @@ G.MOD(2140, '232_gd_after', (function () {
   let wasDodge = false, gT = 0;
   const NORN = { cur: null, t: 0, cd: 0, fight: 0 };
   const GDX = G.GDX = { gung: 0, norn: 0, has: id => !!on(id), einN: () => SETS.filter(s => on(s)).length, nornOn: () => !!NORN.cur };   /* r3.404.0：給裝備技（257） */
-  const LINE = { urd: [['兀兒德', '過去的帳，我來替你算。'], ['兀兒德', '……這段，已經寫進過去了。']], ver: [['薇兒丹蒂', '此刻，我站在你這邊。'], ['薇兒丹蒂', '線我收回去了。別鬆手喔。']],
-    sku: [['詩蔻蒂', '我看見了——你贏的那個未來。'], ['詩蔻蒂', '……接下來的路，你自己走。']] };
+  const LINE = { urd: [['gd_urd', '過去的帳，我來替你算。'], ['gd_urd', '……這段，已經寫進過去了。']], ver: [['gd_verdandi', '此刻，我站在你這邊。'], ['gd_verdandi', '線我收回去了。別鬆手喔。']],
+    sku: [['gd_skuld', '我看見了——你贏的那個未來。'], ['gd_skuld', '……接下來的路，你自己走。']] };
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0(); if (G.mode !== 'play') return; gT++;
     const foes = G.E.filter(e => alive(e) && !e.fake && !e.scl && !e.lnk && !e.soul), near = foes.filter(e => Math.hypot(e.x - H.x, e.y - H.y) < HH() * 7);
     try {
@@ -592,9 +592,9 @@ G.MOD(2140, '232_gd_after', (function () {
     if (N.cur) { if (!B.allies.includes(N.cur.enc) || --N.cur.life <= 0 || !foes.length && N.cur.life < 1500) nornEnd(); return; }
     if (GDX.norn) { GDX.norn = 0; if (foes.length) nornStart(); } }   /* r3.404.0：命運女神改裝備技（257，按鍵召喚） */
   function nornStart() { const ids = ['urd', 'ver', 'sku'], id = ids[Math.floor(Math.random() * 3)]; Promise.resolve(B.load('gd_norns')).then(() => { if (NORN.cur || !on('gd_norn')) return;
-      const enc = B.allyStart('gdn_' + id, { x: H.x - H.face * HH() * 1.2, y: H.y, hpk: 1.5, name: LINE[id][0][0] }); if (!enc) return; NORN.cur = { enc, id, life: 1800 }; GX('nornIn', enc.units[0]);
-      G.UI.toast(LINE[id][0][0] + '：「' + LINE[id][0][1] + '」'); KU('holy', () => G.KF.glint && G.KF.glint(enc.units[0].x, enc.units[0].y, 1, 0.6, 16)); }); }
-  function nornEnd() { const c = NORN.cur; NORN.cur = null; NORN.cd = 1800; if (!c) return; { const u = c.enc.units && c.enc.units[0]; if (u) GX('nornOut', { x: u.x, y: u.y }); } if (B.allies.includes(c.enc)) B.allyEnd(c.enc); G.UI.toast(LINE[c.id][1][0] + '：「' + LINE[c.id][1][1] + '」'); }
+      const enc = B.allyStart('gdn_' + id, { x: H.x - H.face * HH() * 1.2, y: H.y, hpk: 1.5, name: G.ID.who({ who: LINE[id][0][0] }) }); if (!enc) return; NORN.cur = { enc, id, life: 1800 }; GX('nornIn', enc.units[0]);
+      G.UI.toast(G.ID.who({ who: LINE[id][0][0] }) + '：「' + LINE[id][0][1] + '」'); KU('holy', () => G.KF.glint && G.KF.glint(enc.units[0].x, enc.units[0].y, 1, 0.6, 16)); }); }
+  function nornEnd() { const c = NORN.cur; NORN.cur = null; NORN.cd = 1800; if (!c) return; { const u = c.enc.units && c.enc.units[0]; if (u) GX('nornOut', { x: u.x, y: u.y }); } if (B.allies.includes(c.enc)) B.allyEnd(c.enc); G.UI.toast(G.ID.who({ who: LINE[c.id][1][0] }) + '：「' + LINE[c.id][1][1] + '」'); }
   /* 助戰女神：各一位、用 230 的招式（同一套繪製） */
   (function reg() { const NR = G.NORNS; if (!NR) return G.WAIT(reg, 80);
     const KIT = { urd: ['lash'], ver: ['shuttle', 'shuttle'], sku: ['thrust', 'prophecy'] }, SZ = { urd: 1.08, ver: 1.04, sku: 1.1 }   /* r3.482.0：召喚出來比主角高一截 → 縮到跟主角差不多 */, NMN = { urd: '兀兒德', ver: '薇兒丹蒂', sku: '詩蔻蒂' };
@@ -981,7 +981,7 @@ G.MOD(2520, '270_gdscene', (function () {
   /* G09：神界傳送光移到傳送陣中心（亮了以後） */
   setInterval(() => { try { if (SC.id !== 'G09' || !f('gd_meadow')) return; const m = (G.HUB.marks || []).find(q => q.id === 'gdlight'); if (m && m.x !== 1302) { m.x = 1302; m.y = 610; } } catch (e) {} }, 400);
   /* ---------- 常駐人物：自己畫（不經 AMB，避免被其他模組清掉）＋地上記號＝跟他說話 ---------- */
-  const talkL = (name, L) => { let i = 0; return () => { const d = i++ % 2 ? null : G.AMB.dayLine(G.AMB.list.find(n => n.name === name)); G.DLG.start(d || [{ who: name, text: L[(i >> 1) % L.length] }]); }; };
+  const talkL = (name, L) => { let i = 0; return o => { const n = (o && o.n) || G.AMB.list.find(q => q.name === name), d = i++ % 2 ? null : G.AMB.dayLine(n); G.DLG.start(d || [{ ...G.ID.sp(n || { name }), text: L[(i >> 1) % L.length] }]); }; };
   const ferry = to => () => G.DLG.start([{ who: 'gd_ferryman|渡船夫', text: to === 'G01' ? '要過河嗎？對岸這幾天不太平喔。' : '回對岸？船隨時能開。' }, { choice: [{ label: to === 'G01' ? '往河岸荒村' : '回兩岸城', then: [{ do: () => { SC.trans = { t: 0, to, at: null }; } }] }, { label: '留下', then: [] }] }]);
   const hasBack = () => (G.HUB.marks || []).some(m => m.id === 'gdback' || m.id === 'gdfer');
   const STAND = [
@@ -994,18 +994,18 @@ G.MOD(2520, '270_gdscene', (function () {
     /* r3.489.0：船長、與力改成自己畫的常駐（原本用路人系統生，常被其他模組清掉，只剩地上的字牌）；劇情步驟要用到本人時才收起 */
     ['G06', 'n_gd_captain', 260, 670, '船長', () => !(G.PORTST && G.PORTST.feastOn()), talkL('船長', ['海上的事，問我就對了。', '風向不錯，今天適合出航。']), null, 1],
     ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
-    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, o => G.SHOPTALK(o.n || { name: '雜貨商' }, { open: dayOr(o, ['剛上岸的貨，還有海水的味道，你慢慢看。']), chat: () => dayOr(o, ['今天的船還沒有到，貨架上只剩下這些了。']), acts: [{ label: '看看貨', run: () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商' }) }] })],   /* 店家照本傳的規矩：先聊一句，再看貨 */
+    ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, o => G.SHOPTALK(o.n || { name: '雜貨商', pid: 'port_grocer' }, { open: dayOr(o, ['剛上岸的貨，還有海水的味道，你慢慢看。']), chat: () => dayOr(o, ['今天的船還沒有到，貨架上只剩下這些了。']), acts: [{ label: '看看貨', run: () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商', pid: 'port_grocer' }) }] }), null, null, null, 'port_grocer'],   /* 店家照本傳的規矩：先聊一句，再看貨 */
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, o => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '聊聊', then: [{ do: () => G.STORY.later(2, () => G.DLG.start(dayOr(o, ['樓上的被子剛曬過，今天晚上會很好睡。']))) }] }, { label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start(G.LN('270_gdscene.4')); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
-  const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name })) || L.map(t => ({ who: o.name, text: t }));
+  const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name, pid: o.pid })) || L.map(t => ({ ...G.ID.sp(o), text: t }));
   /* 走多遠：士兵守在崗位附近、老闆不離開店、船夫不離開船；沒寫的整張圖走 */
   const RNG = { 士兵隊長: 150, 士兵: 130, 火槍兵: 120, 雜貨商: 190, 旅店老闆娘: 260, 渡船夫: 120, 馬可: 170 };
   const WAR = { 士兵: { hpK: 0.8, atkK: 1 }, 火槍兵: { hpK: 0.8, atkK: 1.2, rg: 1 } };   /* 妖怪靠近就上前打（281） */
   let ST = {}, sid = null;
   function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans || !G.AMB || !G.AMB.dwell) return; if (sid !== SC.id) { sid = SC.id; ST = {}; }
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]] }); if (!ok && !o.on) continue;
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], pid: s[10], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]] }); if (!ok && !o.on) continue;
         if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }   /* 換位置：自己走過去 */
         const n = G.AMB.dwell(o, ok);
         if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
@@ -1059,7 +1059,7 @@ G.MOD(2530, '271_gd_sigrun_npc', (function () {
     if (f('gd_end')) return ['花原的花，又開回來了。……謝謝你們。', '海爾吉……我等的那個人，也是人類。所以我懂她。', '詩蔻蒂和那個戰士……能走在一起，真好。'];
     return ['我在這裡養傷。……胸口的符文，已經不痛了。', '那個術士經過花原的時候，我只記得一陣紫色的光。', '詩蔻蒂……拜託你們了。'];
   }
-  const ME = { name: '希格倫' }; function talk() { const L = lines(), d = li++ % 2 ? null : G.AMB.dayLine(ME); G.DLG.start(d || [{ who: '希格倫', text: L[(li >> 1) % L.length] }]); }
+  const ME = { name: '希格倫' }; function talk() { const L = lines(), d = li++ % 2 ? null : G.AMB.dayLine(ME); G.DLG.start(d || [{ who: 'gd_sigrun', text: L[(li >> 1) % L.length] }]); }
   const show = () => SC.id === 'G11' && f('gd_meadow') && !qBusy('G11') && !(G.GDSCENE && G.GDSCENE.tale && G.GDSCENE.tale());
   const L9 = [{ m: 'G11', id: 'gdsig', u: 'n_gd_sig', name: '希格倫', x: P[0], y: P[1], ok: show, run: talk }]; G.AMB.folk(() => G.AMB.roster(L9));   /* 希格倫在大廳裡走動 */
   /* ---------- 英靈合戰：營地旁 ---------- */
@@ -1178,7 +1178,7 @@ G.MOD(2570, '275_gd_fix', (function () {
   (function hk() { const Q = G.QST; if (!Q || !Q.by || !Q.by.gd_m3 || !Q.by.rg_m6) return G.WAIT(hk, 100);
     for (const id in ESC) for (const i of ESC[id]) { const s = Q.by[id].steps[i]; if (s && !s.escort) s.escort = LIL; }
     /* 三、福金 */ const r2 = Q.by.rg_m2.steps[0]; if (r2) r2.u = 'n_gd_huginn';
-    /* 四、重傷半身像 */ for (const L of Q.by.rg_m6.steps[0].lines || []) if (L && L.who === '奧丁') L.pid = 'gd_odin_wounded'; })();
+    /* 四、重傷半身像 */ for (const L of Q.by.rg_m6.steps[0].lines || []) if (L && G.ID.idOf(L) === 'gd_odin') L.pid = 'gd_odin_wounded'; })();
   /* 灰灰：跟在莉莉安腳邊 */
   function drawCat(n) { const u = ld('n_gd_lilian_cat'); if (!u) return; const mv = n._cx !== undefined && Math.abs(n._cx - n.x) > 0.3; n._cx = n.x; const c = (mv && u.act.walk) || u.act.idle; if (!c) return;
     const f = n.face || (G.H.x < n.x ? -1 : 1), x = n.x - f * HH() * 0.28, y = n.y + 6, s = SC.depth(y); A.draw(u, A.frameAt(c, G.t * TK), x, y, HH() * s / (u.refH || 130) * 1.1, f < 0, 1); }

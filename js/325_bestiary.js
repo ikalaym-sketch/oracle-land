@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 325_bestiary.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 妖怪圖鑑與神州圖鑑說明
@@ -165,7 +166,7 @@ G.MOD(2950, '325_bestiary', (function () {
     const pOk = id => PL[id] && (PL[id].c !== '隱藏' || ng2());
     function pSee(id) { if (!pOk(id)) return; const p = pd(); if (p[id] != null) return; p[id] = (G.SC && G.SC.id) || ''; G.SAVE && G.SAVE.markDirty && G.SAVE.markDirty(); }
     (function hkP() { const D = G.DLG; if (!D || !D.prep) return G.WAIT(hkP, 200); if (D.prep._ppl) return; const p0 = D.prep;
-      D.prep = function () { const r = p0.apply(this, arguments); try { const L = this.list && this.list[this.i]; if (L && L.text && L.who) { const BN = D.BN || {}, I = G.ID || {}; let id = L.pid || BN[L.who] || (I.NM && I.NM[L.who]); if (id && !PL[id] && I.CH && I.CH[id] && I.CH[id].bust) id = I.CH[id].bust; if ((!id || !PL[id]) && PNM[L.who]) id = PNM[L.who]; if (id && PL[id]) pSee(id); } } catch (x) {} return r; };
+      D.prep = function () { const r = p0.apply(this, arguments); try { const L = this.list && this.list[this.i]; if (L && L.text && L.who) { const BN = D.BN || {}, I = G.ID || {}; let id = (L._f && L.c) || L.pid || BN[L.who] || (I.NM && I.NM[L.who]); if (id && !PL[id] && I.CH && I.CH[id] && I.CH[id].bust) id = I.CH[id].bust; if ((!id || !PL[id]) && PNM[L.who]) id = PNM[L.who]; if (id && PL[id]) pSee(id); } } catch (x) {} return r; };
       D.prep._ppl = 1; })();
     let pTk = 0; function pScan() { if (++pTk % 4) return; pSee('soma'); const d = G.RPG.d(); for (const id in (d.comp || {})) if (PL[id] && PL[id].c === '夥伴') pSee(id); if (ng2()) { pSee('yuki'); pSee('doman'); } }
     /* 半身像縮圖：自己載、縮成 128 再丟掉原圖（不進 G.IMG，免得 119 張大圖常駐） */

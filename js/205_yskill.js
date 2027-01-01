@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 205_yskill.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 編號系統、妖怪招式、主角異常狀態、緩速
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1820　197_slow
@@ -68,19 +68,26 @@ G.MOD(1870, '202_ids', (function () {
     for (const n in BN) { const b = BN[n]; const c = ID.CH[b] || (ID.CH[b] = { id: b, n: CANON[b] || n, bust: b, names: [] }); c.names.push(n); ID.NM[n] = b; } }
   build();
   /* r3.307.5：同一人的其他寫法（併入現有編號）＋沒有半身像的人物（只有人物編號，沒有半身像） */
-  const ALIAS = { '東村・五平': 'gohei', '守路障的士兵': 'gd_soldier', '哨所的官兵': 'sz_soldier', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo', '道摩軍兵': 'doma_soldier', '鬼族孩子': 'oni_child', '河童長老': 'kappa_elder', '天狗長老': 'tengu_elder' };
+  const ALIAS = G.DATA['202_ids'].ALIAS, FACE = G.DATA['202_ids'].FACE, SZF = G.DATA['202_ids'].SZ;   /* 都在 202_ids 表：別名 → 編號；編號 → 半身像 */
   const NOBUST = G.DATA['202_ids'].NOBUST;
-  for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } }
   for (const b in NOBUST) { const n = NOBUST[b]; if (!ID.CH[b]) ID.CH[b] = { id: b, n, bust: null, names: [n] }; ID.NM[n] = b; }
+  { const F9 = G.DATA['202_ids'].FORM; for (const b in F9) if (!ID.CH[b]) ID.CH[b] = { id: b, n: F9[b], bust: null, names: [] }; }   /* 跟別人同名的人（石像之庭的士兵）：只能用編號叫 */
+  ID.CROWD = new Set(G.DATA['202_ids'].CROWD); ID.one = k => (k && !ID.CROWD.has(k) ? k : null);   /* one(編號)＝全世界只有一位的人；身分的編號（居民、船工）回 null，同一張圖可以有好幾位 */
+  const aka = () => { for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } } }; aka();
+  /* 半身像只看編號：自己專屬的 → 沿用別人的（FACE）→ 沒有就不畫；在神州的地圖上有中國服裝的先用（SZ）。不看名字 */
+  ID.face = id => { if (!id) return null; if (SZF[id] && G.SZM && G.SZM.SCN && SC && G.SZM.SCN[SC.id]) return SZF[id]; const c = ID.CH[id]; return (c && c.bust) || FACE[id] || null; };
+  /* 站在地圖上的這個人是誰：自己帶的編號 → 人物圖的編號（名字也一樣的話；外傳的士兵跟兩岸城的士兵同名，看圖才分得出來）→ 名字登記的編號 → 人物圖的編號。sp(n)＝他說的一句話的開頭 */
+  ID.ofN = n => { if (!n) return null; if (n.pid && ID.CH[n.pid]) return n.pid; const u = String((typeof n.u === 'string' && n.u) || (n.un && n.un.key) || '').replace(/^n_(t_)?/, ''), c = ID.CH[u]; return c && c.n === n.name ? u : ID.NM[n.name] || (c ? u : null); };
+  ID.sp = n => { const c = ID.ofN(n); return c ? { who: n.name, c } : { who: n.name }; };
   /* r3.843.0：外傳等後面才登記的名字（05 的名字表之後又加的）也收進來 */
-  const late = () => { const BN = D.BN || {}; for (const n in BN) { if (ID.NM[n]) continue; const b = BN[n], c = ID.CH[b] || (ID.CH[b] = { id: b, n, bust: b, names: [] }); if (!c.bust) c.bust = b; c.names.push(n); ID.NM[n] = b; } };
+  const late = () => { const BN = D.BN || {}; for (const n in BN) { if (ID.NM[n]) continue; const b = BN[n], c = ID.CH[b] || (ID.CH[b] = { id: b, n, bust: b, names: [] }); if (!c.bust) c.bust = b; c.names.push(n); ID.NM[n] = b; } aka(); };
   window.addEventListener('load', () => { setTimeout(late, 600); setTimeout(late, 4000); });
   /* ---------- 台詞：編號 → 顯示名＋半身像 ---------- */
   const ASC = /^[a-z][a-z0-9_]*(\|.*)?$/;
   function one(L) { if (!L || typeof L !== 'object') return;
     let id = null, alias = null;
-    if (L.c) id = L.c; else if (typeof L.who === 'string' && ASC.test(L.who)) { const k = L.who.split('|'); id = k[0]; alias = k[1] || null; }
-    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (c.bust && !L.pid && (D.BN || {})[L.who] !== c.bust) L.pid = c.bust; } }
+    if (L.c) id = L.c; else if (typeof L.who === 'string' && ASC.test(L.who)) { const k = L.who.split('|'); id = k[0]; alias = k[1] || null; } else if (L.who) id = ID.NM[L.who] || null;   /* 程式裡只寫名字的：查登記的編號 */
+    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (!L.pid || L._f) { const f = ID.face(id); L.pid = f || undefined; L._f = 1; } } }
     if (L.choice) for (const o of L.choice) if (Array.isArray(o.then)) o.then.forEach(one); }
   ID.norm = list => { if (Array.isArray(list)) list.forEach(one); return list; };
   /* 讀台詞的程式（開始對話之前就要看是誰說的）：取顯示名 */
@@ -96,7 +103,7 @@ G.MOD(1870, '202_ids', (function () {
   const clean = s => String(s || 'obj').replace(/^(img|hill|pr_[a-z]+):/, '').replace(/[^A-Za-z0-9_]/g, '_');
   const qkey = o => (o.pet ? 'pet_' + o.pet.type : String(o.qsimg || o.im || 'draw').replace(/^zs_/, '').replace(/^a_p_objs_|^a_/, '').replace(/_(webp|png)$/, ''));
   const okey = o => clean(o.k || o.objd || o.img || o.anim || (o.qsimg || o.qsdraw ? qkey(o) : o.key));
-  function cidOf(o) { if (o.pid) return o.pid; const b = ID.NM[o.name]; if (b) return b; const u = (typeof o.u === 'string' ? o.u : null) || (typeof o.npc === 'string' ? o.npc : null) || (typeof o.anim === 'string' ? o.anim : null) || (o.un && o.un.key) || (o.u && o.u.key); if (u) return clean(String(u).replace(/^n_(t_)?/, '')); return clean(o.name); }
+  function cidOf(o) { if (o.pid) return o.pid; const b = ID.ofN(o); if (b) return b; const u = (typeof o.u === 'string' ? o.u : null) || (typeof o.npc === 'string' ? o.npc : null) || (typeof o.anim === 'string' ? o.anim : null) || (o.un && o.un.key) || (o.u && o.u.key); if (u) return clean(String(u).replace(/^n_(t_)?/, '')); return clean(o.name); }
   let mapNow = null;
   function scan() { const id = SC.id; if (!id || !G.NPC) return; if (mapNow !== id) { mapNow = id; }
     const byK = {}; const taken = {};
@@ -129,7 +136,7 @@ G.MOD(1870, '202_ids', (function () {
       tag(sh(per ? o.iid : o.oid), p.x, p.y, per ? '#ffd98a' : '#9fd6ff'); }
     ctx.restore(); }
   function dtag() { if (!ID.show || !D.active() || !D.list) return; const ctx = G.ctx; ctx.save();
-    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.who || (L.pid ? '#' + L.pid : null))), bk = side ? cs[side].f : null;
+    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.c || L.who || (L.pid ? '#' + L.pid : null))), bk = side ? cs[side].f : null;
         tag('人物 ' + (id || '（無編號）') + '　半身像 ' + (bk ? bk.replace(/^bust_/, '') : '—'), G.LW / 2, (G.SAFE ? G.SAFE.t : 0) + 70, '#ffd98a'); } }
     ctx.restore(); }
   (function hd() { if (!G.UI || !G.UI.draw) return G.WAIT(hd, 60); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments); try { overlay(); } catch (e) {} return r; };

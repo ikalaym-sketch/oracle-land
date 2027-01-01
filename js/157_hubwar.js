@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 兩岸城攻防與復興
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1480　157_hubwar
@@ -670,7 +670,7 @@ try {
   function safeOff() { const d = SC.def; if (!d._hwS) d._hwS = { safe: d.safe, town: d.town }; d.safe = false; d.town = false; if (W8.lv0 === undefined) { W8.lv0 = d.lv; d.lv = Math.max(d.lv || 1, (G.RPG.d().lv || 1) - 1); } if (G.AMB) { G.AMB.bubs = []; G.AMB.chatT = 99999; } }
   function safeOn() { const d = SC.def; if (d && d._hwS) { d.safe = d._hwS.safe; d.town = d._hwS.town; delete d._hwS; } if (d && W8.lv0 !== undefined) { d.lv = W8.lv0; W8.lv0 = undefined; } if (G.AMB) G.AMB.chatT = 400; }
   function stopAll() { if (W8.shadows.length) { G.CAMLOOK = null; shRm(); } W8.gOn = 0; W8.zone = false; W8.fight = false; W8.boss = null; W8.shadows = []; W8.shout = null; HW.fight = null; G.E = G.E.filter(e => !e.hwq && !e.hw8); safeOn(); }
-  const shout = (who, text) => { W8.shout = { who, text, t: 200 }; };
+  const shout = (who, text) => { W8.shout = { who: G.ID.who({ who }), text, t: 200 }; };
   const loadAllies = () => Promise.all(['b_kama', 'b_kappa'].map(k => Promise.resolve(A.load && A.load(k)).catch(() => 0)));
   function allies(at) { const W = W7.W, [x, y] = at; if (W.allies.length) { W.allies.forEach((a, i) => { const o = a.amb || a; if (!o) return; o.x = x + (i % 2 ? 1 : -1) * (80 + i * 22); o.y = y + (i % 3 - 1) * 26; }); return; }
     W7.addAlly('kama1', x - 90, y - 30); W7.addAlly('kama2', x - 120, y + 10); W7.addAlly('kama3', x - 60, y + 30); W7.addAlly('kappa', x + 110, y + 10);
@@ -691,7 +691,7 @@ try {
     { t: ['nue', 'hannya', 'kasha', 'ushioni'], n: 12, batch: 2, gap: 320, zones: [Z8.b, Z8.g], hpK: 1.35, atkK: 1.2, lv: 3, els: [['鵺・雷鳴', 'nue', 4], ['火車・城火', 'kasha', 4]], elSub: '後面也來了' },
     { t: ['hannya', 'yomigun', 'ushioni', 'gaki', 'shikome'], n: 15, batch: 3, gap: 260, zones: [Z8.g, Z8.l, Z8.r], hpK: 1.4, atkK: 1.25, lv: 3 },
     { t: ['yomigun', 'hannya'], n: 10, batch: 2, gap: 420, zones: [Z8.l, Z8.r], hpK: 1.4, atkK: 1.25, lv: 4, els: [['赤般若', 'akahannya', 5], ['赤般若', 'akahannya', 5]], elSub: '門前的守衛' }];
-  const CRY = [['鎌鼬', '左邊！'], ['河童大將', '火車怕水！讓開——'], ['孫六', '弓組，射般若的面！'], ['景綱', '城門右邊的巷子！它們從井裡出來了！'], ['冬馬', '隊長，兩邊都有！'], ['孫六', '後面！護住小雪姑娘！'], ['鎌鼬', '還有這麼多啊……風，再吹一次！'], ['小雪', '門……在發抖。它怕了！']];
+  const CRY = [['kamaitachi', '左邊！'], ['kappa_general', '火車怕水！讓開——'], ['magoroku', '弓組，射般若的面！'], ['kagetsuna', '城門右邊的巷子！它們從井裡出來了！'], ['toma', '隊長，兩邊都有！'], ['magoroku', '後面！護住小雪姑娘！'], ['kamaitachi', '還有這麼多啊……風，再吹一次！'], ['xue', '門……在發抖。它怕了！']];
   function w8b(q, done) { const go = () => { stopAll(); H.x = 800; H.y = 560; H.face = -1; W8.zone = true; W8.fight = true; W8.done = done; W8.lastW = -2; safeOff();
       Q.load(['ushioni', 'shikome', 'nue', 'kasha', 'hannya', 'yomigun', 'akahannya', 'gaki', 'skelgun']); loadAllies().then(() => allies([800, 600]));
       HW.startFight2({ map: ID, title: '奪回兩岸城', sub: '城門前的八道浪', label: '第', cap: 9, from: [[800, 300], [700, 330], [900, 330]], waves: WAVES.map(w => Object.assign({}, w)),
@@ -766,7 +766,7 @@ try {
       { t: 'kill', map: 'W_R01_01', at: 'east_arrival', n: 6, foes: ['yomigun', 'skel'], text: '護送孩子回水車村' },
       { t: 'talk', map: 'W_R01_01', at: 'east_arrival', dx: -120, u: null, name: '鬼女', text: '把孩子交還給鬼女', lines: () => [...G.LN('hw_kijo.6'),
         act(() => { F().kijo_guard = 1; F().oniFriend = 1; G.SAVE.markDirty(); G.UI.banner('鬼族友好 +1', '鬼女一家從此守著水車村的山路'); })] }],
-    after2: { map: 'W_R01_01', at: 'east_arrival', dx: -150, u: null, name: '鬼女', lines: () => [say('鬼女', ['山路很安靜。今天沒有東西下來。', '孩子在學磨刀了。……跟你們人類的孩子一起。', '你又要出門了？路上小心。', '（孩子在旁邊數石頭）……七十一、七十二……他說是小太教的。', '那件小衣服，我洗乾淨收起來了。……留著，提醒自己。', '河還是往下流。可是我現在知道，往上走的路了。'][Math.floor(Math.random() * 6)])] } });
+    after2: { map: 'W_R01_01', at: 'east_arrival', dx: -150, u: null, name: '鬼女', lines: () => [say('kijo', ['山路很安靜。今天沒有東西下來。', '孩子在學磨刀了。……跟你們人類的孩子一起。', '你又要出門了？路上小心。', '（孩子在旁邊數石頭）……七十一、七十二……他說是小太教的。', '那件小衣服，我洗乾淨收起來了。……留著，提醒自己。', '河還是往下流。可是我現在知道，往上走的路了。'][Math.floor(Math.random() * 6)])] } });
 
   /* ======================= 五、任務登錄與掛鉤 ======================= */
   const T = (map, text, run, o) => Object.assign({ t: 'fn', map, text, run }, o || {});
@@ -832,7 +832,7 @@ G.MOD(1490, '160_hwside', (function () {
     steps: [
       { t: 'talk', map: 'W_R01_01', at: 'center', dx: 160, u: 'n_vendor_human', name: '賣糰子的與吉', text: '到水車村，打聽源三', lines: () => [
         ...G.LN('hw_names.2'),
-        say('賣糰子的與吉', Q.choice('c8_feast') !== 'peace' ? '……結果呢？宵禁那陣子，有個鬼族的孩子躲在城裡，他還偷偷塞了一串糰子給人家。我看見的。' : '……結果呢？人鬼夜市那晚，鬼族的孩子擠到他攤子前，他二話不說，塞了一串最大的。我看見的。'), ...G.LN('hw_names.3')] },
+        say('yokichi', Q.choice('c8_feast') !== 'peace' ? '……結果呢？宵禁那陣子，有個鬼族的孩子躲在城裡，他還偷偷塞了一串糰子給人家。我看見的。' : '……結果呢？人鬼夜市那晚，鬼族的孩子擠到他攤子前，他二話不說，塞了一串最大的。我看見的。'), ...G.LN('hw_names.3')] },
       { t: 'talk', map: 'T_higashimura', at: 'center', dx: -140, u: 'n_t_human_carrier', name: '茂作的哥哥', text: '到東村打聽茂作', lines: () => [
         ...G.LN('hw_names.4'),
         ...P('shiro', '白丸', '……記住了。「替怕黑的人點燈」。')] },

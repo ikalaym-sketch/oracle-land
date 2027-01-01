@@ -21,7 +21,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.888.0',
+  VER: 'r3.889.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -777,36 +777,36 @@ G.MOD(240, '24_nav', (function () {
     const f = S.every(() => { if (!S.has('blk')) return S.off(f); if (Math.abs(H.x - W.x) > 330) return; m.y += (y() - m.y) * 0.2; m.x = W.cx(m.y) - W.dir * (W.hw + 16); }); };
   const hint = S => G.UI.toast('揮刀打開它');
 
-  add('rock', [1, 4, 5, 12, 'gd'], (S, e, W) => { const h = who(S, W, 'n_handcart_porter', '挑夫'), T = [say('挑夫', '得救了！我喊了半天沒人，都開始跟石頭聊天了。')]; S.here('挑夫', '聲音');
+  add('rock', [1, 4, 5, 12, 'gd'], (S, e, W) => { const h = who(S, W, 'n_handcart_porter', '挑夫'), T = [say('porter_man', '得救了！我喊了半天沒人，都開始跟石頭聊天了。')]; S.here('挑夫', '聲音');
     const open = () => { S.rm('blk'); S.off(f); W.open('rock_done', 1.6); thanks(S, W, h, T, { e }); }, f = chop(S, W, [3, 6], n => { S.rm('blk'); if (n === 3) { W.set('rock_crack', 1); S.say([蒼('裂了。再幾下。')]); } else open(); });
     talk(S, W, '落石', [say('聲音', '有人嗎！我的車過不去！')], ['自己打', [], () => hint(S)], [
       inP('ibaraki') && [1, '請茨木搬開', () => S.say([say('ibaraki', '讓開。這點石頭，還不夠我暖手。')], () => { S.off(f); SC.shake = 6; W.aside(() => thanks(S, W, h, T, { e })); })],
       inP('shiro') && [1, '請白丸撞開', () => S.say([say('shiro', '退後。……從哪裡撞會裂，我最清楚。')], () => { W.set('rock_crack', 1); SC.shake = 9; elx('stomp', W.x, W.y, 30); S.later(30, open); })]]); });
-  add('tree', [1, 2, 3, 8, 'gd'], (S, e, W) => { const h = who(S, W, 'n_sohachi', '商隊老闆'), T = [say('商隊老闆', '太好了！這個給你們，路上吃。')]; S.here('商隊老闆');
+  add('tree', [1, 2, 3, 8, 'gd'], (S, e, W) => { const h = who(S, W, 'n_sohachi', '商隊老闆'), T = [say('caravan_boss', '太好了！這個給你們，路上吃。')]; S.here('商隊老闆');
     const f = chop(S, W, [5], () => { S.rm('blk'); W.open('tree_done', 1.3); thanks(S, W, h, T, { e }); });
-    talk(S, W, '倒下的大樹', [say('商隊老闆', '這棵樹昨晚倒的！貨再晚一天就要爛了！')], ['自己砍', [], () => hint(S)], [
+    talk(S, W, '倒下的大樹', [say('caravan_boss', '這棵樹昨晚倒的！貨再晚一天就要爛了！')], ['自己砍', [], () => hint(S)], [
       inP('hayate') && [1, '請颯推開', () => S.say([say('hayate', '它本來就快滾了，我再幫它一把。')], () => { S.off(f); elx('wing_gust', W.x, W.y - 20, 50); W.aside(() => S.say([nar('（大樹滾到路邊。）'), say('hayate', '看吧，一片葉子都沒掉。')], () => { elx('leaf_smoke', H.x - H.face * 40, H.y - 60, 60); S.later(26, () => S.say([nar('（一堆葉子掉在他頭上。）')], () => thanks(S, W, h, T, { e }))); })); })]]); });
   add('vine', [1, 3, 6, 8, 11], (S, e, W) => { const p = W.far(96, W.y0 + 34), sh = S.prop('a/p/objs/obj_hokora_ts.webp', p[0], p[1], { wk: 0.9 }); void sh;
     const box = () => { S.say([nar('（後面是一座很久沒人來的小祠。供桌上有一個小箱子。）')], () => { const c = chest(S, p[0] + W.dir * 40, p[1] + 14); S.pt('c', c.x, c.y + 16, '小箱子', () => { S.rm('c'); c.open(); fin(S, e, { again: 1, gift: 2.6, q: 2, wait: 120 }); }, { obj: null, free: 1 }); }); };
     const f = chop(S, W, [4], () => { S.rm('blk'); W.open('vine_done', 1.2); S.say([nar('（藤蔓一動，裡面有東西醒了。）')], () => S.fight('藤蔓裡的妖怪', [{ t: foes(), n: 5 }], box)); });
     talk(S, W, '藤蔓牆', [], ['自己砍', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉燒掉', () => S.say([say('kuzuha', '火小一點，牠們就不會醒。')], () => { S.off(f); W.items.forEach((b, j) => S.later(j * 14, () => elx('fire_burst', b.x, b.y - 30, 40))); S.later(56, () => { W.open('vine_done', 0.8); S.say([nar('（藤蔓一條一條安靜地燒光了。）'), say('kuzuha', '……噓。走吧。')], box); }); })]]); });
-  add('web', [1, 8, 9, 11], (S, e, W) => { const b = W.items[W.items.length >> 1], h = who(S, W, 'n_jinpei', '採藥人', [b.x, b.y - 5]), T = [say('採藥人', '謝謝！斗笠不要了，送給蜘蛛吧。')]; S.here('採藥人');
+  add('web', [1, 8, 9, 11], (S, e, W) => { const b = W.items[W.items.length >> 1], h = who(S, W, 'n_jinpei', '採藥人', [b.x, b.y - 5]), T = [say('herb_picker', '謝謝！斗笠不要了，送給蜘蛛吧。')]; S.here('採藥人');
     const f = chop(S, W, [4], () => { S.rm('blk'); W.open('web_done', 1); S.say([nar('（網一震，大蜘蛛從上面下來了。）')], () => { S.walk(h, W.far(170)[0], W.y, null, 2.4); S.fight('大蜘蛛', [{ t: ['kogumo', 'kumohei'], n: 4, elite: '大蜘蛛', eliteT: 'jorogumo', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.6 })); }); });
-    talk(S, W, '蛛網牆', [say('採藥人', '救命……別拉我的斗笠，它也黏住了……')], ['自己砍', [], () => hint(S)], [
+    talk(S, W, '蛛網牆', [say('herb_picker', '救命……別拉我的斗笠，它也黏住了……')], ['自己砍', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉燒掉', () => S.say([say('kuzuha', '別動。燒到頭髮，我可不賠。')], () => { S.off(f); W.items.forEach((q, j) => S.later(j * 12, () => elx('fire_burst', q.x, q.y - 40, 40))); S.later(56, () => { W.open('web_done', 0.7); thanks(S, W, h, T, { e }); }); })]]); });
-  add('ice', ['gd', 6], (S, e, W) => { const h = who(S, W, 'n_t_human_carrier', '旅人'), T = [say('旅人', '我躲進來避風雪，睡一覺起來，門口就結冰了。')]; S.here('旅人');
+  add('ice', ['gd', 6], (S, e, W) => { const h = who(S, W, 'n_t_human_carrier', '旅人'), T = [say('traveler_man', '我躲進來避風雪，睡一覺起來，門口就結冰了。')]; S.here('旅人');
     const f = chop(S, W, [3, 6], n => { S.rm('blk'); if (n === 3) W.set('ice_crack', 0.8); else { W.open('ice_done', 1.2); thanks(S, W, h, T, { e }); } });
     talk(S, W, '冰牆', [], ['自己打', [], () => hint(S)], [
       inP('kuzuha') && [1, '請葛葉融開', () => S.say([say('kuzuha', '這種冰，摸一下就好了。')], () => { S.off(f); W.items.forEach((q, j) => S.later(j * 10, () => elx('fire_burst', q.x, q.y - 40, 50))); S.later(50, () => { W.open('ice_done', 1); S.say([nar('（她把手貼上去。冰從中間化開一個洞。）'), 蒼('手給我看。'), say('kuzuha', '……不冰啦。')], () => thanks(S, W, h, T, { e })); }); })]]); });
   add('mud', [2, 5, 10], (S, e, W) => { const dir = W.dir, h = who(S, W, 'n_old_man', '推車的老伯', W.far(40)), cart = S.prop('a/p/objs/obj_log_cart.webp', W.cx(W.y) - dir * 6, W.y, { wk: 1.5, face: dir }); S.here('推車的老伯');
-    const T = [say('推車的老伯', '輪子又會轉了！')], go = L => S.go(cart, W.cx(W.y) + dir * (W.hw + 60), cart.y, () => { S.say(L, () => { S.walk(h, W.x + dir * 480, W.y, () => S.gone(h), 1.3); S.go(cart, W.x + dir * 440, cart.y, () => S.drop(cart), 1.3); fin(S, e, { again: 1, gift: 2.2, q: 1, wait: 190 }); }); }, 1.1);
+    const T = [say('cart_uncle', '輪子又會轉了！')], go = L => S.go(cart, W.cx(W.y) + dir * (W.hw + 60), cart.y, () => { S.say(L, () => { S.walk(h, W.x + dir * 480, W.y, () => S.gone(h), 1.3); S.go(cart, W.x + dir * 440, cart.y, () => S.drop(cart), 1.3); fin(S, e, { again: 1, gift: 2.2, q: 1, wait: 190 }); }); }, 1.1);
     const push = () => { W.free(); let n = 0; const one = () => S.pt('p', cart.x - dir * 62, cart.y + 3, '推車', () => { S.rm('p'); n++; SC.shake = 3; elx('drop_dust', cart.x, cart.y, 30); S.go(cart, cart.x + dir * 26, cart.y, () => (n < 3 ? one() : go(T)), 1); }, { obj: null, free: 1 }); one(); };
-    talk(S, W, '淤泥', [say('推車的老伯', '別過來！越踩越深！')], ['自己來', [], push], [
-      inP('shion') && [1, '請汐音把水引走', () => S.say([say('shion', '水只是找不到路。我帶它走。')], () => { elx('water_jet', W.x, W.y - 10, 60); S.later(50, () => { W.open('mud_done', 0.7); S.say([nar('（她輕輕哼了一小段。水慢慢流進旁邊的溝裡。）')], () => go([say('推車的老伯', '輪子又會轉了！姑娘，妳這首歌，能不能教教我們村的水溝？')])); }); })]]); });
-  add('bandit', [1, 2, 7, 8, 12], (S, e, W) => { const h = who(S, W, 'n_sohachi', '被綁的商人'), T = [say('被綁的商人', '他們說這條路要收過路費。我說這條路是我爺爺修的，他們就把我綁起來了。')], men = () => (G.CAMP && G.CAMP.guard(SC.id)) || G.MALLY.list.some(s => s.map === SC.id && s.st !== 'dead' && s.name === '士兵'); S.here('被綁的商人', '山賊', '士兵');
-    const f = chop(S, W, [3], () => { S.rm('blk'); S.say([say('山賊', '誰准你動我們的門！')], () => { W.open('bandit_done', 1.3); S.fight('山賊', [{ t: ['bandit_knife', 'bandit_axe', 'sanzoku'], n: 5 }, { t: ['bandit_archer', 'bandit_knife'], n: 3, elite: '山賊小頭目', eliteT: 'bandit_leader', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.8 })); }); });
-    talk(S, W, '山賊的路障', [], ['自己打', [], () => hint(S)], [men() && [1, '請士兵一起推', () => S.say([say('士兵', '一起推！一、二、三！')], () => { S.off(f); W.open('bandit_done', 1.3); S.say([nar('（山賊看到人多，跑了。）')], () => thanks(S, W, h, T, { e })); })]]); });
+    talk(S, W, '淤泥', [say('cart_uncle', '別過來！越踩越深！')], ['自己來', [], push], [
+      inP('shion') && [1, '請汐音把水引走', () => S.say([say('shion', '水只是找不到路。我帶它走。')], () => { elx('water_jet', W.x, W.y - 10, 60); S.later(50, () => { W.open('mud_done', 0.7); S.say([nar('（她輕輕哼了一小段。水慢慢流進旁邊的溝裡。）')], () => go([say('cart_uncle', '輪子又會轉了！姑娘，妳這首歌，能不能教教我們村的水溝？')])); }); })]]); });
+  add('bandit', [1, 2, 7, 8, 12], (S, e, W) => { const h = who(S, W, 'n_sohachi', '被綁的商人'), T = [say('bound_merchant', '他們說這條路要收過路費。我說這條路是我爺爺修的，他們就把我綁起來了。')], men = () => (G.CAMP && G.CAMP.guard(SC.id)) || G.MALLY.list.some(s => s.map === SC.id && s.st !== 'dead' && s.name === '士兵'); S.here('被綁的商人', '山賊', '士兵');
+    const f = chop(S, W, [3], () => { S.rm('blk'); S.say([say('bandit_man', '誰准你動我們的門！')], () => { W.open('bandit_done', 1.3); S.fight('山賊', [{ t: ['bandit_knife', 'bandit_axe', 'sanzoku'], n: 5 }, { t: ['bandit_archer', 'bandit_knife'], n: 3, elite: '山賊小頭目', eliteT: 'bandit_leader', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.8 })); }); });
+    talk(S, W, '山賊的路障', [], ['自己打', [], () => hint(S)], [men() && [1, '請士兵一起推', () => S.say([say('soldier_man', '一起推！一、二、三！')], () => { S.off(f); W.open('bandit_done', 1.3); S.say([nar('（山賊看到人多，跑了。）')], () => thanks(S, W, h, T, { e })); })]]); });
 })();
 }));
 
@@ -2634,7 +2634,7 @@ G.MOD(2010, '219_glr', (function () {
 
   const RCQ = { gen: 1, y: 0, q: null }, RCM = new Map(); let RCN = -1, RCC = {}; GLR.rowCast = (y, air) => { RCQ.y = y; RCQ.air = air; RCQ.q = null; return RCQ; };
   GLR.castOf = function (key, x, y) { if (RCQ.q) return RCQ.q; if (!HD.on || /fx|wall|raven|crow|_bat|_owl|bird|eagle/.test(key)) return null; if (RCN !== G.RN) { RCN = G.RN; RCC = {}; if (RCM.size > 120) RCM.clear(); } const n = RCC[key] = (RCC[key] || 0) + 1, k = key + '#' + n; let q = RCM.get(k); if (!q) RCM.set(k, q = {}); q.x = x; q.y = RCQ.air ? RCQ.y : y; GLR.zset(RCQ.y, 1);     return RCQ.q = q; };
-  const SVS = [], SVM = new WeakMap(); GLR.shv = function (q) { SVS.length = 0; if (!HD.on || !GLR.pass || clipN) return SVS; let m = SVM.get(q); if (!m || m.n !== G.RN) { if (!m || G.RN - m.n > 20) { m = { s: null, a: 0, w: 9 }; SVM.set(q, m); } m.n = G.RN;
+  const SVS = [], SVM = new WeakMap(); GLR.shv = function (q) { SVS.length = 0; if (!HD.on || !GLR.pass || clipN || q.seat) return SVS; let m = SVM.get(q); if (!m || m.n !== G.RN) { if (!m || G.RN - m.n > 20) { m = { s: null, a: 0, w: 9 }; SVM.set(q, m); } m.n = G.RN;
       const V = GLR.skyV(q.x), ng = SKY.on ? HD.ntk > 0.45 : HD.pre.nt || HD.pre.gl > 0; let S = HD.pre.sh > 0 ? 'sky' : null, X = -V[0], Y = -V[1], A = S ? 1 : 0, B = (S ? (ng ? 0.3 : 0.75) : 0.08) * (m.s === 'sky' ? 1.15 : 1), fx = 0, fy = 0, fw = 0, fk = 0, hit = m.s === S;
       const cur = { X, Y, A }; const use = (s, k, x, y) => { const me = m.s === s; if (me) { hit = true; cur.X = x; cur.Y = y; cur.A = Math.min(1, k * 1.5); } if (k * (me ? 1.25 : 1) > B) { B = k * (me ? 1.25 : 1); S = s; X = x; Y = y; A = Math.min(1, k * 1.5); } };
       for (const L of HD.ls) { const dx = q.x - L.x, dy = (q.y - L.g) * 1.5, d = Math.hypot(dx, dy), R = L.R * 1.25; if (d >= R) continue; const k = L.I * (1 - d / R) * Math.max(0, Math.min(1, (d - 4) / 30)); if (k < 0.05) continue; const n = d || 1, len = 0.55 + Math.min(0.75, n / 260), x = -dx / n * len; let y = -dy / n * len * 0.5; if (Math.abs(y) < 0.17) y = y < 0 ? -0.17 : 0.17; if (L.s === 'fx') { const w = k * k; fx += x * w; fy += y * w; fw += w; fk = Math.max(fk, k); } else use(L.s, k, x, y); }
@@ -3098,6 +3098,7 @@ try{(function(){
 
 
 
+
 G.MOD(1410, '146_bgm', (function () {
   const AU = G.AU; if (!AU) return;
   const SRC = t => t === 'title' ? 'a/au/bgm_title.mp3' : 'a/bgm/bgm_' + t + '.ogg';
@@ -3192,15 +3193,22 @@ G.MOD(1410, '146_bgm', (function () {
 
 
 
+
 G.MOD(2930, '216_sfx', (function () {
   'use strict';
   const AU = G.AU; if (!AU) return; const T = G.DATA['216_sfx'].T, GR = T.GR, IDX = T.IDX, CL = T.CL, SC = G.SC, H = G.H, HH = G.FN.hh, rnd = G.FN.rnd;
   const SX = G.SFX = { on: true, max: 18, voices: [], last: {}, FILE: {}, ready: false, T, log: null };
-  const D = () => (G.SAVE && G.SAVE.data) || {}, VOLS = [0.45, 0.8, 1.15], ENVV = [0, 0.5, 1, 1.7], vol = () => VOLS[D().sfxV === undefined ? 1 : D().sfxV] || 0.8, envV = () => ENVV[D().envV === undefined ? 2 : D().envV];
-  let ac = null, master = null, revIn = null, SR = 44100;
+  const D = () => (G.SAVE && G.SAVE.data) || {}, VOLS = [[0.4, 1, 0], [0.8, 1, 0], [1, 1.8, 2]], ENVV = [0, 0.5, 1, 1.7], lvV = () => { const i = D().sfxV === undefined ? 1 : D().sfxV; return VOLS[i] ? i : 1; }, vol = () => 1.5, envL = 0.8,     envV = () => ENVV[D().envV === undefined ? 2 : D().envV];
+  let ac = null, master = null, foeBus = null, revIn = null, pre9 = null, post9 = null, top9 = null, lv9 = -1, SR = 44100;
+  function level() { const i = lvV(); if (!post9 || i === lv9) return; lv9 = i; const [o, k, s] = VOLS[i]; pre9.gain.value = k; post9.disconnect(); if (s) { post9.gain.value = o / s; post9.connect(top9); } else { post9.gain.value = o; post9.connect(ac.destination); } }
 
   function init() { if (SX.ready) return true; ac = AU.ac; if (!ac) return false; SR = ac.sampleRate;
-    master = ac.createGain(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18; master.connect(comp); comp.connect(ac.destination);
+    master = ac.createGain(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18; master.connect(comp);
+
+    foeBus = ac.createGain(); const c2 = ac.createDynamicsCompressor(); c2.threshold.value = -14; c2.knee.value = 10; c2.ratio.value = 3; c2.attack.value = 0.004; c2.release.value = 0.15; foeBus.connect(c2);
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.08; pre9 = ac.createGain(); comp.connect(pre9); c2.connect(pre9); pre9.connect(lim); post9 = ac.createGain(); lim.connect(post9);
+
+    top9 = ac.createWaveShaper(); { const N = 2049, c = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1, a = Math.abs(x) * 2; c[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } top9.curve = c; } top9.connect(ac.destination); lv9 = -1; level();
     const rev = ac.createConvolver(), L = Math.floor(SR * 0.8), ir = ac.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6) * (i < SR * 0.012 ? i / (SR * 0.012) : 1); } rev.buffer = ir;
     revIn = ac.createGain(); revIn.gain.value = 0.55; revIn.connect(rev); rev.connect(master); SX.ready = true;
     Object.keys(OLD).forEach((k, i) => setTimeout(() => get(k).catch(() => {}), 120 + i * 60)); ['v', 'r', 'm'].forEach((g, i) => setTimeout(() => pack(g).catch(() => {}), 1200 + i * 500)); return true; }
@@ -3232,9 +3240,9 @@ G.MOD(2930, '216_sfx', (function () {
     SX.last[lk] = t; const id = grp ? one(grp) : k, v = { cl, pr: C[3], d, end: t + 1, s: null, g: null }; V.push(v); const off = () => { const i = V.indexOf(v); if (i >= 0) V.splice(i, 1); };
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     get(id).then(b => { if (!V.includes(v)) return; if (ac.currentTime - t > 0.16) return off();
-      const s = ac.createBufferSource(), g = ac.createGain(), m = MIX[id] || [C[4], 0.05]; s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.fixed ? 1 : rnd(0.95, 1.05)); g.gain.value = m[0] * (o.g || 1) * vol() * (1 - 0.55 * Math.min(1, d)); let n = g; s.connect(g);
+      level(); const s = ac.createBufferSource(), g = ac.createGain(), m = MIX[id] || [C[4], 0.05]; s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.fixed ? 1 : rnd(0.95, 1.05)); const up = T.UP[cl]; g.gain.value = m[0] * (o.g || 1) * vol() * (up || 1) * (1 - (up ? 0.3 : 0.55) * Math.min(1, d)); let n = g; s.connect(g);
       if (ac.createStereoPanner && o.x !== undefined) { const p = ac.createStereoPanner(), sx = SC.toScreen ? SC.toScreen(o.x, 0).x : G.LW / 2; p.pan.value = Math.max(-0.7, Math.min(0.7, (sx / G.LW - 0.5) * 1.4)); g.connect(p); n = p; }
-      n.connect(master); if (m[1]) { const r = ac.createGain(); r.gain.value = m[1]; n.connect(r); r.connect(revIn); } s.onended = off; v.s = s; v.g = g; v.end = ac.currentTime + b.duration / s.playbackRate.value; s.start(); if (SX.log) SX.log.push([G.t, id, cl, Math.round(d * 100) / 100]); }, off); return true; };
+      n.connect(up ? foeBus : master); if (m[1]) { const r = ac.createGain(); r.gain.value = m[1]; n.connect(r); r.connect(revIn); } s.onended = off; v.s = s; v.g = g; v.end = ac.currentTime + b.duration / s.playbackRate.value; s.start(); if (SX.log) SX.log.push([G.t, id, cl, Math.round(d * 100) / 100, o.g || 1, s.playbackRate.value]); }, off); return true; };
 
   SX.duck = function (ms, k) { const a = AU.cur && AU.el[AU.cur]; if (!a || a._dk) return; const v0 = a.volume; a._dk = 1; a.volume = v0 * (k || 0.55); setTimeout(() => { a.volume = v0; a._dk = 0; }, ms || 600); };
 
@@ -3326,7 +3334,7 @@ G.MOD(2930, '216_sfx', (function () {
 
     if (H.st === 'walk' && G.t - calmT > 180 && envV()) { const u = G.WPN.unit && G.WPN.unit(), r = u && u.act && (u.act[H.run ? 'run' : 'walk'] || u.act.walk), T2 = (r && G.ANIM.dur(r) / 2) || 300, k = Math.floor((H.ms || 0) / T2); if (k !== st9) { st9 = k; const c = MF && MF.cur, g = T.STEP[(c && c.wet && /dirt|mud/.test(c.ground)) || (MF && MF.wxNow === 'r') ? 'water' : (c && c.ground) || 'dirt'] || T.STEP.dirt; env(g[0], 0.09 * g[1], g[2]); } } };
 
-  function env(k, g, rate) { if (!init() || document.hidden) return; const L = GR[k]; if (!L || !L.length) return; get(one(L)).then(b => { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; s.playbackRate.value = (rate || 1) * rnd(0.94, 1.06); v.gain.value = g * envV() * vol(); s.connect(v); v.connect(master); s.start(); if (SX.log) SX.log.push([G.t, k, 'env', 0]); }, () => {}); }
+  function env(k, g, rate) { if (!init() || document.hidden) return; const L = GR[k]; if (!L || !L.length) return; get(one(L)).then(b => { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; s.playbackRate.value = (rate || 1) * rnd(0.94, 1.06); level(); v.gain.value = g * envV() * envL; s.connect(v); v.connect(master); s.start(); if (SX.log) SX.log.push([G.t, k, 'env', 0]); }, () => {}); }
   SX.env = env; SX.leave = (a, b) => { const M = G.MAPFX; if (SX.ready && AU.sfxOn() && M && M.indoor && !!M.indoor(a) !== !!M.indoor(b)) SX.play('door', { cl: 'ui' }); }; SX.forge = () => { SX.play('anvil', { cl: 'ui' }); setTimeout(() => SX.play('forge', { cl: 'ui' }), 380); };
   const EN = SX.EN = {};
   function want() { const w = {}, id = SC.id, MF = G.MAPFX; if (!SX.on || !AU.sfxOn() || !envV() || document.hidden || G.mode !== 'play' || !id || !MF) return w; const c = MF.sid === id ? MF.cur : null, ind = MF.indoor && MF.indoor(id), wx = MF.wxNow || '', P = (c && c.parts) || [], rain = wx === 'r' || P.includes('rain') || MF.rainAt === id, k = T.PLACE[(G.EXPLORE && G.EXPLORE.IMG && G.EXPLORE.IMG[id]) || id] || T.PLACE[id];
@@ -3335,7 +3343,7 @@ G.MOD(2930, '216_sfx', (function () {
     if (!ind && !rain && !/[RS]/.test(wx) && MF.can && MF.can(id) && !new RegExp(T.NOLIFE).test(id)) { const n = MF.isNight() || (MF.isN && MF.isN(id)); if (n) w[new RegExp(T.BUG).test(id) ? 'bug' : 'cricket'] = 0.2; else if (!w.sea1 && !w.sea2) w.bird = 0.17; }
     if (id === 'hub_city' && G.HUBV && G.HUBV.state && G.HUBV.state() === 'war') w.blaze = 0.2;
     const f = G.t - calmT < 180 ? 0.65 : 1; for (const n in w) w[n] *= f; return w; }
-  setInterval(() => { if (!SX.ready) return; const w = want(), v0 = envV() * vol() * 0.8, t = ac.currentTime;
+  setInterval(() => { if (!SX.ready) return; level(); const w = want(), v0 = envV() * envL * 0.8, t = ac.currentTime;
     for (const n in w) if (!EN[n]) { const o = EN[n] = { g: ac.createGain(), s: null, z: 0 }; o.g.gain.value = 0; o.g.connect(master); bytes('amb_' + n).then(a => dec(a.slice(0))).then(b => { delete PK['amb_' + n]; if (EN[n] !== o) return; const s = o.s = ac.createBufferSource(), l = T.LOOP[n] || b.duration - 0.45; s.buffer = b; s.loop = true; s.loopStart = 0.1; s.loopEnd = Math.min(b.duration - 0.02, 0.1 + l); s.connect(o.g); s.start(0, 0.1 + Math.random() * l * 0.9); }, () => { if (EN[n] === o) delete EN[n]; }); }
     for (const n in EN) { const o = EN[n], g = (w[n] || 0) * v0; o.g.gain.setTargetAtTime(g, t, 0.7); if (w[n]) o.z = 0; else if (++o.z > 8) { try { if (o.s) o.s.stop(); } catch (e) {} o.g.disconnect(); delete EN[n]; } }
 
@@ -4741,21 +4749,16 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
 G.MOD(60, '05_dialog', (function () {
   'use strict';
   const ctx = G.ctx, SPEED = [0.45, 0.8, 1.6];
-  const FACE = { '蒼真': 'face_soma', '白丸': 'face_shiro', '小雪': 'face_xue', '阿松': 'face_matsu', '勘婆': 'face_okan', '權爺': 'face_gen', '小太': 'face_kota', '鐵心': 'face_smith' };
+  const FACE = { soma: 'face_soma', shiro: 'face_shiro', xue: 'face_xue', matsu: 'face_matsu', okan: 'face_okan', gen: 'face_gen', kota: 'face_kota', smith: 'face_smith' };    
    
    
   const BN_DJ = G.DATA['05_dialog'].BN_DJ;
    
   const BN_HK = { '滑瓢': 'hk_nurarihyon', '白霙': 'hk_shirami', '千代丸': 'hk_chiyomaru', '鈴': 'hk_suzu', '八咫烏': 'hk_yatagarasu', '淵音': 'hk_fuchine', '赫灼': 'hk_kakushaku', '沙霧': 'hk_sagiri', '腐化巨龍': 'hk_iwamori', '磐守': 'hk_iwamori' };
   const BN = G.DATA['05_dialog'].BN;
-  
-
-  const BN_R = G.DATA['05_dialog'].BN_R;
-   
-  const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist', '山賊': 'sz_bandit_second', '商隊老闆': 'sz_caravan_boss', '士兵': 'sz_gate_officer', '路人': 'sz_folk_grocer', '捕快': 'sz_gate_officer', '鍛冶': 'sz_folk_smith' };
    
   const BAN = new Set(G.DATA['05_dialog'].BAN);
-  const bOf = n => { const b = n[0] === '#' ? n.slice(1) : (BN_SZ[n] && G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id] ? BN_SZ[n] : BN[n] || BN_R[n]); return BAN.has(b) ? null : b; };
+  const bOf = n => { const b = n[0] === '#' ? n.slice(1) : G.ID ? G.ID.face(G.ID.NM[n]) : null; return BAN.has(b) ? null : b; };    
   const BREQ = {};
   function bustKey(n) { const b = n ? bOf(n) : null; if (!b) return null;     const k = 'bust_' + b; if (G.IMG[k]) return k;
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }     return null; }
@@ -4769,14 +4772,14 @@ G.MOD(60, '05_dialog', (function () {
     pump() { if (this.list) return; const id = G.SC && G.SC.id; while (this.later.length) { const q = this.later.shift(); if (q.map === id) return this.start(q.list, q.done); } },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
     start(list, done) { for (const e of G.E || []) if (e.st === 'dead' && !e.boss && !(e.t >= 200)) { e.t = 200; e.dHold = 200; }    
-      if (G.ID && G.ID.norm) G.ID.norm(list);     const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && bOf(L.who)) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);    
+      if (G.ID && G.ID.norm) G.ID.norm(list);     const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);    
       for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size && !this.plain ? { names: [...need], t: G.t } : null;    
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; if (G.STANDALL && G.mode === 'play') G.STANDALL(); this.prep(); },
     prep() {
       while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; const in0 = this._in; this._in = 1; try { f(); } finally { this._in = in0; } }
       const L = this.list && this.list[this.i]; if (L && L.sky && G.MAPFX) G.MAPFX.go(L.sky);     this.shown = 0; this.choice = L && L.choice ? L.choice : null;
       if (!L) return this.finish();
-      if (L.text) { const lg = G.SAVE.data.log; lg.push([L.who || '', L.text]); if (lg.length > 60) lg.splice(0, lg.length - 60); }
+      if (L.text) { const lg = G.SAVE.data.log; lg.push([L.who || '', L.text, L.pid || '']); if (lg.length > 60) lg.splice(0, lg.length - 60); }
     },
     finish() { const d = this.done; this._endT = G.t; this.list = null; this.choice = null; G.SAVE.markDirty(); G.SAVE.flush(); d && d(); this.pump(); },
     advance() { const L = this.list && this.list[this.i]; if (!L || this.choice) return;
@@ -4858,7 +4861,7 @@ G.MOD(60, '05_dialog', (function () {
     pill(B.log, '記錄'); pill(B.skip, this.skip ? '快進中' : '快進', this.skip);
   };
    
-  const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
+  const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; const k = n[0] === '#' ? n.slice(1) : n; if (FACE[k]) return FACE[k]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].face && G.ID && G.ID.face(G.ID.NM[PD[id].name]) === k) return PD[id].face; return null; };
   const BUST = {}; let castL = null, cast = { L: null, R: null };
   Object.assign(BN, BN_DJ, BN_HK); D.BN = BN; D.castNow = () => cast;    
   function bustImg(k, dim) { const im = G.IMG[k]; if (!im) return null; const c0 = BUST[k]; if (c0 && c0.src === im) return dim ? c0.d : c0.c;    
@@ -4868,10 +4871,10 @@ G.MOD(60, '05_dialog', (function () {
       for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = (a[i] * 0.6 + l * 0.4) * 0.45; a[i + 1] = (a[i + 1] * 0.6 + l * 0.4) * 0.45; a[i + 2] = (a[i + 2] * 0.6 + l * 0.4) * 0.45; } x.putImageData(d, 0, 0); dc = cv; } catch (e) {}
     BUST[k] = { src: im, c, d: dc }; return dim ? dc : c; }
   const bustP = () => Math.round(Math.min(G.LH * 0.6, 300));
-  const idOf = L => L.who || (L.pid ? '#' + L.pid : null);    
-  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = idOf(L), f = faceOf(L.pid ? '#' + L.pid : L.who); if (!n || !f) return null;
+  const idOf = L => L.c || L.who || (L.pid ? '#' + L.pid : null);    
+  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = idOf(L), f = faceOf(L.pid ? '#' + L.pid : null); if (!n || !f) return null;
     for (const s of ['L', 'R']) if (cast[s] && cast[s].n === n) { cast[s].t = G.t; cast[s].f = f; return s; }    
-    const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
+    const pf = n === 'soma' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
   function busts(D, L, x, y, w) { if (D.plain) return;    
     const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;    
@@ -4885,7 +4888,7 @@ G.MOD(60, '05_dialog', (function () {
   const BFL = G.BUSTL = new Set(G.DATA['05_dialog'].BUSTL);
   const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
    
-  let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.who) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[0], k = w && bustKey(w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
+  let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.pid) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[2], k = w && bustKey('#' + w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
     draw(a) { const IP = G.INKP, C = IP.C, z = a.z, M = G.MENU, nw = 78 * z * Math.min(1.2, Math.max(1, G.FS0())), x = a.x + 8 * z, w = a.w - 12 * z, top = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2); if (logN > 0) { M.scroll.inklog = 1e9; logN--; }
       IP.scroll('inklog', x, top, w, a.bot - top - 6 * z, y => { for (const [who, t] of G.SAVE.data.log) { const me = who === '▶', y0 = y + 5 * z, nar = !who; if (me) IP.dia(x + nw - 12 * z, y0 + 11 * z * Math.max(1, G.FS0()), 3.6 * z); else if (who) IP.fit(who, x, y0 + 11 * z * Math.max(1, G.FS0()), nw - 8 * z, 14, C.red, 'left', 900, 9); y = IP.para(t, x + nw, y0, w - nw, 14, me ? C.red : nar ? C.sub : C.ink, 21, me ? 900 : 700) + 5 * z; IP.line(x, y, w); } return y + 2; }); } };
   function drawLog() { G.INKP.frame(LOG); if (logN > 0) G.INKP.frame(LOG); }    
@@ -5976,6 +5979,7 @@ try{(function(){
 
 
 
+
 G.MOD(2950, '325_bestiary', (function () {
   'use strict';
   function boot() { if (!(G.MENU && G.MENU.PAGE && G.MENU.GROUPS && G.YK && G.YK.D && G.RPG && G.RPG.onKill && G.ANIM && G.ctx)) return G.WAIT(boot, 200); init(); }
@@ -6123,7 +6127,7 @@ G.MOD(2950, '325_bestiary', (function () {
     const pOk = id => PL[id] && (PL[id].c !== '隱藏' || ng2());
     function pSee(id) { if (!pOk(id)) return; const p = pd(); if (p[id] != null) return; p[id] = (G.SC && G.SC.id) || ''; G.SAVE && G.SAVE.markDirty && G.SAVE.markDirty(); }
     (function hkP() { const D = G.DLG; if (!D || !D.prep) return G.WAIT(hkP, 200); if (D.prep._ppl) return; const p0 = D.prep;
-      D.prep = function () { const r = p0.apply(this, arguments); try { const L = this.list && this.list[this.i]; if (L && L.text && L.who) { const BN = D.BN || {}, I = G.ID || {}; let id = L.pid || BN[L.who] || (I.NM && I.NM[L.who]); if (id && !PL[id] && I.CH && I.CH[id] && I.CH[id].bust) id = I.CH[id].bust; if ((!id || !PL[id]) && PNM[L.who]) id = PNM[L.who]; if (id && PL[id]) pSee(id); } } catch (x) {} return r; };
+      D.prep = function () { const r = p0.apply(this, arguments); try { const L = this.list && this.list[this.i]; if (L && L.text && L.who) { const BN = D.BN || {}, I = G.ID || {}; let id = (L._f && L.c) || L.pid || BN[L.who] || (I.NM && I.NM[L.who]); if (id && !PL[id] && I.CH && I.CH[id] && I.CH[id].bust) id = I.CH[id].bust; if ((!id || !PL[id]) && PNM[L.who]) id = PNM[L.who]; if (id && PL[id]) pSee(id); } } catch (x) {} return r; };
       D.prep._ppl = 1; })();
     let pTk = 0; function pScan() { if (++pTk % 4) return; pSee('soma'); const d = G.RPG.d(); for (const id in (d.comp || {})) if (PL[id] && PL[id].c === '夥伴') pSee(id); if (ng2()) { pSee('yuki'); pSee('doman'); } }
 
@@ -18267,6 +18271,7 @@ try{(function(){
 
 
 
+
 G.MOD(210, '21_shop', (function () {
   'use strict';
   const ctx = G.ctx, C = G.C, M = G.MENU, R = () => G.RPG, rd = G.FN.rpg;
@@ -18542,11 +18547,12 @@ G.MOD(2710, '289_xshop', (function () {
     S.XS = Object.assign(S.XS || {}, XS); for (const k in XS) G.NPCD.SHOPN[k] = '兌換';
     I.shopOL = open('olx'); I.shopVP = open('vpx'); if (G.GDSHOP) G.GDSHOP.shop = open('gdx'); })();
 
-  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (m.id === 'gdshop' && !m._x) { m._x = 1; const go = open('gdx'), FJ = { name: '芙蕾雅' }, say9 = () => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(FJ)) || [{ who: '芙蕾雅', text: '用那些孩子掉下來的東西，來換點好東西吧。' }]; m.run = () => G.SHOPTALK ? G.SHOPTALK(FJ, { open: say9(), chat: say9, acts: [{ label: '看看商品', run: go }] }) : go(); } } catch (x) {} }, 400);
+  setInterval(() => { try { for (const m of (G.HUB && G.HUB.marks) || []) if (m.id === 'gdshop' && !m._x) { m._x = 1; const go = open('gdx'), FJ = { name: '芙蕾雅' }, say9 = () => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(FJ)) || [{ who: 'gd_freyja', text: '用那些孩子掉下來的東西，來換點好東西吧。' }]; m.run = () => G.SHOPTALK ? G.SHOPTALK(FJ, { open: say9(), chat: say9, acts: [{ label: '看看商品', run: go }] }) : go(); } } catch (x) {} }, 400);
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("21_shop.js："+(e&&e.message));console.error("21_shop.js",e)}
 try{(function(){
+
 
 
 
@@ -18725,7 +18731,7 @@ G.MOD(870, '88_rune', (function () {
       try { if (o.tint) { const t = tinted(u, f, im, o.tint); ctx.drawImage(t, 0, 0, f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } else ctx.drawImage(im, f[0], f[1], f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } catch (e) {} ctx.restore(); return true; }
      
      
-    const LP = { gold: '241804 9c6a10 e6b02e ffe88e fffdf0', jade: '04241e 12786a 3abca0 aaf0d8 ffffff', steel: '0c142a 3c62b0 7ea6ec d2e4ff ffffff', crimson: '200406 a81414 f04a2a ffb27a fff4e0', void: '12071f 4a1c86 9a4fe0 dcb4ff fff6ff', rose: '2a0a1c b03070 f07ab0 ffc8e0 fff6fb' }, LT = {};
+    const LP = { gold: '241804 9c6a10 e6b02e ffe88e fffdf0', jade: '04241e 12786a 3abca0 aaf0d8 ffffff', steel: '0c142a 3c62b0 7ea6ec d2e4ff ffffff', crimson: '200406 a81414 f04a2a ffb27a fff4e0', void: '12071f 4a1c86 9a4fe0 dcb4ff fff6ff', rose: '2a0a1c b03070 f07ab0 ffc8e0 fff6fb', stone: '1b1916 4a453d 7a7265 a59c8b cdc5b4' }, LT = {};
     function lutOf(p) { if (LT[p]) return LT[p]; const C = LP[p].split(' ').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), X = [0, 0.28, 0.55, 0.8, 1], T = new Uint8Array(768); for (let v = 0, q = 0; v < 256; v++) { const t = v / 255; while (q < 3 && t > X[q + 1]) q++; const u = (t - X[q]) / (X[q + 1] - X[q]); for (let j = 0; j < 3; j++) T[v * 3 + j] = C[q][j] + (C[q + 1][j] - C[q][j]) * u; } return (LT[p] = T); }
     const TC = new Map(); function tinted(u, f, im, col) { const key = u.key + ':' + (f[7] || 0) + ':' + f[0] + ',' + f[1] + ':' + col; let c = TC.get(key); if (c) return c; c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (LP[col]) { const D = g.getImageData(0, 0, f[2], f[3]), d = D.data, T = lutOf(col); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const v = Math.max(d[i], d[i + 1], d[i + 2]) * 3; d[i] = T[v]; d[i + 1] = T[v + 1]; d[i + 2] = T[v + 2]; } g.putImageData(D, 0, 0); if (TC.size >= 200) TC.delete(TC.keys().next().value); TC.set(key, c); return c; } g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, f[2], f[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (TC.size >= 200) TC.delete(TC.keys().next().value); TC.set(key, c); return c; }
     function play(k, c, o) { o = o || {}; const R2 = rec(k, c); if (!R2 || !G.KF || !G.KF.add) { if (o.fb) try { o.fb(); } catch (e) {} return false; }
@@ -19633,6 +19639,7 @@ try{(function(){
 
 
 
+
 G.MOD(990, '100_meibutsu', (function () {
   'use strict';
   const R = G.RPG, H = G.H, SC = G.SC; if (!R) return;
@@ -19921,8 +19928,8 @@ G.MOD(2380, '256_items', (function () {
     d()[it.cur] -= cost; add(id, n); G.UI.toast('換到了 ' + it.n + ' ×' + n); if (back) G.STORY.later(4, back); }
   const rows = (cur, back) => Object.keys(IT).filter(k => IT[k].cur === cur).map(id => { const it = IT[id];
     return { label: it.n + '　' + it.p, then: [nar(it.n + '：' + it.d + '（持有 ' + (inv()[id] || 0) + '）'), { choice: [{ label: '換 1 個（' + it.p + '）', then: [{ do: () => buy(id, 1, back) }] }, { label: '換 5 個（' + it.p * 5 + '）', then: [{ do: () => buy(id, 5, back) }] }, { label: '再看看', then: [{ do: () => back && back() }] }] }] }; });
-  function shopVP() { G.DLG.start([say('亞瑟', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + coin('vpk') + '）'), { choice: rows('vpk', shopVP).concat([{ label: '離開', then: [] }]) }]); }
-  function shopOL() { G.DLG.start([say('雅典娜', '神諭石，是眾神認可的證明。（神諭石 ' + coin('olk') + '）'), { choice: rows('olk', shopOL).concat([{ label: '離開', then: [] }]) }]); }
+  function shopVP() { G.DLG.start([say('ep_hunter_m', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + coin('vpk') + '）'), { choice: rows('vpk', shopVP).concat([{ label: '離開', then: [] }]) }]); }
+  function shopOL() { G.DLG.start([say('sz_athena', '神諭石，是眾神認可的證明。（神諭石 ' + coin('olk') + '）'), { choice: rows('olk', shopOL).concat([{ label: '離開', then: [] }]) }]); }
 
   (function hk() { const HB = G.HUB; if (!HB || !HB.marks) return G.WAIT(hk, 100); setInterval(() => { try { if (G.SC.id !== 'E02') return; const on = F().vp_end && G.NPC.some(n => n.name === '亞瑟' && n.x > -900), has = HB.marks.some(m => m.id === 'vpk_shop'); if (!on) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'vpk_shop'); return; } if (has) return;     HB.marks.push({ id: 'vpk_shop', x: 500, y: 478, label: '獵魔兌換', kind: 'talk', main: false, run: () => G.ITEMS.shopVP() }); } catch (x) {} }, 900); })();
 
@@ -25946,19 +25953,26 @@ G.MOD(1870, '202_ids', (function () {
     for (const n in BN) { const b = BN[n]; const c = ID.CH[b] || (ID.CH[b] = { id: b, n: CANON[b] || n, bust: b, names: [] }); c.names.push(n); ID.NM[n] = b; } }
   build();
    
-  const ALIAS = { '東村・五平': 'gohei', '守路障的士兵': 'gd_soldier', '哨所的官兵': 'sz_soldier', '西村・真穗': 'maho', '渡船夫・宗八': 'sohachi', '武藏坊弁慶': 'benkei', '碼頭的河童大將': 'kappa_general', '東村的阿春': 'oharu', '旅籠的掌櫃': 'innkeeper', '織娘・八絃': 'yatsuo', '道摩軍兵': 'doma_soldier', '鬼族孩子': 'oni_child', '河童長老': 'kappa_elder', '天狗長老': 'tengu_elder' };
+  const ALIAS = G.DATA['202_ids'].ALIAS, FACE = G.DATA['202_ids'].FACE, SZF = G.DATA['202_ids'].SZ;    
   const NOBUST = G.DATA['202_ids'].NOBUST;
-  for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } }
   for (const b in NOBUST) { const n = NOBUST[b]; if (!ID.CH[b]) ID.CH[b] = { id: b, n, bust: null, names: [n] }; ID.NM[n] = b; }
+  { const F9 = G.DATA['202_ids'].FORM; for (const b in F9) if (!ID.CH[b]) ID.CH[b] = { id: b, n: F9[b], bust: null, names: [] }; }    
+  ID.CROWD = new Set(G.DATA['202_ids'].CROWD); ID.one = k => (k && !ID.CROWD.has(k) ? k : null);    
+  const aka = () => { for (const n in ALIAS) { const b = ALIAS[n]; if (ID.CH[b]) { ID.NM[n] = b; if (!ID.CH[b].names.includes(n)) ID.CH[b].names.push(n); } } }; aka();
    
-  const late = () => { const BN = D.BN || {}; for (const n in BN) { if (ID.NM[n]) continue; const b = BN[n], c = ID.CH[b] || (ID.CH[b] = { id: b, n, bust: b, names: [] }); if (!c.bust) c.bust = b; c.names.push(n); ID.NM[n] = b; } };
+  ID.face = id => { if (!id) return null; if (SZF[id] && G.SZM && G.SZM.SCN && SC && G.SZM.SCN[SC.id]) return SZF[id]; const c = ID.CH[id]; return (c && c.bust) || FACE[id] || null; };
+   
+  ID.ofN = n => { if (!n) return null; if (n.pid && ID.CH[n.pid]) return n.pid; const u = String((typeof n.u === 'string' && n.u) || (n.un && n.un.key) || '').replace(/^n_(t_)?/, ''), c = ID.CH[u]; return c && c.n === n.name ? u : ID.NM[n.name] || (c ? u : null); };
+  ID.sp = n => { const c = ID.ofN(n); return c ? { who: n.name, c } : { who: n.name }; };
+   
+  const late = () => { const BN = D.BN || {}; for (const n in BN) { if (ID.NM[n]) continue; const b = BN[n], c = ID.CH[b] || (ID.CH[b] = { id: b, n, bust: b, names: [] }); if (!c.bust) c.bust = b; c.names.push(n); ID.NM[n] = b; } aka(); };
   window.addEventListener('load', () => { setTimeout(late, 600); setTimeout(late, 4000); });
    
   const ASC = /^[a-z][a-z0-9_]*(\|.*)?$/;
   function one(L) { if (!L || typeof L !== 'object') return;
     let id = null, alias = null;
-    if (L.c) id = L.c; else if (typeof L.who === 'string' && ASC.test(L.who)) { const k = L.who.split('|'); id = k[0]; alias = k[1] || null; }
-    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (c.bust && !L.pid && (D.BN || {})[L.who] !== c.bust) L.pid = c.bust; } }
+    if (L.c) id = L.c; else if (typeof L.who === 'string' && ASC.test(L.who)) { const k = L.who.split('|'); id = k[0]; alias = k[1] || null; } else if (L.who) id = ID.NM[L.who] || null;    
+    if (id) { const c = ID.CH[id]; if (c) { L.c = id; if (alias || !L.who || ASC.test(L.who)) L.who = alias || c.n; if (!L.pid || L._f) { const f = ID.face(id); L.pid = f || undefined; L._f = 1; } } }
     if (L.choice) for (const o of L.choice) if (Array.isArray(o.then)) o.then.forEach(one); }
   ID.norm = list => { if (Array.isArray(list)) list.forEach(one); return list; };
    
@@ -25974,7 +25988,7 @@ G.MOD(1870, '202_ids', (function () {
   const clean = s => String(s || 'obj').replace(/^(img|hill|pr_[a-z]+):/, '').replace(/[^A-Za-z0-9_]/g, '_');
   const qkey = o => (o.pet ? 'pet_' + o.pet.type : String(o.qsimg || o.im || 'draw').replace(/^zs_/, '').replace(/^a_p_objs_|^a_/, '').replace(/_(webp|png)$/, ''));
   const okey = o => clean(o.k || o.objd || o.img || o.anim || (o.qsimg || o.qsdraw ? qkey(o) : o.key));
-  function cidOf(o) { if (o.pid) return o.pid; const b = ID.NM[o.name]; if (b) return b; const u = (typeof o.u === 'string' ? o.u : null) || (typeof o.npc === 'string' ? o.npc : null) || (typeof o.anim === 'string' ? o.anim : null) || (o.un && o.un.key) || (o.u && o.u.key); if (u) return clean(String(u).replace(/^n_(t_)?/, '')); return clean(o.name); }
+  function cidOf(o) { if (o.pid) return o.pid; const b = ID.ofN(o); if (b) return b; const u = (typeof o.u === 'string' ? o.u : null) || (typeof o.npc === 'string' ? o.npc : null) || (typeof o.anim === 'string' ? o.anim : null) || (o.un && o.un.key) || (o.u && o.u.key); if (u) return clean(String(u).replace(/^n_(t_)?/, '')); return clean(o.name); }
   let mapNow = null;
   function scan() { const id = SC.id; if (!id || !G.NPC) return; if (mapNow !== id) { mapNow = id; }
     const byK = {}; const taken = {};
@@ -26007,7 +26021,7 @@ G.MOD(1870, '202_ids', (function () {
       tag(sh(per ? o.iid : o.oid), p.x, p.y, per ? '#ffd98a' : '#9fd6ff'); }
     ctx.restore(); }
   function dtag() { if (!ID.show || !D.active() || !D.list) return; const ctx = G.ctx; ctx.save();
-    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.who || (L.pid ? '#' + L.pid : null))), bk = side ? cs[side].f : null;
+    { const L = D.list[D.i]; if (L && L.who) { const id = ID.idOf(L), cs = D.castNow ? D.castNow() : null, side = cs && ['L', 'R'].find(s => cs[s] && cs[s].n === (L.c || L.who || (L.pid ? '#' + L.pid : null))), bk = side ? cs[side].f : null;
         tag('人物 ' + (id || '（無編號）') + '　半身像 ' + (bk ? bk.replace(/^bust_/, '') : '—'), G.LW / 2, (G.SAFE ? G.SAFE.t : 0) + 70, '#ffd98a'); } }
     ctx.restore(); }
   (function hd() { if (!G.UI || !G.UI.draw) return G.WAIT(hd, 60); const d0 = G.UI.draw; G.UI.draw = function () { const r = d0.apply(this, arguments); try { overlay(); } catch (e) {} return r; };
@@ -27161,6 +27175,7 @@ try{(function(){
 
 
 
+
 G.MOD(1370, '142_yvent', (function () {
   'use strict';
   const EV = G.EV, B = G.BOSS, SC = G.SC, H = G.H; if (!EV || !EV.H || !B) return;
@@ -27406,19 +27421,19 @@ G.MOD(2760, '294_yokai_more', (function () {
   const PAST_AFTER = { 鎌鼬長兄: '三弟的藥，是還給一個姑娘的。', 河童大將: '要長命一點！還要比一百年！', 九尾: '灰色的那條尾巴，顏色淡了一點。', 雷獸: '……（尾巴輕輕地響了一聲）', 須佐之男: '下一次，先問。', 長壁姬: '你的那一頁，要寫得很長。', 酒吞童子: '鬼族的里，不問你以前是什麼！', 綿津見: '潮來了，你也來了。' };
 
   const DUO = [
-    ['九尾', '酒吞童子', [['酒吞童子', '狐狸！喝一杯！'], ['九尾', '妾身不喝鬼的酒。上次喝完，尾巴打結了三天。'], ['酒吞童子', '哈哈！那是你酒量差！'], ['九尾', '……是你在酒裡放了辣椒。']]],
-    ['須佐之男', '綿津見', [['須佐之男', '海還是這麼吵。'], ['綿津見', '你以前管過海，你知道的。'], ['須佐之男', '……管不住。所以我去陸上了。'], ['綿津見', '你是逃走的。'], ['須佐之男', '……嗯。']]],
-    ['雷獸', '九尾', [['九尾', '雷獸，別在妾身的尾巴旁邊睡。'], ['雷獸', '……（劈啪）'], ['九尾', '……你看，又炸毛了。'], ['雷獸', '……（把頭埋進尾巴裡，睡著了）']]],
-    ['長壁姬', '須佐之男', [['長壁姬', '古約的第七頁，妾身補好了。'], ['須佐之男', '……寫了什麼？'], ['長壁姬', '寫了你斬八岐那天，哭了。'], ['須佐之男', '……沒有。'], ['長壁姬', '妾身看到了。']]],
-    ['酒吞童子', '須佐之男', [['酒吞童子', '大英雄！比一場！'], ['須佐之男', '你醉了。'], ['酒吞童子', '醉了才公平！'], ['須佐之男', '……來。']]],
-    ['綿津見', '九尾', [['綿津見', '今年的狐嫁，要走海邊的路嗎？'], ['九尾', '海邊的風，會把狐火吹熄。'], ['綿津見', '那我讓潮退一點。'], ['九尾', '……多謝。']]],
-    ['長壁姬', '酒吞童子', [['酒吞童子', '紙姬！借本書！'], ['長壁姬', '上次借的那本，還沾著酒。'], ['酒吞童子', '那是……香味！書會更好看！'], ['長壁姬', '……不借。']]],
-    ['河童大將', '鎌鼬長兄', [['河童大將', '長兄！來相撲！'], ['鎌鼬長兄', '……我沒有腰。'], ['河童大將', '那就讓三弟來！'], ['鎌鼬長兄', '三弟會把你的皿颳花。']]],
-    ['雷獸', '綿津見', [['綿津見', '雷落在海上，會變成很漂亮的光。'], ['雷獸', '……（尾巴劈啪，抬頭看著綿津見）'], ['綿津見', '……下次打雷，我帶你去看。']]],
+    ['kyubi', 'shuten', [['shuten', '狐狸！喝一杯！'], ['kyubi', '妾身不喝鬼的酒。上次喝完，尾巴打結了三天。'], ['shuten', '哈哈！那是你酒量差！'], ['kyubi', '……是你在酒裡放了辣椒。']]],
+    ['susanoo', 'watatsumi', [['susanoo', '海還是這麼吵。'], ['watatsumi', '你以前管過海，你知道的。'], ['susanoo', '……管不住。所以我去陸上了。'], ['watatsumi', '你是逃走的。'], ['susanoo', '……嗯。']]],
+    ['raiju', 'kyubi', [['kyubi', '雷獸，別在妾身的尾巴旁邊睡。'], ['raiju', '……（劈啪）'], ['kyubi', '……你看，又炸毛了。'], ['raiju', '……（把頭埋進尾巴裡，睡著了）']]],
+    ['osakabe', 'susanoo', [['osakabe', '古約的第七頁，妾身補好了。'], ['susanoo', '……寫了什麼？'], ['osakabe', '寫了你斬八岐那天，哭了。'], ['susanoo', '……沒有。'], ['osakabe', '妾身看到了。']]],
+    ['shuten', 'susanoo', [['shuten', '大英雄！比一場！'], ['susanoo', '你醉了。'], ['shuten', '醉了才公平！'], ['susanoo', '……來。']]],
+    ['watatsumi', 'kyubi', [['watatsumi', '今年的狐嫁，要走海邊的路嗎？'], ['kyubi', '海邊的風，會把狐火吹熄。'], ['watatsumi', '那我讓潮退一點。'], ['kyubi', '……多謝。']]],
+    ['osakabe', 'shuten', [['shuten', '紙姬！借本書！'], ['osakabe', '上次借的那本，還沾著酒。'], ['shuten', '那是……香味！書會更好看！'], ['osakabe', '……不借。']]],
+    ['kappa_general', 'kamaitachi', [['kappa_general', '長兄！來相撲！'], ['kamaitachi', '……我沒有腰。'], ['kappa_general', '那就讓三弟來！'], ['kamaitachi', '三弟會把你的皿颳花。']]],
+    ['raiju', 'watatsumi', [['watatsumi', '雷落在海上，會變成很漂亮的光。'], ['raiju', '……（尾巴劈啪，抬頭看著綿津見）'], ['watatsumi', '……下次打雷，我帶你去看。']]],
 
-    ['九尾', '酒吞童子', [['酒吞童子', '人類的行商，帶來了城裡的酒！'], ['九尾', '你又要喝到尾巴打結了。'], ['酒吞童子', '我沒有尾巴！'], ['九尾', '……妾身說的是妾身的。']], () => clear()],
-    ['須佐之男', '長壁姬', [['須佐之男', '那個巫女的事，你寫進去了嗎？'], ['長壁姬', '寫了。寫在最前面。'], ['須佐之男', '……很好。']], () => clear()],
-    ['綿津見', '雷獸', [['綿津見', '雨停了嗎？'], ['雷獸', '……（朝天空看了很久）'], ['綿津見', '……還沒啊。'], ['綿津見', '那就再等等。']], () => clear() && endK() === 'storm']];
+    ['kyubi', 'shuten', [['shuten', '人類的行商，帶來了城裡的酒！'], ['kyubi', '你又要喝到尾巴打結了。'], ['shuten', '我沒有尾巴！'], ['kyubi', '……妾身說的是妾身的。']], () => clear()],
+    ['susanoo', 'osakabe', [['susanoo', '那個巫女的事，你寫進去了嗎？'], ['osakabe', '寫了。寫在最前面。'], ['susanoo', '……很好。']], () => clear()],
+    ['watatsumi', 'raiju', [['watatsumi', '雨停了嗎？'], ['raiju', '……（朝天空看了很久）'], ['watatsumi', '……還沒啊。'], ['watatsumi', '那就再等等。']], () => clear() && endK() === 'storm']];
 
   const HUM = G.DATA['294_yokai_more'].HUM;
   const ELD = { 河童長者: ['河，現在三份力量一起流著。', '神社的巫女……河會記得她。', '雨不停，河就漲。老夫天天巡堤。', '散到河裡的力量，小河童們在數。'],
@@ -27465,13 +27480,13 @@ G.MOD(2760, '294_yokai_more', (function () {
 
 
   let duo = null, duoT = 0;
-  const res = n => G.NPC.find(o => o && o.name === n && o.u && o.lines && !o._yh && o.hx !== undefined);
+  const res = id => G.NPC.find(o => o && G.ID.ofN(o) === id && o.u && o.lines && !o._yh && o.hx !== undefined);
   function duoStep() { if (SC.id !== VIL || G.DLG.active() || G.mode !== 'play' || (G.YVENT && G.YVENT.cur && G.YVENT.cur())) { if (duo) duo = null; return; }
     if (duo) { const a = res(duo.p[0]), b = res(duo.p[1]); if (!a || !b) { duo = null; return; } a._duo = b._duo = G.t + 240;
       if (duo.go) { if (Math.hypot(a.x - b.x, (a.y - b.y) * 1.5) < 105 || --duo.go <= 0) { duo.go = 0; a._tg = b._tg = null; a.face = Math.sign(b.x - a.x) || a.face; b.face = Math.sign(a.x - b.x) || b.face; duo.t = 6; } return; }
-      if (--duo.t > 0) return; const o = duo.L[duo.i][0] === a.name ? a : b; o.say = duo.L[duo.i][1]; o.sayT = 170; duo.i++; duo.t = 52; if (duo.i >= duo.L.length) { a._duo = b._duo = 0; duo = null; } return; }
+      if (--duo.t > 0) return; const o = duo.L[duo.i][0] === duo.p[0] ? a : b; o.say = duo.L[duo.i][1]; o.sayT = 170; duo.i++; duo.t = 52; if (duo.i >= duo.L.length) { a._duo = b._duo = 0; duo = null; } return; }
     if (++duoT < 450) return; duoT = 0;
-    const H = G.H, near = o => o && Math.abs(o.x - H.x) < 560, T = G.TEXT, more = T && T.L && T.fit ? T.L.c.filter(r => r[1].includes(VIL) && T.fit(r, 1)).map(r => [r[0][0], r[0][1], r[7].map(([w, t]) => [r[0][w], t])]) : [];
+    const H = G.H, near = o => o && Math.abs(o.x - H.x) < 560, T = G.TEXT, more = T && T.L && T.fit ? T.L.c.filter(r => r[1].includes(VIL) && T.fit(r, 1)).map(r => { const q = r[0].map(x => x.replace(/^@/, '').split('|')[0]); return [q[0], q[1], r[7].map(([w, t]) => [q[w], t])]; }) : [];
     const C = DUO.map((d, i) => [d, i]).concat(more.map(d => [d, 'c' + d[2][0][1].slice(0, 6)])).filter(([d]) => (!d[3] || d[3]()) && res(d[0]) && res(d[1]) && (near(res(d[0])) || near(res(d[1]))) && Math.hypot(H.x - res(d[1]).x, H.y - res(d[1]).y) > 120);
     if (!C.length) return; const fresh = C.filter(([, i]) => !F()['yduo_' + i]), [d, i] = rnd(fresh.length ? fresh : C); F()['yduo_' + i] = 1; G.SAVE.markDirty();
     const a = res(d[0]), b = res(d[1]), sd = b.x < a.x ? -1 : 1; let P = null; if (G.NAVF && G.NAVF.path) for (const k of [sd, -sd]) { const q = SC.snap && SC.snap(a.x + k * 78, a.y + 4, 'walk', 50); if (q && (P = G.NAVF.path(b.x, b.y, q[0], q[1]))) break; }
@@ -28763,4 +28778,4 @@ G.MOD(1530, '167_pskill', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("49_party.js："+(e&&e.message));console.error("49_party.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[177,"00_core.js〔12_anim〕",175],[293,"00_core.js〔01_assets〕",291],[335,"00_core.js〔57_mem〕",333],[365,"02_scene.js",1],[519,"02_scene.js〔18_world〕",155],[605,"02_scene.js〔24_nav〕",241],[821,"02_scene.js〔25_walk〕",457],[894,"02_scene.js〔56_camera〕",530],[1123,"02_scene.js〔263_portalfix〕",759],[1140,"03_actors.js",1],[1761,"48_occlude.js",1],[1885,"48_occlude.js〔125_scenefix〕",125],[1937,"217_mapfx.js",1],[1967,"217_mapfx.js〔215_ambient〕",31],[2430,"219_glr.js",1],[2454,"219_glr.js〔218_perfmon〕",25],[2988,"219_glr.js〔220_glfx〕",559],[3040,"219_glr.js〔272_war_lite〕",611],[3059,"219_glr.js〔276_hitfx_cap〕",630],[3078,"146_bgm.js",1],[3195,"146_bgm.js〔216_sfx〕",118],[3349,"76_vfx.js",1],[3568,"76_vfx.js〔84_fxkit〕",220],[3655,"76_vfx.js〔86_fx2〕",307],[3728,"76_vfx.js〔132_shieldfx〕",380],[3775,"76_vfx.js〔221_warnfx〕",427],[3948,"208_dmgnum.js",1],[3973,"208_dmgnum.js〔206_hitreact〕",26],[4019,"208_dmgnum.js〔207_heroimpact〕",72],[4123,"208_dmgnum.js〔209_inkfx〕",176],[4274,"208_dmgnum.js〔214_juice〕",327],[4336,"208_dmgnum.js〔313_hitfeel〕",389],[4388,"208_dmgnum.js〔341_fx_read〕",441],[4481,"04_ui.js",1],[4741,"04_ui.js〔05_dialog〕",261],[4901,"04_ui.js〔19_ui8〕",421],[4947,"04_ui.js〔106_play〕",467],[5009,"04_ui.js〔107_ux2〕",529],[5099,"04_ui.js〔130_icons〕",619],[5146,"04_ui.js〔161_hud2〕",666],[5290,"04_ui.js〔273_toast_daily〕",810],[5304,"04_ui.js〔297_bufpop〕",824],[5356,"17_menu2.js",1],[5374,"17_menu2.js〔08_menu〕",19],[5463,"17_menu2.js〔124_statui〕",108],[5521,"17_menu2.js〔188_uiv2〕",166],[5630,"213_title.js",1],[5959,"325_bestiary.js",1],[6151,"325_bestiary.js〔361_sz_lore〕",193],[6368,"72_testui.js",1],[6389,"72_testui.js〔14_cheat〕",22],[6807,"13_weapons.js",1],[6919,"13_weapons.js〔15_skill〕",113],[7136,"13_weapons.js〔55_wpn_v2〕",330],[7658,"77_moves.js",1],[7910,"77_moves.js〔78_mv_ranged〕",253],[7941,"77_moves.js〔81_hiden〕",284],[7977,"77_moves.js〔83_skills〕",320],[8041,"77_moves.js〔85_normal〕",384],[8118,"77_moves.js〔92_lab〕",461],[8697,"109_katana.js",1],[8994,"109_katana.js〔110_katana_hiden〕",298],[9154,"109_katana.js〔111_katana_fx〕",458],[9422,"109_katana.js〔112_nodachi〕",726],[9765,"109_katana.js〔113_naginata〕",1069],[10048,"117_teppo.js",1],[10062,"117_teppo.js〔115_yumi〕",15],[10951,"117_teppo.js〔320_teppo〕",904],[11189,"116_yari_fx.js",1],[11690,"116_yari_fx.js〔169_yarifx〕",502],[11857,"168_wfx.js",1],[11878,"168_wfx.js〔162_fx3〕",22],[12095,"168_wfx.js〔170_wskill〕",239],[12409,"168_wfx.js〔172_stfx〕",553],[12446,"168_wfx.js〔324_stfx2〕",590],[12609,"304_slashfx.js",1],[13693,"305_wpn_rework.js",1],[13718,"305_wpn_rework.js〔298_ndheavy〕",26],[13763,"305_wpn_rework.js〔305_kat_rework〕",71],[13810,"305_wpn_rework.js〔306_nod_rework〕",118],[14044,"305_wpn_rework.js〔307_yari_rework〕",352],[14228,"305_wpn_rework.js〔308_kat_lv〕",536],[14341,"305_wpn_rework.js〔309_nag_rework〕",649],[14587,"305_wpn_rework.js〔310_yumi_rework〕",895],[14767,"330_combo2.js",1],[14786,"330_combo2.js〔244_rhythm〕",20],[15097,"330_combo2.js〔331_movecombo〕",331],[15193,"342_body2.js",1],[15211,"342_body2.js〔128_bunshin〕",19],[15511,"176_skin.js",1],[15532,"176_skin.js〔176_skin2〕",22],[15620,"176_skin.js〔196_jobskin〕",110],[15674,"176_skin.js〔261_soma_wpn〕",164],[15719,"176_skin.js〔262_skin3〕",209],[15758,"145_leon.js",1],[16084,"07_rpg.js",1],[16250,"07_rpg.js〔73_diff〕",167],[16325,"07_rpg.js〔122_bal〕",242],[16474,"07_rpg.js〔133_bal10〕",391],[16510,"07_rpg.js〔179_eqgrow〕",427],[16551,"07_rpg.js〔186_tune〕",468],[16604,"07_rpg.js〔284_balance〕",521],[16764,"16_growth.js",1],[17105,"16_growth.js〔103_title〕",342],[17165,"16_growth.js〔118_progress〕",402],[17219,"16_growth.js〔126_peak〕",456],[17326,"16_growth.js〔180_train10〕",563],[17416,"16_growth.js〔243_job2〕",653],[17603,"58_forge.js",1],[17913,"58_forge.js〔69_items〕",311],[17980,"58_forge.js〔105_forge2〕",378],[18064,"58_forge.js〔127_forge3〕",462],[18130,"58_forge.js〔134_econ〕",528],[18245,"21_shop.js",1],[18412,"21_shop.js〔101_shop2〕",168],[18475,"21_shop.js〔203_kzgear〕",231],[18518,"21_shop.js〔289_xshop〕",274],[18550,"129_magatama.js",1],[18576,"129_magatama.js〔88_rune〕",27],[19410,"129_magatama.js〔352_sz_gear〕",861],[19608,"256_items.js",1],[19636,"256_items.js〔100_meibutsu〕",29],[19775,"256_items.js〔138_feather〕",168],[19952,"256_items.js〔257_eqskill〕",345],[20066,"256_items.js〔259_beast〕",459],[20169,"256_items.js〔287_ring_clone〕",562],[20240,"256_items.js〔302_runefx〕",633],[20265,"256_items.js〔303_eqsk2〕",658],[20339,"256_items.js〔358_jxp〕",732],[20367,"26_boss.js",1],[21178,"27_boss_chapters.js",1],[21209,"27_boss_chapters.js〔27_boss_kappa〕",32],[21383,"27_boss_chapters.js〔29_boss_kyubi〕",206],[21714,"27_boss_chapters.js〔30_boss_raiju〕",537],[21893,"27_boss_chapters.js〔31_boss_oni〕",716],[22069,"27_boss_chapters.js〔32_boss_orochi〕",892],[22297,"27_boss_chapters.js〔33_boss_osakabe〕",1120],[22484,"27_boss_chapters.js〔34_boss_shuten〕",1307],[22630,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1453],[22818,"27_boss_chapters.js〔36_boss_watatsumi〕",1641],[22964,"27_boss_chapters.js〔37_boss_izanami〕",1787],[23104,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1927],[23322,"27_boss_chapters.js〔39_boss_ibaraki〕",2145],[23547,"27_boss_chapters.js〔40_boss_doma〕",2370],[23706,"27_boss_chapters.js〔41_boss_yoshitsune〕",2529],[23860,"42_boss_dungeon.js",1],[23883,"42_boss_dungeon.js〔28_trial〕",24],[23976,"42_boss_dungeon.js〔42_boss_susanoo〕",117],[24095,"42_boss_dungeon.js〔43_boss_seimei〕",236],[24230,"42_boss_dungeon.js〔44_boss_ezo〕",371],[24370,"42_boss_dungeon.js〔45_boss_mini〕",511],[24594,"42_boss_dungeon.js〔46_boss_hidden〕",735],[24756,"42_boss_dungeon.js〔71_dungeon〕",897],[24792,"139_foeai.js",1],[24826,"139_foeai.js〔131_foes〕",35],[25418,"139_foeai.js〔187_norm2〕",627],[25583,"139_foeai.js〔285_slots〕",792],[25624,"139_foeai.js〔300_anlock〕",833],[25655,"139_foeai.js〔353_elite_ai〕",864],[25774,"139_foeai.js〔364_foe_poise〕",983],[25879,"205_yskill.js",1],[25906,"205_yskill.js〔197_slow〕",28],[25938,"205_yskill.js〔202_ids〕",60],[26045,"205_yskill.js〔204_yokai〕",167],[26691,"205_yskill.js〔210_yskill3〕",813],[27085,"205_yskill.js〔205_xcast〕",1207],[27140,"142_yvent.js",1],[27299,"142_yvent.js〔143_yaff〕",160],[27375,"142_yvent.js〔294_yokai_more〕",236],[27498,"49_party.js",1],[27528,"49_party.js〔47_partner〕",31],[27823,"49_party.js〔50_party_kit〕",326],[28104,"49_party.js〔51_party_grow〕",607],[28224,"49_party.js〔60_pkit2〕",727],[28304,"49_party.js〔75_partyup〕",807],[28377,"49_party.js〔97_partner5〕",880],[28503,"49_party.js〔99_partner6〕",1006],[28678,"49_party.js〔167_pskill〕",1181]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[177,"00_core.js〔12_anim〕",175],[293,"00_core.js〔01_assets〕",291],[335,"00_core.js〔57_mem〕",333],[365,"02_scene.js",1],[519,"02_scene.js〔18_world〕",155],[605,"02_scene.js〔24_nav〕",241],[821,"02_scene.js〔25_walk〕",457],[894,"02_scene.js〔56_camera〕",530],[1123,"02_scene.js〔263_portalfix〕",759],[1140,"03_actors.js",1],[1761,"48_occlude.js",1],[1885,"48_occlude.js〔125_scenefix〕",125],[1937,"217_mapfx.js",1],[1967,"217_mapfx.js〔215_ambient〕",31],[2430,"219_glr.js",1],[2454,"219_glr.js〔218_perfmon〕",25],[2988,"219_glr.js〔220_glfx〕",559],[3040,"219_glr.js〔272_war_lite〕",611],[3059,"219_glr.js〔276_hitfx_cap〕",630],[3078,"146_bgm.js",1],[3197,"146_bgm.js〔216_sfx〕",120],[3357,"76_vfx.js",1],[3576,"76_vfx.js〔84_fxkit〕",220],[3663,"76_vfx.js〔86_fx2〕",307],[3736,"76_vfx.js〔132_shieldfx〕",380],[3783,"76_vfx.js〔221_warnfx〕",427],[3956,"208_dmgnum.js",1],[3981,"208_dmgnum.js〔206_hitreact〕",26],[4027,"208_dmgnum.js〔207_heroimpact〕",72],[4131,"208_dmgnum.js〔209_inkfx〕",176],[4282,"208_dmgnum.js〔214_juice〕",327],[4344,"208_dmgnum.js〔313_hitfeel〕",389],[4396,"208_dmgnum.js〔341_fx_read〕",441],[4489,"04_ui.js",1],[4749,"04_ui.js〔05_dialog〕",261],[4904,"04_ui.js〔19_ui8〕",416],[4950,"04_ui.js〔106_play〕",462],[5012,"04_ui.js〔107_ux2〕",524],[5102,"04_ui.js〔130_icons〕",614],[5149,"04_ui.js〔161_hud2〕",661],[5293,"04_ui.js〔273_toast_daily〕",805],[5307,"04_ui.js〔297_bufpop〕",819],[5359,"17_menu2.js",1],[5377,"17_menu2.js〔08_menu〕",19],[5466,"17_menu2.js〔124_statui〕",108],[5524,"17_menu2.js〔188_uiv2〕",166],[5633,"213_title.js",1],[5962,"325_bestiary.js",1],[6155,"325_bestiary.js〔361_sz_lore〕",194],[6372,"72_testui.js",1],[6393,"72_testui.js〔14_cheat〕",22],[6811,"13_weapons.js",1],[6923,"13_weapons.js〔15_skill〕",113],[7140,"13_weapons.js〔55_wpn_v2〕",330],[7662,"77_moves.js",1],[7914,"77_moves.js〔78_mv_ranged〕",253],[7945,"77_moves.js〔81_hiden〕",284],[7981,"77_moves.js〔83_skills〕",320],[8045,"77_moves.js〔85_normal〕",384],[8122,"77_moves.js〔92_lab〕",461],[8701,"109_katana.js",1],[8998,"109_katana.js〔110_katana_hiden〕",298],[9158,"109_katana.js〔111_katana_fx〕",458],[9426,"109_katana.js〔112_nodachi〕",726],[9769,"109_katana.js〔113_naginata〕",1069],[10052,"117_teppo.js",1],[10066,"117_teppo.js〔115_yumi〕",15],[10955,"117_teppo.js〔320_teppo〕",904],[11193,"116_yari_fx.js",1],[11694,"116_yari_fx.js〔169_yarifx〕",502],[11861,"168_wfx.js",1],[11882,"168_wfx.js〔162_fx3〕",22],[12099,"168_wfx.js〔170_wskill〕",239],[12413,"168_wfx.js〔172_stfx〕",553],[12450,"168_wfx.js〔324_stfx2〕",590],[12613,"304_slashfx.js",1],[13697,"305_wpn_rework.js",1],[13722,"305_wpn_rework.js〔298_ndheavy〕",26],[13767,"305_wpn_rework.js〔305_kat_rework〕",71],[13814,"305_wpn_rework.js〔306_nod_rework〕",118],[14048,"305_wpn_rework.js〔307_yari_rework〕",352],[14232,"305_wpn_rework.js〔308_kat_lv〕",536],[14345,"305_wpn_rework.js〔309_nag_rework〕",649],[14591,"305_wpn_rework.js〔310_yumi_rework〕",895],[14771,"330_combo2.js",1],[14790,"330_combo2.js〔244_rhythm〕",20],[15101,"330_combo2.js〔331_movecombo〕",331],[15197,"342_body2.js",1],[15215,"342_body2.js〔128_bunshin〕",19],[15515,"176_skin.js",1],[15536,"176_skin.js〔176_skin2〕",22],[15624,"176_skin.js〔196_jobskin〕",110],[15678,"176_skin.js〔261_soma_wpn〕",164],[15723,"176_skin.js〔262_skin3〕",209],[15762,"145_leon.js",1],[16088,"07_rpg.js",1],[16254,"07_rpg.js〔73_diff〕",167],[16329,"07_rpg.js〔122_bal〕",242],[16478,"07_rpg.js〔133_bal10〕",391],[16514,"07_rpg.js〔179_eqgrow〕",427],[16555,"07_rpg.js〔186_tune〕",468],[16608,"07_rpg.js〔284_balance〕",521],[16768,"16_growth.js",1],[17109,"16_growth.js〔103_title〕",342],[17169,"16_growth.js〔118_progress〕",402],[17223,"16_growth.js〔126_peak〕",456],[17330,"16_growth.js〔180_train10〕",563],[17420,"16_growth.js〔243_job2〕",653],[17607,"58_forge.js",1],[17917,"58_forge.js〔69_items〕",311],[17984,"58_forge.js〔105_forge2〕",378],[18068,"58_forge.js〔127_forge3〕",462],[18134,"58_forge.js〔134_econ〕",528],[18249,"21_shop.js",1],[18417,"21_shop.js〔101_shop2〕",169],[18480,"21_shop.js〔203_kzgear〕",232],[18523,"21_shop.js〔289_xshop〕",275],[18555,"129_magatama.js",1],[18582,"129_magatama.js〔88_rune〕",28],[19416,"129_magatama.js〔352_sz_gear〕",862],[19614,"256_items.js",1],[19643,"256_items.js〔100_meibutsu〕",30],[19782,"256_items.js〔138_feather〕",169],[19959,"256_items.js〔257_eqskill〕",346],[20073,"256_items.js〔259_beast〕",460],[20176,"256_items.js〔287_ring_clone〕",563],[20247,"256_items.js〔302_runefx〕",634],[20272,"256_items.js〔303_eqsk2〕",659],[20346,"256_items.js〔358_jxp〕",733],[20374,"26_boss.js",1],[21185,"27_boss_chapters.js",1],[21216,"27_boss_chapters.js〔27_boss_kappa〕",32],[21390,"27_boss_chapters.js〔29_boss_kyubi〕",206],[21721,"27_boss_chapters.js〔30_boss_raiju〕",537],[21900,"27_boss_chapters.js〔31_boss_oni〕",716],[22076,"27_boss_chapters.js〔32_boss_orochi〕",892],[22304,"27_boss_chapters.js〔33_boss_osakabe〕",1120],[22491,"27_boss_chapters.js〔34_boss_shuten〕",1307],[22637,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1453],[22825,"27_boss_chapters.js〔36_boss_watatsumi〕",1641],[22971,"27_boss_chapters.js〔37_boss_izanami〕",1787],[23111,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1927],[23329,"27_boss_chapters.js〔39_boss_ibaraki〕",2145],[23554,"27_boss_chapters.js〔40_boss_doma〕",2370],[23713,"27_boss_chapters.js〔41_boss_yoshitsune〕",2529],[23867,"42_boss_dungeon.js",1],[23890,"42_boss_dungeon.js〔28_trial〕",24],[23983,"42_boss_dungeon.js〔42_boss_susanoo〕",117],[24102,"42_boss_dungeon.js〔43_boss_seimei〕",236],[24237,"42_boss_dungeon.js〔44_boss_ezo〕",371],[24377,"42_boss_dungeon.js〔45_boss_mini〕",511],[24601,"42_boss_dungeon.js〔46_boss_hidden〕",735],[24763,"42_boss_dungeon.js〔71_dungeon〕",897],[24799,"139_foeai.js",1],[24833,"139_foeai.js〔131_foes〕",35],[25425,"139_foeai.js〔187_norm2〕",627],[25590,"139_foeai.js〔285_slots〕",792],[25631,"139_foeai.js〔300_anlock〕",833],[25662,"139_foeai.js〔353_elite_ai〕",864],[25781,"139_foeai.js〔364_foe_poise〕",983],[25886,"205_yskill.js",1],[25913,"205_yskill.js〔197_slow〕",28],[25945,"205_yskill.js〔202_ids〕",60],[26059,"205_yskill.js〔204_yokai〕",174],[26705,"205_yskill.js〔210_yskill3〕",820],[27099,"205_yskill.js〔205_xcast〕",1214],[27154,"142_yvent.js",1],[27314,"142_yvent.js〔143_yaff〕",161],[27390,"142_yvent.js〔294_yokai_more〕",237],[27513,"49_party.js",1],[27543,"49_party.js〔47_partner〕",31],[27838,"49_party.js〔50_party_kit〕",326],[28119,"49_party.js〔51_party_grow〕",607],[28239,"49_party.js〔60_pkit2〕",727],[28319,"49_party.js〔75_partyup〕",807],[28392,"49_party.js〔97_partner5〕",880],[28518,"49_party.js〔99_partner6〕",1006],[28693,"49_party.js〔167_pskill〕",1181]];

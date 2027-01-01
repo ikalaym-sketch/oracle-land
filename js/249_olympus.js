@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 249_olympus.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -462,7 +463,7 @@ G.MOD(2330, '251_ol_bosses', (function () {
  */
 G.MOD(2340, '252_ol_field', (function () {
   'use strict';
-  const SC = G.SC, F = G.FN.flags, say = G.FN.say, nar = G.FN.nar, any = t => (G.OLS && G.OLS.any ? G.OLS.any(t) : say('白丸', t));
+  const SC = G.SC, F = G.FN.flags, say = G.FN.say, nar = G.FN.nar, any = t => (G.OLS && G.OLS.any ? G.OLS.any(t) : say('shiro', t));
   const P = {
     O01: { lv: 112, foes: ['ol_spartoi', 'ol_centaur'], elite: ['ol_talos', '青銅巨人塔羅斯'], boss: 'ol_minotaur', flag: 'ol_minotaur', nm: '米諾陶洛斯',
       in: '牆上的斧頭記號……兩邊都有刃。',
@@ -490,13 +491,13 @@ G.MOD(2340, '252_ol_field', (function () {
         S.say(G.LN('252_ol_field.11'), () => P.forEach(([x, y], i) => { S.prop(OBJ('sluice_windlass'), x, y, { wk: 1.0 }); S.pt('w' + i, x, y + 14, '水閘', () => { S.rm('w' + i); S.fight('守著水閘的鳥妖', [{ t: ['ol_stymphalian', 'ol_harpy'], n: 3 }], () => { n++; for (let j = 0; j < 7; j++) S.later(j * 6, () => { const a = x + (484 - x) * j / 6, b = y + (600 - y) * j / 6; S.fx('b_kappa', 'kappataisho_tide_wave', { x: a, y: b, size: HK(b) * 1.8, by: 'w', anc: 'b', tpf: 4 }); S.fx('x2_core', 'fx_smoke', { x: a, y: b - 20, size: HK(b) * 2, by: 'w', tpf: 6, a: 0.8, tint: '235,240,245' }); });
               G.UI.toast('水閘　' + n + '／3'); if (n < 3) return; S.cam(484, 560); S.later(40, () => hop(AN[3], 600, 664, 2.6)); S.later(100, () => S.say(Q.Lx(nar('（水沖過熔岩，冒出一整片白煙。小鹿第一個跳了下來。）'), Q.ifp('kuzuha', '……兔子剛才，是不是站在鹿的頭上？')), () => { S.cam(); [3, 1, 2, 0].forEach((k, j) => S.later(j * 12, () => hop(AN[k], -60, AN[k].y + 60, 2.8))); S.later(70, () => S.end()); })); }); }, { obj: null, free: 1 }); })); }, cb) };
   /* 石像之庭：照美杜莎說的，找出三個還救得回來的人 */
-  function statues() { SCN(S => { S.here('美杜莎', '士兵', '婦人', '年輕人'); const 美 = t => say('美杜莎', t), md = S.star('美杜莎', 1040, 600, { face: -1 }), ST9 = '#8f8e8a'; let ask = 0; S.every(() => { const n = md.n; if (n && n.u && !n._k) { n._k = 1; n.clip = n._idle = n.u.act.md_sorrow || n._idle; } });
-      const G9 = [['a', 300, 700, () => S.prop(OBJ('petrified_soldier'), 300, 700, { wk: 0.95 }), '舉盾的士兵', 0, 'n_gd_soldier', G.LN('252_ol_field.12')], ['b', 560, 560, () => S.prop(OBJ('petrified_woman'), 560, 560, { wk: 0.95 }), '提籃子的婦人', 1, 'n_ep_flower', G.LN('252_ol_field.13')], ['c', 760, 770, () => S.pet('n_ep_marco', 760, 770, 1, { dye: ST9, fz: 0, act: 'talk', noSh: 1 }), '拿著花的年輕人', 2, 'n_ep_marco', G.LN('252_ol_field.14')],
+  function statues() { if (G.AFX) G.AFX.pre(['b_ol_polyphemus']);   /* 石像碎開用的碎石圖，先載好 */ SCN(S => { S.here('美杜莎', '士兵', '婦人', '年輕人'); const 美 = t => say('ol_medusa', t), md = S.star('美杜莎', 1040, 600, { face: -1 }), ST9 = '#8f8e8a'; let ask = 0; S.every(() => { const n = md.n; if (n && n.u && !n._k) { n._k = 1; n.clip = n._idle = n.u.act.md_sorrow || n._idle; } });
+      const G9 = [['a', 300, 700, () => S.prop(OBJ('petrified_soldier'), 300, 700, { wk: 0.95 }), '舉盾的士兵', 0, 'tk_gr_shield', G.LN('252_ol_field.12')], ['b', 560, 560, () => S.prop(OBJ('petrified_woman'), 560, 560, { wk: 0.95 }), '提籃子的婦人', 1, 'n_ep_flower', G.LN('252_ol_field.13')], ['c', 760, 770, () => S.pet('n_ep_marco', 760, 770, 1, { dye: ST9, fz: 0, act: 'talk', noSh: 1 }), '拿著花的年輕人', 2, 'n_ep_marco', G.LN('252_ol_field.14')],
         ['d', 180, 560, () => S.pet('n_ep_guard', 180, 560, 1, { dye: ST9, fz: 0, noSh: 1 }), '抱頭的守衛', -1], ['e', 700, 480, () => S.pet('n_ep_nun', 700, 480, 1, { dye: ST9, fz: 0, noSh: 1 }), '低頭的女人', -1], ['f', 460, 800, () => S.pet('n_ep_fisher', 460, 800, 1, { dye: ST9, fz: 0, noSh: 1, face: -1 }), '轉身的漁夫', -1]];
       S.prop(OBJ('flower_bed_bloom'), 788, 778, { wk: 0.3 });
       const HINT = ['一個舉著盾。他不是在擋我，是在擋後面的人。', '一個提著籃子。她是來送麵包的。', '還有一個，在笑。只有他是笑著的。'], O = {};
       const next = () => { if (ask >= 3) return S.later(20, () => { S.cam(); S.end(); }); S.say([美(HINT[ask])]); };
-      S.say(G.LN('252_ol_field.15'), () => { G9.forEach(([id, x, y, mk, nm, o, u, L]) => { O[id] = mk(); S.pt(id, x, y + 10, nm, () => { if (o !== ask) return S.say(o < 0 ? G.LN('252_ol_field.16') : G.LN('252_ol_field.17')); S.rm(id); const kk = HK(y); S.fx('fx_seal_big', 'shatter', { x, y: y - kk * 0.5, size: kk * 1.8, by: 'w', tpf: 3, tint: '220,215,205' }); S.smoke(x, y, 1.5); S.drop(O[id]); S.pet(u, x, y, 1, { face: 1040 > x ? 1 : -1 }); S.later(24, () => S.say(L, () => { ask++; next(); })); }, { obj: null, free: 1 }); }); next(); }); }, () => {}); }
+      S.say(G.LN('252_ol_field.15'), () => { G9.forEach(([id, x, y, mk, nm, o, u, L]) => { O[id] = mk(); S.pt(id, x, y + 10, nm, () => { if (o !== ask) return S.say(o < 0 ? G.LN('252_ol_field.16') : G.LN('252_ol_field.17')); S.rm(id); const kk = HK(y); S.fx('b_ol_polyphemus', 'fx_boulder_impact', { x, y: y + 4, size: kk * 2.1, by: 'w', anc: 'b', tpf: 4, tint: 'stone' }); S.smoke(x, y, 1.5); S.drop(O[id]); S.pet(u, x, y, 1, { face: 1040 > x ? 1 : -1 }); S.later(24, () => S.say(L, () => { ask++; next(); })); }, { obj: null, free: 1 }); }); next(); }); }, () => {}); }
   const ST = { map: null, wave: 0, mobs: [], busy: 0 };
   const lvOf = c => G.GDLV ? (SC.def.lv || c.lv) : Math.max(c.lv, ((G.RPG && G.RPG.d().lv) || 1));   /* r3.429.0：外傳等級改由 265 換算 */
   function elite(c, x, y) { const e = G.spawnOni(x, y, 30, lvOf(c) + 2, c.elite[0]); if (!e) return null; e.elite = c.elite[1]; e.hp = e.hpMax = e.hpMax * 3; if (c.elite[0] === 'ol_cyclops') { e.ratio = (e.ratio || 1) * 1.25; e.atk = Math.round(e.atk * 1.3); } return e; }
@@ -867,7 +868,7 @@ G.MOD(2360, '254_ol_story', (function () {
   'use strict';
   const Q = G.QST; if (!Q) return;
   const F = G.FN.flags, SC = G.SC, ctx = G.ctx;
-  const say = G.FN.say, nar = G.FN.nar, 雅 = t => say('雅典娜', t);
+  const say = G.FN.say, nar = G.FN.nar, 雅 = t => say('sz_athena', t);
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
   const any = t => { const L = team(); return say(L.length ? PN[L[0]] : G.DOGHERE() ? '白丸' : G.SOLOWHO(), t); };

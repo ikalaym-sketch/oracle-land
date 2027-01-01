@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 144_rebirth.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -445,7 +446,7 @@ G.MOD(1790, '194_ng2', (function () {
   const RIT = () => sayL([['', '（出雲大社的地上，畫著一個比神社還大的法陣。晴明站在陣眼，役小角在陣外結印。）'], ['seimei', '都拿回來了？'], ['xue', '十二顆玉，和珠心。'],
     ['seimei', '把它們放進陣裡。天之脈、地之脈，放在兩邊。'], ['seimei', '小角。'], ['enno', '知道。'], ['', '（役小角雙手合印。十二顆玉一顆顆浮起，繞著珠心轉。）'],
     ['seimei', '天之脈、地之脈，加上寶珠……開門！'], ['enno', '給我——開！'], ['', '（陣的正中央裂開一道黑縫，從裡面伸出一隻巨大的手。）'], ['seimei', '來了。這就是牠的本體。'],
-    ['禍津日', '……是誰。是誰把我叫醒的。'], ['soma', '是我們。這次，你不用再回去睡了。']]);
+    ['magatsuhi', '……是誰。是誰把我叫醒的。'], ['soma', '是我們。這次，你不用再回去睡了。']]);
   const sei = () => G.NPC.find(o => o.name === '安倍晴明' && o.x > -999);   /* 本圖的晴明（隱藏線的像或原本的 NPC 都算） */
   NG2.ritual = function () { if (busy()) return; rit = 1; const sm = sei(); if (sm) { G.H.x = sm.x - G.HERO_H * SC.depth(sm.y) * 2.3; G.H.y = sm.y + 20; G.H.face = 1; }   /* 主角站到陣外，鏡頭照到法陣、天地兩脈和寶珠 */ G.DLG.start(RIT(), () => { boss(); G.STORY.later(90, () => { rit = 0; }); }); };
   /* r3.291.1：布陣召喚時，天之脈、地之脈的力量浮在陣的兩側，寶珠（十二顆玉＋珠心）浮在中央；召出禍津日後散去 */
@@ -464,15 +465,15 @@ G.MOD(1790, '194_ng2', (function () {
       const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2], lv = Math.max(d.lv || 1, G.RPG.effLv ? G.RPG.effLv() : (G.RPG.d().lv || 1)) + 5;
       const enc = B.start('omagatsuhi', { x: c[0] + 180, y: c[1], lv, sub: '寶珠召來的本體', onWin: after }); if (!enc) return; enc.ng2f = { ph: 1, t: 0, sum: 0, kids: [] }; enc.name = '禍津日';
       for (const u of enc.units) { u.hp = u.hpMax = u.hpMax * 10; u.name = '禍津日'; } enc.v.H2 = enc.units[0].hpMax * 0.55 / 1.55;
-      G.UI.banner('禍津日', '寶珠召來的本體'); FT = enc; G.STORY.later(30, () => G.DLG.start(sayL([['禍津日', '區區人類……還有一群拿著碎玉的妖怪……'], ['禍津日', '三百年前，我只差一步。這一次，我要全部吞掉。']]))); }, e => { console.warn('ng2 boss', e); G.UI.toast('載入失敗，請再和晴明說一次話'); }); }
+      G.UI.banner('禍津日', '寶珠召來的本體'); FT = enc; G.STORY.later(30, () => G.DLG.start(sayL([['magatsuhi', '區區人類……還有一群拿著碎玉的妖怪……'], ['magatsuhi', '三百年前，我只差一步。這一次，我要全部吞掉。']]))); }, e => { console.warn('ng2 boss', e); G.UI.toast('載入失敗，請再和晴明說一次話'); }); }
   (function hkF() { const B = G.BOSS; if (!B || !B.DEF || !B.DEF.omagatsuhi) return G.WAIT(hkF, 100); const D = B.DEF.omagatsuhi, fl0 = D.floor;
     D.floor = function (e) { const f = fl0 ? fl0.call(this, e) : null; const q = e.enc && e.enc.ng2f; if (q && q.ph === 1) return Math.max(f || 0, e.hpMax * 0.5); return f; }; })();
   function half(enc) { const e = enc.units[0], q = enc.ng2f; q.ph = 1.5;
-    G.DLG.start(sayL([['禍津日', '這次我絕對不會再被封印的……'], ['', '（一道黑影從陣外衝進來，擋在蒼真前面。）'], ['doma', '我遠遠就感到不祥的氣息……沒想到你這麼快就復活了……'], ['doma', '不能讓雪的犧牲白費。'],
-      ['禍津日', '嘿，道摩……你們的犧牲，都只會成為我的力量，不要做夢了。'], ['', '（禍津日的身體裂開，新的形體從裡面站起來。）'], ['xue', '牠身上那些光……是人的名字？'], ['seimei', '牠吞的就是人脈之力。被忘記的東西，全都進了牠的肚子。']]), () => {
+    G.DLG.start(sayL([['magatsuhi', '這次我絕對不會再被封印的……'], ['', '（一道黑影從陣外衝進來，擋在蒼真前面。）'], ['doma', '我遠遠就感到不祥的氣息……沒想到你這麼快就復活了……'], ['doma', '不能讓雪的犧牲白費。'],
+      ['magatsuhi', '嘿，道摩……你們的犧牲，都只會成為我的力量，不要做夢了。'], ['', '（禍津日的身體裂開，新的形體從裡面站起來。）'], ['xue', '牠身上那些光……是人的名字？'], ['seimei', '牠吞的就是人脈之力。被忘記的東西，全都進了牠的肚子。']]), () => {
       e.hp = e.hpMax; q.ph = 2; enc.v.H2 = e.hpMax * 0.55 / 1.55; G.UI.banner('禍津日・第二形態', '血量回滿了');
       const a = G.BOSS.allyStart('doma', { x: G.H.x - 80, y: G.H.y, hpk: 4, name: '道摩', pid: 'doma' }); if (a) { q.ally = a; for (const u of a.units) u.name = '道摩'; } }); }
-  function summon(enc, line) { const B = G.BOSS, main = B.enc, q = enc.ng2f; G.DLG.start([say('禍津日', line), ...G.LN('194_ng2.23')], () => {
+  function summon(enc, line) { const B = G.BOSS, main = B.enc, q = enc.ng2f; G.DLG.start([say('magatsuhi', line), ...G.LN('194_ng2.23')], () => {
       const d = SC.def, c = (d.nodes && d.nodes.center) || [d.w / 2, d.h / 2]; [['h_katashiro', -260], ['h_chigaeshi', 260]].forEach(([id, dx]) => { const e2 = B.start(id, { x: c[0] + dx, y: c[1] + 40, lv: main.units[0].lv - 3, sub: '影' }); B.enc = main;
         if (e2) { e2.name = (id === 'h_chigaeshi' ? '荒魂' : '形代御前') + '之影'; for (const u of e2.units) { u.hp = u.hpMax = Math.round(u.hpMax * 0.5); u.alpha = 0.85; } q.kids.push(e2); } });
       G.UI.banner('影子出現了', '先打散形代御前和荒魂的影子'); }); }

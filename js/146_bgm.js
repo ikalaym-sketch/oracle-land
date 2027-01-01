@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 146_bgm.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -106,6 +107,7 @@ G.MOD(1410, '146_bgm', (function () {
 /* ■ 216_sfx
  * 說明    : 音效管理。設定都在 data/table/216_sfx.json（誰用哪一組喊聲、哪個特效用哪個聲音、哪張地圖有什麼環境音、每一類的機率與上限），這裡只有規則。
  *           1. 同時最多 18 聲，2 聲留給預警；滿了先丟不重要的、遠的、快播完的。同一種隔 0.08～0.3 秒才再響；音高隨機 ±5%；依左右位置分聲道、越遠越小聲。
+ *              妖怪、頭目、夥伴的聲音另外放大（表的 UP：類別 → 倍數）、遠了少減一點，走自己一條線，不會被主角連續打中的聲音壓下去；最後一起過防爆音。
  *           2. 喊聲：主角連段第一下看機率、最後一下與奧義一定喊；夥伴、妖怪、頭目出招時喊（同一組不連續用同一段）。頭目女性不喊。
  *           2b. 出招聲：普攻、招式真的打下去的那一格才響（SX.land，所有妖怪、頭目同一條規則）；起手只有喊聲。
  *           3. 特效聲照屬性：205（妖怪、頭目舊特效）、26 mx（頭目共用畫面）、305 split（裂地）各叫一次 SX.el／SX.mx，不用每招各寫。
@@ -119,11 +121,17 @@ G.MOD(2930, '216_sfx', (function () {
   'use strict';
   const AU = G.AU; if (!AU) return; const T = G.DATA['216_sfx'].T, GR = T.GR, IDX = T.IDX, CL = T.CL, SC = G.SC, H = G.H, HH = G.FN.hh, rnd = G.FN.rnd;
   const SX = G.SFX = { on: true, max: 18, voices: [], last: {}, FILE: {}, ready: false, T, log: null };
-  const D = () => (G.SAVE && G.SAVE.data) || {}, VOLS = [0.45, 0.8, 1.15], ENVV = [0, 0.5, 1, 1.7], vol = () => VOLS[D().sfxV === undefined ? 1 : D().sfxV] || 0.8, envV = () => ENVV[D().envV === undefined ? 2 : D().envV];
-  let ac = null, master = null, revIn = null, SR = 44100;
+  const D = () => (G.SAVE && G.SAVE.data) || {}, VOLS = [[0.4, 1, 0], [0.8, 1, 0], [1, 1.8, 2]], ENVV = [0, 0.5, 1, 1.7], lvV = () => { const i = D().sfxV === undefined ? 1 : D().sfxV; return VOLS[i] ? i : 1; }, vol = () => 1.5, envL = 0.8,   /* 音效小／中／大＝最後輸出才調（VOLS：[輸出, 過防爆音之前加多少, 要不要軟頂]）；前面的混音固定，不然一大聲就全被壓成一樣。envL＝環境音的基準，跟音效分開 */ envV = () => ENVV[D().envV === undefined ? 2 : D().envV];
+  let ac = null, master = null, foeBus = null, revIn = null, pre9 = null, post9 = null, top9 = null, lv9 = -1, SR = 44100;
+  function level() { const i = lvV(); if (!post9 || i === lv9) return; lv9 = i; const [o, k, s] = VOLS[i]; pre9.gain.value = k; post9.disconnect(); if (s) { post9.gain.value = o / s; post9.connect(top9); } else { post9.gain.value = o; post9.connect(ac.destination); } }   /* 設定換了才改；大：先除 2 再進軟頂（軟頂的曲線自己乘 2） */
   /* ---------- 開聲音：總線＋壓縮（很多聲音一起響不會爆）＋一個共用短殘響 ---------- */
   function init() { if (SX.ready) return true; ac = AU.ac; if (!ac) return false; SR = ac.sampleRate;
-    master = ac.createGain(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18; master.connect(comp); comp.connect(ac.destination);
+    master = ac.createGain(); const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.18; master.connect(comp);
+    /* 妖怪、頭目、夥伴自己一條線，主角連續打中的時候不會被壓下去；兩條線最後一起過防爆音 */
+    foeBus = ac.createGain(); const c2 = ac.createDynamicsCompressor(); c2.threshold.value = -14; c2.knee.value = 10; c2.ratio.value = 3; c2.attack.value = 0.004; c2.release.value = 0.15; foeBus.connect(c2);
+    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.08; pre9 = ac.createGain(); comp.connect(pre9); c2.connect(pre9); pre9.connect(lim); post9 = ac.createGain(); lim.connect(post9);
+    /* 軟頂：只有「大」會經過，0.7 以下原樣，以上慢慢收住、不超過 0.98，不會破音 */
+    top9 = ac.createWaveShaper(); { const N = 2049, c = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1, a = Math.abs(x) * 2; c[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); } top9.curve = c; } top9.connect(ac.destination); lv9 = -1; level();
     const rev = ac.createConvolver(), L = Math.floor(SR * 0.8), ir = ac.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6) * (i < SR * 0.012 ? i / (SR * 0.012) : 1); } rev.buffer = ir;
     revIn = ac.createGain(); revIn.gain.value = 0.55; revIn.connect(rev); rev.connect(master); SX.ready = true;
     Object.keys(OLD).forEach((k, i) => setTimeout(() => get(k).catch(() => {}), 120 + i * 60)); ['v', 'r', 'm'].forEach((g, i) => setTimeout(() => pack(g).catch(() => {}), 1200 + i * 500)); return true; }
@@ -155,9 +163,9 @@ G.MOD(2930, '216_sfx', (function () {
     SX.last[lk] = t; const id = grp ? one(grp) : k, v = { cl, pr: C[3], d, end: t + 1, s: null, g: null }; V.push(v); const off = () => { const i = V.indexOf(v); if (i >= 0) V.splice(i, 1); };
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     get(id).then(b => { if (!V.includes(v)) return; if (ac.currentTime - t > 0.16) return off();   /* 第一次用要先解檔；超過 0.16 秒就不響，免得跟畫面對不上 */
-      const s = ac.createBufferSource(), g = ac.createGain(), m = MIX[id] || [C[4], 0.05]; s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.fixed ? 1 : rnd(0.95, 1.05)); g.gain.value = m[0] * (o.g || 1) * vol() * (1 - 0.55 * Math.min(1, d)); let n = g; s.connect(g);
+      level(); const s = ac.createBufferSource(), g = ac.createGain(), m = MIX[id] || [C[4], 0.05]; s.buffer = b; s.playbackRate.value = (o.rate || 1) * (o.fixed ? 1 : rnd(0.95, 1.05)); const up = T.UP[cl]; g.gain.value = m[0] * (o.g || 1) * vol() * (up || 1) * (1 - (up ? 0.3 : 0.55) * Math.min(1, d)); let n = g; s.connect(g);
       if (ac.createStereoPanner && o.x !== undefined) { const p = ac.createStereoPanner(), sx = SC.toScreen ? SC.toScreen(o.x, 0).x : G.LW / 2; p.pan.value = Math.max(-0.7, Math.min(0.7, (sx / G.LW - 0.5) * 1.4)); g.connect(p); n = p; }
-      n.connect(master); if (m[1]) { const r = ac.createGain(); r.gain.value = m[1]; n.connect(r); r.connect(revIn); } s.onended = off; v.s = s; v.g = g; v.end = ac.currentTime + b.duration / s.playbackRate.value; s.start(); if (SX.log) SX.log.push([G.t, id, cl, Math.round(d * 100) / 100]); }, off); return true; };
+      n.connect(up ? foeBus : master); if (m[1]) { const r = ac.createGain(); r.gain.value = m[1]; n.connect(r); r.connect(revIn); } s.onended = off; v.s = s; v.g = g; v.end = ac.currentTime + b.duration / s.playbackRate.value; s.start(); if (SX.log) SX.log.push([G.t, id, cl, Math.round(d * 100) / 100, o.g || 1, s.playbackRate.value]); }, off); return true; };
   /* 背景音樂壓低一下（頭目擊破） */
   SX.duck = function (ms, k) { const a = AU.cur && AU.el[AU.cur]; if (!a || a._dk) return; const v0 = a.volume; a._dk = 1; a.volume = v0 * (k || 0.55); setTimeout(() => { a.volume = v0; a._dk = 0; }, ms || 600); };
   /* ---------- 主角：揮擊（舊的 AU.sfx 入口）＋喝聲（連段第一下看機率，最後一下、奧義一定喊） ---------- */
@@ -249,7 +257,7 @@ G.MOD(2930, '216_sfx', (function () {
     /* 腳步：附近沒有怪、3 秒沒在打，才很小聲地響；一出現怪就停。落腳時間照走路圖的長度，一輪兩步 */
     if (H.st === 'walk' && G.t - calmT > 180 && envV()) { const u = G.WPN.unit && G.WPN.unit(), r = u && u.act && (u.act[H.run ? 'run' : 'walk'] || u.act.walk), T2 = (r && G.ANIM.dur(r) / 2) || 300, k = Math.floor((H.ms || 0) / T2); if (k !== st9) { st9 = k; const c = MF && MF.cur, g = T.STEP[(c && c.wet && /dirt|mud/.test(c.ground)) || (MF && MF.wxNow === 'r') ? 'water' : (c && c.ground) || 'dirt'] || T.STEP.dirt; env(g[0], 0.09 * g[1], g[2]); } } };
   /* ---------- 環境音：不算在 16 聲裡。天氣一條、地方最多兩條、鳥叫蟲鳴一條；慢慢淡入淡出 ---------- */
-  function env(k, g, rate) { if (!init() || document.hidden) return; const L = GR[k]; if (!L || !L.length) return; get(one(L)).then(b => { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; s.playbackRate.value = (rate || 1) * rnd(0.94, 1.06); v.gain.value = g * envV() * vol(); s.connect(v); v.connect(master); s.start(); if (SX.log) SX.log.push([G.t, k, 'env', 0]); }, () => {}); }
+  function env(k, g, rate) { if (!init() || document.hidden) return; const L = GR[k]; if (!L || !L.length) return; get(one(L)).then(b => { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; s.playbackRate.value = (rate || 1) * rnd(0.94, 1.06); level(); v.gain.value = g * envV() * envL; s.connect(v); v.connect(master); s.start(); if (SX.log) SX.log.push([G.t, k, 'env', 0]); }, () => {}); }
   SX.env = env; SX.leave = (a, b) => { const M = G.MAPFX; if (SX.ready && AU.sfxOn() && M && M.indoor && !!M.indoor(a) !== !!M.indoor(b)) SX.play('door', { cl: 'ui' }); }; SX.forge = () => { SX.play('anvil', { cl: 'ui' }); setTimeout(() => SX.play('forge', { cl: 'ui' }), 380); };
   const EN = SX.EN = {};
   function want() { const w = {}, id = SC.id, MF = G.MAPFX; if (!SX.on || !AU.sfxOn() || !envV() || document.hidden || G.mode !== 'play' || !id || !MF) return w; const c = MF.sid === id ? MF.cur : null, ind = MF.indoor && MF.indoor(id), wx = MF.wxNow || '', P = (c && c.parts) || [], rain = wx === 'r' || P.includes('rain') || MF.rainAt === id, k = T.PLACE[(G.EXPLORE && G.EXPLORE.IMG && G.EXPLORE.IMG[id]) || id] || T.PLACE[id];
@@ -258,7 +266,7 @@ G.MOD(2930, '216_sfx', (function () {
     if (!ind && !rain && !/[RS]/.test(wx) && MF.can && MF.can(id) && !new RegExp(T.NOLIFE).test(id)) { const n = MF.isNight() || (MF.isN && MF.isN(id)); if (n) w[new RegExp(T.BUG).test(id) ? 'bug' : 'cricket'] = 0.2; else if (!w.sea1 && !w.sea2) w.bird = 0.17; }
     if (id === 'hub_city' && G.HUBV && G.HUBV.state && G.HUBV.state() === 'war') w.blaze = 0.2;
     const f = G.t - calmT < 180 ? 0.65 : 1; for (const n in w) w[n] *= f; return w; }
-  setInterval(() => { if (!SX.ready) return; const w = want(), v0 = envV() * vol() * 0.8, t = ac.currentTime;
+  setInterval(() => { if (!SX.ready) return; level(); const w = want(), v0 = envV() * envL * 0.8, t = ac.currentTime;
     for (const n in w) if (!EN[n]) { const o = EN[n] = { g: ac.createGain(), s: null, z: 0 }; o.g.gain.value = 0; o.g.connect(master); bytes('amb_' + n).then(a => dec(a.slice(0))).then(b => { delete PK['amb_' + n]; if (EN[n] !== o) return; const s = o.s = ac.createBufferSource(), l = T.LOOP[n] || b.duration - 0.45; s.buffer = b; s.loop = true; s.loopStart = 0.1; s.loopEnd = Math.min(b.duration - 0.02, 0.1 + l); s.connect(o.g); s.start(0, 0.1 + Math.random() * l * 0.9); }, () => { if (EN[n] === o) delete EN[n]; }); }
     for (const n in EN) { const o = EN[n], g = (w[n] || 0) * v0; o.g.gain.setTargetAtTime(g, t, 0.7); if (w[n]) o.z = 0; else if (++o.z > 8) { try { if (o.s) o.s.stop(); } catch (e) {} o.g.disconnect(); delete EN[n]; } }
     /* 屋簷滴水、山洞滴水、夜裡遠遠的狼嚎 */

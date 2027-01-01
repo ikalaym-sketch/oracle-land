@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 93_kassen.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -967,7 +968,7 @@ G.MOD(920, '93_kassen', (function () {
   K.open = () => { K.menu = { k: 'bugyo', tab: 0 }; };
   const MAGO = n => n && /孫六/.test(n.name || '');
   function magoTalk(n) { const says = ['兵、柵、家紋，都歸我管。軍功拿來，我幫你練。', '城門我守著。合戰的事，找我就對了。', '……肩膀好了。弓組的人也補齊了。'];
-    const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(n) : null; G.SHOPTALK(n, { open: d || [{ who: n.name, text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
+    const d = Math.random() < 0.6 && G.AMB.dayLine ? G.AMB.dayLine(n) : null; G.SHOPTALK(n, { open: d || [{ ...G.ID.sp(n), text: says[Math.floor(Math.random() * says.length)] }], acts: [{ label: '軍備', run: K.open }] }); }
   (function hkM() { if (!G.STORY || !G.STORY.step || !G.SHOPTALK) return G.WAIT(hkM, 100); const s0 = G.STORY.step.bind(G.STORY); let tk = 0;
     G.STORY.step = function () { s0(); if (++tk % 30 || SC.id !== 'hub_city') return; for (const n of G.NPC) if (MAGO(n) && n.amb && !n.evOff) { if (!n._kzT || n.ferTalk !== n._kzT) { n._kzT = () => magoTalk(n); n.fer = 1; n.ferTalk = n._kzT; n.kzActs = [{ label: '軍備', run: K.open }]; } if (!n.onTalk) n.onTalk = n.ferTalk; } }; })();
   function bugyoNpc() { return;   /* r3.797.0：改由孫六受理 */ if (!G.AMB || !G.AMB.add) return; const g = ((G.D.scenes.hub_city || {}).nodes || {}).center; if (!g) return;
@@ -1006,7 +1007,7 @@ G.MOD(920, '93_kassen', (function () {
 (function bootC() {
   if (!G.QSTAGE || !G.QSTAGE.scene || !G.QST || !G.QST.Lx || !G.QST.ifp || !G.MYE || !G.MYE.X || !G.MALLY || !G.OCC || !G.OCC.add || !G.D || !G.D.scenes || !G.ASSET || !G.HUB || !G.HUB.travel || !G.STORY || !G.STORY.onEnter || !G.STORY.objective) return G.WAIT(bootC, 120);
   const SC = G.SC, H = G.H, Q = G.QST, ctx = G.ctx, { elx, HK, kOf } = G.MYE.X, CP = G.CAMP = { on: null, F: null, req: null, D: [], by: {}, map: {} };
-  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('蒼真', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
+  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('soma', t), ifp = Q.ifp, inP = id => !!(G.TEXT && G.TEXT.ok && G.TEXT.ok({ party: id }));
   const 孫 = t => say('magoroku', t), 冬 = t => say('toma', t), DN = G.FN.isDone, fl = G.FN.flags;
   const SVA = () => { const d = G.SAVE.data; return d.camp || (d.camp = {}); }, sv = D => { const s = SVA(); return s[D.id] || (s[D.id] = {}); }, mark = G.FN.dirty;
   const fell = () => DN('hw1') || !!(Q.active && Q.active('hw1')) || !!fl().toma_captain;   /* 兩岸城被攻破以後：孫六手受傷，不帶隊 */
@@ -1351,7 +1352,7 @@ G.MOD(920, '93_kassen', (function () {
       reL: () => G.LN('c2.11'), reWho: ['n_p_gohei', '五平', 'gohei'] }); }
 
   /* 第 4 章　占了礦山的山賊 */
-  { const 礦 = t => say('礦工', t);
+  { const 礦 = t => say('miner', t);
     CP.add({ id: 'c4', ch: 4, rocks: 1, map: 'CAMP_04', ter: 'forest', wall: 'jp_2_stockade', wallN: '木柵', name: '占了礦山的山賊', road: 'W_R04_01', desc: '山賊占了礦坑，把礦工關在裡面挖礦。', text: '去礦坑看看', reward: { gold: 240, exp: 320 },
       need: () => DN('c4_after'), stand: [800, 640], giverAt: [880, 610], post: [1200, 575],
       giver: { at: 'center', dx: 40, u: 'n_p_heihachi', name: '平八', pid: 'heihachi', lines: () => G.LN('c4.1') }, short: () => G.LN('c4.2'),
@@ -1374,9 +1375,9 @@ G.MOD(920, '93_kassen', (function () {
       reL: () => G.LN('c4.9'), reWho: ['n_p_heihachi', '平八', 'heihachi'] }); }
 
   /* 第 6 章　妖怪群聚 */
-  { const 旅 = t => say('旅人', t);
+  { const 旅 = t => say('traveler_man', t);
     /* 城破以後冬馬是隊長：士兵說冬馬以前說的話，冬馬說孫六以前說的話 */
-    const sw = L => (fell() ? L.map(l => (l && l.who === 'toma' ? { who: '士兵', text: l.text } : l && l.who === 'magoroku' ? { who: 'toma', text: l.text } : l)) : L);
+    const sw = L => (fell() ? L.map(l => (l && l.who === 'toma' ? { who: 'soldier_man', text: l.text } : l && l.who === 'magoroku' ? { who: 'toma', text: l.text } : l)) : L);
     CP.add({ id: 'c6', ch: 6, lv: 42, map: 'CAMP_06', ter: 'yokai', wall: 'yk_2_bone', gateN: '骨門', wallN: '骨牆', towN: '骨塔', gateGoal: '打破骨門', name: '妖怪群聚', road: 'Q_road_pine', desc: '去看螢火蟲的五個客人，一個晚上沒回來。', text: '去有光的地方看看', reward: { gold: 320, exp: 420 },
       need: () => DN('c6_after'), stand: [760, 660], giverAt: [850, 640], post: [1220, 600],
       giver: { at: 'center', dx: 10, u: 'n_t_human_carrier', name: '挑夫太吉', pid: 'takichi', lines: () => G.LN('c6.1') }, short: () => G.LN('c6.2'),
@@ -1459,8 +1460,8 @@ G.MOD(920, '93_kassen', (function () {
       wait: S => [S.who('n_toma', '冬馬', 860, 700, { pid: 'toma', face: -1 })],
       mob: ['doma_spear_soldier', 'doma_shield_soldier', 'doma_soldier'], arc: 'doma_archer', more: ['shikigami_doll'], flag: ['dm_flag', 2790, 900], pb: [[2050, 960, 'shikigami_doll'], [2170, 800, 'shikigami_doll'], [2250, 1010, 'shikigami_doll'], [2120, 1090, 'shikigami_doll']],
       lead: () => [['toma', 'n_toma', '冬馬', 780, 880, { pid: 'toma' }]].concat(on() ? [['gon', 'n_t_oni_veteran', '權六', 820, 960, { pid: 'gonroku' }]] : []), noRam: on,
-      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('咒壇的陰陽師', G.QST.P12() ? '道摩大人說過，守住這裡，就不會再有人被忘記。' : '道摩大人說，過了今晚，就不會再有人被忘記。'), ...G.LN('c12.4')], end: () => [] },
-      out: () => [kp() ? say('河童大將', '河童從水溝進去。') : null, on() ? say('gonroku', '鬼走前面。') : null].filter(Boolean), ask: () => G.LN('c12.5'),
+      boss: { t: 'doma_ritualist', n: '咒壇的陰陽師', sh: '攔住他。咒還沒唸完。', sub: '道摩軍最後的陣地', k: 8, L: () => [say('camp_onmyoji', G.QST.P12() ? '道摩大人說過，守住這裡，就不會再有人被忘記。' : '道摩大人說，過了今晚，就不會再有人被忘記。'), ...G.LN('c12.4')], end: () => [] },
+      out: () => [kp() ? say('kappa_general', '河童從水溝進去。') : null, on() ? say('gonroku', '鬼走前面。') : null].filter(Boolean), ask: () => G.LN('c12.5'),
       capN: '道摩軍的小隊長', capT: 'doma_soldier', fleeT: '小隊長倒了！撤！', inGoal: '打退道摩軍', idle: [[0, '紙兵不夠，再折一百個。'], [7, '符要貼正。']],
       fire: { x: 2040, y: 730, label: '紙兵架', line: '紙兵！紙兵全燒了！', go(F, done) { const S = F.S; elx('fire_burst', 2040, 690, 60); S.later(40, () => { F.dl = F.swap(F.dl, 'dm_dolls_burnt'); F.lit.push({ x: 2040, y: 730, r: 300 }); for (const e of F.foes) if (alive(e) && e.type === 'shikigami_doll') { elx('fire_burst', e.x, e.y - 30, 40); e.hp = 0; e.st = 'dead'; e.t = 0; } done(); }); } },
       plan: () => ({ day: [on() ? say('gonroku', '不用推車。給我三下。') : 冬('推車的，跟我來！')], night: G.LN('c12.6') }), dusk: '（等到天黑。石牆後面，唸咒的聲音一直沒有停。）',
@@ -1477,7 +1478,7 @@ G.MOD(920, '93_kassen', (function () {
       reL: () => G.LN('c12.9'), reWho: ['n_toma', '冬馬', 'toma'], reNeed: () => !!fl().gameClear }); }
 
   /* 北歐外傳　異國亡者的營地 */
-  { const 武 = t => say('武士', t);
+  { const 武 = t => say('port_samurai', t);
     CP.add({ id: 'gd', ch: 13, map: 'CAMP_GD', ter: 'nordic', wall: 'no_2_stockade', wallN: '木柵', gateN: '鯨骨門', gateGoal: '打破鯨骨門', name: '異國亡者的營地', road: 'G05', desc: '海邊撿到一把刀，是之前派出去的武士的。', text: '去亡者的營地看看', reward: { gold: 700, exp: 800 },
       need: () => !!fl().gd_end, stand: [900, 660], giverAt: [1010, 640], post: [1330, 600],
       giver: { at: 'center', dx: -40, u: 'n_gd_soldier', name: '守路障的士兵', lines: () => G.LN('gd.1') }, short: () => G.LN('gd.2'),
@@ -1503,7 +1504,7 @@ G.MOD(920, '93_kassen', (function () {
       reL: () => G.LN('gd.12'), reWho: ['n_gd_soldier', '守路障的士兵', ''] }); }
 
   /* 終章　失控的沙鬼 */
-  { const 蒙 = t => say('蒙驍', t), U_M = 'n_sz_meng_xiao', U_G = 'n_sz_frontier_soldier', U_A = 'n_sz_frontier_archer', CLM = { attack: 'atk1' };
+  { const 蒙 = t => say('meng_xiao', t), U_M = 'n_sz_meng_xiao', U_G = 'n_sz_frontier_soldier', U_A = 'n_sz_frontier_archer', CLM = { attack: 'atk1' };
     CP.add({ id: 'sz', ch: 17, map: 'CAMP_SZ', ter: 'desert', wall: 'cn_3_earth', wallN: '土牆', name: '失控的沙鬼', road: 'SZ23', desc: '一隊商人進了山谷，沒有出來。', text: '去山谷裡的寨子看看', reward: { gold: 1500, exp: 1800 },
       need: () => !!fl().sz7_helian, stand: [700, 680], giverAt: [820, 660], post: [1250, 640],
       giver: { at: 'center', dx: 0, u: U_M, name: '蒙驍', lines: () => G.LN('sz.1') }, short: () => G.LN('sz.2'),

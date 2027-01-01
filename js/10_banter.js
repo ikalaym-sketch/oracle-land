@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 10_banter.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴閒聊與台詞檔匯入
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            170　10_banter
@@ -152,7 +152,7 @@ G.MOD(650, '63_text', (function () {
     if (c.gte) for (const k in c.gte) if (!((Q[k] ? Q[k]() : 0) >= c.gte[k])) return false;   /* r3.27.4：數值 ≥ */
     if (c.lt) for (const k in c.lt) if (!((Q[k] ? Q[k]() : 0) < c.lt[k])) return false;   /* r3.27.4：數值 < */
     return true; }
-  const pick = L => (G.ID && G.ID.norm ? G.ID.norm(L) : L).filter(l => ok(l.cond)).map(l => l.choice ? { choice: l.choice } : Object.assign({ who: l.who || '', text: l.text }, l.pid ? { pid: l.pid } : null, l.sky ? { sky: l.sky } : null));   /* r3.266.0：保留 pid（指定半身像）；r3.710.0：保留選項行（後日談的小動作） */
+  const pick = L => (G.ID && G.ID.norm ? G.ID.norm(L) : L).filter(l => ok(l.cond)).map(l => l.choice ? { choice: l.choice } : Object.assign({ who: l.who || '', text: l.text }, l.c ? { c: l.c } : null, l.pid ? { pid: l.pid } : null, l.sky ? { sky: l.sky } : null));   /* r3.266.0：保留 pid（指定半身像）；r3.710.0：保留選項行（後日談的小動作） */
   T.ok = ok; T.pick = pick;
   /* ---------- 看天氣、早晚、地點、進度的台詞（a/text/talk.json）----------
    * r 居民單句 [誰, 地圖[], 時段, 天氣, 進度起, 進度迄, 條件, 句子]；c 居民互聊 [[甲, 乙], 地圖[], …, [[0|1, 句子]…]]
@@ -203,7 +203,7 @@ G.MOD(650, '63_text', (function () {
   const xueKey = '告示這邊我會顧著。你只管把小太帶回來。';
   let idleI = 0;
   function idleSeg() { const s = T.slots['xue_idle:ch' + String(Math.min(12, G.HUB.cur())).padStart(2, '0')]; if (!s) return null; const L = pick(s.lines), segs = [];
-    for (const l of L) { const cur = segs[segs.length - 1]; if (!cur || (l.who === '小雪' && cur.length >= 2) || cur.length >= 4) segs.push([l]); else cur.push(l); }
+    for (const l of L) { const cur = segs[segs.length - 1]; if (!cur || (G.ID.idOf(l) === 'xue' && cur.length >= 2) || cur.length >= 4) segs.push([l]); else cur.push(l); }
     return segs.length ? segs[idleI++ % segs.length] : null; }
   function rewrite(list) { const out = []; let i = 0;
     while (i < list.length) { const e = list[i];
@@ -405,7 +405,7 @@ G.MOD(680, '66_lines', (function () {
   function ytalk(o) { const q = YV[o.name], f = F(), k = 'yt_' + q, v = f[k] || 0; f[k] = v + 1; G.SAVE.markDirty(); o.tx = null; o.say = null;
     let seg = v === 0 ? 'talk1' : v === 1 && !f['yh_' + q] ? 'hint' : v % 2 ? 'talk1' : 'talk2'; let L = yl(q, seg);
     if (seg === 'hint') { if (L.length) f['yh_' + q] = 1; else L = yl(q, 'talk2'); }
-    if (!L.length) L = [{ who: o.name, text: (o.lines || ['……'])[0] }];
+    if (!L.length) L = [{ ...G.ID.sp(o), text: (o.lines || ['……'])[0] }];
     const m = reqMenu(o, q); G.DLG.start(L.concat(m ? [m] : [])); }
   const sy0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { sy0(); if (G.SC.id !== 'T_yokai' || (G.UI.near && !G.UI.near.amb) || G.DLG.active()) return; let best = 70, p = null;
     for (const o of live()) { const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; p = o; } }

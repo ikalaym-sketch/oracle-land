@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             50　04_ui
@@ -261,21 +261,16 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
 G.MOD(60, '05_dialog', (function () {
   'use strict';
   const ctx = G.ctx, SPEED = [0.45, 0.8, 1.6];
-  const FACE = { '蒼真': 'face_soma', '白丸': 'face_shiro', '小雪': 'face_xue', '阿松': 'face_matsu', '勘婆': 'face_okan', '權爺': 'face_gen', '小太': 'face_kota', '鐵心': 'face_smith' };
+  const FACE = { soma: 'face_soma', shiro: 'face_shiro', xue: 'face_xue', matsu: 'face_matsu', okan: 'face_okan', gen: 'face_gen', kota: 'face_kota', smith: 'face_smith' };   /* 半身像還沒載好時先用的小頭像：編號 → 圖 */
   /* r3.157.0：對話半身像（a/bust/bust_*.webp，512×512 去背、朝右）——講話時才載入，載好之前先用舊頭像 */
   /* r3.701.0：道場與劍豪（人物編號＝半身像代號） */
   const BN_DJ = G.DATA['05_dialog'].BN_DJ;
   /* r3.745.0：百鬼夜行・龍篇（人物編號＝半身像代號 hk_*） */
   const BN_HK = { '滑瓢': 'hk_nurarihyon', '白霙': 'hk_shirami', '千代丸': 'hk_chiyomaru', '鈴': 'hk_suzu', '八咫烏': 'hk_yatagarasu', '淵音': 'hk_fuchine', '赫灼': 'hk_kakushaku', '沙霧': 'hk_sagiri', '腐化巨龍': 'hk_iwamori', '磐守': 'hk_iwamori' };
   const BN = G.DATA['05_dialog'].BN;
-  /* r3.843.0：原本只有對話、沒有半身像的人——居民、委託人沿用現有的半身像（站在地圖上的人跟用同一張人物圖的半身像對齊）；專屬臉不借給別人。
-   *  跟 BN 分開放：BN 同時是人物編號（同一個代號＝同一個人，地圖上只留一位），這裡只是共用臉 */
-  const BN_R = G.DATA['05_dialog'].BN_R;
-  /* 神州（終章）同名的人用中國服裝的那一張 */
-  const BN_SZ = { '獵戶': 'sz_folk_hunter', '漁夫': 'sz_folk_fisher', '小孩': 'res_child_cn', '孩子': 'res_child_cn', '村民': 'sz_folk_grocer', '商人': 'sz_folk_grocer', '農夫': 'sz_folk_driver', '船夫': 'sz_folk_boatman', '採藥少女': 'sz_folk_herbalist', '山賊': 'sz_bandit_second', '商隊老闆': 'sz_caravan_boss', '士兵': 'sz_gate_officer', '路人': 'sz_folk_grocer', '捕快': 'sz_gate_officer', '鍛冶': 'sz_folk_smith' };
   /* r3.885.0：禁止使用的半身像（data/table/05_dialog.json 的 BAN，使用者指定）——不管從哪裡指定都不載、不畫；小妖說話只有名字 */
   const BAN = new Set(G.DATA['05_dialog'].BAN);
-  const bOf = n => { const b = n[0] === '#' ? n.slice(1) : (BN_SZ[n] && G.SZM && G.SZM.SCN && G.SC && G.SZM.SCN[G.SC.id] ? BN_SZ[n] : BN[n] || BN_R[n]); return BAN.has(b) ? null : b; };
+  const bOf = n => { const b = n[0] === '#' ? n.slice(1) : G.ID ? G.ID.face(G.ID.NM[n]) : null; return BAN.has(b) ? null : b; };   /* '#代號'＝直接指定這張；給名字的（任務頁、選單）先換成編號再查（205 ID.face） */
   const BREQ = {};
   function bustKey(n) { const b = n ? bOf(n) : null; if (!b) return null;   /* r3.266.0：'#角色ID'＝直接指定半身像（同名不同人，例：搬運工阿吉 vs 河童阿吉） */ const k = 'bust_' + b; if (G.IMG[k]) return k;
     if (!BREQ[k]) { BREQ[k] = 1; G.ASSET.img(k, 'a/bust/' + k + '.webp?v=' + G.VER).catch(() => { BREQ[k] = 2; }); }   /* 還沒有圖的角色：記下失敗，之後不再等 */ return null; }
@@ -289,14 +284,14 @@ G.MOD(60, '05_dialog', (function () {
     pump() { if (this.list) return; const id = G.SC && G.SC.id; while (this.later.length) { const q = this.later.shift(); if (q.map === id) return this.start(q.list, q.done); } },
     get who() { const L = this.list && this.list[this.i]; return L && L.who; },
     start(list, done) { for (const e of G.E || []) if (e.st === 'dead' && !e.boss && !(e.t >= 200)) { e.t = 200; e.dHold = 200; }   /* r3.767.0：對話一開始，正在倒下的敵人直接跳到躺在地上那一格（對話中畫面不更新，會停在還站著的那格）；對話完再照常淡出 */
-      if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); else if (L.who && bOf(L.who)) need.add(L.who); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
+      if (G.ID && G.ID.norm) G.ID.norm(list);   /* r3.306.0：台詞可用人物編號（who:'xue' 或 'ibaraki|茨木'、c:'doman'），這裡換回顯示名＋半身像 */ const need = new Set(); const walk = A => { for (const L of A || []) { if (!L) continue; if (L.pid) need.add('#' + L.pid); if (L.choice) for (const c of L.choice) walk(c.then); } }; walk(list);   /* r3.157.2：連選項分支一起先載半身像 */
       for (const n of need) bustKey(n); for (const n of [...need]) { const b = bOf(n); if (G.IMG['bust_' + b] || BREQ['bust_' + b] === 2) need.delete(n); } this.hold = need.size && !this.plain ? { names: [...need], t: G.t } : null;   /* 半身像沒載好前先等（最多 0.6 秒），不再出現第一句沒頭像 */
       this.list = list.slice(); this.i = 0; this.done = done; this.skip = false; this.log = false; G.IN.stick = null; if (G.STANDALL && G.mode === 'play') G.STANDALL(); this.prep(); },
     prep() {
       while (this.list && this.list[this.i] && this.list[this.i].do) { const f = this.list[this.i].do; this.i++; const in0 = this._in; this._in = 1; try { f(); } finally { this._in = in0; } }
       const L = this.list && this.list[this.i]; if (L && L.sky && G.MAPFX) G.MAPFX.go(L.sky);   /* 這一句寫明是夜裡（n）、天快亮（a）、天亮（d）：時鐘走到那時候（217） */ this.shown = 0; this.choice = L && L.choice ? L.choice : null;
       if (!L) return this.finish();
-      if (L.text) { const lg = G.SAVE.data.log; lg.push([L.who || '', L.text]); if (lg.length > 60) lg.splice(0, lg.length - 60); }
+      if (L.text) { const lg = G.SAVE.data.log; lg.push([L.who || '', L.text, L.pid || '']); if (lg.length > 60) lg.splice(0, lg.length - 60); }
     },
     finish() { const d = this.done; this._endT = G.t; this.list = null; this.choice = null; G.SAVE.markDirty(); G.SAVE.flush(); d && d(); this.pump(); },
     advance() { const L = this.list && this.list[this.i]; if (!L || this.choice) return;
@@ -378,7 +373,7 @@ G.MOD(60, '05_dialog', (function () {
     pill(B.log, '記錄'); pill(B.skip, this.skip ? '快進中' : '快進', this.skip);
   };
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
-  const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; if (FACE[n]) return FACE[n]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].name === n && PD[id].face) return PD[id].face; return null; };
+  const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; const k = n[0] === '#' ? n.slice(1) : n; if (FACE[k]) return FACE[k]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].face && G.ID && G.ID.face(G.ID.NM[PD[id].name]) === k) return PD[id].face; return null; };
   const BUST = {}; let castL = null, cast = { L: null, R: null };
   Object.assign(BN, BN_DJ, BN_HK); D.BN = BN; D.castNow = () => cast;   /* r3.306.0：給 202_ids（人物總表、顯示編號）用 */
   function bustImg(k, dim) { const im = G.IMG[k]; if (!im) return null; const c0 = BUST[k]; if (c0 && c0.src === im) return dim ? c0.d : c0.c;   /* 有底色的頭像去背一次後快取 */
@@ -388,10 +383,10 @@ G.MOD(60, '05_dialog', (function () {
       for (let i = 0; i < a.length; i += 4) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = (a[i] * 0.6 + l * 0.4) * 0.45; a[i + 1] = (a[i + 1] * 0.6 + l * 0.4) * 0.45; a[i + 2] = (a[i + 2] * 0.6 + l * 0.4) * 0.45; } x.putImageData(d, 0, 0); dc = cv; } catch (e) {}
     BUST[k] = { src: im, c, d: dc }; return dim ? dc : c; }
   const bustP = () => Math.round(Math.min(G.LH * 0.6, 300));
-  const idOf = L => L.who || (L.pid ? '#' + L.pid : null);   /* r3.441.0：同一人＝同名字（換表情／造型的 pid 不同，原本被當成兩個人、左右各一格） */
-  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = idOf(L), f = faceOf(L.pid ? '#' + L.pid : L.who); if (!n || !f) return null;
+  const idOf = L => L.c || L.who || (L.pid ? '#' + L.pid : null);   /* 同一人＝同編號（換表情／造型的 pid 不同，還是同一個人） */
+  function stage(D, L) { if (D.list !== castL) { castL = D.list; cast = { L: null, R: null }; } const n = idOf(L), f = faceOf(L.pid ? '#' + L.pid : null); if (!n || !f) return null;
     for (const s of ['L', 'R']) if (cast[s] && cast[s].n === n) { cast[s].t = G.t; cast[s].f = f; return s; }   /* 半身像載好後換掉暫用的舊頭像 */
-    const pf = n === '蒼真' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
+    const pf = n === 'soma' ? 'R' : 'L', ot = pf === 'L' ? 'R' : 'L', s = !cast[pf] ? pf : !cast[ot] ? ot : (cast.L.t <= cast.R.t ? 'L' : 'R');
     cast[s] = { n, f, t: G.t }; return s; }
   function busts(D, L, x, y, w) { if (D.plain) return;   /* 插畫上的對話：不出半身像 */
     const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;   /* r3.800.0：劇情演出（G.SZFX.cue）後的旁白不畫半身像 */
@@ -405,7 +400,7 @@ G.MOD(60, '05_dialog', (function () {
   const BFL = G.BUSTL = new Set(G.DATA['05_dialog'].BUSTL);
   const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
   /* 對話記錄：水墨整頁，最新的在最下面，往上捲看舊的；「返回」、Esc、空白鍵關掉 */
-  let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.who) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[0], k = w && bustKey(w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
+  let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.pid) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[2], k = w && bustKey('#' + w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
     draw(a) { const IP = G.INKP, C = IP.C, z = a.z, M = G.MENU, nw = 78 * z * Math.min(1.2, Math.max(1, G.FS0())), x = a.x + 8 * z, w = a.w - 12 * z, top = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2); if (logN > 0) { M.scroll.inklog = 1e9; logN--; }
       IP.scroll('inklog', x, top, w, a.bot - top - 6 * z, y => { for (const [who, t] of G.SAVE.data.log) { const me = who === '▶', y0 = y + 5 * z, nar = !who; if (me) IP.dia(x + nw - 12 * z, y0 + 11 * z * Math.max(1, G.FS0()), 3.6 * z); else if (who) IP.fit(who, x, y0 + 11 * z * Math.max(1, G.FS0()), nw - 8 * z, 14, C.red, 'left', 900, 9); y = IP.para(t, x + nw, y0, w - nw, 14, me ? C.red : nar ? C.sub : C.ink, 21, me ? 900 : 700) + 5 * z; IP.line(x, y, w); } return y + 2; }); } };
   function drawLog() { G.INKP.frame(LOG); if (logN > 0) G.INKP.frame(LOG); }   /* 剛打開：先量高度再捲到最下面 */

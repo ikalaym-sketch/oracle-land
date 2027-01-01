@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 219_glr.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
- * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 說明    : 顯示卡繪圖與效能：雙層畫布、受擊邊緣光、量測、減量
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2000　218_perfmon
@@ -205,7 +205,7 @@ G.MOD(2010, '219_glr', (function () {
   /* 不在人物清單、由各外傳／終章自己畫的人物：同一列第一次畫到「不是特效」的圖時，認出是哪一個（圖集名＋這個畫面第幾個），記住它的影子狀態，才會平順 */
   const RCQ = { gen: 1, y: 0, q: null }, RCM = new Map(); let RCN = -1, RCC = {}; GLR.rowCast = (y, air) => { RCQ.y = y; RCQ.air = air; RCQ.q = null; return RCQ; };
   GLR.castOf = function (key, x, y) { if (RCQ.q) return RCQ.q; if (!HD.on || /fx|wall|raven|crow|_bat|_owl|bird|eagle/.test(key)) return null; if (RCN !== G.RN) { RCN = G.RN; RCC = {}; if (RCM.size > 120) RCM.clear(); } const n = RCC[key] = (RCC[key] || 0) + 1, k = key + '#' + n; let q = RCM.get(k); if (!q) RCM.set(k, q = {}); q.x = x; q.y = RCQ.air ? RCQ.y : y; GLR.zset(RCQ.y, 1);   /* 排前後用的 y 不一定是腳的位置（坐王座的宙斯），照實際畫的腳；只有會騰空的同伴（281）照站的位置 */ return RCQ.q = q; };
-  const SVS = [], SVM = new WeakMap(); GLR.shv = function (q) { SVS.length = 0; if (!HD.on || !GLR.pass || clipN) return SVS; let m = SVM.get(q); if (!m || m.n !== G.RN) { if (!m || G.RN - m.n > 20) { m = { s: null, a: 0, w: 9 }; SVM.set(q, m); } m.n = G.RN;
+  const SVS = [], SVM = new WeakMap(); GLR.shv = function (q) { SVS.length = 0; if (!HD.on || !GLR.pass || clipN || q.seat) return SVS; let m = SVM.get(q); if (!m || m.n !== G.RN) { if (!m || G.RN - m.n > 20) { m = { s: null, a: 0, w: 9 }; SVM.set(q, m); } m.n = G.RN;
       const V = GLR.skyV(q.x), ng = SKY.on ? HD.ntk > 0.45 : HD.pre.nt || HD.pre.gl > 0; let S = HD.pre.sh > 0 ? 'sky' : null, X = -V[0], Y = -V[1], A = S ? 1 : 0, B = (S ? (ng ? 0.3 : 0.75) : 0.08) * (m.s === 'sky' ? 1.15 : 1), fx = 0, fy = 0, fw = 0, fk = 0, hit = m.s === S;
       const cur = { X, Y, A }; const use = (s, k, x, y) => { const me = m.s === s; if (me) { hit = true; cur.X = x; cur.Y = y; cur.A = Math.min(1, k * 1.5); } if (k * (me ? 1.25 : 1) > B) { B = k * (me ? 1.25 : 1); S = s; X = x; Y = y; A = Math.min(1, k * 1.5); } };
       for (const L of HD.ls) { const dx = q.x - L.x, dy = (q.y - L.g) * 1.5, d = Math.hypot(dx, dy), R = L.R * 1.25; if (d >= R) continue; const k = L.I * (1 - d / R) * Math.max(0, Math.min(1, (d - 4) / 30)); if (k < 0.05) continue; const n = d || 1, len = 0.55 + Math.min(0.75, n / 260), x = -dx / n * len; let y = -dy / n * len * 0.5; if (Math.abs(y) < 0.17) y = y < 0 ? -0.17 : 0.17; if (L.s === 'fx') { const w = k * k; fx += x * w; fy += y * w; fw += w; fk = Math.max(fk, k); } else use(L.s, k, x, y); }

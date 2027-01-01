@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -315,14 +316,14 @@ G.MOD(2290, '247_vp_story', (function () {
   'use strict';
   const Q = G.QST; if (!Q || !Q.add) return;
   const F = G.FN.flags, SC = G.SC, act = Q.act, A = G.ANIM, ctx = G.ctx, TK = 1000 / 60, HH = G.FN.hh, H = G.H, S = G.FN.frames;
-  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('蒼真', t);
-  const 亞 = t => say('亞瑟', t);
+  const say = G.FN.say, nar = G.FN.nar, 蒼 = t => say('soma', t);
+  const 亞 = t => say('ep_hunter_m', t);
   const flag = k => Object.assign(act(() => { F()[k] = 1; G.SAVE.markDirty(); }), { _flag: k });   /* r3.488.0：_flag＝測試跳章補旗標用 */
   const go = (to, at) => act(() => { SC.trans = { t: 0, to, at: at || null }; });
   const PN = { shiro: '白丸', kuzuha: '葛葉', ibaraki: '茨木', hayate: '颯', shion: '汐音', yorimitsu: '源賴光', enno: '役小角', takemikazuchi: '建御雷' };
   const team = () => ((G.PARTY && G.PARTY.list) || []).map(P => P.id).filter(id => PN[id]);
   const any = (t, s) => () => { const L = team(), w = L.length ? PN[L[0]] : G.DOGHERE() ? '白丸' : G.SOLOWHO(); return say(w, w === '蒼真' && s || t); };   /* s＝換蒼真說時的句子（語氣不像他的才另外寫） */
-  const moment = d => () => { const L = team().filter(i => d[i]); return L.length || G.DOGHERE() ? (L.length ? L : ['shiro']).map(i => say(PN[i], d[i])) : d.soma ? [say('蒼真', d.soma)] : []; };
+  const moment = d => () => { const L = team().filter(i => d[i]); return L.length || G.DOGHERE() ? (L.length ? L : ['shiro']).map(i => say(PN[i], d[i])) : d.soma ? [say('soma', d.soma)] : []; };
   const L = (...a) => () => a.flatMap(x => typeof x === 'function' ? [].concat(x()) : [x]);
   const SPX = () => !!(G.BEAST && G.BEAST.set());   /* r3.406.0：吸血鬼三件同時裝備 */
   const VPM = ['E01', 'E02', 'E03', 'E04', 'E05', 'E06'];
@@ -445,7 +446,7 @@ G.MOD(2290, '247_vp_story', (function () {
    * 旗標 vh_：vh_open 開放（吸血鬼篇結束、回過日本這邊）、vh_rib 知道緞帶的事、vh_lamp 村裡的燈點起來了、vh_mid 緞帶那段的選擇（1 擋在中間 2 讓他們自己說）、vh_end 結束、vh_rec 可以同行、vh_ev 路上遇到過的
    * 艾琳的動作：idle、walk、talk、light 舉燈點火、turn_away 拉上兜帽（最後一格停住） */
   const ERIN = ['n_ep_erin', 'ep_erin', 'ep_erin_cry'];   /* 地圖人物、半身像、半身像（流淚） */
-  const 艾 = t => ({ who: '艾琳', pid: ERIN[1], text: t }), 艾2 = t => ({ who: '艾琳', pid: ERIN[2], text: t });
+  const 艾 = t => ({ who: 'ep_erin', pid: ERIN[1], text: t }), 艾2 = t => ({ who: 'ep_erin', pid: ERIN[2], text: t });
   const setC = (k, v) => act(() => { F()[k] = v; G.SAVE.markDirty(); }), choice = (...O) => ({ choice: O.map(([label, then]) => ({ label, then })) });
   /* 兩位獵人當友軍時的動作和特效（劇情、同行、守城共用） */
   const wfx = (k, n, x, y, w, o) => G.QSTAGE && G.QSTAGE.play(k, n, Object.assign({ x, y, size: w, by: 'w', tpf: 3 }, o || {}));

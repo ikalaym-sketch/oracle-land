@@ -42,6 +42,8 @@ python3 tools/gen_index.py
 python3 tools/mkuifont.py check || { echo '發佈前檢查失敗：介面字型少了字（未提交）'; exit 1; }
 for f in $FILES; do node --check "$f" || { echo "語法錯誤：$f"; exit 1; }; done
 node tools/check_undef.js $FILES || { echo '發佈前檢查失敗：有沒定義的變數（未提交）'; exit 1; }
+# 編號：台詞、居民閒聊、站在地圖上的人、物件圖，有漏編號就不發佈（Laymu 2027-01-02）
+python3 tools/check_id.py || { echo '發佈前檢查失敗：有人物或物件沒編號（未提交）'; exit 1; }
 # 「誰站在哪裡、誰收走誰」的規則有改：一定要先整份任務重演、逐句比對過（結果存在 tools/play_base.json.gz），不然不給發佈
 python3 tools/check_over.py || { echo '發佈前檢查失敗：頭上的名牌／泡泡／驚嘆號有人自己算位置，請改用 SC.over 或 SC.overPt（未提交）'; exit 1; }
 # REPLAY_LATER=1：使用者明說先發佈、站位他自己看 → 這一次不擋，只印出來；底稿不更新，下次發佈照樣會擋

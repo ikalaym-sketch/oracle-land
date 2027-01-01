@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 129_magatama.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 靈紋、勾玉、器魂、狀態異常
@@ -176,7 +177,7 @@ G.MOD(870, '88_rune', (function () {
       try { if (o.tint) { const t = tinted(u, f, im, o.tint); ctx.drawImage(t, 0, 0, f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } else ctx.drawImage(im, f[0], f[1], f[2], f[3], (-f[4] * s8 - ax) * sc, (-f[5] * s8 - ay) * sc, f[2] * s8 * sc, f[3] * s8 * sc); } catch (e) {} ctx.restore(); return true; }
     /* r3.200.0：染色（tint＝'r,g,b'）——把素材乘上指定顏色（例：米白新月→金色），每格只做一次、最多留 80 格 */
     /* 整張換色（tint 給色名）：照明暗重新上色，紅的圖也能變成金的；五段＝暗、深、中、亮、最亮 */
-    const LP = { gold: '241804 9c6a10 e6b02e ffe88e fffdf0', jade: '04241e 12786a 3abca0 aaf0d8 ffffff', steel: '0c142a 3c62b0 7ea6ec d2e4ff ffffff', crimson: '200406 a81414 f04a2a ffb27a fff4e0', void: '12071f 4a1c86 9a4fe0 dcb4ff fff6ff', rose: '2a0a1c b03070 f07ab0 ffc8e0 fff6fb' }, LT = {};
+    const LP = { gold: '241804 9c6a10 e6b02e ffe88e fffdf0', jade: '04241e 12786a 3abca0 aaf0d8 ffffff', steel: '0c142a 3c62b0 7ea6ec d2e4ff ffffff', crimson: '200406 a81414 f04a2a ffb27a fff4e0', void: '12071f 4a1c86 9a4fe0 dcb4ff fff6ff', rose: '2a0a1c b03070 f07ab0 ffc8e0 fff6fb', stone: '1b1916 4a453d 7a7265 a59c8b cdc5b4' }, LT = {};
     function lutOf(p) { if (LT[p]) return LT[p]; const C = LP[p].split(' ').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))), X = [0, 0.28, 0.55, 0.8, 1], T = new Uint8Array(768); for (let v = 0, q = 0; v < 256; v++) { const t = v / 255; while (q < 3 && t > X[q + 1]) q++; const u = (t - X[q]) / (X[q + 1] - X[q]); for (let j = 0; j < 3; j++) T[v * 3 + j] = C[q][j] + (C[q + 1][j] - C[q][j]) * u; } return (LT[p] = T); }
     const TC = new Map(); function tinted(u, f, im, col) { const key = u.key + ':' + (f[7] || 0) + ':' + f[0] + ',' + f[1] + ':' + col; let c = TC.get(key); if (c) return c; c = document.createElement('canvas'); c.width = f[2]; c.height = f[3]; const g = c.getContext('2d'); g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (LP[col]) { const D = g.getImageData(0, 0, f[2], f[3]), d = D.data, T = lutOf(col); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { const v = Math.max(d[i], d[i + 1], d[i + 2]) * 3; d[i] = T[v]; d[i + 1] = T[v + 1]; d[i + 2] = T[v + 2]; } g.putImageData(D, 0, 0); if (TC.size >= 200) TC.delete(TC.keys().next().value); TC.set(key, c); return c; } g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + col + ')'; g.fillRect(0, 0, f[2], f[3]); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); if (TC.size >= 200) TC.delete(TC.keys().next().value); TC.set(key, c); return c; }
     function play(k, c, o) { o = o || {}; const R2 = rec(k, c); if (!R2 || !G.KF || !G.KF.add) { if (o.fb) try { o.fb(); } catch (e) {} return false; }

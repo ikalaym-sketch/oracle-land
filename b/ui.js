@@ -1076,7 +1076,7 @@ G.MOD(3700, '440_ink_shop', (function () {
 
    
   IP.shop = { get icon() { const w = where(); return w.fn ? (w.t === 'smith' ? 'equip' : 'study') : 'shop'; }, get title() { const w = where(); return w.fn ? SU.WS[w.t] || w.k : NM[w.t] || (S.XS && S.XS[w.t] && !S.XS[w.t].day && S.npc && S.npc.name) || G.NPCD.SHOPN[w.t] || '店舖'; }, get pine() { const w = where(); return !(w.fn || w.k === '賣出'); },
-    get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, n = S.npc || {}, k = K && ((n.name && K(n.name)) || (n.pid && K('#' + n.pid))); return k ? String(k).replace(/^bust_/, '') : null; },
+    get host() { const t = ty(); if (!(S.XS && S.XS[t] && !S.XS[t].day) && t !== 'yg') return null; const K = G.DLG && G.DLG.bustKey, b = G.ID.face(G.ID.ofN(S.npc)), k = K && b && K('#' + b); return k ? String(k).replace(/^bust_/, '') : null; },
     tabs() { const w = where(); if (w.fn) return w.fns.map(n => ({ t: n, on: n === w.k, f: () => go(w.xb + w.xt.indexOf(n)) })); const L = [{ t: '購買', on: S.tab === 0, f: () => go(0) }]; if (w.xb === 2) L.push({ t: '賣出', on: S.tab === 1, f: () => go(1) });
       if (w.fns.length) L.push({ t: SU.WS[w.t] || w.fns[0], on: false, f: () => go(w.xb + w.xt.indexOf(w.fns[0])) }); if (w.xt.includes('升級')) L.push({ t: '升級', on: w.k === '升級', f: () => go(w.xb + w.xt.indexOf('升級')) }); return L.length > 1 ? L : []; },
     link() { const w = where(); return w.fn ? { t: NM[w.t] || '店舖', f: () => go(0) } : null; }, stat() { const w = where(); return w.fn ? null : [SU.CUR(w.t), num(SU.haveOf(SU.CUR(w.t)))]; },

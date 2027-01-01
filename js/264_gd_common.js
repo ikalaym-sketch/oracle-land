@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 264_gd_common.js
- * 版本    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
+ * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -85,12 +86,12 @@ G.MOD(2400, '258_rewards', (function () {
     d()[cur] -= g[1]; const it = MB.make(id, R.effLv ? R.effLv() : d().lv); R.addItem(it); G.SAVE.markDirty(); G.UI.banner('換到了　' + g[0][0], '隨你的等級與巔峰成長　剩餘' + CURN[cur] + ' ' + I().coin(cur)); }
   const row = (id, back) => { const g = RW[id]; return { label: g[0][0] + '　' + g[1], then: [nar(g[0][0] + '：' + g[0][5]), { choice: [{ label: '交換（' + g[1] + '）', then: [{ do: () => buy(id, back) }] }, { label: '再看看', then: [{ do: () => back() }] }] }] }; };
   (function sh() { const IT = G.ITEMS; if (!IT || !IT.rows) return G.WAIT(sh, 80);
-    IT.shopOL = function shopOL() { G.DLG.start([say('雅典娜', '神諭石，是眾神認可的證明。（神諭石 ' + IT.coin('olk') + '）'), { choice: [
+    IT.shopOL = function shopOL() { G.DLG.start([say('sz_athena', '神諭石，是眾神認可的證明。（神諭石 ' + IT.coin('olk') + '）'), { choice: [
       { label: '奧林匹斯的庇護（套裝）', then: [{ choice: OLS.map(i => row(i, shopOL)).concat([{ label: '返回', then: [{ do: shopOL }] }]) }] },
       { label: '佩利翁之槍', then: [{ do: () => row('ol_pelion', shopOL).then.length && G.DLG.start(row('ol_pelion', shopOL).then) }] },
       { label: '道具', then: [{ choice: IT.rows('olk', shopOL).concat([{ label: '返回', then: [{ do: shopOL }] }]) }] },
       { label: '離開', then: [] }] }]); };
-    IT.shopVP = function shopVP() { G.DLG.start([say('亞瑟', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + IT.coin('vpk') + '）'), { choice: [
+    IT.shopVP = function shopVP() { G.DLG.start([say('ep_hunter_m', '徽章帶來了？……說吧，要什麼。（獵魔徽章 ' + IT.coin('vpk') + '）'), { choice: [
       row('vp_alucard', shopVP), row('vp_ring', shopVP),
       { label: '道具', then: [{ choice: IT.rows('vpk', shopVP).concat([{ label: '返回', then: [{ do: shopVP }] }]) }] },
       { label: '離開', then: [] }] }]); }; })();
@@ -201,8 +202,8 @@ G.MOD(2490, '267_gdnpc', (function () {
       if (HB.marks.some(m => m.id === 'vpk_shop')) HB.marks.forEach(m => { if (m.id === 'vpk_shop') { m.x = -9999; } });   /* 留著（移到畫面外），256 才不會一直補回 */
       const EX = { label: '獵魔兌換', then: [{ do: () => G.ITEMS && G.ITEMS.shopVP && G.ITEMS.shopVP() }] }, OUT = { label: '離開', then: [] }, S9 = G.SZFOL, go9 = (k, t) => F().vh_rec && S9 && S9.setFol ? [{ label: '一起走', then: [{ do: () => { if (S9.setFol(k, 1)) G.STORY.later(6, () => G.DLG.start([t])); } }] }] : [];
       const a = HB.marks.find(m => m.id === 'vpres_n_ep_hunter_m'), b = HB.marks.find(m => m.id === 'vpres_n_ep_hunter_f'), c = HB.marks.find(m => m.id === 'vpres_n_ep_nun');
-      if (a && !a._shop && F().vp_end) { const r0 = a.run; a._shop = 1; a.run = () => G.DLG.start([{ who: '亞瑟', text: F().vh_rec ? '……蒼真。有事？' : '……東方的劍士。有事？' }, { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vm', { who: '亞瑟', text: '走。' }), [EX, OUT]) }]); }
-      if (b && !b._shop && F().vh_rec) { const r0 = b.run; b._shop = 1; b.run = () => G.DLG.start([...G.LN('267_gdnpc.1'), { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vs', { who: '塞拉', text: '好！等我把這塊麵包吃完。……好了！' }), [OUT]) }]); }
+      if (a && !a._shop && F().vp_end) { const r0 = a.run; a._shop = 1; a.run = () => G.DLG.start([{ who: 'ep_hunter_m', text: F().vh_rec ? '……蒼真。有事？' : '……東方的劍士。有事？' }, { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vm', { who: 'ep_hunter_m', text: '走。' }), [EX, OUT]) }]); }
+      if (b && !b._shop && F().vh_rec) { const r0 = b.run; b._shop = 1; b.run = () => G.DLG.start([...G.LN('267_gdnpc.1'), { choice: [{ label: '聊聊', then: [{ do: () => r0() }] }].concat(go9('vs', { who: 'ep_hunter_f', text: '好！等我把這塊麵包吃完。……好了！' }), [OUT]) }]); }
       /* 兩位獵人去日本的期間（或亞瑟正跟著你）：修女先替他保管帳本 */
       if (c && F().vp_end) { const w = !a; if (!c._r0) c._r0 = c.run; c.run = w ? () => G.DLG.start([...G.LN('267_gdnpc.2'), { choice: [{ label: '聊聊', then: [{ do: () => c._r0() }] }, EX, OUT] }]) : c._r0; }
     } catch (e) {} }, 500);
