@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 237_tsushima.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -47,11 +48,11 @@ G.MOD(2180, '236_ts_mobs', (function () {
         setMs(m, Math.min(1000, 700 + (q - m.n) * TK)); return q - m.n > 300 / TK + 6; } },
     /* 弓：三人齊射（拉弓到第 6 格放箭＝500ms） */
     ts_volley: { step(e, m) { const u = unit(e);
-        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'arrow', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 40, h: kOf(m.ty) * 2.6, r: kOf(m.ty) * 0.55, m: 0.9, warn: m.warn }); } return false; }
+        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'arrow', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 40, h: kOf(m.ty) * 2.6, r: kOf(m.ty) * 0.55, m: 0.9 }); } return false; }
         setMs(m, Math.min(1000, 500 + (m.t - m.W) * TK)); return m.t > m.W + 500 / TK + 4; } },
     /* 震天雷：投擲陶彈（第 6 格放手＝500ms） */
     ts_bomb: { step(e, m) { const u = unit(e);
-        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'bomb', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 36, h: kOf(m.ty) * 1.8, r: kOf(m.ty) * 0.8, m: 1.2, warn: m.warn }); } return false; }
+        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'bomb', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 36, h: kOf(m.ty) * 1.8, r: kOf(m.ty) * 0.8, m: 1.2 }); } return false; }
         setMs(m, Math.min(1000, 500 + (m.t - m.W) * TK)); return m.t > m.W + 500 / TK + 4; } } };
   (function hkMV() { const FA = G.FOEAI; if (!FA || !FA.MV) return G.WAIT(hkMV, 60); Object.assign(FA.MV, MV); })();
 
@@ -64,15 +65,13 @@ G.MOD(2180, '236_ts_mobs', (function () {
         begin(o, 'ts_wall', Wf, { sx, sy, x1, y1, L, n }); o.face = Math.cos(a) < 0 ? -1 : 1; F.lane(o, sx, sy, x1, y1, k * 0.6, Wf); o._tsCd = G.t + 600 + i * 40; });
       return true; }
     if (e.type === 'ts_yuan_bow') { if (d < 2.2 || d > 7.5) return false;
-      const team = [e].concat(mates(e, 2, k * 4)), Wf = F.wk(e, 40), life = Wf + 44;
+      const team = [e].concat(mates(e, 2, k * 4)), Wf = F.wk(e, 40);
       team.forEach((o, i) => { const tx = T.x + (i ? rnd(-0.7, 0.7) * k : 0), ty = T.y + (i ? rnd(-14, 14) : 0), p = (SC.snap && SC.snap(tx, ty, 'walk', 60)) || [tx, ty];
-        const warn = { x: p[0], y: p[1], t: 0, life, u: unit(o) }; WARN.push(warn); F.circ(null, p[0], p[1], k * 0.55, life);
-        begin(o, 'ts_volley', Wf, { tx: p[0], ty: p[1], warn }); o.face = p[0] < o.x ? -1 : 1; o._tsCd = G.t + 540 + i * 30; });
+        begin(o, 'ts_volley', Wf, { tx: p[0], ty: p[1] }); o.face = p[0] < o.x ? -1 : 1; o._tsCd = G.t + 540 + i * 30; });
       return true; }
-    if (e.type === 'ts_yuan_bomb') { if (d < 2 || d > 6.5) return false; const Wf = F.wk(e, 42), life = Wf + 40, p = (SC.snap && SC.snap(T.x, T.y, 'walk', 60)) || [T.x, T.y];
-      const warn = { x: p[0], y: p[1], t: 0, life, u: null }; F.circ(null, p[0], p[1], k * 0.8, life); begin(e, 'ts_bomb', Wf, { tx: p[0], ty: p[1], warn }); e._tsCd = G.t + 480; return true; }
+    if (e.type === 'ts_yuan_bomb') { if (d < 2 || d > 6.5) return false; const Wf = F.wk(e, 42), p = (SC.snap && SC.snap(T.x, T.y, 'walk', 60)) || [T.x, T.y];
+      begin(e, 'ts_bomb', Wf, { tx: p[0], ty: p[1] }); e._tsCd = G.t + 480; return true; }
     return false; }
-  const WARN = [];
   (function hkY() { const Y = G.YSK; if (!Y || !Y.tryS) return G.WAIT(hkY, 60); const t0 = Y.tryS.bind(Y);
     Y.tryS = function (e, d) { if (e && IS(e.type)) { if (!e._tsI) { e._tsI = 1; e._m2 = 1e12; e._m3 = 1e12; e._tsCd = G.t + 120 + Math.random() * 180; } return tryTs(e, d); } return t0(e, d); }; })();
 
@@ -84,28 +83,25 @@ G.MOD(2180, '236_ts_mobs', (function () {
 
   /* ============ 投射物：拋物線（箭、陶彈） ============ */
   function prjStep() { const c0 = G.CURFOE; try { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; G.CURFOE = p.e || null; p.t++; const q = Math.min(1, p.t / p.n);
-      if (q < 1) continue; PRJ.splice(i, 1); if (p.warn) p.warn.t = p.warn.life;
+      if (q < 1) continue; PRJ.splice(i, 1);
       const H = G.H, inR = (T) => Math.hypot(T.x - p.x1, (T.y - p.y1) / 0.42) < p.r;
       if (H.hp > 0 && inR(H)) { const hp0 = H.hp; G.hurtHero(p.e.atk * p.m, p.x1); if (p.k === 'bomb' && H.hp < hp0 && G.knockHero) G.knockHero(p.x1, p.y1, 0.5); }
       const P = G.PARTY && G.PARTY.list; if (P) for (const t of P) if (t.hp > 0 && t.st !== 'down' && inR(t)) G.PARTY.hurt(t, p.e.atk * p.m * 0.8, p.x1, p.e);
       if (p.k === 'bomb') { fx(p.u, 'fx_bomb_burst', p.x1, p.y1, { k: 2 }); SC.shake = Math.max(SC.shake || 0, 6); if (G.AU) G.AU.sfx && G.AU.sfx('boom'); }
       else if (G.FX) G.FX.push({ k: 'dust', x: p.x1, y: p.y1, t: 0, life: 14 }); } } finally { G.CURFOE = c0; }
-    for (let i = WARN.length - 1; i >= 0; i--) if (++WARN[i].t >= WARN[i].life) WARN.splice(i, 1);
     for (let i = FXL.length - 1; i >= 0; i--) if (++FXL[i].t >= FXL[i].life) FXL.splice(i, 1); }
   function pos(p) { const q = Math.min(1, p.t / p.n), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z = p.z0 * (1 - q) + 4 * p.h * q * (1 - q); return [x, y, z]; }
   function draw() {
-    for (const w of WARN) { if (!w.u || !w.u.fx || !w.u.fx.fx_volley_warning) continue; const r = w.u.fx.fx_volley_warning, fr = A.frameAt({ f: r.f, loop: true }, w.t * TK), a = Math.min(1, w.t / 8, (w.life - w.t) / 4);
-      A.draw(w.u, fr, w.x, w.y, scOf(w.u, w.y) * 1.1, false, a * 0.9); }
     for (const p of PRJ) { const [x, y, z] = pos(p), sc = scOf(p.u, y);
       /* 影子 */ if (G.shE) G.shE(ctx, x, y, 6 * S(y), 2.4 * S(y), null, .22);
       if (p.k === 'arrow') { const r = p.u.fx && p.u.fx.arrow; if (!r) continue; const p2 = pos({ x0: p.x0, y0: p.y0, z0: p.z0, x1: p.x1, y1: p.y1, h: p.h, n: p.n, t: p.t + 1 }), ang = Math.atan2((p2[1] - p2[2]) - (y - z), p2[0] - x);
         ctx.save(); ctx.translate(x, y - z); ctx.rotate(ang); A.draw(p.u, r.f[0], 0, 0, sc * 2, false, 1); ctx.restore(); }
       else { const r = p.u.fx && p.u.fx.fx_ceramic_bomb; if (!r) continue; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt('fx_ceramic_bomb', p, x, y - z, y, p.x1 - p.x0, 0, p.t, p.n + 10, p.e)) continue; }   /* r3.573.0 */ A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, sc * 2.2, false, 1); } }
     for (const it of FXL) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK); A.draw(it.u, fr, it.x, it.y, scOf(it.u, it.y) * it.k, it.flip, it.a * Math.min(1, (it.life - it.t) / 5)); } }
-  (function hkH() { if (!G.heroStep) return G.WAIT(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || WARN.length || FXL.length) { try { prjStep(); } catch (x) { PRJ.length = 0; } } return hs0.apply(this, arguments); }; })();
-  (function hkD() { if (!G.drawFx) return G.WAIT(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || WARN.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();
+  (function hkH() { if (!G.heroStep) return G.WAIT(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || FXL.length) { try { prjStep(); } catch (x) { PRJ.length = 0; } } return hs0.apply(this, arguments); }; })();
+  (function hkD() { if (!G.drawFx) return G.WAIT(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();
   /* 換圖清空 */
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PRJ.length = 0; WARN.length = 0; FXL.length = 0; return en0.apply(this, arguments); }; })();
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PRJ.length = 0; FXL.length = 0; return en0.apply(this, arguments); }; })();
 }));
 
 /* ■ 237_ts_story

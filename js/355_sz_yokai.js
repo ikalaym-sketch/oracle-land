@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 355_sz_yokai.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -179,7 +180,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
         if (e._hungry && d < hk * 1.3 && !G.DLG.active()) { e._hungry = 0; feedTalk(e); break; }
         if (e._seen) continue; if (d > hk * 6) continue; e._seen = 1;
         if (Y().szy_drum && t === 'sz_kui' && Y().talk.sz_kui !== 'bond' && !G.DLG.active()) { e.stun = 9999; G.DLG.start(kuiDrum(e)); break; }
-        if (FEED[t] && !e._gold && !e.ev && !e.elite && (Y().feed[t] || 0) < 3 && pity('feed_' + t, 0.08, 15)) { e._szNeu = 1; e._hungry = 1; e.stun = 0; bub(e, FEED[t][1][0], 160); st('hungry'); continue; }
+        if (FEED[t] && !e._gold && !e.ev && !e.elite && (Y().feed[t] || 0) < 3 && pity('feed_' + t, 0.08, 15)) { e._szNeu = 1; e._hungry = 1; e.stun = 0; if (e.mv) { e.mv = e._cg = null; e.st = 'walk'; e.t = 0; } bub(e, FEED[t][1][0], 160); st('hungry'); continue; }
         if (PAIR[t] && inParty(PAIR[t][0]) && pity('pair_' + t, 0.1, 10)) { bub(e, PAIR[t][1], 120); const id = PAIR[t][0], tx = PAIR[t][2]; later(70, () => { try { G.BANTER.say(id, tx, true); } catch (_) {} }); st('pair'); } }
     } catch (x) { ST.err = String(x); } };
   /* 開明獸的捷徑：從崑崙山下進山道時，可以直接走雲後面的小路到崑崙深處 */

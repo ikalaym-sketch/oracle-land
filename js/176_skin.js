@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 176_skin.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 外觀：職業、獎勵、武器圖
@@ -70,11 +71,11 @@ G.MOD(1620, '176_skin2', (function () {
   const HK = 0.87;
   const dh0 = G.drawHero;
   G.drawHero = function () { const u = on(); if (!u || G.REST.draw()) return u ? undefined : dh0.apply(this, arguments);   /* 空手時由 03 的 REST 畫 */
-    const s = SC.depth(H.y), c = clipOf(u), r = c[0] || u.act.idle, fr = A.frameAt(r, c[1], c[2] || undefined);
+    const s = SC.depth(H.y), c = clipOf(u), r = c[0] || u.act.idle, fr = G.KOR(u, G.HKO(), '') || A.frameAt(r, c[1], c[2] || undefined), lf = G.KOR.fl;
     if (H.act) H._skLast = [r, r.loop ? c[1] : 1e9, 0];
     const bob = !H.act && H.st === 'walk' && !H.run && !G.REST.on() ? Math.abs(Math.sin(H.ms / 200 * Math.PI)) * 2.2 * s : 0, blink = H.inv > 0 && H.st === 'hurt' && (G.t >> 2) % 2;
     shadow(H.x, H.y, 15 * s * G.hopSh());
-    G.bodyXf(() => A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, H.face < 0, blink ? 0.45 : 1)); };
+    G.bodyXf(() => A.draw(u, fr, H.x, H.y - (H.hop || 0) - bob, G.HERO_H * s / (u.refH || 130) * HK, (H.face < 0) !== lf, blink ? 0.45 : 1)); };
   /* 殘影／分身用的主角圖（有的話也換） */
   /* 殘影／分身／剪影用：pose()＝此刻的外觀格；pose(主角動作名, 進度 0～1)＝指定動作（普攻 1／2 段→attack_1／2，其他→attack_3）。k＝畫面倍率（乘 HERO_H×深度） */
   function pose(clip, q) { const u = on(); if (!u) return null; let fr;

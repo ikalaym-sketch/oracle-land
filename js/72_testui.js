@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 72_testui.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 測試頁
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            130　14_cheat
@@ -241,7 +241,7 @@ G.MOD(740, '72_testui', (function () {
         for (let c = 1; c <= 12; c++) grp.push(['第 ' + c + ' 章', HUB().ids(c).filter(i => S[i])]); grp.push(['外傳', Object.keys(S).filter(i => /^[GTEO]\d\d$/.test(i)).sort()]);   /* r3.391.0：外傳地圖（北歐 G、對馬 T、吸血鬼 E、希臘 O） */
         grp.push(['副本', Object.keys(S).filter(i => /^D_/.test(i))], ['任務地圖', Object.keys(S).filter(i => S[i].quest && !(G.RUNMAPS || {})[i] && !/^(hub_|T_|D_)/.test(i))]);
         u.head('一直跑的地圖'); u.grid(Object.keys(G.RUNMAPS || {}).map(k => [G.RUNMAPS[k].name, () => { M.close(); G.DLG.list = null; G.QSTAGE.runTry(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'test'));
-        if (G.OBST) { const OB = G.OBST, go = id => { M.close(); G.DLG.list = null; OB.re(id); G.SC.trans = { t: 0, to: id, at: null }; }, LN = [['隨機', null], ['散石', 'scatter'], ['夾道', 'zig'], ['中央大石', 'center'], ['關口', 'gate'], ['合戰遺跡', 'relic'], ['機關場', 'trap'], ['空曠', 'open']];
+        if (G.OBST) { const OB = G.OBST, go = id => { M.close(); G.DLG.list = null; OB.re(id); G.SC.trans = { t: 0, to: id, at: null }; }, LN = [['隨機', null], ['散石', 'scatter'], ['中央大石', 'center'], ['空曠', 'open']];
           u.head('地圖障礙物（目前：' + (CH.on.obst ? '開' : '關') + '）'); u.grid([[CH.on.obst ? '關掉' : '打開', () => { CH.on.obst = !CH.on.obst; }, CH.on.obst ? 'on' : 'test']].concat(Object.keys(OB.T.MAP).map(id => [S[id].name, () => { CH.on.obst = true; go(id); }])), u.cols, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k || 'test', 'ob' + n));
           u.head('擺法（選了再點上面的地圖）'); u.grid(LN, u.cols === 3 ? 5 : 4, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { OB.force = k; }, OB.force === k ? 'on' : 'test', 'obl' + n)); }
         u.head('分組'); u.grid(grp.map((g, i) => [g[0], i]), u.cols === 3 ? 5 : 4, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.mg = i; }, T.mg === i ? 'on' : 'test'));

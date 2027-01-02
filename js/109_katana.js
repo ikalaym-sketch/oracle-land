@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 109_katana.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 近戰四把武器的招式與共用刀光元件
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -306,11 +307,11 @@ G.MOD(1090, '110_katana_hiden', (function () {
     KF().add(L, 'o', (ctx, u) => Y.tb(ctx, x0, y0, x1, y1, sd + Math.floor(u / 3) * 5.7, 1 - Math.pow(Math.min(1, u / L), 2), (w || 2) * 1.4, len * 0.14, br || 1, 2)); };
   /* ---------- 浮空 ---------- */
   const GR = 0.55, canLift = e => e && e.st !== 'dead' && !e.boss && !e.bb && (e.ratio || 1) < 2.2;
-  function lift(e, h) { if (!canLift(e)) return; const k = HH() * S(e.y), z = h * k; e.lz = e.lz || 0; e.lzv = Math.max(e.lzv || 0, Math.sqrt(2 * GR * Math.max(4, z - e.lz))); e.stun = Math.max(e.stun || 0, 30); }
+  function lift(e, h) { if (!canLift(e)) return; const k = HH() * S(e.y), z = h * k; if (!(e.lz > 0)) { e._lfA = G.HITA || H.act; e._lfT = G.t; } /* 是哪一招把他打高的（331 airHit 用） */ e.lz = e.lz || 0; e.lzv = Math.max(e.lzv || 0, Math.sqrt(2 * GR * Math.max(4, z - e.lz))); e.stun = Math.max(e.stun || 0, 30); }
   const chest = e => [e.x, e.y - (e.lz || 0) - 0.55 * HH() * S(e.y) * Math.min(1.6, e.ratio || 1)];
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments);
-    for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; e.stun = Math.max(e.stun || 0, 2);
-      if (e.lz <= 0) { const hard = e.lzv < -9; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
+    for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; if (e.lz > (e._lzm || 0)) e._lzm = e.lz; if (e.st === 'atk' && e.lz > G.KOD.H * HH() * S(e.y)) { e.st = 'hurt'; e.t = 0; }   /* 被打飛：出到一半的招中斷（139 看到不是 atk 會收掉招式和預警） */ e.stun = Math.max(e.stun || 0, 2);
+      if (e.lz <= 0) { const hard = e.lzv < -9; if (e._lzm >= G.KOD.H * HH() * S(e.y) && e.st !== 'dead' && !e.train && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (G.DATA['204_yokai'].LIE || {})[e.type] !== -1) { e._koD = G.t; e.stun = Math.max(e.stun || 0, G.KOD.T); }   /* 擊飛：落地躺下再爬起來（03 G.KOD） */ e._lzm = 0; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
   const do0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.lz > 0)) return do0.apply(this, arguments); const ctx = G.ctx, s = S(e.y), k = HH() * s;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.12, 0.35 - e.lz / k * 0.1) + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.4 * k * (e.ratio || 1), 0.1 * k, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(0, -e.lz); try { return do0.apply(this, arguments); } finally { ctx.restore(); } };

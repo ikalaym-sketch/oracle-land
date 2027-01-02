@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             50　04_ui
@@ -391,14 +391,16 @@ G.MOD(60, '05_dialog', (function () {
   function busts(D, L, x, y, w) { if (D.plain) return;   /* 插畫上的對話：不出半身像 */
     const P = bustP(), narr = !L.who || L.text[0] === '（'; const BH = G.BUSTHIDE; if (BH && BH.list === D.list && D.i - BH.i <= 2 && D.i >= BH.i && !L.who) return;   /* r3.800.0：劇情演出（G.SZFX.cue）後的旁白不畫半身像 */
     for (const s of ['L', 'R']) { const c = cast[s]; if (!c) continue; const on = !narr && c.n === idOf(L), im = bustImg(c.f, !on); if (!im) continue; const k = on ? 1 : 0.94, sz = P * k, bx = s === 'L' ? x + 8 : x + w - sz - 8, by = y + 12 - sz;
-      ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, sz + 8, y + 12 - by + 4); ctx.clip();
+      const key = String(c.f || '').replace(/^bust_/, ''), z = BZ[key], fl = (s === 'R') !== BFL.has(key), ov = z ? sz * (z[0] - 1) / 2 : 0;   /* r3.696.0：朝左的圖反向 */
+      ctx.save(); ctx.beginPath(); ctx.rect(bx - 4 - ov, z ? 0 : by - 4, sz + 8 + ov * 2, y + 12 - (z ? 0 : by - 4)); ctx.clip();
       if (on && L.ghost) { L._t0 = L._t0 || G.t; ctx.globalAlpha = Math.min(0.7, (G.t - L._t0) / 70) * (0.82 + 0.18 * Math.sin(G.t * 0.07)); }   /* r3.709.0：ghost＝像記憶一樣慢慢浮現、半透明（無名線刻名） */
-      const key = String(c.f || '').replace(/^bust_/, ''), z = BZ[key], fl = (s === 'R') !== BFL.has(key);   /* r3.696.0：朝左的圖反向、頭太小的放大（以頭頂為準） */
       if (fl) { ctx.translate(bx * 2 + sz, 0); ctx.scale(-1, 1); }
       if (z) { const zz = z[0], t = z[1] / 512, w2 = sz * zz; ctx.drawImage(im, bx - (w2 - sz) / 2, by + t * sz * (1 - zz) + (z[2] || 0) * sz, w2, w2); } else ctx.drawImage(im, bx, by, sz, sz); ctx.restore(); } }
   /* r3.696.0：外傳半身像檢查（規格：3/4 側面朝右、頭頂留 8%）——以下這些畫成朝左，左側直接畫會背對對方，改成反向（劇情與天下爭霸共用 G.BUSTL，新圖只在這裡標）；頭部明顯偏小的 7 張以頭頂為基準放大；牛頭人整張浮空下移 */
   const BFL = G.BUSTL = new Set(G.DATA['05_dialog'].BUSTL);
-  const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_kagetaka: [1.3, 31], ts_sukekuni: [1.3, 33], ol_athena: [1.25, 41], gd_skuld: [1.3, 8], gd_verdandi: [1.25, 4], ol_minotaur: [1, 41, 0.084] };
+  /* [放大倍率, 頭頂在 512 圖的第幾點（放大時不動的那一點）, 往下移幾成（負＝往上）]。看的是眼睛的高度（一般人約在 35%），不是圖的最上面：
+     戴高帽、羽飾的臉會被擠到下面，往上移、帽子超出框也照畫；頭頂貼著上緣的往下移 */
+  const BZ = { gd_soldier: [1.25, 10], gd_soldier_cpt: [1.2, 10], ts_sukekuni: [1.3, 33], ol_minotaur: [1, 41, 0.084], ol_athena: [1.25, 41, -0.23], ol_athena_battle: [1.2, 41, -0.18], hk_iwamori: [1.18, 42, -0.165], gd_verdandi: [1.25, 4, -0.12], kagetsuna: [1.13, 42, -0.115], onmyo_head: [1.2, 42, -0.14], ts_kagetaka: [1.3, 31, -0.06], gd_skuld: [1.3, 8, -0.05], gd_freyja: [1, 0, 0.065], vp_dracula: [1.1, 11, 0.085], hitachibo_kaison: [1, 0, 0.065], gd_bard: [1, 0, 0.055], tetsuzo: [1.35, 37, 0.02], ep_tavern: [1, 0, 0.045], gd_lilian: [1, 0, 0.055], gd_hilde: [1.15, 32, 0.01], gd_magistrate: [1, 0, 0.05], sz_cook: [1, 0, 0.05], gd_odin: [1, 0, 0.05] };
   /* 對話記錄：水墨整頁，最新的在最下面，往上捲看舊的；「返回」、Esc、空白鍵關掉 */
   let logN = 0; const LOG = { icon: 'memory', title: '對話記錄', get host() { const L = D.list && D.list[D.i], w = (L && L.pid) || (G.SAVE.data.log.filter(q => q[0] && q[0] !== '▶').pop() || [])[2], k = w && bustKey('#' + w); return k ? k.replace(/^bust_/, '') : null; }, back() { D.log = false; return true; },
     draw(a) { const IP = G.INKP, C = IP.C, z = a.z, M = G.MENU, nw = 78 * z * Math.min(1.2, Math.max(1, G.FS0())), x = a.x + 8 * z, w = a.w - 12 * z, top = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2); if (logN > 0) { M.scroll.inklog = 1e9; logN--; }

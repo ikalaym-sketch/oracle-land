@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 217_mapfx.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 天氣、粒子、霧、光
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1980　215_ambient
@@ -430,6 +430,14 @@ G.MOD(1990, '217_mapfx', (function () {
     if (c.wet) { if (MF.rings.length < 30) MF.rings.push({ x, y, t: 0, L: big ? 32 : 24, r: big ? 34 : 20, d: Array.from({ length: big ? 5 : 2 }, () => [rnd(-1.6, 1.6) + (dir || 0) * 0.8, rnd(-3.2, -1.6)]) }); if (c.ground === 'water' || c.ground === 'mud') return; }
     const m = Math.round(n * gd[1] * Math.max(0.5, k)); for (let i = 0; i < m && MF.puffs.length < 70; i++) MF.puffs.push({ x: x + rnd(-6, 6), y: y + rnd(-2, 2), vx: ((dir || 0) * rnd(0.3, 1.2) + rnd(-0.5, 0.5)) * (big ? 1.6 : 1), vy: rnd(-0.45, -0.1), s: rnd(9, 15) * (big ? 1.6 : 1), t: 0, L: rnd(28, 44) * (big ? 1.3 : 1), col: gd[0], a: c.ground === 'snow' ? 0.7 : 0.55 }); }
   MF.puff = puff;
+  /* 被打退、往後滑：腳前揚起煙塵，跟著人一起往後退，停下來就散掉（手繪塵圖 fx_skid，帶一點這張圖地面的顏色）。水面、泥地只濺水圈。
+     每一格滑動時呼叫一次；v＝這一格往右滑多少、r＝體型。圖：前 3 格揚起 → 滑動中 3～5 格來回 → 停下後 6、7 格散掉 */
+  MF.skid = (o, v, r) => { if (Math.abs(v) < 0.6 || (o.lz || 0) > 0 || o.air || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; let q = o._skd; if (q && G.t - q.t > 12) q = o._skd = null; if (q && q.e) return; if (q) { q.t = G.t; q.v = v; return; } if (Math.abs(v) < 1.2) return;
+    const c = MF.cur && SC.id === MF.sid ? MF.cur : null, gn = (c && c.ground) || 'dirt', gd = GROUND[gn] || GROUND.dirt, d = v > 0 ? 1 : -1; if (c && c.wet) puff(o.x - d * 6, o.y, 1, false, -d); if (gn === 'water' || gn === 'mud' || !G.AFX || !G.KF || !G.KF.add) return;
+    q = o._skd = { t: G.t, t0: G.t, v, m: Math.abs(v), e: 0, x: o.x, y: o.y }; const al = 0.62 * Math.min(1, Math.sqrt(gd[1])), tint = skTint(gn, gd[0]), rr = Math.min(1.7, Math.max(0.8, r || 1)), W4 = [3, 4, 5, 4];
+    G.KF.add(80, 'o', () => { const u = G.t - q.t0; if (!q.e && G.t - q.t > 1) q.e = G.t; if (!q.e) { q.x = o.x; q.y = o.y; } const e = q.e ? G.t - q.e : 0; if (e > 9 || SC.id !== MF.sid) { if (o._skd === q) o._skd = null; return; }
+      const k = G.HERO_H * SC.depth(q.y) * rr, fi = e ? 5 + Math.min(2, Math.floor(e / 3)) : u < 6 ? 1 + Math.floor(u / 3) : W4[Math.floor((u - 6) / 3) % 4]; G.AFX.fr('fx_skid', 'skid', fi, q.x - d * 0.3 * k, q.y + 0.06 * k, { size: k * Math.min(1.05, 0.62 + q.m * 0.05), by: 'w', anc: 'o', flip: d > 0, a: al * (1 - e / 10), tint }); }); };
+  const SKT = {}, skTint = (n, c) => SKT[n] || (SKT[n] = c.split(',').map((v, i) => Math.round(+v * 0.45 + [236, 230, 220][i] * 0.55)).join());   /* 塵圖本身是米白色：只帶一點地面的顏色，不會染得太重 */
   /* ---------- 每格更新 ---------- */
   function step() { wxStep(); const c = MF.cur; if (!c || SC.id !== MF.sid || lvl() <= 0) return; const H = G.H;
     if (H && H.x !== undefined) { if (MF.hx === null) { MF.hx = H.x; MF.hy = H.y; } const d = Math.hypot(H.x - MF.hx, H.y - MF.hy); if (d < 30) MF.acc += d; MF.hx = H.x; MF.hy = H.y;

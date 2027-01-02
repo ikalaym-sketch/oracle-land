@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 330_combo2.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -325,7 +326,7 @@ G.MOD(2960, '330_combo2', (function () {
  *           ・吸附：連段中出下一招，往被連段的敵人貼近（最多 0.8 個身高，分 5 格）。
  *           ・衝刺招撞到敵人就停（衝刺貼上，不再衝過頭揮空）：踏步引刃、推進重心、滑翼、側突、長驅。
  *           ・挑空：挑刃散勢、落脊、低葉、昇穗打中＝把敵人挑上天；空中被招式打中＝再挑一點（停空），可以一路追打。
- *           ・打飛（G.BLOW）：收尾招、普攻第三下（含分支最後一圈）打中空中的敵人＝往後飛兩個多身高；敵人身後 1.5 個身高內有障礙物（24_obst）＝直接打去撞。同一鍵後面還有下一招時不打飛；會砸地的招照舊砸地。大隻的（體型 1.6 以上、巨體）、頭目、劍豪、合戰的兵不動。
+ *           ・打飛（G.BLOW、airHit）：妖怪被打高、還沒落地前，再被打到一下就往後飛兩個多身高。站在地上的：收尾招、普攻第三下打中，而且敵人身後 1.5 個身高內有障礙物（24_obst）＝直接打去撞。同一鍵後面還有下一招時不打飛；會砸地的招照舊砸地。大隻的（體型 1.6 以上、巨體）、頭目、劍豪、合戰的兵不動。
  *           ・砸地：收尾重擊（落斬收勢、定地破、沉葉、石突）打到空中的敵人＝砸回地面＋地裂。
  *           ・越連越重：連段 3／5／8 招停頓 +1／+2／+3、震動加大；每多一招傷害 +5%（上限 +30%）；連段中打死＝慢動作。
  *           ・刻意後退的招在連段中照做，下一招自動貼回敵人；沉步怒斬連段中蓄力加快（約 0.25 秒）。弓、鐵砲不吸附、後退照做。
@@ -362,11 +363,24 @@ G.MOD(2970, '331_movecombo', (function () {
   const inChain = () => MC.n > 0 && MC.tk - MC.last <= GAP;
   const canLift = e => e && e.st !== 'dead' && !e.boss && !e.bb && (e.ratio || 1) < 2.2;
   const lift = (e, h) => { if (G.KT && G.KT.lift) G.KT.lift(e, h); };
-  G.BLOW = e => { const F = G.NDFX && G.NDFX.fly; if (!F || !canLift(e) || e.kz || e.kid || e.ally || e.train || e._fc === 'giant' || (e.ratio || 1) > 1.6 || e._ndFly || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; const f = Math.sign(e.x - H.x) || H.face || 1, up = (e.lz || 0) > 4;
+  /* f0＝往哪邊飛（沒給＝離開主角）；air＝被打到時在空中（等最後一下的那幾格裡落地了也照飛） */
+  G.BLOW = (e, f0, air) => { const F = G.NDFX && G.NDFX.fly; if (!F || !canLift(e) || e.kz || e.kid || e.ally || e.train || e._fc === 'giant' || (e.ratio || 1) > 1.6 || e._ndFly || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; const f = f0 || Math.sign(e.x - H.x) || H.face || 1, up = air || (e.lz || 0) > 4;
     if (!up && !(G.OBST && G.OBST.back(e, f))) return false; F(e, up ? 0.45 : 0.3, 2.4, f); return true; };
+  /* 打高以後、落地以前，再被打到一下就擊飛：普攻、招式、夥伴打到都算；燒傷、中毒這類附加傷害不算。
+     不算的：把他打高的那一招自己後面幾下（夥伴打高的，0.4 秒內夥伴再打到不算）、會砸地的招（照舊砸回地面）。招式一次打很多下的，8 格內沒再打到才飛，不然後面幾下會落空 */
+  function airHit(e, big, opt) { const P = opt && opt.party, a = P ? P.cur || P : G.HITA || H.act; if (e._ndFly || e.st === 'dead' || (P && G.t - (e._lfP || -99) < 24) || (a && (e._lfA === a || (!P && SLAM.has(idOf(a))))) || (G.LEON && G.LEON.CUR)) return;
+    const f = P ? (P.x === undefined ? P.face : Math.sign(e.x - P.x)) : 0; if (P || !a || a.kind === 'atk' || (big && catOf(a) === '收')) { G.BLOW(e, f, 1); return; }
+    const t = e._ahT = G.t; G.STORY.later(8, () => { if (e._ahT === t) G.BLOW(e, f, 1); }); }
+  /* 指定某個技打中站在地上的妖怪時是擊飛還是擊退（330_combo2.json 的 KBS、KBL）；已經在空中的走 airHit。同一招對同一隻：擊飛只一次，擊退隔 12 格才再推一次。大隻的擊飛改成擊退；頭目、合戰不套用 */
+  const KBS = G.DATA['330_combo2'].KBS, KBL = G.DATA['330_combo2'].KBL;
+  function skBlow(e, opt) { const a = opt && opt.party ? null : G.HITA || H.act; if (!a || a.kind === 'atk' || a._cm2 || (a.mvx && a.mvx.hiden)) return; const q = KBL[KBS[idOf(a).replace(/_(basic|evolved|master)$/, '')]];
+    if (!q || e.st === 'dead' || !(e.hp > 0) || e.boss || e.bb || e.kz || e.kid || e.ally || e.train || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return; const M = a._skM || (a._skM = new Map()), t0 = M.get(e); e._skK = G.t; if (t0 !== undefined && (q.up || G.t - t0 < 12)) return; M.set(e, G.t);
+    const f = Math.sign(e.x - H.x) || H.face || 1, r = e.ratio || 1, big = e._fc === 'giant' || r > 1.6; if (q.up && !big) { G.NDFX.fly(e, q.up, q.back, f, 1); return; }
+    e._koH = f; e.kb = f * (q.up ? KBL.b1.back : q.back) * HH() * S(e.y) / 5 / r; if (!big && e._fc !== 'armor' && !e.elite) { e.st = 'hurt'; e.t = 0; } }
   const more = a => { try { return !!(G.WPN.chain && (G.WPN.chain(a.chainK) || [])[(a.seg || 0) + 1]); } catch (x) { return false; } };   /* 同一鍵後面還有招：先別打飛 */
   /* ---------- 命中：連段計數、硬直、傷害加成、停頓、挑空／砸地、可提早接招 ---------- */
-  (function hk() { if (!G.damageOni) return G.WAIT(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const a = H.act, own = !(opt && opt.party) && !G.EXTD(opt);
+  (function hk() { if (!G.damageOni) return G.WAIT(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const up = !!e && (e.lz || 0) > 4 && e.st !== 'dead', r = comboHit.apply(this, arguments); if (e && !G.EXTD(opt)) { if (up) airHit(e, big, opt); else skBlow(e, opt); if (e._ndFly && e._ndFly.ex) e._skK = G.t; } return r; };
+    function comboHit(e, mult, big, fc, opt) { const a = H.act, own = !(opt && opt.party) && !G.EXTD(opt);
       /* 上一招留下來的傷害（火痕、延遲爆裂、還在飛的箭）：記在上一招頭上，不能讓現在這招還沒出手就被接掉，也不停頓 */
       const src = G.HITA, late = MC.on && src && src !== a && isMv(src) && e && e.st !== 'dead';
       if (late) { if (!src._mc) { src._mc = { hit: 0, L: new Set() }; if (inChain()) MC.n++; else { MC.n = 1; MC.tg.clear(); } } if (typeof mult === 'number' && MC.n > 1) arguments[1] = mult * (1 + Math.min(0.3, 0.05 * (MC.n - 1)));

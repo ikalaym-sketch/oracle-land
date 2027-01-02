@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 49_party.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -124,7 +125,7 @@ G.MOD(490, '49_party', (function () {
 
   /* ---------- 實體 ---------- */
   function unitOf(P) { const def = PY.DEF[P.id]; return A.get(def.unit(P)); }
-  const ALT = { walk: ['glide'], run: ['dash', 'glide', 'walk'] };   /* r3.223.0：沒有走／跑動作的夥伴（汐音）改用滑行、衝刺，不再用站姿平移 */
+  const ALT = { walk: ['glide'], run: ['dash', 'glide', 'walk'], hurt: ['hit_light', 'hit_heavy'] };   /* r3.223.0：沒有走／跑動作的夥伴（汐音）改用滑行、衝刺，不再用站姿平移 */
   function rec(P, n) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u) return null; const X = u.act; if (X[def.pre + n]) return X[def.pre + n]; for (const a of ALT[n] || []) if (X[def.pre + a]) return X[def.pre + a]; return null; }
   function play(P, n, loop) { const r = rec(P, n) || rec(P, 'idle'); P.clip = n; P.r = r; P.ms = 0; P.loop = !!loop; }
   PY.rest = () => { for (const P of PY.list) if (!P.cur && !P.air && P.st !== 'down' && (P.clip === 'walk' || P.clip === 'run')) { play(P, 'idle', true); P.mvT = 0; } };   /* 說話、演出開始：站好 */
@@ -287,10 +288,12 @@ G.MOD(490, '49_party', (function () {
   /* 每一格的大小寫在圖檔資料的第 9 欄（a/p/partners.json、bosses.json、x2_pt.json）：逐格量頭部，跟站姿的頭一樣大；三種外觀、額外動作（x2_pt）、隱藏夥伴都量過。
      這裡不再另外修正（原本的逐動作修正表只在這支生效，站位、天下爭霸沒套到，而且有些動作修過頭）。換新圖集要重量。 */
   PY.draw = function (P) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u || !P.r) return; const s = SC.depth(P.y);
-    const sc = HH() * def.ratio * s / def.refH(P), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
+    /* 被打飛、打退：跟主角、妖怪同一套（03 G.KOP／KOD）；正在放招時被重的打退，也先擺受擊 */
+    const z = P.air ? P.air.z : 0, dwn = P.st === 'down', kq = G.KOP(P, !!P.air && !dwn, 18 - P.hurtT), kl = P._kbT - P._kb0, ko = dwn ? (P._koD = 0, null) : P.air ? ['hurt', kq] : G.KOD(P) || (g => g === null ? null : ['hurt', g])(kq !== null ? kq : (P.clip === 'hurt' && !P.cur) || (P.cur && P._kbT > G.t && kl > 12) ? G.KOG(P, P.kbv ? Math.abs(P.kbv.x) + Math.abs(P.kbv.y) : 0, G.t - P._kb0, 10) : null);
+    const sc = HH() * def.ratio * s / def.refH(P), fr = G.KOR(u, ko, def.pre) || A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1)), lf = G.KOR.fl;
     { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); if (G.shE) G.shE(ctx, P.x, P.y, w, w * 0.32); else { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); } }
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
-    A.draw(u, fr, P.x, P.y - (P.air ? P.air.z : 0), sc, (P.face < 0) !== !!def.flip, a);
+    G.TILT(P, z, HH() * def.ratio * s, () => A.draw(u, fr, P.x, P.y - z, sc, ((P.face < 0) !== !!def.flip) !== lf, a));
     /* r3.144.0：招式名改在左上頭像旁的泡泡顯示（PY.hud） */
     if (P.st === 'down' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };
@@ -503,7 +506,7 @@ G.MOD(500, '50_party_kit', (function () {
     if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.root) e.stun = Math.max(e.stun || 0, o.root);
     if (o.slow) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, (o.slowT || 2) * 60); }
     if (o.kb) e.kb = (e.kb || 0) + Math.sign(e.x - H.x || 1) * o.kb * 0.72;   /* r3.575.0：夥伴擊退 ×1.8 */
-    if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) G.KT.lift(e, o.up);   /* r3.575.0：擊飛（浮空） */
+    if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) { G.KT.lift(e, o.up); e._lfA = 0; e._lfP = G.t; }   /* r3.575.0：擊飛（浮空） */
     if (o.burn) e.burn = { n: o.burn, t: 60 }; };
   PY.debuffed = () => !!(G.BUFF && G.BUFF.debuffed && G.BUFF.debuffed());
   /* r3.596.0：補血對象＝主角與在場夥伴中血量比例最低者（同一格內固定，特效與數字都對同一人） */

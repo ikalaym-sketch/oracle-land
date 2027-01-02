@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 305_wpn_rework.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -214,10 +215,10 @@ G.MOD(2860, '306_nod_rework', (function () {
     const hitS = (c, o) => c.hit(Object.assign({ shape: 'sector', r: 1.6, arc: 2.6, m: 1.0, lv: 'heavy', kind: 'cut' }, o)) || [];
     /* 震飛：打上天，同時往後飛（不是直上直下） */
     const FLY = new Set();
-    function fly(e, up, back, f) { if (!alive(e) || e.boss || e.bb || (e.ratio || 1) >= 2.2) return; KT.lift && KT.lift(e, up); e._ndFly = { vx: f * back * K(e.y) / 26, n: 0 }; e.kb = 0; FLY.add(e); }
+    function fly(e, up, back, f, ex) { /* ex＝up、back 就是真正飛多高、多遠（主角身高） */ if (!alive(e) || e.boss || e.bb || (e.ratio || 1) >= 2.2) return; KT.lift && KT.lift(e, up); e._ndFly = { vx: f * back * K(e.y) / (ex ? 2 * Math.sqrt(2 * up * K(e.y) / 0.55) : 26), n: 0, ex: ex ? 1 : 0 }; e._lzm = 1e6; /* 擊飛：不管飛多高，落地一定躺下（109） */ e.kb = 0; FLY.add(e); }
     { const fs0 = G.fxStep; G.fxStep = function () { const r = fs0 ? fs0.apply(this, arguments) : undefined;
-        try { for (const e of FLY) { const q = e._ndFly; if (!q || !alive(e) || q.n++ > 90) { FLY.delete(e); continue; } if ((e.lz || 0) <= 0 && q.n > 3) { e.kb = q.vx * 0.6; FLY.delete(e); dust(e.x, e.y, K(e.y), 0.7); continue; }
-            const nx = e.x + q.vx; if (G.OBST) { e.kb = q.vx; if (G.OBST.slam(e, nx)) { FLY.delete(e); continue; } e.kb = 0; } if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
+        try { for (const e of FLY) { const q = e._ndFly; if (!q || !alive(e) || q.n++ > 90) { FLY.delete(e); e._ndFly = null; continue; } if ((e.lz || 0) <= 0 && q.n > 3) { e.kb = q.ex ? 0 : q.vx * 0.6; FLY.delete(e); e._ndFly = null; dust(e.x, e.y, K(e.y), 0.7); continue; }
+            const nx = e.x + q.vx; if (G.OBST) { e.kb = q.vx; if (G.OBST.slam(e, nx)) { FLY.delete(e); e._ndFly = null; continue; } e.kb = 0; } if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
     G.NDFX.fly = fly;   /* 長槍等其他武器也用 */
     const tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#ffd9a0' });
 

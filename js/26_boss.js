@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 26_boss.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 頭目框架
  * ========================================================================== */
 
@@ -71,8 +71,9 @@ G.MOD(260, '26_boss', (function () {
     const K = e.D.fxK && (e.D.fxK[n] || e.D.fxK[n.replace(/^[a-z]+_/, '')] || e.D.fxK['*']);   /* r3.583.0：'*' ＝該頭目全部特效 */ if (K) f.s *= K;
     if (B.fxNew && !(o && o.old) && B.fxNew(n, x, y, Math.max(...r.f.map(q => q[2] * (q[8] || 1))) * f.s * 0.8, f.face, Object.assign({}, o, { gy: y + Math.max(...r.f.map(q => (q[3] - q[5]) * (q[8] || 1))) * f.s * 0.92 }))) return f;   /* r3.592.0：可換新版的直接換（回傳的物件不入列＝舊圖不畫） */   /* r3.582.0：逐招特效倍率（各頭目 D.fxK，名稱可省略前綴） */
     B.fx.push(f); return f; }
-  function lane(x0, y0, x1, y1, w, life, col) { const t = { k: 'lane', x0, y0, x1, y1, w, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
-  function circle(x, y, r, life, col) { const t = { k: 'circle', x, y, r, t: 0, life, col: col || '230,60,40', e: TCUR, ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
+  const mkOf = () => { const m = TCUR && TCUR.mv; return !m ? '' : m.c && /紅圈/.test(m.c.a || '') ? '紅圈' : m.k; };
+  function lane(x0, y0, x1, y1, w, life, col) { const t = { k: 'lane', x0, y0, x1, y1, w, t: 0, life, col: col || '230,60,40', e: TCUR, mk: mkOf(), ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
+  function circle(x, y, r, life, col) { const t = { k: 'circle', x, y, r, t: 0, life, col: col || '230,60,40', e: TCUR, mk: mkOf(), ally: ALLY || !!(TCUR && TCUR.ally) }; B.tg.push(t); return t; }
   // 主角是否在線段帶內（y 方向壓扁，模擬斜俯視）
   const who = () => { if (ALLY) return foes(); const L = [HR]; if (G.PARTY) for (const P of G.PARTY.list) if (P.st !== 'down') L.push(P); for (const a of B.allies) for (const u of a.units) if (u.st !== 'dead') L.push(u); for (const s of mal()) L.push(s); if (B.whoX) for (const o of B.whoX()) L.push(o); return L; };   /* whoX：天下爭霸合戰的我方士兵（431） */
   const mal = () => (G.MALLY ? G.MALLY.list.filter(s => s.map === SC.id && s.st !== 'dead' && s.hp > 0 && !s.off) : []);   /* r3.806.0：地圖盟友（363 守結界等）也會被頭目的範圍招式打到 */
@@ -524,8 +525,8 @@ G.MOD(260, '26_boss', (function () {
     SC.shake = Math.max(SC.shake || 0, 9); }
   /* 主角擊飛：H.hop 當高度，落地後 0.4 秒無敵 */
   const AIR = { v: 0, z: 0 };
-  function launchHero(h) { const k = HH() * SC.depth(HR.y); AIR.v = Math.sqrt(2 * 0.55 * h * k); AIR.z = Math.max(AIR.z, 0.01); HR.inv = Math.max(HR.inv || 0, Math.round(AIR.v / 0.55 * 2) + 24); }
-  function airStep() { if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; } }
+  function launchHero(h) { const k = HH() * SC.depth(HR.y); AIR.v = Math.sqrt(2 * 0.55 * h * k); AIR.z = Math.max(AIR.z, 0.01); HR._koF = AIR.z; if (!(G.t - HR._koHT < 3)) HR._koH = -HR.face || 1; AIR.m = Math.max(AIR.m || 0, h); HR.inv = Math.max(HR.inv || 0, Math.round(AIR.v / 0.55 * 2) + 24); }
+  function airStep() { if (AIR.z > 0) { AIR.z += AIR.v; AIR.v -= 0.55; if (AIR.z <= 0) { AIR.z = 0; AIR.v = 0; HR.hop = 0; if (AIR.m >= G.KOD.H && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) HR._koD = G.t; AIR.m = 0; SC.shake = Math.max(SC.shake || 0, 3); } else HR.hop = AIR.z; HR._koF = AIR.z; } }   /* _koF＝被打飛在空中、_koD＝落地躺下（03 G.HKO 畫） */
   B.launchHero = launchHero; B.airStep = airStep;   /* airStep：天下爭霸合戰不跑 STORY.step，由 430 呼叫 */
   (function hk() { if (!G.STORY || !G.STORY.step) return G.WAIT(hk, 60); const s0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { s0(); airStep(); }; })();
   MV.__quake = { go(e, m) { m.typ = qType(e.enc); m.R = HH() * (1.6 + 0.4 * Math.min(2, e.size || 1)) * (e._lo === 2 && !tkOn() ? 1.3 : 1); e.face = sgn(HR.x - e.x);
@@ -689,7 +690,7 @@ G.MOD(260, '26_boss', (function () {
     return (TINT[key] = [c, fr]); }
   B.tinted = tinted;
   function drawGround() {   // 危險區（在角色之下）
-    if (G.WARNFX && G.WARNFX.draw) G.WARNFX.draw(ctx, B.tg.filter(t => !t.ally));   /* r3.594.0：預警統一畫法（221） */
+    if (G.WARNFX && G.WARNFX.draw) G.WARNFX.draw(ctx, B.tg.filter(t => !t.ally && G.WARNFX.big(t)));   /* r3.594.0：預警統一畫法（221） */
     else for (const t of B.tg) { if (t.ally) continue; const q = t.t / t.life, al = 0.18 + 0.22 * q + 0.12 * Math.sin(t.t * 0.4);
       ctx.save(); ctx.fillStyle = `rgba(${t.col},${al})`; ctx.strokeStyle = `rgba(${t.col},${0.55 + 0.35 * q})`; ctx.lineWidth = 1.5;
       if (t.k === 'lane') { const ang = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0), hw = t.w * 0.5;

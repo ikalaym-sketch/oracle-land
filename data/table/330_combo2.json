@@ -1,10 +1,74 @@
 {
- "BRT": {
-  "katana": {"clip":"iai_basic","n":"居合・瞬","m":1.25,"stop":10,"shake":5},
-  "nodachi": {"clip":"back_turn","n":"旋身斬","m":1.3,"stop":8,"shake":4,"circle":1},
-  "naginata": {"clip":"reverse_whirl","n":"車輪","m":0.9,"stop":3,"shake":1,"loops":3,"circle":1},
-  "yari": {"clip":"ground_sweep","n":"橫掃","m":1.3,"stop":6,"shake":3,"circle":1,"kb":2.4},
-  "yumi": {"clip":"fan_release","n":"三矢齊放","m":0.8,"stop":3,"shake":1,"fan":[-0.26,0,0.26]},
-  "teppo": {"clip":"close_scatter","n":"近身急射","m":1.25,"stop":8,"shake":5}
- }
+  "BRT": {
+    "katana": {
+      "clip": "iai_basic",
+      "n": "居合・瞬",
+      "m": 1.25,
+      "stop": 10,
+      "shake": 5
+    },
+    "nodachi": {
+      "clip": "back_turn",
+      "n": "旋身斬",
+      "m": 1.3,
+      "stop": 8,
+      "shake": 4,
+      "circle": 1
+    },
+    "naginata": {
+      "clip": "reverse_whirl",
+      "n": "車輪",
+      "m": 0.9,
+      "stop": 3,
+      "shake": 1,
+      "loops": 3,
+      "circle": 1
+    },
+    "yari": {
+      "clip": "ground_sweep",
+      "n": "橫掃",
+      "m": 1.3,
+      "stop": 6,
+      "shake": 3,
+      "circle": 1,
+      "kb": 2.4
+    },
+    "yumi": {
+      "clip": "fan_release",
+      "n": "三矢齊放",
+      "m": 0.8,
+      "stop": 3,
+      "shake": 1,
+      "fan": [
+        -0.26,
+        0,
+        0.26
+      ]
+    },
+    "teppo": {
+      "clip": "close_scatter",
+      "n": "近身急射",
+      "m": 1.25,
+      "stop": 8,
+      "shake": 5
+    }
+  },
+  "KBS": {
+    "skill_bakuretsu": "f1",
+    "skill_horoku": "f1",
+    "skill_sanrenya": "b1",
+    "iai": "b1",
+    "skill_sandan": "b1",
+    "skill_chidori": "b1"
+  },
+  "KBL": {
+    "f1": {
+      "up": 1,
+      "back": 1
+    },
+    "b1": {
+      "back": 0.6
+    }
+  },
+  "_註": "KBS＝指定某個技打中站在地上的妖怪時是擊飛（f）還是擊退（b）；KBL＝各等級多高、多遠（主角身高的幾倍），f1＝擊飛小、b1＝擊退小"
 }

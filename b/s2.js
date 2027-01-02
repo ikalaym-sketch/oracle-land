@@ -30,6 +30,7 @@ try{(function(){
 
 
 
+
 G.MOD(470, '47_partner', (function () {
   'use strict';
   const R = G.RPG, BT = G.BANTER, B = G.BOSS; if (!R || !BT) return;
@@ -126,7 +127,7 @@ G.MOD(490, '49_party', (function () {
 
    
   function unitOf(P) { const def = PY.DEF[P.id]; return A.get(def.unit(P)); }
-  const ALT = { walk: ['glide'], run: ['dash', 'glide', 'walk'] };    
+  const ALT = { walk: ['glide'], run: ['dash', 'glide', 'walk'], hurt: ['hit_light', 'hit_heavy'] };    
   function rec(P, n) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u) return null; const X = u.act; if (X[def.pre + n]) return X[def.pre + n]; for (const a of ALT[n] || []) if (X[def.pre + a]) return X[def.pre + a]; return null; }
   function play(P, n, loop) { const r = rec(P, n) || rec(P, 'idle'); P.clip = n; P.r = r; P.ms = 0; P.loop = !!loop; }
   PY.rest = () => { for (const P of PY.list) if (!P.cur && !P.air && P.st !== 'down' && (P.clip === 'walk' || P.clip === 'run')) { play(P, 'idle', true); P.mvT = 0; } };    
@@ -289,10 +290,12 @@ G.MOD(490, '49_party', (function () {
   
 
   PY.draw = function (P) { const u = unitOf(P), def = PY.DEF[P.id]; if (!u || !P.r) return; const s = SC.depth(P.y);
-    const sc = HH() * def.ratio * s / def.refH(P), fr = A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1));
+     
+    const z = P.air ? P.air.z : 0, dwn = P.st === 'down', kq = G.KOP(P, !!P.air && !dwn, 18 - P.hurtT), kl = P._kbT - P._kb0, ko = dwn ? (P._koD = 0, null) : P.air ? ['hurt', kq] : G.KOD(P) || (g => g === null ? null : ['hurt', g])(kq !== null ? kq : (P.clip === 'hurt' && !P.cur) || (P.cur && P._kbT > G.t && kl > 12) ? G.KOG(P, P.kbv ? Math.abs(P.kbv.x) + Math.abs(P.kbv.y) : 0, G.t - P._kb0, 10) : null);
+    const sc = HH() * def.ratio * s / def.refH(P), fr = G.KOR(u, ko, def.pre) || A.frameAt(P.r, P.loop ? P.ms : Math.min(P.ms, A.dur(P.r) - 1)), lf = G.KOR.fl;
     { const w = 14 * s * Math.min(1.3, def.ratio + 0.25); if (G.shE) G.shE(ctx, P.x, P.y, w, w * 0.32); else { ctx.fillStyle = 'rgba(30,20,10,.32)'; ctx.beginPath(); ctx.ellipse(P.x, P.y, w, w * 0.32, 0, 0, 6.283); ctx.fill(); } }
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
-    A.draw(u, fr, P.x, P.y - (P.air ? P.air.z : 0), sc, (P.face < 0) !== !!def.flip, a);
+    G.TILT(P, z, HH() * def.ratio * s, () => A.draw(u, fr, P.x, P.y - z, sc, ((P.face < 0) !== !!def.flip) !== lf, a));
      
     if (P.st === 'down' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };
@@ -505,7 +508,7 @@ G.MOD(500, '50_party_kit', (function () {
     if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.root) e.stun = Math.max(e.stun || 0, o.root);
     if (o.slow) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 1); e.slowT = Math.max(e.slowT || 0, (o.slowT || 2) * 60); }
     if (o.kb) e.kb = (e.kb || 0) + Math.sign(e.x - H.x || 1) * o.kb * 0.72;    
-    if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) G.KT.lift(e, o.up);    
+    if (o.up && G.KT && G.KT.lift && !(e.lz > 0)) { G.KT.lift(e, o.up); e._lfA = 0; e._lfP = G.t; }    
     if (o.burn) e.burn = { n: o.burn, t: 60 }; };
   PY.debuffed = () => !!(G.BUFF && G.BUFF.debuffed && G.BUFF.debuffed());
    
@@ -1295,6 +1298,7 @@ try{(function(){
 
 
 
+
 G.MOD(1750, '190_defend', (function () {
   'use strict';
   const Q = G.QST, SC = G.SC, F = G.FN.flags; if (!Q || !SC) return;
@@ -1547,11 +1551,12 @@ G.MOD(2630, '281_mapally', (function () {
     const B9 = (x, y) => SC.walkable(x, y) && !G.STAND.block(s.x, s.y, x, y); if (B9(nx, ny)) { s.x = nx; s.y = ny; } else if (B9(nx, s.y)) s.x = nx; else { const u = sp * 0.8, a = Math.sign(dy) || 1; if (SC.walkable(s.x, s.y + a * u)) s.y += a * u; else if (SC.walkable(s.x, s.y - a * u)) s.y -= a * u; }     if (fe === 'me' ? dx : !fe && (!soft || Math.abs(dx) > 6)) G.STAND.turn(s, dx, fe === 'me'); s.mv = 1; }
   function draw(s) { const inSc = G.SZSTORY && G.SZSTORY.scene && G.SZSTORY.scene(); if (s.scHide && inSc) return;     if (s.szHide) { if (inSc) return; s.szHide = 0; }     const un = unit(s.u); if (!un) return; const X = un.act, sd = SC.depth(s.y);
     const I = clip(un, 'idle', s) || X.idle, c = s._fo ? I || X.walk : s.kn > 0 ? X.kneel || X.death || X.down || clip(un, 'hurt', s) || I : s.st === 'dead' ? (X.death || clip(un, 'hurt', s) || I) : s.st === 'atk' ? clip(un, 'attack', s) || I : s.st === 'hurt' ? clip(un, 'hurt', s) || I : s.mv ? clip(un, 'walk', s) || X.walk || X.run || I : I || X.walk;
-    if (!c) return; const fr = s.kn > 0 ? A.frameAt(Object.assign({}, c, { loop: false }), Math.min(50 - s.kn, s.kn, 25) / 25 * Math.max(1, A.dur(c) - 1)) : A.frameAt(c, s.st !== 'atk' && s.st !== 'hurt' && s.st !== 'dead' && s.mv && G.t - s._wt < 3 ? s.wm + s.ph : s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK * (s.st === 'atk' ? (s._asp || 1) : 1)); const ref = un.refH || un.vm || un.refE || 140;
+    const az = s.air ? s.air.z : 0, koN = s._fo || s.kn > 0 || s.st === 'dead', kq = G.KOP(s, !!s.air && !koN, s.st === 'hurt' ? s.t : 99), ko = koN ? (s._koD = 0, null) : s.air ? ['hurt', kq] : G.KOD(s) || (g => g === null ? null : ['hurt', g])(kq !== null ? kq : s.kbv ? G.KOG(s, Math.abs(s.kbv.x) + Math.abs(s.kbv.y), G.t - s._kb0, 10) : null), kf = ko && (ko[0] === 'hurt' ? (r => r && A.frameAt(r, ko[1] * A.dur(r), A.dur(r)))(clip(un, 'hurt', s)) : G.KOR(un, ko, '')), lf = !!kf && ko[0] !== 'hurt' && G.KOR.fl;
+    if (!c) return; const fr = kf || s.kn > 0 ? kf || A.frameAt(Object.assign({}, c, { loop: false }), Math.min(50 - s.kn, s.kn, 25) / 25 * Math.max(1, A.dur(c) - 1)) : A.frameAt(c, s.st !== 'atk' && s.st !== 'hurt' && s.st !== 'dead' && s.mv && G.t - s._wt < 3 ? s.wm + s.ph : s.st === 'idle' || s.mv ? G.t * TK + s.ph : s.t * TK * (s.st === 'atk' ? (s._asp || 1) : 1)); const ref = un.refH || un.vm || un.refE || 140;
     const al = s._fo ? Math.max(0, 1 - s.t / 24) : s.st === 'dead' ? Math.max(0, 1 - s.t / 60) : s.off && !s._cu ? 0.55 : s.fi !== undefined ? Math.min(1, Math.max(0, (G.t - s.fi) / 20)) : 1; let sc = HH() * sd * s.hk * (un.ratio && !un.refH ? un.ratio : 1) / ref * (c.k || 1);
     if (s.fitH) { if (!s._ih) { const ic = I || c; let h = 0; for (const q of ic.f) h = Math.max(h, q[3] * (q[8] || 1)); s._ih = h || 100; } sc = HH() * sd * s.fitH / s._ih; }
-    const W = c.wp === undefined ? (c.wp = X['whip_' + Object.keys(X).find(k => X[k] === c)] || null) : c.wp, wi = W ? c.f.indexOf(fr) : -1, wf = wi >= 0 && W.f[wi], yy = s.y - (s.air ? s.air.z : 0), fl = s.face * s.nat < 0;
-    if (wf && !W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al); A.draw(un, fr, s.x, yy, sc, fl, al); if (wf && W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al);
+    const W = c.wp === undefined ? (c.wp = X['whip_' + Object.keys(X).find(k => X[k] === c)] || null) : c.wp, wi = W ? c.f.indexOf(fr) : -1, wf = wi >= 0 && W.f[wi], yy = s.y - az, fl = (s.face * s.nat < 0) !== lf;
+    G.TILT(s, az, HH() * sd * s.hk, () => { if (wf && !W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al); A.draw(un, fr, s.x, yy, sc, fl, al); if (wf && W.front[wi]) A.draw(un, wf, s.x, yy, sc, fl, al); });
     if (s.tag && s.st !== 'dead') { const w = 34 * sd, y = (s._top === undefined ? s.y - HH() * 1.1 * sd : s._top) - 8 * sd, ctx = G.ctx; G.NTAG(s, s.name, { z: 10, col: s.off ? '#b8b0a0' : '#F2E6CC', dy: -4 * sd });
       ctx.save(); ctx.globalAlpha = s.off ? 0.6 : 1; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x - w / 2, y, w, 4); ctx.fillStyle = s.off ? '#7a7466' : s.hp < s.hpMax * 0.3 ? '#e0705a' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, s.hp / s.hpMax), 4); ctx.restore(); }
     else if (s.st !== 'dead' && s.hp < s.hpMax) { const w = 26 * sd, y = s.y - HH() * 1.2 * sd * s.hk, ctx = G.ctx; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(s.x - w / 2, y, w, 3); const rs = s.off && s._cu; ctx.fillStyle = s.ret || rs ? '#e0b060' : '#8fd38f'; ctx.fillRect(s.x - w / 2, y, w * Math.max(0, rs ? Math.min(1, (s.rt || 0) / 900) : s.hp / s.hpMax), 3); }     }
@@ -22817,6 +22822,7 @@ try{(function(){
 
 
 
+
 G.MOD(2180, '236_ts_mobs', (function () {
   'use strict';
   const SC = G.SC, A = G.ANIM, TK = 1000 / 60, HH = G.FN.hh, S = G.FN.depth, ctx = G.ctx, rnd = G.FN.rnd;
@@ -22844,11 +22850,11 @@ G.MOD(2180, '236_ts_mobs', (function () {
         setMs(m, Math.min(1000, 700 + (q - m.n) * TK)); return q - m.n > 300 / TK + 6; } },
      
     ts_volley: { step(e, m) { const u = unit(e);
-        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'arrow', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 40, h: kOf(m.ty) * 2.6, r: kOf(m.ty) * 0.55, m: 0.9, warn: m.warn }); } return false; }
+        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'arrow', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 40, h: kOf(m.ty) * 2.6, r: kOf(m.ty) * 0.55, m: 0.9 }); } return false; }
         setMs(m, Math.min(1000, 500 + (m.t - m.W) * TK)); return m.t > m.W + 500 / TK + 4; } },
      
     ts_bomb: { step(e, m) { const u = unit(e);
-        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'bomb', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 36, h: kOf(m.ty) * 1.8, r: kOf(m.ty) * 0.8, m: 1.2, warn: m.warn }); } return false; }
+        if (m.t <= m.W) { setMs(m, 500 * m.t / m.W); if (m.t === m.W) { const p = rel(e, u && u.act.skill); PRJ.push({ k: 'bomb', e, u, x0: p[0], y0: e.y, z0: p[1], x1: m.tx, y1: m.ty, t: 0, n: 36, h: kOf(m.ty) * 1.8, r: kOf(m.ty) * 0.8, m: 1.2 }); } return false; }
         setMs(m, Math.min(1000, 500 + (m.t - m.W) * TK)); return m.t > m.W + 500 / TK + 4; } } };
   (function hkMV() { const FA = G.FOEAI; if (!FA || !FA.MV) return G.WAIT(hkMV, 60); Object.assign(FA.MV, MV); })();
 
@@ -22861,15 +22867,13 @@ G.MOD(2180, '236_ts_mobs', (function () {
         begin(o, 'ts_wall', Wf, { sx, sy, x1, y1, L, n }); o.face = Math.cos(a) < 0 ? -1 : 1; F.lane(o, sx, sy, x1, y1, k * 0.6, Wf); o._tsCd = G.t + 600 + i * 40; });
       return true; }
     if (e.type === 'ts_yuan_bow') { if (d < 2.2 || d > 7.5) return false;
-      const team = [e].concat(mates(e, 2, k * 4)), Wf = F.wk(e, 40), life = Wf + 44;
+      const team = [e].concat(mates(e, 2, k * 4)), Wf = F.wk(e, 40);
       team.forEach((o, i) => { const tx = T.x + (i ? rnd(-0.7, 0.7) * k : 0), ty = T.y + (i ? rnd(-14, 14) : 0), p = (SC.snap && SC.snap(tx, ty, 'walk', 60)) || [tx, ty];
-        const warn = { x: p[0], y: p[1], t: 0, life, u: unit(o) }; WARN.push(warn); F.circ(null, p[0], p[1], k * 0.55, life);
-        begin(o, 'ts_volley', Wf, { tx: p[0], ty: p[1], warn }); o.face = p[0] < o.x ? -1 : 1; o._tsCd = G.t + 540 + i * 30; });
+        begin(o, 'ts_volley', Wf, { tx: p[0], ty: p[1] }); o.face = p[0] < o.x ? -1 : 1; o._tsCd = G.t + 540 + i * 30; });
       return true; }
-    if (e.type === 'ts_yuan_bomb') { if (d < 2 || d > 6.5) return false; const Wf = F.wk(e, 42), life = Wf + 40, p = (SC.snap && SC.snap(T.x, T.y, 'walk', 60)) || [T.x, T.y];
-      const warn = { x: p[0], y: p[1], t: 0, life, u: null }; F.circ(null, p[0], p[1], k * 0.8, life); begin(e, 'ts_bomb', Wf, { tx: p[0], ty: p[1], warn }); e._tsCd = G.t + 480; return true; }
+    if (e.type === 'ts_yuan_bomb') { if (d < 2 || d > 6.5) return false; const Wf = F.wk(e, 42), p = (SC.snap && SC.snap(T.x, T.y, 'walk', 60)) || [T.x, T.y];
+      begin(e, 'ts_bomb', Wf, { tx: p[0], ty: p[1] }); e._tsCd = G.t + 480; return true; }
     return false; }
-  const WARN = [];
   (function hkY() { const Y = G.YSK; if (!Y || !Y.tryS) return G.WAIT(hkY, 60); const t0 = Y.tryS.bind(Y);
     Y.tryS = function (e, d) { if (e && IS(e.type)) { if (!e._tsI) { e._tsI = 1; e._m2 = 1e12; e._m3 = 1e12; e._tsCd = G.t + 120 + Math.random() * 180; } return tryTs(e, d); } return t0(e, d); }; })();
 
@@ -22881,28 +22885,25 @@ G.MOD(2180, '236_ts_mobs', (function () {
 
    
   function prjStep() { const c0 = G.CURFOE; try { for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; G.CURFOE = p.e || null; p.t++; const q = Math.min(1, p.t / p.n);
-      if (q < 1) continue; PRJ.splice(i, 1); if (p.warn) p.warn.t = p.warn.life;
+      if (q < 1) continue; PRJ.splice(i, 1);
       const H = G.H, inR = (T) => Math.hypot(T.x - p.x1, (T.y - p.y1) / 0.42) < p.r;
       if (H.hp > 0 && inR(H)) { const hp0 = H.hp; G.hurtHero(p.e.atk * p.m, p.x1); if (p.k === 'bomb' && H.hp < hp0 && G.knockHero) G.knockHero(p.x1, p.y1, 0.5); }
       const P = G.PARTY && G.PARTY.list; if (P) for (const t of P) if (t.hp > 0 && t.st !== 'down' && inR(t)) G.PARTY.hurt(t, p.e.atk * p.m * 0.8, p.x1, p.e);
       if (p.k === 'bomb') { fx(p.u, 'fx_bomb_burst', p.x1, p.y1, { k: 2 }); SC.shake = Math.max(SC.shake || 0, 6); if (G.AU) G.AU.sfx && G.AU.sfx('boom'); }
       else if (G.FX) G.FX.push({ k: 'dust', x: p.x1, y: p.y1, t: 0, life: 14 }); } } finally { G.CURFOE = c0; }
-    for (let i = WARN.length - 1; i >= 0; i--) if (++WARN[i].t >= WARN[i].life) WARN.splice(i, 1);
     for (let i = FXL.length - 1; i >= 0; i--) if (++FXL[i].t >= FXL[i].life) FXL.splice(i, 1); }
   function pos(p) { const q = Math.min(1, p.t / p.n), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q, z = p.z0 * (1 - q) + 4 * p.h * q * (1 - q); return [x, y, z]; }
   function draw() {
-    for (const w of WARN) { if (!w.u || !w.u.fx || !w.u.fx.fx_volley_warning) continue; const r = w.u.fx.fx_volley_warning, fr = A.frameAt({ f: r.f, loop: true }, w.t * TK), a = Math.min(1, w.t / 8, (w.life - w.t) / 4);
-      A.draw(w.u, fr, w.x, w.y, scOf(w.u, w.y) * 1.1, false, a * 0.9); }
     for (const p of PRJ) { const [x, y, z] = pos(p), sc = scOf(p.u, y);
         if (G.shE) G.shE(ctx, x, y, 6 * S(y), 2.4 * S(y), null, .22);
       if (p.k === 'arrow') { const r = p.u.fx && p.u.fx.arrow; if (!r) continue; const p2 = pos({ x0: p.x0, y0: p.y0, z0: p.z0, x1: p.x1, y1: p.y1, h: p.h, n: p.n, t: p.t + 1 }), ang = Math.atan2((p2[1] - p2[2]) - (y - z), p2[0] - x);
         ctx.save(); ctx.translate(x, y - z); ctx.rotate(ang); A.draw(p.u, r.f[0], 0, 0, sc * 2, false, 1); ctx.restore(); }
       else { const r = p.u.fx && p.u.fx.fx_ceramic_bomb; if (!r) continue; { const EL = G.YSK && G.YSK.ELFX; if (EL && EL.prjAt && EL.prjAt('fx_ceramic_bomb', p, x, y - z, y, p.x1 - p.x0, 0, p.t, p.n + 10, p.e)) continue; }     A.draw(p.u, A.frameAt({ f: r.f, loop: true }, p.t * TK), x, y - z, sc * 2.2, false, 1); } }
     for (const it of FXL) { const fr = it.loop ? A.frameAt({ f: it.r.f, loop: true }, it.t * TK) : A.frameAt(it.r, it.t * TK); A.draw(it.u, fr, it.x, it.y, scOf(it.u, it.y) * it.k, it.flip, it.a * Math.min(1, (it.life - it.t) / 5)); } }
-  (function hkH() { if (!G.heroStep) return G.WAIT(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || WARN.length || FXL.length) { try { prjStep(); } catch (x) { PRJ.length = 0; } } return hs0.apply(this, arguments); }; })();
-  (function hkD() { if (!G.drawFx) return G.WAIT(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || WARN.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();
+  (function hkH() { if (!G.heroStep) return G.WAIT(hkH, 60); const hs0 = G.heroStep; G.heroStep = function () { if (PRJ.length || FXL.length) { try { prjStep(); } catch (x) { PRJ.length = 0; } } return hs0.apply(this, arguments); }; })();
+  (function hkD() { if (!G.drawFx) return G.WAIT(hkD, 60); const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); if (PRJ.length || FXL.length) { try { draw(); } catch (x) {} } return r; }; })();
    
-  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PRJ.length = 0; WARN.length = 0; FXL.length = 0; return en0.apply(this, arguments); }; })();
+  (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PRJ.length = 0; FXL.length = 0; return en0.apply(this, arguments); }; })();
 }));
 
 
@@ -31010,6 +31011,7 @@ try{(function(){
 
 
 
+
 G.MOD(3210, '355_sz_yokai', (function () {
   'use strict';
 (function boot() {
@@ -31166,7 +31168,7 @@ G.MOD(3210, '355_sz_yokai', (function () {
         if (e._hungry && d < hk * 1.3 && !G.DLG.active()) { e._hungry = 0; feedTalk(e); break; }
         if (e._seen) continue; if (d > hk * 6) continue; e._seen = 1;
         if (Y().szy_drum && t === 'sz_kui' && Y().talk.sz_kui !== 'bond' && !G.DLG.active()) { e.stun = 9999; G.DLG.start(kuiDrum(e)); break; }
-        if (FEED[t] && !e._gold && !e.ev && !e.elite && (Y().feed[t] || 0) < 3 && pity('feed_' + t, 0.08, 15)) { e._szNeu = 1; e._hungry = 1; e.stun = 0; bub(e, FEED[t][1][0], 160); st('hungry'); continue; }
+        if (FEED[t] && !e._gold && !e.ev && !e.elite && (Y().feed[t] || 0) < 3 && pity('feed_' + t, 0.08, 15)) { e._szNeu = 1; e._hungry = 1; e.stun = 0; if (e.mv) { e.mv = e._cg = null; e.st = 'walk'; e.t = 0; } bub(e, FEED[t][1][0], 160); st('hungry'); continue; }
         if (PAIR[t] && inParty(PAIR[t][0]) && pity('pair_' + t, 0.1, 10)) { bub(e, PAIR[t][1], 120); const id = PAIR[t][0], tx = PAIR[t][2]; later(70, () => { try { G.BANTER.say(id, tx, true); } catch (_) {} }); st('pair'); } }
     } catch (x) { ST.err = String(x); } };
 
@@ -31525,4 +31527,4 @@ G.MOD(3210, '355_sz_yokai', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("355_sz_yokai.js："+(e&&e.message));console.error("355_sz_yokai.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[33,"49_party.js〔47_partner〕",31],[328,"49_party.js〔50_party_kit〕",326],[609,"49_party.js〔51_party_grow〕",607],[729,"49_party.js〔60_pkit2〕",727],[809,"49_party.js〔75_partyup〕",807],[882,"49_party.js〔97_partner5〕",880],[1008,"49_party.js〔99_partner6〕",1006],[1183,"49_party.js〔167_pskill〕",1181],[1272,"279_ally_power.js",1],[1298,"279_ally_power.js〔190_defend〕",27],[1474,"279_ally_power.js〔281_mapally〕",203],[1585,"279_ally_power.js〔286_support_hit〕",314],[1607,"91_pfx.js",1],[1735,"91_pfx.js〔120_pfx2〕",129],[2171,"91_pfx.js〔171_art2〕",565],[2213,"10_banter.js",1],[2346,"10_banter.js〔63_text〕",134],[2509,"10_banter.js〔64_fix〕",297],[2552,"10_banter.js〔66_lines〕",340],[2654,"10_banter.js〔119_banter2〕",442],[2715,"163_heart.js",1],[3161,"163_heart.js〔163_stay〕",447],[3268,"155_heroxue.js",1],[3292,"155_heroxue.js〔68_xue〕",25],[3513,"155_heroxue.js〔255_xue_trip〕",246],[3558,"20_npc.js",1],[3579,"20_npc.js〔11_npclife〕",22],[3635,"20_npc.js〔20_npcdata〕",78],[4004,"22_event.js",1],[4290,"22_event.js〔23_warp〕",287],[4363,"22_event.js〔136_fort〕",360],[4465,"22_event.js〔140_events〕",462],[4527,"22_event.js〔141_wboss〕",524],[4580,"22_event.js〔280_wev_gate〕",577],[4597,"52_hub.js",1],[4853,"52_hub.js〔65_maps〕",257],[4942,"52_hub.js〔98_explore〕",346],[5069,"52_hub.js〔108_route〕",473],[5166,"52_hub.js〔147_hubview〕",570],[5220,"52_hub.js〔295_newmaps〕",624],[5343,"53_quest.js",1],[5749,"53_quest.js〔61_qwave〕",407],[5843,"53_quest.js〔95_board〕",501],[5976,"53_quest.js〔185_evfix〕",634],[6084,"53_quest.js〔191_rumor〕",742],[6110,"53_quest.js〔193_storyfirst〕",768],[6130,"53_quest.js〔260_flow〕",788],[6161,"59_stage.js",1],[6389,"59_stage.js〔67_cast〕",229],[6555,"59_stage.js〔69_stand〕",395],[6685,"89_obj.js",1],[6825,"89_obj.js〔90_fix〕",141],[6862,"89_obj.js〔137_props〕",178],[6945,"89_obj.js〔189_mapart〕",261],[7085,"356_qstage.js",1],[7828,"06_story_ch1.js",1],[8084,"06_story_ch1.js〔283_ch1_intro〕",257],[8175,"54_story.js",1],[8195,"54_story.js〔54_story_a〕",21],[8677,"54_story.js〔54_story_b〕",503],[9233,"54_story.js〔54_story_c〕",1059],[9678,"149_main1.js",1],[9711,"149_main1.js〔87_story2〕",34],[9953,"149_main1.js〔96_choice〕",276],[10000,"149_main1.js〔148_link〕",323],[10357,"149_main1.js〔292_main_more〕",680],[10928,"104_side.js",1],[10956,"104_side.js〔102_fstory〕",29],[11431,"104_side.js〔151_side1〕",504],[11854,"154_doma.js",1],[11876,"154_doma.js〔62_doma〕",23],[11952,"154_doma.js〔177_fumu〕",99],[12062,"154_doma.js〔178_fumu2〕",209],[12255,"154_doma.js〔201_majin〕",402],[12323,"154_doma.js〔293_doma_more〕",470],[12368,"173_jewels.js",1],[12532,"173_jewels.js〔174_jwtalk〕",165],[12677,"173_jewels.js〔175_ch12〕",310],[12762,"173_jewels.js〔181_ch3fox〕",395],[12840,"173_jewels.js〔182_hill〕",473],[12915,"173_jewels.js〔184_carrier〕",548],[12949,"144_rebirth.js",1],[13092,"144_rebirth.js〔192_kobun〕",144],[13148,"144_rebirth.js〔194_ng2〕",200],[13484,"144_rebirth.js〔195_book〕",536],[13580,"157_hubwar.js",1],[14398,"157_hubwar.js〔160_hwside〕",819],[14478,"157_hubwar.js〔198_hubrestore〕",899],[14555,"157_hubwar.js〔199_hwrside〕",976],[14678,"157_hubwar.js〔200_hwrhide〕",1099],[14852,"157_hubwar.js〔266_hwrcast〕",1273],[14865,"93_kassen.js",1],[16506,"94_gojo.js",1],[16685,"70_ending.js",1],[16768,"70_ending.js〔70_end_show〕",84],[16858,"70_ending.js〔74_endui〕",174],[16949,"332_dojo.js",1],[17139,"332_dojo.js〔333_dojo_map〕",191],[17556,"332_dojo.js〔334_dojo_quest〕",608],[17953,"332_dojo.js〔335_dojo_board〕",1005],[18056,"332_dojo.js〔340_dojo_events〕",1108],[18394,"336_kengo.js",1],[18854,"336_kengo.js〔338_kengo2〕",461],[19181,"336_kengo.js〔339_kengo_enemy〕",788],[19326,"336_kengo.js〔337_kengo_gear〕",933],[19519,"291_port_story.js",1],[19784,"222_gd_bosses.js",1],[19809,"222_gd_bosses.js〔222_gd_hraes〕",26],[19949,"222_gd_bosses.js〔223_gd_sigrun〕",166],[20058,"222_gd_bosses.js〔224_gd_oslin〕",275],[20184,"222_gd_bosses.js〔226_gd_fenrir〕",401],[20333,"222_gd_bosses.js〔227_gd_jorm〕",550],[20489,"222_gd_bosses.js〔228_gd_hel〕",706],[20644,"222_gd_bosses.js〔229_gd_loki〕",861],[20788,"222_gd_bosses.js〔230_gd_norns〕",1005],[20945,"225_gaiden.js",1],[21253,"225_gaiden.js〔231_gaiden2〕",309],[21413,"225_gaiden.js〔232_gd_after〕",469],[21577,"225_gaiden.js〔233_gd_scene〕",633],[21615,"225_gaiden.js〔240_gd_true〕",671],[21650,"225_gaiden.js〔241_gd_art〕",706],[21784,"225_gaiden.js〔268_g12npc〕",840],[21816,"225_gaiden.js〔269_gdobj〕",872],[21870,"225_gaiden.js〔270_gdscene〕",926],[21993,"225_gaiden.js〔271_gd_sigrun_npc〕",1049],[22116,"225_gaiden.js〔275_gd_fix〕",1172],[22178,"225_gaiden.js〔282_gd_guard〕",1234],[22199,"225_gaiden.js〔288_gd_pair〕",1255],[22251,"234_ragnarok.js",1],[22440,"234_ragnarok.js〔235_rg_war〕",190],[22677,"234_ragnarok.js〔242_rg_art〕",427],[22756,"234_ragnarok.js〔274_rg_mix〕",506],[22777,"234_ragnarok.js〔277_rg_loot〕",527],[22791,"234_ragnarok.js〔278_rg_assist〕",541],[22798,"237_tsushima.js",1],[22820,"237_tsushima.js〔236_ts_mobs〕",23],[22922,"237_tsushima.js〔237_ts_story〕",125],[23089,"237_tsushima.js〔238_ts_chiyou〕",292],[23309,"237_tsushima.js〔239_ts_oni〕",512],[23497,"247_vampire.js",1],[23523,"247_vampire.js〔245_vp_base〕",27],[23585,"247_vampire.js〔246_vp_dracula〕",89],[23811,"247_vampire.js〔247_vp_story〕",315],[24189,"247_vampire.js〔248_vp_mobs〕",693],[24293,"247_vampire.js〔290_vp_g06〕",797],[24306,"249_olympus.js",1],[24333,"249_olympus.js〔249_ol_base〕",28],[24383,"249_olympus.js〔250_ol_mobs〕",78],[24502,"249_olympus.js〔251_ol_bosses〕",197],[24769,"249_olympus.js〔252_ol_field〕",464],[24855,"249_olympus.js〔253_ol_arena〕",550],[25172,"249_olympus.js〔254_ol_story〕",867],[25278,"264_gd_common.js",1],[25308,"264_gd_common.js〔258_rewards〕",31],[25388,"264_gd_common.js〔264_gdroam〕",111],[25458,"264_gd_common.js〔265_gdlv〕",181],[25475,"264_gd_common.js〔267_gdnpc〕",198],[25534,"264_gd_common.js〔301_gdfoes〕",257],[25549,"343_dragon.js",1],[25584,"343_dragon.js〔343_hyakki〕",36],[26044,"343_dragon.js〔344_dragon_story〕",496],[26303,"343_dragon.js〔345_dragon_boss〕",755],[26548,"343_dragon.js〔346_dragon_gear〕",1000],[26732,"348_sz_maps.js",1],[26982,"348_sz_maps.js〔349_sz_folk〕",251],[27170,"348_sz_maps.js〔354_sz_wev〕",439],[27323,"350_sz_story.js",1],[27865,"350_sz_story.js〔357_sz_chat〕",543],[28106,"350_sz_story.js〔360_sz_follow〕",784],[28222,"350_sz_story.js〔362_sz_scnfx〕",900],[28359,"351_sz_story2.js",1],[30333,"347_sz_boss.js",1],[30774,"347_sz_boss.js〔359_sz_ally〕",442],[30836,"347_sz_boss.js〔363_sz_defense〕",504],[30988,"355_sz_yokai.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).s2=[[3,"49_party.js",1],[34,"49_party.js〔47_partner〕",32],[331,"49_party.js〔50_party_kit〕",329],[612,"49_party.js〔51_party_grow〕",610],[732,"49_party.js〔60_pkit2〕",730],[812,"49_party.js〔75_partyup〕",810],[885,"49_party.js〔97_partner5〕",883],[1011,"49_party.js〔99_partner6〕",1009],[1186,"49_party.js〔167_pskill〕",1184],[1275,"279_ally_power.js",1],[1302,"279_ally_power.js〔190_defend〕",28],[1478,"279_ally_power.js〔281_mapally〕",204],[1590,"279_ally_power.js〔286_support_hit〕",316],[1612,"91_pfx.js",1],[1740,"91_pfx.js〔120_pfx2〕",129],[2176,"91_pfx.js〔171_art2〕",565],[2218,"10_banter.js",1],[2351,"10_banter.js〔63_text〕",134],[2514,"10_banter.js〔64_fix〕",297],[2557,"10_banter.js〔66_lines〕",340],[2659,"10_banter.js〔119_banter2〕",442],[2720,"163_heart.js",1],[3166,"163_heart.js〔163_stay〕",447],[3273,"155_heroxue.js",1],[3297,"155_heroxue.js〔68_xue〕",25],[3518,"155_heroxue.js〔255_xue_trip〕",246],[3563,"20_npc.js",1],[3584,"20_npc.js〔11_npclife〕",22],[3640,"20_npc.js〔20_npcdata〕",78],[4009,"22_event.js",1],[4295,"22_event.js〔23_warp〕",287],[4368,"22_event.js〔136_fort〕",360],[4470,"22_event.js〔140_events〕",462],[4532,"22_event.js〔141_wboss〕",524],[4585,"22_event.js〔280_wev_gate〕",577],[4602,"52_hub.js",1],[4858,"52_hub.js〔65_maps〕",257],[4947,"52_hub.js〔98_explore〕",346],[5074,"52_hub.js〔108_route〕",473],[5171,"52_hub.js〔147_hubview〕",570],[5225,"52_hub.js〔295_newmaps〕",624],[5348,"53_quest.js",1],[5754,"53_quest.js〔61_qwave〕",407],[5848,"53_quest.js〔95_board〕",501],[5981,"53_quest.js〔185_evfix〕",634],[6089,"53_quest.js〔191_rumor〕",742],[6115,"53_quest.js〔193_storyfirst〕",768],[6135,"53_quest.js〔260_flow〕",788],[6166,"59_stage.js",1],[6394,"59_stage.js〔67_cast〕",229],[6560,"59_stage.js〔69_stand〕",395],[6690,"89_obj.js",1],[6830,"89_obj.js〔90_fix〕",141],[6867,"89_obj.js〔137_props〕",178],[6950,"89_obj.js〔189_mapart〕",261],[7090,"356_qstage.js",1],[7833,"06_story_ch1.js",1],[8089,"06_story_ch1.js〔283_ch1_intro〕",257],[8180,"54_story.js",1],[8200,"54_story.js〔54_story_a〕",21],[8682,"54_story.js〔54_story_b〕",503],[9238,"54_story.js〔54_story_c〕",1059],[9683,"149_main1.js",1],[9716,"149_main1.js〔87_story2〕",34],[9958,"149_main1.js〔96_choice〕",276],[10005,"149_main1.js〔148_link〕",323],[10362,"149_main1.js〔292_main_more〕",680],[10933,"104_side.js",1],[10961,"104_side.js〔102_fstory〕",29],[11436,"104_side.js〔151_side1〕",504],[11859,"154_doma.js",1],[11881,"154_doma.js〔62_doma〕",23],[11957,"154_doma.js〔177_fumu〕",99],[12067,"154_doma.js〔178_fumu2〕",209],[12260,"154_doma.js〔201_majin〕",402],[12328,"154_doma.js〔293_doma_more〕",470],[12373,"173_jewels.js",1],[12537,"173_jewels.js〔174_jwtalk〕",165],[12682,"173_jewels.js〔175_ch12〕",310],[12767,"173_jewels.js〔181_ch3fox〕",395],[12845,"173_jewels.js〔182_hill〕",473],[12920,"173_jewels.js〔184_carrier〕",548],[12954,"144_rebirth.js",1],[13097,"144_rebirth.js〔192_kobun〕",144],[13153,"144_rebirth.js〔194_ng2〕",200],[13489,"144_rebirth.js〔195_book〕",536],[13585,"157_hubwar.js",1],[14403,"157_hubwar.js〔160_hwside〕",819],[14483,"157_hubwar.js〔198_hubrestore〕",899],[14560,"157_hubwar.js〔199_hwrside〕",976],[14683,"157_hubwar.js〔200_hwrhide〕",1099],[14857,"157_hubwar.js〔266_hwrcast〕",1273],[14870,"93_kassen.js",1],[16511,"94_gojo.js",1],[16690,"70_ending.js",1],[16773,"70_ending.js〔70_end_show〕",84],[16863,"70_ending.js〔74_endui〕",174],[16954,"332_dojo.js",1],[17144,"332_dojo.js〔333_dojo_map〕",191],[17561,"332_dojo.js〔334_dojo_quest〕",608],[17958,"332_dojo.js〔335_dojo_board〕",1005],[18061,"332_dojo.js〔340_dojo_events〕",1108],[18399,"336_kengo.js",1],[18859,"336_kengo.js〔338_kengo2〕",461],[19186,"336_kengo.js〔339_kengo_enemy〕",788],[19331,"336_kengo.js〔337_kengo_gear〕",933],[19524,"291_port_story.js",1],[19789,"222_gd_bosses.js",1],[19814,"222_gd_bosses.js〔222_gd_hraes〕",26],[19954,"222_gd_bosses.js〔223_gd_sigrun〕",166],[20063,"222_gd_bosses.js〔224_gd_oslin〕",275],[20189,"222_gd_bosses.js〔226_gd_fenrir〕",401],[20338,"222_gd_bosses.js〔227_gd_jorm〕",550],[20494,"222_gd_bosses.js〔228_gd_hel〕",706],[20649,"222_gd_bosses.js〔229_gd_loki〕",861],[20793,"222_gd_bosses.js〔230_gd_norns〕",1005],[20950,"225_gaiden.js",1],[21258,"225_gaiden.js〔231_gaiden2〕",309],[21418,"225_gaiden.js〔232_gd_after〕",469],[21582,"225_gaiden.js〔233_gd_scene〕",633],[21620,"225_gaiden.js〔240_gd_true〕",671],[21655,"225_gaiden.js〔241_gd_art〕",706],[21789,"225_gaiden.js〔268_g12npc〕",840],[21821,"225_gaiden.js〔269_gdobj〕",872],[21875,"225_gaiden.js〔270_gdscene〕",926],[21998,"225_gaiden.js〔271_gd_sigrun_npc〕",1049],[22121,"225_gaiden.js〔275_gd_fix〕",1172],[22183,"225_gaiden.js〔282_gd_guard〕",1234],[22204,"225_gaiden.js〔288_gd_pair〕",1255],[22256,"234_ragnarok.js",1],[22445,"234_ragnarok.js〔235_rg_war〕",190],[22682,"234_ragnarok.js〔242_rg_art〕",427],[22761,"234_ragnarok.js〔274_rg_mix〕",506],[22782,"234_ragnarok.js〔277_rg_loot〕",527],[22796,"234_ragnarok.js〔278_rg_assist〕",541],[22803,"237_tsushima.js",1],[22826,"237_tsushima.js〔236_ts_mobs〕",24],[22923,"237_tsushima.js〔237_ts_story〕",121],[23090,"237_tsushima.js〔238_ts_chiyou〕",288],[23310,"237_tsushima.js〔239_ts_oni〕",508],[23498,"247_vampire.js",1],[23524,"247_vampire.js〔245_vp_base〕",27],[23586,"247_vampire.js〔246_vp_dracula〕",89],[23812,"247_vampire.js〔247_vp_story〕",315],[24190,"247_vampire.js〔248_vp_mobs〕",693],[24294,"247_vampire.js〔290_vp_g06〕",797],[24307,"249_olympus.js",1],[24334,"249_olympus.js〔249_ol_base〕",28],[24384,"249_olympus.js〔250_ol_mobs〕",78],[24503,"249_olympus.js〔251_ol_bosses〕",197],[24770,"249_olympus.js〔252_ol_field〕",464],[24856,"249_olympus.js〔253_ol_arena〕",550],[25173,"249_olympus.js〔254_ol_story〕",867],[25279,"264_gd_common.js",1],[25309,"264_gd_common.js〔258_rewards〕",31],[25389,"264_gd_common.js〔264_gdroam〕",111],[25459,"264_gd_common.js〔265_gdlv〕",181],[25476,"264_gd_common.js〔267_gdnpc〕",198],[25535,"264_gd_common.js〔301_gdfoes〕",257],[25550,"343_dragon.js",1],[25585,"343_dragon.js〔343_hyakki〕",36],[26045,"343_dragon.js〔344_dragon_story〕",496],[26304,"343_dragon.js〔345_dragon_boss〕",755],[26549,"343_dragon.js〔346_dragon_gear〕",1000],[26733,"348_sz_maps.js",1],[26983,"348_sz_maps.js〔349_sz_folk〕",251],[27171,"348_sz_maps.js〔354_sz_wev〕",439],[27324,"350_sz_story.js",1],[27866,"350_sz_story.js〔357_sz_chat〕",543],[28107,"350_sz_story.js〔360_sz_follow〕",784],[28223,"350_sz_story.js〔362_sz_scnfx〕",900],[28360,"351_sz_story2.js",1],[30334,"347_sz_boss.js",1],[30775,"347_sz_boss.js〔359_sz_ally〕",442],[30837,"347_sz_boss.js〔363_sz_defense〕",504],[30989,"355_sz_yokai.js",1]];

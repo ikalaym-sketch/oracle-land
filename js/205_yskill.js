@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 205_yskill.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 說明    : 編號系統、妖怪招式、主角異常狀態、緩速
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1820　197_slow
@@ -1093,7 +1093,7 @@ try {
       if (e._dec) { Y.fx(e, 'fox_split', e.x, e.y - k0(e) * 0.4); e.hp = 0; e.st = 'dead'; e.t = 0; e.noLoot = 1; return; }
       if (e._cl) e._cl = 0;   // 子泣爺被打就放手
       /* 覺：每 6 秒看穿一次 */
-      const busy = e.mv && /^ys_/.test(e.mv.k);
+      const busy = e.mv && /^(ys_|chg$)/.test(e.mv.k);
       if (c === 'Y069' && !busy && !(e._rdC > G.t)) { e.mv = null; e.st = 'walk'; const u = unitOf(e), k = k0(e); e._rdC = G.t + (sk('Y069').dcd || 360);
         if (u && u.act.dodge) { const n = Math.ceil(A.dur(u.act.dodge) / TK); e._an = { n: 'dodge', t0: G.t, u: G.t + n }; e.stun = Math.max(e.stun || 0, n); e._ivT = G.t + n; }
         const x = e.x - Math.sign(H.x - e.x || 1) * k * 0.9; if (SC.walkable(x, e.y)) e.x = x; Y.fx(e, 'mind_read', e.x, e.y - k * (e.ratio || 1) * 0.6); return; }
@@ -1206,10 +1206,10 @@ try {
 /* ■ 205_xcast
  * 內容    : 妖怪加招（r3.877.0，Laymu 逐隻挑選）。招式＝天下爭霸的招式庫（436），畫面和打到的範圍用同一份，這裡只負責什麼時候放、地上的預警、傷害。
  *           ・哪隻妖怪會哪幾招：data/table/205_yskill.json 的 XC（只改表就能換招）。平常用的誰都會，精英才用的只有精英會。
- *           ・出手前先把整招跑一遍（MFX.plan，只算不畫），打得到人才放；每一下的位置就是地上的紅圈，紅圈亮到那一下打下去為止。
+ *           ・出手前先把整招跑一遍（MFX.plan，只算不畫），打得到人才開始聚氣；招式多長決定聚多久（139 chargeUp），聚完再照主角現在的位置放。地上不畫。
  *           ・每張地圖每種妖怪先帶 1～3 招（場上種類多就少帶），離開再換；圖用到才載，沒用到的 20 秒後放掉。
- *           ・場上同時最多兩隻在放，大招 10 秒內只有一次；頭目戰、合戰、天下爭霸不放。
- * 依賴    : 139_foeai（tryMove 呼叫 tryX；U 的 begin／circ／tgt／inCirc）、431 G.MFX（plan／cast／need）、436 招式庫
+ *           ・場上同時最多三隻在聚氣或放招，大招 10 秒內只有一次；頭目戰、合戰、天下爭霸不放。
+ * 依賴    : 139_foeai（tryMove 呼叫 tryX；U 的 begin／chargeUp／tgt／inCirc）、431 G.MFX（plan／cast／need）、436 招式庫
  */
 G.MOD(1955, '205_xcast', (function () {
   'use strict';
@@ -1221,41 +1221,44 @@ G.MOD(1955, '205_xcast', (function () {
   /* ---------- 這張地圖帶哪些招 ---------- */
   let PK = {}; const ON = new Map(), key = k => 'xc:' + k;   /* ON：招式 → { lv 載到第幾級, t 最後一次用得到 } */
   function scan() { const M = MX(); if (!M || !M.mv || off()) return; const by = new Map(); for (const e of G.E) { const c = !e.kz && !e.bb && (!e.boss || G.MBOSS(e)) && !e.train && alive(e) && of(e); if (!c) continue; const q = by.get(c) || by.set(c, { el: 0, lv: 1 }).get(c); if (e.elite || e.boss) q.el = 1; if (e.boss) q.bo = 1; if (e._xD || e.boss) q.all = 1; q.lv = Math.max(q.lv, lvOf(e)); }
+    if (G.E.some(e => alive(e) && !e.kz) && !M.on('chg', 1)) M.need('chg', { $: 'b.ball b.star eDust ngB2', a: X => { X.c('b.ball', 0, 0, 1, { p: 'holy' }); X.c('b.star', 0, 0, 1, { p: 'holy' }); } });   /* 聚氣的光點、停頓的沙塵和氣（139 4b） */
     const per = Math.max(1, Math.min(3, Math.floor(8 / (by.size || 1)))); for (const [c, q] of by) { const p = PK[c[0]] || (PK[c[0]] = { a: shuf(c[2]), b: shuf(c[3]) }); p.La = q.all ? p.a : p.a.slice(0, per); p.Lb = q.all ? p.b : p.b.slice(0, Math.max(1, per - 1)); p.Lc = q.bo ? c[5] || [] : [];
       for (const k of q.el ? p.La.concat(p.Lb, p.Lc) : p.La) { const m = M.mv(k), o = ON.get(k); if (!m) continue; if (o && o.lv >= q.lv && M.on(key(k), 1)) { o.t = G.t; continue; } const lv = q.lv; ON.set(k, { lv, t: G.t }); M.free(key(k)); M.need(key(k), { [k]: X => m.f(X, lv) }); } }
     for (const [k, o] of ON) if (G.t - o.t > 1200) { ON.delete(k); M.free(key(k)); } }
   /* ---------- 出招 ---------- */
-  let last = -999, lastU = -9999; const WU = { arc: 46, ring: 50, dash: 50, shot: 46, circle: 56, pillar: 56, orb: 50, ysk: 46, heal: 40, buff: 36, rally: 40, summon: 50 };
+  let last = -999, lastU = -9999;
   const CASTS = /^(proj|ground|beam|nova|spin|summon|ward|melee|lob|fan|bomb|boulder|cone|heal|hex|cry|gaze|rally|snare)$/;   /* 自己的技能是「站著施放」這類的，遠的招才用技能動作；鑽地、石化、瞬移、跳撲那些動作會讓身體不見，改用攻擊動作 */
   const inE = (q, x, y, r) => Math.hypot(q.x - x, (q.y - y) / 0.42) < r;
-  /* 從現在站的地方用跑的離開紅圈，最近的一條路要幾格（起手時間至少給這麼久，範圍大的招才走得掉） */
+  /* 整招從這頭到那頭多長（身高） */
+  const span = (L, k) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const h of L) { x0 = Math.min(x0, h.x - h.r); x1 = Math.max(x1, h.x + h.r); y0 = Math.min(y0, h.y / 0.42 - h.r); y1 = Math.max(y1, h.y / 0.42 + h.r); } return Math.max(x1 - x0, y1 - y0) / k; };
+  /* 從現在站的地方用跑的離開範圍，最近的一條路要幾格（最後鎖定位置到打下去至少給這麼久） */
   function leave(L, T) { let bt = 999; const v = 2.75 * S(T.y); for (let a = 0; a < 16; a++) { const ux = Math.cos(a / 16 * 6.283), uy = Math.sin(a / 16 * 6.283) * 0.6; let x = T.x, y = T.y, n = 0; while (n < 120) { n += 4; const nx = x + ux * v * 4, ny = y + uy * v * 4; if (!SC.walkable(nx, ny)) { n = 999; break; } x = nx; y = ny; let hit = false; for (const h of L) if (h.t + 40 > n && inE({ x, y }, h.x, h.y, h.r)) { hit = true; break; } if (!hit) break; } if (n < bt) bt = n; } return bt > 120 ? 0 : bt; }
   /* 高級版的招有時會分成上下兩三路、剛好從主角兩邊過去 → 改放低一級（正中間那一路） */
   const start = (e, k, lv) => { for (let i = lv; i > 0; i--) if (start1(e, k, i)) return true; return false; };
-  function start1(e, k, lv) { const M = MX(), m = M.mv(k), o = ON.get(k); if (!m || !o || !M.on(key(k))) return false; lv = Math.min(lv, o.lv); const T = U().tgt(), big = BIG(k), aim = { x: T.x, y: T.y, hp: 1, hpMax: 1 }, sd = Math.floor(Math.random() * 1e9), mo = M.mo(of(e)[4], m.pool), f0 = e.face; if (Math.abs(T.x - e.x) > 4) e.face = Math.sign(T.x - e.x);
+  /* go＝聚完氣，真的放（這時候主角跑掉了也照放，打空就是躲掉了） */
+  function start1(e, k, lv, go) { const M = MX(), m = M.mv(k), o = ON.get(k); if (!m || !o || !M.on(key(k))) return false; lv = Math.min(lv, o.lv); const T = U().tgt(), big = BIG(k), aim = { x: T.x, y: T.y, hp: 1, hpMax: 1 }, sd = Math.floor(Math.random() * 1e9), mo = M.mo(of(e)[4], m.pool), f0 = e.face; if (Math.abs(T.x - e.x) > 4) e.face = Math.sign(T.x - e.x);
     const P = M.plan(e, k, lv, { aim, sd, mo }); if (!P) { e.face = f0; return false; }
     if (!P.hits.length) { if (!P.sup || (m.ai === 'heal' && !G.E.some(q => alive(q) && !q.bb && q.hp < q.hpMax * 0.7))) { e.face = f0; return false; } }   /* 補血：有人受傷才放 */
-    else if (!P.hits.some(h => inE(T, h.x, h.y, h.r * 0.85))) { e.face = f0; return false; }   /* 打不到人就不放（太遠、方向不對） */
+    else if (!go && !P.hits.some(h => inE(T, h.x, h.y, h.r * 0.85))) { e.face = f0; return false; }   /* 打不到人就不放（太遠、方向不對） */
     const u = G.enemyUnit(e.type), cf = G.YSK.I.conf(e), act = u && (/^(arc|ring|dash|ultR)$/.test(m.ai) || !cf || !CASTS.test(cf.k) ? ['attack', 'atk', 'skill'] : ['skill', 'cast', 'attack', 'atk']).find(n => u.act[n]), rec = act && u.act[act]; if (!rec) return false;
-    const W = Math.max(big ? 52 : 28, U().wk(e, big ? 88 : WU[m.ai] || 48), Math.min(big ? 96 : 76, leave(P.hits, T) + (e.elite ? 6 : 12))), trg = rec.trgMs || (rec.hitMs && rec.hitMs[0]) || A.dur(rec) * 0.5, ak = trg / Math.max(1, W * TK);
-    U().begin(e, 'ys_xc', W, { an: act, ak, x: { k, lv, aim, sd, mo, T, big, W: [] }, end: W + Math.min(big ? 60 : 40, Math.ceil((A.dur(rec) - trg) / TK / ak) + 6) });
-    /* r3.885.0：地上的警戒跟妖怪原本的招同一種畫法——一路打過去的（衝刺、劍氣）畫一條長條，砸地、落點畫圓；同一招打好幾下合成一個，亮到最後一下打完。第二波等快打到才亮 */
-    const X9 = e.mv.x; X9.own = /^(arc|ring|dash|ultR)$/.test(m.ai); X9.ex = e.x; X9.ey = e.y; X9.hits = P.hits.map(h => [h.x, h.y, h.r]); for (const q of G.WARNFX.shape(P.hits, { k: HH() * S(e.y), at: [e.x, e.y], from: m.ai === 'dash' ? [e.x, e.y] : null })) { const late = q.w ? Math.max(0, W + q.t0 - 44) : 0, life = W + q.t0 + 1 - late, w = q.k === 'lane' ? U().lane(e, q.x0, q.y0, q.x1, q.y1, q.lw, life) : U().circ(e, q.x, q.y, q.r, life); w.one = 1; w.ground = 1; w.t = -late; w.hold = Math.min(180, q.t1 - q.t0); X9.W.push(w); }
-    e._xK = k; if (big) lastU = G.t; return true; }
+    const trg = rec.trgMs || (rec.hitMs && rec.hitMs[0]) || A.dur(rec) * 0.5; e._xK = k; if (big) lastU = G.t;
+    if (!go && P.hits.length) return U().chargeUp(e, span(P.hits, HH() * S(e.y)), { an: act, q1: G.DATA['139_foeai'].CHG.Q * trg / A.dur(rec), need: () => { const T2 = U().tgt(), Q = M.plan(e, k, lv, { aim: { x: T2.x, y: T2.y, hp: 1, hpMax: 1 }, sd, mo }); return Q ? leave(Q.hits, T2) + 10 : 0; }, go: () => start1(e, k, lv, 1) });
+    const W = go ? U().lk : U().wk(e, 44), ak = trg / Math.max(1, W * TK);
+    U().begin(e, 'ys_xc', W, { an: act, ak, x: { k, lv, aim, sd, mo, T, big, own: /^(arc|ring|dash|ultR)$/.test(m.ai), ex: e.x, ey: e.y, hits: P.hits.map(h => [h.x, h.y, h.r]) }, end: W + Math.min(big ? 60 : 40, Math.ceil((A.dur(rec) - trg) / TK / Math.min(1, ak)) + 6) }); return true; }
   /* 換圖：只有本傳妖怪放的時候換，天下爭霸不變。落岩＝里歐的巨石砸落（掉下來、裂開、碎掉是同一段） */
   const SW = { K01: { eBoul(X, x, y, w, o) { const id = SC.id; if (!G.AFX || !G.AFX.ok('fx_lv', 'fall')) return false; G.STORY.later(Math.max(1, Math.round(o.wt || 0)), () => { if (SC.id === id) G.AFX.lv('fall', x, y + 3 * X.h, { w: w * X.h * 1.5, tpf: 2.6 }); }); return true; } } };
-  function cast(e, m) { const x = m.x, M = MX(), mv = M.mv(x.k), sid = SC.id, T = x.T, own = /^(arc|ring|dash|ultR)$/.test(mv.ai), cap = x.big ? 1.8 : 1.15, tot = x.big ? 1.5 : 1; let got = 0, ok = false; if (G.SFX && !own) G.SFX.cast9(e, mv.pool, mv.ai, x.k); for (const w of x.W) w.e = null;   /* 出手後紅圈跟著每一下走，不隨這隻的動作結束 */
+  function cast(e, m) { const x = m.x, M = MX(), mv = M.mv(x.k), sid = SC.id, T = x.T, own = /^(arc|ring|dash|ultR)$/.test(mv.ai), cap = x.big ? 1.8 : 1.15, tot = x.big ? 1.5 : 1; let got = 0, ok = false; if (G.SFX && !own) G.SFX.cast9(e, mv.pool, mv.ai, x.k);
     M.cast(e, x.k, x.lv, { aim: x.aim, sd: x.sd, mo: x.mo, hk: 0.5, sw: SW[x.k],
       FN: (px, py, r) => { if (SC.id !== sid || (own && !alive(e)) || (G.DLG && G.DLG.list)) return []; x.lr = r; if (G.SFX) G.SFX.land(e, { pool: mv.pool, mk: x.k, x: px, y: py, r }); const L = []; if (H.hp > 0 && (T === H ? U().inCirc(px, py, r) : inE(H, px, py, r))) L.push(H); if (T !== H && T.st !== 'down' && inE(T, px, py, r)) L.push(T); return L; },
-      PFN: (px, py, r) => SC.id === sid && H.hp > 0 && T === H && !(H.act && H.act.kind === 'dodge') && x.hits.some(w => inE(H, w[0], w[1], w[2])) ? [H] : [],   /* 吸人的招：還站在紅圈裡才會被吸；走出去、翻滾就吸不到 */
+      PFN: (px, py, r) => SC.id === sid && H.hp > 0 && T === H && !(H.act && H.act.kind === 'dodge') && x.hits.some(w => inE(H, w[0], w[1], w[2])) ? [H] : [],   /* 吸人的招：還站在範圍裡才會被吸；走出去、翻滾就吸不到 */
       dmg: (t, w) => { ok = false; const v = Math.min(cap - got, Math.max(0.28, w * tot)); if (v < 0.05) return; const h0 = t.hp; G.RE9 = [e, { pool: mv.pool, mk: x.k, r: x.lr }]; try { if (t === H) G.hurtHero(e.atk * v, e.x); else if (G.PARTY && G.PARTY.hurt) G.PARTY.hurt(t, e.atk * v, e.x, e); } finally { G.RE9 = null; } if (t.hp < h0) { ok = true; if (t === T) got += v; } },
       ctl: (t, o) => { if (!ok) return; const kb = Math.min(0.9, (o.kb || 0) * 0.7); if (t !== H) { if (kb && G.knockAlly) G.knockAlly(t, e.x, e.y, kb, 0); return; } if (kb && G.knockHero) G.knockHero(e.x, e.y, kb); if (o.stun && !(H._xCC > G.t)) { H._xCC = G.t + 150; H._stn = Math.max(H._stn || 0, Math.min(24, Math.round(o.stun * 40))); } if (mv.pool === '毒' && G.YSK.giveSt) G.YSK.giveSt('psn', 120, e); },
       FR: () => G.E.filter(q => alive(q) && !q.bb && !q.boss && !q.ally), grd: (a, sec) => { a._dr = Math.max(a._drT > G.t ? a._dr || 0 : 0, 0.35); a._drT = G.t + Math.min(6, sec) * 60; }, ral: (a, sec) => { if (!a._xaT) { a._xa0 = a.atk; a.atk = Math.round(a.atk * 1.2); RA.add(a); } a._xaT = G.t + Math.min(8, sec) * 60; } }); }
-  const RA = new Set(), busy = () => { let n = 0; for (const o of G.E) if (o.mv && o.mv.k === 'ys_xc' && o.st === 'atk') n++; return n; };
+  const RA = new Set(), busy = () => { let n = 0; for (const o of G.E) if (o.mv && (o.mv.k === 'ys_xc' || o._cg) && o.st === 'atk') n++; return n; };
   function tryX(e, d) { if (e.mv || e.st !== 'walk' || e.delay > 0 || e.stun > 0 || d > 7) return false; const c = of(e); if (!c) return false; if (e._xT === undefined) { e._xT = G.t + (e.boss ? rnd(90, 180) : rnd(200, 480)); return false; }
-    if (G.t < e._xT || G.t - last < 75 || off() || busy() >= 2) return false; const p = PK[c[0]]; if (!p) return false; e._xT = G.t + 30; let L = p.La || []; if (e.elite || e.boss) L = L.concat((e.boss ? (p.Lb || []).concat(p.Lc || []) : p.Lb || []).filter(k => e._xD || !BIG(k) || G.t - lastU > (e.boss ? 420 : 600))); if (L.length > 1) L = L.filter(k => k !== e._xK);
+    if (G.t < e._xT || G.t - last < 75 || off() || busy() >= 3) return false; const p = PK[c[0]]; if (!p) return false; e._xT = G.t + 30; let L = p.La || []; if (e.elite || e.boss) L = L.concat((e.boss ? (p.Lb || []).concat(p.Lc || []) : p.Lb || []).filter(k => e._xD || !BIG(k) || G.t - lastU > (e.boss ? 420 : 600))); if (L.length > 1) L = L.filter(k => k !== e._xK);
     const lv = lvOf(e); for (const k of shuf(L).slice(0, 3)) if (start(e, k, lv)) { last = G.t; e._xT = G.t + (e._xD ? 130 : e.boss ? rnd(170, 290) * [1, 0.65, 0.45][e._lo | 0] : (e.elite ? rnd(420, 600) : rnd(600, 840)) * ((e.lv || 1) < 12 ? 1.5 : 1) * (e._hu ? 0.5 : 1)); return true; } return false; }
-  (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return G.WAIT(reg, 50); F.MV.ys_xc = { step(e, m) { const x = m.x; if (x.own && m.t <= m.W && (e.x !== x.ex || e.y !== x.ey)) { const dx = e.x - x.ex, dy = e.y - x.ey; x.ex = e.x; x.ey = e.y; for (const w of x.W) if (w.k === 'lane') { w.x0 += dx; w.x1 += dx; w.y0 += dy; w.y1 += dy; } else { w.x += dx; w.y += dy; } for (const h of x.hits) { h[0] += dx; h[1] += dy; } }   /* 從身上打出去的招：起手時被擠開，警戒跟著牠走 */
+  (function reg() { const F = G.FOEAI; if (!F || !F.MV || !F.U) return G.WAIT(reg, 50); F.MV.ys_xc = { step(e, m) { const x = m.x; if (x.own && m.t <= m.W && (e.x !== x.ex || e.y !== x.ey)) { const dx = e.x - x.ex, dy = e.y - x.ey; x.ex = e.x; x.ey = e.y; for (const h of x.hits) { h[0] += dx; h[1] += dy; } }   /* 從身上打出去的招：起手時被擠開，範圍跟著牠走 */
       if (m.t === m.W) cast(e, m); return m.t > m.end; } }; })();
   (function hk() { if (!G.heroStep) return G.WAIT(hk, 50); const h0 = G.heroStep; G.heroStep = function () { if (G.t % 40 === 7 && G.E.length) scan(); if (RA.size) for (const a of RA) if (a._xaT <= G.t || !alive(a)) { a.atk = a._xa0; a._xaT = 0; RA.delete(a); } return h0.apply(this, arguments); }; })();
   (function hkE() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkE, 60); const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function () { PK = {}; RA.clear(); if (G.MFX && G.MFX.leave) G.MFX.leave(); return en0.apply(this, arguments); }; })();
