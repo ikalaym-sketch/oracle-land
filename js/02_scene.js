@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.893.0  (2027-01-02)　人物腳下的黃光全部拿掉；障礙物再放 16 張地圖（外傳野外、妖界、地下宮殿、竹林舊社、風口河灘、雲海石庭）
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
- * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -342,7 +342,8 @@ G.MOD(240, '24_nav', (function () {
         /* r3.107.1：城鎮不放可打破／可撿取的雜物（PL.brk 不再擺） */
         return; }
       if ((d.safe || homeHere() || (d.dungeon && /_01$/.test(id))) && !N.list.some(o => o.save)) { const q = stoneSpot(d, id, avoid); if (q) saveStone(u, 'save_shrine_' + rg + '_idle', q[0], q[1]); }
-      if (!d.safe && !d.boss && d.spawn && !(G.OBST && G.OBST.enter(id))) {   // 野外：路邊 2～3 個一組（有登記障礙物擺法的圖由 24_obst 放）
+      const ob9 = !d.boss && !!G.OBST && G.OBST.has(id) && G.OBST.enter(id);   /* 有登記障礙物的圖（外傳野外標成 safe，也照放） */
+      if (!d.safe && !d.boss && d.spawn && !ob9) {   // 野外：路邊 2～3 個一組（有登記障礙物擺法的圖由 24_obst 放）
         /* r3.107.1：每張地圖最多 2 個、單獨擺放，彼此至少相隔地圖寬 35%（不再 2～3 個擠在一起） */
         const L = BRK[rg] || BRK.village, put = [], MAXB = d.explore ? 3 : 2;   // r3.108.0：探索區 3 個
         for (let k = 0; k < 16 && put.length < MAXB; k++) { const c = SC.randSpot('edge', null, avoid, 160); if (!c) continue; if (put.some(p => Math.abs(p[0] - c[0]) < d.w * 0.35)) continue; put.push(c); avoid.push(c);
@@ -465,7 +466,7 @@ G.MOD(245, '24_obst', (function () {
   let L = [], al = 0, mid = '', nN = -1, qb = 0;
   const key = k => 'ob_' + k;
   /* ---------- 一、這張圖現在能不能擺 ---------- */
-  const has = id => !!T.MAP[id];
+  const has = id => !!T.MAP[id] && !(T.LATE.includes(id) && G.STORY.autoSpawnOk && !G.STORY.autoSpawnOk(id));   /* LATE＝第一章那兩張：劇情打完以後才放 */
   /* 有任務的圖：正在打怪的照放（KILLQ）；進圖以後換成撿東西、調查、找人說話，留著、只讓開擋到的那一塊（STAYQ）；演戲、護送、守點整批收 */
   const KILLQ = c => c.t === 'kill' && !c.acts && !c.escort, STAYQ = c => /^(kill|look|gather|talk)$/.test(c.t) && !c.acts && !c.escort;
   const evOn = () => { const E = G.EV && G.EV.cur; return !!(E && !E.done); };
@@ -521,7 +522,9 @@ G.MOD(245, '24_obst', (function () {
     if (G.t % 60 === 0) qb = G.EV && G.EV.busyX && G.EV.busyX(mid, STAYQ) ? 1 : 0;   /* 走進來以後才接到、會用到這張圖的任務 */ const to = hideNow() ? 0 : 1, a0 = al; al += Math.max(-0.04, Math.min(0.04, to - al));
     if (a0 < 0.5 && al >= 0.5) { const P = [H].concat(G.PARTY ? G.PARTY.list : [], G.MALLY ? G.MALLY.list : [], G.E.filter(e => e.st !== 'dead'), G.LOOT).filter(q => q && q.x > -900).map(q => [q.x, q.y, 0.3, 0.2]).concat(looks().map(m => [m.x, m.y, 0.6, 0.35, 1])); for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 演完要回來的時候，有人或東西在那裡的那一塊就不回來 */
     if (G.t % 30 === 15) { const P = looks().map(m => [m.x, m.y, 0.6, 0.35, 1]); if (P.length) for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 打完怪才出現的東西：擋到它的那一塊自己收掉 */
-    if (G.t % 30 === 0 && G.NPC.length !== nN) { nN = G.NPC.length; const P = G.NPC.filter(n => n && n.x > -900 && !n.nav && !n.follow && !n.walking && n.st !== 'walk' && !(G.PARTY && G.PARTY.list.includes(n))).map(n => [n.x, n.y, 0.3, 0.2, n.deco || n._dec || n.objd || n.valve ? 1 : 0]); if (P.length) for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 後來才站出來的人、才出現的東西：擋到的那一件自己收掉 */
+    if (G.t % 30 === 0 && G.NPC.length !== nN) { nN = G.NPC.length; const AL = (G.AMB && G.AMB.list) || [], free = n => n.res && !n.hold && !n.sit && !n._post && !n._stay && !n._qsKeep && AL.includes(n);   /* 自己走動的居民剛好冒在石頭上：換人站旁邊，石頭不收 */
+      for (const n of AL) if (free(n) && n.x > -900 && n.alpha < 1 && L.some(o => !o.off && covers(o, [[n.x, n.y, 0.3, 0.2]]))) { const q = SC.snap && SC.snap(n.x, n.y, 'open', 260); if (q) { n.x = n.hx = q[0]; n.y = n.hy = q[1]; n.st = 'idle'; } }
+      const P = G.NPC.filter(n => n && !free(n) && n.x > -900 && !n.nav && !n.follow && !n.walking && n.st !== 'walk' && !(G.PARTY && G.PARTY.list.includes(n))).map(n => [n.x, n.y, 0.3, 0.2, n.deco || n._dec || n.objd || n.valve ? 1 : 0]); if (P.length) for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 後來才站出來的人、才出現的東西：擋到的那一件自己收掉 */
     for (const o of L) if (o.off) o.al = Math.max(0, o.al - 0.03); if (G.t % 60 === 0) L = L.filter(o => o.al > 0); }
   /* ---------- 五、擋箭、撞上去 ---------- */
   const inF = (o, x, y, ax, ay) => { const k = hk(o.y); return Math.abs(x - o.x) < o.w * k && Math.abs(y - o.y) < k && feet(o).some(q => Math.hypot((x - q.x) / (q.ax + ax * k), (y - q.y) / (q.ay + ay * k)) < 1); };

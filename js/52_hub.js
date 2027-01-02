@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 52_hub.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.893.0  (2027-01-02)　人物腳下的黃光全部拿掉；障礙物再放 16 張地圖（外傳野外、妖界、地下宮殿、竹林舊社、風口河灘、雲海石庭）
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 兩岸城與地圖連接：路程圖、外觀切換、河岸町、探索區
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            520　52_hub
@@ -230,7 +230,7 @@ G.MOD(520, '52_hub', (function () {
     const seenL = [], tQ = new Set(); for (const k of HUB.marks) if ((k.q || k._z || k.top) && !k.hide && !k.noTag && k.x > -900) { const o = G.STAND.owner(k); if (o) tQ.add(o); }   /* 一個人頭上只有一塊牌子：有任務、演出的牌子時，他平常的名牌先不掛 */
     for (const m of HUB.marks) { if (m.hide || m.noTag || (!m.q && m.n && m.n.mate && m.n.st === 'talk' && G.UI.near !== m)) continue; /* 兩個人正在聊天：名牌先收，不擋他們的泡泡；noTag＝可以談，但頭上不掛名牌（跟在身邊的小雪） */ if (seenL.some(o => o.label === m.label && Math.abs(o.x - m.x) < 24 && Math.abs(o.y - m.y) < 24)) continue; seenL.push(m);   /* r3.366.0：同一人身上多個記號只畫一個名牌 */ const a = 0.55 + 0.45 * Math.sin(G.t * 0.1), ex = /^ex[:_]/.test(m.id), col = ex ? '236,226,206' : '255,214,120';
       const ow = G.STAND.owner(m), at = ow || m; if (ow && !m.q && !m._z && !m.top && tQ.has(ow)) continue;   /* r3.883.0：名牌、地上的光都跟著它自己的人或物件（59 owner） */
-      if (!m._obj && !(ow && ow.sit)) { const w9 = ow && ow.qsimg && ow.wk ? Math.min(2.2, Math.max(1, ow.wk * 0.8)) : 1, rx = (24 + a * 5) * w9, ry = 7.5 + a * 2; ctx.save(); ctx.translate(at.x, at.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
+      if (!m._obj && m.kind !== 'talk' && !G.STAND.man(ow)) { const w9 = ow && ow.qsimg && ow.wk ? Math.min(2.2, Math.max(1, ow.wk * 0.8)) : 1, rx = (24 + a * 5) * w9, ry = 7.5 + a * 2; ctx.save(); ctx.translate(at.x, at.y); ctx.scale(1, ry / rx); const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${col},${0.22 + 0.2 * a})`); gg.addColorStop(0.6, `rgba(${col},${0.12 + 0.12 * a})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   // r3.104.2：柔邊（不畫硬邊橢圓）   // r3.91.0：有物件（路標、調查物）就不畫地上黃圈；探索入口文字改米白
       const ly0 = m.y - G.HERO_H * (G.SC.depth ? G.SC.depth(m.y) : 1) * (m.lh || 1.0), ly = G.markTop ? G.markTop(at.x, at.y, ly0, m.label, ow) : ly0;   /* r3.265.0：大型角色的名牌放到頭上 */   /* r3.204.0：標籤高度跟著場景人物比例；m.lh＝個別指定（例：站著人的互動點要高過頭） */
       if (SC.P3 && SC.P3.w > 0.5 && G.UI.near !== m) { const q = SC.toScreen(at.x, ly, at.y), hw = G.SUMI.wd('◇ ' + m.label, 12) / 2 + 12; if ((q.x - hw < 150 + (G.SAFE.l || 0) && q.y < 170 + (G.SAFE.t || 0)) || (q.x + hw > G.LW - 252 - (G.SAFE.r || 0) && q.y < 92 + (G.SAFE.t || 0))) continue; }   /* 遠近鏡頭：後排常在畫面上方，名牌壓到左右上角的面板時先不畫 */
       if (ow) G.NTAG(ow, '◇ ' + m.label, { on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678', lh: m.lh }); else SC.over(at, ly, () => G.SUMI.tag(0, 0, '◇ ' + m.label, { own: at, on: G.UI.near === m, col: ex ? '#F2E6CC' : '#FFD678' })); }
