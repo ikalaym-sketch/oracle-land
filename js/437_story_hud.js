@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 437_story_hud.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.895.0  (2027-01-03)　第一章不再出重甲、巨體怪；回到標題移到「遊戲」分頁，先確認並存檔
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 說明    : 水墨介面：HUD、頁面外框、選單、店舖
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           3670　437_story_hud
@@ -630,8 +630,12 @@ G.MOD(3690, '441_ink_menu', (function () {
 
   /* ---------- 系統 › 設定 ---------- */
   const save = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗'); };
-  N['設定'] = { link: () => ({ t: '回到標題', f: () => { M.close(); G.toTitle(); } }), foot: () => [{ t: '立即存檔', f: save }],
-    draw(a) { const z = a.z, GR = M.setRows(), i = Math.max(0, Math.min(GR.length - 1, M.sel.setAcc || 0)), rows = GR[i][1], hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), top = IP.head(GR[i][0], a.x, hy, Math.min(a.w, 420 * z)), vh0 = a.bot - top - 8 * z, RH = Math.max(30 * z, 27 * G.FS(), Math.min(38 * z, vh0 / rows.length)), vh = rows.length * RH > vh0 + 1 ? Math.floor((vh0 + 1) / RH) * RH : vh0, W = Math.min(a.w, 600 * z), off = M.ui.scrollArea('setAcc', a.x, top, a.w, vh, rows.length * RH), hit = (x, y, w, h, f) => { const t = Math.max(y, top), b = Math.min(y + h, top + vh); if (b > t) M.hits.push({ x, y: t, w, h: b - t, f }); };
+  /* r3.895.0：回到標題從左下角（容易誤觸）移到「遊戲」分頁最後一列，先確認、先存檔才離開 */
+  let quitAsk = 0; const quit = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); if (!G.SAVE.flush()) { quitAsk = 0; return G.UI.toast('存檔失敗，先不離開'); } quitAsk = 0; M.close(); G.toTitle(); };
+  N['設定'] = { enter: () => { quitAsk = 0; }, back: () => { if (quitAsk) { quitAsk = 0; return true; } return false; }, foot: () => [{ t: '立即存檔', f: save }],
+    draw(a) { const z = a.z, GR = M.setRows(), i = Math.max(0, Math.min(GR.length - 1, M.sel.setAcc || 0)), game = GR[i][0] === '遊戲', rows = game ? GR[i][1].concat([{ n: '回到標題', v: '存檔並離開', f: () => { quitAsk = 1; } }]) : GR[i][1]; if (!game) quitAsk = 0;
+      if (quitAsk) { const w = Math.min(a.w - 24 * z, 400 * z), x = a.x + 12 * z, y = IP.head('回到標題', a.x, Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), Math.min(a.w, 420 * z)) + 12 * z, y2 = IP.para('會先存檔，再回到標題畫面。', x, y, w, 15, C.ink); IP.btns(x, y2 + 18 * z, w, [['取消', () => { quitAsk = 0; }, 'sub'], ['存檔並回標題', quit, 'main']]); return; }
+      const hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), top = IP.head(GR[i][0], a.x, hy, Math.min(a.w, 420 * z)), vh0 = a.bot - top - 8 * z, RH = Math.max(30 * z, 27 * G.FS(), Math.min(38 * z, vh0 / rows.length)), vh = rows.length * RH > vh0 + 1 ? Math.floor((vh0 + 1) / RH) * RH : vh0, W = Math.min(a.w, 600 * z), off = M.ui.scrollArea('setAcc', a.x, top, a.w, vh, rows.length * RH), hit = (x, y, w, h, f) => { const t = Math.max(y, top), b = Math.min(y + h, top + vh); if (b > t) M.hits.push({ x, y: t, w, h: b - t, f }); };
       const iwOf = r => { const n = r.opts.length; return Math.min(66 * z * Math.max(1, G.FS0() * .95), (W - 26 * z - Math.max(IP.wid(r.n, 15, 700), 78 * z)) / n); }, os = Math.min(14, ...rows.filter(r => r.opts).map(r => IP.same(r.opts.map(String), iwOf(r) - 8 * z, 14, 900, 9)));   /* 選項的字全頁一樣大 */
       M.ui.clip(a.x - 6 * z, top, a.w + 8 * z, vh); rows.forEach((r, k) => { const y = top + off + k * RH, cy = y + RH / 2; if (y > top + vh || y + RH < top) return; IP.txt(r.n, a.x + 12 * z, cy + 1, 15, C.ink, 'left', 700); IP.line(a.x + 4 * z, y + RH - .5, W);
         if (r.opts) { const n = r.opts.length, x1 = a.x + W, iw = iwOf(r); r.opts.forEach((o, j) => { const x = x1 - (n - j) * iw, on = j === r.cur; if (on) IP.brush('red', x, cy - RH * .4, iw - 2 * z, RH * .8, Math.min(16 * z, iw * .28), ''); IP.fit(o, x + iw / 2 - z, cy + 1, iw - 8 * z, os, on ? C.cream : C.sub, 'center', on ? 900 : 700, 9); hit(x, y, iw, RH, () => r.set(j)); }); }
