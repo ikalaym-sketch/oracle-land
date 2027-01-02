@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 13_weapons.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 武器資料、基本行為、主角武器動作
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -163,7 +164,7 @@ G.MOD(100, '15_skill', (function () {
     get(wid, sid) { return (BEH[wid] || {})[sid]; },
     fxHit(e) { const wp = G.WPN.cur(), s = SC.depth(e.y); G.spawnFx({ cut: 'weapon_cut_a', thrust: 'weapon_thrust_a', blunt: 'weapon_blunt_a' }[wp.hitfx], 0, e.x - H.face * 6, e.y - HH() * 0.5 * e.ratio * s, H.face, s * 1.4); },
     /* 出招：建立時間表 */
-    start(a, s, lv) { const b = SKB.get(G.WPN.curId(), s.id); if (!b) return false; const B = a.B = merge(b, lv); a.beh = B.t; a.ev = []; a.noMv = true; a.sched = [];
+    start(a, s, lv) { const b = SKB.get(G.WPN.curId(), s.id); if (!b) return false; const B = a.B = merge(b, lv), RK = G.GROW && G.GROW.rangeK ? G.GROW.rangeK(a) : 1; if (RK !== 1) B.r = (B.r || 1.5) * RK; a.beh = B.t; a.ev = []; a.noMv = true; a.sched = [];
       const c = a.c, first = c && c.ev && c.ev.length ? c.ev[0].at : Math.round(a.T * 0.35), t0 = Math.max(2, first + (B.charge || 0)), t1 = Math.max(t0 + 1, Math.round(a.T * 0.85));
       if (B.charge) { a.T += B.charge; fx('skill_light_glyph_a', H.x, chest(), 1.4); }
       const at = (i, n) => n <= 1 ? t0 : Math.round(t0 + (t1 - t0) * i / (n - 1)), push = (t, f) => a.sched.push({ t, f });

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 139_foeai.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
- * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
  * 說明    : 一般敵人與菁英：等級、分配、招式、詞綴、出手順序、戰術、霸體
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1270　131_foes
@@ -22,11 +22,11 @@
  *           ・武器：傷害類型（斬／突／打／射）＋破甲（防禦無視%）。打刀 0、野太刀 20、金棒 25、斧 15、薙刀 10、槍 15、鎖鎌 5、錫杖 0、和弓 0、鐵砲 40。
  *           ・妖怪 7 類（群聚／雜兵／突擊／重甲／遠程／術士靈體／巨體）：血、防、速度、擊退抗性不同；傷害類型相剋 ±25%（表 TY）。
  *             突擊類：距離 1.5～4 個身高時會衝刺（4 秒一次）。
- *           ・屬性：妖怪與頭目各有主屬性（火冰雷風聖冥或無）。元素勾玉的屬性傷害依相剋：火↔冰、雷↔風、聖↔冥 對立＝×1.5；同屬性＝×0.5（天命抗魔 10 級 ×0.6）。
- *           ・精英詞綴 9 種（迅捷／鐵壁／狂暴／護盾／分裂／吸血／詛咒／元素／召喚），數量依難度 0／0／1／2／3；天命破陣 10 級：詞綴效果 −30%。
+ *           ・屬性：妖怪與頭目各有主屬性（火冰雷風聖冥或無）。元素勾玉的屬性傷害依相剋：火↔冰、雷↔風、聖↔冥 對立＝×1.5；同屬性＝×0.5（天命五行 10 級 ×0.9）。
+ *           ・精英詞綴 9 種（迅捷／鐵壁／狂暴／護盾／分裂／吸血／詛咒／元素／召喚），數量依難度 0／0／1／2／3；天命破魔 10 級：詞綴效果 −30%。
  *             精英頭上顯示詞綴圖示（130_icons）。
  *           ・頭目 4 級：中頭目（mb_）、章節（血量總和 10→18 倍基準，第 1～12 章遞增）、副本（D_ 地圖）、隱藏（h_／t_）。
- *           ・韌性條（頭目血條下方金色細條）：命中扣韌性（打擊、鐵砲、野太刀較多；大招 ×1.5；天命斬妖 10 級 ×1.2）；歸零＝破韌倒地 2 秒＋破綻 2.5 秒，
+ *           ・韌性條（頭目血條下方金色細條）：命中扣韌性（打擊、鐵砲、野太刀較多；大招 ×1.5；剛勁每級 +3%）；歸零＝破韌倒地 2 秒＋破綻 2.5 秒，
  *             之後韌性上限 ×1.25；5 秒沒被打開始回復。破韌倒地不受控制縮短影響（122_bal e._ccRaw）。
  *           ・效能：類型／詞綴只在生成時決定一次；每格只處理有詞綴的精英（清單 AF）；韌性只在命中時計算。
  * 依賴    : 03_actors（spawnOni／oniStep／damageOni／hurtHero／DZ）、13_weapons（W.curId）、26_boss（start／enc）、73_diff（GDIFF）、
@@ -62,7 +62,7 @@ G.MOD(1270, '131_foes', (function () {
   const BEL = { kama: 'wind', kappa: 'ice', kyubi: 'fire', raiju: 'thunder', oni: 'fire', orochi: 'dark', osakabe: 'dark', shuten: 'fire', tsuchigumo: 'dark', watatsumi: 'ice', izanami: 'dark', omagatsuhi: 'dark',
     ibaraki: 'fire', doma: 'dark', yoshitsune: 'wind', susanoo: 'thunder', seimei: 'holy', ezo: 'ice', gojo_benkei: '', takemikazuchi: 'thunder', owl: 'wind', yorimitsu: 'holy', enno: 'wind', katashiro: 'dark', chigaeshi: 'dark', komakin: 'holy', kinhannya: 'dark', akaorochi: 'fire' };
   const ELN = { fire: '火', ice: '冰', thunder: '雷', wind: '風', water: '水', holy: '聖', dark: '冥' }, OPP = { fire: 'ice', ice: 'fire', thunder: 'wind', wind: 'thunder', water: 'fire', holy: 'dark', dark: 'holy' };   /* r3.512.0：水屬性玉（剋火） */
-  const aff = (k, el) => !el ? 1 : OPP[k] === el ? 1.5 : k === el ? (fate('antimagic') >= 10 ? 0.6 : 0.5) : 1;
+  const aff = (k, el) => !el ? 1 : OPP[k] === el ? 1.5 : k === el ? (fate('gogyo') >= 10 ? 0.9 : 0.5) : 1;
   /* 元素勾玉：依身上各屬性勾玉顆數分配屬性傷害，再乘相剋（129 呼叫） */
   function elK(e, cnt) { let n = 0, s = 0; for (const k in ELN) { const c = (cnt && cnt[k]) || 0; n += c; s += c * aff(k, e && e.fel); } return n ? s / n : 1; }
   function initFoe(e) { if (!e || e._fc || e.bb || e.boss) return; const c = CLS[CL[e.type]] ? CL[e.type] : 'grunt', C = CLS[c]; e._fc = c; e.fel = EL[e.type] || '';
@@ -80,7 +80,7 @@ G.MOD(1270, '131_foes', (function () {
   const AFX = { swift: '迅捷', iron: '鐵壁', berserk: '狂暴', shield: '護盾', split: '分裂', leech: '吸血', curse: '詛咒', element: '元素', summon: '召喚', blink: '瞬影', combo: '連擊', command: '統率', thorns: '荊棘', undying: '不屈', scorch: '焦土' }, AK = Object.keys(AFX);   /* r3.807.0：+6 種（瞬影／連擊／統率／荊棘／不屈／焦土） */
   const AIC = { blink: 'swift', combo: 'berserk', command: 'summon', thorns: 'curse', undying: 'leech', scorch: 'element' }, aic = k => 'ico_elite_' + (AIC[k] || k);   /* 新詞綴借現有圖示 */
   const NAF = [0, 1, 2, 2, 3],   /* r3.807.0：普通 1、困難 2（原 0／1） */ AF = [], FXE = { fire: 'fxp_ember_leaf', ice: 'fxp_ice_shard', thunder: 'fxp_rock_chip', wind: 'fxp_feather_jade', holy: 'fxp_talisman', dark: 'fxp_petal_spider' };
-  const fk = () => (fate('breaker') >= 10 ? 0.7 : 1);
+  const fk = () => (fate('hama') >= 10 ? 0.7 : 1);
   function initAff(e, extra) { e._afi = 1; if (e._summ || e.bb || e.boss || e.kz) return; const n = Math.min(4, (NAF[gi()] || 0) + (extra || 0)); if (!n) return; /* r3.108.0：extra＝額外詞綴（封印精英） */ const L = AK.slice(), a = [];
     for (let i = 0; i < n && L.length; i++) a.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); e._af = a; const k = fk();
     if (a.includes('swift')) e._csp = (e._csp || 1) * (1 + 0.35 * k);
@@ -150,7 +150,7 @@ G.MOD(1270, '131_foes', (function () {
   /* 吸血／詛咒：一般妖怪的近戰直接扣血（不經 hurtHero），所以在 oniStep 量血量差；頭目／其他經 hurtHero 的找最近、正在出手的詞綴精英 */
   let curseT = 0;
   function heroHit(src, dealt, direct) { if (!(dealt > 0)) return;
-    if (direct && G.t < curseT) H.hp = Math.max(1, H.hp - Math.round(dealt * 0.15 * fk()));
+    if (direct && G.t < curseT && (!G.HDEB || G.HDEB.left('curse') > 0)) H.hp = Math.max(1, H.hp - Math.round(dealt * 0.15 * fk()));
     if (has(src, 'leech')) src.hp = Math.min(src.hpMax, src.hp + Math.max(dealt, src.hpMax * 0.02) * fk());
     if (has(src, 'curse')) { if (G.t >= curseT) G.UI.toast('受到詛咒：5 秒內受到的傷害提高'); curseT = G.t + 300; G.HDEB && G.HDEB.set('curse', 300); } }
   const hh0 = G.hurtHero; G.hurtHero = function (atk, srcX) { let src = null, bd = 1e9;
@@ -166,7 +166,7 @@ G.MOD(1270, '131_foes', (function () {
         enc.tier = t; enc.ch = c; enc.fel = BEL[bid(id)] !== undefined ? BEL[bid(id)] : '';
         if (t === 1 && c && D.hpK) { const f = Math.max(0.75, Math.min(1.5, (10 + (c - 1) * 8 / 11) / (n * D.hpK))); for (const e of enc.units) { e.hpMax = Math.round(e.hpMax * f); e.hp = Math.round(e.hp * f); } }
         const tg = [80, 100 + 10 * c, 200, 260][t]; for (const e of enc.units) { e.fel = enc.fel; e._tgm = Math.round(tg / Math.sqrt(n)); e._tg = e._tgm; e._tgHit = 0; } } catch (x) { console.warn('boss tier', x); } return enc; }; }
-  function tough(e, mult, big, pa) { if (!(e._tgm > 0) || e.st === 'dead' || G.t < (e._brkT || 0)) return; const d = 6 * Math.min(4, Math.max(0.3, mult || 1)) * (pa ? 0.5 : (BRK[wp()[0]] || 1) * (wid() === 'nodachi' ? 1.3 : 1)) * (big ? 1.5 : 1) * (fate('slayer') >= 10 ? 1.2 : 1);
+  function tough(e, mult, big, pa) { if (!(e._tgm > 0) || e.st === 'dead' || G.t < (e._brkT || 0)) return; const d = 6 * Math.min(4, Math.max(0.3, mult || 1)) * (pa ? 0.5 : (BRK[wp()[0]] || 1) * (wid() === 'nodachi' ? 1.3 : 1)) * (big ? 1.5 : 1) * (!pa && G.GROW && G.GROW.tgK ? G.GROW.tgK() : 1);
     e._tg -= d; e._tgHit = G.t; if (e._tg > 0) return; e._tgm = Math.round(e._tgm * 1.25); e._tg = e._tgm; e._brkT = G.t + 240; e._ccRaw = 1; const oT = [240, 210, 180, 150, 120][Math.max(0, Math.min(4, G.GDIFF && G.GDIFF.i ? G.GDIFF.i() : 1))]; e.open = Math.max(e.open || 0, oT); e._openEnd = G.t + oT;   /* r3.803.0：破韌不再讓頭目硬直（霸體），只留破綻；破綻秒數依難度 4／3.5／3／2.5／2 秒，照時間結束 */
     /* r3.636.0：破韌倒地 → 破防：硬直 0.5 秒；4 秒內防禦 −50%、受到傷害 +30%（r3.636.1：原本歸零太強）（頭目沒有倒地動作，原本的「倒地」名不副實） */
     e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, 50); e.db.defT = Math.max(e.db.defT || 0, 240); e.db.vuln = Math.max(e.db.vuln || 0, 30); e.db.vulnT = Math.max(e.db.vulnT || 0, 240); e._pfT = G.t + 240;
@@ -206,7 +206,7 @@ G.MOD(1270, '131_foes', (function () {
     const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;   /* r3.762.0：跟著頭目卡：韌性條在各自血條正下方、屬性圖示在名字左邊 */
     enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(255,240,208,.14)'; c.fillRect(sx + 3, y + 1, sw - 6, 2); c.fillStyle = G.t < (e._brkT || 0) ? '#FFF0D0' : '#E8BB60'; c.fillRect(sx + 3, y + 1, (sw - 6) * Math.max(0, e._tg) / e._tgm, 2); });
     if (enc.fel && G.ICO) G.ICO.drawC('ico_el_' + enc.fel, BC.icon[0], BC.icon[1], 15); };   /* r3.296.0：不顯示頭目分級文字，只留屬性圖示 */
-  G.FOES = { skw: (id, lv) => (SKW[id] ? SKW[id][Math.max(0, Math.min(9, (lv || 1) - 1))] : null), aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
+  G.FOES = { skw: (id, lv) => (SKW[id] ? SKW[id][Math.max(0, Math.min(9, (lv || 1) - 1))] : null), aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, beats: (a, b) => OPP[a] === b, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 }));
 
 /* ■ 139_foeai
@@ -469,7 +469,7 @@ G.MOD(1340, '139_foeai', (function () {
   /* r3.112.0：重甲正面受傷 −30%、輕攻擊不硬直；巨體完全不硬直 */
   (function hkDm() { if (!G.damageOni) return G.WAIT(hkDm, 50); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (!e || skip(e) || (e._fc !== 'armor' && e._fc !== 'giant' && !e._cg)) return d0.apply(this, arguments); const cg = e._cg, mv0 = e.mv;
       const st = e.st, t = e.t, src = (opt && opt.party && opt.party.x !== undefined) ? opt.party : H; let m = mult; if (e._fc === 'armor' && Math.sign(src.x - e.x) === e.face) m *= 0.7;
-      const r = d0.call(this, e, m, big, fc, opt); if (e.st === 'hurt' && st !== 'hurt' && e.hp > 0 && (cg || e._fc === 'giant' || !big)) { e.st = st; e.t = t; if (cg) e.mv = mv0; else e.kb = (e.kb || 0) * 0.2; } return r; }; })();   /* 聚氣中：照樣被推開，但不會斷 */
+      const r = d0.call(this, e, m, big, fc, opt); if (e.st === 'hurt' && st !== 'hurt' && e.hp > 0 && (cg || e._fc === 'giant' || !big)) { e.st = st; e.t = t; if (cg) e.mv = mv0; else e.kb = (e.kb || 0) * 0.2; } if (cg && e.hp > 0 && G.GROW && G.GROW.cgCut && G.GROW.cgCut(opt)) { e.stun = Math.max(e.stun || 0, 45); e._psn = e.stun; } return r; }; })();   /* 聚氣中：照樣被推開，但不會斷（破氣 5 級：普攻最後一擊能斷） */
   /* r3.197.0：敵人招式改用手繪素材（原本近戰沒有特效、法球／地爆／震波是漸層色塊）。素材第一次用到才下載；沒載好的那一次維持舊畫法 */
   const AX = () => G.AFX, CLAW = /raiju|inugami|hihi|kasha|nue|wani|neko|kumo|okami|gaki|kappa|kodama|karasu|kitsune|itsumade|ningyo|mizuchi|kuma|ushioni/;
   /* 近戰揮擊：獸類＝爪痕；其餘＝橫掃弧光。big＝重甲橫掃 */
@@ -570,7 +570,7 @@ G.MOD(1340, '139_foeai', (function () {
     function step2(e) { if (e._cg && !e.mv) e._cg = null;
       if (!e._fc && G.FOES.initFoe) G.FOES.initFoe(e); if (e._fc === 'assault' && !e._ai) { e._ai = 1; e._dashT = 1e12; } if (!e._ai) { e._ai = 1; e._m2i = G.t + 120 + Math.random() * 180; }
       if (e.mv) { if (e.st !== 'atk' || e.hp <= 0) { finish(e); return os0(e); } const m = e.mv;
-        if (e._cg && (e.lz > 0 || e.lzv > 0 || e.stun >= 20)) { finish(e); e.st = 'hurt'; e.t = 0; return os0(e); }   /* 聚氣被打斷 */
+        if (e._cg && (e.lz > 0 || e.lzv > 0 || e.stun >= 20)) { finish(e); e.st = 'hurt'; e.t = 0; if (G.GROW && G.GROW.cgBreak) G.GROW.cgBreak(e); return os0(e); }   /* 聚氣被打斷 */
         if (e._cg) spark(e); if (m.pz === undefined) holdOn(e, m); if (m.pz > 0 && m.t >= m.pzA) return hold(e, m);
         e.t++; if (e.flash > 0) e.flash--; m.t++; if (e._cg && m.k !== 'chg' && m.t >= m.W) e._cg = null; const done = MV[m.k].step(e, m); if (m.t === m.W) { m._lw = 1; if (G.SFX) G.SFX.land(e, { el: m.sel }); }   /* 出手時間到：沒有預警圈的招也會響 */ if (done && e.mv === m) finish(e); return; }
       if (e.st === 'walk' && !(e.delay > 0) && !(e.stun > 0) && tryMove(e)) return;
@@ -994,7 +994,7 @@ G.MOD(3190, '353_elite_ai', (function boot() {
 
 /* ■ 364_foe_poise
  * 說明    : 一、精英韌性（霸體）
- *              ・韌性 16 點（困難以上 ×1.3；天命破陣 10 級 ×0.7）；普攻扣 1、重擊 2.5、技能 2.5×倍率（上限 2 倍）、夥伴／盟友 0.5。
+ *              ・韌性 16 點（困難以上 ×1.3；天命破魔 10 級 ×0.7）；普攻扣 1、重擊 2.5、技能 2.5×倍率（上限 2 倍）、夥伴／盟友 0.5。
  *              ・韌性還在：任何攻擊都打不出硬直（擊退 ×0.3），暈眩時間減半；身上金色輪廓。
  *              ・韌性歸零＝破韌：倒地 1.5 秒＋破綻 3 秒（受傷 +30%），甲片碎裂；之後韌性回滿。3 秒沒被打，每秒回 20%。
  *           二、一般怪霸體
@@ -1005,7 +1005,7 @@ G.MOD(3190, '353_elite_ai', (function boot() {
  *              ・突擊類一般怪：主角在面前出手時 8% 後跳（冷卻 6 秒）。
  *           四、震開
  *              ・精英：貼身 2 秒，或 2 秒內被打 6 下 → 紅光預兆 0.4 秒（不會被打斷）→ 震開主角＋0.5 倍攻擊傷害；冷卻 8 秒（困難以上 6 秒）。
- *              ・重甲、巨體類一般怪：貼身 2 秒觸發，冷卻 12 秒（困難以上 10 秒）。天命破陣 10 級：冷卻 ×1.3。
+ *              ・重甲、巨體類一般怪：貼身 2 秒觸發，冷卻 12 秒（困難以上 10 秒）。天命破魔 10 級：冷卻 ×1.3。
  *           五、不套用：頭目、頭目戰小兵、合戰建物／士兵、訓練假人、劍豪／道場（kg_／dj_）、召喚物、盟友。
  * 依賴    : 03_actors（damageOni／oniStep／drawOni／hurtHero）、131_foes（e._fc 類別、e.db 易傷）、139_foeai（knockHero）、
  *           26_boss（stompFx）、324_stfx2（armorPop）、353_elite_ai（ELITEAI.go 閃避位移）、12_anim（white 剪影）。
@@ -1013,7 +1013,7 @@ G.MOD(3190, '353_elite_ai', (function boot() {
 G.MOD(3300, '364_foe_poise', (function () {
   'use strict';
   const H = G.H, SC = G.SC, A = G.ANIM, K = G.FN.hhAt;
-  const di = G.FN.diff, fate = id => (G.PEAK && G.PEAK.fl ? G.PEAK.fl(id) : 0), brk = () => (fate('breaker') >= 10 ? 0.7 : 1);
+  const di = G.FN.diff, fate = id => (G.PEAK && G.PEAK.fl ? G.PEAK.fl(id) : 0), brk = () => (fate('hama') >= 10 ? 0.7 : 1);
   const OKF = e => !!(e && !e.boss && !e.bb && !e.ally && !e.train && !e.kz && !e.hwObj && !e._summ && !e._rg && e.st !== 'dead' && e.hp > 0 && !/^(kg_|dj_)/.test(e.type || ''));
   const ARMC = c => c === 'armor' || c === 'giant' || c === 'assault', TOPC = c => !!c && c !== 'swarm' && c !== 'grunt', PUSHC = c => c === 'armor' || c === 'giant';
   const dist = e => Math.hypot(H.x - e.x, (H.y - e.y) * 1.6);
@@ -1025,7 +1025,7 @@ G.MOD(3300, '364_foe_poise', (function () {
   function ptInit(e) { if (e._pqm) return; e._pqm = Math.round(16 * (di() >= 2 ? 1.3 : 1) * brk() * 10) / 10; e._pq = e._pqm; e._pqHit = 0; }
   const intact = e => e.elite && e._pqm > 0 && !(e._pbT > G.t);
   function hitVal(big, mult, opt) { if (opt && (opt.party || opt.mg)) return 0.5; const a = H.act; if (a && (a.kind === 'skill' || a.kind === 'ult')) return 2.5 * Math.min(2, Math.max(0.5, mult || 1)); return big ? 2.5 : 1; }
-  function breakPt(e) { ST.brk++; e._pbT = G.t + 90; e.stun = Math.max(e.stun || 0, 90); e._psn = e.stun; e._ccRaw = 1; e.st = 'hurt'; e.t = 0; e._pushT = 0; e._pm = null;
+  function breakPt(e) { ST.brk++; const up = G.GROW && G.GROW.lieUp ? G.GROW.lieUp() : 0; e._pbT = G.t + 90 + up; e.stun = Math.max(e.stun || 0, 90 + up); e._psn = e.stun; e._ccRaw = 1; e.st = 'hurt'; e.t = 0; e._pushT = 0; e._pm = null;
     e.db = e.db || {}; e.db.vuln = Math.max(e.db.vuln || 0, 30); e.db.vulnT = Math.max(e.db.vulnT || 0, 180); e._pq = e._pqm;
     pop(e, '破韌', '#ffd36a'); if (G.STFX2 && G.STFX2.armorPop) try { G.STFX2.armorPop(e, false); } catch (_) {} SC.shake = Math.max(SC.shake || 0, 4); G.hitstop = Math.max(G.hitstop || 0, 4); }
 
@@ -1035,7 +1035,7 @@ G.MOD(3300, '364_foe_poise', (function () {
     try { if (e.st === 'dead' || e.hp <= 0) return r; const c = e._fc, t = G.t, hero = !(opt && (opt.party || opt.mg));
       e._hq = (e._hq || []).filter(x => t - x < 120); e._hq.push(t); if (hero) { e._chain = t - (e._chLast || -999) < 60 ? (e._chain || 0) + 1 : 1; e._chLast = t; }
       let keep = false;
-      if (e.elite) { ptInit(e); if (!(e._pbT > t)) { e._pq -= hitVal(big, mult, opt); e._pqHit = t; if (e._pq <= 0) breakPt(e); else keep = true; } }
+      if (e.elite) { ptInit(e); if (!(e._pbT > t)) { e._pq -= hitVal(big, mult, opt) * (hero && G.GROW && G.GROW.tgK ? G.GROW.tgK() : 1); e._pqHit = t; if (e._pq <= 0) breakPt(e); else keep = true; } }
       else { if (ARMC(c) && st0 === 'atk') keep = true; if (TOPC(c)) { if (e._saT > t) keep = true; else if (e._hq.length >= 3) { e._saT = t + 60; e._hq = []; keep = true; ST.sa++; } } }
       if (e._pushT > t) keep = true;   /* 震開預兆中不會被打斷 */
       if (keep && e.st === 'hurt' && st0 !== 'hurt') { e.st = st0; e.t = t0; e.mv = mv0; if (e.kb) e.kb *= 0.3; }

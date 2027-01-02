@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 109_katana.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 近戰四把武器的招式與共用刀光元件
@@ -311,7 +312,7 @@ G.MOD(1090, '110_katana_hiden', (function () {
   const chest = e => [e.x, e.y - (e.lz || 0) - 0.55 * HH() * S(e.y) * Math.min(1.6, e.ratio || 1)];
   const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { ls0.apply(this, arguments);
     for (const e of G.E) { if (!(e.lz > 0 || e.lzv)) continue; e.lzv = (e.lzv || 0) - GR; e.lz = (e.lz || 0) + e.lzv; if (e.lz > (e._lzm || 0)) e._lzm = e.lz; if (e.st === 'atk' && e.lz > G.KOD.H * HH() * S(e.y)) { e.st = 'hurt'; e.t = 0; }   /* 被打飛：出到一半的招中斷（139 看到不是 atk 會收掉招式和預警） */ e.stun = Math.max(e.stun || 0, 2);
-      if (e.lz <= 0) { const hard = e.lzv < -9; if (e._lzm >= G.KOD.H * HH() * S(e.y) && e.st !== 'dead' && !e.train && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (G.DATA['204_yokai'].LIE || {})[e.type] !== -1) { e._koD = G.t; e.stun = Math.max(e.stun || 0, G.KOD.T); }   /* 擊飛：落地躺下再爬起來（03 G.KOD） */ e._lzm = 0; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
+      if (e.lz <= 0) { const hard = e.lzv < -9; if (e._lzm >= G.KOD.H * HH() * S(e.y) && e.st !== 'dead' && !e.train && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (G.DATA['204_yokai'].LIE || {})[e.type] !== -1) { e._koD = G.t; e._koX = G.GROW && G.GROW.lieUp ? G.GROW.lieUp() : 0; e.stun = Math.max(e.stun || 0, G.KOD.T + e._koX); }   /* 擊飛：落地躺下再爬起來（03 G.KOD） */ e._lzm = 0; e.lz = 0; e.lzv = 0; KF().mine(() => dust(e.x, e.y, 0.05, hard ? 10 : 5, hard ? 1.4 : 0.8, 26)); if (hard) { KF().mine(() => KF().puff(e.x, e.y, 0.8)); SC.shake = Math.max(SC.shake || 0, 4); } } } };
   const do0 = G.drawOni; G.drawOni = function (e) { if (!(e && e.lz > 0)) return do0.apply(this, arguments); const ctx = G.ctx, s = S(e.y), k = HH() * s;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,' + Math.max(0.12, 0.35 - e.lz / k * 0.1) + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 0.4 * k * (e.ratio || 1), 0.1 * k, 0, 0, TAU); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(0, -e.lz); try { return do0.apply(this, arguments); } finally { ctx.restore(); } };

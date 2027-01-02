@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 168_wfx.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 近戰普攻特效、武技與狀態特效
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -728,7 +729,8 @@ G.MOD(2940, '324_stfx2', (function () {
     const ctx = G.ctx; ctx.save(); try { ctx.filter = s.frz > 0 ? 'saturate(0.35) brightness(1.15) hue-rotate(-10deg)' : FF[Math.min(2, s.fr)]; } catch (x) {} let r; try { r = d0.apply(this, arguments); } finally { ctx.restore(); } return r; };
   const df0 = G.drawFx; G.drawFx = function () { const r = df0.apply(this, arguments); try { draw(); } catch (x) { console.warn('stfx2', x); } return r; };
   /* ---------- r3.637.0：主角增益／減益圖示列（取代 88 hud 的舊圖示與字章；位置不變：名字右邊） ---------- */
-  const HD = {}; G.HDEB = { set(k, f) { HD[k] = Math.max(HD[k] || 0, G.t + f); }, left: k => Math.max(0, (HD[k] || 0) - G.t) };
+  const HD = {}; G.HDEB = { set(k, f) { HD[k] = Math.max(HD[k] || 0, G.t + f); }, left: k => Math.max(0, (HD[k] || 0) - G.t),
+    clear() { for (const k in HD) HD[k] = 0; const Y = G.H && G.H._ys; if (Y) for (const k in Y) if (k !== 'psnA') Y[k] = 0; } };   /* 解除全部異常：藥理、脫縛用；139 詛咒、247 魅惑與緩速看 left() */
   const BIC = [['atk', 'S4_1'], ['aspd', 'S4_2'], ['dr', 'S5_1'], ['armorP', 'S5_1'], ['armor', 'S4_5'], ['crit', 'S4_4'], ['nextCrit', 'S5_2'], ['critD', 'S5_3'], ['spd', 'S4_6'], ['mspd', 'S4_6'], ['ls', 'S4_7'], ['cdr', 'S5_4'], ['regen', 'S5_5'], ['exp', 'S5_6'], ['gold', 'S5_7']];
   const IIC = { revive: 'S5_8', undead: 'S5_9', atkdef: 'S6_1', drop: 'S6_2', jxp: 'S6_3', prof: 'S6_4', exp: 'S5_6', gold: 'S5_7' };
   const DIC = [['curse', 'S6_6', '詛咒', '受到的傷害提高'], ['bind', 'S6_7', '束縛', '被抓住，無法行動'], ['bite', 'S6_8', '被咬住', '連打掙脫'], ['charm', 'S6_9', '魅惑', '身體被拉向敵人'], ['slow', 'S3_1', '緩速', '移動速度減半'], ['stun', 'S3_9', '定身', '無法移動與出手']];

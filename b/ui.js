@@ -592,6 +592,7 @@ G.MOD(3690, '441_ink_menu', (function () {
 
    
   const N = {};     IP.MP = IP.MP || {};
+  let quitAsk = 0;    
   const cur = () => { const GS = M.groupsNow(); if (M.grp >= GS.length) M.grp = 0; const g = GS[M.grp], i = Math.min(M.sub[M.grp] || 0, g[1].length - 1); return { gn: g[0], subs: g[1], i, page: g[1][i][1] }; };
   IP.popup = (items, c, set) => { const z = IP.z || 1; UV.dd = { x: IP._fx || 200, y: G.LH - 40 * z, w: 130 * z, h: 30, items, cur: c, set }; };
   IP.N = N; const page = { get icon() { return GI[cur().gn]; }, get title() { return cur().gn; }, get pine() { const p = N[cur().page]; return p ? (typeof p.pine === 'function' ? p.pine() : p.pine !== false) : false; }, titleTap: () => { if (cur().gn === '系統') M.sysTap(); },
@@ -602,11 +603,11 @@ G.MOD(3690, '441_ink_menu', (function () {
     foot() { const c = cur(), p = N[c.page]; if (p && p.foot) return p.foot(); const O = M.OPTS[c.page]; if (!O || c.page === '設定') return []; const L = O.list().map(q => q[0]), i = O.get(); return [{ t: c.page === '背包' ? '部位' : c.page === '勾玉' ? '功能' : '類別', v: L[i] || L[0], f: () => IP.popup(L, i, j => O.set(j)) }]; },
     back() { const p = N[cur().page]; if (p && p.back && p.back()) return true; M.hub = 1; return true; },
     strip() { const p = N[cur().page]; return p && p.strip ? p.strip() : null; },
-    draw(a) { const c = cur(), p = N[c.page]; if (p) return p.draw(a); IP.pageIn(a, c.page); } };
+    draw(a) { const c = cur(), p = N[c.page]; if (c.page !== '設定') quitAsk = 0; if (p) return p.draw(a); IP.pageIn(a, c.page); } };
    
   IP.pageIn = (a, name, minW) => { const z = a.z, x0 = a.x - 2 * z, y0 = Math.max(G.SAFE.t + 10 * z, a.brush(x0 + 12 * z) - 10 * z); IP.fitIn(x0, y0, a.x + a.w - x0, a.bot - y0 - 2 * z, (minW || 640) * z, (x, y, w, h) => M.PAGE[name](x, y, w, h)); };
   Object.defineProperty(IP, 'menu', { get() { if (M.hub) return hub; const c = cur(); return IP.MP[c.page] || page; } });
-  { const k0 = M.close; M.close = function () { const r = k0.apply(this, arguments); if (!M.open) { M.hub = 0; for (const k in FI) delete FI[k]; } return r; }; }
+  { const k0 = M.close; M.close = function () { const r = k0.apply(this, arguments); if (!M.open) { M.hub = 0; quitAsk = 0; for (const k in FI) delete FI[k]; } return r; }; }
    
   if (IP.MP['任務']) { const Q = IP.MP['任務'], b0 = Q.back, l0 = Q.link; Q.back = () => { if (b0()) return true; M.hub = 1; return true; }; Q.link = () => { const l = l0(); return l && l.t === '選單' ? null : l; }; }
 
@@ -633,8 +634,8 @@ G.MOD(3690, '441_ink_menu', (function () {
    
   const save = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); G.UI.toast(G.SAVE.flush() ? '已存檔' : '存檔失敗'); };
    
-  let quitAsk = 0; const quit = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); if (!G.SAVE.flush()) { quitAsk = 0; return G.UI.toast('存檔失敗，先不離開'); } quitAsk = 0; M.close(); G.toTitle(); };
-  N['設定'] = { enter: () => { quitAsk = 0; }, back: () => { if (quitAsk) { quitAsk = 0; return true; } return false; }, foot: () => [{ t: '立即存檔', f: save }],
+  const quit = () => { const D = G.SAVE.data; D.x = G.H.x; D.y = G.H.y; D.hp = G.H.hp; G.SAVE.markDirty(); if (!G.SAVE.flush()) { quitAsk = 0; return G.UI.toast('存檔失敗，先不離開'); } quitAsk = 0; M.close(); G.toTitle(); };
+  N['設定'] = { back: () => { if (quitAsk) { quitAsk = 0; return true; } return false; }, foot: () => [{ t: '立即存檔', f: save }],
     draw(a) { const z = a.z, GR = M.setRows(), i = Math.max(0, Math.min(GR.length - 1, M.sel.setAcc || 0)), game = GR[i][0] === '遊戲', rows = game ? GR[i][1].concat([{ n: '回到標題', v: '存檔並離開', f: () => { quitAsk = 1; } }]) : GR[i][1]; if (!game) quitAsk = 0;
       if (quitAsk) { const w = Math.min(a.w - 24 * z, 400 * z), x = a.x + 12 * z, y = IP.head('回到標題', a.x, Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), Math.min(a.w, 420 * z)) + 12 * z, y2 = IP.para('會先存檔，再回到標題畫面。', x, y, w, 15, C.ink); IP.btns(x, y2 + 18 * z, w, [['取消', () => { quitAsk = 0; }, 'sub'], ['存檔並回標題', quit, 'main']]); return; }
       const hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), top = IP.head(GR[i][0], a.x, hy, Math.min(a.w, 420 * z)), vh0 = a.bot - top - 8 * z, RH = Math.max(30 * z, 27 * G.FS(), Math.min(38 * z, vh0 / rows.length)), vh = rows.length * RH > vh0 + 1 ? Math.floor((vh0 + 1) / RH) * RH : vh0, W = Math.min(a.w, 600 * z), off = M.ui.scrollArea('setAcc', a.x, top, a.w, vh, rows.length * RH), hit = (x, y, w, h, f) => { const t = Math.max(y, top), b = Math.min(y + h, top + vh); if (b > t) M.hits.push({ x, y: t, w, h: b - t, f }); };
@@ -692,10 +693,12 @@ G.MOD(3690, '441_ink_menu', (function () {
    
   const pips = (x, cy, n, mx, r) => { for (let i = 0; i < mx; i++) { const cx = x + i * (r * 2 + 2.4 * IP.z) + r + (i >= 5 ? 3 * IP.z : 0), c = i >= 5 ? '#B98A2E' : C.red; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); if (i < n) { ctx.fillStyle = c; ctx.fill(); } else { ctx.strokeStyle = i >= 5 ? 'rgba(170,125,40,.75)' : 'rgba(110,74,48,.55)'; ctx.lineWidth = 1; ctx.stroke(); } } }; const pw = (mx, r) => mx * (r * 2 + 2.4 * IP.z) + (mx > 5 ? 3 * IP.z : 0);
    
-  function two(a, key, x, y, w, h, L, cur, set) { const z = a.z, U = M.ui, n = Math.ceil(L.length / 2), RH = Math.max(30 * z, 23 * G.FS(), Math.min(54 * z, h / Math.max(1, n))), CW = (w - 8 * z) / 2, vh = n * RH > h + 1 ? Math.floor((h + 1) / RH) * RH : h, off = U.scrollArea(key, x, y, w, vh, n * RH); U.clip(x - 8 * z, y, w + 12 * z, vh); const t2 = t => RH > 40 * z && !t.tag && CW < 190 * z, fs = Math.min(...L.map(t => IP.same([t.n], CW - 18 * z - (t2(t) ? 0 : (t.tag ? IP.wid(t.tag, 11, 700) : pw(t.mx, Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9))) + 6 * z), 15, 900, 10)));
-    L.forEach((t, i) => { const cx = x + (i % 2) * (CW + 8 * z), yy = y + off + Math.floor(i / 2) * RH, cy = yy + RH / 2, on = i === cur; if (yy > y + vh || yy + RH < y) return; const bh = RH > 40 * z && !t.tag && CW < 190 * z ? RH - 5 * z : Math.min(RH - 4 * z, 38 * z); if (on) IP.brush('red', cx - 5 * z, cy - bh / 2, CW + 6 * z, bh, 22 * z, ''); else IP.line(cx + 2 * z, yy + RH - .5, CW - 8 * z);
-      const two2 = RH > 40 * z && !t.tag && CW < 190 * z, r = Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9), pwz = t.tag ? IP.wid(t.tag, 11, 700) : pw(t.mx, r), ty = two2 ? cy - 7 * z : cy + 1; IP.fit(t.n, cx + 8 * z, ty, CW - 18 * z - (two2 ? 0 : pwz + 6 * z), fs, on ? C.cream : t.dim ? C.dim : C.ink, 'left', on ? 900 : 700);
-      if (t.tag) IP.txt(t.tag, cx + CW - 10 * z, cy + 1, 11, on ? '#FFDFA8' : t.tagc || C.sub, 'right'); else if (on) { ctx.save(); ctx.fillStyle = C.cream; const px = two2 ? cx + 9 * z : cx + CW - 10 * z - pwz, py = two2 ? cy + 9 * z : cy; for (let q = 0; q < t.mx; q++) { ctx.beginPath(); ctx.arc(px + q * (r * 2 + 2.4 * z) + r + (q >= 5 ? 3 * z : 0), py, r, 0, 6.283); if (q < t.lv) { ctx.fillStyle = q >= 5 ? '#FFD98A' : C.cream; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,240,208,.6)'; ctx.lineWidth = 1; ctx.stroke(); } } ctx.restore(); } else pips(two2 ? cx + 9 * z : cx + CW - 10 * z - pwz, two2 ? cy + 9 * z : cy, t.lv, t.mx, r);
+  function two(a, key, x, y, w, h, L, cur, set) { const z = a.z, U = M.ui, n = Math.ceil(L.length / 2), RH = Math.max(30 * z, 23 * G.FS(), Math.min(54 * z, h / Math.max(1, n))), CW = (w - 8 * z) / 2, vh = n * RH > h + 1 ? Math.floor((h + 1) / RH) * RH : h, off = U.scrollArea(key, x, y, w, vh, n * RH); U.clip(x - 8 * z, y, w + 12 * z, vh);
+    const dbl = t => RH > 40 * z && !!t.mx && CW < 190 * z, rOf = t => Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9), tgw = t => t.tag ? IP.wid(t.tag, 11, 700) + 6 * z : 0, rsv = t => tgw(t) + (t.mx && !dbl(t) ? pw(t.mx, rOf(t)) + 6 * z : 0), fs = Math.min(...L.map(t => IP.same([t.n], CW - 18 * z - rsv(t), 15, 900, 10)));
+    L.forEach((t, i) => { const cx = x + (i % 2) * (CW + 8 * z), yy = y + off + Math.floor(i / 2) * RH, cy = yy + RH / 2, on = i === cur; if (yy > y + vh || yy + RH < y) return; const d2 = dbl(t), bh = d2 ? RH - 5 * z : Math.min(RH - 4 * z, 38 * z); if (on) IP.brush('red', cx - 5 * z, cy - bh / 2, CW + 6 * z, bh, 22 * z, ''); else IP.line(cx + 2 * z, yy + RH - .5, CW - 8 * z);
+      const r = rOf(t), pwz = t.mx ? pw(t.mx, r) : 0, ty = d2 ? cy - 7 * z : cy + 1, px = d2 ? cx + 9 * z : cx + CW - 10 * z - pwz, py = d2 ? cy + 9 * z : cy; IP.fit(t.n, cx + 8 * z, ty, CW - 18 * z - rsv(t), fs, on ? C.cream : t.dim ? C.dim : C.ink, 'left', on ? 900 : 700);
+      if (t.tag) IP.txt(t.tag, d2 || !t.mx ? cx + CW - 10 * z : px - 8 * z, ty, 11, on ? '#FFDFA8' : t.tagc || C.sub, 'right');
+      if (t.mx) { if (on) { ctx.save(); ctx.fillStyle = C.cream; for (let q = 0; q < t.mx; q++) { ctx.beginPath(); ctx.arc(px + q * (r * 2 + 2.4 * z) + r + (q >= 5 ? 3 * z : 0), py, r, 0, 6.283); if (q < t.lv) { ctx.fillStyle = q >= 5 ? '#FFD98A' : C.cream; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,240,208,.6)'; ctx.lineWidth = 1; ctx.stroke(); } } ctx.restore(); } else pips(px, py, t.lv, t.mx, r); }
       if (t.can) IP.txt('▲', cx + CW - 4 * z, yy + 9 * z, 10, on ? '#9CF0A4' : '#2F8F3A', 'center', 900); IP.mark('cell:' + t.n, cx - 4 * z, yy, CW + 4 * z, RH); M.ui.hit(cx - 4 * z, yy, CW + 4 * z, RH, () => set(i)); }); ctx.restore(); IP.more(x + w / 2, y + vh + 4 * z, -off + vh < n * RH - 4); }
   IP.two = two; N['修練'] = { pine: () => false, foot: () => { const L = O().list().map(q => q[0]), r = d(), c = cat(), pk = c === '天命'; const F = [{ t: '類別', v: c, f: () => IP.popup(L, L.indexOf(c), i => O().set(i)) }]; if (c === '心得') return F; F.push(pk ? { t: '巔峰點數', v: String(r.pp || 0) } : { t: '點數', v: String(r.sp) }); if (!pk) { const n = GR.tResetCost(); F.push({ t: '重置', v: n ? n + ' 錢' : '', f: () => GR.tReset() }); } return F; },
     draw(a) { const z = a.z, c = cat(), rw = Math.max(224 * z, Math.min(292 * z, a.w * .415)), rx = a.x + a.w - rw, lw = rx - a.x - 14 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), by = a.bot - IP.BH() - 4 * z, r = d(), vh = t => a.bot - t - 12 * z;
@@ -1669,4 +1672,4 @@ G.MOD(3710, '09_main', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
 G.MODRUN();
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[197,"437_story_hud.js〔438_ink_page〕",195],[476,"437_story_hud.js〔441_ink_menu〕",474],[1048,"437_story_hud.js〔440_ink_shop〕",1046],[1384,"437_story_hud.js〔447_tut〕",1382],[1525,"09_main.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[197,"437_story_hud.js〔438_ink_page〕",195],[476,"437_story_hud.js〔441_ink_menu〕",474],[1051,"437_story_hud.js〔440_ink_shop〕",1049],[1387,"437_story_hud.js〔447_tut〕",1385],[1528,"09_main.js",1]];

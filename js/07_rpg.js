@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 07_rpg.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 等級、裝備、難度與平衡
@@ -76,7 +77,7 @@ G.MOD(80, '07_rpg', (function () {
   let uid = 1;
   const needP = pk => Math.round(XPK * need0(100) * (1 + 0.03 * pk));   // r3.54.0 巔峰等級：Lv100 後每級所需經驗
   const R = G.RPG = { RT, rtPer, rtDR, rtPct: (v, lv) => (v || 0) / rtPer(lv || (R.d() || {}).lv), MATS, QUAL, SLOT, SLOTN, GLYPH, TPL, AFF, AFB, affVal, affBase, STATN, SETS, COMP, need, needP, needNow: () => { const d = R.d(); return d.lv >= 100 ? needP(d.pk || 0) : need(d.lv); }, S: null,
-    fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
+    fresh() { return { lv: 1, exp: 0, gold: 0, sp: 2, tr2: 1, qi: 0, weapon: 'katana', wp: { katana: { lv: 1, exp: 0 } }, wsk: {}, wslot: {}, eq: { weapon: R.make(0, 0, 1, [], null) }, bag: [], bagMax: 60, mats: {}, keys: {}, comp: { shiro: { lv: 1, exp: 0 } }, uid: 2 }; },
     d() { return G.SAVE.data ? G.SAVE.data.rpg : null; },   /* r3.564：開機時 09_main 最後才讀存檔，之前的計時器先回空（13 curId 等都會處理空值） */
     make(tid, q, lv, aff, set) { const o = { u: uid++, t: tid, q, lv, aff, set, bv: Math.round((0.75 + Math.random() * 0.5) * 100) / 100 };   /* r3.506.0：bv＝基礎值 ±25%（舊裝備沒有＝1） */ try { const d = G.SAVE.data && G.SAVE.data.rpg; if (d) d.uid = uid; } catch (x) {} return o; },   /* r3.461.0：每次產生都記下編號（原本只在放進背包時記，直接塞進背包的獎勵裝備重開後會撞號） */
     tpl(it) { return TPL[it.t]; },
@@ -112,8 +113,8 @@ G.MOD(80, '07_rpg', (function () {
       R.recalc(); },
     gainExp(n) { const d = R.d(); d.exp += n; let up = false;
       while (d.exp >= need(d.lv) && d.lv < 100) { d.exp -= need(d.lv); d.lv++; d.sp += 2; up = true; }
-      let pu = 0; while (d.lv >= 100 && d.exp >= needP(d.pk || 0)) { d.exp -= needP(d.pk || 0); d.pk = (d.pk || 0) + 1; d.pp = (d.pp || 0) + 1; pu = 1; }   // r3.99.0：巔峰等級改給巔峰點數 +1（126_peak）
-      if (pu && !up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('巔峰等級　' + d.pk, '巔峰點數 +1'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); }
+      let pu = 0; while (d.lv >= 100 && d.exp >= needP(d.pk || 0)) { d.exp -= needP(d.pk || 0); d.pk = (d.pk || 0) + 1; d.pp = (d.pp || 0) + 1; d.sp += 1; pu = 1; }   // r3.99.0：巔峰等級改給巔峰點數 +1（126_peak）
+      if (pu && !up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('巔峰等級　' + d.pk, '巔峰點數 +1　技能點 +1'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); }
       if (up) { R.recalc(); G.H.hp = G.H.hpMax; G.UI.banner('等級提升　Lv ' + d.lv, '技能點 +2'); G.FX.push({ k: 'lvup', x: G.H.x, y: G.H.y, t: 0, life: 60 }); G.BANTER && G.BANTER.trigger('lvup', true); }
       G.SAVE.markDirty(); },
     /* 掉落：品質依權重；稀品以上可帶本區套裝 */

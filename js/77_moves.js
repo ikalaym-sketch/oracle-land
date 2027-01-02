@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 77_moves.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -53,7 +54,7 @@ G.MOD(790, '77_moves', (function () {
       later(n, fn) { G.STORY.later(n, () => { if (a._cut === 1) return; try { inPal(() => fn(c)); } catch (x) { console.warn('mv2 later', x); } }); },
       at(dx, dz) { const k = HH() * S(H.y); return [H.x + a.face0 * dx * k, H.y, (dz || 0) * k]; },   // 主角相對點（前 dx、高 dz）
       /* 傷害：o={shape,r,arc,ang,len,w,x,y,back,m,lv,kind,kb,stun,launch,def,ign,crit,col,face,skip} */
-      hit(o) { if (a._cut === 1) return []; let hits = VX.area(Object.assign({ face: a.face0 }, o));
+      hit(o) { if (a._cut === 1) return []; const RK = G.GROW && G.GROW.rangeK ? G.GROW.rangeK(a) : 1; if (RK !== 1) o = Object.assign({}, o, { r: (o.r || 1.2) * RK, len: (o.len || 2) * RK, w: (o.w || 0.5) * RK });   /* 武技擴展、借勢 10 級：範圍 */ let hits = VX.area(Object.assign({ face: a.face0 }, o));
         if (a.kind === 'atk' && G.SLHIT) for (const e of G.E) { if (e.st === 'dead' || e.delay > 0 || e.hp <= 0 || (o.skip && o.skip.includes(e)) || hits.includes(e)) continue; try { if (G.SLHIT(e, a)) hits.push(e); } catch (x) {} }   /* r3.643.0：普攻再加刀光實際掃過的範圍（含屬性外圈） */
         if (!hits.length) return hits;
         if (a.kind === 'atk' && o.shape === 'line' && G.WPN.curId() === 'yari' && hits.length > 3) { hits = hits.sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x)).slice(0, 3); }   /* r3.143.0：槍 貫穿最多 3 個 */ const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : c.fin && lv0 === 'mid' ? 'heavy' : lv0;
@@ -65,7 +66,7 @@ G.MOD(790, '77_moves', (function () {
           VX.impact(e, lv, o.kind || 'cut', o.hang, o.col); }
         G.WPN.gainProf(1); m.hit = 1; onHit(a); if (G.HIMP) G.HIMP.onHit(a, lv === 'heavy' || lv === 'hiden'); return hits; },
       /* 刀幕＋判定：o 含 ribbon 參數（a0 a1 r w sq rot cy sw col edge）＋ hit 參數；hf＝判定在第幾格（預設 sw×0.6） */
-      slash(o) { const s = S(H.y); VX.ribbon(Object.assign({ x: H.x, y: H.y, face: a.face0 }, o)); const hf = o.hf !== undefined ? o.hf : Math.round((o.sw || 5) * 0.6); if (G.HIMP) G.HIMP.onSwing(a, hf, 'slash');
+      slash(o) { const s = S(H.y), RK = G.GROW && G.GROW.rangeK ? G.GROW.rangeK(a) : 1; VX.ribbon(Object.assign({ x: H.x, y: H.y, face: a.face0 }, o, RK !== 1 ? { r: (o.r || 1.2) * RK } : null)); const hf = o.hf !== undefined ? o.hf : Math.round((o.sw || 5) * 0.6); if (G.HIMP) G.HIMP.onSwing(a, hf, 'slash');
         const H0 = { shape: o.shape || 'sector', r: o.hr || (o.r || 1.2) + 0.2, arc: o.arc || 2.2, ang: o.hang0 || 0, m: o.m, lv: o.lv, kind: o.kind || 'cut', kb: o.kb, stun: o.stun, launch: o.launch, def: o.def, ign: o.ign, crit: o.crit, col: o.hcol, len: o.len, w: o.lw, slow: o.slow, hang: o.cutAng };
         if (o.m) { if (hf <= 0) c.hit(H0); else c.later(hf, () => c.hit(Object.assign(H0, { x: H.x, y: H.y }))); } },
       thrust(o) { VX.thrust(Object.assign({ x: H.x, y: H.y, face: a.face0 }, o)); if (G.HIMP) G.HIMP.onSwing(a, o.hf !== undefined ? o.hf : 2, 'thrust'); if (o.m) { const hf = o.hf !== undefined ? o.hf : 2; const H0 = { shape: 'line', len: (o.len || 1.6) + 0.15, w: o.hw || 0.35, ang: o.ang || 0, m: o.m, lv: o.lv, kind: o.kind || 'pierce', kb: o.kb, stun: o.stun, launch: o.launch, def: o.def, ign: o.ign, crit: o.crit, col: o.hcol, slow: o.slow, back: 0.2 };
@@ -98,7 +99,7 @@ G.MOD(790, '77_moves', (function () {
     SK.counter = function (e) { const a = H.act; if (a && a.mvx && a.mvx.def.counter) { const c = ctxOf(a); try { a.mvx.def.counter(c, e); } catch (x) { console.warn(x); } if (a.bx) return true; G.hitstop = 8; SC.shake = 6; G.UI.toast('格擋反擊！'); return true; } return ct0(e); };
     /* 主角每格：跑時間軸；秘傳第 4 下 */
     const hs0 = G.heroStep; G.heroStep = function () { const IN = G.IN, R = H.hidenRdy;
-      if (R) { R.t++; const key = 'c' + (R.k + 1); if (IN[key] && (!H.act || H.act.mvx && !H.act.mvx.hiden)) { const Q = G.MVQI, d = G.RPG.d(), c = Q && !(G.CHEAT && G.CHEAT.on.qi) ? Q.hiden : 0; if (d.qi >= c) { IN[key] = false; d.qi -= c; startHiden(R); } else if (Q) Q.short(); }   /* r3.804.0：秘傳耗氣 15 */ else if (R.t > R.end) H.hidenRdy = null; }
+      if (R) { R.t++; const key = 'c' + (R.k + 1); if (IN[key] && (!H.act || H.act.mvx && !H.act.mvx.hiden)) { const Q = G.MVQI, d = G.RPG.d(), c = Q && !(G.CHEAT && G.CHEAT.on.qi) ? (G.GROW && G.GROW.hidenCost ? G.GROW.hidenCost(Q.hiden) : Q.hiden) : 0; if (d.qi >= c) { IN[key] = false; d.qi -= c; startHiden(R); } else if (Q) Q.short(); }   /* r3.804.0：秘傳耗氣 15 */ else if (R.t > R.end) H.hidenRdy = null; }
       const r = hs0.apply(this, arguments); const a = H.act; if (a && a.mvx) tick(a);
       if (MV2.hopA && H.act !== MV2.hopA) { H.hop = (H.hop || 0) * 0.6; if (H.hop < 2) { H.hop = 0; MV2.hopA = null; } }   /* 空中被打斷：落回地面，不會浮著 */
       return r; };

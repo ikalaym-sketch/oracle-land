@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 58_forge.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -175,11 +176,11 @@ G.MOD(600, '58_forge', (function () {
   const od0 = GR.onDodge.bind(GR); GR.onDodge = function () { od0(); if (Fl().lightRun && G.BUFF) G.BUFF.add('spd', 30, 30); };
   if (PY) { const hu0 = PY.hurt.bind(PY); PY.hurt = function (P, atk, ...r) { if (P && P.st === 'decoy') return false;   /* r3.832.0：同一招的第二下打到已經消失的分身，原本會出錯、中斷頭目那一格的動作 */
        if (P && Fl().allyGuard) atk *= 0.8; return hu0(P, atk, ...r); }; }
-  const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (opt && opt.party && A().allyDmg) G.DZ.add(A().allyDmg / 100); return do0(e, mult, big, fc, opt); };
+  const do0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (opt && opt.party) G.DZ.add((A().allyDmg || 0) / 100 + (GR.teamK ? GR.teamK() : 0)); return do0(e, mult, big, fc, opt); };
   /* 每格：分身計時、自動服藥、低血回復、倒下站起 */
   let regenT = 0, lastHp = H.hp;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
-    const P = A().autoPot; if (P && H.hp > 0 && H.hp < H.hpMax * (0.1 + 0.02 * P) && G.SHOP && !(G.SHOP.qcd > 0)) { const c = G.SHOP.cons(); if ((c.herb || 0) + (c.herb2 || 0) > 0) { G.SHOP.quick(); if (Fl().potInv) H.inv = Math.max(H.inv, 60); } }
+    const P = A().autoPot; if (P && H.hp > 0 && H.hp < H.hpMax * (0.3 + 0.03 * P) && G.SHOP && !(G.SHOP.qcd > 0)) { const c = G.SHOP.cons(); if ((c.herb || 0) + (c.herb2 || 0) > 0) { G.SHOP.quick(); if (Fl().potInv) H.inv = Math.max(H.inv, 60); } }
     const R = A().regenLow; if (R && H.hp > 0 && H.hp < H.hpMax * 0.25 && ++regenT >= 60) { regenT = 0; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.01 * R); }
     if (Fl().reviveGuard && lastHp < H.hpMax * 0.05 && H.hp >= H.hpMax * 0.99 && G.SAVE.data.flags.downs) { H.inv = Math.max(H.inv, 180); for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12; }
     lastHp = H.hp; };

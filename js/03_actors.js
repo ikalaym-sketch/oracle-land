@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
- * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -64,7 +64,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     const v = Math.min(l, s), x0 = o.x, y0 = o.y; if (l > 0.01) G.tryMove(o, a / l * v, b / l * v); if (Math.hypot(o.x - x0, o.y - y0) < v * 0.25) { if ((o._gs = (o._gs || 0) + 1) > (warp ? 50 : 18)) { o._gs = 0; if (warp) return fix(); g.frc = 1; } } else { o._gs = 0; if (P.length > 1 && Math.abs(o.x - x0) > 0.4) o.face = o.x > x0 ? 1 : -1; } return 1; };   /* 繞路的時候臉朝走的方向 */
   const U = () => G.WPN.unit(), REC = n => { const u = U(); return u && u.act[n]; };
   const cheat = k => G.CHEAT && G.CHEAT.on[k];
-  const lose = d => cheat('god') ? Math.max(1, G.H.hp - 1) : Math.max(0, G.H.hp - d);   /* 測試頁「不扣血」：打到一樣算打到（受擊、擊退、震飛、中狀態、跳傷害數字都照常），只少 1 點，下一格由 72 補滿 */
+  const lose = d => { const H = G.H, GW = G.GROW; if (cheat('god')) return Math.max(1, H.hp - 1); if (d >= H.hp && GW && GW.lastSip) GW.lastSip(d);   /* 自動服藥 5 級：會被擊倒的那一下先用藥再扣 */ return Math.max(0, H.hp - d); };   /* 測試頁「不扣血」：打到一樣算打到（受擊、擊退、震飛、中狀態、跳傷害數字都照常），只少 1 點，下一格由 72 補滿 */
 
   /* ---------- 動作（合約驅動） ---------- */
   function ticksOf(r) { return r.c && r.c.dur ? r.c.dur : Math.max(6, Math.round(A.dur(r) / TK)); }
@@ -79,7 +79,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (G.AU && (kind === 'atk' || kind === 'skill' || kind === 'ult')) G.AU.sfx(G.WPN.curId() === 'teppo' ? 'shot' : G.WPN.curId() === 'yumi' ? 'bow' : 'swing'); return true; }
   G.heroStartAct = startAct;
   function canCancel(slot) { const a = H.act; if (!a) return true; if (a.kind === 'hurt') return false; const cx = a.c && a.c.cx;
-    const at = cx && cx[slot] != null ? cx[slot] : a.T * 0.6; return H.t >= at; }
+    const at = cx && cx[slot] != null ? cx[slot] : a.T * 0.6; return H.t >= at || (slot === 1 && a.kind === 'atk' && a._h1 != null && H.t > a._h1 && !!(G.GROW && G.GROW.tLv('swift') >= 10)); }   /* 快手 10 級：普攻打中後馬上能接 */
 
   /* r3.832.0：武技（不含招式、秘傳、奧義）第一下打中後 2 格就能用閃避、瞬步中斷；沒打中則過八成可以（太早放行會連第一下都沒出就被取消）。中斷後近戰剩下的段數作廢（_cut＝1）；弓、鐵砲已經射出去的照常炸，只是不再補射（_cut＝2）；消耗與冷卻照算 */
   const isSk = a => !!(a && a.sk && a.kind !== 'ult' && a.sk.t !== '奧義' && a.chainK == null && !(a.mvx && a.mvx.hd));   /* mvx.hiden 不能用：時間軸做的武技也帶這個記號，秘傳看 mvx.hd */
@@ -92,7 +92,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   /* 按鍵：atk 普攻｜c1–c3 招式（組合技）｜skA skB 技／特技｜m1 m2 身法｜ult 奧義 */
   const KEYS = ['c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult'];
   /* r3.804.0：招式耗氣（同一招式鍵第 1／2／3 招＝8／10／12，秘傳另耗 15；防禦類免費；不夠就不能出）。招式傷害 ×1.15 補償；招式／秘傳命中不回氣；附近沒敵人時每秒回 5 */
-  const QI = G.MVQI = { cost: [8, 10, 12], hiden: 15, dmg: 1.15, need: (seg, mv) => (mv && mv.k === 'guard') || cheat('qi') ? 0 : QI.cost[seg] || 0,
+  const QI = G.MVQI = { cost: [8, 10, 12], hiden: 15, dmg: 1.15, need: (seg, mv) => { const c = (mv && mv.k === 'guard') || cheat('qi') ? 0 : QI.cost[seg] || 0; return G.GROW && G.GROW.mvCost ? G.GROW.mvCost(seg, c) : c; },
     short() { if (G.t - (QI._t || -999) > 50) { QI._t = G.t; G.UI.toast('「氣」不足'); } },
     mvHit() { const p = G.CMB2 && G.CMB2.curProj, a = G.HITA || (p && p.a) || H.act; return !!(a && (a.kind === 'ult' || a.chainK != null || (a.mvx && a.mvx.hd) || (a.sk && a.sk.t === '奧義'))); },   /* r3.832.0：奧義命中也不回氣，武技命中照回（時間軸武技也帶 hiden 記號，所以秘傳改看 hd）；看「是哪一招打的」（箭、延遲段打中時主角可能已經在做別的動作） */
     regen(rd) { if (G.t % 30 || rd.qi >= 100) return; const near = G.E.some(e => e && !e.ally && e.st !== 'dead' && e.hp > 0 && Math.abs(e.x - H.x) < 900); if (!near) rd.qi = Math.min(100, rd.qi + 2.5); } };
@@ -120,7 +120,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         const mv = wp.MV[ch[seg]]; if (!mv) continue;
         if (!W.mvOk(mv)) continue;   /* r3.402.0：鍵已隱藏，不再跳提示 */
         const ck = 'k:' + ci; if (!seg && (H.cd[ck] || 0) > 0) continue; const qc = QI.need(seg, mv); if (rd.qi < qc) { QI.short(); continue; } face();   /* r3.804.0：招式耗氣，不夠就不能出 */
-        if (startAct(mv.id, mv.k === 'guard' ? 'guard' : 'skill', { mult: (G.GROW ? G.GROW.mvMul() : 1) * (seg === 2 ? 1.2 : 1) * QI.dmg, chainK: ci, seg })) { rd.qi = Math.max(0, rd.qi - qc);
+        if (startAct(mv.id, mv.k === 'guard' ? 'guard' : 'skill', { mult: (G.GROW ? G.GROW.mvMul() : 1) * (seg === 2 ? 1.2 : 1) * QI.dmg, chainK: ci, seg })) { rd.qi = Math.max(0, rd.qi - (G.GROW && G.GROW.mvPay ? G.GROW.mvPay(qc) : qc)); if (G.GROW && G.GROW.onMove) G.GROW.onMove(H.act, mv, seg, qc);
           if (G.SKB && G.SKB.get(W.curId(), mv.id)) G.SKB.start(H.act, mv, W.mvLv(mv));   // 招式：有行為表就走行為引擎（判定／三階）
           if (!seg) CD(ck, Math.round(W.chainCd(ci) * (G.GROW ? G.GROW.mvCdMul() : 1)));
           H.chainSt = { k: ci, i: seg, win: H.act.T + 45 }; }   // 收招後 0.5 秒內再按＝下一段；第 3 段 ×1.2
@@ -130,10 +130,10 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
       if (!s) continue;
       const lv = W.lv(s.id); if (!lv) continue;
       if (s.t === '奧義') { if (rd.qi < 100) { G.UI.toast('「氣」尚未集滿'); continue; } }
-      else if ((H.cd[s.id] || 0) > 0) continue;
+      else if ((H.cd[s.id] || 0) > 0 && !(G.GROW && G.GROW.spareSk && G.GROW.spareSk(s.id, 0))) continue;   /* spareSk＝武技擴展 10 級多存的那一次 */
       face();
       const md = W.mods(s, lv);
-      if (startAct(W.clipOf(s, lv), s.t === '奧義' ? 'ult' : 'skill', { mult: W.mult(s, lv), tier: W.tier(lv), sk: s, md, efx: specFx(wp, s), elem: W.elemFx(s) })) {
+      if (startAct(W.clipOf(s, lv), s.t === '奧義' ? 'ult' : 'skill', { mult: W.mult(s, lv), tier: W.tier(lv), sk: s, md, efx: specFx(wp, s), elem: W.elemFx(s) })) { if (s.t !== '奧義' && (H.cd[s.id] || 0) > 0 && G.GROW && G.GROW.spareSk) G.GROW.spareSk(s.id, 1);
         if (s.t === '奧義') rd.qi = 0; else CD(s.id, Math.round(W.cd(s) * 60 * (md.cdr ? 0.8 : 1) * (1 - G.BUFF.get('cdr') / 100)));
         const act0 = H.act; const viaBeh = G.SKB && G.SKB.start(H.act, s, lv); if (G.GROW) G.GROW.onSkill(act0, s, key);   // 15_skill：依招式說明的專屬行為
         if (!viaBeh && md.extra) addExtra(H.act, md.extra);
@@ -195,7 +195,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   /* ---------- 判定 ---------- */
   function fire(ev, a, wp, last) {
     const s = SC.depth(H.y), md = a.md || {}, mult = (ev.damage || DMG0) / DMG0 * a.mult * (a.sk && wp.id === 'staff' ? 1.2 : 1);
-    const big = a.kind === 'atk' ? H.combo === wp.combo.length - 1 : last, area = md.area || 1;
+    const big = a.kind === 'atk' ? H.combo === wp.combo.length - 1 : last, area = (md.area || 1) * (G.GROW && G.GROW.rangeK ? G.GROW.rangeK(a) : 1);
     const bp = G.WPN.bladePt(), fxS = s * (a.kind === 'atk' ? 1.6 : 1.9) * Math.sqrt(area), fx0 = bp ? bp[0] : H.x + H.face * G.HERO_H * 0.45 * s, fy0 = bp ? bp[1] : H.y - G.HERO_H * 0.52 * s;
     if (G.WPN.onFire) G.WPN.onFire(ev, a, bp);
     if (!(a._pf && a._pf.has(ev)) && !(G.KTOWN && G.KTOWN(a))) { const sf = spawnFx(a.efx || ev.effect, a.efx ? 0 : a.tier, fx0, fy0, H.face, fxS); if (bp && sf) { sf.act = a; sf.fol = 1; } }   /* r3.316.0：207 已提早放出刀光就不重放 */
@@ -291,8 +291,8 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   /* G.KOG＝擊退（沒離地）：還在往後滑就停在後仰那一格，停下來才把受擊放完、站好。sp＝現在滑多快、t＝打中後幾格、n＝停下後幾格放完 */
   G.KOG = (o, sp, t, n) => { if (sp > 0.6) o._kbE = G.t; const d = G.t - (o._kbE === undefined ? -99 : o._kbE); return d > n ? null : d > 0 ? 0.45 + 0.54 * d / n : Math.min(0.45, 0.2 + 0.06 * t); };
   G.KOD = (o, fast) => { if (!o._koD) return null; const t = G.t, D = G.KOD, dt = t - o._koD; if (dt <= 0) o._koP = 0;
-    if (o._koT !== t) { const n = Math.max(1, Math.min(6, t - (o._koT || t))); o._koT = t; if (dt > (fast ? D.F : D.L)) o._koP = Math.min(1, (o._koP || 0) + n / (fast ? 8 : D.R)); }
-    if (o._koP >= 1 || dt > 180) { o._koD = o._koP = 0; return null; } return dt < D.F ? ['fall', 0.6 + 0.4 * dt / D.F] : ['getup', o._koP || 0]; };
+    if (o._koT !== t) { const n = Math.max(1, Math.min(6, t - (o._koT || t))); o._koT = t; if (dt > (fast ? D.F : D.L + (o._koX || 0))) o._koP = Math.min(1, (o._koP || 0) + n / (fast ? 8 : D.R)); }
+    if (o._koP >= 1 || dt > 180) { o._koD = o._koP = o._koX = 0; return null; } return dt < D.F ? ['fall', 0.6 + 0.4 * dt / D.F] : ['getup', o._koP || 0]; };
   Object.assign(G.KOD, { F: 4, L: 10, R: 16, T: 26, H: 0.6 });   /* F 躺平、L 躺到、R 爬起、T 全程（不能動的格數）、H 離地幾個身高以上才倒地 */
   /* 動作圖：受擊 hurt／倒地 fall、down、knockdown／爬起來 getup、rise（人物圖集本來就有畫；沒畫的把倒地倒著放）。p＝動作名前綴 */
   const KORA = { hurt: ['hit_heavy', 'hurt', 'hit_light', 'hit'], fall: ['knockdown', 'fall', 'down', 'death'], getup: ['getup', 'rise'] };
@@ -395,7 +395,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (e.st === 'dead') return;
     const pa = opt && opt.party, S0 = G.RPG.S, S = pa ? { atk: opt.atk === undefined ? S0.atk * 0.55 : opt.atk, crit: opt.crit === undefined ? 5 : opt.crit, critD: opt.critD === undefined ? 150 : opt.critD, ls: 0 } : S0,   /* 劇情裡幫忙的人沒寫攻擊力時，用主角的一半多一點（原本會算成「不是數字」，敵人打不死也不會倒） */
       BF = pa ? null : G.BUFF, nc = BF ? BF.get('nextCrit') : 0, db = e.db || {};
-    const crit = forceCrit || Math.random() * 100 < S.crit + (BF ? BF.get('crit') : 0) + nc; if (nc) BF.t.nextCrit = 0;
+    const crit = forceCrit || Math.random() * 100 < S.crit + (BF ? BF.get('crit') : 0) + nc + (!pa && G.GROW && G.GROW.backCrit ? G.GROW.backCrit(e) : 0); if (nc) BF.t.nextCrit = 0;
     const Z = G.DZ, inc = Math.min(Z.cap, Z.inc), vu = Math.min(Z.vcap, ((db.vuln || 0) + (db.mark || 0)) / 100 + Z.vul); Z.inc = 0; Z.vul = 0;   // r3.94.0：5 區（攻擊／招式／增傷／會心／易傷），同區相加
     const def = e.def * (1 - ((opt && opt.ign) || 0) / 100) * (1 - (db.def || 0) / 100), up = (BF && BF.get('atk') ? (100 + (S._atkP || 0) + BF.get('atk')) / (100 + (S._atkP || 0)) : 1) * (1 + inc) * (1 + vu);
     const d = cheat('kill') ? Math.ceil(e.hp2 > 0 && e.hp >= 1e9 ? e.hp2 : e.hp) : Math.max(1, Math.round(S.atk * mult * up * (1 - def / (def + 80)) * (crit ? (S.critD + (BF ? BF.get('critD') : 0)) / 100 : 1) * (0.92 + Math.random() * 0.16)));
@@ -421,7 +421,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (!iOK() || H.hp <= 0) return false; iMark();
     const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, fr = Math.sign(srcX - H.x) === H.face, gd = H.guard && fr; if (gd && H.act && H.act.bx && G.BODY2.blocked(srcX)) { H.inv = Math.max(H.inv, 10); return false; }
     let d = Math.max(1, Math.round(atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (gd ? 0.3 : 1)));
-    if (G.GROW) d = G.GROW.taken(d, null); if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = lose(d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
+    if (G.GROW) { G.GROW.srcX = srcX; d = G.GROW.taken(d, null); } if (G.PARTY) { d = G.PARTY.heroTaken(d, null); if (d <= 0) { H.inv = 30; return true; } } d = Math.max(1, Math.round(d));   /* r3.784.0：減傷倍率後取整數 */ H.hp = lose(d); H.inv = G.BOSS && G.BOSS.enc && !G.BOSS.enc.done ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, null); G.AU && G.AU.sfx('hurt');
     if (gd) G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4);
     else if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = Math.sign(srcX - H.x) || H.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }
     G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (gd || !(G.REACT && G.REACT(srcX))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; return true;
@@ -490,7 +490,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && H.guard && !(H.act && H.act.bx && Math.sign(e.x - H.x) === -H.face)) {   // 架勢中：格擋＋反擊
           if (G.GROW) G.GROW.onGuard(e); if (!(G.SKB && G.SKB.counter(e))) { G.spawnFx('feedback_guard_a', 0, H.x + H.face * 12, H.y - G.HERO_H * 0.55 * SC.depth(H.y), H.face, SC.depth(H.y) * 1.4); G.damageOni(e, 2.2, true); e.stun = 40; G.hitstop = 6; SC.shake = 6; } }
         else if (rx > -10 && rx < reach && Math.abs(H.y - e.y) < 30 && iOK() && !(G.DOJO && G.DOJO.parry(e.x, e))) { iMark();   /* r3.700.0：道場心法（心眼／無刀取）可抵消 */
-          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? G.GROW.taken(d0, e) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = lose(d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
+          const df = G.RPG.S.def, dr = G.BUFF ? G.BUFF.get('dr') : 0, d0 = Math.max(1, Math.round(e.atk * (1 - df / (df + G.DEFK())) * (1 - dr / 100) * (0.9 + Math.random() * 0.2) * (Math.sign(e.x - H.x) === -(H.face || 1) ? 1.25 : 1))),   /* r3.807.0：背擊 +25% */ d1 = G.GROW ? (G.GROW.srcX = e.x, G.GROW.taken(d0, e)) : d0, d = G.PARTY ? G.PARTY.heroTaken(d1, e) : d1; if (d <= 0) { H.inv = 30; } else { H.hp = lose(d); H.inv = e.boss || e.bb ? 40 : 14; if (G.GROW) G.GROW.onHurt(d, e);   /* r3.277.2：一般妖怪打中後的無敵 0.67 → 0.23 秒（圍攻時每隻都打得到） */ G.AU && G.AU.sfx('hurt');
           if (!(G.BUFF && G.BUFF.get('armor')) && !(G.GROW && G.GROW.armor()) && !(G.PARTY && G.PARTY.armorT > 0)) { H.face = -e.face; if (!startAct('hurt', 'hurt')) { H.act = null; H.st = 'idle'; } }   // 霸體：不被打斷
           G.NUMS.push({ x: H.x, y: H.y - G.HERO_H * SC.depth(H.y) - 6, v: d, hurt: true, t: 0 }); if (!(G.REACT && G.REACT(e.x, e))) G.hitstop = Math.max(G.hitstop | 0, 4); G.flash = 6; if (G.knockHero) G.knockHero(e.x, e.y, rr > 1.25 ? 0.7 : 0.45); } } }
       if (ms >= e.atkMs) { e.st = 'walk'; e.t = 0; e.cd = (45 + Math.random() * 45) * (e._cit || 1); }   /* r3.564：出手後冷卻 70～140 → 45～90 格 */
@@ -511,7 +511,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     let fr, rec = walk, fl = e.face < 0;
     const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], QT(u.act[e.mv.an], (e.mv.t - (e.mv.ta || 0)) * TK * (e.mv.ak || 1), e.mv)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], QT(u.act[e._an.n], (G.t - e._an.t0) * TK, e._an)] : null);   /* r3.314.0：技能、架擋、石化等專屬動作 */
     /* 被打上天、往後打飛：一路用受擊動作（後仰那一格停住，落地再回正）。原本受擊只播 20 格，人還在半空就變回走路 */
-    const up = e.lz > 0 && e.st !== 'dead'; if (e.st === 'dead') e._up0 = 0; if (e._koD && (e.mv || e.st === 'atk' || (!(e.stun > 0) && e.st !== 'hurt' && e.st !== 'dead') || (e.st !== 'dead' && G.t - e._koD > 76))) e._koD = 0; const kq = G.KOP(e, up, e.st === 'hurt' ? e.t : 99);
+    const up = e.lz > 0 && e.st !== 'dead'; if (e.st === 'dead') e._up0 = 0; if (e._koD && (e.mv || e.st === 'atk' || (!(e.stun > 0) && e.st !== 'hurt' && e.st !== 'dead') || (e.st !== 'dead' && G.t - e._koD > 76 + (e._koX || 0)))) e._koD = 0; const kq = G.KOP(e, up, e.st === 'hurt' ? e.t : 99);
     /* 擊飛落地：躺下，暈眩剩 16 格時開始爬起來（倒地動作倒著放）；躺著時再被打還是躺著，但最久躺 1 秒就會爬起來（不會被打到一直起不來）；死了就直接從躺著那一格接下去 */
     const dr = e._koD ? eRec(e, 'death', 'fall', 'down') : null, hu = dr ? dr : kq !== null ? eRec(e, 'hit', 'hurt') : null;
     if (dr) { const D = G.KOD, n = dr.f.length, li = (G.DATA['204_yokai'].LIE || {})[e.type], l = li === undefined ? n - 1 : li, dt = G.t - e._koD; rec = dr; const ix = e.st === 'dead' ? Math.min(n - 1, l + Math.floor(e.t / 6)) : Math.round(l * (dt < D.F ? 0.6 + 0.4 * dt / D.F : Math.min(1, (e.stun || 0) / D.R, Math.max(0, (76 - dt) / D.R)))), b = G.DATA['204_yokai'].LYB[e.type]; fr = dr.f[ix]; if (b && ix > l - b) fl = !fl; }   /* 往後飛、往後倒：圖是往前趴的，躺平那幾格左右翻過來，頭才會在後面（204 LYB＝翻幾格） */
@@ -569,11 +569,12 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
   };
   /* ---------- 掉落物：錢自動吸入；素材／裝備走近拾取；用不同顏色光柱標示 ---------- */
   G.lootStep = function () {
-    if (!G.LOOT.length) return; const R = G.RPG, d = R.d();
+    if (!G.LOOT.length) return; const R = G.RPG, d = R.d(), GW = G.GROW, PR = GW && GW.pullR ? GW.pullR() : 0, VW = PR > 1e8 ? SC.view() : null;   /* PR＝拾取：多近的東西會自己飛過來（5 級起整個畫面） */
     for (const l of G.LOOT) { l.t++; if (l.t === 1 && G.OBST) G.OBST.drop(l); if (l.t < 24) continue;
       const dist = Math.hypot(l.x - H.x, (l.y - H.y) * 1.6);
       if (l.kind === 'gold' && dist < 130) { l.x += (H.x - l.x) * 0.18; l.y += (H.y - l.y) * 0.18; }
-      if (dist > 30) continue; l.got = true;
+      else if (PR && (VW ? Math.abs(l.x - H.x) < VW.vw && Math.abs(l.y - H.y) < VW.vh : dist < PR)) { const v = Math.min(1, 9 / Math.max(1, Math.hypot(l.x - H.x, l.y - H.y))) + 0.07; l.x += (H.x - l.x) * v; l.y += (H.y - l.y) * v; }
+      if (dist > 30) continue; l.got = true; if (GW && GW.onPick) GW.onPick();
       if (l.kind === 'gold') { d.gold += l.v; G.NUMS.push({ x: H.x, y: H.y - G.HERO_H - 4, v: '+' + l.v + ' 錢', gold: true, t: 0 }); }
       else if (l.kind === 'mat') { d.mats[l.id] = (d.mats[l.id] || 0) + l.n; G.UI.toast('獲得 ' + R.MATS[l.id].n + ' ×' + l.n); }
       else if (l.kind === 'item' && R.addItem(l.it)) { G.UI.toast('獲得【' + R.QUAL[l.it.q].n + '】' + R.name(l.it)); if (l.it.q >= 3) G.BANTER.trigger('loot', true); }

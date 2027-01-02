@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 16_growth.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -74,26 +75,40 @@ G.MOD(120, '16_growth', (function () {
     T('sprint', '身法', '疾走', '移動速度 +2%', '脫離戰鬥後，移動速度 +20%', { spd: 2 }, 'sprint'),
     T('light', '身法', '身輕', '身法冷卻 −8%', '用身法後，移動速度 +30%，0.5 秒', { dodgeCd: 8 }, 'lightRun'),
     T('leap', '身法', '輕功', '身法的距離、高度 +3%', '動作中，可以推搖桿改變落點', {}, null),
+    T('after', '身法', '殘身', '身法無敵時間 +0.01 秒', '身法結束後，再無敵 0.2 秒', {}, null),
+    T('spare', '身法', '備步', '每 12 秒多存 1 次身法，每級快 0.6 秒', '最多存 2 次', {}, null),
+    T('unbind', '身法', '脫縛', '用身法後 1 秒內，受到的傷害 −2%', '用身法時，解除緩速、中毒、詛咒', {}, null),
+    T('kaiki', '身法', '回息', '完美閃避回復 0.5% 生命', '完美閃避後 5 秒內，每秒回復 2 氣力', {}, null),
     T('body', '基礎', '體魄', '生命 +3%', '生命低於 30% 時受傷 −15%', { hpP: 3 }, 'lowDr'),
     T('power', '基礎', '力量', '攻擊 +2%', '會心傷害 +20%', { atkP: 2 }, 'critD20'),
-    T('guard', '基礎', '硬氣', '防禦 +3%', '受擊 5% 機率完全格擋', { defP: 3 }, 'block5'),
-    T('calm', '基礎', '靜心', '冷卻縮減 +1.5%', '武技 10% 機率不進冷卻', { cdr: 1.5 }, 'nocd10'),
-    T('qisea', '基礎', '氣海', '氣力獲得 +5%', '氣力滿時移速 +10%', { qiP: 5 }, 'qiFullSpd'),
-    T('breath', '基礎', '調息', '氣力回復 +5%', '擊殺回復 2 氣力', { qiP: 5 }, 'killQi'),
-    T('insight', '基礎', '洞察', '會心率 +1%', '會心時回復 1 氣力', { crit: 1 }, 'critQi'),
+    T('guard', '基礎', '硬氣', '防禦 +3%', '從背後被打，受到的傷害 −30%', { defP: 3 }, null),
+    T('calm', '基礎', '靜心', '冷卻縮減 +1.5%', '普攻打中敵人，武技冷卻 −0.2 秒', { cdr: 1.5 }, null),
+    T('qisea', '基礎', '氣海', '氣力獲得 +5%', '戰鬥中每秒回復 1 氣力', { qiP: 5 }, null),
+    T('insight', '基礎', '洞察', '會心率 +1%', '從背後打敵人，會心率 +20%', { crit: 1 }, null),
     T('ward', '基礎', '護體', '全抗 +3%', '異常狀態時間 −50%', { res: 3 }, null),
+    T('mend', '基礎', '療傷', '擊倒敵人回復 0.3% 生命', '離開戰鬥後，每秒回復 3% 生命', {}, null),
+    T('swift', '基礎', '快手', '出手速度 +1%', '連續普攻 3 秒後，出手速度再 +10%', { aspd: 1 }, null),
+    T('gokei', '基礎', '剛勁', '對韌性的傷害 +3%', '普攻最後一擊把小怪打退更遠', {}, null),
     T('combo', '進階', '連段延伸', '終結技 +5%', '普攻連段多 1 段', { finP: 5 }, null, 40),
     T('counter', '進階', '後之先', '完美閃避後，敵人站不穩的時間 +0.06 秒', '旁邊的敵人也站不穩', {}, null, 40),
-    T('burst', '進階', '氣力爆發', '氣力滿時武技 +6%', '施放奧義後 3 秒內，武技仍享有氣力滿的加成', { qiSk: 6 }, null, 50),
-    T('breach', '進階', '破綻追擊', '對暈眩／破綻中的敵人傷害 +6%', '對暈眩／破綻中的敵人必定會心', {}, null, 50),
-    T('chain', '進階', '武技連鎖', '技接不同技 +4%', '第 3 個不同武技傷害 +50%', { chain: 4 }, 'chain3', 60),
-    T('ultup', '進階', '奧義加速', '奧義集氣 +5%', '擊殺頭目時氣力集滿', { ultQi: 5 }, 'bossQi', 70),
-    T('potion', '輔助', '自動服藥', '生命低於 12% 自動用藥，每級 +2%', '用藥時無敵 1 秒', { autoPot: 1 }, 'potInv'),
+    T('mvup', '進階', '招式精研', '招式傷害 +3%', '招式冷卻 −20%', {}, null, 50),
+    T('breach', '進階', '破綻追擊', '對暈眩、破綻中的敵人傷害 +6%', '對暈眩、破綻中的敵人必定會心', {}, null, 50),
+    T('hakki', '進階', '破氣', '對聚氣中的敵人傷害 +5%', '普攻最後一擊也能打斷聚氣', {}, null, 50),
+    T('kuzan', '進階', '空斬', '對浮空的敵人傷害 +4%', '打中浮空的敵人，會再往上抬', {}, null, 60),
+    T('wchain', '進階', '武技連鎖', '招式打中後 3 秒內，武技傷害 +5%', '武技打中後 3 秒內，招式傷害 +25%', {}, null, 60),
+    T('skwide', '進階', '武技擴展', '武技範圍 +2%', '武技打中 3 個以上敵人，冷卻 −2 秒', {}, null, 60),
+    T('hidenup', '進階', '秘傳精研', '秘傳傷害 +3%', '秘傳消耗的氣力減半', {}, null, 70),
+    T('ultmas', '進階', '奧義精通', '奧義傷害 +4%', '施放奧義後，返還 30 氣力', {}, null, 70),
+    T('potion', '輔助', '自動服藥', '生命低於 33% 時自動用藥，每級再早 3%', '快被擊倒的那一下，先用藥再扣血，並無敵 1 秒', { autoPot: 1 }, 'potInv'),
+    T('medic', '輔助', '藥理', '藥水冷卻 −0.2 秒', '用藥時解除異常狀態', {}, null),
+    T('gather', '輔助', '拾取', '掉落物會自己飛過來，每級更遠', '整個畫面的掉落物都飛過來', {}, null),
+    T('ready', '輔助', '備戰', '開戰時氣力 +4', '頭目戰開始時，生命補滿，藥水馬上能用', {}, null),
+    T('ransen', '輔助', '亂戰', '被 3 個以上敵人包圍時，受到的傷害 −1.5%', '被包圍時，普攻一刀打中 3 個以上，回復 1% 生命', {}, null),
+    T('revive', '輔助', '復甦', '倒下可站起 1 次，生命 20%，每級 +10%；生命低於 25% 每秒回 1%', '站起時 3 秒無敵並震退周圍敵人', { regenLow: 1 }, 'reviveGuard'),
     T('ally', '輔助', '同伴強化', '同伴傷害 +6%', '同伴受到的傷害 −20%', { allyDmg: 6 }, 'allyGuard'),
-    T('treasure', '輔助', '尋寶', '寶物發現 +5%', '精英必掉良品以上裝備 +1 件', { mf: 5 }, null),
-    T('study', '輔助', '精進', '經驗 +2%', '職業點獲得 +20%', { expP: 2 }, 'jxp20'),
-    T('fortune', '輔助', '招財', '錢 +8%', '掉落物（錢、素材、裝備）全畫面自動吸取拾取', { gf: 8 }, 'magnet'),
-    T('revive', '輔助', '復甦', '倒下可站起 1 次，生命 20%，每級 +10%；生命低於 25% 每秒回 1%', '站起時 3 秒無敵並震退周圍敵人', { regenLow: 1 }, 'reviveGuard')];
+    T('renkei', '輔助', '連攜', '大連攜集氣 +4%', '放出大連攜時，自己回復 15% 生命', {}, null),
+    T('kyugo', '輔助', '救護', '扶起夥伴的時間 −0.1 秒', '扶起的夥伴，生命恢復到 60%', {}, null),
+    T('engo', '輔助', '掩護', '敵人找上夥伴的機會 +3%', '自己生命低於 30% 時，夥伴引開敵人 5 秒', {}, null)];
   const TB = {}; TRAIN.forEach(t => TB[t.id] = t);
 
   /* ---------- 存檔 ---------- */
@@ -125,7 +140,6 @@ G.MOD(120, '16_growth', (function () {
       for (const t of TRAIN) { const lv = d().train[t.id] || 0; if (!lv || t.na) continue; const o = {}; for (const k in t.per) o[k] = t.per[k] * (GR.tEff ? GR.tEff(lv) : lv); if (lv >= 5 && t.lv5) o.rt = t.lv5; E.push(o); }
       return E; },
     apply(s) { const A = {}, F = {}; for (const e of GR.effects()) for (const k in e) { if (k === 'rt') { if (!e.na) F[e.rt] = true; } else if (typeof e[k] === 'number') A[k] = (A[k] || 0) + e[k]; else if (k === '_reso') F.reso = e[k]; }
-      if (A.ultQi) A.qiP = (A.qiP || 0) + A.ultQi;   // r3.148.0：奧義加速每級「氣」+5%（原本沒有作用）
       s._atkP = (s._atkP || 0) + (A.atkP || 0); s.def *= 1 + (A.defP || 0) / 100; s.hp *= 1 + (A.hpP || 0) / 100;
       s.crit += A.crit || 0; s.critD += (A.critD || 0) + (F.critD20 ? 20 : 0); s.spd += A.spd || 0; s.cdr += A.cdr || 0; s.ls += A.ls || 0; s.mf += A.mf || 0; s.gf += A.gf || 0;
       s.aspd = (s.aspd || 0) + (A.aspd || 0); s.dr = Math.min(50, A.dr || 0); s.res = (s.res || 0) + (A.res || 0);
@@ -145,7 +159,6 @@ G.MOD(120, '16_growth', (function () {
       if (F.shuradou) { st.stacks = Math.min(15, st.stacks + 1); st.stackT = 180; }
       const noQi = GR._pr || (G.MVQI && G.MVQI.mvHit());   /* r3.832.0：夥伴、觸發特效、招式、秘傳、奧義的命中不回氣 */
       if (crit && F.michikake && !noQi) rd.qi = Math.min(100, rd.qi + 2);
-      if (crit && F.critQi && !noQi) rd.qi = Math.min(100, rd.qi + 1);
       /* r3.832.0：「氣」獲得 +% 只在 58_forge 算一次（原本這裡也加，等於算兩次，而且夥伴命中也會加） */
       if (crit && F.kimen && !GR._splash) { GR._splash = true; for (const o of G.E) if (o !== e && o.st !== 'dead' && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < G.HERO_H * 1.2) G.damageOni(o, 0.5, false); GR._splash = false; }
       const a = H.act, wp = G.WPN.cur();
@@ -156,9 +169,8 @@ G.MOD(120, '16_growth', (function () {
       if (F.lowDr && H.hp < H.hpMax * 0.3) m *= 0.85;
       if (st.berserk > 0) m *= 1.15;
       if (F.sunaura) m *= 0.9;
-      if (F.block5 && Math.random() < 0.05) { G.UI.toast('完全格擋'); return 0; }
       let dmg = Math.max(1, Math.round(d0 * m));
-      if (st.shield > 0) { const ab = Math.min(st.shield, dmg); st.shield -= ab; dmg -= ab; }
+      if (st.shield > 0) { const ab = Math.min(st.shield, dmg); st.shield -= ab; dmg -= ab; if (!(st.shield > 0) && GR.onShBreak) GR.onShBreak(); }
       return dmg; },
     onHurt() { const F = GR.F, st = GR.st; st.combatT = 0;
       if (F.rage) { st.rage = Math.min(10, st.rage + 1); if (F.berserk && st.rage >= 10 && st.berserkCd <= 0) { st.berserk = 480; st.berserkCd = 2700; G.UI.toast('明王降臨：狂暴 8 秒'); } }
@@ -185,21 +197,15 @@ G.MOD(120, '16_growth', (function () {
     mvLv() { return G.DOJO ? G.DOJO.mvLv() : 1; },   /* r3.850.0：招式等級看道場段位（332），不看職業等級 */
     mvMul() { return 1; },   /* 58_forge 接手 */
     onSkill(a, s, key) { const F = GR.F, A = GR.A || {}, st = GR.st, rd = d(); let gm = 1;
-      if (A.qiSk && (rd.qi >= 100 || (st.burstT || 0) > G.t) && s.t !== '奧義') gm += A.qiSk / 100;   /* r3.832.0：滿氣、連鎖、憤怒一擊、一刀、血祭、勢 全部相加（同一個增傷區，原本彼此相乘） */
-      if (s.t === '奧義' && rd.qi >= 100 && ((d().train || {}).burst || 0) >= 5) st.burstT = G.t + 180;   /* r3.724.0：氣力爆發 Lv5：放奧義後 3 秒內武技仍享滿氣加成（原說明「不耗氣力」，但武技本來就不耗氣力） */
-      if (A.chain && s.t !== '奧義') { if (st.chainT <= 0) st.chain = []; if (st.chain[st.chain.length - 1] !== s.id) { st.chain.push(s.id); if (st.chain.length > 1) gm += A.chain / 100; if (F.chain3 && new Set(st.chain.slice(-3)).size === 3 && st.chain.length >= 3) gm += 0.5; } st.chainT = 180; }
       if (F.rageHit && st.rage >= 10) { gm += 0.6; st.rage = 0; G.UI.toast('憤怒一擊 +60%'); }
-      if (F.nocd10 && s.t !== '奧義' && Math.random() < 0.1) { H.cd[s.id] = 0; G.UI.toast('靜心：不進冷卻'); }
       a.gm = gm; },
     /* ---------- 擊殺／經驗 ---------- */
     onKill(e) { const F = GR.F, st = GR.st, rd = d(), A = GR.A || {};
-      const base = e.boss ? 80 : e.elite ? 15 : 3;   /* r3.797.0：職業經驗 1／5／30 → 3／15／80（原本 51→100 要打 4 萬隻） */ GR.gainJxp(base * (1 + ((A.jxpP || 0) + (F.jxp20 ? 20 : 0)) / 100));
-      if (F.killQi) rd.qi = Math.min(100, rd.qi + 2);
+      const base = e.boss ? 80 : e.elite ? 15 : 3;   /* r3.797.0：職業經驗 1／5／30 → 3／15／80（原本 51→100 要打 4 萬隻） */ GR.gainJxp(base * (1 + (A.jxpP || 0) / 100));
       if (F.musha && (e.elite || e.boss)) rd.qi = Math.min(100, rd.qi + 50);
       if (F.mikou) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.02);
       if (F.konshoku) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.05);
-      if (F.touki) st.toukiT = 180;
-      if (F.bossQi && e.boss) rd.qi = 100; },
+      if (F.touki) st.toukiT = 180; },
     gainJxp(n) { const j = jd(), id = j.cur, job = JB[id]; j.xp[id] = (j.xp[id] || 0) + n; j.lv[id] = j.lv[id] || 1; let up = false;
       while (j.lv[id] < job.max && j.xp[id] >= need(j.lv[id])) { j.xp[id] -= need(j.lv[id]); j.lv[id]++; up = true; }
       if (j.lv[id] >= job.max) j.xp[id] = 0;
@@ -221,9 +227,8 @@ G.MOD(120, '16_growth', (function () {
       const as = Math.min(50, (R().S.aspd || 0) + G.BUFF.get('aspd') + st.stacks + (st.berserk > 0 ? 20 : 0));
       if (H.act && H.act.kind === 'atk') { const lo = G.LEON && G.LEON.on && G.LEON.on(), rk = lo ? 1.15 : (G.WPN.RHY && G.WPN.RHY[G.WPN.curId()]) || 1;   // r3.140.0：武器普攻節奏；r3.149.0：里歐普攻加快 ×1.15（約 15 幀一下，打刀約 19）
         if (!H.act._rk) { H.act._rk = 1; const ck = lo ? 0.7 : rk; if (ck < 1) H.act.mult = (H.act.mult || 1) / ck;   /* 里歐每下傷害與打刀相同（×1.43） */ const cb = G.WPN.CMB && G.WPN.CMB[G.WPN.curId()]; if (cb && cb[H.combo]) H.act.mult *= cb[H.combo]; }   // r3.142.0：連段加成 if (H.act.mvx && H.act.mvx.norm && !H.act.mvx._rk) { H.act.mvx._rk = 1; H.act.mvx.mul = H.act.mult || 1; }   // 85_normal 普攻用 mvx.mul（不論先後都對齊 act.mult）   // 變慢的武器補傷害（每秒輸出不變）
-        st.as += rk * (1 + as / 100) - 1; if (st.as >= 1) { st.as -= 1; H.t++; } else if (st.as <= -1) { st.as += 1; if (H.t > 1) H.t--; } } else st.as = 0;
-      if (F.magnet) for (const l of G.LOOT) if (l.t >= 24) { l.x += (H.x - l.x) * 0.08; l.y += (H.y - l.y) * 0.08; } },
-    spdBonus() { const F = GR.F, st = GR.st; let v = 0; if (F.sprint && st.combatT > 180) v += 20; if (F.qiFullSpd && d().qi >= 100) v += 10; if (F.touki && st.toukiT > 0) v += 20; return v; },
+        st.as += rk * (1 + as / 100) - 1; if (st.as >= 1) { st.as -= 1; H.t++; } else if (st.as <= -1) { st.as += 1; if (H.t > 1) H.t--; } } else st.as = 0; },
+    spdBonus() { const F = GR.F, st = GR.st; let v = 0; if (F.sprint && st.combatT > 180) v += 20; if (F.touki && st.toukiT > 0) v += 20; return v; },
     /* ---------- 轉職／外觀 ---------- */
     canChange() { return G.SC.id === 'hub_shrine' || (G.CHEAT && G.CHEAT.on.free); },
     change(id) { const j = jd(), job = JB[id]; if (!job || !reqOk(job)) return false; j.cur = id; j.lv[id] = j.lv[id] || 1; j.xp[id] = j.xp[id] || 0; j.ext = j.ext.map(k => k && k.split(':')[0] === id ? null : k);
@@ -448,7 +453,8 @@ G.MOD(1160, '118_progress', (function () {
  *           ・用途：
  *             武器技能 6～10 級：費用 3／4／5／6／8 點；每級傷害 +10%（以 Lv5 倍率為底）；Lv10 極：範圍 +20%、多 1 段（15_skill）、冷卻 −15%。
  *             修練 6～10 級：每級 2 點；6～9 級效果為 1～5 級的一半，Lv10 極：效果翻倍（＝Lv5 的 2 倍）。
- *             天命 8 項（角色 › 天命）：每級 3 點、最多 10 級；10 級有極效果（部分等勾玉、精英詞綴系統上線後生效）。
+ *             天命 10 項（角色 › 修練 › 天命）：每級 3 點、最多 10 級；10 級有極效果。數值在 data/table/126_peak.json，效果：號令、破魔、五行、迴響在這一段，
+ *             氣脈、不撓、鬥志、玄甲、借勢在 180_train10，共鳴專精在 129。
  *           ・洗點：神社找小雪「巔峰點數重置」，退回全部巔峰點數；每週第一次免費，之後 錢 300 × 巔峰等級。
  * 存檔    : rpg.pp（未用點數）、rpg.fate{ id: lv }、rpg.ppWeek（本週已免費重置的週次）。
  * 依賴    : 13_weapons（W.lv／learn／mult／cd）、16_growth（GR.apply／tLearn／tReset）、15_skill、58_forge（shrineCh、同伴強化）、21_shop、49_party、122_bal（heroDown）、26_boss（onEnd）。
@@ -458,7 +464,13 @@ G.MOD(1220, '126_peak', (function () {
   const R = G.RPG, W = G.WPN, GR = G.GROW, M = G.MENU; if (!R || !W || !GR) return;
   const d = () => R.d(), dirty = G.FN.dirty, free = () => G.CHEAT && G.CHEAT.on.free;
   const pp = () => d().pp || 0, fate = () => d().fate || (d().fate = {}), fl = id => fate()[id] || 0;
-  function migrate() { const r = d(); if (!r) return; if (r.pp === undefined) { r.pp = r.pk || 0; dirty(); } }
+  /* r3.896.0：修練、天命重新規劃——換掉的項目把點數退回來；巔峰每級多給 1 點技能點，已經升過的一次補齊。rpg.tr2＝做過了 */
+  const GONE = ['breath', 'treasure', 'study', 'fortune', 'burst', 'chain', 'ultup'], GONEF = ['antimagic', 'command', 'treasure', 'breaker', 'slayer', 'gale'];
+  function migrate() { const r = d(); if (!r) return; if (r.pp === undefined) { r.pp = r.pk || 0; dirty(); } if (r.tr2) return;
+    let n = 0, b = 0, p = 0; const t = r.train || (r.train = {}), ft = fate();
+    for (const k of GONE) if (t[k]) { n += Math.min(5, t[k]); b += 2 * Math.max(0, t[k] - 5); delete t[k]; }
+    for (const k of GONEF) if (ft[k]) { p += 3 * ft[k]; delete ft[k]; }
+    const q = Math.min(b, r.tsp || 0); r.tsp = (r.tsp || 0) - q; r.sp = (r.sp || 0) + n + q + (r.pk || 0); r.pp += b - q + p; r.tr2 = 1; R.recalc(); dirty(); }
   const SKC = [0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 8];
   W.ppCost = lv => SKC[lv] || 0;
 
@@ -485,19 +497,9 @@ G.MOD(1220, '126_peak', (function () {
   /* [id, 名稱, 每級說明, 極說明, 極是否已生效] */
   const FATE = G.DATA['126_peak'].FATE;
   const FB = {}; FATE.forEach(f => FB[f[0]] = f);
-  const ap0 = GR.apply.bind(GR);
-  GR.apply = function (s) { const r = ap0(s), A = GR.A || (GR.A = {});
-    s.res = (s.res || 0) + 4 * fl('antimagic'); s.dr = Math.min(50, (s.dr || 0) + fl('antimagic')); s.hp *= 1 + 0.02 * fl('tenacity');
-    A.allyDmg = (A.allyDmg || 0) + 6 * fl('command'); return r; };
-  /* 尋寶：掉落品質（精品以上權重 ×(1＋12%×等級)） */
-  const rl0 = R.roll.bind(R); R.roll = function () { const L = fl('treasure'); if (!L) return rl0.apply(this, arguments); const Q = R.QUAL, w0 = Q.map(q => q.w);
-    for (let i = 2; i < Q.length; i++) Q[i].w = w0[i] * (1 + 0.12 * L * (i >= 4 ? 1 / 3 : 1));   /* r3.506.0：傳說／神話只吃 1/3 */ try { return rl0.apply(this, arguments); } finally { Q.forEach((q, i) => { q.w = w0[i]; }); } };
-  /* 疾風：全技能冷卻（技、招式） */
-  const cdG = W.cd; W.cd = function (s) { return cdG.call(W, s) * (1 - 0.03 * fl('gale')); };
-  if (GR.mvCdMul) { const mc0 = GR.mvCdMul.bind(GR); GR.mvCdMul = function () { return mc0() * (1 - 0.03 * fl('gale')); }; }
-  /* 疾風：連續發動——第一次出招結束後，同一招（技／奧義／秘傳）再自動放一次，不耗冷卻與氣 */
+  /* 迴響：連續發動——第一次出招結束後，同一招（技／奧義／秘傳）再自動放一次，不耗冷卻與氣 */
   let prevA = null, rep = null, repNext = false;
-  const hsG = G.heroStep; G.heroStep = function () { const r = hsG.apply(this, arguments), H = G.H, a = H.act, L = fl('gale');
+  const hsG = G.heroStep; G.heroStep = function () { const r = hsG.apply(this, arguments), H = G.H, a = H.act, L = fl('echo');
     if (a && a !== prevA) { if (repNext) { a._rep = 1; repNext = false; }
       else if (L && !a._rep && !rep) { const ch = 0.03 * L + (L >= 10 ? 0.1 : 0); let c = null;
         if (a.mvx && a.mvx.hiden && a.mvx.def && a.mvx.def.id) c = { t: 'hd', id: a.mvx.def.id, n: a.mvx.def.n };
@@ -505,22 +507,20 @@ G.MOD(1220, '126_peak', (function () {
         if (c && Math.random() < ch) rep = c; } }
     prevA = a;
     if (rep && !H.act && !G.DLG.active()) { const c = rep; rep = null; repNext = true;
-      if (c.t === 'hd' && G.MV2 && G.MV2.play) { G.MV2.play(c.id); G.UI.banner('疾風・連發', '秘傳・' + (c.n || '')); }
+      if (c.t === 'hd' && G.MV2 && G.MV2.play) { G.MV2.play(c.id); G.UI.banner('迴響', '秘傳・' + (c.n || '')); }
       else if (c.t === 'sk') { const s = c.s, sl = W.slots(), key = s.t === '奧義' ? 'ult' : sl.A === s.id ? 'skA' : sl.B === s.id ? 'skB' : null;
-        if (key) { H.cd[s.id] = 0; if (key === 'ult') R.d().qi = 100; G.IN[key] = true; G.UI.toast('疾風・連發：' + s.n); } else repNext = false; } }
+        if (key) { H.cd[s.id] = 0; if (key === 'ult') R.d().qi = 100; G.IN[key] = true; G.UI.toast('迴響：' + s.n); } else repNext = false; } }
     return r; };
-  if (G.PARTY && G.PARTY.stats) { const ps0 = G.PARTY.stats; G.PARTY.stats = function (id) { const s = ps0.apply(this, arguments), L = fl('command'); if (!L || !s) return s; return Object.assign({}, s, { hp: s.hp * (1 + 0.06 * L) }); }; }
+  /* 號令 10：夥伴用主角的會心率、會心傷害（自己比較高就用自己的） */
+  if (G.PARTY && G.PARTY.stats) { const ps0 = G.PARTY.stats; G.PARTY.stats = function (id) { const s = ps0.apply(this, arguments), S = R.S; if (!s || !S || fl('gourei') < 10) return s; return Object.assign({}, s, { crit: Math.max(s.crit || 0, S.crit || 0), critD: Math.max(s.critD || 0, S.critD || 0) }); }; }
+  /* 破魔、五行（五行的克制關係看 139 的 elK） */
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st !== 'dead' && !(opt && opt.party)) {
-      if (e.elite && fl('breaker')) G.DZ.add(0.06 * fl('breaker')); if ((e.boss || e.bb) && fl('slayer')) G.DZ.add(0.05 * fl('slayer')); }
+      if ((e.elite || e.boss || e.bb) && fl('hama')) G.DZ.add(0.04 * fl('hama'));
+      if (fl('gogyo') && e.fel && G.SLASHFX && G.FOES && G.FOES.beats && G.FOES.beats(G.SLASHFX.curEl(), e.fel)) G.DZ.add(0.03 * fl('gogyo')); }
     return dm0.apply(this, arguments); };
-  (function hq() { const S = G.SHOP; if (!S || !S.quick) return G.WAIT(hq, 50); const q0 = S.quick; S.quick = function () { const h0 = G.H.hp, r = q0.apply(this, arguments), L = fl('tenacity');
-      if (L && G.H.hp > h0) G.H.hp = Math.min(G.H.hpMax, Math.round(h0 + (G.H.hp - h0) * (1 + 0.06 * L))); return r; }; })();
   /* 不撓 10：每場第 2 次站起 */
   (function hd() { if (!G.heroDown || !G.BAL) return G.WAIT(hd, 50); const h0 = G.heroDown; G.heroDown = function () { const B = G.BAL;
       if (!B.revUsed) B._r2 = 0; else if (fl('tenacity') >= 10 && !B._r2 && (GR.tLv('revive') || 0) > 0) { B._r2 = 1; B.revUsed = false; } return h0.apply(this, arguments); }; })();
-  /* 尋寶 10：頭目額外掉裝備 */
-  if (G.BOSS) { const oe0 = G.BOSS.onEnd; G.BOSS.onEnd = function (enc) { oe0 && oe0.apply(this, arguments); try { if (fl('treasure') >= 10 && enc && !(G.KASSEN && G.KASSEN.c)) { const lv = Math.max(d().lv, enc.lv || 1);
-        G.LOOT.push({ x: G.H.x + 40, y: G.H.y + 8, t: 0, kind: 'item', it: R.roll(lv, (G.SC.def && G.SC.def.region) || 'wind') }); } } catch (x) { console.warn('fate drop', x); } }; }
   function fLearn(id) { const L = fl(id); if (L >= 10) return; if (pp() < 3 && !free()) { G.UI.toast('巔峰點數不足（需要 3）'); return; }
     if (!free()) d().pp -= 3; fate()[id] = L + 1; R.recalc(); dirty(); G.UI.toast(FB[id][1] + ' Lv' + (L + 1) + (L + 1 === 10 ? '　極：' + FB[id][3] : '')); }
 
@@ -534,9 +534,9 @@ G.MOD(1220, '126_peak', (function () {
     r.pp = pp() + n; R.recalc(); dirty(); G.UI.toast('巔峰點數已重置　+' + n + ' 點'); }
   (function sh() { const F = G.FORGE; if (!F || !F.shrineCh) return G.WAIT(sh, 50); const s0 = F.shrineCh.bind(F);
     F.shrineCh = function () { return s0.apply(this, arguments) || []; }; void ppReset; void ppResetCost; })();   /* r3.277.0：G01 取消巔峰重置（小雪不再提供） */
-  /* r3.148.0：統御 Lv10＝大連攜集氣 +15%（夥伴集氣條增加時多加 15%） */
-  (function lk() { if (!G.lootStep) return G.WAIT(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], on = fl('command') >= 10;   /* 每格比對集氣量，增加的部分多加 15% */
-      for (const P of L) { if (on && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * 0.15); P._lk = P.link; } return r; }; })();
+  /* 連攜：大連攜集氣每級 +4%（每格比對集氣量，增加的部分多加） */
+  (function lk() { if (!G.lootStep) return G.WAIT(lk, 100); const ls0 = G.lootStep; G.lootStep = function () { const r = ls0.apply(this, arguments), L = (G.PARTY && G.PARTY.list) || [], up = 0.04 * GR.tEff(GR.tLv('renkei'));
+      for (const P of L) { if (up && P._lk != null && P.link > P._lk && P.link < 100) P.link = Math.min(100, P.link + (P.link - P._lk) * up); P._lk = P.link; } return r; }; })();
   /* r3.250.0：修練分類加「天命」：選到時右邊整頁換成天命頁 */
   (function hookTrain() { const O = M && M.OPTS && M.OPTS['修練']; if (!O) return G.WAIT(hookTrain, 200); if (O._pk) return; O._pk = 1;
     const l0 = O.list; O.list = () => l0().concat([['天命', '#c095f0']]); 
@@ -549,16 +549,15 @@ G.MOD(1220, '126_peak', (function () {
 }));
 
 /* ■ 180_train10
- * 內容    : ・身法：可儲存次數的特殊能力（每 N 秒獲得 1 次，最多存 M 次），技能鍵「閃」上方顯示剩餘次數。
- *             閃避強化＝見切（必定完美閃避）、衝刺＝疾風（穿過的敵人 150%＋硬直）、誘敵分身＝替身（抵銷一次傷害）、
- *             疾走＝勢（移動累積，滿了下一個武技 +40%）、身輕＝輕身（閃避後冷卻最長的武技 −50%）、踏跳＝飛燕（後跳時往前飛出兩道刃 120%）。
- *           ・基礎：金剛（每 45 秒護盾 12%）、會心一閃（會心 10% 再斬 100%）、不動（每 20 秒完全格擋 1 次，存 2）、明鏡（每 40 秒 1 個武技不進冷卻）、
- *             滿溢（氣滿時，命中轉成護盾）、吐納（擊殺回 3% 生命）、看破（同一目標第 6 擊 +100%）、不壞（每 30 秒抵銷 1 次重擊）。
- *           ・進階：終擊（連段最後一擊衝擊波 150%）、殘心（完美閃避後 3 秒傷害 +25%）、氣刃（氣滿施放武技多一道氣斬 200%）、
- *             崩勢（擊倒硬直／破綻中的敵人，周圍敵人硬直 1 秒）、連環（連續 4 個不同武技：全部武技冷卻 −30%）、餘韻（奧義後 5 秒武技冷卻 −50%）。
- *           ・輔助：妙藥（用藥多回 15%＋5 秒回血）、連心（擊倒時同伴回 5%）、慧眼（精英／頭目 15% 多掉勾玉）、溫故（精英／頭目職業點 ×2）、財運（10% 錢 ×3）、再起（低血無敵 3 秒＋回 15%，60 秒一次）。
- *           ・r3.261.0：拿掉「閃」鍵上方的次數顯示（畫面放不下）；觸發時頭上跳字。
- * 依賴    : 16_growth（GR.TRAIN／effects／F／st／taken／dmgMul／onHit／onSkill／onKill／onDodge）、126_peak（Lv10）、109_katana（G.BODY.perfect）、168_wfx（WFX.arc）。
+ * 內容    : 修練各項 5 級、10 級的效果，以及天命裡跟出招、受傷有關的效果（r3.896.0 重新規劃）。項目與說明在 16_growth 的 TRAIN、data/table/180_train10.json、126_peak.json。
+ *           ・基礎：力量（會心再斬 50%，2 秒一次）、硬氣（背後 −30%、不動）、靜心（普攻減武技冷卻、明鏡）、氣海（戰鬥中回氣、招式耗氣 −25%）、洞察（背後會心、看破）、
+ *             護體（異常減半、不壞）、療傷、快手、剛勁、體魄（金剛）。
+ *           ・進階：連段延伸（多 1 段、終擊）、後之先（殘心）、招式精研、破綻追擊（崩勢）、破氣、空斬、武技連鎖（連環）、武技擴展（存 2 次）、秘傳精研、奧義精通（餘韻）。
+ *           ・輔助：自動服藥（58 判斷血量；這裡是「先用藥再扣血」、妙藥）、藥理（21 呼叫）、拾取（03 lootStep 呼叫）、備戰、亂戰、連攜、救護（49 呼叫）、掩護、同伴強化（連心）、復甦（再起）。
+ *           ・天命：氣脈、不撓、鬥志、玄甲、借勢、破魔的減傷。
+ *           ・身法的效果在 342_body2。
+ *           給別段呼叫的：GR.backCrit、mvCost、mvPay、onMove、hidenCost、rangeK、spareSk、lastSip、pullR、onPick、potCd、potFree、onShBreak、onGrand、teamK、tgK、lieUp、cgCut、cgBreak、seek、kyuT。
+ * 依賴    : 16_growth（GR.TRAIN／effects／F／st／taken／dmgMul／onHit／onSkill／onKill）、126_peak（G.PEAK.fl、tEff）、109_katana（G.BODY.perfect、G.KT.lift）、304_slashfx（刀光）、305（G.NDFX.fly）、129（G.AFX）。
  */
 G.MOD(1660, '180_train10', (function () {
   'use strict';
@@ -567,6 +566,11 @@ G.MOD(1660, '180_train10', (function () {
   /* [修練, 旗標, 說明, 儲存：{每幾秒, 最多}] */
   const X = G.DATA['180_train10'].X;
   for (const id in X) { const t = GR.TB[id]; if (t) { t.lv10 = X[id][0]; t.d10 = X[id][1]; } }
+  /* LV＝幾級；EF＝換算後的級數（6～9 級每級算半級、10 級＝10）；FL＝天命幾級 */
+  const LV = id => ((rd() && rd().train) || {})[id] || 0, EF = id => GR.tEff(LV(id)), FL = id => (G.PEAK ? G.PEAK.fl(id) : 0);
+  const qiUp = n => { const r = rd(); r.qi = Math.min(100, (r.qi || 0) + n); }, heal = p => { if (H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * p); };
+  const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !(e.delay > 0), dist = e => Math.hypot(e.x - H.x, (e.y - H.y) * 1.6), PY = () => (G.PARTY && G.PARTY.list) || [];
+  const isCd = k => !/^[km]:/.test(k);   /* H.cd 的鍵：k:＝招式鍵、m:＝身法，其他＝武技 */
   /* ---------- 儲存次數 ---------- */
   const CH = {}; const chOf = id => CH[id] || (CH[id] = { n: 0, t: 0 });
   const on = k => !!(GR.F && GR.F[k]);
@@ -574,69 +578,151 @@ G.MOD(1660, '180_train10', (function () {
   /* r3.724.0：補上沒有實裝的 Lv5 效果
      護體 Lv5：異常狀態時間 −50%（暈眩 _stn 多扣一格；其他異常的計時減半）
      連段延伸 Lv5：普攻連段多 1 段（在收招前多插一次第二段動作） */
-  (function wardCombo() { if (!G.heroStep || !G.HDEB || !G.WPN) return G.WAIT(wardCombo, 120); const lvOf = id => (((rd() && rd().train) || {})[id] || 0);
-    const hs0 = G.heroStep; G.heroStep = function () { if (lvOf('ward') >= 5 && H._stn > 0) H._stn = Math.max(0, H._stn - 1);
-      try { const w = G.WPN.cur(); if (w && w.combo) { if (!w._combo0) w._combo0 = w.combo.slice(); const want = lvOf('combo') >= 5 && w._combo0.length >= 3 ? w._combo0.slice(0, -1).concat([w._combo0[1], w._combo0[w._combo0.length - 1]]) : w._combo0; if (w.combo.length !== want.length && !(H.act && H.act.kind === 'atk')) w.combo = want.slice(); } } catch (x) {}
+  (function wardCombo() { if (!G.heroStep || !G.HDEB || !G.WPN) return G.WAIT(wardCombo, 120);
+    const hs0 = G.heroStep; G.heroStep = function () { if (LV('ward') >= 5 && H._stn > 0) H._stn = Math.max(0, H._stn - 1);
+      try { const w = G.WPN.cur(); if (w && w.combo) { if (!w._combo0) w._combo0 = w.combo.slice(); const want = LV('combo') >= 5 && w._combo0.length >= 3 ? w._combo0.slice(0, -1).concat([w._combo0[1], w._combo0[w._combo0.length - 1]]) : w._combo0; if (w.combo.length !== want.length && !(H.act && H.act.kind === 'atk')) w.combo = want.slice(); } } catch (x) {}
       return hs0.apply(this, arguments); };
-    const st0 = G.HDEB.set; G.HDEB.set = function (k, f) { return st0.call(this, k, lvOf('ward') >= 5 ? Math.ceil(f / 2) : f); }; })();
-  G.TRAIN10 = { mikiri: () => ((rd().train || {}).dodge || 0) >= 10 && use('dodge') };   /* 其他身法 10 級效果在 342 */
-  const ST = { mv: 0, last: null, pf: 0, zan: 0, kin: 0, ren: 0, yoin: 0, ins: null, insN: 0, ton: 0, kongo: 0, cdFix: [] };
+    const st0 = G.HDEB.set; G.HDEB.set = function (k, f) { return st0.call(this, k, LV('ward') >= 5 ? Math.ceil(f / 2) : f); }; })();
+  G.TRAIN10 = { mikiri: () => LV('dodge') >= 10 && use('dodge') };   /* 其他身法 10 級效果在 342 */
+  const ST = { pf: 0, zan: 0, ren: 0, yoin: 0, ins: null, insN: 0, kongo: 0, cdFix: [], fight: 0, t0: -9999, calm: 300, near: 0, ring: 0, enc: null, iss: 0, issT: 0, atk0: 0, atkT: 0, mvT: -999, skT: -999, used: [], spk: {}, gdT: 0, engT: 0, rsT: 0, kimT: 0, dou: 0, douT: 0, store: 0, pot3: 0, sip: 0 };
+  /* ---------- 這一下是哪一招打的：atk 普攻、mv 招式、sk 武技、hd 秘傳、ult 奧義 ---------- */
+  const actOf = () => { const p = G.CMB2 && G.CMB2.curProj; return G.HITA || (p && p.a) || H.act; };
+  const kindOf = a => !a ? '' : a.mvx && a.mvx.hd ? 'hd' : a.kind === 'ult' || (a.sk && a.sk.t === '奧義') ? 'ult' : a.chainK != null ? 'mv' : a.sk ? 'sk' : a.kind === 'atk' ? 'atk' : '';
+  const isLast = a => a._last !== undefined ? a._last : a === H.act && H.combo === G.WPN.cur().combo.length - 1;
   function lane(f, len, w, mult, col) { const k = HH(), x0 = H.x, y0 = H.y; let n = 0; for (const e of G.E) { if (e.st === 'dead' || e.ally) continue; const dx = (e.x - x0) * f; if (dx < -k * 0.2 || dx > k * len || Math.abs(e.y - y0) > k * w) continue; G.damageOni(e, mult, true); n++; }
     try { G.WFX && G.WFX.arc && G.WFX.arc({ x: x0 + f * k * len * 0.45, y: y0, f, free: 1, a0: -2.75, a1: 0.5, sq: 0.2, rot: 0, r: len * 0.5, dur: 8 }, 1); } catch (x) {} return n; }
-  function tick() { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const tr = rd().train || {};
+  /* ---------- 每格 ---------- */
+  function onFight() { ST.t0 = G.t; if (LV('ready')) qiUp(4 * EF('ready')); for (const P of PY()) P._kyu = 0; }
+  function tick() { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return; const tr = rd().train || {}, st = GR.st, a = H.act, T = G.t;
     for (const id in X) { const c = X[id][2]; if (!c || (tr[id] || 0) < 10) continue; const s = chOf(id); if (s.n >= c.m) { s.t = 0; continue; } if (++s.t >= sec(c.s)) { s.t = 0; s.n++; } }
+    /* 戰鬥開始、結束；身邊有幾個敵人 */
+    if (T % 6 === 0) { const k = HH(); let n = 0, r = 0; for (const e of G.E) { if (!alive(e)) continue; if (Math.abs(e.x - H.x) < 900) n++; if (dist(e) < k * 2.6) r++; } ST.near = n; ST.ring = r; }
+    if (ST.near) { ST.calm = 0; if (!ST.fight) { ST.fight = 1; onFight(); } } else if (++ST.calm >= 300) ST.fight = 0;
+    const enc = G.BOSS && G.BOSS.enc; if (enc && !enc.done && ST.enc !== enc) { ST.enc = enc; if (LV('ready') >= 5 && H.hp > 0) { H.hp = H.hpMax; if (G.SHOP) G.SHOP.qcd = 0; } }
     /* 金剛：每 45 秒護盾 */
-    if (on('x_kongo') && ++ST.kongo >= sec(45)) { ST.kongo = 0; const st = GR.st, v = Math.round(H.hpMax * 0.12); if ((st.shield || 0) < v) { st.shield = v; G.FX.push({ k: 'lvup', x: H.x, y: H.y, t: 0, life: 30 }); } }
+    if (on('x_kongo') && ++ST.kongo >= sec(45)) { ST.kongo = 0; const v = Math.round(H.hpMax * 0.12); if ((st.shield || 0) < v) { st.shield = v; G.FX.push({ k: 'lvup', x: H.x, y: H.y, t: 0, life: 30 }); } }
     /* 殘心：完美閃避次數變化 */
-    const B = G.BODY; if (B && B.pf !== ST.pf) { if (on('x_zanshin') && B.pf > ST.pf) ST.zan = G.t + sec(3); ST.pf = B.pf; }
+    const B = G.BODY; if (B && B.pf !== ST.pf) { if (on('x_zanshin') && B.pf > ST.pf) ST.zan = T + sec(3); ST.pf = B.pf; }
     if (ST.cdFix.length) { for (const [k, m] of ST.cdFix) if (H.cd[k] > 0) H.cd[k] = Math.round(H.cd[k] * m); ST.cdFix = []; }
-    if (ST.kin > 0) ST.kin--; if (ST.ren > 0) ST.ren--; if (ST.ton > 0) ST.ton--;
+    if (ST.ren > 0) ST.ren--;
+    if (T % 60 === 0) { if (ST.near && LV('qisea') >= 5) qiUp(1); if (!ST.near && LV('mend') >= 5 && st.combatT > 180) heal(0.03); }
+    /* 快手 5：連續普攻 3 秒 */
+    if (a && a.kind === 'atk') { if (a._last === undefined) a._last = H.combo === G.WPN.cur().combo.length - 1; if (!ST.atk0) ST.atk0 = T; ST.atkT = T; if (LV('swift') >= 5 && T - ST.atk0 >= 180 && T % 30 === 0) G.BUFF.add('aspd', 10, 50); } else if (T - ST.atkT > 30) ST.atk0 = 0;
+    /* 武技擴展 10：每個武技多存 1 次 */
+    if (LV('skwide') >= 10) { const W = G.WPN, sl = W.slots(), w = W.cur(); for (const q of ['A', 'B']) { const s = w.SK[sl[q]]; if (!s) continue; const c = ST.spk[s.id] || (ST.spk[s.id] = { n: 1, t: 0 }); if (c.n < 1 && ++c.t >= W.cd(s) * 60) { c.n = 1; c.t = 0; } } }
+    /* 掩護 5：自己快倒了，最近的夥伴引開敵人 */
+    if (LV('engo') >= 5 && ST.near && H.hp > 0 && H.hp < H.hpMax * 0.3 && T >= ST.engT) { const P = PY().filter(p => p.st !== 'down').sort((p, q) => Math.hypot(p.x - H.x, p.y - H.y) - Math.hypot(q.x - H.x, q.y - H.y))[0];
+      if (P) { ST.engT = T + sec(30); P.taunt = sec(5); for (const e of G.E) if (alive(e) && !e.boss && !e.bb && dist(e) < HH() * 6) { e.tgO = P; e.tgT = sec(5); } } }
+    if (ST.dou && T - ST.douT > 180) ST.dou = 0;
+    if (FL('kimyaku') >= 10 && ST.near && T >= ST.kimT && rd().qi < 8) { ST.kimT = T + sec(60); qiUp(50); G.UI.toast('氣脈：氣力 +50'); }
+    if (ST.sip) { ST.sip = 0; H.inv = Math.max(H.inv, 60); }
+    if (FL('genkou') >= 10 && st.shield > 0 && T % 120 === 0 && G.AFX) G.AFX.pre(['b_rg_fx']);   /* 護盾在身上才把破盾的圖準備好 */
   }
   (function inst(n) { n = n || 0; if (!G.heroStep || (!(G.BODY && G.BODY.perfect) && n < 100)) return G.WAIT(() => inst(n + 1), 60);   /* 等 109 先包好（後跳旗標 a.back 由 109 設） */
     const hs0 = G.heroStep; G.heroStep = function () { const r = hs0.apply(this, arguments); try { tick(); } catch (x) { console.warn('train10', x); } return r; }; })();
   /* ---------- 受傷 ---------- */
-  const tk0 = GR.taken.bind(GR); GR.taken = function (d0, e) {
+  const tk0 = GR.taken.bind(GR); GR.taken = function (d0, e) { let k = 1; const a = H.act, sx = GR.srcX;
+    if (LV('guard') >= 5 && sx !== undefined && Math.sign(sx - H.x) === -(H.face || 1)) k *= 0.7;
+    if (LV('ransen') && ST.ring >= 3) k *= 1 - 0.015 * EF('ransen');
+    if (LV('engo') >= 10 && PY().some(p => p.st !== 'down' && Math.hypot(p.x - H.x, p.y - H.y) < HH() * 3)) k *= 0.9;
+    if (LV('unbind') && G.BODY2 && G.BODY2.soft && G.BODY2.soft()) k *= 1 - 0.02 * LV('unbind');
+    if (FL('tenacity') && a && /^(atk|skill|ult)$/.test(a.kind)) k *= 1 - 0.02 * FL('tenacity');
+    if (FL('genkou') && GR.st.shield > 0) k *= 1 - 0.02 * FL('genkou');
+    if (FL('hama') >= 10 && ((e && (e.boss || e.bb)) || (!e && G.BOSS && G.BOSS.enc && !G.BOSS.enc.done))) k *= 0.9;
     if (on('x_fudo') && use('guard')) { G.UI.toast('不動：完全格擋'); return 0; }
-    const v = tk0(d0, e); if (on('x_fue') && v > H.hpMax * 0.2 && use('ward')) { G.UI.toast('不壞：抵銷重擊'); return 0; } return v; };
+    const v = tk0(d0 * k, e); if (on('x_fue') && v > H.hpMax * 0.2 && use('ward')) { G.UI.toast('不壞：抵銷重擊'); return 0; }
+    if (v > 0) { if (FL('shakusei')) ST.store = Math.min(H.hpMax * 0.3, ST.store + v * 0.03 * FL('shakusei')); if (FL('toushi') < 10) ST.dou = 0; }
+    return v; };
+  /* 自動服藥 5：會被擊倒的那一下，先用藥再扣血（03 扣血前呼叫） */
+  GR.lastSip = d => { const S = G.SHOP; if (LV('potion') < 5 || d < H.hp || !(H.hp > 0) || !S || S.qcd > 0) return; const c = S.cons(); if (!((c.herb || 0) + (c.herb2 || 0) > 0)) return; const h0 = H.hp; S.quick(); if (H.hp > h0) ST.sip = 1; };
   /* ---------- 造成傷害 ---------- */
-  const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e);
-    if (on('x_zanshin') && G.t < ST.zan) m += 0.25;
+  const dm0 = GR.dmgMul.bind(GR); GR.dmgMul = function (e) { let m = dm0(e); const k = kindOf(actOf()), T = G.t;
+    if (on('x_zanshin') && T < ST.zan) m += 0.25;
     if (on('x_kanpa') && e && ST.ins === e && ST.insN >= 5) { m += 1; ST.insN = 0; G.NUMS.push({ x: e.x, y: e.y - HH() - 10, v: '看破', t: 0, col: '#ffd76a' }); }
+    if (k === 'mv') { m += 0.03 * EF('mvup'); if (LV('wchain') >= 5 && T - ST.skT < 180) m += 0.25; }
+    else if (k === 'sk') { if (T - ST.mvT < 180) m += 0.05 * EF('wchain'); }
+    else if (k === 'hd') m += 0.03 * EF('hidenup'); else if (k === 'ult') m += 0.04 * EF('ultmas');
+    if (e && e._cg) m += 0.05 * EF('hakki'); if (e && e.lz > 4) m += 0.04 * EF('kuzan');
+    if (T < ST.gdT) m += 0.15;
+    if (FL('toushi') && ST.dou >= 10) m += 0.005 * FL('toushi') * Math.min(5, Math.floor(ST.dou / 10));
     return m; };
-  const oh0 = GR.onHit.bind(GR); GR.onHit = function (e, crit, big) { oh0(e, crit, big); try {
-      if (on('x_kanpa') && e) { if (ST.ins === e) ST.insN++; else { ST.ins = e; ST.insN = 1; } }
-      if (on('x_isshen') && crit && !ST.iss && Math.random() < 0.1 && e && e.st !== 'dead') { ST.iss = 1; G.damageOni(e, 1.0, true); ST.iss = 0; G.NUMS.push({ x: e.x, y: e.y - HH() - 10, v: '會心一閃', t: 0, col: '#ffcf6a' }); }
-      if (on('x_mann') && rd().qi >= 100) { const st = GR.st, cap = Math.round(H.hpMax * 0.2); st.shield = Math.min(cap, (st.shield || 0) + Math.round(H.hpMax * 0.01)); }
-      const a = H.act, wp = G.WPN.cur(); if (on('x_shugeki') && a && a.kind === 'atk' && wp && H.combo === wp.combo.length - 1 && !a._shu) { a._shu = 1; G.STORY.later(2, () => lane(H.face, 3.2, 0.5, 1.5)); }
+  /* 從背後打（敵人臉朝另一邊）：03 算會心時加上去 */
+  GR.backCrit = e => LV('insight') >= 5 && e.face && Math.sign(H.x - e.x) === -Math.sign(e.face) ? 20 : 0;
+  const oh0 = GR.onHit.bind(GR); GR.onHit = function (e, crit, big) { oh0(e, crit, big); if (GR._pr || ST.iss || !e) return; try {
+      const a = actOf(), k = kindOf(a), T = G.t, r = rd(), mine = a === H.act;
+      if (on('x_kanpa')) { if (ST.ins === e) ST.insN++; else { ST.ins = e; ST.insN = 1; } }
+      if (on('x_isshen') && crit && T >= ST.issT && alive(e)) { ST.issT = T + 120; G.STORY.later(5, () => { if (!alive(e)) return; ST.iss = 1; try { G.damageOni(e, 0.5, true); } finally { ST.iss = 0; } slashAt(e); }); }
+      if (!a || !k) return; const hs = a._trH || (a._trH = new Set()), first = !hs.size, fresh = !hs.has(e); hs.add(e); const last = k === 'atk' && isLast(a);
+      if (k === 'mv') ST.mvT = T; else if (k === 'sk') ST.skT = T;
+      if (FL('toushi')) { ST.dou++; ST.douT = T; }
+      if (k === 'atk') {
+        if (first && LV('calm') >= 5) for (const q in H.cd) if (isCd(q) && H.cd[q] > 0) H.cd[q] = Math.max(0, H.cd[q] - 12);
+        if (last && mine && on('x_shugeki') && !a._shu) { a._shu = 1; G.STORY.later(2, () => lane(H.face, 3.2, 0.5, 1.5)); }
+        if (last && first && LV('mend') >= 10 && H.hp < H.hpMax * 0.5) heal(0.02);
+        if (last && fresh && LV('gokei') >= 5 && !e.elite && !e.boss && !e.bb && e.kb) e.kb *= 1.8;
+        if (ST.ring >= 3 && LV('ransen') >= 5 && hs.size >= 3 && !a._rs) { a._rs = 1; heal(0.01); }
+        if (last && first && ST.ring >= 3 && LV('ransen') >= 10 && T >= ST.rsT) { ST.rsT = T + sec(8); G.STORY.later(3, pushRansen); } }
+      if ((k === 'atk' || k === 'sk') && e.lz > 4 && fresh && LV('kuzan') >= 5 && G.KT && G.KT.lift) { if (e._kzT !== e._lfT) { e._kzT = e._lfT; e._kzN = 0; } if (e._kzN++ < 3) G.KT.lift(e, e.lz / HH() + 0.35); }   /* 一次浮空最多再抬 3 次 */
+      if (k === 'mv' && e.lz > 4 && LV('kuzan') >= 10 && a._qc && !a._kz) { a._kz = 1; qiUp(a._qc / 2); }
+      if (k === 'sk' && hs.size >= 3 && LV('skwide') >= 5 && !a._sw && a.sk) { a._sw = 1; if (H.cd[a.sk.id] > 0) H.cd[a.sk.id] = Math.max(0, H.cd[a.sk.id] - 120); }
+      /* 借勢：存下來的傷害跟這一次奧義一起打出去（打到的每個敵人各一下） */
+      if (k === 'ult') { if (a._sj === undefined) { a._sj = ST.store; ST.store = 0; } if (a._sj > 1 && fresh) { const v = a._sj; G.STORY.later(4, () => { if (alive(e)) { G.damageOni(e, v / Math.max(1, G.RPG.S.atk), true, false, { rune: 1 }); slashAt(e); } }); } }
     } catch (x) { console.warn(x); } };
-  /* ---------- 武技 ---------- */
-  const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { const rq = rd().qi; os0(a, s, key); try { const isU = s && s.t === '奧義';
-      if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
-      if (on('x_kijin') && !isU && rq >= 100 && ST.kin <= 0) { ST.kin = sec(6); const f = H.face; G.STORY.later(8, () => lane(f, 5, 0.5, 2.0)); }
-      if (on('x_renkan') && !isU && ST.ren <= 0) { const c = GR.st.chain || []; if (c.length >= 4 && new Set(c.slice(-4)).size === 4) { ST.ren = sec(10); for (const k in H.cd) if (!/^m:/.test(k) && k !== s.id) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：武技冷卻 −30%'); } }
-      if (isU && on('x_yoin')) ST.yoin = G.t + sec(5);
-      else if (s && on('x_yoin') && G.t < ST.yoin) ST.cdFix.push([s.id, 0.5]);
+  const slashAt = e => { try { if (G.SLASHFX && G.SLASHFX.genHit) G.SLASHFX.genHit(e, 'heavy'); } catch (x) {} };
+  /* ---------- 招式、武技、秘傳：耗氣、範圍、存次數 ---------- */
+  GR.mvCost = (seg, c) => !c ? 0 : (LV('ready') >= 10 && ST.fight && G.t - ST.t0 < 600) || (seg === 2 && LV('mvup') >= 10) ? 0 : LV('qisea') >= 10 ? Math.ceil(c * 0.75) : c;
+  GR.mvPay = c => c && FL('kimyaku') && Math.random() < 0.03 * FL('kimyaku') ? 0 : c;
+  GR.hidenCost = c => LV('hidenup') >= 5 ? Math.ceil(c / 2) : c;
+  const mc0 = GR.mvCdMul.bind(GR); GR.mvCdMul = () => mc0() * (LV('mvup') >= 5 ? 0.8 : 1);
+  function usedOne(id) { if (!on('x_renkan')) return; ST.used = ST.used.filter(q => G.t - q[1] < 600 && q[0] !== id); ST.used.push([id, G.t]);
+    if (ST.used.length >= 4 && ST.ren <= 0) { ST.ren = sec(10); ST.used = []; for (const k in H.cd) if (!/^m:/.test(k)) ST.cdFix.push([k, 0.7]); G.UI.toast('連環：冷卻 −30%'); } }
+  GR.onMove = (a, mv, seg, c) => { if (!a) return; a._qc = c; usedOne('v:' + mv.id); };
+  GR.rangeK = a => { const k = kindOf(a); if (k === 'sk') return 1 + 0.02 * EF('skwide'); if (k !== 'ult') return 1; if (a._rkU === undefined) a._rkU = FL('shakusei') >= 10 && ST.store >= H.hpMax * 0.3 - 1 ? 1.5 : 1; return a._rkU; };
+  GR.spareSk = (id, take) => { const c = LV('skwide') >= 10 && ST.spk[id]; if (!c || c.n < 1) return false; if (take) { c.n = 0; c.t = 0; c.left = H.cd[id]; } return true; };
+  const os0 = GR.onSkill.bind(GR); GR.onSkill = function (a, s, key) { os0(a, s, key); try { const isU = s && s.t === '奧義', c = s && ST.spk[s.id];
+      if (c && c.left > 0) { H.cd[s.id] = c.left; c.left = 0; }   /* 用的是多存的那一次：原本的冷卻照舊走，不重來 */
+      else if (on('x_meikyo') && !isU && s && use('calm')) { ST.cdFix.push([s.id, 0]); G.NUMS.push({ x: H.x, y: H.y - HH() - 12, v: '明鏡', t: 0, col: '#cfe8ff' }); }
+      if (isU) { if (LV('ultmas') >= 5) qiUp(30); if (on('x_yoin')) ST.yoin = G.t + sec(5); } else if (s) { usedOne('s:' + s.id); if (on('x_yoin') && G.t < ST.yoin) ST.cdFix.push([s.id, 0.5]); }
     } catch (x) { console.warn(x); } };
-  /* ---------- 擊殺 ---------- */
-  const ok0 = GR.onKill.bind(GR); GR.onKill = function (e) { ok0(e); try {
-      if (on('x_tonou') && ST.ton <= 0) { ST.ton = 60; H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.03); }
+  /* ---------- 擊倒 ---------- */
+  const ok0 = GR.onKill.bind(GR); GR.onKill = function (e) { ok0(e); try { const a = actOf();
+      if (LV('mend')) heal(0.003 * EF('mend'));
+      if (on('x_hidenup') && kindOf(a) === 'hd' && !a._hq) { a._hq = 1; qiUp(a._qc === undefined ? GR.hidenCost(15) : a._qc); }
       if (on('x_hosei') && e && ((e.stun || 0) > 0 || (e.open || 0) > 0)) { const k = HH(); for (const o of G.E) if (o !== e && o.st !== 'dead' && !o.ally && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * 2.5) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? 20 : 60); }
-    } catch (x) { console.warn(x); } };
-  /* ---------- 輔助 Lv10 ---------- */
-  const PY = () => (G.PARTY && G.PARTY.list) || [];
-  const ok1 = GR.onKill.bind(GR); GR.onKill = function (e) { ok1(e); try {
       if (on('x_renshin')) for (const P of PY()) if (P && P.hp > 0 && P.hpMax) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.05);
-      if (on('x_keigan') && e && (e.elite || e.boss) && Math.random() < 0.15 && G.MAGA && G.MAGA.rollGem && G.MAGA.give) G.MAGA.give(G.MAGA.rollGem(e.lv || rd().lv, { elite: 1 }));
-      if (on('x_onko') && e && (e.elite || e.boss)) GR.gainJxp((e.boss ? 30 : 5) * 2);
-      if (on('x_zaiun') && Math.random() < 0.1) for (let i = G.LOOT.length - 1; i >= Math.max(0, G.LOOT.length - 6); i--) { const L = G.LOOT[i]; if (L && L.kind === 'gold' && !L._z) { L._z = 1; L.v *= 3; G.NUMS.push({ x: L.x, y: L.y - 20, v: '財運 ×3', t: 0, col: '#ffd76a' }); break; } }
     } catch (x) { console.warn(x); } };
+  /* ---------- 韌性、倒地、聚氣（139、109 呼叫） ---------- */
+  GR.tgK = () => 1 + 0.03 * EF('gokei');
+  GR.lieUp = () => (LV('gokei') >= 10 ? 60 : 0);
+  GR.cgCut = opt => { const a = actOf(); return LV('hakki') >= 5 && !(opt && (opt.party || opt.mg || opt.rune)) && kindOf(a) === 'atk' && isLast(a); };
+  GR.cgBreak = e => { if (LV('hakki') < 10 || !alive(e)) return; e.stun = Math.max(e.stun || 0, 180); e._psn = e.stun; qiUp(20); };
+  /* ---------- 掉落物、藥水、夥伴 ---------- */
+  GR.pullR = () => { const L = LV('gather'); return !L ? 0 : L >= 5 ? 1e9 : SC.view().vw * (0.1 + 0.09 * L); };
+  GR.onPick = () => { if (LV('gather') >= 10) { heal(0.01); qiUp(1); } };
+  GR.potCd = n => Math.round(n - 12 * EF('medic'));
+  GR.potFree = () => { if (LV('medic') < 10) return false; ST.pot3 = (ST.pot3 + 1) % 3; return ST.pot3 === 0; };
+  GR.potClean = () => { if (LV('medic') >= 5 && G.HDEB.clear) G.HDEB.clear(); };
+  GR.seek = () => 1 + 0.03 * EF('engo');
+  GR.kyuT = () => 120 - 6 * EF('kyugo'); GR.kyuHp = () => (LV('kyugo') >= 5 ? 0.6 : 0.3); GR.kyuUp = P => LV('kyugo') >= 10 && !P._kyu && P.down >= 60 && (P._kyu = 1);
+  GR.onGrand = () => { if (LV('renkei') >= 5) heal(0.15); if (LV('renkei') >= 10) ST.gdT = G.t + 600; };
+  GR.teamK = () => (G.t < ST.gdT ? 0.15 : 0);
+  /* ---------- 震退：亂戰 10（一圈大橫掃）、玄甲 10（護盾炸開） ---------- */
+  function shove(R, all, up, back) { const k = HH(), L = [], NF = G.NDFX; for (const e of G.E) if (alive(e) && !e.boss && !e.bb && (all || !e.elite) && (e.ratio || 1) < 2.2 && dist(e) < R * k) L.push(e);
+    for (const e of L) { const f = Math.sign(e.x - H.x) || H.face || 1; if (NF && NF.fly) NF.fly(e, up, back, f, 1); else e.kb = f * 14; if (G.AFX) G.AFX.lv('dust', e.x, e.y, { w: k * 1.5, sh: 1 }); } return L; }
+  function pushRansen() { const k = HH(), SF = G.SLASHFX, f = H.face || 1; if (SF && SF.free) { SF.free({ x: H.x, y: H.y, f, hold: 60, a0: -2.6, a1: 3.65, r: 2.5, w: 0.62, sq: 0.3, cy: 0.55, dur: 8, life: 18, tier: 2, lv: 'heavy' }); SF.free({ x: H.x, y: H.y, f: -f, hold: 40, a0: -2.2, a1: 2.4, r: 1.9, w: 0.34, sq: 0.34, cy: 0.8, dur: 7, life: 14, lv: 'mid', solo: 0 }); }
+    if (G.NDFX && G.NDFX.dust) G.NDFX.dust(H.x, H.y, k, 1.1); SC.shake = Math.max(SC.shake || 0, 7); G.hitstop = Math.max(G.hitstop || 0, 5); G.AU && G.AU.sfx && G.AU.sfx('heavy'); shove(3.4, 0, 0.55, 2.4); }
+  GR.onShBreak = () => { if (FL('genkou') < 10) return; qiUp(30); const k = HH(), x = H.x, y = H.y, AF = G.AFX;
+    if (AF) { AF.play('b_rg_fx', 'fx_norn_barrier', { x, y: y + k * 0.18, size: k * 3.4, by: 'w', anc: 'b', tint: 'jade', fr: [1, 6], tpf: 3, a: 0.95, fade: 8, gy: y + 1 }); AF.lv('col', x, y + k * 0.1, { w: k * 2.2, p: 'jade', tpf: 2, sh: 1 }); }
+    if (G.STFX2 && G.STFX2.armorPop) for (const d of [0, 4]) G.STORY.later(d, () => G.STFX2.armorPop({ x, y, ratio: 1.15, lz: 0 }, true));
+    SC.shake = Math.max(SC.shake || 0, 8); G.hitstop = Math.max(G.hitstop || 0, 5); G.AU && G.AU.sfx && G.AU.sfx('heavy'); G.STORY.later(3, () => shove(3.4, 1, 0.6, 2.6)); };
+  /* ---------- 用藥（妙藥）、再起 ---------- */
   (function hq(n) { n = n || 0; const S = G.SHOP; if (!S || !S.quick) { if (n < 200) setTimeout(() => hq(n + 1), 80); return; } const q0 = S.quick; S.quick = function () { const h0 = H.hp, r = q0.apply(this, arguments);
-      try { if (on('x_myoyaku') && H.hp > h0) { H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); ST.potT = sec(5); } } catch (x) {} return r; }; })();
+      try { if (on('x_myoyaku') && H.hp > h0) { heal(0.15); ST.potT = sec(5); } } catch (x) {} return r; }; })();
   (function reg() { const st = (function step() { try { if (G.mode !== 'play' || (G.DLG && G.DLG.active())) return;
-      if (ST.potT > 0) { ST.potT--; if (ST.potT % 60 === 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.02); }
-      if (ST.saiki > 0) ST.saiki--; else if (on('x_saiki') && H.hp > 0 && H.hp < H.hpMax * 0.25) { ST.saiki = sec(60); H.inv = Math.max(H.inv, 180); H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.15); G.UI.toast('再起：無敵 3 秒並回復 15%'); }
+      if (ST.potT > 0) { ST.potT--; if (ST.potT % 60 === 0) heal(0.02); }
+      if (ST.saiki > 0) ST.saiki--; else if (on('x_saiki') && H.hp > 0 && H.hp < H.hpMax * 0.25) { ST.saiki = sec(60); H.inv = Math.max(H.inv, 180); heal(0.15); G.UI.toast('再起：無敵 3 秒並回復 15%'); }
     } catch (x) {} }); const hs = G.heroStep; if (!hs || !(G.BODY && G.BODY.perfect)) return G.WAIT(reg, 120); G.heroStep = function () { const r = hs.apply(this, arguments); st(); return r; }; })();
-  Object.assign(G.TRAIN10, { X, CH, ST });
+  Object.assign(G.TRAIN10, { X, CH, ST, kindOf, actOf, pushRansen });
 }));
 
 /* ■ 243_job2

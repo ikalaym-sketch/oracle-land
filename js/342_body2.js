@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 342_body2.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 身法
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -82,10 +83,12 @@ G.MOD(3080, '342_body2', (function () {
 
   /* ---------- 冷卻、天賦倍率 ---------- */
   const ck = s => 'm:' + s, FLOOR = { kiri: 240 };   /* 霧隱最短 4 秒；其他沒有下限 */
-  function setCd(sys, base, fix) { const b = W.cur().BD[sys], v = G.CHEAT && G.CHEAT.on.nocd ? 0 : fix ? base : Math.max(FLOOR[sys] || 6, Math.round(base * GR.dodgeMul())); H.cd[ck(sys)] = v; if (b) b.cd1 = v; }
+  function setCd(sys, base, fix) { const b = W.cur().BD[sys], rs = SPR.rest; if (rs && rs[0] === sys) { SPR.rest = null; H.cd[ck(sys)] = rs[1]; return; }   /* 用的是備步多存的那一次：原本的冷卻照舊走 */ const v = G.CHEAT && G.CHEAT.on.nocd ? 0 : fix ? base : Math.max(FLOOR[sys] || 6, Math.round(base * GR.dodgeMul())); H.cd[ck(sys)] = v; if (b) b.cd1 = v; }
   const lift = () => 1 + 0.03 * TL('leap');
   let RUN = 0, INV = -99, CHAIN = { n: 0, t: -999 }, LAST = null, ILL = null, FOG = { until: 0, x: 0, y: 0, lure: 0 }, HP = { d: 0, t: -99, v: 0 }, UK = -9999, SLOW = 0;
   const CTR = { until: 0, chase: 0 };
+  /* 備步：n＝多存了幾次、t＝下一次還要多久、rest＝[系, 原本剩多少冷卻]；脫縛、回息、殘身的計時 */
+  const SPR = { n: 0, t: 0, rest: null, max: () => (TL('spare') >= 5 ? 2 : TL('spare') ? 1 : 0), every: () => 720 - 36 * TL('spare') }; let UB = -9999, KQ = 0, PX = null;
 
   /* ---------- 開始一招 ---------- */
   const REC = n => { const u = W.unit(); return u && u.act && u.act[n]; };
@@ -95,15 +98,16 @@ G.MOD(3080, '342_body2', (function () {
     a.mvx = { def: { run: (c, t) => run(a, c, t), counter: (c, e) => guardHit(a, c, e), cat: '身', T: a.T }, mul: 1, fin: false, hiden: false, hit: 1, rec: 1 };
     H.lastBody = sys; const ch = o.chain || (wasBx && wasBx.sys !== sys); if (G.t - CHAIN.t > 60) CHAIN.n = 0;
     if (ch && wasBx) { CHAIN.n++; if (TL('dash') >= 10 && CHAIN.n === 1) H.cd[ck(wasBx.sys)] = 0; } CHAIN.t = G.t;
-    let inv = (o.inv === undefined ? 14 : o.inv) * a.big; if (inv && G.t - INV < 24 && !ch && !o.free) inv = Math.min(inv, 4); else if (inv) INV = G.t; if (ch && TL('dash') >= 5) inv += 6; if (inv) H.inv = Math.max(H.inv, Math.round(inv));
+    let inv = (o.inv === undefined ? 14 : o.inv) * a.big; if (inv) inv += 0.6 * TL('after'); if (inv && G.t - INV < 24 && !ch && !o.free) inv = Math.min(inv, 4); else if (inv) { INV = G.t; a.bx.fi = 1; }   /* fi＝這次的無敵是完整的（殘身 5 級收尾才多給） */ if (TL('unbind') >= 5 && sys !== 'guard' && G.HDEB && G.HDEB.clear) G.HDEB.clear(); if (ch && TL('dash') >= 5) inv += 6; if (inv) H.inv = Math.max(H.inv, Math.round(inv));
     if (!o.quiet) { if (sys !== 'guard') GR.onDodge(); used(sys); } LAST = { a, sys, id, t0: G.t, end: G.t + a.T, i, ox: H.x, oy: H.y, pf: 0, seen: LAST && LAST.sys === sys && o.keep ? LAST.seen : new Set() }; return a; }
   /* 換成同一次按鍵裡的另一招（按住） */
   function morph(a, t, id) { a.bx.id = id; a.bx.p0 = t; a.bx.ph = 1; if (LAST) LAST.id = id; }
   function endAt(a, t, cx) { a.T = t; a.c.cx = [cx, cx]; if (LAST) LAST.end = G.t + (t - H.t); }
-  function leave(a) { if (a.bx.left) return; a.bx.left = 1; H.guard = false; if (LAST && LAST.a === a) LAST.end = G.t; const s = a.bx.sys, id = a.bx.id; if (s === 'guard') setCd('guard', id === 'jolt' ? 120 : 48); }
+  function leave(a) { if (a.bx.left) return; a.bx.left = 1; H.guard = false; if (LAST && LAST.a === a) LAST.end = G.t; const s = a.bx.sys, id = a.bx.id; if (a.bx.fi && s !== 'guard' && TL('after') >= 5) H.inv = Math.max(H.inv, 12); if (s === 'guard') setCd('guard', id === 'jolt' ? 120 : 48); }
 
   /* ---------- 按下身法鍵 ---------- */
   function press(i, can) { const sl = W.slots(), sys = sl.M[i], a = H.act; if (!sys || !SYS[sys] || !W.cur().BD[sys]) return true;
+    if (H._stn > 0 && TL('unbind') >= 10 && G.t - UB >= 600 && breakFree(i)) return true;
     if ((a && a.kind === 'hurt') || H._stn > 0) { ukemi(i, sys); return true; }
     const L = LAST, same = L && L.sys === sys && L.i === i, live = a && a.bx && a.bx.sys === sys, soon = same && (live || G.t - L.end <= 24);
     /* 再點一下 */
@@ -114,7 +118,7 @@ G.MOD(3080, '342_body2', (function () {
       if (sys === 'shunpo' && id !== 'shunpo2' && got('shunpo2') && (!a || live)) return !!begin('shunpo', 'shunpo2', i, { clip: 'shunpo', T: 24, inv: 12, free: 1 });
       if (sys === 'kiri' && id !== 'lure' && got('lure') && G.t < FOG.until && (!a || live)) { lure(); return true; }
       if (sys === 'shukuchi' && got('renshuku') && L.id !== 'dasshin' && G.t - L.t0 <= 180 && (!a || (live && a.bx.ph) || can)) { const e = pickFar(null, L.seen); if (e && L.seen.size) return !!begin('shukuchi', 'renshuku', i, { clip: 'shunpo', T: 30, inv: 16, free: 1, keep: 1 }); } }
-    if (!can && a && a.bx && a.bx.sys !== sys && ready(a)) can = true; if (!can) return false; if ((H.cd[ck(sys)] || 0) > 0) return true;
+    if (!can && a && a.bx && a.bx.sys !== sys && ready(a)) can = true; if (!can) return false; SPR.rest = null; if ((H.cd[ck(sys)] || 0) > 0) { if (SPR.n < 1) return true; SPR.n--; SPR.rest = [sys, H.cd[ck(sys)]]; H.cd[ck(sys)] = 0; }
     if (sys === 'guard') { const e = near(4), s = stick(); if (e) H.face = Math.sign(e.x - H.x) || H.face; else if (s && Math.abs(s[0]) > 0.3) H.face = Math.sign(s[0]); return !!begin('guard', got('counter') ? 'counter' : 'guard', i, { clip: 'guard', kind: 'guard', T: 200, inv: 0 }); }
     const s = stick(), e = near(4.5), dir = e ? Math.sign(e.x - H.x) || 1 : 0, back = !!(s && e && s[0] * dir < -0.35);
     if (sys === 'dash') { if (back && got('bdash')) { H.face = dir; if (begin('dash', 'bdash', i, { clip: 'backstep', T: 40, inv: 13 })) { H.act.bx.back = 1; setCd('dash', 20, 1); } } else { if (s && Math.abs(s[0]) > 0.2) H.face = Math.sign(s[0]); if (begin('dash', 'dash', i, { clip: 'jump_dash', T: 40, inv: 10 })) { H.act.bx.u = s || [H.face, 0]; setCd('dash', 20, 1); } } return true; }
@@ -251,6 +255,7 @@ G.MOD(3080, '342_body2', (function () {
     if (e && alive(e)) { e.stun = Math.max(e.stun || 0, e.boss || e.bb ? Math.round(n / 3) : n); e.flash = 4; const f = e.face || 1, x = e.x + f * 0.3 * k; if (!e.boss && !e.bb && SC.walkable(x, e.y)) e.x = x; }
     if (TL('counter') >= 5) for (const o of foes()) if (o !== e && dist(o) < 3.5 * k) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? Math.round(n / 3) : n);
     SLOW = G.t + (TL('dodge') >= 5 ? 42 : 21); for (const s of W.slots().M) if (SYS[s]) H.cd[ck(s)] = 0; const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 15); G.BUFF.add('atk', 30, 60); CTR.until = G.t + 48;
+    { const L = TL('kaiki'); if (L) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * 0.005 * L); if (L >= 5) KQ = G.t + 300; if (L >= 10) for (const q in H.cd) if (!/^[km]:/.test(q)) H.cd[q] = Math.max(0, H.cd[q] - 180); if (TL('spare') >= 10) { SPR.n = SPR.max(); SPR.t = 0; } }   /* 回息、備步 10 級 */
     const VX = G.VX, L = LAST, x = L ? L.ox : H.x, y = L ? L.oy : H.y; if (VX) { VX.dim && VX.dim(24, 0.4); if (VX.ghost) { const X = H.x, Y = H.y; H.x = x; H.y = y; try { VX.ghost(26); } finally { H.x = X; H.y = Y; } } } if (G.KF && G.KF.light) G.KF.light(H.x, H.y, 1.4, 20, 0.55, 0.6); flash(); say('見切'); if (G.CMB2 && G.CMB2.cue) G.CMB2.cue('kin'); G.hitstop = Math.max(G.hitstop || 0, 6); }
   function flash() { const k = K(H.y), AF = G.AFX; if (AF) AF.play('b_yoshitsune', 'fx_yoshitsune_sheath_flash', { x: H.x, y: H.y - 0.62 * k - (H.hop || 0), size: k * 1.3, add: 1, tpf: 3 }); }
   /* 在空中（高過半個身子）：地上的招、近身揮砍打不到 */
@@ -259,6 +264,9 @@ G.MOD(3080, '342_body2', (function () {
   function ukemi(i, sys) { const L = TL('decoy'), stn = H._stn > 0, k = K(H.y);
     if (!stn && G.t - HP.t <= 3 && HP.d > 0 && G.TRAIN10 && G.TRAIN10.mikiri && G.TRAIN10.mikiri()) { H.hp = Math.min(H.hpMax, H.hp + HP.d); HP.d = 0; H.act = null; H.st = 'idle'; const e = near(3); if (e) H.face = Math.sign(e.x - H.x) || H.face; if (rollAway(i)) { LAST.pf = 1; perfect(e); } return; }
     if (!L || G.t - UK < 480 - 24 * L || (stn && L < 10)) return; UK = G.t; H._stn = 0; if (L >= 5 && HP.d > 0 && G.t - HP.t < 40) { H.hp = Math.min(H.hpMax, H.hp + Math.round(HP.d / 2)); HP.d = 0; } H.act = null; H.st = 'idle'; const e = near(3); if (e) H.face = Math.sign(e.x - H.x) || H.face; if (rollAway(i)) say('受身', '#bfe8ff'); }
+  /* 脫縛 10 級：被抓住、定住時按身法掙脫（10 秒一次）；抓著人的敵人鬆手 */
+  function breakFree(i) { UB = G.t; H._stn = 0; if (G.HDEB && G.HDEB.clear) G.HDEB.clear(); const k = K(H.y); for (const e of G.E) { const m = e.mv; if (alive(e) && !e.boss && !e.bb && m && (m.hold || m.got || m.pl || m.g) && dist(e) < 3 * k) { e.stun = Math.max(e.stun || 0, 40); e.st = 'hurt'; e.t = 0; } }
+    H.act = null; H.st = 'idle'; const e = near(3); if (e) H.face = Math.sign(e.x - H.x) || H.face; const a = rollAway(i); if (a) { say('脫身', '#bfe8ff'); puff(H.x, H.y, 1.4); } return !!a; }
   function rollAway(i) { const a = begin('roll', 'broll', i, { clip: 'dodge', T: 40, inv: 22, free: 1, quiet: 1 }); if (a) { const s = stick(); a.bx.back = 1; a.bx.ph = 1; a.bx.p0 = 1; a.bx.u = s || [-H.face, 0]; } return a; }
 
   /* ---------- 每格：接在主角步進後面 ---------- */
@@ -267,6 +275,8 @@ G.MOD(3080, '342_body2', (function () {
   let pa = null; const isMelee = () => !/yumi|teppo/.test(W.curId ? W.curId() : '');
   function nearIn(f, maxK, dyK) { const k = K(H.y); let b = null, bd = 1e9; for (const e of foes()) { const rel = (e.x - H.x) * f, dy = Math.abs(e.y - H.y); if (rel < 0.1 * k || rel > maxK * k || dy > (dyK || 0.8) * k) continue; if (rel < bd) { bd = rel; b = e; } } return b; }
   (function hkH() { if (!G.heroStep || !(G.MV2 && G.MV2.mx)) return G.WAIT(hkH, 50); const s0 = G.heroStep; G.heroStep = function () { const IN = G.IN || {}, atk0 = !!IN.atk, a0 = H.act, mode = G.mode === 'play'; if (mode && G.RPG.d()) BA(); hpSee(); sync();   /* 被打中的那幾格畫面會停住，所以進來先看一次血量 */
+      /* 殘身 10 級：身法中不會被抓住、吸住（外力把人拉走就拉回來） */
+      if (mode && PX && H.act && H.act.bx && H.act === PX.a && TL('after') >= 10) { H._stn = 0; const d = Math.hypot(H.x - PX.x, H.y - PX.y); if (d > 0.5 && d < 2.5 * K(H.y) && SC.walkable(PX.x, PX.y)) { H.x = PX.x; H.y = PX.y; } }
       if (H._stn > 0 && mode) for (const i of [0, 1]) if (IN['m' + (i + 1)]) { IN['m' + (i + 1)] = false; press(i, true); }
       const r = s0.apply(this, arguments);
       try { const a = H.act; sync();
@@ -282,6 +292,9 @@ G.MOD(3080, '342_body2', (function () {
         if (CTR.chase && G.t < CTR.chase && a && a.kind === 'atk' && a !== pa) { a._chase = 1; CTR.chase = 0; }   /* 瞬步停在背後的下一刀 ×1.2 */
         /* 身法中保留連段：招式鍵接續與秘傳配方時間暫停（每次最多 24 格） */
         if (a && a.bx) { a._cp = (a._cp || 0) + 1; if (a._cp <= 24) { if (H.chainSt && H.chainSt.win > 0) H.chainSt.win++; const M = G.MV2, hl = M.hist && M.hist[M.hist.length - 1]; if (hl && hl.tEnd) hl.tEnd++; if (H.hidenRdy && H.hidenRdy.end) H.hidenRdy.end++; } }
+        /* 備步：存次數；回息 5 級：5 秒內每秒回 2 氣力 */
+        if (mode) { const mx = SPR.max(); if (SPR.n > mx) SPR.n = mx; if (SPR.n < mx && ++SPR.t >= SPR.every()) { SPR.t = 0; SPR.n++; } if (G.t < KQ && G.t % 60 === 0) { const d = G.RPG.d(); d.qi = Math.min(100, (d.qi || 0) + 2); } }
+        PX = H.act && H.act.bx ? { a: H.act, x: H.x, y: H.y } : null;
         pa = H.act; } catch (x) { console.warn('body', x); }
       return r; }; })();
   function thinLine() { const k = K(H.y), f = H.face || 1, y = H.y - 0.55 * k, AF = G.AFX; if (!AF) return; AF.play('b_yoshitsune', 'fx_yoshitsune_iai_slash', { x: H.x + f * 0.9 * k, y, size: k * 2.2, flip: f < 0, add: 1, tpf: 3 }); }
@@ -307,9 +320,17 @@ G.MOD(3080, '342_body2', (function () {
     if (id === 'light' && GR.tLv && lv !== GR.tLv('light')) return '冷卻再 −8%';
     if (id === 'light') { const b = W.cur && W.cur(), m = GR.dodgeMul(), one = (q, n, c) => n + ' ' + s(Math.max(FLOOR[q] || 6, Math.round(c * m))); return b && b.BD ? [one('shunpo', '瞬步', b.BD.shunpo.cd), one('dash', '幻象', 480), one('kiri', '霧隱', 360)].join('、') : ''; }
     if (id === 'leap') return '距離、高度 +' + 3 * lv + '%';
+    if (id === 'after') return '無敵時間 +' + fx(0.01 * lv) + ' 秒';
+    if (id === 'spare') return lv ? '每 ' + fx(12 - 0.6 * lv) + ' 秒多存 1 次' : '';
+    if (id === 'unbind') return '受到的傷害 −' + 2 * lv + '%';
+    if (id === 'kaiki') return '回復 ' + fx(0.5 * lv) + '% 生命';
+    const ef = GR.tEff ? GR.tEff(lv) : lv;
+    if (id === 'potion') return lv ? '生命低於 ' + fx(30 + 3 * ef) + '% 時用藥' : '';
+    if (id === 'medic') return '藥水冷卻 ' + fx(5 - 0.2 * ef) + ' 秒';
+    if (id === 'kyugo') return '扶起要 ' + fx(2 - 0.1 * ef) + ' 秒';
     return ''; };
-  /* 一次免費重配（r3.848.0 身法天賦重做） */
+  /* 一次免費重配（r3.896.0 修練重新規劃；上一次是 r3.848.0 身法） */
   if (GR.tResetCost && GR.tReset) { const rc0 = GR.tResetCost.bind(GR), rs0 = GR.tReset.bind(GR), FL = () => (G.SAVE && G.SAVE.data && G.SAVE.data.flags) || {};
-    GR.tResetCost = function () { return FL().tFree848 ? rc0() : 0; }; GR.tReset = function () { const free = !FL().tFree848; const r = rs0.apply(this, arguments); if (free) { FL().tFree848 = 1; G.SAVE.markDirty && G.SAVE.markDirty(); } return r; }; }
-  G.BODY2 = { SYS, NAME, NEED, SURE, CTR, press, anyTime, air, blocked, pfo, perfect, pfW, got, nextOf, count: s => BA().n[s] || 0, learn: id => { BA().got[id] = 1; }, forget: () => { G.RPG.d().bart = { got: {}, n: {} }; }, last: () => LAST, get FOG() { return FOG; } };
+    GR.tResetCost = function () { return FL().tFree896 ? rc0() : 0; }; GR.tReset = function () { const free = !FL().tFree896; const r = rs0.apply(this, arguments); if (free) { FL().tFree896 = 1; G.SAVE.markDirty && G.SAVE.markDirty(); } return r; }; }
+  G.BODY2 = { SYS, NAME, NEED, SURE, CTR, press, anyTime, air, blocked, pfo, perfect, pfW, got, nextOf, SPR, soft: () => !!(LAST && LAST.sys !== 'guard' && (G.t - LAST.end <= 60 || (H.act && H.act === LAST.a))), count: s => BA().n[s] || 0, learn: id => { BA().got[id] = 1; }, forget: () => { G.RPG.d().bart = { got: {}, n: {} }; }, last: () => LAST, get FOG() { return FOG; } };
 }));

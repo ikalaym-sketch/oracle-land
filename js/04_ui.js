@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             50　04_ui
@@ -215,6 +215,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const B8 = { guard: '擋', dash: '衝', roll: '翻', jump: '跳', shunpo: '瞬', shukuchi: '縮', shikku: '疾', kiri: '霧' };
     const W = G.WPN, wp = W.cur(), sl = W.slots(), n2 = t => t ? t.slice(0, 2) : '';
     const cdOf = (k, tot) => tot ? Math.min(1, (H.cd[k] || 0) / tot) : 0;
+    const more = (b, n) => { ctx.globalAlpha = QK; for (let j = 0; j < n; j++) { ctx.fillStyle = '#f3d98a'; ctx.beginPath(); ctx.arc(b.x - (n - 1) * 4 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; };   /* 按鍵下面的亮點＝還能連用幾次（武技擴展、備步），跟招式鍵的三點同一種 */
     const pz = G.TK && G.TK.KZ && G.TK.KZ.pos;   /* 天下爭霸：操作別的武將中 */
     if (!hidB()) { quiet();
     if (!pz) { const an = actNear(); B.atk.label = an ? (an.kind === 'look' ? '查' : '談') : G.BEAST && G.BEAST.on() ? '爪' : '斬'; round(B.atk, 'atk', true, 0, '', !!an);
@@ -224,8 +225,8 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (!bst && !T4) ['c1', 'c2', 'c3'].forEach((k, i) => { if (!UI.vis(k)) return; const ch = W.chain(i), cs = H.chainSt, seg = cs && cs.k === i && cs.win > 0 && cs.i < 2 && ch[cs.i + 1] ? cs.i + 1 : 0, mv = wp.MV[ch[seg]], ok = mv && W.mvOk(mv), qok = !G.MVQI || rd.qi >= G.MVQI.need(seg, mv);   /* r3.804.0：氣不夠＝按鍵變灰 */
       round(B[k], k, false, seg ? 0 : cdOf('k:' + i, W.chainCd(i)), ok ? n2(mv.n) : '', seg > 0, !ok || !qok, mv && 'mv:' + mv.id);
       const b = B[k]; ctx.globalAlpha = QK; for (let j = 0; j < 3; j++) { ctx.fillStyle = !ch[j] ? 'rgba(255,255,255,.15)' : j === seg ? '#f3d98a' : 'rgba(243,217,138,.45)'; ctx.beginPath(); ctx.arc(b.x - 8 + j * 8, b.y + b.r + 5, 2.4, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; });   // 3 點＝3 段，亮點＝下一段
-    if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; B[k].label = B8[b.id] || B[k].label;   /* r3.848.0：身法鍵的大字跟著裝的系 */ round(B[k], k, false, b ? cdOf('m:' + b.id, b.cd1 || b.cd) : 0, b ? b.n : ''); });
-    if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; round(B[k], k, false, s ? cdOf(s.id, W.cd(s) * 60) : 0, s ? (lv ? n2(s.n) : n2(s.n)) : '', false, !lv, s && 'mv:' + s.id); });
+    if (!pz) ['m1', 'm2'].forEach((k, i) => { const b = wp.BD[sl.M[i]]; if (!b) return; B[k].label = B8[b.id] || B[k].label;   /* r3.848.0：身法鍵的大字跟著裝的系 */ const SP = G.BODY2 && G.BODY2.SPR, sn = SP ? SP.n : 0; round(B[k], k, false, b && !sn ? cdOf('m:' + b.id, b.cd1 || b.cd) : 0, b ? b.n : ''); if (sn) more(B[k], sn); });
+    if (!bst && !T4) ['skA', 'skB'].forEach(k => { const s = wp.SK[sl[k === 'skA' ? 'A' : 'B']], lv = s ? W.lv(s.id) : 0; if (!s || !lv) return; const sn = G.GROW && G.GROW.spareSk && G.GROW.spareSk(s.id, 0); round(B[k], k, false, sn ? 0 : cdOf(s.id, W.cd(s) * 60), n2(s.n), false, !lv, 'mv:' + s.id); if (sn) more(B[k], (H.cd[s.id] || 0) > 0 ? 1 : 2); });
     if (G.ESK && !bst && !T4) G.ESK.draw(B.es, round);   /* r3.403.0：裝備技鍵 */
     const us = W.ult(), ultOk = us && W.lv(us.id) > 0; if (ultOk && !bst) round(B.ult, 'ult', false, ultOk ? 1 - rd.qi / 100 : 0, ultOk ? n2(us.n) : '', ultOk && rd.qi >= 100, !ultOk, us && 'mv:' + us.id);
     if (ultOk && !bst && rd.qi >= 100) { const b = B.ult, a = 0.6 + 0.4 * Math.sin(G.t * 0.15); ctx.strokeStyle = `rgba(255,214,120,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.283); ctx.stroke();   /* r3.761.0：奧義就緒 */
@@ -376,7 +377,7 @@ G.MOD(60, '05_dialog', (function () {
     lines.slice(0, 3).forEach((ln, i) => G.txt(ln, tx, y + 22 + (i + .6) * 26 * fs, 17, narr ? '#CDBFA2' : '#FFF0D0', 'left', G.FONT_S, narr ? 500 : 700));
     if (this.shown >= L.text.length && (G.t >> 4) % 2) G.txt('▼', x + w - 20, y + h - 16, 11, G.C.gold, 'center');
     const B = this.B; B.log = { x: x + w - 128, y: y - 10, w: 56, h: 24 }; B.skip = { x: x + w - 64, y: y - 10, w: 56, h: 24 };
-    pill(B.log, '記錄'); pill(B.skip, this.skip ? '快進中' : '快進', this.skip);
+    pill(B.log, '記錄'); pill(B.skip, this.skip ? '快進中' : '快進', this.skip); if (this.skipBtn) this.skipBtn(B);   /* r3.896.0：「跳過」（106）跟記錄、快進在同一處畫——對話框沒出來就三顆都不出來 */
   };
   /* ---------- r3.145.0：半身頭像——位置在一段對話內固定（蒼真右、其他人左；第三人接替最久沒講話的一側），講話的人亮、其他人暗 ---------- */
   const faceOf = n => { if (!n) return null; const bk = bustKey(n); if (bk) return bk; const k = n[0] === '#' ? n.slice(1) : n; if (FACE[k]) return FACE[k]; const PD = G.PARTY && G.PARTY.DEF; if (PD) for (const id in PD) if (PD[id].face && G.ID && G.ID.face(G.ID.NM[PD[id].name]) === k) return PD[id].face; return null; };
@@ -472,11 +473,10 @@ G.MOD(1050, '106_play', (function () {
   const D = G.DLG, ctx = G.ctx, F = G.FN.flags;
   const SK = { on: false, arm: 0, idle: 0, hurt: 0 };
   /* ---------- 1. 劇情跳過 ---------- */
-  const dd0 = D.draw; D.draw = function () { dd0.apply(this, arguments); const L = this.list && this.list[this.i]; if (!L || this.log || this.choice) return;
-    const k = this.B.log; if (!k) return; const b = this.B.skipAll = { x: k.x - 72, y: k.y, w: 64, h: k.h }, armed = SK.arm && G.t - SK.arm < 150;
+  D.skipBtn = function (B) { const k = B.log, b = B.skipAll = { x: k.x - 72, y: k.y, w: 64, h: k.h }, armed = SK.arm && G.t - SK.arm < 150;
     D.pill(b, SK.on ? '跳過中' : armed ? '再按跳過' : '跳過', SK.on || armed); };
   const tp0 = D.tap; D.tap = function (p) { const b = this.B.skipAll;
-    if (b && !this.log && !this.choice && G.UI.hit(p, b)) { if (SK.on) return; if (SK.arm && G.t - SK.arm < 150) { SK.on = true; SK.idle = 0; SK.arm = 0; } else SK.arm = G.t; return; }
+    if (b && !this.log && !this.choice && !this.hold && !(G.STAGE && G.STAGE.waiting && G.STAGE.waiting()) && G.UI.hit(p, b)) { if (SK.on) return; if (SK.arm && G.t - SK.arm < 150) { SK.on = true; SK.idle = 0; SK.arm = 0; } else SK.arm = G.t; return; }
     return tp0.apply(this, arguments); };
   const ds0 = D.step; D.step = function () { if (SK.on) { let k = 0; while (this.list && !this.choice && k++ < 400) { const L = this.list[this.i]; if (!L || !L.text) break; this.shown = L.text.length; this.advance(); } }
     return ds0.apply(this, arguments); };

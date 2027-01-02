@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 吸血鬼外傳：地圖、怪、德古拉、劇情
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2270　245_vp_base
@@ -777,7 +777,7 @@ G.MOD(2300, '248_vp_mobs', (function () {
   /* 主角：緩速（spdBonus 減）、被魅惑拉過去 */
   (function hkS() { const GR = G.GROW; if (!GR || !GR.spdBonus) return G.WAIT(hkS, 80); const s0 = GR.spdBonus; GR.spdBonus = function () { return s0.apply(this, arguments) - (ST.slowT > 0 ? ST.slow : 0); }; })();
   function step() { if (ST.slowT > 0 && --ST.slowT <= 0) ST.slow = 0;
-    if (ST.pullT > 0) { ST.pullT--; const e = ST.pullE, H = G.H; if (!e || e.st === 'dead' || e.hp <= 0) ST.pullT = 0; else { const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > kOf(H.y) * 0.8) { const nx = H.x + dx / d * 1.4, ny = H.y + dy / d * 0.9; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } } }
+    if (ST.pullT > 0 && G.HDEB && !(G.HDEB.left('charm') > 0)) ST.pullT = 0; if (ST.pullT > 0) { ST.pullT--; const e = ST.pullE, H = G.H; if (!e || e.st === 'dead' || e.hp <= 0) ST.pullT = 0; else { const dx = e.x - H.x, dy = e.y - H.y, d = Math.hypot(dx, dy); if (d > kOf(H.y) * 0.8) { const nx = H.x + dx / d * 1.4, ny = H.y + dy / d * 0.9; if (SC.walkable(nx, ny)) { H.x = nx; H.y = ny; } } } }
     const c0 = G.CURFOE; for (let i = PRJ.length - 1; i >= 0; i--) { const p = PRJ[i]; G.CURFOE = p.e || null; p.t++; p.x += p.vx; p.y += p.vy; const H = G.H;
       if (H.hp > 0 && Math.hypot(H.x - p.x, (H.y - p.y) / 0.42) < kOf(p.y) * 0.4) { G.hurtHero(p.e.atk * 0.55, p.x); PRJ.splice(i, 1); continue; } if (p.t > p.life || !SC.walkable(p.x, p.y)) PRJ.splice(i, 1); }
     for (let i = FXL.length - 1; i >= 0; i--) { const f = FXL[i]; if (f.follow) { if (f.follow.st === 'dead' || !(f.follow._fz > G.t)) { FXL.splice(i, 1); continue; } f.x = f.follow.x; f.y = f.follow.y; } if (++f.t >= f.life) FXL.splice(i, 1); }  G.CURFOE = c0; }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 49_party.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 夥伴：隊伍、跟隨、招式、成長、強化、專長
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            470　47_partner
@@ -154,7 +154,7 @@ G.MOD(490, '49_party', (function () {
     if (e.tgT > 0 && e.tgO && (e.tgO === H || (e.tgO.st !== 'down' && PY.list.includes(e.tgO)))) { e.tgT--; return e.tgO; }
     /* r3.596.0：跟合戰一樣以「距離近」為主、仇恨只加一點分（原本主角輸出高、仇恨大，又要多 20% 才換人 → 幾乎只打主角） */
     const t = TH(e); let best = H, bs = (t.hero || 0) * 0.25 + 400 / (dist(e, H) + 60) * 10;
-    for (const P of PY.list) { if (P.st === 'down') continue; const s = (t[P.id] || 0) * 0.25 + 400 / (dist(e, P) + 60) * 10 + (P.taunt > 0 && dist(e, P) < 260 ? 1e4 : 0);
+    for (const P of PY.list) { if (P.st === 'down') continue; const s = ((t[P.id] || 0) * 0.25 + 400 / (dist(e, P) + 60) * 10) * (G.GROW && G.GROW.seek ? G.GROW.seek() : 1) + (P.taunt > 0 && dist(e, P) < 260 ? 1e4 : 0);   /* seek＝掩護 */
       if (s > bs * 1.05) { bs = s; best = P; } }
     for (const k in t) t[k] *= 0.97;   // 每 3 秒衰減（本函式約每 0.5 秒～3 秒呼叫一次）
     e.tgO = best; e.tgT = 180; return best; };
@@ -163,11 +163,11 @@ G.MOD(490, '49_party', (function () {
   PY.hurt = function (P, atk, srcX, src) { if (P && P.lure) { if (P.onHit) P.onHit(atk, src); else P.hits = (P.hits || 0) + 1; return false; }   /* r3.801.0：onHit＝被打到時自己處理（363 守結界的盟友扣血、結界扣耐久） */   /* r3.796.0：打到任務要保護的施法者／隊伍（356 計數） */ if (!P || P.st === 'down' || P.inv > 0) return false;
     const s = PY.stats(P.id), d = Math.max(1, Math.round(atk * (1 - s.def / (s.def + 60)) * (1 - (P.dr || 0)) * (0.9 + Math.random() * 0.2)));
     P.hp = G.CHEAT && G.CHEAT.on.god ? Math.max(1, P.hp - 1) : P.hp - d; P.inv = 20; P.hurtT = 18; G.NUMS.push({ x: P.x, y: P.y - HH() * PY.DEF[P.id].ratio - 6, v: d, hurt: true, t: 0 }); kpi(P.id, 'taken', d);
-    if (P.hp <= 0) { P.hp = 0; P.st = 'down'; P.down = 0; P.rev = 0; play(P, PY.DEF[P.id].downClip, false); P.cur = null; G.UI.toast(PY.DEF[P.id].name + ' 倒下了──靠近 2 秒可扶起'); }
+    if (P.hp <= 0) { P.hp = 0; P.st = 'down'; P.down = 0; P.rev = 0; play(P, PY.DEF[P.id].downClip, false); P.cur = null; G.UI.toast(PY.DEF[P.id].name + ' 倒下了──靠近可以扶起'); }
     else if (!P.cur) play(P, 'hurt'); return true; };
   function downStep(P) { P.down++; const near = Math.hypot(H.x - P.x, H.y - P.y) < 56, calm = !G.E.some(e => alive(e) && dist(e, P) < 420);
     P.rev = near ? P.rev + 1 : Math.max(0, P.rev - 2);
-    if (P.rev >= 120 || (calm && P.down >= 600)) { P.st = 'follow'; P.hp = Math.round(P.hpMax * 0.3); P.inv = 90; play(P, PY.DEF[P.id].riseClip); P.after = 'idle'; G.UI.toast(PY.DEF[P.id].name + ' 站起來了'); } }
+    const GW = G.GROW, nd = GW && GW.kyuT ? GW.kyuT() : 120; if (P.rev >= nd || (calm && P.down >= 600) || (GW && GW.kyuUp && GW.kyuUp(P))) { P.st = 'follow'; P.hp = Math.round(P.hpMax * (GW && GW.kyuHp ? GW.kyuHp() : 0.3));   /* 救護：扶起時間、扶起後的生命、每場自己站起來一次 */ P.inv = 90; play(P, PY.DEF[P.id].riseClip); P.after = 'idle'; G.UI.toast(PY.DEF[P.id].name + ' 站起來了'); } }
 
   /* ---------- 傷害：夥伴打妖怪（不吃主角吸血、不產主角氣） ---------- */
   PY.dmg = function (P, e, mult, o) { if (!alive(e)) return; o = o || {}; const s = PY.stats(P.id);
@@ -190,6 +190,7 @@ G.MOD(490, '49_party', (function () {
     for (const e of sk.ev) if (e.after) PY.pend.push({ P, ev: e, n: Math.round(e.t / TK), c: { sid, ch, sk, tg: P.tg } });
     P.cur = { sid, ch, sk, ev, t: 0, fired: 0, tg: P.tg, why }; P._shn = 0; P.r = r; P.clip = sk.clip; P.ms = 0; P.loop = false; P.st = 'cast';
     if (P.tg && Math.abs(P.tg.x - P.x) > 4) P.face = Math.sign(P.tg.x - P.x);
+    if (ch === 'grandCombo' && why !== 'tk' && G.GROW && G.GROW.onGrand) G.GROW.onGrand();   /* 連攜 */
     if (ch !== 'ordinary') { P.say = { t: 70, n: sk.name, sp: ch === 'grandCombo' }; kpi(P.id, 'n_' + sid, 1); } else kpi(P.id, 'n_ordinary', 1);
     return true; };
   function castStep(P) { const c = P.cur; c.t += TK; P.ms += TK * (c.asp || 1);
@@ -298,7 +299,7 @@ G.MOD(490, '49_party', (function () {
     const a = P.st === 'down' ? 0.85 : P.inv > 0 && P.hurtT > 0 && (G.t >> 2) % 2 ? 0.5 : 1;
     G.TILT(P, z, HH() * def.ratio * s, () => A.draw(u, fr, P.x, P.y - z, sc, ((P.face < 0) !== !!def.flip) !== lf, a));
     /* r3.144.0：招式名改在左上頭像旁的泡泡顯示（PY.hud） */
-    if (P.st === 'down' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = P.rev / 120; G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
+    if (P.st === 'down' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on) && (P.rev > 0 || Math.hypot(G.H.x - P.x, (G.H.y - P.y) * 1.6) < HH() * 2.2)) { const q = Math.min(1, P.rev / (G.GROW && G.GROW.kyuT ? G.GROW.kyuT() : 120)); G.txt('扶起 ' + Math.round(q * 100) + '%', P.x, P.y - HH() * def.ratio * s - 14, 11, q > 0 ? '#ffe7a8' : '#d8c9b0', 'center'); }
     else if (P.hp < P.hpMax) { const w = 34, y = P.y - HH() * def.ratio * s * 1.05 - 8; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(P.x - w / 2 - 1, y - 1, w + 2, 5); ctx.fillStyle = '#7fd36b'; ctx.fillRect(P.x - w / 2, y, w * P.hp / P.hpMax, 3); } };
 
   /* ---------- 戰鬥畫面頭像：點＝指令；連攜條滿＝大連攜 ---------- */
@@ -1021,7 +1022,7 @@ G.MOD(980, '99_partner6', (function () {
         if (RU.ensure) RU.ensure(it); if (it.rn) for (const [r, l] of it.rn) o.rn[r] = Math.max(o.rn[r] || 0, l); }
       EQ[id] = o; } }
   const eq = id => EQ[id] || { cdr: 0, ls: 0, spd: 0, rn: {} };
-  const cd0 = PY.cdOf; PY.cdOf = (P, ch) => { const v = cd0(P, ch), r = Math.min(40, eq(P.id).cdr); return r > 0 ? Math.round(v * (1 - r / 100)) : v; };
+  const cd0 = PY.cdOf; PY.cdOf = (P, ch) => { const v = cd0(P, ch), r = Math.min(65, Math.min(40, eq(P.id).cdr) + (G.PEAK ? 2.5 * G.PEAK.fl('gourei') : 0)); return r > 0 ? Math.round(v * (1 - r / 100)) : v; };
   const SPD0 = {}; for (const id in PY.DEF) SPD0[id] = PY.DEF[id].spd;
   const LVM = [0, 1.0, 1.3, 1.7], rcd = {};
   const ready = (P, k, s) => { const key = P.id + k; if ((rcd[key] || 0) > G.t) return false; rcd[key] = G.t + Math.round(s * 60); return true; };
