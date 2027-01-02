@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2070　225_gaiden
@@ -49,7 +49,7 @@ G.MOD(2070, '225_gaiden', (function () {
 
   /* ---------- 半身像：外傳人物名字 → a/bust/bust_gd_*.webp ---------- */
   const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin', '兀兒德': 'gd_urd', '薇兒丹蒂': 'gd_verdandi', '詩蔻蒂': 'gd_skuld', '金髮少年': 'gd_asmund',
-    '奧斯林': 'gd_oslin', '希格倫': 'gd_sigrun', '洛基': 'gd_loki', '黑影': 'gd_loki_shadow', '黑影的聲音': 'gd_loki_shadow', '赫爾': 'gd_hel', '赫拉斯瓦爾格': 'gd_hraes', '巨鷹': 'gd_hraes', '芬里爾': 'gd_fenrir', '蘇爾特': 'gd_surtr', '希爾德': 'gd_hilde', '布拉基': 'gd_bard' };   /* r3.388.0：外傳半身像補齊 */
+    '奧斯林': 'gd_oslin', '希格倫': 'gd_sigrun', '洛基': 'gd_loki', '黑影': 'gd_loki_shadow', '黑影的聲音': 'gd_loki_shadow', '赫爾': 'gd_hel', '赫拉斯瓦爾格': 'gd_hraes', '巨鷹': 'gd_hraes', '芬里爾': 'gd_fenrir', '蘇爾特': 'gd_surtr', '希爾德': 'gd_hilde', '布拉基': 'gd_bard', '蘭之助': 'jp_interpreter', '阿濱': 'jp_ama' };   /* r3.388.0：外傳半身像補齊 */
   const EXTRA = { gd_ferryman: '渡船夫', gd_soldier_cpt: '士兵隊長', gd_soldier: '士兵' };   /* 跟主線同名的人：台詞用「編號|名字」，只換半身像 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return G.WAIT(bn, 50); Object.assign(D.BN, BN0); const ID = G.ID;
     if (ID && ID.CH) for (const b in EXTRA) if (!ID.CH[b]) ID.CH[b] = { id: b, n: EXTRA[b], bust: b, names: [EXTRA[b]] };
@@ -996,16 +996,19 @@ G.MOD(2520, '270_gdscene', (function () {
     ['G06', 'n_gd_magistrate', 930, 560, '與力', () => !(G.PORTST && G.PORTST.feastOn()), (L0 => () => { const f = F(); if (f.gd_heiza && !f.gd_heiza2) { f.gd_heiza2 = 1; G.SAVE.markDirty(); return G.DLG.start(G.LN('270_gdscene.1')); } L0(); })(talkL('與力', ['港口的事，我都看著。', '有什麼可疑的人，記得告訴我。'])), null, 1],
     ['G06', 'n_stall_vendor', 190, 545, '雜貨商', () => true, o => G.SHOPTALK(o.n || { name: '雜貨商', pid: 'port_grocer' }, { open: dayOr(o, ['剛上岸的貨，還有海水的味道，你慢慢看。']), chat: () => dayOr(o, ['今天的船還沒有到，貨架上只剩下這些了。']), acts: [{ label: '看看貨', run: () => G.SHOP && G.SHOP.open('peddler_gdport', { name: '雜貨商', pid: 'port_grocer' }) }] }), null, null, null, 'port_grocer'],   /* 店家照本傳的規矩：先聊一句，再看貨 */
     ['G06', 'n_t_human_townswoman', 500, 548, '旅店老闆娘', () => true, o => G.DLG.start([...G.LN('270_gdscene.2'), { choice: [{ label: '聊聊', then: [{ do: () => G.STORY.later(2, () => G.DLG.start(dayOr(o, ['樓上的被子剛曬過，今天晚上會很好睡。']))) }] }, { label: '休息', then: [...G.LN('270_gdscene.3'), { do: () => { const H = G.H; if (H && H.hpMax) H.hp = H.hpMax; G.UI.toast('體力恢復了'); } }] }, { label: '離開', then: [] }] }])],
+    ['G06', 'n_jp_interpreter', 660, 590, '蘭之助', () => !(G.PORTST && G.PORTST.feastOn()), talkL('蘭之助', ['歡迎歡迎！今天進港的船，說的是哪一國的話，我還在猜。']), null, 1],   /* 港口的通事、海女 */
+    ['G06', 'n_jp_ama', 1130, 620, '阿濱', () => !(G.PORTST && G.PORTST.feastOn()), talkL('阿濱', ['剛撈上來的貝，要就快點挑。']), null, 1],
     ['E01', 'n_ep_marco', 440, 480, '馬可', () => true, () => { const m = (G.HUB.marks || []).find(q => q.id === 'vptrip'); if (m && m.run) m.run(); else G.DLG.start(G.LN('270_gdscene.4')); }, 'vptrip', 1],
     ['G01', 'n_gd_ferryman', 1560, 548, '渡船夫', hasBack, ferry('hub_city'), 'gdback'],
     ['hub_city', 'n_gd_ferryman', 1415, 822, '渡船夫', hasBack, ferry('G01'), 'gdback']];
   const dayOr = (o, L) => (G.AMB && G.AMB.dayLine && G.AMB.dayLine(o.n || { name: o.name, pid: o.pid })) || L.map(t => ({ ...G.ID.sp(o), text: t }));
   /* 走多遠：士兵守在崗位附近、老闆不離開店、船夫不離開船；沒寫的整張圖走 */
   const RNG = { 士兵隊長: 150, 士兵: 130, 火槍兵: 120, 雜貨商: 190, 旅店老闆娘: 260, 渡船夫: 120, 馬可: 170 };
+  const EXA = { n_jp_interpreter: ['write', 'gesture'], n_jp_ama: ['show_shell', 'wring'] };   /* 走動時會做的小動作 */
   const WAR = { 士兵: { hpK: 0.8, atkK: 1 }, 火槍兵: { hpK: 0.8, atkK: 1.2, rg: 1 } };   /* 妖怪靠近就上前打（281） */
   let ST = {}, sid = null;
   function stSync() { try { const HB = G.HUB; if (!HB || !HB.marks || SC.trans || !G.AMB || !G.AMB.dwell) return; if (sid !== SC.id) { sid = SC.id; ST = {}; }
-      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], pid: s[10], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]] }); if (!ok && !o.on) continue;
+      for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], pid: s[10], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]], ex: EXA[s[1]] }); if (!ok && !o.on) continue;
         if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }   /* 換位置：自己走過去 */
         const n = G.AMB.dwell(o, ok);
         if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
@@ -1022,16 +1025,21 @@ G.MOD(2520, '270_gdscene', (function () {
   const hall = () => SC.id === 'G11' && f('gd_odin') && !enc();
   const day = nm => () => { const d = G.AMB.dayLine(G.AMB.list.find(n => n.name === nm) || { name: nm }); if (d) G.DLG.start(d); };
   const GODS = [
-    { m: 'G11', id: 'gdodin', u: 'n_gd_odin', name: '奧丁', x: 1470, y: 470, r: 1.1, sit: 'throne_idle', face: 1, at: [1427, 554], tag: () => f('gd_odin'), ok: () => hall() || act('gd_m12'), run: () => G.GDSHOP.odinTalk() },
+    { m: 'G11', id: 'gdodin', u: 'n_gd_odn', name: '奧丁', x: 1470, y: 470, r: 1.5, sit: 'throne_idle', face: 1, at: [1427, 554], tag: () => f('gd_odin'), ok: () => hall() || act('gd_m12'), run: () => G.GDSHOP.odinTalk() },
     { m: 'G11', id: 'gdshop', u: 'n_gd_freyja', name: '芙蕾雅', label: () => '芙蕾雅的商店', x: 470, y: 530, R: 260, ok: () => hall() && !tale(), run: () => G.GDSHOP.shop() },
     { m: 'G11', id: 'gdfj2', u: 'n_gd_freyja', name: '芙蕾雅', x: 1410, y: 511, sit: 'idle', face: 1, at: [1400, 552], tag: 0, ok: tale },   /* 奧丁說明由來（rg_m3…）：芙蕾雅、詩蔻蒂站在王座兩側 */
     { m: 'G11', id: 'gdsk2', u: 'n_gd_sku', name: '詩蔻蒂', x: 1530, y: 511, sit: 'idle', face: -1, at: [1500, 556], tag: 0, ok: tale },
     { m: 'G11', id: 'gdkneel', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 1368, y: 578, sit: 'kneel', face: 1, tag: 0, ok: () => act('gd_m12') },   /* 第 27 場：單膝跪在奧丁前 */
-    { m: 'G11', id: 'gdhilde', u: 'n_gd_hilde', name: '希爾德', x: 760, y: 590, R: 420, ok: () => hall() && !tale(), run: day('希爾德') }, { m: 'G11', id: 'gdbard', u: 'n_gd_bard', name: '布拉基', x: 1010, y: 640, R: 380, ok: () => hall() && !tale(), run: day('布拉基') },   /* 侍酒的女武神、吟遊詩人：在大廳裡走動 */
+    { m: 'G11', id: 'gdhilde', u: 'n_gd_hilde', name: '希爾德', x: 760, y: 590, R: 420, ex: ['pour', 'raise'], ok: () => hall() && !tale(), run: day('希爾德') }, { m: 'G11', id: 'gdbard', u: 'n_gd_bard', name: '布拉基', x: 1010, y: 640, R: 380, ex: ['play', 'tell'], ok: () => hall() && !tale(), run: day('布拉基') },   /* 侍酒的女武神、吟遊詩人：在大廳裡走動 */
     { m: 'G11', id: 'gdcat1', u: 'n_gd_freyja_cat_ash', name: '灰褐虎斑', x: 520, y: 530, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdcat2', u: 'n_gd_freyja_cat_silver', name: '銀灰虎斑', x: 430, y: 536, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall },
     { m: 'G11', id: 'gdwolf1', u: 'n_gd_geri', name: '基利', x: 1340, y: 492, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdwolf2', u: 'n_gd_freki', name: '庫力奇', x: 1600, y: 492, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall },
     { m: 'G09', id: 'gdasm', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 730, y: 640, R: 260, ok: () => f('gd_end') && !pair(), run: two('阿斯蒙德') },
     { m: 'G09', id: 'gdasm2', u: 'n_gd_sku', name: '詩蔻蒂', x: 790, y: 640, R: 260, ok: () => f('gd_end') && !pair(), run: two('詩蔻蒂') }];
+  /* 大廳的守衛：站崗 8 位（走道兩排英靈戰士、王座兩側女武神），另外 4 位在大廳裡走動。打頭目時收起來 */
+  const gd9 = (id, u, x, y, o) => GODS.push(Object.assign({ m: 'G11', id: 'gdgd' + id, u, name: '英靈戰士', pid: 'gd_einherjar', x, y, tag: 0, many: 1 }, o)), PS = { sit: 'idle', face: -1, post: 1, noAct: 1, ok: hall }, WK = { R: 420, ok: () => hall() && !tale() };
+  [['n_rg_cap', 1092, 514], ['n_rg_great', 976, 507], ['n_rg_cap', 860, 500], ['n_rg_cap', 880, 690], ['n_rg_great', 760, 690], ['n_rg_cap', 640, 690]].forEach((v, i) => gd9('p' + i, v[0], v[1], v[2], i < 3 ? Object.assign({}, PS, { ok: WK.ok }) : PS));   /* 後排在奧丁起身走動的那幾段先讓開 */
+  [[1176, 530], [1548, 612]].forEach((v, i) => gd9('v' + i, 'n_rg_valk', v[0], v[1], Object.assign({}, PS, { name: '女武神', pid: 'gd_valkyrie_guard' })));
+  [['n_rg_axe', 560, 620], ['n_rg_cap', 1120, 780], ['n_rg_great', 1320, 700], ['n_rg_axe', 900, 820]].forEach((v, i) => gd9('w' + i, v[0], v[1], v[2], WK));
   G.AMB.folk(() => G.AMB.roster(GODS));
   /* 回憶・最終決戰：傳到裂空之丘後直接開打（不放字牌） */
   setInterval(() => { try { if (SC.id !== 'G13' || SC.trans || G.DLG.active()) return; const m = (G.HUB.marks || []).find(q => q.id === 'rgfin'); if (m && m.run && !m._auto) { m._auto = 1; m.x = -9999; G.STORY.later(30, () => m.run()); } } catch (e) {} }, 500);

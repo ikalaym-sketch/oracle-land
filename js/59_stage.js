@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 劇情站位：誰出場、站哪裡、同一人只有一個
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            610　59_stage
@@ -455,7 +455,7 @@ G.MOD(705, '69_stand', (function () {
     put = (nm, x, y, k, o) => { const D = TB.OBJ[nm]; if (!D) { G.STAND.miss[nm] = SC.id; return; } if (o && mvg(o, x, y)) return; const e = G.HERO_H * Math.abs(k || 1); BOX.push([x - D.w * e * 0.46, y - D.h * e, x + D.w * e * 0.46, y]); foot(D, x, y, e, k < 0 ? -1 : 1, o, 1); };
   const nameOf = n => { const o = n.objd || (n.nav && n.save && 'img:obj_' + (/^O\d/.test(SC.id) ? 'pray_greek' : /^E\d/.test(SC.id) ? 'pray_west' : '')) || ''; let k = o.slice(0, 4) === 'img:' ? o.slice(4) : /^obj_/.test(o) ? o : n.qsimg ? (/_objs_(obj_.+)_webp$/.exec(n.qsimg) || [])[1] : ''; return k && k.slice(0, 4) === 'obj_' ? k.slice(4) : ''; };
   function solids() { if (sId === SC.id && G.t - sT0 < 12 && sN === G.NPC.length) return SO; sId = SC.id; sT0 = G.t; sN = G.NPC.length; SO = [];
-    for (const n of G.NPC) { if (!n || !(n.x > -900) || (typeof n.alpha === 'number' && n.alpha < 0.5) || n.z > 4 || n.fade || (n.m && n.m.hang) || n.noSolid) continue; const k = HH(n.y), bw = (n.an || n.pet) && G.AMB && G.AMB.bulk ? G.AMB.bulk(n) : 0; if (bw) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: bw * 0.42, ay: 0.17 * k, o: n, hero: 1 }); continue; }   /* hero＝只擋主角：別人走路、劇情走位不受影響 */
+    for (const n of G.NPC) { if (!n || !(n.x > -900) || (typeof n.alpha === 'number' && n.alpha < 0.5) || n.z > 4 || n.fade || (n.m && n.m.hang) || n.noSolid) continue; const k = HH(n.y); if (n._post) { SO.push({ x: n.x, y: n.y, ax: 0.34 * k, ay: 0.24 * k, o: n, g: 1 }); continue; }   /* 站崗的士兵：誰都走不過去，逛街的人會繞開，也不會停在他身上 */ const bw = (n.an || n.pet) && G.AMB && G.AMB.bulk ? G.AMB.bulk(n) : 0; if (bw) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: bw * 0.42, ay: 0.17 * k, o: n, hero: 1 }); continue; }   /* hero＝只擋主角：別人走路、劇情走位不受影響 */
       if (n.nav && !n.broken && (n.save || /^sign_|statue|lantern|pillar/.test(n.k || '')) && !nameOf(n)) { if (n.k === 'sign_village_idle' && SC.id === 'hub_city') continue; SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (n.save ? 0.26 : 0.16) * k, ay: 0.08 * k, o: n }); continue; }
       if (n.prop && /^sign_/.test(n.k || '')) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: 0.16 * k, ay: 0.07 * k, o: n }); continue; }
       if (n.wp && !n.dead) { SO.push({ x: n.x, y: n.y - 0.05 * k, ax: (/banner/.test(n.s) ? 0.08 : 0.34) * k * (n.k || 1), ay: 0.1 * k, o: n }); continue; }

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 332_dojo.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 道場：段位、地圖、任務、掛札、事件
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2980　332_dojo
@@ -1012,23 +1012,20 @@ G.MOD(3010, '335_dojo_board', (function () {
   const BD = () => { const o = DJ.st(); return o.bd || (o.bd = { gen: 0, offer: [] }); };
   const nm = id => (G.D.scenes[id] && G.D.scenes[id].name) || id;
 
-  function pool() { const P = Math.min(12, HUB.cur ? HUB.cur() : 1), seen = G.SAVE.data.seen || {}, out = [];
-    for (const id of ['W_R01_03', 'W_R01_04']) if (seen[id] || P > 1) out.push(id);
-    for (let c = 2; c <= P; c++) for (const id of ((G.WORLD.chapters || {})[c] || [])) { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && !d.dungeon && seen[id]) out.push(id); }
-    return out.filter(id => G.D.scenes[id]); }
+  const pickMap = own => (G.BOARD && G.BOARD.pickMap(own)) || 'W_R01_02';   /* 跟公告板同一套選地圖（53 的 95_board）：近的章節多、三塊板子不重複 */
   /* r3.752.0：每張委託從同類的幾套劇情裡抽一套（委託人、接下、到現場、頭目、結尾）；怪改成分波，最後一波帶名牌頭目。台詞依 DOJO_QUEST_SCRIPT_v3 第三節 */
   const TPL = G.DATA['335_dojo_board'].TPL;
   const WV = { kill: [7, 7], ronin: [6, 7], elite: [7] };   /* 每波數量（最後一波含頭目） */
   const tpl = o => { const L = TPL[o.t]; if (!Array.isArray(L)) return null; if (o.v === undefined || !L[o.v]) { o.v = Math.floor(Math.random() * L.length); G.SAVE.markDirty(); } return L[o.v]; };
   const sayL = (o, t) => t[0] === '@' ? say(N[o.who] || '弟子', t.slice(1)) : say(tpl(o).c, t);
-  function make() { const b = BD(), P = pool(); b.gen++; b.offer = [];
+  function make() { const b = BD(); b.gen++; b.offer = []; b.v = 2;
     const kinds = ['kill', 'ronin', 'spar', 'elite'].sort(() => Math.random() - 0.5).slice(0, 3);
-    kinds.forEach((t, i) => { const P1 = P.filter(m => !b.offer.some(o => o.map === m)), map = t === 'spar' ? DM : rnd(P1.length ? P1 : P.length ? P : ['W_R01_03']),   /* 三張不抽同一張圖 */ lv = Math.max(1, (G.D.scenes[map] || {}).lv || 1), L = TPL[t];
+    kinds.forEach((t, i) => { const map = t === 'spar' ? DM : pickMap(b.offer.map(o => o.map)),   /* 三張不抽同一張圖 */ lv = Math.max(1, (G.D.scenes[map] || {}).lv || 1), L = TPL[t];
       b.offer.push({ id: b.gen + '_' + i, t, map, lv, who: rnd(DIS), n: WV[t] ? WV[t].reduce((a, c) => a + c, 0) : 1, v: Array.isArray(L) ? Math.floor(Math.random() * L.length) : 0, k: 0, acc: 0, done: 0 }); });
     const EK = DJ.kengoPool ? DJ.kengoPool() : [];   /* 339：敵方劍豪討伐令，35% 換掉一張 */
-    if (EK.length && Math.random() < 0.35) { const o = b.offer[b.offer.length - 1]; o.t = 'kengo'; o.who = rnd(EK); const P2 = P.filter(m => !b.offer.some(x => x !== o && x.map === m)); o.map = rnd(P2.length ? P2 : P.length ? P : ['W_R01_03']); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); o.n = 1; }
+    if (EK.length && Math.random() < 0.35) { const o = b.offer[b.offer.length - 1]; o.t = 'kengo'; o.who = rnd(EK); if (o.map === DM) o.map = pickMap(b.offer.map(x => x.map)); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); o.n = 1; }
     G.SAVE.markDirty(); }
-  const ensure = () => { const b = BD(); if (!b.offer.length || b.offer.every(o => o.done)) make(); for (const o of b.offer) if (WV[o.t] && !o.done) { const n = WV[o.t].reduce((p, c) => p + c, 0); if (o.n !== n) { o.n = n; o.k = Math.min(o.k, n - 1); G.SAVE.markDirty(); } } return b; };   /* 舊存檔的委託換成新的波數 */
+  const ensure = () => { const b = BD(); if (!b.offer.length || b.offer.every(o => o.done)) make(); if (b.v !== 2) { b.v = 2; for (const o of b.offer) if (!o.acc && !o.done && o.t !== 'spar') { o.map = pickMap(b.offer.map(x => x.map)); o.lv = Math.max(1, (G.D.scenes[o.map] || {}).lv || 1); } G.SAVE.markDirty(); }   /* 選地圖的規則改過：還沒接的換地圖 */ for (const o of b.offer) if (WV[o.t] && !o.done) { const n = WV[o.t].reduce((p, c) => p + c, 0); if (o.n !== n) { o.n = n; o.k = Math.min(o.k, n - 1); G.SAVE.markDirty(); } } return b; };   /* 舊存檔的委託換成新的波數 */
   const desc = o => { const T = tpl(o), cl = T ? T.c + '的委託：' : ''; return o.t === 'kengo' ? '敵方劍豪「' + (G.KENGO && G.KENGO.NAME[o.who] || o.who) + '」：到「' + nm(o.map) + '」單挑，或在下一場合戰打倒他'
     : o.t === 'kill' ? cl + '和' + N[o.who] + '到「' + nm(o.map) + '」打退妖怪' : o.t === 'ronin' ? cl + '到「' + nm(o.map) + '」趕走浪人一群' : o.t === 'spar' ? '在道場跟' + N[o.who] + '切磋並打贏' : cl + '到「' + nm(o.map) + '」打倒出沒的精英'; };
   const act0 = () => ensure().offer.filter(o => o.acc && !o.done);

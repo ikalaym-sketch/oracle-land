@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 20_npc.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 路人：台詞資料、站位、生活聊天
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            180　11_npclife
@@ -205,15 +205,18 @@ G.MOD(200, '20_npc', (function () {
   /* 事件用：臨時加一個路人／動物（o 可帶 name、shop、onTalk、hold、follow、onArrive…） */
   /* r3.787.0：圖集有、但路人索引（npcs.json）沒登記的人物 → 依圖集現場補一筆，不再整個人不出現（例：道滿 n_doman） */
   /* 頭目圖、敵人圖裡的人當居民（r3.888.0）：動作名稱對到居民的動作；h＝一個主角高是幾 px（大小跟原本站在場上時一樣）。欄位說明在 00_core A.AL */
+  const ZS9 = [[1, 0, 0], [1.006, 0.8, 0.5], [1.004, 0, 0.8], [1.003, 6.5, 0.1], [1, 8.2, -0.1], [1.007, 0.4, -0.8], [0.997, 0, -0.1], [0.998, 0.5, -0.1]];   /* 宙斯坐著：待機、說話用同一組姿勢，換的時候不會跳 */
   Object.assign(A.AL, {
     n_gd_urd: { src: 'b_gd_norns', h: 143.4, act: { idle: 'urd_idle', walk: 'urd_walk', talk: { n: 'urd_talk', k: 0.925 } } },
     n_gd_ver: { src: 'b_gd_norns', h: 139.7, act: { idle: 'ver_idle', walk: 'ver_walk', talk: { n: 'ver_talk', k: 1.126 } } },
     n_gd_sku: { src: 'b_gd_norns', h: 143.5, act: { idle: 'sku_idle', walk: 'sku_walk', talk: { n: 'sku_talk', k: 0.97 }, attack: 'sku_thrust', hurt: 'sku_hurt' } },
     n_gd_sig: { src: 'b_gd_sigrun', h: 178.6, act: { idle: 'sig_idle', walk: 'sig_walk', talk: 'sig_talk' } },
     n_ol_ath: { src: 'b_ol_athena', h: 147.7, act: { idle: 'at_t_stand', walk: 'at_walk', talk: 'at_t_talk' } },
-    n_ol_zeu: { src: 'b_ol_zeus', h: 114.9, act: { idle: 'zs_t_stand_talk', walk: 'zs_walk', talk: 'zs_t_stand_talk', throne: { n: 'zs_t_throne', seat: [-3.9, -134.2], nz: 1, ms: 420, xf: 1 }, throne_talk: { n: 'zs_t_throne_talk', seat: [-3.9, -134.2] }, rise: { n: 'zs_t_rise', seat: [-3.9, -134.2], ease: 1 } } },
+    n_ol_zeu: { src: 'b_ol_zeus', h: 114.9, act: { idle: 'zs_t_stand_talk', walk: 'zs_walk', talk: 'zs_t_stand_talk', throne: { n: 'zs_t_throne_talk', seat: [-3.9, -134.2], pick: [0, 7], fit: ZS9, ms: 1300, xf: 1 }, throne_talk: { n: 'zs_t_throne_talk', seat: [-3.9, -134.2], fit: ZS9 }, rise: { n: 'zs_t_rise', seat: [-3.9, -134.2], ease: 1 } } },
     n_vp_drac: { src: 'b_vp_dracula', h: 120, act: { idle: 'dr_idle', walk: 'dr_walk', throne: { n: 'dr_throne_idle', seat: [0, -82.1] }, summon: { n: 'dr_throne_summon', seat: [0, -82.1] }, rise: { n: 'dr_throne_rise', seat: [0, -82.1], hold: 3 } } },
-    n_rg_cap: { src: 'e_rg_einherjar_sword', h: 186.7, act: { idle: 'idle', walk: 'walk', attack: 'attack', hurt: 'hit' } } });
+    n_gd_odn: { src: 'n_gd_odin', h: 130, act: { idle: 'idle', walk: 'walk', talk: 'talk', throne_idle: { n: 'throne_idle', k: 1.2, up: 11 } } },   /* 奧丁大廳裡的奧丁：坐在椅墊上，跟王座成比例 */
+    n_rg_cap: { src: 'e_rg_einherjar_sword', h: 186.7, act: { idle: 'idle', walk: 'walk', attack: 'attack', hurt: 'hit' } },
+    n_rg_great: { src: 'e_rg_einherjar_great', h: 186.7, act: { idle: 'idle', walk: 'walk' } }, n_rg_axe: { src: 'e_rg_einherjar_axe', h: 186.7, act: { idle: 'idle', walk: 'walk' } }, n_rg_valk: { src: 'e_rg_valkyrie', h: 186.7, act: { idle: 'idle', walk: 'walk' } } });
   const idxFix = (u, o) => { if (!AM.idx || AM.idx[u]) return; const un = A.get(u); if (!un || !un.act) return; const acts = Object.keys(un.act); if (!acts.length) return;
     if (!un.act.idle) un.act.idle = un.act[acts.find(k => /idle|stand|wait/.test(k)) || acts[0]]; if (!un.act.walk) un.act.walk = un.act[acts.find(k => /walk|run/.test(k))] || un.act.idle;
     AM.idx[u] = { n: (o && o.name) || u, an: false, r: un.al ? un.r : 0.96, acts }; if (!un.al) console.warn('npc idx fix', u); };
@@ -230,13 +233,13 @@ G.MOD(200, '20_npc', (function () {
   AM.roster = L => { if (SC.trans || !G.HUB || !G.HUB.marks) return; const R = L.filter(o => o.m === SC.id).map(o => [o, !!o.ok()]); for (const [o, k] of R) if (!k && (o.on || o.n)) AM.dwell(o, 0); for (const [o, k] of R) if (k) AM.dwell(o, 1); };   /* 先收再放：同一個人換位置時不會借到正要收掉的那位 */
   const DUE = new Set(); AM.due = nm => { if (fkT !== G.t) AM.folkNow(); for (const o of DUE) if (o.pend && o.on === SC.id && (o.name === nm || (G.CAST && G.CAST.same(o.name, nm)))) return true; return false; };   /* 圖還在載、馬上就到的人 */
   /* 外傳各地圖住在那裡的人（225、247 的名單）：跟本傳居民同一套——會走動、會找人聊天、妖怪來了會跑；任務、劇情要用就是他本人（59 一人一實體），不會再多一個。
-   * o＝{ id, u, name, x, y, run 點他說什麼, R 走多遠（0＝整張圖）, ex 會做的小動作, sit 坐著的動作、face 面向、at 站哪裡跟他說話（不走動）, tag 要不要掛名牌（可以是函式）, main 是不是主線（函式）, many 同名的不只一個（士兵）, war 遇到妖怪會上前打（281）, r 大小 }；每 0.4 秒叫一次：人不在就補上，名牌（HUB.marks）綁在人身上跟著走。回傳人（還沒到＝null）
+   * o＝{ id, u, name, x, y, run 點他說什麼, R 走多遠（0＝整張圖）, ex 會做的小動作, sit 坐著的動作、face 面向、at 站哪裡跟他說話（不走動）, tag 要不要掛名牌（可以是函式）, main 是不是主線（函式）, many 同名的不只一個（士兵）, post 站崗（站著不動、誰都走不過去）, war 遇到妖怪會上前打（281）, r 大小 }；每 0.4 秒叫一次：人不在就補上，名牌（HUB.marks）綁在人身上跟著走。回傳人（還沒到＝null）
    * （原本這些人是各自釘在原地畫的圖，不在居民名單裡：不會動、寫好的對話播不出來，劇情再放一個就變兩個） */
   AM.dwell = function (o, on) { let n = o.n; while (n && n._to) n = n._to; if (n && !AM.list.includes(n)) n = null; o.n = n; const HB = G.HUB, id = G.SC.id, mk9 = HB && HB.marks && HB.marks.find(m => m.id === o.id), un = () => { if (mk9) HB.marks = HB.marks.filter(m => m !== mk9); };
     if (on && G.TK && G.TK.LIVE && G.TK.LIVE.on) on = 0; o.on = on ? id : 0; if (!on) { un(); if (n) { if (n.war && G.MALLY && G.MALLY.home) G.MALLY.home(n); AM.remove(n); o.n = null; } return null; } const tg = typeof o.tag === 'function' ? o.tag() : o.tag === undefined || o.tag;
     if (!n) { un(); if (o.pend || !AM.idx) return null; if (o.x === undefined) { const p = spot(Math.random, G.NPC.filter(a => a.x > -900 && a.name).map(a => [a.x, a.y]).concat([[G.H.x, G.H.y]]), 110); if (!p) return null; o.x = p[0]; o.y = p[1]; } if (!o.run) o.run = () => { if (o.n) { if (o.n.shop && G.SHOPTALK) G.SHOPTALK(o.n); else AM.chat(o.n); } };   /* 沒寫位置＝挑空的地方；沒寫要說什麼＝照居民的閒聊 */
       o.pend = 1; DUE.add(o); const p9 = !o.sit && !o.many && G.SEEN && G.SEEN(o.name, 90), q = o.sit ? [o.x, o.y] : p9 ? [p9.x, p9.y] : (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || [o.x, o.y],   /* 剛剛還在場上的（演完戲、一起打完）：從他站的地方接著走 */ own = () => { const m = G.HUB.marks.find(k => k.id === o.id); (m || o).run(); };
-      AM.add(o.u, q[0], q[1], Object.assign({ name: o.name, pid: o.pid, R: o.R || 420, own: 1, onTalk: own, fer: 1, ferTalk: own, face: o.face || 1 }, o.many ? { noMerge: 1, many: 1 } : {}, o.war ? { war: o.war } : {}, o.r ? { r: o.r } : {}, o.shop ? { shop: o.shop } : {}, o.noAct ? { noAct: 1 } : {})).then(a => { o.pend = 0; DUE.delete(o); if (!a) return; if (o.on !== G.SC.id || id !== G.SC.id) { AM.remove(a); return; } o.n = a; a.ex = o.ex || []; a._dw = 1; a.fer = 1; a.ferTalk = own; if (p9) a.alpha = 1; if (p9 || o.home) { a.hx = o.x; a.hy = o.y; } if (o.sit) { a.at = o.at || null; AM.sit(a, o.sit, o.face); } else if (!o.R) a.roam = 1; if (o.born) o.born(a); }, () => { o.pend = 0; DUE.delete(o); }); return null; }
+      AM.add(o.u, q[0], q[1], Object.assign({ name: o.name, pid: o.pid, R: o.R || 420, own: 1, onTalk: own, fer: 1, ferTalk: own, face: o.face || 1 }, o.many ? { noMerge: 1, many: 1 } : {}, o.war ? { war: o.war } : {}, o.r ? { r: o.r } : {}, o.shop ? { shop: o.shop } : {}, o.noAct ? { noAct: 1 } : {})).then(a => { o.pend = 0; DUE.delete(o); if (!a) return; if (o.on !== G.SC.id || id !== G.SC.id) { AM.remove(a); return; } o.n = a; a.ex = o.ex || []; a._dw = 1; if (o.post) a._post = 1; a.fer = 1; a.ferTalk = own; if (p9) a.alpha = 1; if (p9 || o.home) { a.hx = o.x; a.hy = o.y; } if (o.sit) { a.at = o.at || null; AM.sit(a, o.sit, o.face); } else if (!o.R) a.roam = 1; if (o.born) o.born(a); }, () => { o.pend = 0; DUE.delete(o); }); return null; }
     if (!tg) { un(); return n; } if (HB && HB.marks) { const t9 = AM.at(n); if (mk9) { if (mk9.n !== n) mk9.n = n; if (o.label) mk9.label = o.label(); if (!(mk9.x > -999) && n.x > -999) { mk9.x = t9[0]; mk9.y = t9[1]; } else if (n._wr) mk9.x = -9999;   /* 正在打妖怪：先不能找他說話 */ } else if (n.x > -999) HB.marks.push({ id: o.id, n, x: t9[0], y: t9[1], label: o.label ? o.label() : o.name, kind: 'talk', get main() { return !!(o.main && o.main()); }, run: o.run }); } return n; };
   /* ---------- 動作取格 ---------- */
   const has = (n, a) => !!n.un.act[a];

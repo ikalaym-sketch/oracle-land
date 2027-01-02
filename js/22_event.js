@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 22_event.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 隨機事件、世界事件、副本與合戰入口、陣地
@@ -58,7 +59,7 @@ G.MOD(220, '22_event', (function () {
     if (yg) { rd().yg = (rd().yg || 0) + yg; G.SAVE.markDirty(); G.UI.toast('妖玉 +' + yg); } }
   function finish(c, title, sub) { if (c.done) return; c.done = true; if (c.world && S().wev) S().wev.done = 1; G.UI.banner(title || (c.n + '　完成'), sub || ''); G.SAVE.markDirty(); resume(); }
   function fail(c, why) { if (c.done) return; c.done = true; c.failed = true; G.UI.banner(c.n + '　失敗', why || ''); resume(); }
-  function resume() { const d = SC.def; if (!d.safe && d.spawn) { SC.auto = true; SC.respawnT = 0; } }
+  function resume() { const d = SC.def; if (!d.safe && d.spawn && G.STORY.autoSpawnOk(SC.id)) { SC.auto = true; SC.respawnT = 0; } }
   /* ---------- 道具（寶箱、地藏…） ---------- */
   function prop(k, x, y, o) { const n = Object.assign({ prop: 1, k, x, y, face: 1, alpha: 0 }, o || {}); EV.props.push(n); G.NPC.push(n); return n; }
   function unprop(n) { EV.props = EV.props.filter(q => q !== n); const i = G.NPC.indexOf(n); if (i >= 0) G.NPC.splice(i, 1); }
@@ -147,7 +148,7 @@ G.MOD(220, '22_event', (function () {
   EV.H = { reward, finish, fail, waves, wave, alive, spot, elite, load, foesOf, has, rnd, prop, unprop, begin: (d, x) => begin(d, x), DOMA, BANDIT, RONIN };   /* r3.113.0：給 140_events 用 */
   const nm = G.FN.mapName;
   /* r3.767.0：有任務在進行的圖、世界頭目所在的圖、劍豪正在演的圖，不放世界事件 */
-  const busyX = id => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id) || (G.QSTAGE && G.QSTAGE.Z && SC.id === id)); };   /* r3.844.0：地圖上正在演一段戲，世界事件先等 */
+  const busyX = (id, ok) => { const Q = G.QST, b = S().wb2; return !!((Q && Q.mapBusy && Q.mapBusy(id, ok)) || (b && !b.done && b.until > Date.now() && b.map === id) || (G.KENGO && G.KENGO.on && SC.id === id) || (G.QSTAGE && G.QSTAGE.Z && SC.id === id)); };   /* r3.844.0：地圖上正在演一段戲，世界事件先等 */
   EV.busyX = busyX;
   EV.world = function () { const s = S(), now = Date.now(); let w = s.wev; if (w && w.until > now) return w;
     const P = AM.P(), seen = s.seen || {}, maps = []; for (let c = 2; c <= Math.min(12, P); c++) (G.WORLD.chapters[c] || []).forEach(id => { const d = G.D.scenes[id]; if (d && !d.boss && !d.safe && seen[id] && !busyX(id)) maps.push(id); });

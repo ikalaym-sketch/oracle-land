@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 249_olympus.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -840,13 +841,19 @@ G.MOD(2350, '253_ol_arena', (function () {
   /* r3.398.0：說話時自動換說話動作；T4.rise＝起身（t_rise → 站立 t_stand_talk，站位 1030,394） */
   /* r3.888.0：宙斯、雅典娜都是居民（跟本傳同一套）：宙斯坐在王座上，T4.rise＝起身（演出裡設成現在的 G.t），起身後站著；雅典娜在附近走動 */
   const T4 = { rise: 0, stand: 0 }, O4 = [{ m: 'O04', id: 'olzeus', u: 'n_ol_zeu', name: '宙斯', x: 1030, y: 394, sit: 'throne', face: 1, at: [1030, 452], tag: 0, ok: () => true },
-    { m: 'O04', id: 'ol_athena', u: 'n_ol_ath', name: '雅典娜', x: 1134, y: 410, R: 170, face: -1, tag: () => !!G.FN.flags().ol_temple, main: () => !G.FN.flags().ol_arena, ok: () => true, run: () => G.OLA.athena() }];
+    { m: 'O04', id: 'ol_athena', u: 'n_ol_ath', name: '雅典娜', x: 1134, y: 410, R: 170, face: -1, tag: () => !!G.FN.flags().ol_temple, main: () => !G.FN.flags().ol_arena, ok: () => true, run: () => G.OLA.athena() },
+    { m: 'O04', id: 'olpriest', u: 'n_ol_priestess', name: '忒亞', x: 1215, y: 500, R: 300, ex: ['pray', 'pour'], ok: () => !!G.FN.flags().ol_temple, run: () => day('忒亞') }, { m: 'O04', id: 'olmuse', u: 'n_ol_muse', name: '卡利俄佩', x: 760, y: 560, R: 360, ex: ['play', 'write'], ok: () => !!G.FN.flags().ol_temple, run: () => day('卡利俄佩') }];   /* 女祭司、繆思女神：跟宙斯見過面以後，在神殿裡走動 */
+  /* 神殿的衛兵：站崗 8 位（臺上、臺下左右對稱），另外 4 位在神殿裡走動；跟宙斯見過面以後才有 */
+  { const gd9 = (id, u, x, y, o) => O4.push(Object.assign({ m: 'O04', id: 'olgd' + id, u, name: '神殿衛兵', pid: 'ol_guard', x, y, tag: 0, many: 1, ok: () => !!G.FN.flags().ol_temple }, o)), PS = { sit: 'idle', post: 1, noAct: 1 };
+    [['spear', 115, 424], ['shield', 230, 438], ['heavy', 200, 560], ['spear', 350, 610]].forEach(([k, d, y], i) => [1, -1].forEach(s => gd9('p' + i + (s > 0 ? 'l' : 'r'), 'tk_gr_' + k, 1030 - s * d, y, Object.assign({ face: s }, PS))));
+    [['scout', 560, 700], ['spear', 1180, 680], ['heavy', 900, 740], ['shield', 1420, 700]].forEach(([k, x, y], i) => gd9('w' + i, 'tk_gr_' + k, x, y, { R: 420 })); }
+  const day = nm => { const d = G.AMB.dayLine(G.AMB.list.find(n => n.name === nm) || { name: nm }); if (d) G.DLG.start(d); };
   G.AMB.folk(() => G.AMB.roster(O4));
   G.AMB.folk(() => { const n = O4[0].n; if (SC.id !== 'O04' || !n) return; if (T4.stand && n.sit) { G.AMB.up(n); n._stay = 1; } else if (T4.rise && n.sit === 'throne') { G.AMB.up(n); G.AMB.sit(n, 'rise', 1); T4._r = G.t; } else if (n.sit === 'rise' && G.t - T4._r > A.dur(n.un.act.rise) / TK) { G.AMB.up(n); n._stay = 1; } });
   const en1 = SC.enter.bind(SC); SC.enter = function () { T4.rise = 0; T4.stand = 0; return en1.apply(this, arguments); };
 
   /* 半身像 */
-  (function bn() { const D = G.DLG; if (!D || !D.BN) return G.WAIT(bn, 60); Object.assign(D.BN, { '米諾陶洛斯': 'ol_minotaur', '美杜莎': 'ol_medusa', '奇美拉': 'ol_chimera', '涅墨亞獅子': 'ol_nemean_lion', '斯芬克斯': 'ol_sphinx', '波呂斐摩斯': 'ol_polyphemus', '雅典娜': 'ol_athena', '宙斯': 'ol_zeus' }); })();
+  (function bn() { const D = G.DLG; if (!D || !D.BN) return G.WAIT(bn, 60); Object.assign(D.BN, { '米諾陶洛斯': 'ol_minotaur', '美杜莎': 'ol_medusa', '奇美拉': 'ol_chimera', '涅墨亞獅子': 'ol_nemean_lion', '斯芬克斯': 'ol_sphinx', '波呂斐摩斯': 'ol_polyphemus', '雅典娜': 'ol_athena', '宙斯': 'ol_zeus', '忒亞': 'ol_priestess', '卡利俄佩': 'ol_muse' }); })();
   if (G.GDB) for (const [id, nm] of [['ol_nemean_lion', '涅墨亞獅子'], ['ol_sphinx', '斯芬克斯'], ['ol_polyphemus', '波呂斐摩斯'], ['ol_athena', '雅典娜'], ['ol_zeus', '宙斯']]) G.GDB.L[id] = { map: 'O05', at: [830, 564], name: nm };
   G.OLA = { AR, fight, menu, STORM, PL, OWL, eyeAt, T4 };
 }));

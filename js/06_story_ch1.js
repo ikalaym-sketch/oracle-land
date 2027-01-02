@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 06_story_ch1.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 第一章劇本與新遊戲開場
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             70　06_story_ch1
@@ -127,7 +127,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_03: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); G.DLG.start(T.bridge, () => { G.spawnOni(N('bridge_center')[0], N('bridge_center')[1], 10, 0, 'akaoni'); G.spawnOni(N('right_bridgehead')[0], N('right_bridgehead')[1], 240, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_03) { lockEast(true, '赤鬼擋住了去路'); const a = N('bridge_center'), b = N('right_bridgehead'); oniSet([[a[0], a[1], 10], [b[0], b[1], 240]]); G.DLG.start(T.bridge, oniGo); }
         else lockEast(!F().basket, '供奉台那邊好像有東西');
         marks = [{ id: 'basket', node: 'offering_terrace', label: '供奉台', kind: 'look', main: true, when: () => S().cleared.W_R01_03 && !F().basket, run: () => G.DLG.start(T.basket, () => { F().basket = true; lockEast(false); G.UI.banner('往東・竹林舊社'); }) }];
       },
@@ -137,7 +137,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
     },
     W_R01_04: {
       enter() { followShiro();
-        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); G.DLG.start(T.shrine, () => { const a = N('lookout_stop'), b = N('road_center'); G.spawnOni(a[0], a[1], 0, 0, 'akaoni'); G.spawnOni(b[0] + 300, b[1] + 40, 200, 0, 'akaoni'); G.spawnOni(a[0] + 280, a[1] + 30, 400, 0, 'akaoni'); G.UI.banner('擊退赤鬼'); }); }
+        if (!S().cleared.W_R01_04) { lockEast(true, '赤鬼還在附近'); const a = N('lookout_stop'), b = N('road_center'); oniSet([[a[0], a[1], 0], [b[0] + 300, b[1] + 40, 200], [a[0] + 280, a[1] + 30, 400]]); G.DLG.start(T.shrine, oniGo); }
         else lockEast(!F().shoe, '古社旁好像有痕跡');
         marks = [{ id: 'shoe', node: 'shrine_stand', label: '古社旁', kind: 'look', main: true, when: () => S().cleared.W_R01_04 && !F().shoe,
           run: () => G.DLG.start(T.shoe.concat(F().gather ? T.gatherLine : T.aloneLine), () => { F().shoe = true; lockEast(false); G.UI.banner('往東・風口河灘'); }) }];
@@ -202,24 +202,31 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
   function mainMark() { for (const m of marks) if (m.main && m.when()) { const p = N(m.node); return { x: p[0] + (m.dx || 0), y: p[1], label: m.label }; } return null; }
   function lockEast(on, why) { if (on) G.SC.lock.east = why; else delete G.SC.lock.east; }
   function followShiro() { if (!F().shiroJoin || G.PARTY) { G.NPC = []; shiro = null; return; } shiro = { img: 'shiro', x: G.H.x - 40, y: G.H.y + 4, face: 1, ratio: 0.62, follow: true }; G.NPC = [shiro]; }
-  let killCount = 0; const kills = () => killCount;
+  /* 杉林溪橋、竹林舊社的赤鬼：只算這幾隻，打完才過關（同一張圖別的任務出的怪不算）。
+   * 沒打完以前 G.CH1HOLD() 為真：道場、看板、其他任務都先等（53 的兩個隊伍、185 的自動出怪會問）；被別的戲收掉、或那段話沒說完沒出來，3 秒後補齊 */
+  let ON = null; const kills = () => (ON ? Math.min(ON.k, ON.L.length) : 0), oniSet = L => { ON = { id: G.SC.id, L, k: 0, go: 0, w: 0 }; };
+  const oniOn = () => !!(ON && ON.id === G.SC.id && !S().cleared[ON.id]), oniN = () => G.E.filter(e => e._c1 && e.st !== 'dead' && e.hp > 0).length;
+  const oniAdd = (q, d) => { const e = G.spawnOni(q[0], q[1], d, 0, 'akaoni'); if (e) e._c1 = 1; };
+  function oniGo() { if (!oniOn() || ON.go) return; ON.go = 1; for (const q of ON.L) oniAdd(q, q[2]); G.UI.banner('擊退赤鬼'); }
+  function oniStep() { if (!oniOn() || G.DLG.active() || G.SC.trans || cut) { if (ON) ON.w = 0; return; } const miss = ON.L.length - ON.k - oniN(); if (miss <= 0) { ON.w = 0; return; } if (++ON.w < 180) return; ON.w = 0; if (!ON.go) return oniGo(); for (let i = 0; i < miss; i++) oniAdd(ON.L[(ON.k + i) % ON.L.length], i * 60); }
+  G.CH1HOLD = oniOn;
   let timers = [], rd = 0;   /* d＝這是從對話裡接下去的（最多接四次）；rd＝正在做的那一個 */
 
   G.STORY_T1 = T;   // r3.39.0：給 87 戰後對話用
   G.STORY = {
-    onEnter(id) { killCount = 0; timers = []; marks = []; G.NPC = []; cut = null; movers.length = 0; const s = SCN[id]; if (s) s.enter(); else followShiro(); },
+    onEnter(id) { ON = null; timers = []; marks = []; G.NPC = []; cut = null; movers.length = 0; const s = SCN[id]; if (s) s.enter(); else followShiro(); },
     later(n, f) { timers.push({ n, f, d: n <= 40 && (rd || (G.DLG && G.DLG.active()) || G.t - (G.DLGT || -9) <= 1) ? (rd || 0) + 1 : 0 }); },
     /* 一段話說完、下一段（或店的頁面）馬上要接著開：中間這幾格不畫血條、按鈕（原本會閃一下；選「再聊聊」最明顯） */
     talkNext: () => timers.some(t => t.d && t.d < 5 && t.n > 0),
     cutStep, walk, get cut() { return !!cut; },
     autoSpawnOk(id) { return id === 'W_R01_07' ? !!F().nest : !!S().cleared[id]; },
-    onKill() { killCount++; const id = G.SC.id, s = SCN[id];
-      if (G.E.every(e => e.st === 'dead') && s && s.cleared && !S().cleared[id]) { S().cleared[id] = true; G.SAVE.markDirty(); G.SAVE.flush(); s.cleared(); } },
+    onKill(e) { const id = G.SC.id, s = SCN[id]; if (oniOn() && e && e._c1) ON.k++;
+      if (oniOn() && ON.k >= ON.L.length && s && s.cleared) { S().cleared[id] = true; G.SAVE.markDirty(); G.SAVE.flush(); s.cleared(); } },
     objective() { const s = SCN[G.SC.id]; return s && !F().nest && !F().kamaBeat ? s.obj() : ''; },   /* r3.834.0：第一章腳本演完後，回第一章地圖不再出現當時的目標（往東前往…、擊退赤鬼…） */
     scnObj() { const s = SCN[G.SC.id]; return s && F().prologue && !F().nest && !F().kamaBeat ? s.obj() : ''; },   // r3.39.0：鎌鼬打完後交給任務導引（舊的「往東」提示不再蓋過主線）
     target() { const s = SCN[G.SC.id]; return s && s.target && !F().nest && !F().kamaBeat ? s.target() : null; },
     interact(m) { m.run(); G.UI.near = null; },
-    step() {
+    step() { oniStep();
       for (const t of timers) if (--t.n === 0) { rd = t.d; try { t.f(); } finally { rd = 0; } } timers = timers.filter(t => t.n > 0);
       for (let i = movers.length - 1; i >= 0; i--) if (moveStep(movers[i], movers[i].ent)) movers.splice(i, 1);
       G.UI.near = null; let best = 1e9;

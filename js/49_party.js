@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 49_party.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 夥伴：隊伍、跟隨、招式、成長、強化、專長
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            470　47_partner
@@ -273,7 +273,10 @@ G.MOD(490, '49_party', (function () {
     if ((P.clip === 'walk' || P.clip === 'run') && P.mvT > 0) { P.mvT--; P.ms += TK * 0.7; return; }
     if (P.clip !== 'idle') { play(P, 'idle', true); P.clipT = 0; } P.ms += TK; }
   let hx0 = null, hy0 = 0; PY.hv = 0;
-  PY.step = function () { if (!PY.list.length) { PY.hg = null; PY.armorT = 0; PY.healWin = 0; if (PY.zones.length) PY.zones.length = 0; return; } tick++;   /* r3.277.2：沒有夥伴出戰時，夥伴留下的擋格、霸體、護陣立刻清掉（原本不會倒數，主角一直不掉血） */
+  /* 走掉、收掉的妖怪（說完話離開的山姥、撤退的）只是不在場上，沒有標成倒下：每格先把這種目標清掉，不然夥伴會一直對著空氣打 */
+  const gone = e => !!e && e.st !== 'dead' && !G.E.includes(e);
+  function lostTg() { if (gone(H.lastHit)) H.lastHit = null; for (const P of PY.list) { if (gone(P.tg)) P.tg = null; if (P.cur && gone(P.cur.tg)) P.cur.tg = null; } for (const q of PY.pend) if (q.c && gone(q.c.tg)) q.c.tg = null; for (const p of PY.proj) if (gone(p.tg)) p.tg = null; }
+  PY.step = function () { lostTg(); if (!PY.list.length) { PY.hg = null; PY.armorT = 0; PY.healWin = 0; if (PY.zones.length) PY.zones.length = 0; return; } tick++;   /* r3.277.2：沒有夥伴出戰時，夥伴留下的擋格、霸體、護陣立刻清掉（原本不會倒數，主角一直不掉血） */
     const hv = hx0 === null ? 0 : Math.hypot(H.x - hx0, H.y - hy0); hx0 = H.x; hy0 = H.y; PY.hv = hv > 40 ? 0 : PY.hv * 0.7 + hv * 0.3;   // 主角實際移速（平滑；換場瞬移不算）
     for (const P of PY.list) { try { step(P); } catch (x) { err('step ' + P.id, x); } }
     /* r3.301.0：夥伴自動回血——附近 420 內沒有敵人超過 3 秒：每秒 2%；城鎮／安全區：每秒 10% */

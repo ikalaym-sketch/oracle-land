@@ -773,6 +773,14 @@
   "ct_qin": [
    "蘇挽琴",
    "sz_city"
+  ],
+  "vl_healer": [
+   "杜若",
+   "sz_herb"
+  ],
+  "lk_lotus": [
+   "荷娘",
+   "sz_inn"
   ]
  },
  "CH": {
@@ -818,7 +826,9 @@
   "sz_ct_minister": "許伯安",
   "sz_ct_officer": "韓錚",
   "sz_ct_maid": "青杏",
-  "sz_ct_qin": "蘇挽琴"
+  "sz_ct_qin": "蘇挽琴",
+  "sz_vl_healer": "杜若",
+  "sz_lk_lotus": "荷娘"
  },
  "HOME": {
   "SZ05": [
@@ -829,6 +839,12 @@
    "ct_officer",
    "ct_maid",
    "ct_qin"
+  ],
+  "SZ14": [
+   "vl_healer"
+  ],
+  "SZ28": [
+   "lk_lotus"
   ]
  }
 }

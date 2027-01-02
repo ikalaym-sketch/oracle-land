@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 72_testui.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.877.0  (2026-12-31)　本傳妖怪加招、打退停在出口前、特效圖補做、妖怪換頁不消失
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 測試頁
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            130　14_cheat
@@ -23,7 +23,7 @@
 G.MOD(130, '14_cheat', (function () {
   'use strict';
   const ctx = G.ctx, M = G.MENU;
-  const CH = G.CHEAT = { on: { god: false, kill: false, nocd: false, qi: false, free: false, unlock: false, fps: false, obst: false }, q: 3,
+  const CH = G.CHEAT = { on: { god: false, kill: false, nocd: false, qi: false, free: false, unlock: false, fps: false }, q: 3,
     fpsV: 0, _fc: 0, _ft: 0,
     drawFps() { if (!CH.on.fps) return; const t = performance.now(); CH._fc++; if (t - CH._ft >= 500) { CH.fpsV = Math.round(CH._fc * 1000 / (t - CH._ft)); CH._fc = 0; CH._ft = t; }
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(G.LW / 2 - 70, 2 + G.SAFE.t, 140, 18);
@@ -241,8 +241,9 @@ G.MOD(740, '72_testui', (function () {
         for (let c = 1; c <= 12; c++) grp.push(['第 ' + c + ' 章', HUB().ids(c).filter(i => S[i])]); grp.push(['外傳', Object.keys(S).filter(i => /^[GTEO]\d\d$/.test(i)).sort()]);   /* r3.391.0：外傳地圖（北歐 G、對馬 T、吸血鬼 E、希臘 O） */
         grp.push(['副本', Object.keys(S).filter(i => /^D_/.test(i))], ['任務地圖', Object.keys(S).filter(i => S[i].quest && !(G.RUNMAPS || {})[i] && !/^(hub_|T_|D_)/.test(i))]);
         u.head('一直跑的地圖'); u.grid(Object.keys(G.RUNMAPS || {}).map(k => [G.RUNMAPS[k].name, () => { M.close(); G.DLG.list = null; G.QSTAGE.runTry(k); }]), u.cols, ([n, f], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, 'test'));
-        if (G.OBST) { const OB = G.OBST, go = id => { M.close(); G.DLG.list = null; OB.re(id); G.SC.trans = { t: 0, to: id, at: null }; }, LN = [['隨機', null], ['散石', 'scatter'], ['中央大石', 'center'], ['空曠', 'open']];
-          u.head('地圖障礙物（目前：' + (CH.on.obst ? '開' : '關') + '）'); u.grid([[CH.on.obst ? '關掉' : '打開', () => { CH.on.obst = !CH.on.obst; }, CH.on.obst ? 'on' : 'test']].concat(Object.keys(OB.T.MAP).map(id => [S[id].name, () => { CH.on.obst = true; go(id); }])), u.cols, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k || 'test', 'ob' + n));
+        if (G.OBST) { const OB = G.OBST, go = id => { M.close(); G.DLG.list = null; OB.re(id); G.SC.trans = { t: 0, to: id, at: null }; }, LN = [['隨機', null], ['散石', 'scatter'], ['倒樹', 'tree'], ['中央大石', 'center'], ['空曠', 'open']];
+          const TN = [['山林', 'wood'], ['紅葉', 'maple'], ['雪地', 'snow'], ['海邊', 'sea'], ['荒漠', 'sand'], ['黃泉・山洞', 'yomi'], ['古戰場', 'war']], tg = T.og || 'wood';
+          u.head('地圖障礙物'); u.grid(TN, u.cols === 3 ? 5 : 4, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.og = k; }, tg === k ? 'on' : 'test', 'obt' + n)); u.grid(Object.keys(OB.T.MAP).filter(id => S[id] && OB.T.MAP[id] === tg).map(id => [S[id].name, () => go(id)]), u.cols, ([n, f, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, f, k || 'test', 'ob' + n));
           u.head('擺法（選了再點上面的地圖）'); u.grid(LN, u.cols === 3 ? 5 : 4, ([n, k], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { OB.force = k; }, OB.force === k ? 'on' : 'test', 'obl' + n)); }
         u.head('分組'); u.grid(grp.map((g, i) => [g[0], i]), u.cols === 3 ? 5 : 4, ([n, i], bx, by, bw) => btn(bx, by, bw, u.RH, n, () => { T.mg = i; }, T.mg === i ? 'on' : 'test'));
         u.head('傳送：' + grp[T.mg][0]); u.grid(grp[T.mg][1], u.cols, (id, bx, by, bw) => btn(bx, by, bw, u.RH, S[id].name || id, () => { M.close(); G.DLG.list = null; G.SC.trans = { t: 0, to: id, at: null }; }, id === G.SC.id ? 'off' : 'test'));

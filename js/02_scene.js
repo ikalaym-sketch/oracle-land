@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
- * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -447,10 +447,10 @@ G.MOD(240, '24_nav', (function () {
 }));
 
 /* ■ 24_obst
- * 說明    : 野外地圖的障礙物（石頭、倒樹、小船、斷柱）：散石、中央大石、空曠三種擺法。擺法、機會、大小都在 data/table/24_obst.json。
- *           一、進圖時由 24_nav 放雜物的地方叫 G.OBST.enter：這張圖有登記、沒有任務／事件／頭目 → 抽一種擺法，取代原本隨機放的 2～3 個雜物；有任務的圖照舊。
+ * 說明    : 野外地圖的障礙物（石頭、倒樹、小船、斷柱）：散石、倒樹、中央大石、空曠四種擺法（倒樹不跟石頭混，只在有樹的地圖）。擺法、機會、大小都在 data/table/24_obst.json。
+ *           一、進圖時由 24_nav 放雜物的地方叫 G.OBST.enter：這張圖有登記、沒有事件／頭目，也沒有任務（打怪的任務照放）→ 抽一種擺法，取代原本隨機放的 2～3 個雜物。
  *             ・同一張圖 10 分鐘內擺法一樣，過了才重抽，不會跟上一次一樣；每種地圖各有一袋 20 支籤，抽完才重來。
- *             ・避開主角、出入口、祈願石、站著的人、原本就有的固定物件；擺完用 8 點格走一遍，走不到出口或少一大塊就換一組。
+ *             ・避開主角、出入口、祈願石、站著的人、要調查要撿的點（任務後面幾步的也算）、原本就有的固定物件；擺完用 8 點格走一遍，走不到出口或少一大塊就換一組。
  *           二、擋路走 59 的 G.STAND.src（人、妖怪、夥伴同一套）；H 類另外擋箭和子彈（03 projStep、76 projStep、139 shoot、205 prjStep 會問 G.OBST.shot）。
  *           三、妖怪被打飛撞上（03 G.KBX 會問 G.OBST.slam）：多扣一次血、暈 1 秒；大隻的、頭目不受影響。
  *           四、進圖以後才開始演戲、世界事件、頭目戰、護送：整批淡掉、不擋路，結束再回來。
@@ -465,37 +465,47 @@ G.MOD(245, '24_obst', (function () {
   let L = [], al = 0, mid = '', nN = -1, qb = 0;
   const key = k => 'ob_' + k;
   /* ---------- 一、這張圖現在能不能擺 ---------- */
-  const has = id => !!T.MAP[id] && G.CHEAT.on.obst;
+  const has = id => !!T.MAP[id];
+  /* 有任務的圖：正在打怪的照放（KILLQ）；進圖以後換成撿東西、調查、找人說話，留著、只讓開擋到的那一塊（STAYQ）；演戲、護送、守點整批收 */
+  const KILLQ = c => c.t === 'kill' && !c.acts && !c.escort, STAYQ = c => /^(kill|look|gather|talk)$/.test(c.t) && !c.acts && !c.escort;
   const evOn = () => { const E = G.EV && G.EV.cur; return !!(E && !E.done); };
-  const busyAt = id => { const E = G.EV, w = E && E.world ? E.world() : {}, S = G.SAVE.data; return !!((E && E.busyX && E.busyX(id)) || evOn() || (w.map === id && w.k && !w.done) || (G.MYE && G.MYE.cur) || (S.war && S.war.map === id) || (G.HKID && G.HKID.busy(id)) || (G.GDROAM && G.ROAMIDS && G.ROAMIDS.has(id) && G.GDROAM.busy(id)) || (G.ENDING && G.ENDING.cine)); };
+  const busyAt = id => { const E = G.EV, w = E && E.world ? E.world() : {}, S = G.SAVE.data; return !!((E && E.busyX && E.busyX(id, KILLQ)) || evOn() || (w.map === id && w.k && !w.done) || (G.MYE && G.MYE.cur) || (S.war && S.war.map === id) || (G.HKID && G.HKID.busy(id)) || (G.GDROAM && G.ROAMIDS && G.ROAMIDS.has(id) && G.GDROAM.busy(id)) || (G.ENDING && G.ENDING.cine)); };
   const hideNow = () => { const B = G.BOSS && G.BOSS.enc, E = G.EV && G.EV.cur, Q = G.QSTAGE; return !!((B && !B.done) || (E && !E.done && !E.quiet) || (G.QWAVE && G.QWAVE.on) || (Q && (Q.Z || Q.C || Q.K || Q.R)) || (G.KENGO && G.KENGO.on) || (G.ENDING && G.ENDING.cine) || qb); };
   /* ---------- 二、抽擺法、換成座標 ---------- */
   function cols(d) { const o = {}; let a = 1e9, b = -1; for (let x = 0; x < d.w; x += 8) { let y0 = 0, y1 = 0, n = 0; for (let y = 200; y < d.h; y += 4) if (SC.walkable(x, y)) { if (!n) y0 = y; y1 = y; n++; } if (n > 30) { o[x] = [y0 + 14, y1 - 10]; a = Math.min(a, x); b = Math.max(b, x); } } return { o, a: a + 40, b: b - 40 }; }
-  function build(set, th, C) { const A = T.TH[th], K = { R: any(A.R), C: A.C }, lp = any(A.L), out = []; K.r = A.R.find(k => k !== K.R) || K.R; K.L = lp[0]; K.l = lp[1]; K.B = any(A.B); const mir = Math.random() < 0.5;   /* 一半機會左右對調；每一件再稍微錯開，同一組每次也不一樣 */
+  function build(set, th, C) { const A = T.TH[th], K = { R: any(A.R), C: A.C }, out = []; K.r = A.R.find(k => k !== K.R) || K.R; for (const q of ['L', 'W']) if (A[q]) [K[q], K[q.toLowerCase()]] = any(A[q]); K.B = any(A.B); const mir = Math.random() < 0.5;   /* 一半機會左右對調；每一件再稍微錯開，同一組每次也不一樣 */
     const px = u => Math.round((C.a + (C.b - C.a) * Math.max(0, Math.min(1, (mir ? 1 - u : u) + R01(-0.03, 0.03)))) / 8) * 8, long = k => /^(tree|log|pillar)$/.test(k), tilt = k => (long(k) ? R01(6, 20) : k === 'skiff' ? R01(4, 13) : 0) * (Math.random() < 0.5 ? -1 : 1) * Math.PI / 180;
-    const mk = (r, x, y, g, rel) => { const k = K[r]; return { k, x, y, w: +(T.OB[k].w * rel * (/^[RrL]$/.test(r) ? GS[g] * R01(0.92, 1.08) : 1)).toFixed(2), an: tilt(k), fl: Math.random() < 0.5 ? 1 : 0 }; };
+    const mk = (r, x, y, g, rel) => { const k = K[r]; return { k, x, y, w: +(T.OB[k].w * rel * (/^[RrLW]$/.test(r) ? GS[g] * R01(0.92, 1.08) : 1)).toFixed(2), an: tilt(k), fl: Math.random() < 0.5 ? 1 : 0 }; };
     for (const [r, u, v, g, rel, sat] of set) { const x = px(u), c = C.o[x]; if (!c) continue;
       if (r === 'B') { out.push({ b: K.B, x, y: c[0] + (c[1] - c[0]) * v }); continue; }
       const M = mk(r, x, c[0] + (c[1] - c[0]) * Math.max(0, Math.min(1, v + R01(-0.06, 0.06))), g, rel); out.push(M);
       for (const [r2, dx, dy, q] of sat || []) { const s = mk(r2, 0, 0, g, q); s.x = M.x + (mir ? -dx : dx) * (M.w + s.w) / 2 * hk(M.y); s.y = Math.max(c[0], Math.min(c[1], M.y + dy * hk(M.y))); out.push(s); } }
     return out; }
   const feet = o => { const D = T.OB[o.k]; return D && D.s ? G.STAND.feet(D.s, o.x, o.y, o.w / G.STAND.wide(D.s) * SC.depth(o.y) * (o.fl ? -1 : 1), o) : []; };
-  /* 不能擋到的地方：[x, y, 橫向要空多少（主角高）, 直向] */
-  function keep(d) { const P = [[H.x, H.y, 1.2, 0.7]]; for (const p of d.portals || []) { const q = N.exitPt(p); P.push([q.x, q.y, 2, 1.1]); if (p.arrival) P.push([p.arrival[0], p.arrival[1], 2, 1.1]); } for (const o of N.list) P.push([o.x, o.y, 1, 0.6]); for (const q of (G.TIDESEAT && G.TIDESEAT()) || []) P.push([q[0], q[1], 1.5, 1.2]);   /* 第 10 章的避潮台 */
-    for (const n of G.NPC) if (n && n.x > -900 && !n.nav && !n.follow && !n.fly) P.push([n.x, n.y, 1, 0.6]); return P; }
+  /* (x, y) 這個點會不會被這塊的圖擋住（在它後面、比它矮） */
+  const veil = (o, x, y) => { const D = o.k && T.OB[o.k]; if (!D || !D.s) return false; const k = hk(o.y); return y < o.y - 2 && y > o.y - G.STAND.tall(D.s) * o.w / (G.STAND.wide(D.s) || 1) * k && Math.abs(x - o.x) < o.w * k * 0.46; };
+  /* 地上要去撿、去調查的點（任務、探索、返回點）；跟著人走的不算 */
+  const looks = () => { const S = new Set(((G.HUB && G.HUB.marks) || []).concat((G.QST && G.QST.marks) || [])), o = []; for (const m of S) if (m.kind === 'look' && !m.n && !m.hide && !m.dead && m.x > -900) { if (G.OBJSIDE) G.OBJSIDE(m); o.push(m); } return o; };
+  const covers = (o, P) => hitP(feet(o), P) || P.some(p => p[4] && veil(o, p[0], p[1]));
+  /* 不能擋到的地方：[x, y, 橫向要空多少（主角高）, 直向, 1＝也不能被圖擋住] */
+  function keep(d) { const P = [[H.x, H.y, 1.2, 0.7]]; for (const a of T.FIX[SC.id] || []) P.push([a[0], a[1], 1, 0.6, 1]); for (const p of d.portals || []) { const q = N.exitPt(p); P.push([q.x, q.y, 2, 1.1]); if (p.arrival) P.push([p.arrival[0], p.arrival[1], 2, 1.1]); } for (const o of N.list) P.push([o.x, o.y, 1, 0.6, 1]); for (const m of looks()) P.push([m.x, m.y, 1, 0.6, 1]);
+    for (const q of G.QST.L) { const s = G.QST.state(q.id); if (s && !s.done) for (let i = s.s + 1; i < q.steps.length && q.steps[s.s].map === SC.id && q.steps[i].map === SC.id; i++) { const c = q.steps[i]; if (/^(look|gather|talk)$/.test(c.t)) for (const z of c.spots || [c]) { const a = G.QST.at(z), m = { x: a[0], y: a[1], kind: c.t === 'talk' ? 'talk' : 'look', label: z.label || c.label || '調查', objk: z.obj, _rs: z.pin ? 1 : 0 }; if (G.OBJSIDE) G.OBJSIDE(m); P.push([m.x, m.y, 1, 0.6, 1]); } } }   /* 打完怪以後要撿、要調查、要找人說話的位置，先空出來 */ for (const q of (G.TIDESEAT && G.TIDESEAT()) || []) for (const u of [0, -0.8, 0.8]) P.push([q[0] + u * hk(q[1]), q[1], 1, 1.2, 1]);   /* 第 10 章的避潮台 */
+    for (const n of G.NPC) if (n && n.x > -900 && !n.nav && !n.follow && !n.fly) P.push([n.x, n.y, 1, 0.6, 1]); return P; }
   const hitP = (F, P) => P.some(([x, y, rx, ry]) => { const k = hk(y); return F.some(q => Math.hypot((x - q.x) / (q.ax + rx * k), (y - q.y) / (q.ay + ry * k)) < 1); });
   /* 從主角站的地方走一遍：每個出口都到得了，而且沒有被圍起來的一大塊 */
   function open9(d, F, P) { const g = 8, w = Math.ceil(d.w / g), h = Math.ceil(d.h / g), M = new Uint8Array(w * h); let all = 0;
     for (let j = 25; j < h; j++) for (let i = 0; i < w; i++) { const x = i * g + 4, y = j * g + 4; if (!SC.walkable(x, y)) continue; const k = hk(y); let b = 0; for (const q of F) { const ax = q.ax + 0.34 * k, ay = q.ay + 0.13 * k, dx = x - q.x, dy = y - q.y; if (dx < ax && dx > -ax && dy < ay && dy > -ay && Math.hypot(dx / ax, dy / ay) < 1) { b = 1; break; } } M[j * w + i] = b ? 3 : 1; }
     const near = (x, y) => { const i = Math.round((x - 4) / g), j = Math.round((y - 4) / g); for (let r = 0; r < 9; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = (j + b) * w + i + a; if (i + a >= 0 && i + a < w && (M[c] & 1) && M[c] !== 3) return c; } return -1; };
     const flood = (s, ok, f) => { const Q = [s], S = new Uint8Array(w * h); S[s] = 1; while (Q.length) { const c = Q.pop(), i = c % w; f(c); for (const e of [i ? c - 1 : -1, i < w - 1 ? c + 1 : -1, c - w, c + w]) if (e >= 0 && e < S.length && !S[e] && ok(M[e])) { S[e] = 1; Q.push(e); } } return S; };
-    const s = near(H.x, H.y); if (s < 0) return false; let n = 0; flood(s, v => v > 0, c => { if (M[c] === 1) all++; }); const S = flood(s, v => v === 1, () => n++);
-    if (n < all * 0.93) return false; for (const p of d.portals || []) { const q = N.exitPt(p), c = near(q.x, q.y); if (c < 0 || !S[c]) return false; } return true; }
+    const s = near(H.x, H.y); if (s < 0) return false; let n = 0; const S1 = flood(s, v => v > 0, c => { if (M[c] === 1) all++; }); const S = flood(s, v => v === 1, () => n++);
+    if (n < all * 0.93) return false; for (const p of d.portals || []) { const q = N.exitPt(p), c = near(q.x, q.y); if (c >= 0 && S1[c] && !S[c]) return false; } return true; }   /* 本來就走不到的（用選單去的）不算 */
   function fit(d, set, th, C, P, S0) { const out = [], F = []; for (const o of build(set, th, C)) { const x0 = o.x; let ok = 0;
-      for (const dx of [0, 40, -40, 80, -80, 120, -120]) { o.x = x0 + dx; if (!SC.walkable(o.x, o.y)) continue; const f = o.b ? [{ x: o.x, y: o.y, ax: 0.3 * hk(o.y), ay: 0.12 * hk(o.y) }] : feet(o); const k = hk(o.y); if (hitP(f, P) || S0.some(s => f.some(q => Math.hypot((s.x - q.x) / (q.ax + s.ax + 0.3 * k), (s.y - q.y) / (q.ay + s.ay + 0.45 * k)) < 1))) continue; if (dx && out.some(b => b.k && Math.hypot((b.x - o.x) / ((b.w + (o.w || 0.6)) * 0.36 * k), (b.y - o.y) / (0.9 * k)) < 1)) continue;   /* 為了讓位挪過來的，不疊在自己人身上 */ ok = 1; out.push(o); if (!o.b) F.push(...f); break; } }
+      for (const dx of [0, 40, -40, 80, -80, 120, -120]) { o.x = x0 + dx; if (!SC.walkable(o.x, o.y)) continue; const f = o.b ? [{ x: o.x, y: o.y, ax: 0.3 * hk(o.y), ay: 0.12 * hk(o.y) }] : feet(o); const k = hk(o.y); if (hitP(f, P) || P.some(p => p[4] && veil(o, p[0], p[1])) || S0.some(s => f.some(q => Math.hypot((s.x - q.x) / (q.ax + s.ax + 0.3 * k), (s.y - q.y) / (q.ay + s.ay + 0.45 * k)) < 1))) continue; if (dx && out.some(b => b.k && Math.hypot((b.x - o.x) / ((b.w + (o.w || 0.6)) * 0.36 * k), (b.y - o.y) / (0.9 * k)) < 1)) continue;   /* 為了讓位挪過來的，不疊在自己人身上 */ ok = 1; out.push(o); if (!o.b) F.push(...f); break; } }
     const n9 = set.reduce((a, e) => a + (e[0] === 'B' ? 0 : 1 + (e[5] || []).length), 0);   /* 至少放得下七成，不然換一組 */ return out.filter(o => o.k).length >= n9 * 0.7 ? (open9(d, F, P) ? out : null) : null; }
-  function pick(id, th) { const la = LAST[id], f = OB.force; if (f) return [[f, mix(T.SET[f].map((_, i) => i))]]; let B = BAG[th]; if (!B || !B.length) { B = BAG[th] = []; const od = T.ODD; for (const k in od) for (let i = 0; i < od[k]; i++) B.push(k); BAG[th] = B = mix(B); }
-    let i = B.findIndex(k => !la || k !== la.lk); if (i < 0) i = 0; const lk = B.splice(i, 1)[0]; return [lk].concat(mix(Object.keys(T.ODD).filter(k => k !== lk && (!la || k !== la.lk)))).map(k => [k, mix(T.SET[k].map((_, j) => j))]); }
+  /* 這種地圖排得出來的那幾組（沒有小船、石柱的地圖，用到 L 的不抽；倒樹只在有樹的地圖） */
+  const sets = (k, th) => mix(T.SET[k].map((_, i) => i).filter(i => T.SET[k][i].every(e => !/^[LW]$/.test(e[0]) || T.TH[th][e[0]])));
+  function pick(id, th) { const la = LAST[id], f = OB.force, od = T.TH[th].W ? T.ODW : T.ODD; if (f) return [[f, sets(f, th)]]; let B = BAG[th]; if (!B || !B.length) { B = BAG[th] = []; for (const k in od) for (let i = 0; i < od[k]; i++) B.push(k); BAG[th] = B = mix(B); }
+    let i = B.findIndex(k => !la || k !== la.lk); if (i < 0) i = 0; const lk = B.splice(i, 1)[0]; return [lk].concat(mix(Object.keys(od).filter(k => k !== lk && (!la || k !== la.lk)))).map(k => [k, sets(k, th)]); }
   /* ---------- 三、進圖 ---------- */
   function enter(id) { L = []; al = 0; mid = ''; if (!has(id) || busyAt(id)) return false; const d = SC.def, th = T.MAP[id], P = keep(d), S0 = G.STAND.solids().filter(q => !(q.o && q.o.nav)).slice(), la = LAST[id]; let got = null;
     if (la && !OB.force && Date.now() - la.t < 600000) got = la; else { const C = cols(d); if (C.b < 0) return false; for (const [lk, gs] of pick(id, th)) { for (const gi of gs) { const q = fit(d, T.SET[lk][gi], th, C, P, S0); if (q) { got = LAST[id] = { lk, gi, L: q, t: Date.now() }; break; } } if (got) break; } }
@@ -508,8 +518,10 @@ G.MOD(245, '24_obst', (function () {
   const OFF = o => { if (!o.off) { o.off = o.gone = 1; o.offT = G.t; } };
   /* ---------- 四、每格 ---------- */
   function step() { if (!mid) return; if (SC.id !== mid) { L = []; mid = ''; return; }
-    if (G.t % 60 === 0) qb = G.EV && G.EV.busyX && G.EV.busyX(mid) ? 1 : 0;   /* 走進來以後才接到、會用到這張圖的任務 */ const to = hideNow() ? 0 : 1; al += Math.max(-0.04, Math.min(0.04, to - al));
-    if (G.t % 30 === 0 && G.NPC.length !== nN) { nN = G.NPC.length; const P = G.NPC.filter(n => n && n.x > -900 && !n.nav && !n.follow && !n.deco && !n.walking && n.st !== 'walk' && !(G.PARTY && G.PARTY.list.includes(n))).map(n => [n.x, n.y, 0.3, 0.2]); if (P.length) for (const o of L) if (!o.off && hitP(feet(o), P)) OFF(o); }   /* 後來才站出來的人：那一件自己收掉 */
+    if (G.t % 60 === 0) qb = G.EV && G.EV.busyX && G.EV.busyX(mid, STAYQ) ? 1 : 0;   /* 走進來以後才接到、會用到這張圖的任務 */ const to = hideNow() ? 0 : 1, a0 = al; al += Math.max(-0.04, Math.min(0.04, to - al));
+    if (a0 < 0.5 && al >= 0.5) { const P = [H].concat(G.PARTY ? G.PARTY.list : [], G.MALLY ? G.MALLY.list : [], G.E.filter(e => e.st !== 'dead'), G.LOOT).filter(q => q && q.x > -900).map(q => [q.x, q.y, 0.3, 0.2]).concat(looks().map(m => [m.x, m.y, 0.6, 0.35, 1])); for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 演完要回來的時候，有人或東西在那裡的那一塊就不回來 */
+    if (G.t % 30 === 15) { const P = looks().map(m => [m.x, m.y, 0.6, 0.35, 1]); if (P.length) for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 打完怪才出現的東西：擋到它的那一塊自己收掉 */
+    if (G.t % 30 === 0 && G.NPC.length !== nN) { nN = G.NPC.length; const P = G.NPC.filter(n => n && n.x > -900 && !n.nav && !n.follow && !n.walking && n.st !== 'walk' && !(G.PARTY && G.PARTY.list.includes(n))).map(n => [n.x, n.y, 0.3, 0.2, n.deco || n._dec || n.objd || n.valve ? 1 : 0]); if (P.length) for (const o of L) if (!o.off && covers(o, P)) OFF(o); }   /* 後來才站出來的人、才出現的東西：擋到的那一件自己收掉 */
     for (const o of L) if (o.off) o.al = Math.max(0, o.al - 0.03); if (G.t % 60 === 0) L = L.filter(o => o.al > 0); }
   /* ---------- 五、擋箭、撞上去 ---------- */
   const inF = (o, x, y, ax, ay) => { const k = hk(o.y); return Math.abs(x - o.x) < o.w * k && Math.abs(y - o.y) < k && feet(o).some(q => Math.hypot((x - q.x) / (q.ax + ax * k), (y - q.y) / (q.ay + ay * k)) < 1); };
@@ -519,6 +531,9 @@ G.MOD(245, '24_obst', (function () {
       G.damageOni(e, 1, true, false, { rune: 1 }); e.kb = 0; e.stun = Math.max(e.stun || 0, 60); SC.shake = Math.max(SC.shake || 0, 4); if (G.ICO) G.ICO.burst({ x: nx, y: e.y }, 'fxp_rock_chip', 4, { z: 0.6 }); G.FX.push({ k: 'dust', x: nx, y: e.y, t: 0, life: 18 }); return true; } return false; }
   /* 妖怪往 f 那邊退，1.5 個主角高以內會不會撞到東西（330 G.BLOW 用） */
   const back = (e, f) => { if (!L.length || al < 0.5) return false; const k = hk(e.y); return L.some(o => !o.off && feet(o).some(q => { const d = (q.x - e.x) * f - q.ax; return d > -0.1 * k && d < 1.5 * k && Math.abs(q.y - e.y) < q.ay + 0.02 * k; })); };
+  /* 掉下來的東西（錢、材料、裝備、寶珠；03 的 lootStep 第一格叫）：在腳底裡、被圖擋住 → 移到最近的看得到、走得到的地方 */
+  function drop(l) { if (!L.length || al < 0.5) return; const k = hk(l.y), R = L.filter(o => !o.off && Math.abs(o.x - l.x) < 400), F = [].concat(...R.map(feet)), bad = (x, y) => R.some(o => veil(o, x, y)) || F.some(q => Math.hypot((x - q.x) / (q.ax + 0.35 * k), (y - q.y) / (q.ay + 0.16 * k)) < 1);
+    if (!bad(l.x, l.y)) return; for (let r = 8; r <= 320; r += 8) for (let a = 0; a < 6.283; a += 8 / r) { const x = l.x + Math.cos(a) * r, y = l.y + Math.sin(a) * r * 0.7; if (SC.walkable(x, y) && !bad(x, y)) { l.x = x; l.y = y; return; } } }
   /* ---------- 六、畫 ---------- */
   function pic(k, x, y, w, an, fl, a) { const im = G.IMG[k]; if (!im || a <= 0) return; const q = hk(y), W = w * q, hh = W * im.height / im.width; if (G.shE) G.shE(ctx, x, y - 0.03 * q, W * 0.46, Math.min(0.2 * q, W * 0.11), null, 0.3 * a); ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y - hh / 2); if (an) ctx.rotate(an); if (fl) ctx.scale(-1, 1); ctx.drawImage(im, -W / 2, -hh / 2, W, hh); ctx.restore(); }
   function draw(o) { const V = SC.view(), D = T.OB[o.k]; if (Math.abs(o.x - SC.cam.x) > V.vw / 2 + o.w * 80) return; const k = hk(o.y), h = G.STAND.tall(D.s) * o.w / (G.STAND.wide(D.s) || 1) * k, k0 = hk(H.y);
@@ -529,7 +544,7 @@ G.MOD(245, '24_obst', (function () {
     OC.add = function (Ls) { oa(Ls); if (!mid || mid !== SC.id) return; for (const o of L) Ls.push({ y: o.y, oc: { fn: () => draw(o) } }); };
     G.STAND.src(put => { if (!mid || mid !== SC.id || al < 0.5) return; for (const o of L) { const s = T.OB[o.k].s; if (s && !o.off) put(s, o.x, o.y, o.w / G.STAND.wide(s) * SC.depth(o.y) * (o.fl ? -1 : 1), o); } });
     const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = ls0.apply(this, arguments); step(); return r; }; const e0 = SC.enter.bind(SC); SC.enter = function () { OB._t = G.t; L = []; mid = ''; return e0.apply(this, arguments); }; })();
-  const OB = G.OBST = { T, has, enter, shot, slam, back, force: null, cur: '', re: id => { delete LAST[id]; }, get L() { return L; }, get al() { return al; } };
+  const OB = G.OBST = { T, has, enter, shot, slam, back, drop, veil, feet, force: null, cur: '', re: id => { delete LAST[id]; }, get L() { return L; }, get al() { return al; } };
 }));
 
 /* ■ 25_walk
@@ -558,7 +573,7 @@ G.MOD(250, '25_walk', (function () {
   const cell = (k, x, y) => { const cx = (x / k.s) | 0, cy = (y / k.s) | 0; return cx < 0 || cy < 0 || cx >= k.w || cy >= k.h ? -1 : cy * k.w + cx; };
   const walk0 = SC.walkable;
   SC.walkable = function (x, y) { const k = this.def && this.def.mask; if (!k) return walk0.call(this, x, y); const i = cell(k, x, y); return i >= 0 && k.m[i] === 1; };
-  SC.room = function (x, y) { const k = this.def && this.def.mask; if (!k) return this.walkable(x, y) ? 3 : 0; const i = cell(k, x, y), r = i < 0 ? 0 : k.d[i]; return r && G.STAND && G.STAND.inside(x, y) ? 0 : r; };   /* 場景裡的車、攤子、柱子那一塊也算沒有空位（69_stand） */
+  SC.room = function (x, y) { const k = this.def && this.def.mask; if (!k) return this.walkable(x, y) && !(G.STAND && G.STAND.inside(x, y)) ? 3 : 0; const i = cell(k, x, y), r = i < 0 ? 0 : k.d[i]; return r && G.STAND && G.STAND.inside(x, y) ? 0 : r; };   /* 場景裡的車、攤子、柱子那一塊也算沒有空位（69_stand） */
   /* 附近的牆朝哪裡擋：回傳「離開牆」的方向（單位長）；附近沒有牆＝null */
   SC.edge = function (x, y) { const k = this.def && this.def.mask; if (!k) return null; const cx = (x / k.s) | 0, cy = (y / k.s) | 0; let gx = 0, gy = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const r2 = i * i + j * j; if (!r2 || r2 > 10) continue; const a = cx + i, b = cy + j; if (a >= 0 && b >= 0 && a < k.w && b < k.h && k.m[b * k.w + a] === 1) continue; const w = 1 / r2; gx -= i * w; gy -= j * w; } const L = Math.hypot(gx, gy); return L > 0.15 ? [gx / L, gy / L] : null; };
   /* 最近的符合點：kind＝'open'（離邊 ≥3 格）／'edge'（可走且離邊 ≤2 格）／'walk' */
@@ -598,7 +613,7 @@ G.MOD(250, '25_walk', (function () {
   const PT = { d: null, q: null };
   /* 妖怪生成：所有呼叫（自動重生、事件、劇情、頭目召喚）都先校正位置 */
   const sp0 = G.spawnOni;
-  G.spawnOni = function (x, y, ...a) { if (SC.def && SC.def.mask && SC.room(x, y) < 2) { const p = SC.snap(x, y, 'open', 420) || SC.snap(x, y, 'walk', 700); if (p) { x = p[0]; y = p[1]; } } return sp0(x, y, ...a); };
+  G.spawnOni = function (x, y, ...a) { if (SC.def && (SC.def.mask ? SC.room(x, y) < 2 : G.STAND && G.STAND.inside(x, y))) { const p = SC.snap(x, y, 'open', 420) || SC.snap(x, y, 'walk', 700); if (p) { x = p[0]; y = p[1]; } } return sp0(x, y, ...a); };
   const de0 = SC.drawExits.bind(SC);
   SC.drawExits = function () { if (G.CHEAT && G.CHEAT.on.walk) { const c = overlay(); if (c) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, c.width * SC.def.mask.s, c.height * SC.def.mask.s); ctx.restore(); }
       else G.txt('（此地圖尚未製作可走遮罩）', G.H.x, G.H.y - 90, 12, '#ffd0c8', 'center'); } return de0(); };
