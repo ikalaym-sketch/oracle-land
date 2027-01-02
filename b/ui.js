@@ -25,6 +25,7 @@ try{(function(){
 
 
 
+
 G.MOD(3670, '437_story_hud', (function () {
   'use strict';
   const ctx = G.ctx, SU = G.SUMI = {}, H = G.H;
@@ -242,6 +243,8 @@ G.MOD(3680, '438_ink_page', (function () {
   const same = IP.same = (L, max, s, w, min) => Math.min(...L.map(t => fit(t, max, s, w, min)[1]));
   IP.wid = wid; const chev = IP.chev = (x, y, r, c) => { ctx.strokeStyle = c; ctx.lineWidth = 1.5 * IP.z; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.stroke(); ctx.lineCap = 'butt'; };
   const hit = (x, y, w, h, f) => M.hits.push({ x, y, w, h, f });
+   
+  const mark = IP.mark = (k, x, y, w, h) => { if (G.TUT && G.TUT.on) M.nm[k] = [x, y, w, h]; }; M.nm = {};
   const line = IP.line = (x, y, w, c, t) => { ctx.fillStyle = c || C.line; ctx.fillRect(x, y, w, t || .8); };
   const dia = IP.dia = (x, y, r, c) => { ctx.fillStyle = c || C.red; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); };
    
@@ -263,8 +266,8 @@ G.MOD(3680, '438_ink_page', (function () {
       if (it.tag) { T(it.tag, x + w - 12 * z, yy + RH / 2 + 2, 11, on ? '#FFDFA8' : it.tagc || C.sub, 'right', 700); }
       let nx = x + 8 * z; if (it.mark !== undefined) { const r = 5.2 * z, my = yy + RH / 2; if (it.mark) dia(nx + r, my, r, C.red); else { ctx.strokeStyle = 'rgba(110,74,48,.6)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(nx + r, my - r); ctx.lineTo(nx + r * 2, my); ctx.lineTo(nx + r, my + r); ctx.lineTo(nx, my); ctx.closePath(); ctx.stroke(); } nx += r * 2 + 9 * z; } else if (it.icon && w > 165 * z) { const is = Math.min(27 * z, RH - 7 * z), cx = x + 8 * z + is / 2, cy = yy + RH / 2; ctx.fillStyle = '#2B211A'; ctx.beginPath(); ctx.arc(cx, cy, is / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = it.ring || 'rgba(224,172,88,.75)'; ctx.lineWidth = 1.2; ctx.stroke(); it.icon(cx - is * .4, cy - is * .4, is * .8); nx += is + 7 * z; }
       IP.lines(Q, i, nx, yy + RH / 2 + 2, on ? C.cream : it.dim ? C.dim : it.col || C.ink, 'left', on ? 900 : 700);
-      const t0 = Math.max(yy, y), b0 = Math.min(yy + RH, y + h); if (b0 > t0) hit(x - 4 * z, t0, w, b0 - t0, () => set(i)); });
-    ctx.restore(); IP.more(x + w / 2 - 4 * z, y + h + 5 * z, -off + h < tot - 4); };
+      const t0 = Math.max(yy, y), b0 = Math.min(yy + RH, y + h); if (b0 > t0) { mark('row:' + it.n, x - 4 * z, t0, w, b0 - t0); hit(x - 4 * z, t0, w, b0 - t0, () => set(i)); } });
+    mark('list:' + key, x - 4 * z, y, w, Math.min(h, tot)); ctx.restore(); IP.more(x + w / 2 - 4 * z, y + h + 5 * z, -off + h < tot - 4); };
    
    
   const FD = new Map(); function fade(x, y, w, h, up) { const c0 = BG && BG.c; if (!c0) return; const D = c0.width / Math.ceil(G.LW * Math.min(2, G.DPR || 2)) * Math.min(2, G.DPR || 2), X = Math.max(0, Math.round(x * D)), Y = Math.round(y * D), W = Math.min(c0.width - X, Math.round(w * D)), H = Math.round(h * D), k = [BG.key, X, Y, W, H, up].join(); let c = FD.get(k); if (!c) { c = document.createElement('canvas'); c.width = Math.max(1, W); c.height = Math.max(1, H); const g = c.getContext('2d'); g.drawImage(c0, X, Y, W, H, 0, 0, W, H); g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, up ? H : 0, 0, up ? 0 : H); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.85, '#000'); g.fillStyle = q; g.fillRect(0, 0, W, H); FD.set(k, c); if (FD.size > 8) FD.delete(FD.keys().next().value); } ctx.drawImage(c, X / D, Y / D, W / D, H / D); }
@@ -274,7 +277,7 @@ G.MOD(3680, '438_ink_page', (function () {
     L.forEach((it, i) => { const cx = x + (i % cols + .5) * CW, yy = y + off + Math.floor(i / cols) * RH, cy = yy + r + 4 * z, on = i === cur; if (yy > y + h || yy + RH < y) return; IP.disc(cx, cy, r, on, it.ring); if (it.draw) { ctx.save(); if (it.dim) ctx.globalAlpha *= .4; it.draw(cx - r * .74, cy - r * .74, r * 1.48); ctx.restore(); }
       if (it.up) T('▲', cx + r * .72, cy - r * .68, 13, '#2F8F3A', 'center', 900); if (it.dot) { ctx.fillStyle = '#D8432C'; ctx.beginPath(); ctx.arc(cx - r * .74, cy - r * .7, 4 * z, 0, 6.283); ctx.fill(); } if (it.lk) { ctx.fillStyle = C.red; G.rr(cx + r * .42, cy + r * .5, 17 * z, 17 * z, 3); ctx.fill(); T('鎖', cx + r * .42 + 8.5 * z, cy + r * .5 + 9 * z, 10.5, C.cream, 'center', 900); }
       IP.lines(Q, i, cx, cy + r + 5 * z + (Q.two ? Q.L[i].length * .58 * Q.s * fsz() : lh / 2), on ? C.red : it.dim ? C.dim : C.ink, 'center', on ? 900 : 700); U.hit(cx - CW / 2, yy, CW, RH, () => set(i)); });
-    ctx.restore(); IP.more(x + w / 2, y + h + 1 * z, -off + h < tot - 6); };
+    mark('list:' + key, x, y, w, Math.min(h, tot)); ctx.restore(); IP.more(x + w / 2, y + h + 1 * z, -off + h < tot - 6); };
   IP.disc = (cx, cy, r, on, ring) => { const g = ctx.createRadialGradient(cx - r * .3, cy - r * .4, r * .1, cx, cy, r); g.addColorStop(0, on ? '#B53A26' : '#43332A'); g.addColorStop(1, on ? '#7E1E12' : '#251A14'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); ctx.strokeStyle = ring || (on ? '#E9B06A' : 'rgba(224,172,88,.8)'); ctx.lineWidth = Math.max(1.4, r * .05); ctx.stroke(); if (on) { ctx.strokeStyle = '#A02E1E'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r + 2.6, 0, 6.283); ctx.stroke(); } };
    
   IP.item = function (a, x, w, it, cmp, by, pt) {     const z = a.z, Rr = G.RPG, t = Rr.TPL[it.t], q = Rr.QUAL[it.q], st = Rr.itemStats(it), cs = cmp && cmp !== it ? Rr.itemStats(cmp) : null, req = Rr.reqOf(it), nm0 = Rr.name(it), y0 = IP.name(wid(nm0, 13, 900) > w - wid(q.n, 12, 900) - 24 * z ? nm0.replace(/^【[^】]*】/, '') : nm0, x, a.y + 48 * z, w, q.n, 20, UV.inv(q.c)), K = Math.max(1, G.FS0()), rh = Math.max(24 * z, 20.5 * fsz()), un = k => { const f = Rr.AFF[k]; return f ? f[2] || '' : ''; }, nm = k => Rr.STATN[k] || (Rr.AFF[k] || [k])[0], nf = (v, k) => (Math.abs(v) >= 1000 && un(k) !== '%' ? Math.round(v) : Math.round(v * 10) / 10) + un(k);
@@ -285,19 +288,19 @@ G.MOD(3680, '438_ink_page', (function () {
       const RL = G.RUNE && G.RUNE.lines ? G.RUNE.lines(it) : []; if (RL.length) { y += 6 * z; dia(x + 5 * z, y + 9 * z * K, 3.6 * z); T('靈紋・招式', x + 14 * z, y + 10 * z * K, 13, C.red, 'left', 900); y += 20 * z * K; for (const [s] of RL) y = IP.para(s, x + 14 * z, y, w - 14 * z, 12, C.ink); }
       return y + 4 * z; }); };
    
-  IP.sec = (h, v, x, y, w, col, s) => { const z = IP.z, K = Math.max(1, G.FS0()); dia(x + 5 * z, y + 9 * z * K, 3.6 * z); T(h, x + 14 * z, y + 10 * z * K, 13, C.red, 'left', 900); return IP.para(v, x + 14 * z, y + 19 * z * K, w - 14 * z, s || 13, col || C.ink) + 5 * z; };
+  IP.sec = (h, v, x, y, w, col, s) => { const z = IP.z, K = Math.max(1, G.FS0()); mark('sec:' + h, x, y, w, 40 * z * K); dia(x + 5 * z, y + 9 * z * K, 3.6 * z); T(h, x + 14 * z, y + 10 * z * K, 13, C.red, 'left', 900); return IP.para(v, x + 14 * z, y + 19 * z * K, w - 14 * z, s || 13, col || C.ink) + 5 * z; };
    
   IP.btns = function (x, y, w, L) { const z = IP.z, n = L.length, mw = n === 1 ? Math.min(w, 176 * z) : (w - (n - 1) * 5 * z) / n; let bx = n === 1 ? x + (w - mw) / 2 : x; const h = IP.BH(), bs = same(L.map(q => String(q[0])), mw - Math.min(h * 1.1, mw * .3), 15, 900, 9.5); for (const [t, f, k] of L) { IP.btn(bx, y, mw, h, t, f, k || 'sub', n > 1 ? bs : 0); bx += mw + 5 * z; } };
    
   IP.more = function (x, y, on) { if (!on) return; const z = IP.z, d = Math.sin(performance.now() / 260) * 1.2; ctx.fillStyle = C.red; ctx.beginPath(); ctx.moveTo(x - 6 * z, y - 3 + d); ctx.lineTo(x + 6 * z, y - 3 + d); ctx.lineTo(x, y + 4 * z + d); ctx.closePath(); ctx.fill(); };
   IP.seal = function (t, rx, cy, col) { const z = IP.z, w = wid(t, 12, 700) + 14 * z, h = 19 * z * Math.max(1, G.FS0() * .96); ctx.fillStyle = col || C.red; G.rr(rx - w, cy - h / 2, w, h, 3); ctx.fill(); T(t, rx - w / 2, cy + 1, 12, C.cream, 'center', 700); return w; };
-  IP.name = function (t, x, y, w, seal, s, sc) { const z = IP.z, sw = seal ? IP.seal(seal, x + w, y, sc) + 8 * z : 0; TF(t, x, y, w - sw, s || 24, C.ink, 'left', 900, 13); const ly = y + 17 * z * Math.max(1, G.FS0()); line(x, ly, w, 'rgba(110,74,48,.6)', 1); return ly + 6 * z; };
+  IP.name = function (t, x, y, w, seal, s, sc) { const z = IP.z; mark('name', x, y - 17 * z, w, 36 * z); const sw = seal ? IP.seal(seal, x + w, y, sc) + 8 * z : 0; TF(t, x, y, w - sw, s || 24, C.ink, 'left', 900, 13); const ly = y + 17 * z * Math.max(1, G.FS0()); line(x, ly, w, 'rgba(110,74,48,.6)', 1); return ly + 6 * z; };
    
   IP.diff = function (x, y, w, h, L, cur, set) { const n = L.length, iw = w / n, ds = same(L.map(it => String(it.t)), iw - 6, 13.5, 900, 9.5); L.forEach((it, i) => { const ix = x + i * iw, on = i === cur; if (on) BR('red', ix - 2, y + h * .06, iw + 2, h * .88, Math.min(20 * IP.z, iw * .3), ''); TF(it.t, ix + iw / 2, y + h / 2 + 2, iw - 6, ds, on ? C.cream : it.off ? C.dim : C.ink, 'center', on ? 900 : 700); if (!on && !it.off) hit(ix, y, iw, h, () => set(i)); }); return y + h; };
-  IP.row = function (l, v, x, y, w, h, col) { T(l, x, y + h / 2 + 1, 13, C.sub, 'left', 700); const lw = wid(l, 13, 700); if (v !== undefined) TF(v, x + w, y + h / 2 + 1, w - lw - 12 * IP.z, 13, col || C.ink, 'right', 700); line(x, y + h - .5, w); return y + h; };
+  IP.row = function (l, v, x, y, w, h, col) { mark('line:' + l, x, y, w, h); T(l, x, y + h / 2 + 1, 13, C.sub, 'left', 700); const lw = wid(l, 13, 700); if (v !== undefined) TF(v, x + w, y + h / 2 + 1, w - lw - 12 * IP.z, 13, col || C.ink, 'right', 700); line(x, y + h - .5, w); return y + h; };
   IP.rh = () => Math.max(26 * IP.z, 22 * fsz());
    
-  IP.btn = function (x, y, w, h, t, f, kind, fs) { const off = kind === 'off', sub = kind === 'sub'; ctx.save(); if (off) ctx.globalAlpha *= .42; BR(sub ? 'cream' : 'a', x, y, w, h, Math.min(h * .9, w * .24), 'both'); ctx.restore(); TF(t, x + w / 2, y + h / 2 + 2, w - Math.min(h * 1.1, w * .3), fs || (sub ? 14 : 15.5), sub ? C.ink : off ? '#5A4634' : C.cream, 'center', 900); if (f) hit(x, y - 3, w, h + 6, f); };
+  IP.btn = function (x, y, w, h, t, f, kind, fs) { const off = kind === 'off', sub = kind === 'sub'; ctx.save(); if (off) ctx.globalAlpha *= .42; BR(sub ? 'cream' : 'a', x, y, w, h, Math.min(h * .9, w * .24), 'both'); ctx.restore(); TF(t, x + w / 2, y + h / 2 + 2, w - Math.min(h * 1.1, w * .3), fs || (sub ? 14 : 15.5), sub ? C.ink : off ? '#5A4634' : C.cream, 'center', 900); mark('btn:' + String(t).split('　')[0], x, y - 3, w, h + 6); if (f) hit(x, y - 3, w, h + 6, f); };
   IP.BH = () => 37 * IP.z * Math.min(1.12, Math.max(1, G.FS0()));
   IP.para = function (t, x, y, w, s, col, lh, wt, max) { ctx.font = `${wt || 700} ${s * fsz()}px ${F()}`; let L = G.wrap(String(t), w); if (max && L.length > max) { L = L.slice(0, max); L[max - 1] = L[max - 1].slice(0, -1) + '…'; } lh = (lh || s * 1.5) * fsz(); L.forEach((q, i) => T(q, x, y + lh * (i + .5), s, col || C.ink, 'left', wt || 700)); return y + L.length * lh; };
 
@@ -352,27 +355,27 @@ G.MOD(3680, '438_ink_page', (function () {
   IP.open = function (o) { IP.preload(); SW0 = { k: '', t: 0 }; UV.openNpc({ glyph: '', title: o.title, ink: o, draw() {}, onClose: () => { if (o.onClose) o.onClose(); } }); };
    
   IP.free = () => { BG = null; FD.clear(); PC.clear(); BI.clear(); SI.clear(); }; { const cl0 = M.close; M.close = function () { const r = cl0.apply(this, arguments); if (!M.open) IP.free(); return r; }; }
-  IP.frame = function (o) { M.hits = []; M.area = []; const FS = G.FS; G.FS0 = FS; const pine = o.pine !== false, g = geo(pine), z = IP.z = g.z; IP.tall = Math.max(1, Math.min(1.35, g.LH / (390 * z)));     G.FS = () => FS() * z; if (BG === null) BG = undefined;
+  IP.frame = function (o) { M.hits = []; M.area = []; M.nm = {}; const FS = G.FS; G.FS0 = FS; const pine = o.pine !== false, g = geo(pine), z = IP.z = g.z; IP.tall = Math.max(1, Math.min(1.35, g.LH / (390 * z)));     G.FS = () => FS() * z; if (BG === null) BG = undefined;
     try { ctx.drawImage(compose(g), 0, 0, G.LW, G.LH); const K = Math.min(1.18, Math.max(1, FS()));
        
       const lx = g.sl + (g.sl > 20 ? 0 : 12 * z), ty = G.SAFE.t + 40 * z, tab = o.tabs ? o.tabs() : [], is = 28 * z * K, mr = g.sl + g.mw; if (!o.bare) { icon(o.icon, lx, ty - is / 2, is); TF(o.title, lx + is + 7 * z, ty + 1, mr - lx - is - 9 * z, 20, C.gold, 'left', 900, 12); if (o.titleTap) hit(0, 0, mr, ty + is * .7, o.titleTap); }
       const st = o.stat && o.stat(), sy = g.bot - 26 * z, t0 = ty + 48 * z, ph = tab.length > 1 ? Math.min(46 * z, (sy - 32 * z * K - t0) / (tab.length - 1)) : 0, th = Math.min(32 * z * K, ph ? ph - 4 * z : 99);
       tab.forEach((b, i) => { const cy = t0 + i * ph, on = !!b.on; if (on) { BR('cream', lx - 14 * z, cy - th / 2, mr + 26 * z - lx + 14 * z, th, 40 * z, 'flip'); dia(lx + 5 * z, cy, 4.2 * z); } TF(b.t, lx + 17 * z, cy + 2, mr - lx - 17 * z, 17, on ? C.ink : b.off ? '#8E8068' : C.cream, 'left', on ? 900 : 700);
-        if (b.dot) dia(lx + 17 * z + Math.min(wid(b.t, 17, 700), mr - lx - 17 * z) + 7 * z, cy - 7 * z, 3 * z, '#E2563C'); if (!on) hit(Math.max(0, lx - 14 * z), cy - ph / 2, mr + 20 * z - lx + 14 * z, ph, () => { b.f(); }); });
+        if (b.dot) dia(lx + 17 * z + Math.min(wid(b.t, 17, 700), mr - lx - 17 * z) + 7 * z, cy - 7 * z, 3 * z, '#E2563C'); mark('tab:' + b.t, Math.max(0, lx - 14 * z), cy - ph / 2, mr + 20 * z - lx + 14 * z, ph); if (!on) hit(Math.max(0, lx - 14 * z), cy - ph / 2, mr + 20 * z - lx + 14 * z, ph, () => { b.f(); }); });
        
       if (!tab.length && o.host) { const q = bust(o.host); if (q.ok) { const top = ty + 26 * z, bh = Math.min(sy - 16 * z - top, 170 * z), c0 = art(q.im, bh); if (c0 && bh > 60) { const mx = mr + 14 * z - g.sl, k = Math.min(1, mx / c0.w), c = k < 1 ? art(q.im, bh * k) : c0; ctx.drawImage(c.c, g.sl + (mx - c.w) / 2 - 4 * z, sy - 14 * z - c.h, c.w, c.h); } } }
       const lk = o.link && o.link(); if (lk) { const w0 = Math.min(wid(lk.t, 15, 900), mr - lx - 22 * z); TF(lk.t, lx + 4 * z, sy, mr - lx - 22 * z, 15, C.gold, 'left', 900); chev(lx + 4 * z + w0 + 9 * z, sy, 4 * z, C.gold); hit(Math.max(0, lx - 10 * z), sy - 20 * z, w0 + 48 * z, 40 * z, lk.f); }
       if (st) { T(st[0], lx + 4 * z, sy, 13, '#CDBFA2', 'left', 700); const w0 = wid(st[0], 13, 700); TF(st[1], lx + 4 * z + w0 + 9 * z, sy, mr - lx - w0 - 13 * z, 15, C.gold, 'left', 900); }
        
       const nt = o.note && o.note(), aw = 20 * z, bw = wid('返回', 16, 900) + aw + 9 * z; if (nt) TF(nt, g.x, g.base + 1, g.r - g.x - bw - 24 * z, 13, C.gold, 'left', 700);
-      T('返回', g.r, g.base + 1, 16, C.cream, 'right', 900); { const x0 = g.r - bw, y0 = g.base - .5; ctx.strokeStyle = C.cream; ctx.lineWidth = 1.6 * z; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0 + aw, y0); ctx.lineTo(x0, y0); ctx.moveTo(x0 + 6 * z, y0 - 5 * z); ctx.lineTo(x0, y0); ctx.lineTo(x0 + 6 * z, y0 + 5 * z); ctx.stroke(); ctx.lineCap = 'butt'; } hit(g.r - bw - 18 * z, g.bot + 8 * z, bw + 18 * z + (G.LW - g.r), G.LH - g.bot - 8 * z, () => (o.back ? o.back() : 0) || M.close());
+      T('返回', g.r, g.base + 1, 16, C.cream, 'right', 900); { const x0 = g.r - bw, y0 = g.base - .5; ctx.strokeStyle = C.cream; ctx.lineWidth = 1.6 * z; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0 + aw, y0); ctx.lineTo(x0, y0); ctx.moveTo(x0 + 6 * z, y0 - 5 * z); ctx.lineTo(x0, y0); ctx.lineTo(x0 + 6 * z, y0 + 5 * z); ctx.stroke(); ctx.lineCap = 'butt'; } mark('back', g.r - bw - 10 * z, g.bot + 12 * z, bw + 20 * z, G.LH - g.S0 - g.bot - 20 * z); hit(g.r - bw - 18 * z, g.bot + 8 * z, bw + 18 * z + (G.LW - g.r), G.LH - g.bot - 8 * z, () => (o.back ? o.back() : 0) || M.close());
        
        
       const sp = o.strip && o.strip(); if (sp && sp.items.length) { const L = sp.items, mt = sp.more, m0 = mt ? wid(mt.t, 14, 900) + 26 * z : 0, x1 = g.r - bw - 26 * z - m0, r = Math.min(19 * z, (G.LH - g.S0 - g.bot) * .32), st1 = r * 2 + 8 * z, ar = 16 * z, n = Math.max(1, Math.min(L.length, Math.floor((x1 - g.x - ar * 2) / st1))), i0 = Math.max(0, Math.min(L.length - n, sp.cur - Math.floor(n / 2))), cy = g.base - 1.5 * z, xs = g.x + ar;
         if (L.length > n) { const go = d => () => sp.set(Math.max(0, Math.min(L.length - 1, sp.cur + d))); ctx.save(); ctx.globalAlpha = sp.cur > 0 ? 1 : .3; ctx.translate(g.x, 0); ctx.scale(-1, 1); chev(-7 * z, cy, 5 * z, C.gold); ctx.restore(); ctx.save(); ctx.globalAlpha = sp.cur < L.length - 1 ? 1 : .3; chev(xs + n * st1 + 2 * z, cy, 5 * z, C.gold); ctx.restore(); hit(g.x - 10 * z, g.bot + 8 * z, ar + 10 * z, G.LH - g.bot - 8 * z, go(-1)); hit(xs + n * st1 - 2 * z, g.bot + 8 * z, ar + 8 * z, G.LH - g.bot - 8 * z, go(1)); }
         for (let i = i0; i < i0 + n; i++) { const cx = xs + (i - i0 + .5) * st1, on = i === sp.cur, it = L[i], q = on ? r * 1.08 : r; IP.disc(cx, cy, q, on, it.ring); ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, q - 1, 0, 6.283); ctx.clip(); if (it.off) ctx.globalAlpha *= .45; it.draw(cx, cy, q); ctx.restore(); if (it.dot) { ctx.fillStyle = '#D8432C'; ctx.beginPath(); ctx.arc(cx + q * .72, cy - q * .72, 4 * z, 0, 6.283); ctx.fill(); } hit(cx - st1 / 2, g.bot + 8 * z, st1, G.LH - g.bot - 8 * z, () => sp.set(i)); }
         if (mt) { const mx = x1 + 12 * z; T(mt.t, mx, g.base + 1, 14, C.gold, 'left', 900); const e = mx + wid(mt.t, 14, 900); if (mt.f) { chev(e + 6 * z, g.base, 4 * z, C.gold); hit(mx - 8 * z, g.bot + 8 * z, e - mx + 22 * z, G.LH - g.bot - 8 * z, () => { IP._fx = mx; mt.f(); }); } } }
-      const ft = (!(sp && sp.items.length) && o.foot && o.foot() || []).filter(Boolean); if (ft.length) { const W0 = g.r - g.x - bw - 26 * z, nw = ft.map(q => (q.t ? wid(q.t, 14, 700) + 9 * z : 0) + (q.v ? wid(q.v, 14, 900) : 0) + 26 * z), sum = nw.reduce((p, v) => p + v, 0), eq = W0 / ft.length, ov = Math.max(...nw) > eq, WS = nw.map(v => !ov ? eq : sum <= W0 ? v + (W0 - sum) / ft.length : v * W0 / sum); let xf = g.x; ft.forEach((q, i) => { const cw = WS[i], x0 = xf, tm = cw - 20 * z, tw = q.t ? (q.v ? wid(q.t, 14, 700) + 9 * z : Math.min(tm, wid(q.t, 14, 700))) : 0, mv = cw - tw - 24 * z; if (q.t) { if (q.v) T(q.t, x0, g.base + 1, 14, C.cream, 'left', 700); else TF(q.t, x0, g.base + 1, tm, 14, C.gold, 'left', 700); } let e = x0 + tw; if (q.v) { const [vt, vs] = fit(q.v, mv, 14, 900); T(vt, e, g.base + 1, vs, C.gold, 'left', 900); e += wid(vt, vs, 900); }
+      const ft = (!(sp && sp.items.length) && o.foot && o.foot() || []).filter(Boolean); if (ft.length) { const W0 = g.r - g.x - bw - 26 * z, nw = ft.map(q => (q.t ? wid(q.t, 14, 700) + 9 * z : 0) + (q.v ? wid(q.v, 14, 900) : 0) + 26 * z), sum = nw.reduce((p, v) => p + v, 0), eq = W0 / ft.length, ov = Math.max(...nw) > eq, WS = nw.map(v => !ov ? eq : sum <= W0 ? v + (W0 - sum) / ft.length : v * W0 / sum); let xf = g.x; ft.forEach((q, i) => { const cw = WS[i], x0 = xf, tm = cw - 20 * z, tw = q.t ? (q.v ? wid(q.t, 14, 700) + 9 * z : Math.min(tm, wid(q.t, 14, 700))) : 0, mv = cw - tw - 24 * z; if (q.t) { if (q.v) T(q.t, x0, g.base + 1, 14, C.cream, 'left', 700); else TF(q.t, x0, g.base + 1, tm, 14, C.gold, 'left', 700); } let e = x0 + tw; if (q.v) { const [vt, vs] = fit(q.v, mv, 14, 900); T(vt, e, g.base + 1, vs, C.gold, 'left', 900); e += wid(vt, vs, 900); } mark('foot:' + (q.t || q.v), x0 - 8 * z, g.bot + 12 * z, e - x0 + 24 * z, G.LH - g.S0 - g.bot - 20 * z);
         if (q.f) { chev(e + 8 * z, g.base, 4 * z, C.gold); hit(x0 - 8 * z, g.bot + 8 * z, e - x0 + 28 * z, G.LH - g.bot - 8 * z, () => { IP._fx = x0; q.f(); }); } xf += cw; }); }
       o.draw({ g, x: g.x, y: g.top, w: g.r - g.x, h: g.bot - g.top, bot: g.bot, z, brush: x => { const X = (x - g.ax) / g.s + 230, E = [[300, 240], [345, 170], [390, 100], [440, 62], [500, 37], [600, 16], [660, 0], [9999, 0]]; for (let i = 1; i < E.length; i++) if (X <= E[i][0]) { const a = E[i - 1], b = E[i], p = Math.max(0, (X - a[0]) / (b[0] - a[0])); return (a[1] + (b[1] - a[1]) * p) * g.s; } return 0; } });
     } catch (e) { console.warn('ink page', e); } finally { G.FS = FS; } };
@@ -514,7 +517,7 @@ G.MOD(3690, '441_ink_menu', (function () {
     const q = r.q, s = Q.state(q.id) || { s: 0 }, dn = QP.done(q), k = QP.kind(q), isTr = q.id === X.tr, sm = q.id === 'story_main'; pic(imgOf(q));
     const y0 = IP.name(q.title, rx, a.y + 48 * z, rw, dn ? '已完成' : KS[k], 21), btnOn = !dn && !sm, h = (btnOn ? by - 6 * z : a.bot - 8 * z) - y0;
     detail('inkqd', rx, y0, rw, h, y => { y += 3 * z; if (q.desc) y = IP.para(q.desc, rx, y, rw, 13, C.sub, 19) + 5 * z; const last = dn ? q.steps.length - 1 : Math.min(s.s, q.steps.length - 1);
-      if (!dn) { const t0 = QP.stepTx(q, s).replace(/　\d+／\d+$/, ''), pr = QP.prog(q, s), loc = QP.nmMap((q.steps[s.s] || {}).map); y = step(1, t0, rx, y, rw);
+      if (!dn) { const t0 = QP.stepTx(q, s).replace(/　\d+／\d+$/, ''), pr = QP.prog(q, s), loc = QP.nmMap(G.QST.mapOf(q.steps[s.s] || {})); y = step(1, t0, rx, y, rw);
         if (pr) { const t = pr[0] + '／' + pr[1], w1 = IP.wid(t, 12, 900) + 8 * z; bar(rx + 16 * z, y + 6 * z, rw - 16 * z - w1, pr[0], pr[1]); IP.txt(t, rx + rw, y + 8 * z, 12, C.ink, 'right', 900); y += 17 * z; }
         const rh = IP.rh(), rwd = sm ? '' : rewards(q); if (loc) y = IP.row('地點', loc, rx, y, rw, rh); if (X.selCh === 'all' || r.old) y = IP.row('章節', QP.chLab(QP.chOf(q)).split('　')[0], rx, y, rw, rh); if (rwd) y = IP.row('獎勵', rwd, rx, y, rw, rh); y += 5 * z; }
       if (!sm) for (let i = dn ? 0 : last - 1; dn ? i <= last : i >= 0; dn ? i++ : i--) y = step(0, (Q.stepText ? Q.stepText(q, q.steps[i], { s: i, k: 1e9 }) : q.steps[i].text || '').replace(/　\d+／\d+$/, ''), rx, y, rw); return y; });
@@ -579,7 +582,7 @@ G.MOD(3690, '441_ink_menu', (function () {
   const hub = { icon: null, title: '', tabs: () => [], bare: 1,
     draw(a) { const z = a.z, GS = M.groupsNow(), g = a.g, lx = g.sl + (g.sl > 20 ? 0 : 12 * z), mr = g.sl + g.mw, y0 = G.SAFE.t + 30 * z, ph = Math.min(44 * z * IP.tall, (g.LH - 24 * z - y0) / Math.max(1, GS.length - 1)), th = Math.min(33 * z, ph - 3 * z), is = 25 * z;
       GS.forEach(([n], i) => { const cy = y0 + i * ph, on = i === M.grp; if (on) IP.brush('cream', lx + is + 2 * z, cy - th / 2, mr + 26 * z - lx - is, th, 40 * z, 'flip'); IP.icon(GI[n] || 'chara', lx, cy - is / 2, is); if (on) IP.dia(lx + is + 15 * z, cy, 4 * z); IP.fit(n, lx + is + 26 * z, cy + 2, mr - lx - is - 24 * z, 19, on ? C.ink : C.cream, 'left', 900);
-        if (n === '裝備' && upN()) IP.txt('▲', lx + is + 26 * z + IP.wid(n, 19, 900) + 5 * z, cy + 1, 12, on ? '#2F8F3A' : '#7FE08A', 'left', 900); M.hits.push({ x: 0, y: cy - ph / 2, w: mr + 24 * z, h: ph, f: () => { M.grp = i; M.hub = 0; } }); });
+        IP.mark('hub:' + n, 0, cy - ph / 2, mr + 24 * z, ph); if (n === '裝備' && upN()) IP.txt('▲', lx + is + 26 * z + IP.wid(n, 19, 900) + 5 * z, cy + 1, 12, on ? '#2F8F3A' : '#7FE08A', 'left', 900); M.hits.push({ x: 0, y: cy - ph / 2, w: mr + 24 * z, h: ph, f: () => { M.grp = i; M.hub = 0; } }); });
       const cx = a.x + a.w * .44; IP.hero(cx, a.bot + 6 * z, Math.min(268 * z, a.bot - G.SAFE.t - 22 * z), a.w * .7);
        
       const sc = G.SC && G.SC.def || {}, nm = String(sc.name || (G.D.scenes[G.SC.id] || {}).name || '').replace(/[・　 ]/g, ''), ch = G.HUB && G.HUB.chOf ? G.HUB.chOf(G.SC.id) : 0, cl = (ch && G.HUB.chName ? G.HUB.chName(ch) : '').split('　')[0], s = 21, vh = s * 1.16 * G.FS(), vx = a.x + a.w - 14 * z, vy = a.y + 46 * z; [...nm].slice(0, Math.floor((a.bot - vy - 6 * z) / vh)).forEach((c, i) => IP.txt(c, vx, vy + i * vh, s, C.ink, 'center', 900)); if (nm) { const n = Math.min(nm.length, Math.floor((a.bot - vy - 6 * z) / vh)); ctx.fillStyle = 'rgba(110,74,48,.55)'; ctx.fillRect(vx - 17 * z * Math.max(1, G.FS0()), vy - vh * .5, 1, vh * n); }
@@ -648,7 +651,7 @@ G.MOD(3690, '441_ink_menu', (function () {
         const [it, bi] = L[k], by = a.bot - IP.BH() - 4 * z; IP.item(a, ix, iw, it, d.eq[sl], by);
         IP.btns(ix, by, iw, [['分解', () => { if (it.lk) return G.UI.toast('已鎖定，先解鎖才能分解'); const g = Rr.salvage(bi); M.sel.cand = null; G.UI.toast('分解　錢 +' + g); }, it.lk ? 'off' : 'sub'], ['裝備', () => { if (Rr.equip(bi)) { M.sel.cand = null; EQ.cand = 0; G.UI.toast('已裝備'); } }, 'main']]); return; }
       const n = Rr.SLOT.length, top = IP.head('穿在身上', a.x, hy, gw), RH = Math.min((a.bot - top - 6 * z) / n, 42 * z), is = Math.min(33 * z, RH - 5 * z), Q = IP.names('inkwear', Rr.SLOT.map(s => d.eq[s] ? Rr.name(d.eq[s]) : '空'), gw - 56 * z - is, 14.5, 13); Rr.SLOT.forEach((s, i) => { const y = top + i * RH, cy = y + RH / 2, on = s === sl, it = d.eq[s], cx = a.x + 10 * z + is / 2; if (on) IP.brush('red', a.x - 6 * z, y + 2 * z, gw + 2 * z, RH - 4 * z, 24 * z, ''); ctx.fillStyle = '#2B211A'; ctx.beginPath(); ctx.arc(cx, cy, is / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = it ? Rr.QUAL[it.q].c : 'rgba(224,172,88,.5)'; ctx.lineWidth = 1.5; ctx.stroke(); if (G.drawIcon) G.drawIcon(slotIc(it, s), cx - is * .4, cy - is * .4, is * .8, it ? 1 : .35);
-        const tx = cx + is / 2 + 8 * z; IP.lines(Q, i, tx, cy + 1, on ? C.cream : it ? C.ink : C.dim, 'left', on ? 900 : 700); if (up[s]) IP.txt('▲', a.x + gw - 10 * z, cy + 1, 13, on ? '#8CF09A' : '#2F8F3A', 'right', 900); M.hits.push({ x: a.x - 4 * z, y, w: gw, h: RH, f: () => { M.sel.slot = s; } }); });
+        const tx = cx + is / 2 + 8 * z; IP.lines(Q, i, tx, cy + 1, on ? C.cream : it ? C.ink : C.dim, 'left', on ? 900 : 700); if (up[s]) IP.txt('▲', a.x + gw - 10 * z, cy + 1, 13, on ? '#8CF09A' : '#2F8F3A', 'right', 900); M.hits.push({ x: a.x - 4 * z, y, w: gw, h: RH, f: () => { M.sel.slot = s; } }); }); IP.mark('slots', a.x - 4 * z, top, gw * .5, n * RH);
       const it = d.eq[sl], by = a.bot - IP.BH() - 4 * z, cn = d.bag.filter(q => Rr.TPL[q.t].slot === sl).length;
       if (it) IP.item(a, rx, rw, it, null, by); else IP.name(Rr.SLOTN[sl], rx, a.y + 48 * z, rw, '空', 21);
       const chg = ['更換' + (cn ? '　' + cn : ''), () => { EQ.cand = 1; M.sel.cand = null; M.scroll.inkeq = 0; }, cn ? 'main' : 'off']; IP.btns(rx, by, rw, it && sl !== 'weapon' ? [['卸下', () => Rr.unequip(sl)], chg] : [chg]); },
@@ -689,7 +692,7 @@ G.MOD(3690, '441_ink_menu', (function () {
     L.forEach((t, i) => { const cx = x + (i % 2) * (CW + 8 * z), yy = y + off + Math.floor(i / 2) * RH, cy = yy + RH / 2, on = i === cur; if (yy > y + vh || yy + RH < y) return; const bh = RH > 40 * z && !t.tag && CW < 190 * z ? RH - 5 * z : Math.min(RH - 4 * z, 38 * z); if (on) IP.brush('red', cx - 5 * z, cy - bh / 2, CW + 6 * z, bh, 22 * z, ''); else IP.line(cx + 2 * z, yy + RH - .5, CW - 8 * z);
       const two2 = RH > 40 * z && !t.tag && CW < 190 * z, r = Math.min(2.7 * z, (CW - 19 * z) / (t.mx || 1) / 2.9), pwz = t.tag ? IP.wid(t.tag, 11, 700) : pw(t.mx, r), ty = two2 ? cy - 7 * z : cy + 1; IP.fit(t.n, cx + 8 * z, ty, CW - 18 * z - (two2 ? 0 : pwz + 6 * z), fs, on ? C.cream : t.dim ? C.dim : C.ink, 'left', on ? 900 : 700);
       if (t.tag) IP.txt(t.tag, cx + CW - 10 * z, cy + 1, 11, on ? '#FFDFA8' : t.tagc || C.sub, 'right'); else if (on) { ctx.save(); ctx.fillStyle = C.cream; const px = two2 ? cx + 9 * z : cx + CW - 10 * z - pwz, py = two2 ? cy + 9 * z : cy; for (let q = 0; q < t.mx; q++) { ctx.beginPath(); ctx.arc(px + q * (r * 2 + 2.4 * z) + r + (q >= 5 ? 3 * z : 0), py, r, 0, 6.283); if (q < t.lv) { ctx.fillStyle = q >= 5 ? '#FFD98A' : C.cream; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,240,208,.6)'; ctx.lineWidth = 1; ctx.stroke(); } } ctx.restore(); } else pips(two2 ? cx + 9 * z : cx + CW - 10 * z - pwz, two2 ? cy + 9 * z : cy, t.lv, t.mx, r);
-      if (t.can) IP.txt('▲', cx + CW - 4 * z, yy + 9 * z, 10, on ? '#9CF0A4' : '#2F8F3A', 'center', 900); M.ui.hit(cx - 4 * z, yy, CW + 4 * z, RH, () => set(i)); }); ctx.restore(); IP.more(x + w / 2, y + vh + 4 * z, -off + vh < n * RH - 4); }
+      if (t.can) IP.txt('▲', cx + CW - 4 * z, yy + 9 * z, 10, on ? '#9CF0A4' : '#2F8F3A', 'center', 900); IP.mark('cell:' + t.n, cx - 4 * z, yy, CW + 4 * z, RH); M.ui.hit(cx - 4 * z, yy, CW + 4 * z, RH, () => set(i)); }); ctx.restore(); IP.more(x + w / 2, y + vh + 4 * z, -off + vh < n * RH - 4); }
   IP.two = two; N['修練'] = { pine: () => false, foot: () => { const L = O().list().map(q => q[0]), r = d(), c = cat(), pk = c === '天命'; const F = [{ t: '類別', v: c, f: () => IP.popup(L, L.indexOf(c), i => O().set(i)) }]; if (c === '心得') return F; F.push(pk ? { t: '巔峰點數', v: String(r.pp || 0) } : { t: '點數', v: String(r.sp) }); if (!pk) { const n = GR.tResetCost(); F.push({ t: '重置', v: n ? n + ' 錢' : '', f: () => GR.tReset() }); } return F; },
     draw(a) { const z = a.z, c = cat(), rw = Math.max(224 * z, Math.min(292 * z, a.w * .415)), rx = a.x + a.w - rw, lw = rx - a.x - 14 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2), by = a.bot - IP.BH() - 4 * z, r = d(), vh = t => a.bot - t - 12 * z;
       if (c === '天命') { const PK = G.PEAK, F = PK.FATE, top = IP.head('天命', a.x, hy, lw), on = (r.pk || 0) > 0; let s = Math.min(M.sel.ftn || 0, F.length - 1); two(a, 'inkfate', a.x, top, lw, vh(top), F.map(f => ({ n: f[1], lv: PK.fl(f[0]), mx: 10, dim: !PK.fl(f[0]) && !on, can: on && PK.fl(f[0]) < 10 && (r.pp || 0) >= 3 })), s, i => { M.sel.ftn = i; }); const f = F[s], L = PK.fl(f[0]); const y0 = IP.name(f[1], rx, a.y + 48 * z, rw, 'Lv ' + L + '／10', 22); IP.scroll('inkftd', rx, y0, rw, by - y0 - 4 * z, y => { y = IP.sec('每級', f[2], rx, y + 3 * z, rw); y = IP.sec('Lv 10　極', f[3], rx, y, rw, L >= 10 ? C.up : C.sub); return on ? y : IP.para('角色 Lv 100 後開放', rx, y + 2 * z, rw, 12, C.sub); }); const ok = on && L < 10 && (r.pp || 0) >= 3; IP.btns(rx, by, rw, [[L >= 10 ? '已到極致' : '提升一級　3 點', L < 10 && on ? () => PK.fLearn(f[0]) : null, ok ? 'main' : 'off']]); return; }
@@ -789,7 +792,7 @@ G.MOD(3690, '441_ink_menu', (function () {
       const kt = G.SAFE.t + 20 * z, kh = a.bot - 8 * z - kt, sc = Math.min(kw / (x1 - x0), kh / (y1 - y0)), ox = kx + (kw - (x1 - x0) * sc) / 2 - x0 * sc, oy = kt + (kh - (y1 - y0) * sc) / 2 - y0 * sc;
       for (const k in PO) { const [g, r0, r] = PO[k], big = k === 'atk', x = ox + (Math.cos(g * Math.PI / 180) * r0 + (big ? 14 : 0)) * sc, y = oy + (-Math.sin(g * Math.PI / 180) * r0 + (big ? 14 : 0)) * sc, R = r * sc * 1.1, on = k === sel, nm = nameOf(k), ch = chain(k), F = G.FS; IP.disc(x, y, R, on);
         G.FS = () => 1; try { const fs1 = Math.min(R * .46, 19); IP.txt(KD[k][0], x, y - (big ? -1 : R * .28), big ? R * .62 : fs1, on ? '#FFF6DC' : '#F0D49A', 'center', 900); if (!big) IP.fit(nm || '未設', x, y + R * .3, R * 1.72, Math.min(R * .38, 14), nm ? (on ? '#FFE9C0' : '#D8C49A') : '#8E7A62', 'center', 700, 7); } finally { G.FS = F; }
-        if (ch) for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? C.red : 'rgba(110,74,48,.35)'; ctx.beginPath(); ctx.arc(x + (j - 1) * 6.5 * z, y + R + 6 * z, 2.3 * z, 0, 6.283); ctx.fill(); } M.hits.push({ x: x - R, y: y - R, w: R * 2, h: R * 2, f: () => { set(k); M.scroll.inkkey = 0; } }); } }
+        if (ch) for (let j = 0; j < 3; j++) { ctx.fillStyle = ch[j] ? C.red : 'rgba(110,74,48,.35)'; ctx.beginPath(); ctx.arc(x + (j - 1) * 6.5 * z, y + R + 6 * z, 2.3 * z, 0, 6.283); ctx.fill(); } IP.mark('pad:' + k, x - R, y - R, R * 2, R * 2); M.hits.push({ x: x - R, y: y - R, w: R * 2, h: R * 2, f: () => { set(k); M.scroll.inkkey = 0; } }); } }
   IP.pad = pad;
   N['按鍵'] = { pine: () => false, foot: () => leon() ? IP.leon.foot() : [{ t: '武器', v: W().cur().n }], draw(a) { if (leon()) return IP.leon.keys(a); const z = a.z, w = W(), wp = w.cur(), sl = w.slots(), sel = KD[M.sel.key] ? M.sel.key : 'c1', kw = Math.max(210 * z, Math.min(300 * z, a.w * .47)), kx = a.x + a.w - kw, lw = kx - a.x - 10 * z, hy = Math.max(a.y + 14 * z, a.brush(a.x + 14 * z) - 2);
       pad(a, kx, kw, KD, sel, nameOf, k => (k[0] === 'c' ? w.chain(+k[1] - 1) : null), k => { M.sel.key = k; M.sel.seg = 0; });
@@ -1062,7 +1065,7 @@ G.MOD(3700, '440_ink_shop', (function () {
     const kd = (String(r.n).match(/^［(.)］/) || [])[1]; let y = IP.name(clean(r.n), rx, a.y + 48 * z, rw, r.sold ? '售完' : kd || null, 21) + 1 * z; const dl = 13 * 1.45 * G.FS(), rh = Math.min(IP.rh() + z, (by - y - dl - 9 * z) / nR), dh = Math.max(1, Math.floor((by - y - nR * rh - 7 * z) / dl)); y = IP.para(r.d || r.sub || '', rx, y, rw, 13, C.sub, 13 * 1.45, 700, dh) + 4 * z;
     if (r.lim !== undefined) y = IP.row('剩下', r.lim ? r.lim + ' 份' : '沒有了', rx, y, rw, rh); else if (r.have !== undefined) y = IP.row('持有', r.have + (r.max ? '／' + r.max : ''), rx, y, rw, rh); y = IP.row(r.multi ? '單價' : verb === '購入' ? '售價' : '需要', num(r.p) + ' ' + cur, rx, y, rw, rh);
     if (r.multi) { IP.txt('數量', rx, y + rh / 2 + 1, 13, C.sub); const s = Math.min(rh - 3, 25 * z), cy = y + rh / 2, xR = rx + rw - s / 2, xL = xR - s - 40 * z, b = (x, t, on, f) => { ctx.fillStyle = on ? '#2B211A' : 'rgba(110,74,48,.3)'; ctx.beginPath(); ctx.arc(x, cy, s / 2, 0, 6.283); ctx.fill(); ctx.strokeStyle = C.cream; ctx.lineWidth = 1.8 * z; ctx.beginPath(); ctx.moveTo(x - s * .22, cy); ctx.lineTo(x + s * .22, cy); if (t) { ctx.moveTo(x, cy - s * .22); ctx.lineTo(x, cy + s * .22); } ctx.stroke(); if (on) M.hits.push({ x: x - 21 * z, y: cy - 19 * z, w: 42 * z, h: 38 * z, f }); };
-      b(xL, 0, q > 1, () => { S.qty = Math.max(1, S.qty - 1); }); IP.txt(String(q), (xL + xR) / 2, cy + 1, 16, C.ink, 'center', 900); b(xR, 1, q < mx, () => { S.qty = Math.min(mx, S.qty + 1); });
+      b(xL, 0, q > 1, () => { S.qty = Math.max(1, S.qty - 1); }); IP.txt(String(q), (xL + xR) / 2, cy + 1, 16, C.ink, 'center', 900); IP.mark('qty', xR - 21 * z, cy - 19 * z, 42 * z, 38 * z); b(xR, 1, q < mx, () => { S.qty = Math.min(mx, S.qty + 1); });
       if (mx > 2 && q < mx) { const x = xL - s / 2 - 12 * z; IP.txt('最多', x, cy + 1, 13, C.red, 'right', 900); const tw = IP.wid('最多', 13, 900); M.hits.push({ x: x - tw - 8 * z, y: cy - 18 * z, w: tw + 14 * z, h: 36 * z, f: () => { S.qty = mx; } }); } IP.line(rx, y + rh - .5, rw); y += rh; y = IP.row('要付', num(pay) + ' ' + cur, rx, y, rw, rh, have >= pay ? C.ink : C.red); }
     IP.row('付完剩', have >= pay ? num(have - pay) + ' ' + cur : '還差 ' + num(pay - have), rx, y, rw, rh, have >= pay ? C.ink : C.red);
     const bw = Math.min(rw, 180 * z); IP.btn(rx + (rw - bw) / 2, by, bw, bh, r.lock ? '未開放' : r.sold ? '售完' : verb + (q > 1 ? ' ×' + q : ''), r.sold || r.lock ? null : () => { r.buy(q); S.qty = 1; }, !r.sold && !r.lock && have >= pay ? 'main' : 'off'); }
@@ -1070,7 +1073,7 @@ G.MOD(3700, '440_ink_shop', (function () {
    
   function upg(a, w) { const z = a.z, F = G.FORGE, u = F.shopUp(w.t), n = u.n, E0 = F.shopEff(w.t, n), E1 = n < 10 ? F.shopEff(w.t, n + 1) : [], rw = Math.max(224 * z, Math.min(300 * z, a.w * .44)), rx = a.x + a.w - rw, pw = rx - a.x - 14 * z, ps = Math.min(pw, (a.bot - a.y - 40 * z) * 1.06, 300 * z); IP.sumi(PIC[w.t] || 'shop_general', a.x + pw / 2, a.y + 30 * z + (a.h - 30 * z) / 2, ps);
     const by = a.bot - IP.BH() - 4 * z, d = R().d(), mats = Object.keys(u.c.m || {}); let y = IP.name(NM[w.t] || '店舖', rx, a.y + 48 * z, rw, 'Lv ' + n + '／10', 23); const L = [...new Set(E1.concat(E0).map(e => e[0]))], v = (E, k) => { const e = E.find(e => e[0] === k); return e ? e[1] : '—'; }, nr = L.length + (n < 10 ? 1 + (mats.length ? 1 : 0) : 0), rh = Math.min(IP.rh() + 3 * z, (by - y - 6 * z) / Math.max(1, nr));
-    for (const k of L) { const o = v(E0, k), t = v(E1, k); if (n >= 10 || o === t) { y = IP.row(k, o, rx, y, rw, rh); continue; } IP.txt(k, rx, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900); IP.txt(t, rx + rw, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(rx + rw - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, rx + rw - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(rx, y + rh - .5, rw); y += rh; }
+    for (const k of L) { const o = v(E0, k), t = v(E1, k); if (n >= 10 || o === t) { y = IP.row(k, o, rx, y, rw, rh); continue; } IP.mark('line:' + k, rx, y, rw, rh); IP.txt(k, rx, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900); IP.txt(t, rx + rw, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(rx + rw - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, rx + rw - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(rx, y + rh - .5, rw); y += rh; }
     if (n < 10) { y = IP.row('費用', num(u.c.g) + ' 錢', rx, y, rw, rh, d.gold >= u.c.g ? C.ink : C.red); if (mats.length) y = IP.row('五種素材', '各 ' + u.c.m.iron, rx, y, rw, rh, mats.every(k => (d.mats[k] || 0) >= u.c.m[k]) ? C.ink : C.red); }
     const bw = Math.min(rw, 180 * z); IP.btn(rx + (rw - bw) / 2, by, bw, IP.BH(), n >= 10 ? '已達最高等級' : '升級店舖', n >= 10 ? null : () => { if (!u.ok) return G.UI.toast(d.gold < u.c.g ? '錢不夠（需要 ' + num(u.c.g) + '）' : '素材不夠（五種各 ' + u.c.m.iron + '）'); G.FORGE.upShop(w.t); }, u.ok ? 'main' : 'off'); }
 
@@ -1136,10 +1139,10 @@ G.MOD(3700, '440_ink_shop', (function () {
       M.ui.clip(x - 4 * z, gt, w + 8 * z, gh); if (c > 0) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(160,46,30,.55)'; ctx.lineWidth = 2; ctx.beginPath(); pos.forEach(([px, py], i) => { const X0 = px + cw / 2, Y0 = py + th / 2 + 3 * z; i ? ctx.lineTo(X0, Y0) : ctx.moveTo(X0, Y0); }); ctx.stroke(); ctx.restore(); }
       ids.forEach((q, i) => { const [px, py] = pos[i]; if (py > gt + gh || py + RH < gt) return; const vis = !!SN[q], here = q === G.SC.id, ok = X.canGo(q, c), on = q === id, w1 = cw - 8 * z, im = vis ? RT.thumb(q) : null, d0 = G.D.scenes[q] || {}, qs = vis && X.qOf(q); if (im) IP.scene(im, px + 4 * z, py + 3 * z, w1, th - 2 * z, ok || here ? 1 : .55); else { ctx.fillStyle = 'rgba(110,74,48,.16)'; G.rr(px + 6 * z, py + 5 * z, w1 - 4 * z, th - 6 * z, 5); ctx.fill(); IP.txt('未踏', px + cw / 2, py + th / 2 + 3 * z, 13, C.dim, 'center'); }
         if (on) { ctx.strokeStyle = C.red; ctx.lineWidth = 2.2; G.rr(px + 4 * z, py + 3 * z, w1, th - 2 * z, 5); ctx.stroke(); } const tg = here ? ['現在', '#2E6A9E'] : qs ? [qs.main ? '主線' : '任務', '#9A6A1C'] : d0.boss && vis ? ['頭目', C.red] : null; if (tg) { const tw = IP.wid(tg[0], 10, 900) + 8 * z; ctx.fillStyle = tg[1]; G.rr(px + 6 * z, py + 5 * z, tw, 15 * z * K(), 3); ctx.fill(); IP.txt(tg[0], px + 6 * z + tw / 2, py + 5 * z + 8 * z * K(), 10, C.cream, 'center', 900); }
-        IP.lines(Q, i, px + cw / 2, py + th + (Q.L[i].length > 1 ? 15.5 : 9) * z * K(), on ? C.red : vis ? (ok || here ? C.ink : C.sub) : C.dim, 'center', on ? 900 : 700); M.ui.hit(px, py, cw, RH, () => { RT.pick = q; }); }); ctx.restore(); IP.more(x + w / 2, gt + gh + 1 * z, -off + gh < tot - 4);
+        IP.lines(Q, i, px + cw / 2, py + th + (Q.L[i].length > 1 ? 15.5 : 9) * z * K(), on ? C.red : vis ? (ok || here ? C.ink : C.sub) : C.dim, 'center', on ? 900 : 700); IP.mark('map:' + q, px, py, cw, RH); M.ui.hit(px, py, cw, RH, () => { RT.pick = q; }); }); IP.mark('maps', x, gt, w, Math.min(gh, tot)); ctx.restore(); IP.more(x + w / 2, gt + gh + 1 * z, -off + gh < tot - 4);
        
       const d1 = G.D.scenes[id] || {}, vis = !!SN[id], mt = (G.WORLD.meta || {})[id] || {}, here = id === G.SC.id, ok = vis && X.canGo(id, c), qs = vis && X.qOf(id), iy = a.bot - ih, bw = Math.min(150 * z, w * .4); IP.line(x, iy - 1, w, 'rgba(110,74,48,.55)', 1); IP.fit(vis ? X.nm(id) : '？？？', x + 2 * z, iy + ih * .3, w - bw - 14 * z, 17, C.ink, 'left', 900); IP.fit(!vis ? '還沒走到這裡' : (X.isSafe(id) ? '安全區' : '區域 Lv ' + (mt.lv || d1.lv || '？') + (d1.boss ? '・有頭目' : '')) + (qs ? '・' + (qs.main ? '主線' : '委託') + '「' + qs.title + '」' : ''), x + 2 * z, iy + ih * .7, w - bw - 14 * z, 12, qs ? '#8A5A12' : C.sub);
-      IP.btn(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), here ? '你在這裡' : ok ? '前往　〉' : vis ? '還不能去' : '還沒走過', ok ? () => X.goAtlas(id) : vis && !here ? () => G.UI.toast('完成時雨的委託「行旅繪圖」後才能前往') : null, ok ? 'main' : 'off'); } };
+      IP.btn(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), here ? '你在這裡' : ok ? '前往　〉' : vis ? '還不能去' : '還沒走過', ok ? () => X.goAtlas(id) : vis && !here ? () => G.UI.toast('完成時雨的委託「行旅繪圖」後才能前往') : null, ok ? 'main' : 'off'); if (RT.aimS) { RT.aimS = 0; M.scroll.inkatm = Math.max(0, Math.min(Math.max(0, tot - gh), Math.floor(ids.indexOf(id) / COL) * RH - gh * .3)); } if (ok && RT.aim === id) G.UI.ring(x + w - bw, iy + (ih - IP.BH()) / 2, bw, IP.BH(), 12 * z); } };
 
    
   function fateView(a) { const z = a.z, FX = G.FATE.X, s = G.FATE.state(), S = FX.src(), cur = FX.cur(), WN = { true: '晴', storm: '雨', nameless: '霧' }, rw = Math.max(224 * z, Math.min(330 * z, a.w * .5)), rx = a.x + a.w - rw, mw = rx - a.x - 10 * z, cx = a.x + mw / 2 + 4 * z, top = G.SAFE.t + 26 * z, h = a.bot - top - 6 * z, cy = top + h / 2, r = Math.min(mw * .5, h * .5) - 19 * z, SH = G.SHARD; if (SH) { const cr = Math.min(16 * z, r * .22); for (let i = 1; i <= 12; i++) { const g = -Math.PI / 2 + (i - 1) / 12 * Math.PI * 2, x = cx + Math.cos(g) * r, y = cy + Math.sin(g) * r, k = SH.shardOf(i), J = SH.JW && SH.JW[i]; IP.disc(x, y, cr, false, k === 'stolen' ? '#D8432C' : k === 'given' ? '#C99A3A' : k ? '#6FA8D8' : 'rgba(224,172,88,.4)'); IP.txt(J ? J.k : NUM[i], x, y + 1, 13, k ? '#FFF0D0' : i <= cur ? '#A58C70' : '#6E5C4A', 'center', 900); } }
@@ -1200,7 +1203,7 @@ G.MOD(3700, '440_ink_shop', (function () {
   const costs = (L, x, y, w, rh) => { for (const [n, v, h] of L) y = IP.row(n, num(v) + '（有 ' + num(h) + '）', x, y, w, rh, h >= v ? C.ink : C.red); return y; };
   const lack = L => L.some(([, v, h]) => h < v);
    
-  const vs = (n, o, t, x, y, w, rh) => { IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900), z = IP.z; IP.txt(t, x + w, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(x + w - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, x + w - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(x, y + rh - .5, w); return y + rh; };
+  const vs = (n, o, t, x, y, w, rh) => { IP.mark('line:' + n, x, y, w, rh); IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); const tw = IP.wid(t, 13.5, 900), z = IP.z; IP.txt(t, x + w, y + rh / 2 + 1, 13.5, C.up, 'right', 900); IP.chev(x + w - tw - 14 * z, y + rh / 2, 3.6 * z, C.sub); IP.txt(o, x + w - tw - 22 * z, y + rh / 2 + 1, 13, C.ink, 'right'); IP.line(x, y + rh - .5, w); return y + rh; };
    
   const pickRow = (n, v, x, y, w, rh, f, col) => { const z = IP.z; IP.txt(n, x, y + rh / 2 + 1, 13, C.sub); IP.chev(x + w - 6 * z, y + rh / 2, 4 * z, C.red); IP.fit(v, x + w - 15 * z, y + rh / 2 + 1, w - 26 * z - IP.wid(n, 13, 700), 13, col || C.red, 'right', 900); IP.line(x, y + rh - .5, w); M.ui.hit(x - 4 * z, y, w + 8 * z, rh, f); return y + rh; };
   const segs = (c, y, L, cur, set) => IP.diff(c.rx - 4 * IP.z, y, c.rw + 8 * IP.z, 30 * IP.z * Math.min(1.12, fk()), L.map(t => ({ t })), cur, set) + 4 * IP.z;
@@ -1363,8 +1366,159 @@ G.MOD(3700, '440_ink_shop', (function () {
 })();
 }));
 
+
+
+
+
+
+
+
+
+
+
+
+G.MOD(3720, '447_tut', (function () {
+  'use strict';
+  const M = G.MENU, H = G.H, UI = G.UI, ctx = G.ctx, IP = G.INKP, SC = G.SC, F = G.FN.flags, rd = G.FN.rpg, dirty = G.FN.dirty, act = G.FN.act; if (!IP || !M) return;
+  const C = IP.C, T = G.TUT = { on: null }, SL = () => !!(G.TK && G.TK.LIVE && G.TK.LIVE.on);
+  const live = T.live = () => !!T.on && G.mode === 'play' && !G.DLG.active() && !SC.trans && !SL();
+  const talk = (L, done) => G.DLG.start(L, done), soon = (f, n) => G.STORY.later(n || 12, f);
+   
+  function one(k) { const i = k.indexOf(':'), p = k.slice(0, i), n = k.slice(i + 1), B = UI.B;
+    if (p === 'key') { const b = B[n]; return b && b.x > 0 && !M.open && (n === 'potion' || UI.vis(n)) ? [b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, b.r] : null; }
+    if (p === 'hud') { if (M.open) return null; const st = G.HUD2.st, b = n === 'menu' ? B.menu : n === 'zoom' ? B.zoom : n === 'map' ? G.MMAP.box : n === 'panel' ? st.box : n === 'track' ? st.trk : st.tb && st.tb[n.slice(4)]; return b && b.w > 0 && b.x > -900 ? [b.x, b.y, b.w, b.h] : null; }
+    return M.open && M.nm[k] || null; }
+  function boxOf(at) { if (typeof at === 'function') at = at(); if (!at) return null; const L = (Array.isArray(at) ? at : [at]).map(one).filter(Boolean); if (!L.length) return null; if (L.length === 1) return L[0];
+    const x = Math.min(...L.map(b => b[0])), y = Math.min(...L.map(b => b[1])); return [x, y, Math.max(...L.map(b => b[0] + b[2])) - x, Math.max(...L.map(b => b[1] + b[3])) - y]; }
+   
+  let CI = null; const card = () => { if (!CI) { CI = new Image(); CI.src = 'a/tk/ui/ui_scroll_card.webp?v=' + G.VER; } return CI.complete && CI.naturalWidth ? CI : null; };
+   
+  const Z = () => { const cv = ctx.canvas, w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight; return Math.max(1, Math.min(1.7, Math.min(w / 868, h / 390))) * G.LW / w; };
+   
+  function paper(x, y, w, h) { const im = card(); if (!im) { ctx.fillStyle = '#efe6d2'; G.rr(x, y, w, h, 6); ctx.fill(); return; } const s = h / 280, e = 90, ew = Math.min(e * s, w / 2); ctx.drawImage(im, 0, 0, e, 280, x, y, ew, h); ctx.drawImage(im, e, 0, 640 - e * 2, 280, x + ew - .5, y, w - ew * 2 + 1, h); ctx.drawImage(im, 640 - e, 0, e, 280, x + w - ew, y, ew, h); }
+  const face = id => { const b = id && G.ID.face(id), k = b && G.DLG.bustKey('#' + b); return k ? G.IMG[k] : null; }, nameOf = id => (G.ID.CH[id] || {}).n || '';
+  const inB = (p, b, m) => b && p.x >= b[0] - (m || 0) && p.x <= b[0] + b[2] + (m || 0) && p.y >= b[1] - (m || 0) && p.y <= b[1] + b[3] + (m || 0);
+  const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+   
+  function place(w, h, av, pos) { const S = G.SAFE, l = S.l + 10, r = G.LW - S.r - 10 - w, c = (G.LW - w) / 2, t = S.t + 8, b = G.LH - S.b - 8 - h, m = (G.LH - h) / 2, P = { bc: [c, b], tc: [c, t], bl: [l, b], br: [r, b], tl: [l, t], tr: [r, t], ml: [l, m], mr: [r, m], mc: [c, m] };
+    const L = (pos ? [pos] : []).concat(['bc', 'tc', 'bl', 'br', 'tl', 'tr', 'ml', 'mr']); let best = null, bv = 1e12; for (const k of L) { const [x, y] = P[k], v = av.reduce((n, q) => n + over([x, y, w, h], [q[0] - 8, q[1] - 8, q[2] + 16, q[3] + 16]), 0); if (v < bv - 1) { bv = v; best = [x, y]; } if (!v) break; } return best; }
+  function skipBtn(x1, yb, z, more) { const t = T.on.sk || '跳過'; IP.z = z; const w = ctxW(t, 12.5 * z), x = x1 - w - 12 * z; G.txt(t, x, yb, 12.5 * z, '#8A6A4A', 'left', G.FONT_S, 900); IP.chev(x1 - 6 * z, yb - .5, 4 * z, '#8A6A4A'); T.sk = [x - 12 * z, yb - 17 * z, w + 30 * z, 32 * z]; if (more) IP.more(x - 22 * z, yb - 2 * z, 1); }
+  const ctxW = (t, s) => { ctx.font = `900 ${s * G.FS()}px ${G.FONT_S}`; return ctx.measureText(t).width; };
+   
+  const ROWS = 3, TX = { o: 0, to: 0, max: 0, dr: null };
+  function say(s, box, tapAny) { const z = Z(), fs = G.FS(), fz = Math.max(1, fs), im = face(s.who), nm = s.nm || nameOf(s.who), ss = 16 * z, lh = 24.5 * z * fs, w = Math.min(G.LW - G.SAFE.l - G.SAFE.r - 20, 440 * z * Math.min(1.3, fz)), h = (26 * z * fs + ROWS * lh + 21 * z * fs) / .72, rod = h * .11, bw = Math.min(h * .78, 150 * z); ctx.font = `700 ${ss * fs}px ${G.FONT_S}`; const L = G.wrap(s.say, w - rod * 2 - bw - 20 * z);
+    const S = UI.B, av = (box ? [box] : []).concat((s.keep || []).map(one).filter(Boolean)); if (s.free) for (const k of ['atk', 'c1', 'c2', 'c3', 'm1', 'm2', 'skA', 'potion']) { const b = S[k]; if (b && b.x > 0) av.push([b.x - b.r, b.y - b.r, b.r * 2, b.r * 2]); }
+    const [x, y] = s.free ? [Math.min(G.LW - G.SAFE.r - 10 - w, Math.max((G.LW - w) / 2, G.SAFE.l + 276 * fz)), G.SAFE.t + 6] : place(w, h, av, s.pos); paper(x, y, w, h); const top = y + h * .15, bot = y + h * .865, tx = x + rod + bw + 8 * z;
+    if (im) { const q = h * .8; ctx.save(); ctx.beginPath(); ctx.rect(x + rod * .8, y - 30 * z, bw + 20 * z, bot + 1 - y + 30 * z); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, x + rod * .9 - (q - bw) / 2, bot - q + 2 * z, q, q); ctx.restore(); }
+    G.txt(nm, tx, top + 13 * z * fs, 14 * z, '#A02E1E', 'left', G.FONT_S, 900); const y0 = top + 26 * z * fs; TX.max = Math.max(0, L.length - ROWS) * lh; TX.lh = lh; TX.to = Math.max(0, Math.min(TX.max, TX.to)); TX.o += (TX.to - TX.o) * (TX.dr ? 1 : .25);
+    ctx.save(); ctx.beginPath(); ctx.rect(tx - 4, y0 - 1, w, ROWS * lh + 2); ctx.clip(); let ty = y0 + lh / 2 - TX.o; for (const t of L) { G.txt(t, tx, ty, ss, '#2A1C12', 'left', G.FONT_S, 700); ty += lh; } ctx.restore();
+    const rest = TX.to < TX.max - 2; skipBtn(x + w - rod - 8 * z, bot - 10 * z * fs, z, tapAny || rest); T.cb = [x, y, w, h]; }
+   
+  function people(s, tapAny) { const z = Z() * .8, fs = G.FS(), L = s.people(), n = L.length, cw = 84 * z, w = Math.min(G.LW - 24, n * cw + 76 * z), h = 176 * z * Math.max(1, fs * .97), [x, y] = s.free ? [(G.LW - w) / 2, G.SAFE.t + 8] : [(G.LW - w) / 2, (G.LH - h) / 2], rod = h * .11, r = 29 * z; paper(x, y, w, h); const top = y + h * .15, bot = y + h * .865, x0 = x + rod + 4 * z, iw = (w - rod * 2 - 8 * z) / n;
+    G.txt(s.say, x + w / 2, top + 13 * z * fs, 15 * z, '#A02E1E', 'center', G.FONT_S, 900); let nx = L.findIndex(q => !q.ok);
+    L.forEach((q, i) => { const cx = x0 + iw * (i + .5), cy = top + 29 * z * fs + r, im = face(q.id); ctx.save(); ctx.fillStyle = '#3A2A1E'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill(); if (im) { ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, 6.283); ctx.clip(); const m = r * 2.7; ctx.globalAlpha = q.ok ? .5 : 1; ctx.drawImage(im, cx - m * .52, cy - r * 1.05, m, m); } ctx.restore(); ctx.strokeStyle = i === nx ? '#D8432C' : 'rgba(150,104,50,.8)'; ctx.lineWidth = i === nx ? 3 : 1.5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.stroke();
+      G.txt(q.n, cx, cy + r + 12 * z * fs, 13 * z, q.ok ? '#8A7A62' : '#2A1C12', 'center', G.FONT_S, 900); if (q.at) G.txt(q.at, cx, cy + r + 27 * z * fs, 11 * z, '#7A6650', 'center', G.FONT, 700); if (q.ok) { ctx.fillStyle = 'rgba(176,42,24,.92)'; ctx.beginPath(); ctx.arc(cx + r * .74, cy - r * .7, 9.5 * z, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#FFF0D0'; ctx.lineWidth = 2.2 * z; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx + r * .74 - 4 * z, cy - r * .7); ctx.lineTo(cx + r * .74 - 1 * z, cy - r * .7 + 3.4 * z); ctx.lineTo(cx + r * .74 + 4.6 * z, cy - r * .7 - 3.6 * z); ctx.stroke(); ctx.lineCap = 'butt'; } });
+    T.sk = null; if (tapAny) { IP.z = z; IP.more(x + w - rod - 16 * z, bot - 12 * z, 1); } T.cb = [x, y, w, h]; }
+   
+  T.run = function (L, done, o) { card(); T.on = Object.assign({ L: L.filter(Boolean), i: -1, done, s: null }, o || {}); for (const s of T.on.L) if (s.who) face(s.who); const IN = G.IN; IN.stick = null; if (IN.keys) IN.keys.clear(); next(); };
+  const next = T.next = () => { const o = T.on; if (!o) return; let s; do { s = o.L[++o.i]; } while (s && s.if && !s.if()); T.t = T.miss = T.arm = 0; TX.o = TX.to = TX.max = 0; TX.dr = null; T.bx = null; o.s = s || null; if (!s) return end(0); if (s.pre) s.pre(); if (!s.free) { G.IN.stick = null; for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) G.IN[k] = false; } };
+  const end = sk => { const o = T.on; T.on = null; T.bx = T.sk = T.cb = null; if (o && o.done) o.done(sk); }; T.skip = () => end(1);
+  const zip = (L, S) => S.map((s, i) => Object.assign({ who: L[i].who, say: L[i].text }, s));
+  T.draw = function () { if (!live()) return; const o = T.on, s = o.s; if (!s) return; T.t++; if (s.ok && T.t > 6 && s.ok()) return next(); if (s.hold && T.t > s.hold) return next();
+    const b = T.bx = s.at ? boxOf(s.at) : null; if (s.at && !b) { if (T.miss < 200) T.miss++; } else T.miss = 0; if (s.at && !b && T.miss < 20 && !s.free) return;    
+    const any = !s.free && (!s.at || s.look || (!b && T.miss > 120)), a = Math.min(1, T.t / 8); ctx.save();
+    if (!s.free && !s.nodim) { ctx.fillStyle = `rgba(10,7,5,${.56 * a})`; ctx.beginPath(); ctx.rect(0, 0, G.LW, G.LH); if (b) { const m = b[4] ? 4 : 3, x = b[0] - m, y = b[1] - m, w = b[2] + m * 2, h = b[3] + m * 2, r = b[4] ? w / 2 : 8; ctx.moveTo(x + r, y); ctx.arcTo(x, y, x, y + h, r); ctx.arcTo(x, y + h, x + w, y + h, r); ctx.arcTo(x + w, y + h, x + w, y, r); ctx.arcTo(x + w, y, x, y, r); ctx.closePath(); } ctx.fill('evenodd'); }
+    if (b) UI.ring(b[0], b[1], b[2], b[3], b[4] || 7); ctx.globalAlpha = a; const F0 = G.FONT, S0 = G.FS, fn = G.SAVE.data.font; G.FS = () => [0.9, 1, 1.18][fn === undefined ? 1 : fn] * 1.1;     try { s.people ? people(s, any) : say(s, b, any); } finally { G.FONT = F0; G.FS = S0; } ctx.restore(); T.any = any; };
+   
+  T.down = function (p) { if (!live()) return false; const s = T.on.s; if (!s) return true; if (T.sk && inB(p, T.sk)) { T.skip(); return true; } const more = TX.max > 0 && T.cb && inB(p, T.cb); if (more) { TX.dr = { y: p.y, o: TX.to, m: 0 }; return true; }     if (s.free) return false; if (T.any) { if (T.t > 12) { if (TX.to < TX.max - 2) TX.to += ROWS * TX.lh; else next(); } return true; }
+    const b = T.bx; if (!b || !inB(p, b, 5)) return true; p.x = Math.max(b[0] + 2, Math.min(b[0] + b[2] - 2, p.x)); p.y = Math.max(b[1] + 2, Math.min(b[1] + b[3] - 2, p.y)); T.arm = 1; T.p = [p.x, p.y]; return false; };
+  T.move = function (p) { const d = TX.dr; if (!d) return; d.m = Math.max(d.m, Math.abs(p.y - d.y)); TX.to = Math.max(0, Math.min(TX.max, d.o - (p.y - d.y))); };
+  T.up = function (p) { if (TX.dr) { const d = TX.dr; TX.dr = null; if (d.m < 8 && T.on) { if (d.o < TX.max - 2) TX.to = d.o + ROWS * TX.lh; else if (T.any) next(); else TX.to = 0; } else TX.to = Math.round(TX.to / TX.lh) * TX.lh; return; } if (!T.arm) return; T.arm = 0; const s = T.on && T.on.s; if (s && !s.ok && Math.hypot(p.x - T.p[0], p.y - T.p[1]) < 16) next(); };
+  T.busy = () => live() && T.on.s && !T.on.s.free;    
+  T.key = function (k) { if (!T.busy()) return false; if ((k === ' ' || k === 'enter') && T.t > 12) { if (TX.to < TX.max - 2) TX.to += ROWS * TX.lh; else if (T.any) next(); } return true; };
+
+   
+  const herbs = () => (G.SHOP.cons().herb || 0);
+  T.med = function (done) { const n0 = herbs(), fin = () => { if (M.open) M.close(); F().tutM = 1; dirty(); if (done) done(); }; G.SHOP.open('med_city', { name: '蓬庵', pid: 'hoan' }); G.SHOP.tab = 0; G.SHOP.sel = 1;
+    T.run(zip(G.LN('tut.med'), [{ at: 'row:止血草藥' }, { at: ['name', 'line:持有', 'line:單價'], look: 1 }, { at: 'qty', ok: () => G.SHOP.qty >= 2 }, { at: 'btn:購入 ×2', ok: () => herbs() >= n0 + 2 }, { at: 'back', ok: () => !M.open }, { at: 'key:potion', look: 1 }]), sk => { fin(); void sk; }); };
+
+   
+  T.sg = function (done) { const st = G.HUD2.st, z0 = G.ZI(); G.SAVE.data.hudCol = 0; st.tab = 'map'; G.HUD2.dirty(); const tab = k => () => st.tab === k;
+    T.run(zip(G.LN('tut.sg'), [{ at: 'hud:panel', look: 1 }, { at: 'hud:tab:main', ok: tab('main') }, { at: 'hud:panel', look: 1 }, { at: 'hud:tab:task', ok: tab('task') }, { at: 'hud:tab:map', ok: tab('map') }, { at: 'hud:map', look: 1 }, { at: 'hud:zoom', ok: () => G.ZI() !== z0 }, { at: 'hud:map', ok: () => M.open },
+      { at: ['list:inkatl', 'maps'], look: 1 }, { at: 'maps', look: 1 }, { at: ['btn:前往', 'btn:你在這裡', 'btn:還不能去', 'btn:還沒走過'], look: 1 }, { at: 'back', ok: () => !M.open }, { at: 'hud:panel', look: 1 }]), () => { if (M.open) M.close(); G.SAVE.data.hudCol = 0; st.tab = 'map'; G.setZI(z0); done && done(); }); };
+
+   
+  const hub = () => { if (G.MENU.shop) M.close(); if (!M.open) M.show(); M.hub = 1; }, page = k => () => { if (!M.open) M.show(); M.goto(k); }, W = () => G.WPN;
+  const canL = () => W().cur().sk.find(s => s.t !== '奧義' && W().canLearn(s)), slotA = () => W().slots().A;
+  const shop = (id, n, pid) => () => { G.SHOP.open(id, { name: n, pid }); const t = G.SHOP.type(id); G.SHOP.tab = (G.SHOP.ui.buyOnly(t) ? 1 : 2) + G.SHOP.xtabs(t).indexOf('升級'); };
+  let lrn = null, sl0 = '', w0 = 0;
+  const SEC = T.SEC = [
+    ['eq', '身上的裝備', () => zip(G.LN('tut.eq'), [{ at: 'hud:menu', if: () => !M.open, ok: () => M.open }, { pre: () => { hub(); w0 = rd().eq.weapon && rd().eq.weapon.u; }, at: 'hub:裝備', ok: () => !M.hub }, { pre: () => { page('裝備')(); M.sel.slot = 'weapon'; }, at: 'slots', look: 1 }, { at: 'btn:更換', if: () => rd().bag.some(i => i.wk) }, { at: 'list:inkeq', if: () => M.nm['list:inkeq'] || rd().bag.some(i => i.wk), ok: () => !!M.sel.cand }, { at: 'btn:裝備', if: () => rd().bag.some(i => i.wk), ok: () => (rd().eq.weapon || {}).u !== w0 }, { at: 'slots', look: 1, if: () => (rd().eq.weapon || {}).u !== w0 }, { at: 'tab:背包' }, { at: ['foot:分解凡品・良品', 'btn:鎖定', 'btn:解鎖', 'btn:分解', 'btn:裝備'], look: 1 }, { at: 'tab:素材' }, { at: 'list:inkmat', look: 1 }])],
+    ['sk', '招式與按鍵', () => zip(G.LN('tut.sk'), [{ pre: hub, at: 'hub:技能', ok: () => !M.hub }, { pre: page('武器'), at: 'list:inkwp', look: 1 }, { at: 'tab:技能' }, { if: () => !!(lrn = canL()), at: () => lrn && 'row:' + lrn.n }, { if: () => !!lrn && !!canL(), at: 'btn:學習', ok: () => W().lv(lrn.id) > 0 }, { at: 'foot:技能點', look: 1 }, { at: 'tab:按鍵' }, { at: 'pad:skA' }, { if: () => !!lrn && W().lv(lrn.id) > 0, at: () => 'row:' + lrn.n, ok: () => slotA() === lrn.id && T.t > 30 }, { pre: () => { M.sel.key = 'c1'; M.sel.seg = 0; }, at: ['pad:c1', 'pad:c2', 'pad:c3'], look: 1 }])],
+    ['ch', '自己的身體', () => zip(G.LN('tut.ch'), [{ pre: hub, at: 'hub:角色', ok: () => !M.hub }, { pre: page('角色'), at: ['line:生命', 'line:攻擊', 'line:防禦', 'line:經驗', 'line:會心率'], look: 1 }, { at: 'tab:修練' }, { at: ['cell:體魄', 'cell:力量'], look: 1 }, { at: 'foot:重置', look: 1 }, { at: 'tab:職業' }, { at: 'list:inkjob', look: 1 }])],
+    ['pt', '夥伴', () => zip(G.LN('tut.pt'), [{ pre: hub, at: 'hub:夥伴', ok: () => !M.hub }, { look: 1, at: 'name' }, { at: ['btn:出戰一', 'btn:出戰二', 'btn:休息'], look: 1 }, { at: 'tab:技能樹' }, { at: 'name', look: 1 }, { at: 'name', look: 1 }])],
+    ['qs', '任務', () => zip(G.LN('tut.qs'), [{ pre: hub, at: 'hub:任務', ok: () => !M.hub }, { look: 1, at: 'list:inkq' }, { look: 1, at: 'foot:指引' }, { at: () => Object.keys(M.nm).find(k => k.startsWith('tab:可接')) }, { look: 1, at: ['line:委託人', 'line:地點', 'line:章節'] }])],
+    ['sy', '圖鑑與系統', () => zip(G.LN('tut.sy'), [{ pre: hub, at: 'hub:圖鑑', ok: () => !M.hub }, { look: 1 }, { at: 'back', ok: () => !M.open || M.hub }, { pre: hub, at: 'hub:系統', ok: () => !M.hub }, { look: 1, at: ['tab:畫面', 'tab:聲音', 'tab:遊戲', 'tab:效能'] }, { look: 1, at: 'foot:立即存檔' }])],
+    ['sh', '城裡的店', () => zip(G.LN('tut.sh'), [{ pre: () => { shop('med_city', '蓬庵', 'hoan')(); G.SHOP.tab = 0; }, at: 'tab:升級', ok: () => G.SHOP.tab > 1 }, { look: 1, at: 'line:藥效' }, { look: 1, at: ['line:費用', 'line:五種素材'] }, { look: 1, pre: shop('smith_city', '權六', 'gonroku'), at: ['name', 'line:打造高品質'] }, { look: 1, pre: shop('goods_city', '鈴緒', 'suzuo'), at: ['name', 'line:裝備賣價'] }, { look: 1, pre: shop('tea_city', '茶食攤', ''), at: ['name', 'line:茶食時間', 'line:茶食效果', 'line:品項'] }, { at: 'back', ok: () => !M.open }])]];
+  const close = () => { if (M.open) M.close(); };
+   
+  T.menu = function (ids, done) { const L = ids.slice(), go = () => { const id = L.shift(); if (!id) return fin(); const s = SEC.find(q => q[0] === id); T.run(s[2](), sk => { if (sk) close(); if (id === 'sh') { close(); if (!sk) return soon(() => talk(G.LN('tut.sh9'), go), 6); } if (sk && L.length) return soon(() => talk([...G.LN('tut.skp'), { choice: [{ label: '好，繼續說', then: [act(() => soon(go, 6))] }, { label: '後面的我都懂了', then: [act(() => soon(fin, 6))] }] }]), 6); go(); }, { sk: '跳過這一段' }); }, fin = () => { close(); soon(() => talk(G.LN('tut.end'), done), 6); }; go(); };
+   
+  T.ask = () => talk([...G.LN('tut.askq'), { choice: SEC.map(s => ({ label: s[1], then: [act(() => soon(() => T.menu([s[0]]), 6))] })).concat([{ label: '從頭到尾', then: [act(() => soon(() => T.menu(SEC.map(s => s[0])), 6))] }, ...((G.XE && G.XE.pend && G.XE.pend()) || G.QST.mapBusy('hub_mountain') ? [] : [{ label: '和白丸到後山練刀', then: [act(() => soon(() => T.hill(1), 6))] }]), { label: '不用了', then: [] }]) }]);    
+
+   
+  T.dawn = function (done) { const f = F(); T.dd = done; const s1 = () => talk([...G.LN('tut.arm0'), act(() => { f.tutD = 1; G.RPG.d(); dirty(); }), ...G.LN('tut.arm1'), { choice: [{ label: '好，從頭看一遍', then: [...G.LN('tut.army'), act(() => soon(() => T.menu(SEC.map(s => s[0]), s2), 6))] }, { label: '我自己來就好', then: [...G.LN('tut.armn'), act(() => soon(s2, 6))] }] }]),
+      s2 = () => { f.tutD = 2; dirty(); talk([...G.LN('tut.hill0'), { choice: [{ label: '走吧，去後山', then: [...G.LN('tut.hilly'), act(() => soon(() => T.hill(0), 6))] }, { label: '路上再說吧', then: [...G.LN('tut.hilln'), act(() => soon(T.noon, 6))] }] }]); };
+    if (!f.tutD) s1(); else if (f.tutD === 1) s2(); else if (f.tutD === 2) s2(); else T.noon(); };
+  T.ban = () => G.UI.banner(G.HUB && G.HUB.chName ? G.HUB.chName(1) : '第一章　杉影之風', '尋找失蹤的小太');
+  T.noon = () => { F().tutD = 3; dirty(); const d = T.dd; T.dd = null; if (d) d(); };
+  T.morning = () => !!(F().tut9 && F().prologue && !(F().tutD >= 3) && !F().village && !F().nest && !F().ch2 && !SL());    
+
+  
+
+  const SP = T.SP = { on: 0 }, KD = () => G.HERO_H * SC.depth(H.y);
+  T.hill = function (again) { SP.again = again; SP.go = 1; SC.trans = { t: 0, to: 'hub_mountain', at: [900, 540] };     };
+  const UK = () => G.PARTY.DEF.shiro.unit(), unit = () => { const u = G.ANIM.get(UK()), rh = G.PARTY.DEF.shiro.refH(); return Object.assign({}, u, { act: Object.assign({}, u.act, { attack: u.act.shoulder, hit: u.act.hurt, death: u.act.fall }), refE: rh, vm: 0 }); };
+  const an = (n, ms, q) => { const e = SP.e; e._an = Object.assign({ n, t0: G.t, u: ms ? G.t + Math.round(ms / 16.7) : 1e9 }, q || {}); };
+  function start() { const u = unit(), w = H.x + KD() * 1.7, x = SC.walkable(w, H.y) ? w : H.x - KD() * 1.7; G.E.length = 0; G.DUEL.on = { solo: 1, map: SC.id, downs0: 1e9 }; try { G.PARTY.sync(); } catch (e) {}
+    const e = G.spawnOni(x, H.y, 0, 1, 'akaoni'); Object.assign(e, { hwObj: 'tut', noDrop: 1, noExp: 1, name: '白丸', au: u, delay: 0, alpha: 1, ratio: 0.7, r0: 0.7, elite: 0, _nobar: 1, hp: 1e6, hpMax: 1e6, atk: 0, face: Math.sign(H.x - x) || -1, _tut: 1, odraw: o => { o.hwObj = 0; u.refE = G.HERO_H * o.ratio * G.EDK(o) / G.partyScale(UK(), 1);     try { G.drawOni(o); } finally { o.hwObj = 'tut'; } if (SP.mode === 'all') { const s = SC.depth(o.y), w = 44 * s, x = o.x - w / 2, y = o.y - 60 * s; ctx.fillStyle = 'rgba(10,6,6,.75)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = G.C.red; ctx.fillRect(x, y, w * Math.max(0, o.hp / o.hpMax), 3); } } });     SP.e = e; SP.hp = e.hp; SP.n = {}; SP.ph = ''; SP.t = 0; SP.mode = ''; SP.on = 1; SP.x = x; SP.y = H.y; SP.ids = new Set(); an('idle'); H.face = Math.sign(x - H.x) || 1; }
+  function stop() { SP.on = 0; const e = SP.e, i = G.E.indexOf(e); if (i >= 0) G.E.splice(i, 1); SP.e = null; G.DUEL.on = null; H.hp = H.hpMax; try { G.PARTY.sync(); } catch (x) {} }
+  T.spar = function () { G.ANIM.load(UK()).then(spar, () => { SP.back = 1; SC.trans = { t: 0, to: 'hub_shrine', at: null }; }); };    
+  function spar() { if (SC.id !== 'hub_mountain') return; start(); const n = SP.n, N = k => n[k] || 0, hasA = () => !!(slotA() && W().lv(slotA()) && UI.vis('skA')); let h0 = 0;
+    talk(G.LN('tut.hill1'), () => T.run(zip(G.LN('tut.sp'), [{ free: 1, at: 'key:atk', ok: () => N('atk') >= 3 }, { free: 1, at: 'key:c1', ok: () => N('mv') >= 2 }, { free: 1, if: hasA, at: 'key:skA', ok: () => N('sk') >= 1 }, { free: 1, pre: () => { SP.mode = 'rush'; SP.t = 0; }, at: 'key:m1', ok: () => N('dodge') >= 2 },
+      { free: 1, pre: () => { SP.mode = ''; SP.ph = ''; an('idle'); const c = G.SHOP.cons(); if (!c.herb) c.herb = 1; H.hp = Math.min(H.hp, Math.round(H.hpMax * .6)); h0 = H.hp; }, at: 'key:potion', ok: () => H.hp > h0 + 1 && T.t > 20 }, { free: 1, pre: () => { SP.mode = 'all'; SP.t = 0; SP.e.hp = SP.e.hpMax = SP.hp = Math.max(60, G.RPG.S.atk * 26); }, ok: () => SP.done }]), sk => { const bad = SP.done === 2; SP.done = 0; SP.mode = ''; if (SP.e) an('idle'); const back = () => { stop(); SP.back = 1; SC.trans = { t: 0, to: 'hub_shrine', at: null }; }; if (sk) return soon(back, 4); soon(() => talk(bad ? G.LN('tut.sp8') : G.LN('tut.sp9'), back), 24); }, { sk: '不練了' })); }
+   
+  function spStep() { const e = SP.e; if (!SP.on || !e) return; if (SC.id !== 'hub_mountain') { stop(); return; } if (!G.E.includes(e)) G.E.push(e); const k = KD(), a = H.act, n = SP.n, dx = H.x - e.x, dy = H.y - e.y, far = Math.hypot(dx, dy * 1.5); e.kb = 0; e.lz = 0; e.stun = 0; e.st = 'walk'; e.alpha = 1; if (G.DLG.active()) return;
+    if (e.hp < SP.hp - .5) { const kd = !a ? '' : a.kind === 'atk' || (a.mvx && a.mvx.norm) ? 'atk' : a.sk ? 'sk' : a.kind === 'skill' ? 'mv' : ''; if (kd && SP.la !== a) { SP.la = a; n[kd] = (n[kd] || 0) + 1; } else if (kd === 'atk' && G.t - (SP.lt || 0) > 10) n.atk = (n.atk || 0) + 1; SP.lt = G.t; if (SP.ph !== 'go') an('hurt', 260); }
+    if (SP.mode !== 'all') e.hp = e.hpMax; else if (e.hp <= e.hpMax * .12) { e.hp = Math.max(1, e.hp); SP.done = 1; } SP.hp = e.hp; if (H.hp < H.hpMax * .3) { H.hp = Math.round(H.hpMax * .3); if (SP.mode === 'all') SP.done = 2; }
+    if (T.on && T.on.s && SP.mode === '') {   if (far > k * 1.9 && !SP.wk && !a) SP.wk = 1; if (SP.wk) { if (far < k * 1.15) { SP.wk = 0; an('idle'); } else { if (!e._an || e._an.n !== 'walk') an('walk'); mv(e, dx, dy, k * .05); } } else if (!e._an || e._an.u <= G.t) an('idle'); if (Math.abs(dx) > 6) e.face = Math.sign(dx); return; }
+    SP.t++; if (!SP.mode) { if (!e._an || e._an.u <= G.t) an('idle'); return; }
+     
+    if (!SP.ph) { if (Math.abs(dx) > 6) e.face = Math.sign(dx); if (Math.abs(dy) > k * .25 || far > k * 3.4 || SP.t < (SP.mode === 'all' ? 34 : 50)) { if (Math.abs(dy) > k * .25 || far > k * 2.6) { if (!e._an || e._an.n !== 'walk') an('walk'); mv(e, far > k * 2.4 ? dx : 0, dy, k * .045); } else if (!e._an || e._an.u <= G.t) an('idle'); return; } SP.ph = 'low'; SP.t = 0; SP.dg = 0; an('slam_prepare', 1000, { q1: .8 }); G.AU && G.AU.sfx && G.AU.sfx('swing'); return; }
+    if (SP.ph === 'low') { if (a && /dash|dodge/.test(a.kind || '') && SP.t > 25) SP.dg = 1; if (SP.t < 58) return; SP.ph = 'go'; SP.t = 0; SP.hit = 0; SP.d = Math.sign(dx) || e.face; e.face = SP.d; an('shoulder', 620); return; }
+    if (SP.ph === 'go') { const sp = k * .17, nx = e.x + SP.d * sp; if (SC.walkable(nx, e.y)) e.x = nx; if (SP.t % 3 === 1) G.FX.push({ k: 'dust', x: e.x - SP.d * k * .4, y: e.y, t: 0, life: 18 }); if (a && /dash|dodge/.test(a.kind || '')) SP.dg = 1;
+      if (!SP.hit && Math.abs(H.x - e.x) < k * .5 && Math.abs(H.y - e.y) < k * .3 && !(H.inv > 0)) { const hp = H.hp; if (G.hurtHero(H.hpMax * .09, e.x)) { SP.hit = 1; H.hp = Math.max(Math.round(hp - H.hpMax * .1), H.hp); } }
+      if (SP.t > 22) { SP.ph = 'rest'; SP.t = 0; if (!SP.hit && SP.dg) { n.dodge = (n.dodge || 0) + 1; } an('idle'); } return; }
+    if (SP.t > (SP.mode === 'all' ? 46 : 66)) { SP.ph = ''; SP.t = 0; } else if (!e._an || e._an.u <= G.t) an('idle'); }
+  const mv = (e, dx, dy, sp) => { const d = Math.hypot(dx, dy) || 1, x = e.x + dx / d * sp, y = e.y + dy / d * sp * .7; if (SC.walkable(x, e.y)) e.x = x; if (SC.walkable(e.x, y)) e.y = y; };
+  const st0 = G.STORY.step; G.STORY.step = function () { st0.apply(this, arguments); if (SP.on) spStep(); };
+  const en0 = G.STORY.onEnter; G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); if (T.on) T.on = null; if (SP.on) stop();
+    if (id === 'hub_mountain' && SP.go) { SP.go = 0; G.STORY.later(50, () => T.spar()); } else if (id === 'hub_shrine' && SP.back) { SP.back = 0; if (!SP.again) G.STORY.later(50, () => T.noon()); } else if (id === 'hub_shrine' && T.morning()) G.STORY.later(60, () => { if (!G.DLG.active() && !T.on) T.dawn(T.dd || (() => T.ban && T.ban())); });
+    return r; };
+
+   
+  const smithy = (tab, it) => { G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }); G.SHOP.tab = tab < 0 ? 0 : tab; G.SHOP.sel = 0; if (it) G.FORGE.sel = it; }, fgTab = () => 2 + G.SHOP.xtabs('smith').indexOf('強化');
+   
+  T.forge1 = function (done) { const b = rd().bag, it = b.filter(i => G.RPG.TPL[i.t].slot === 'weapon').pop() || rd().eq.weapon; talk(G.LN('tut.fg0'), () => soon(() => { smithy(0);
+    T.run(zip(G.LN('tut.fg1'), [{ at: 'list:inkshop', look: 1 }, { at: 'tab:賣出', look: 1 }, { at: () => 'tab:' + (G.SHOP.ui.WS.smith || '強化'), ok: () => G.SHOP.tab > 1 }, { pre: () => smithy(fgTab(), it), at: 'list:inkfg', look: 1 }, { at: ['line:強化', 'line:攻擊'], look: 1 }, { at: ['line:錢', 'line:鐵砂'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { close(); done(); }); }, 6)); };
+   
+  T.forge = function (done) { const F2 = G.FORGE2, it = rd().eq.weapon; if (!it || F().freeEn) return done(0); const n0 = it.en || 0, up = () => (it.en || 0) > n0; smithy(fgTab(), it); F2.free = 1;
+    T.run(zip(G.LN('tut.fg'), [{ at: 'line:錢', look: 1 }, { at: 'btn:強化到 +' + (n0 + 1), ok: up }, { pre: () => { F2.free = 0; }, at: ['line:強化', 'line:攻擊'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { F2.free = 0; if (!up()) { it.en = n0 + 1; G.RPG.recalc(); } F().freeEn = 1; dirty(); close(); done(1); }); };
+}));
+
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("437_story_hud.js："+(e&&e.message));console.error("437_story_hud.js",e)}
 try{(function(){
+
 
 
 
@@ -1457,7 +1611,7 @@ G.MOD(3710, '09_main', (function () {
     if (G.mode === 'tenka') { G.TK.draw(); G.UI.drawToast(); G.CHEAT && G.CHEAT.drawFps(); return; }
     G.drawWorld();
     const cine = G.ENDING && G.ENDING.cine; if (cine) G.ENDING.cineUnder();
-    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) quiet() ? G.UI.drawToast() : G.UI.draw(); } else { if (G.SHGTUT && G.HUD2 && G.HUD2.drawTut) G.HUD2.drawTut(); G.DLG.draw(); } }
+    if (G.mode === 'play') { if (G.MENU.open) { G.MENU.draw(); G.UI.drawToast(); } else if (!G.DLG.active()) { if (!cine) quiet() ? G.UI.drawToast() : G.UI.draw(); } else G.DLG.draw(); if (G.TUT && G.TUT.on) G.TUT.draw(); }
     if (cine) G.ENDING.cineOver();
     if (G.mode === 'end') drawEnd();
     if (G.mode === 'play' && G.SC.trans && !G.MENU.open) (G.inkVeil || G.veil)(1 - Math.abs(G.SC.trans.t - 24) / 24);
@@ -1511,4 +1665,4 @@ G.MOD(3710, '09_main', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
 G.MODRUN();
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[196,"437_story_hud.js〔438_ink_page〕",194],[473,"437_story_hud.js〔441_ink_menu〕",471],[1041,"437_story_hud.js〔440_ink_shop〕",1039],[1368,"09_main.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[197,"437_story_hud.js〔438_ink_page〕",195],[476,"437_story_hud.js〔441_ink_menu〕",474],[1044,"437_story_hud.js〔440_ink_shop〕",1042],[1380,"437_story_hud.js〔447_tut〕",1378],[1521,"09_main.js",1]];

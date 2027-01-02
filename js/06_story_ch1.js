@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 06_story_ch1.js
- * 版本    : r3.893.0  (2027-01-02)　人物腳下的黃光全部拿掉；障礙物再放 16 張地圖（外傳野外、妖界、地下宮殿、竹林舊社、風口河灘、雲海石庭）
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.893.0  (2027-01-02)　人物腳下的黃光全部拿掉；障礙物再放 16 張地圖（外傳野外、妖界、地下宮殿、竹林舊社、風口河灘、雲海石庭）
  * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 第一章劇本與新遊戲開場
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             70　06_story_ch1
@@ -95,7 +95,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         const xue = npc('xue', '小雪', 'xue_stand', -1); pushN(xue, live('gen', '權爺', 'archive_stand', 1, 60));
         if (!F().prologue) prologue(xue);
         marks = [
-          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([...G.LN('xue.1'), { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
+          { id: 'xue', node: 'xue_stand', label: '小雪', when: () => F().prologue, run: () => G.FORGE ? G.DLG.start([...G.LN('xue.1'), { choice: G.FORGE.shrineCh().concat([{ label: '閒聊', then: [{ do: () => G.DLG.start(T.xueAgain) }] }, { label: '請她再說明一次', then: [{ do: () => G.STORY.later(6, () => G.TUT.ask()) }] }, { label: '離開', then: [] }]) }]) : G.DLG.start(T.xueAgain) },
           { id: 'gen', pid: 'gen', calm: () => F().gen, node: 'archive_stand', dx: 60, label: '權爺', when: () => F().prologue, run: () => F().gen ? again('權爺') : G.DLG.start(T.gen, () => { F().gen = true; gift(80, 1, 1); }) },
           { id: 'archive', node: 'archive_stand', dx: -40, label: '尋人告示', kind: 'look', when: () => F().prologue, run: () => G.DLG.start(F().nest ? (G.QST.isDone('c1_s_shin') ? G.LN('06_story_ch1.8d') : G.QST.isDone('c1_s_momo') ? G.LN('06_story_ch1.8c') : G.LN('06_story_ch1.8b')) : T.archive, () => { F().archive = true; }) },   /* 小太回家後，那張告示已經撕掉 */
           { id: 'hall', node: 'hall_stand', label: '拜殿', kind: 'look', when: () => F().prologue, run: () => { const N9 = G.NIGHT, L = N9 && N9.ok() ? T.hall.map(l => N9.on() ? Object.assign({}, l, { text: l.text.replace('晨風', '夜風') }) : l).concat([{ choice: [N9.ch(), { label: '離開', then: [] }] }]) : T.hall; G.DLG.start(L, () => { G.H.hp = G.H.hpMax; }); } }
@@ -118,7 +118,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         marks = [
           { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
           { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? okanTalk() : G.DLG.start(T.herb, () => { F().herb = true; okanGift(); }) },   /* r3.507.0：勘婆賣藥；第一次談完送止血草藥 5 個 */
-          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); }) },
+          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); G.STORY.later(10, () => G.TUT.forge1(() => G.STORY.later(8, () => { const q = G.QST.by.c1_s_ore; if (G.QST.state('c1_s_ore')) return; G.DLG.start(G.QST.Lx(q.giver.lines)(), () => G.QST.start('c1_s_ore')); }))); }) },   /* r3.894.0：給刀 → 看一遍鍛冶舖 → 他自己開口要青石 */
           { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉林溪橋'); }) }
         ];
       },
@@ -166,7 +166,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         G.DLG.start(T.prologue2, () => reveal(() =>
           G.DLG.start(T.prologue3, () => { F().prologue = true; F().shiroJoin = true; ensureShiro().face = 1;
             if (G.PARTY) { const sx = shiro.x, sy = shiro.y; G.NPC = G.NPC.filter(n => n !== shiro); shiro = null; G.PARTY.onJoin('shiro'); const P = G.PARTY.list.find(q => q.id === 'shiro'); if (P) { P.x = sx; P.y = sy; } } else shiro.follow = true;
-            mover(xue, xs[0], xs[1], -1); G.UI.banner(G.HUB && G.HUB.chName ? G.HUB.chName(1) : '第一章　杉影之風', '尋找失蹤的小太');   /* r3.462.0：章名統一用 52_hub 的章名表（原本寫死成風切之巢） */ }))))));
+            mover(xue, xs[0], xs[1], -1); if (F().tut9) G.STORY.later(70, () => G.TUT.dawn(G.TUT.ban)); else G.TUT.ban();   /* r3.894.0：白丸醒來後，小雪交武器、說明選單，白丸帶去後山練刀（447），都結束才出章名 */ }))))));
   }
   let cut = null; const movers = [];
   function walk(L, done) { cut = { L: L.map(o => Object.assign({}, o)), t: 0, wait: 0, done, sid: G.SC.id }; }
@@ -253,8 +253,8 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
 /* ■ 283_ch1_intro
  * 說明    : 新遊戲的流程改成：
  *           1. 黑底字幕（點一下換下一句）：神諭與結界的由來、人妖大體和睦、最近各地妖怪狂暴、一位武士結束修行回到兩岸城。
- *           2. 兩岸城（從南邊大街進城）：5 位城裡的人，頭上有標記，點了才開始對話（每人一次）——
- *              守門衛兵（現況）、藥舖蓬庵（商店介紹）、鬼鍛冶權六（操作教學，可選「知道了」跳過）、笹音（傳聞：孩子失蹤、黑衣人）、冬馬（傳聞：不明大船）。
+ *           2. 兩岸城（從南邊大街進城）：先攤開卷軸列出五個人，談過的打勾，照進城順序指路（要先找誰都可以）——
+ *              城門口的冬馬（現況、大船、孩子失蹤；原本的守門衛兵併給他）、藥舖蓬庵（說完直接買兩帖藥）、鬼鍛冶權六、笹音（黑衣人）、城西側的時雨（小地圖教學）。
  *           3. 都說完 → 旁白「天色暗了……該回神社了」；往西穿過鳥居回神社。
  *           4. 神社夜晚旁白 → 字幕「翌日」→ 接原本的第一章序幕（小雪、尋人告示）。
  *           ・只影響新遊戲（flags.intro0，新存檔才有）；舊存檔照原本從神社開始。
@@ -266,7 +266,7 @@ G.MOD(2650, '283_ch1_intro', (function () {
   const SC = G.SC, H = G.H, F = () => (G.SAVE.data && G.SAVE.data.flags) || {};
   const say = G.FN.say, act = G.FN.act;
   /* ---------- 新遊戲從兩岸城南邊開始 ---------- */
-  const f0 = G.SAVE.fresh.bind(G.SAVE); G.SAVE.fresh = function () { const d = f0(); d.scene = 'hub_city'; d.x = 810; d.y = 880; d.flags.intro0 = 1; return d; };
+  const f0 = G.SAVE.fresh.bind(G.SAVE); G.SAVE.fresh = function () { const d = f0(); d.scene = 'hub_city'; d.x = 810; d.y = 880; d.flags.intro0 = 1; d.flags.tut9 = 1; return d; };   /* tut9：r3.894.0 起的開場（教學、先只有打刀、身上 500 錢） */
   const active = () => F().intro0 && !F().introDone && !F().prologue;
   /* ---------- 字幕畫面 ---------- */
   const SUBS = ['很久以前，眾神把「神諭」刻進了這片土地。', '人與妖，各守其界，互不相犯——\n各地的神社立起結界，守著這份古老的約定。', '人們把這裡，叫做「神諭之地」。',
@@ -288,32 +288,38 @@ G.MOD(2650, '283_ch1_intro', (function () {
   window.addEventListener('pointerdown', tap, true); window.addEventListener('keydown', e => { if (SUB && G.mode === 'play' && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) { e.stopImmediatePropagation(); if (e.key === ' ' || e.key === 'Enter' || e.key === 'j') subNext(); } }, true);
   /* ---------- 兩岸城：跟五個人打招呼（點了才說；r3.879.0） ---------- */
   const TALK = [
-    { k: 1, u: 'n_t_human_guard', name: '守門的衛兵', at: [810, 830], lines: [...G.LN('283_ch1_intro.1'),
+    { k: 1, u: 'n_toma', name: '冬馬', at: [810, 830], lines: [...G.LN('283_ch1_intro.1'),
       { choice: [{ label: '我先去找她。', then: G.LN('283_ch1_intro.2') }, { label: '城裡還有什麼要注意的？', then: G.LN('283_ch1_intro.3') }] }] },   /* r3.713.0：先提孩子失蹤，說明改成主動詢問 */   /* r3.507.2：委託告示牌、守城（合戰） */
     { k: 2, u: 'n_hoan', name: '藥舖・蓬庵', at: [760, 705], lines: [...G.LN('283_ch1_intro.4'),
       { choice: [{ label: '受傷了再來。', then: G.LN('283_ch1_intro.5') }, { label: '城裡的店，還在原來的地方嗎？', then: G.LN('283_ch1_intro.6') }] }] },
     { k: 3, u: 'n_t_oni_veteran', name: '鬼鍛冶・權六', at: [855, 705], lines: () => [...G.LN('283_ch1_intro.7'),
-      { choice: [{ label: '當然，不用操心。', then: G.LN('283_ch1_intro.9') },
-        { label: '……你幫我提點一下吧。', then: G.LN('283_ch1_intro.10') }] },
-      ...G.LN('283_ch1_intro.8')] },
+      say('soma', '當然，不用操心。'), ...G.LN('283_ch1_intro.9'), ...G.LN('283_ch1_intro.8')] },   /* r3.894.0：操作改由白丸在後山教 */
     { k: 4, u: 'n_sasane', name: '笹音', at: [640, 625], lines: G.LN('283_ch1_intro.11') },
-    { k: 5, u: 'n_toma', name: '冬馬', at: [420, 625], lines: G.LN('283_ch1_intro.12') }];
+    { k: 5, sg: 1, name: '時雨', at: [100, 652] }];   /* 時雨本來就站在城西側：不另外放人，說完＝教過小地圖（52 shgTut） */
+  const met = t => !!(t.sg ? F().shg_tut : F()['introT' + t.k]);
+  const WHERE = { 1: '城門口', 2: '藥舖前', 3: '鍛冶舖前', 4: '大街上', 5: '城西側' }, FID = { 1: 'toma', 2: 'hoan', 3: 'gonroku', 4: 'sasane', 5: 'shigure' };
+  /* 卷軸：要打招呼的五個人（頭像、名字、在哪裡；談過的打勾）。free＝不擋路，兩秒多自己收起來 */
+  const roll = (free, done) => G.TUT.run([{ say: '回來了，先跟這五個人打聲招呼', people: () => TALK.map(t => ({ id: FID[t.k], n: t.name.replace(/^.*・/, ''), at: WHERE[t.k], ok: met(t) })), free, hold: free ? 150 : 0 }], done);
   const NS = []; let talking = 0, lastId = null;
-  function spawnTalkers() { if (NS.length || !G.AMB) return; for (const t of TALK) { if (F()['introT' + t.k]) continue; const q = (SC.snap && SC.snap(t.at[0], t.at[1], 'walk', 160)) || t.at;
+  function sgMark(k) { const n = G.AMB.list.find(q => q.name === '時雨' && q.shop && q.x > -900); if (!n) { if ((k || 0) < 40) G.STORY.later(20, () => sgMark((k || 0) + 1)); return; } if (SC.id !== 'hub_city' || F().shg_tut) return; G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'in5'); G.HUB.marks.push({ id: 'in5', keep: 'hub_city', n, x: n.x, y: n.y, label: '時雨', kind: 'talk', main: true, run: () => G.HUB.shgTut(n) }); }
+  function spawnTalkers() { if (NS.length || !G.AMB) return; for (const t of TALK) { if (met(t)) continue; if (t.sg) { sgMark(); continue; } const q = (SC.snap && SC.snap(t.at[0], t.at[1], 'walk', 160)) || t.at;
       G.AMB.add(t.u, q[0], q[1], { hold: 1, name: t.name, qnew: 1, noMerge: 1 }).then(n => { if (!n) return; n.introK = t.k; n.introAt = q; n.x = q[0]; n.y = q[1]; n.px = q[0]; n.py = q[1]; n.pace = 0; NS.push(n);
         if (G.HUB) { G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'in' + t.k); G.HUB.marks.push({ id: 'in' + t.k, keep: 'hub_city', n, x: q[0], y: q[1], label: t.name.replace(/^.*・/, ''), kind: 'talk', main: true, run: () => meet(n, t) }); } }); } }
   function meet(n, t) { if (talking || SUB || F()['introT' + t.k]) return; talking = 1; n.face = H.x < n.x ? -1 : 1; F()['introT' + t.k] = 1; G.SAVE.markDirty(); G.HUB.marks = G.HUB.marks.filter(m => m.id !== 'in' + t.k);
-      G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { talking = 0; checkAll(); }); }
+      G.DLG.start(typeof t.lines === 'function' ? t.lines() : t.lines.slice(), () => { const go = () => { talking = 0; if (F().tut9 && left().length) G.STORY.later(8, () => { if (!G.TUT.on) roll(1); }); checkAll(); }; if (t.k === 2 && F().tut9 && !F().tutM) return G.STORY.later(6, () => G.DLG.start(G.LN('tut.med0'), () => G.STORY.later(4, () => G.TUT.med(() => G.STORY.later(6, () => G.DLG.start(G.LN('tut.med9'), go)))))); go(); }); }   /* r3.894.0：蓬庵說完直接開店，教怎麼買藥（身上有 500 錢） */
+  G.STORY.introCheck = () => { if (active() && SC.id === 'hub_city') checkAll(); };   /* 時雨教完（52 shgTut）回來問一次 */
   function clearTalkers() { if (G.HUB && G.HUB.marks) G.HUB.marks = G.HUB.marks.filter(m => !/^in\d$/.test(m.id)); for (const n of NS) G.AMB && G.AMB.remove(n); NS.length = 0; }
   function cityStep() { if (G.DLG.active() || talking || SUB) return;
     pin();
     if (!(G.t % 300) && G.AMB && G.AMB.bubble) { const n = NS.find(q => !F()['introT' + q.introK]); if (n) G.AMB.bubble(n, '……', 90); } }
   /* r3.502.0：還沒談的人釘在原位（不會晃走；城裡原本就有的店主也拉過來站好） */
   function pin() { for (const n of NS) { if (F()['introT' + n.introK] || !n.introAt) continue; const [x, y] = n.introAt; if (Math.hypot(n.x - x, n.y - y) > 6) { n.x = x; n.y = y; n.px = x; n.py = y; n.tx = null; n.ty = null; n.path = null; if (n.st === 'walk') n.st = 'idle'; } n.pace = 0; n.hold = 1; } }
-  const left = () => TALK.filter(t => !F()['introT' + t.k]);
+  const left = () => TALK.filter(t => !met(t));
   /* 右上主線欄：打招呼進度 */
-  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { if (active() && SC.id === 'hub_city') { if (!F().introCity) { const L = left(); return '【主線】跟大家打聲招呼 ' + (TALK.length - L.length) + '／' + TALK.length + (L.length ? '（還沒：' + L.map(t => t.name.replace(/^.*・/, '')).join('、') + '）' : ''); } return '【主線】回神社休息：往西穿過鳥居'; } return ob0(); };
-  function checkAll() { if (F().introCity || !TALK.every(t => F()['introT' + t.k])) return;
+  const ob0 = G.STORY.objective.bind(G.STORY); G.STORY.objective = function () { if (active() && SC.id === 'hub_city') { if (!F().introCity) { const L = left(), s = '【主線】跟大家打聲招呼 ' + (TALK.length - L.length) + '／' + TALK.length; return s; } return '【主線】回神社休息：往西穿過鳥居'; } return ob0(); };
+  /* 右上第二行與箭頭：照進城的順序指下一位 */
+  const tg0 = G.STORY.target.bind(G.STORY); G.STORY.target = function () { if (active() && SC.id === 'hub_city' && !F().introCity) { const t = left()[0]; if (t) { const n = t.sg ? (G.HUB.marks.find(q => q.id === 'in5') || {}).n : NS.find(q => q.introK === t.k); return { x: n ? n.x : t.at[0], y: n ? n.y : t.at[1], label: t.name.replace(/^.*・/, ''), how: '下一位：' + t.name.replace(/^.*・/, '') + '，在' + WHERE[t.k] }; } } if (active() && SC.id === 'hub_city') return G.HUB.to('hub_shrine');   /* 都打過招呼：指回神社的出口 */ return tg0(); };
+  function checkAll() { if (F().introCity || left().length) return;
     G.STORY.later(30, () => G.DLG.start([...G.LN('283_ch1_intro.13'), act(() => { F().introCity = 1; G.SAVE.markDirty(); })],
       () => G.UI.banner('回神社休息', '往西走，穿過鳥居回到環谷神社'))); }
   /* ---------- 進場 ---------- */
@@ -328,8 +334,8 @@ G.MOD(2650, '283_ch1_intro', (function () {
       return; }
     if (id === 'hub_shrine' && active() && !F().introCity) { G.STORY.later(5, () => { SC.trans = { t: 0, to: 'hub_city', at: [810, 880] }; }); return; }   /* 城裡還沒走完：先回城 */
     const r = en0(id); lastId = id;
-    if (id === 'hub_city' && active()) { if (SC.snap && !SC.walkable(H.x, H.y)) { const q = SC.snap(H.x, H.y, 'walk', 400); if (q) { H.x = q[0]; H.y = q[1]; } }
-      if (!F().introSub) subStart(SUBS, () => { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* 字幕播到一半進了天下爭霸合戰：不在合戰裡跳，下次進城再播 */ F().introSub = 1; G.SAVE.markDirty(); G.UI.banner('兩岸城', '在城裡走走，跟大家打聲招呼'); });
+    if (id === 'hub_city' && active()) { if (F().tut9 && !F().g500) { F().g500 = 1; G.RPG.d().gold += 500; G.SAVE.markDirty(); } if (SC.snap && !SC.walkable(H.x, H.y)) { const q = SC.snap(H.x, H.y, 'walk', 400); if (q) { H.x = q[0]; H.y = q[1]; } }
+      if (!F().introSub) subStart(SUBS, () => { if (G.TK && G.TK.LIVE && G.TK.LIVE.on) return;   /* 字幕播到一半進了天下爭霸合戰：不在合戰裡跳，下次進城再播 */ F().introSub = 1; G.SAVE.markDirty(); G.STORY.later(20, () => { if (SC.id === 'hub_city' && active()) roll(0); }); });   /* 卷軸：要找的是哪五個人 */
       G.STORY.later(30, spawnTalkers); }
     else clearTalkers();
     return r; };

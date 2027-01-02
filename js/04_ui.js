@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 04_ui.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 介面底層：搖桿、按鍵、HUD、提示、對話框、整合面板、增益浮窗
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             50　04_ui
@@ -97,6 +97,7 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     if (G.ENDING && G.ENDING.cine && G.ENDING.cineTap(p)) return;   /* 結局演出：只有「跳過」和對話可以點 */
     if (G.DLG.active()) { G.DLG.tap(p); return; }
     if (G.mode !== 'play') return;
+    if (G.TUT && G.TUT.on && G.TUT.down(p)) return;   /* r3.894.0：新手教學中只有發光的地方點得到 */
     if (G.MENU.open) { G.MENU.down(p); return; }
     if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.LIVE.pz) { IN.stick = null; G.PARTY.tap(p); return; }   /* 天下爭霸合戰暫停中：只給暫停面板 */
     if (((G.KASSEN && (G.KASSEN.menu || G.KASSEN.resD)) || (G.TK && G.TK.KZ && G.TK.KZ.menu)) && G.PARTY) { IN.stick = null; G.PARTY.tap(p); return; }   /* r3.265.0：軍備浮層開著時，觸控只給浮層（原本選單鍵、小地圖、任務列會先接到＝點穿） */
@@ -112,16 +113,16 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     for (const k of ['atk', 'c1', 'c2', 'c3', 'skA', 'skB', 'm1', 'm2', 'ult', 'es']) if (!hidB() && UI.vis(k) && hit(p, B[k])) {   /* r3.402.0：沒學會／沒設定的鍵隱藏，也點不到 */ IN[k] = true; ptr.set(e.pointerId, k); return; }
     if (p.x < G.LW * 0.55 && !IN.stick) { IN.stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y }; ptr.set(e.pointerId, 'stick'); }
   }, { passive: false });
-  window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (paged()) { G.MENU.move(toL(e)); return; }
+  window.addEventListener('pointermove', e => { if (G.mode === 'tenka') { G.TK.move(toL(e), e.pointerId); return; } if (G.TUT && G.TUT.on) { G.TUT.move(toL(e)); if (G.TUT.busy()) return; } if (paged()) { G.MENU.move(toL(e)); return; }
     const s = IN.stick; if (!s || s.id !== e.pointerId) return; const p = toL(e), dx = p.x - s.ox, dy = p.y - s.oy, d = Math.hypot(dx, dy), R = 46;
     if (d > R) { s.ox = p.x - dx / d * R; s.oy = p.y - dy / d * R; } s.x = p.x; s.y = p.y; }, { passive: false });
-  const up = e => { if (G.mode === 'tenka') { G.TK.up(toL(e), e.pointerId); return; } if (paged()) G.MENU.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
+  const up = e => { if (G.mode === 'tenka') { G.TK.up(toL(e), e.pointerId); return; } if (paged()) G.MENU.up(toL(e)); if (G.TUT && G.TUT.on) G.TUT.up(toL(e)); if (IN.stick && IN.stick.id === e.pointerId) IN.stick = null; ptr.delete(e.pointerId); };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (paged()) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; }
+  cv.addEventListener('wheel', e => { if (G.mode === 'tenka') { e.preventDefault(); G.TK.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; } if (G.TUT && G.TUT.busy()) { e.preventDefault(); return; } if (paged()) { e.preventDefault(); G.MENU.wheel(toL(e), e.deltaY * G.LH / innerHeight); return; }
     /* r3.831.0：滾輪換視角（往上＝近、往下＝遠）；一次轉動只換一段 */
     if (G.mode !== 'play' || G.DLG.active() || G.modalOn() || (G.BUFPOP && G.BUFPOP.on)) return; e.preventDefault(); const n = performance.now(); if (n - whT > 400) whS = 0; if (n - whC < 260) { whT = n; return; } whT = n; whS += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(whS) < 60) return; if (G.TK && G.TK.LIVE && G.TK.LIVE.on && G.TK.KZ && G.TK.KZ.zoomStep) { G.TK.KZ.zoomStep(whS < 0 ? 1 : -1); whS = 0; whC = n; return; } G.setZI(G.ZI() + (whS < 0 ? 1 : -1)); whS = 0; whC = n; }, { passive: false }); let whS = 0, whT = 0, whC = 0;
   window.addEventListener('blur', () => { IN.stick = null; IN.keys.clear(); ptr.clear(); });
-  window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }   /* r3.814.0：天下爭霸親自操作要知道按住哪些鍵 */ if (e.repeat && 'jkluioe 123'.includes(k)) return; IN.keys.add(k);
+  window.addEventListener('keydown', e => { const k = e.key.toLowerCase(); IN.lastAct = G.t; if (G.mode === 'tenka') { IN.keys.add(k); G.TK.key(k); return; }   /* r3.814.0：天下爭霸親自操作要知道按住哪些鍵 */ if (e.repeat && 'jkluioe 123'.includes(k)) return; if (G.TUT && G.TUT.on && G.TUT.key(k)) { e.preventDefault(); return; } IN.keys.add(k);
     const play = G.mode === 'play' && !G.DLG.active() && !(G.ENDING && G.ENDING.cine);
     if (play && !G.MENU.open) { const map = { j: 'atk', k: 'm1', shift: 'm1', l: 'm2', u: 'skA', i: 'skB', o: 'ult', p: 'es', 1: 'c1', 2: 'c2', 3: 'c3' }; if (k === 'j' && actNear()) { G.STORY.interact(UI.near); return; } if (map[k]) IN[map[k]] = true; if (k === 'e' && UI.near) G.STORY.interact(UI.near); }
     if ((k === 'escape' || k === 'm' || k === 'tab') && play) { e.preventDefault(); if (G.MENU.open) G.MENU.close(); else G.MENU.show(); }
@@ -171,9 +172,11 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
   /* 目前目標在哪裡：每 8 格算一次（原本一格算三、四次，是介面裡最花時間的一項） */
   let GO9 = { t: -99, id: '', v: null }; UI.goal = () => { const t = G.t || 0; if (t - GO9.t >= 8 || t < GO9.t || GO9.id !== G.SC.id) GO9 = { t, id: G.SC.id, v: (G.STORY.target && G.STORY.target()) || null }; return GO9.v; };
   UI.goalDirty = () => { GO9.t = -99; };
+  /* 發光的框（r3.894.0）：教學、指路共用；r＝圓角（給半徑一樣大就是圓） */
+  UI.ring = (x, y, w, h, r) => { const q = .5 + .5 * Math.sin(Date.now() / 170); ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(255,214,120,${.62 + .38 * q})`; ctx.lineWidth = 2.6; ctx.shadowColor = '#ffd678'; ctx.shadowBlur = 8 + 10 * q; G.rr(x - 2 - q * 2, y - 2 - q * 2, w + 4 + q * 4, h + 4 + q * 4, (r || 7) + q * 2); ctx.stroke(); ctx.restore(); };
   /* 畫面外目標：邊緣箭頭＋名稱＋距離 */
   function drawGuide() {
-    const tg = UI.goal(); if (!tg) return;
+    const tg = UI.goal(); if (!tg || tg.x === undefined) return;
     const p = G.SC.toScreen(tg.x, tg.y - G.HERO_H * 0.6, tg.y), m = 34, top = 86 + G.SAFE.t; let bot = G.LH * 0.58;   // 下緣讓給按鍵區，箭頭不壓按鈕
     const inside = p.x > m && p.x < G.LW - m && p.y > top && p.y < bot;
     if (inside) return;
@@ -182,6 +185,9 @@ G.IN = { mx: 0, my: 0, stick: null, keys: new Set(), atk: false, c1: false, c2: 
     const MB = G.MMAP && G.MMAP.box, ax = cx + dx * k, ay0 = dx > 0 ? Math.min(cy + dy * k, G.LH * 0.28) : cy + dy * k, ay = MB && ax > MB.x - 40 && ay0 < MB.y + MB.h + 14 ? MB.y + MB.h + 14 : ay0 /* r3.153.0：不壓小地圖 */, an = Math.atan2(dy, dx), pulse = 0.75 + 0.25 * Math.sin(G.t * 0.15);
     ctx.save(); ctx.translate(ax, ay); ctx.rotate(an); ctx.globalAlpha = pulse;
     ctx.fillStyle = C.gold; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-6, -11); ctx.lineTo(-1, 0); ctx.lineTo(-6, 11); ctx.closePath(); ctx.fill(); ctx.restore();
+    /* r3.894.0：箭頭旁邊寫要去的地方和距離（原本只有箭頭） */
+    const t = (tg.label ? tg.label + ' ' : '') + Math.round(Math.hypot(tg.x - G.H.x, tg.y - G.H.y) / 10) + ' m', f9 = 11.5 * G.FS(); ctx.save(); ctx.font = `900 ${f9}px ${G.FONT_S}`; const w9 = ctx.measureText(t).width, side = Math.abs(dx) * G.LH > Math.abs(dy) * G.LW, tx = side ? ax - Math.sign(dx) * (20 + w9 / 2) : Math.max(w9 / 2 + 8, Math.min(G.LW - w9 / 2 - 8, ax)), ty = side ? ay : ay - Math.sign(dy) * 24;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(18,13,10,.86)'; ctx.strokeText(t, tx, ty); ctx.fillStyle = '#FFE9B8'; ctx.fillText(t, tx, ty); ctx.restore();
   }
   UI.draw = function () {
     const H = G.H, rd = G.RPG.d(), x0 = 10 + Math.min(G.SAFE.l, 6), y0 = 12 + G.SAFE.t;
@@ -482,7 +488,6 @@ G.MOD(1050, '106_play', (function () {
       if (!D.active() && S && S.cut) { for (let i = 0; i < 5 && S.cut && !D.active(); i++) st0(); SK.idle = 0; }
       else if (!D.active() && !G.SC.trans) { if (++SK.idle > 90) { SK.on = false; G.UI.toast('已跳過劇情'); } } else SK.idle = 0; }
     if (D.active() || G.MENU.open || G.SC.trans || (G.STORY && G.STORY.cut)) return;
-    if (!F().ctlHint && F().prologue && !(G.TK && G.TK.LIVE && G.TK.LIVE.on)) {   /* 天下爭霸每一仗都是新的暫存檔，不擋會每場都跳一次 */ F().ctlHint = 1; G.SAVE.markDirty(); G.UI.banner('操作', '左邊拖曳移動　斬＝攻擊　閃＝閃避'); }
     separate(); G.STAND.step(); if (SK.hurt > 0) SK.hurt--;
     if (G.t % 10 === 0) fadeNpc(); }
   /* r3.883.0：怪物互相推開只剩這一處（原本 139 也有一份，兩邊力道都小，看起來還是疊著）。間隔照身高、體型、遠近算；頭目、場上的物件不動，由小怪讓開。
@@ -674,7 +679,7 @@ G.MOD(1500, '161_hud2', (function () {
   function stepOf(q) { const s = (S().qs || {})[q.id], step = s && q.steps[s.s]; if (!step) return { t: '', map: null };
     let t = Q.plain(step.text || (step.t === 'cut' || step.t === 'goto' ? '前往' + nm(step.map) : q.title));   /* 不出現括弧說明 */
     if (step.t === 'kill') t = Q.killText(step, s.k || 0) + '　' + t; else if (step.t === 'gather' && step.spots) t = (s.k || 0) + '／' + step.spots.length + '　' + t;
-    return { t, map: step.map }; }
+    return { t, map: Q.mapOf(step) }; }
   function qEntry(q, c) { const o = stepOf(q); return { c, q, lv: lvOf(o.map), title: q.title, sub: o.t, map: o.map }; }
   /* 追蹤中：委託（bd:編號）或任務 */
   const isOn = e => { const b = G.BOARD && G.BOARD.tracked && G.BOARD.tracked(); return b ? e.bd === 'bd:' + b.id : !!(e.q && Q.pinned && e.q === Q.pinned()); };
@@ -703,7 +708,7 @@ G.MOD(1500, '161_hud2', (function () {
   /* 目前目標一行：種類（支線、委託才標）、文字、次數、方向、距離 */
   function track() { let t = '', c = '', kd = ''; const kn = q => !q || q.main ? '' : q.boss ? '委託' : '支線'; const q = Q && Q.pinned && Q.pinned(), cut2 = s0 => { const m = /^(\d+／\d+)　(.*)$/.exec(s0); if (m) { c = m[1]; return m[2]; } return s0; };
     const ob = Q.plain(G.STORY.objective && G.STORY.objective()); if (q && Q.active(q.id) && (!ob || ob.includes(stepOf(q).t.replace(/^\d+／\d+　/, '')))) { t = cut2(stepOf(q).t); kd = kn(q); } else if (ob) { const h = /^【(支線|委託)】/.exec(ob); kd = h ? h[1] : /^【/.test(ob) ? kn(q) : ''; t = ob.replace(/^【[^】]*】/, ''); const m = /^(.*?)　?\s*（?(\d+／\d+)）?$/.exec(t); if (m && m[1]) { t = m[1].trim(); c = m[2]; } }
-    const g = G.UI.goal(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd } : null; }
+    const g = G.UI.goal(), d = g && g.x !== undefined ? { dir: g.x < G.H.x ? -1 : 1, m: Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) } : null; if (!t && g && g.label) t = '前往' + g.label; return t ? { t, c, d, kd, h: (g && g.how) || '', at: (g && g.atlas) || '' } : null; }   /* r3.894.0：h＝怎麼走（不在這張圖才有），at＝要從小地圖過去 */
   const exT = (o, w) => { const t = o.n + ' ' + o.dist + ' m'; return wid(t, 9.5, 700) <= w ? t : fit(o.n, w, 9.5, 700); };   /* 放不下時先拿掉距離，再縮名字 */
   const tri = (x, y, dir, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + dir * 4, y); ctx.lineTo(x - dir * 4, y - 4.5); ctx.lineTo(x - dir * 4, y + 4.5); ctx.fill(); };
   const wid = (t, f, wt, fo) => { ctx.font = `${wt || 700} ${f * G.FS()}px ${fo || G.FONT}`; return ctx.measureText(t).width; };
@@ -731,16 +736,16 @@ G.MOD(1500, '161_hud2', (function () {
   const otx = (t, x, y, f, col, al, wt, fo) => { ctx.font = `${wt} ${f * G.FS()}px ${fo}`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(18,13,10,.88)'; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y); };
   /* 資料每 10 格算一次；切分頁、換圖馬上重算。畫面只在看得到的內容變了才重畫（UI.part） */
   const DT = { t: -99, id: '', tab: '', L: null, tr: null, ex: {}, on: null, gd: null }; HD.dirty = () => { DT.t = -99; G.UI.goalDirty(); };
-  const data = () => { const t = G.t || 0; if (t - DT.t >= 10 || t < DT.t || DT.id !== SC.id || DT.tab !== st.tab || !DT.L) { const L = lists(), cur = st.tab === 'map' ? null : L[st.tab]; Object.assign(DT, { t, id: SC.id, tab: st.tab, L, tr: track(), ex: st.tab === 'map' ? exits() : {}, on: cur ? cur.map(isOn) : null, gd: cur && cur.some(isOn) && G.QST.guide ? G.QST.guide() : null }); } return DT; };
+  const data = () => { const t = G.t || 0; if (t - DT.t >= 10 || t < DT.t || DT.id !== SC.id || DT.tab !== st.tab || !DT.L) { const L = lists(), cur = st.tab === 'map' ? null : L[st.tab]; Object.assign(DT, { t, id: SC.id, tab: st.tab, L, tr: track(), ex: st.tab === 'map' ? exits() : {}, on: cur ? cur.map(isOn) : null, gd: cur && cur.some(isOn) && G.QST.guide ? HUB.fill(G.QST.guide()) : null }); } return DT; };
   function draw() { if (!MM.show()) { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; return; } syncTab(); const cine = G.VX && G.VX.dimT > 0 ? 1 : 0; st.fade = (st.fade || 0) + (cine - (st.fade || 0)) * 0.2; if (st.fade > 0.95) { st.hits = []; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null; st.box = null; return; }   /* r3.172.0：秘傳／奧義演出（畫面壓暗）時右上面板淡出，不擋演出 */
     const D = data(), L = D.L, fs = G.FS(), H9 = G.H, dst = (x, y) => Math.round(Math.hypot(x - H9.x, y - H9.y) / 10), g9 = G.UI.goal(); if (D.tr && g9 && g9.x !== undefined) D.tr.d = { dir: g9.x < H9.x ? -1 : 1, m: dst(g9.x, g9.y) }; for (const k in D.ex) D.ex[k].dist = D.ex[k].y === undefined ? D.ex[k].dist : dst(D.ex[k].x, D.ex[k].y);
     const evKey = L.ev.map(e => e.title).join('|'); if (evKey && evKey !== st.evKey && st.tab !== 'ev') st.blink = 240; st.evKey = evKey; if (st.blink > 0) st.blink--;
     const W = Math.min(236, G.LW * 0.27), X = G.LW - 10 - G.SAFE.r - W, T = 8 + G.SAFE.t, cur = st.tab === 'map' ? null : L[st.tab], pg = st.page[st.tab] || 0, tr = D.tr, ex = D.ex;
     if (!cur) skyCv();   /* 天色、雨雪會動：先更新，變了才重畫 */
-    const sig = [st.tab, S().hudCol ? 1 : 0, pg, fs, G.ZI(), nm(SC.id), L.ev.length, L.main.length, L.task.length, st.blink > 0 ? 1 + ((st.blink >> 4) % 2) : 0, tr ? [tr.t, tr.c, tr.kd, tr.d && tr.d.dir, tr.d && tr.d.m].join() : '', ex.L ? ex.L.n + ex.L.dist : '', ex.R ? ex.R.n + ex.R.dist : '', cur ? cur.slice(pg * 3, pg * 3 + 3).map((e, i) => e.title + e.sub + e.lv + (D.on[pg * 3 + i] ? 1 : 0)).join('/') + (D.gd && D.gd.x !== undefined ? (D.gd.x < H9.x ? 'L' : 'R') + dst(D.gd.x, D.gd.y) : '') : SK.k, G.SHGTUT ? G.t : 0, MM.cv && MM.id === SC.id ? 1 : 0].join('|');
-    const mapLive = !cur && !S().hudCol, h0 = (HD.h0 && HD.h0.k === st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur)) ? HD.h0.h : 210 * Math.max(1, fs); ctx.save(); ctx.globalAlpha = 1 - st.fade;
-    G.UI.part('hud2', sig, X - 30, 0, G.LW - X + 30, T + h0 + 12, () => { paint(D, mapLive); HD.h0 = { k: st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur), h: HD.bot - T + 6 }; });
-    if (mapLive && st.mm) { MM.draw(...st.mm); if (st.mmTop) st.mmTop(); } ctx.restore(); }   /* 小地圖上的人一直在動，照舊每格畫 */
+    const sig = [st.tab, S().hudCol ? 1 : 0, pg, fs, G.ZI(), nm(SC.id), L.ev.length, L.main.length, L.task.length, st.blink > 0 ? 1 + ((st.blink >> 4) % 2) : 0, tr ? [tr.t, tr.c, tr.kd, tr.h, tr.d && tr.d.dir, tr.d && tr.d.m].join() : '', ex.L ? ex.L.n + ex.L.dist : '', ex.R ? ex.R.n + ex.R.dist : '', cur ? cur.slice(pg * 3, pg * 3 + 3).map((e, i) => e.title + e.sub + e.lv + (D.on[pg * 3 + i] ? 1 : 0)).join('/') + (D.gd && D.gd.x !== undefined ? (D.gd.x < H9.x ? 'L' : 'R') + dst(D.gd.x, D.gd.y) : '') : SK.k, MM.cv && MM.id === SC.id ? 1 : 0].join('|');
+    const mapLive = !cur && !S().hudCol, h0 = (HD.h0 && HD.h0.k === st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur) + (tr && tr.h ? 'h' : '')) ? HD.h0.h : 210 * Math.max(1, fs); ctx.save(); ctx.globalAlpha = 1 - st.fade;
+    G.UI.part('hud2', sig, X - 30, 0, G.LW - X + 30, T + h0 + 12, () => { paint(D, mapLive); HD.h0 = { k: st.tab + (S().hudCol ? 1 : 0) + fs + (MM.cv && MM.id === SC.id ? 1 : 0) + rowsOf(cur) + (tr && tr.h ? 'h' : ''), h: HD.bot - T + 6 }; });
+    if (mapLive && st.mm) { MM.draw(...st.mm); if (st.mmTop) st.mmTop(); } if (tr && tr.at) { const b = (mapLive && st.mm) || st.tabB; if (b) G.UI.ring(b[0], b[1], b[2], b[3]); }   /* 要從小地圖過去：小地圖（或「地圖」分頁）發光 */ ctx.restore(); }   /* 小地圖上的人一直在動，照舊每格畫 */
   const rowsOf = c => (c ? Math.min(3, c.length) + (c.length > 3 ? 'p' : '') : 'm');
   function paint(D, mapLive) { st.hits = []; st.mm = st.mmTop = null; G.UI.B.zoom = { x: -999, y: -999, w: 0, h: 0 }; MM.box = null; HD.bot = null;   /* r3.761.0：HD.bot＝面板下緣（左上的區域等級移到這下面） */
     ctx.save();
@@ -748,23 +753,24 @@ G.MOD(1500, '161_hud2', (function () {
     const col = !!S().hudCol;   /* 收合：只有自己點分頁才收、才開；打鬥時不會自己收 */
     const tr = D.tr, mp = st.tab === 'map', ex = D.ex, two = !!(ex.L && ex.R), RW = 18 * k, NB = 38 * k, IH = 30 * k, rows = cur ? Math.min(3, cur.length) : 0;
     const mapH = MM.cv && MM.id === SC.id ? Math.min(80, W * MM.cv.height / MM.cv.width) : 0;
-    const BH = col ? (mp ? NB + 2 : 0) + (tr ? RW + 3 : 0) : !cur ? NB + mapH + 3 + (tr ? RW : 0) : Math.max(24 * k, rows * IH + (cur.length > 3 ? 15 * k : 2));
+    const HW = tr && tr.h ? 16 * k : 0, BH = (col ? (mp ? NB + 2 : 0) + (tr ? RW + 3 : 0) : !cur ? NB + mapH + 3 + (tr ? RW : 0) : Math.max(24 * k, rows * IH + (cur.length > 3 ? 15 * k : 2))) + HW;
     const HT = TH + BH + 5; HD.bot = T + HT;
     if (G.SUMI && G.SUMI.panel) G.SUMI.panel(X - 24, T - 3, G.LW - X + 24, HT + 6, 30); else { ctx.fillStyle = 'rgba(24,21,18,.9)'; ctx.fillRect(X - 8, T, G.LW - X + 8, HT); }
-    if (G.SHGTUT) { const q = .5 + .5 * Math.sin(Date.now() / 160); ctx.save(); ctx.strokeStyle = `rgba(255,214,120,${.55 + .45 * q})`; ctx.lineWidth = 3; ctx.shadowColor = '#ffd678'; ctx.shadowBlur = 12 + 10 * q; G.rr(X - 5, T - 2, W + 10, HT + 4, 9); ctx.stroke(); ctx.restore(); }   /* r3.669.0：時雨教小地圖時外框閃金光 */
     /* 分頁列 */
     const cw = 28, tw = (W - cw) / 4, ty = T + TH / 2;
+    st.tabB = [X, T - 1, tw - 2, TH];
     TABS.forEach(([key, n], i) => { const x = X + i * tw, on = st.tab === key, cnt = key === 'map' ? 1 : L[key].length;
       if (on) { if (G.SUMI && G.SUMI.red) G.SUMI.red(x, ty - 10.5 * k, tw - 3, 21 * k); else { ctx.fillStyle = '#8A1E10'; ctx.fillRect(x + 1, ty - 10 * k, tw - 4, 20 * k); } }
       const bl = key === 'ev' && st.blink > 0 && (st.blink >> 4) % 2;
       G.txt(n, x + (tw - 3) / 2, ty + .5, 12, on ? '#FFF6E0' : cnt ? '#E6D9BE' : 'rgba(205,191,162,.5)', 'center', G.FONT_S, 900);
       if (key !== 'map' && cnt) { ctx.fillStyle = bl ? '#fff2c0' : COL[key === 'task' ? 'side' : key]; ctx.beginPath(); ctx.arc(x + tw - 6, ty - 8.5 * k, 2.4, 0, 6.283); ctx.fill(); }
-      hit(x, T - 4, tw, TH + 4, () => { if (st.tab === key) S().hudCol = col ? 0 : 1; else { setTab(key); S().hudCol = 0; } G.SAVE.markDirty(); if (key === 'ev') st.blink = 0; }); });
+      (st.tb = st.tb || {})[key] = { x: x + 1, y: T - 2, w: tw - 4, h: TH + 2 }; hit(x, T - 4, tw, TH + 4, () => { if (st.tab === key) S().hudCol = col ? 0 : 1; else { setTab(key); S().hudCol = 0; } G.SAVE.markDirty(); if (key === 'ev') st.blink = 0; }); });
     G.txt(G.ZOOMS[G.ZI()].n, X + W - cw / 2, ty + .5, 12, GOLD, 'center', G.FONT_S, 900); G.UI.B.zoom = { x: X + W - cw, y: T - 4, w: cw + 8, h: TH + 4 }; hit(X + W - cw, T - 4, cw + 8, TH + 4, () => { G.setZI((G.ZI() + 1) % 3); });
     ctx.fillStyle = LINE; ctx.fillRect(X, T + TH, W, 1);
     /* 內容 */
     let y = T + TH + 2;
-    const trackRow = () => { const m = y + RW / 2; let rx = X + W - 2; if (tr.d) { const dt = tr.d.m + ' m'; G.txt(dt, rx, m, 11, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 11, 900, G.FONT_S) + 9; tri(rx, m, tr.d.dir, GOLD); rx -= 10; }
+    const howRow = m => { let rx = X + W - 2; if (tr.d) { const dt = tr.d.m + ' m'; G.txt(dt, rx, m, 11, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 11, 900, G.FONT_S) + 9; tri(rx, m, tr.d.dir, GOLD); rx -= 10; } G.txt(fitS(tr.h, rx - X - 16, 11), X + 16, m, 11, '#FFD98A', 'left', G.FONT_S, 900); };   /* 怎麼走 */
+    const trackRow = () => { const m = y + RW / 2; let rx = X + W - 2; if (tr.d && !tr.h) { const dt = tr.d.m + ' m'; G.txt(dt, rx, m, 11, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 11, 900, G.FONT_S) + 9; tri(rx, m, tr.d.dir, GOLD); rx -= 10; }
       ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(X + 6, m - 4.5); ctx.lineTo(X + 10.5, m); ctx.lineTo(X + 6, m + 4.5); ctx.lineTo(X + 1.5, m); ctx.fill();
       let tx = X + 16; if (tr.kd) { G.txt(tr.kd, tx, m, 10.5, COL.boss, 'left', G.FONT_S, 900); tx += wid(tr.kd, 10.5, 900, G.FONT_S) + 6; }
       const cw2 = tr.c ? wid(tr.c, 11, 800) + 6 : 0, t = fitS(tr.t, rx - tx - cw2, 11.5); G.txt(t, tx, m, 11.5, TXT, 'left', G.FONT_S, 900); if (tr.c) G.txt(tr.c, tx + wid(t, 11.5, 900, G.FONT_S) + 6, m, 11, TXT, 'left', G.FONT, 800); y += RW; };
@@ -779,7 +785,7 @@ G.MOD(1500, '161_hud2', (function () {
       if (two && mapH) { const y8 = y; st.mmTop = () => { const y = y8, sh = 13 * k, m2 = y - 3 - sh / 2, hf = W / 2 - 14; ctx.fillStyle = 'rgba(24,21,18,.72)'; ctx.fillRect(X, y - 3 - sh, W, sh); tri(X + 6, m2, -1, SUB); G.txt(exT(ex.L, hf), X + 13, m2 + .5, 9.5, TXT, 'left', G.FONT, 700); tri(X + W - 6, m2, 1, SUB); G.txt(exT(ex.R, hf), X + W - 13, m2 + .5, 9.5, TXT, 'right', G.FONT, 700); }; }   /* 兩邊都有出口：寫在縮圖下緣，面板不加高（才不會壓到奧義鍵） */
       if (tr) trackRow(); }
     else { const list = cur, per = 3, pages = Math.max(1, Math.ceil(list.length / per)), pg = st.page[st.tab] = Math.min(st.page[st.tab] || 0, pages - 1);
-      if (!list.length) G.txt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, y + BH / 2, 11, 'rgba(205,191,162,.7)', 'center', G.FONT_S, 700);
+      if (!list.length) G.txt(st.tab === 'ev' ? '目前沒有世界事件' : st.tab === 'main' ? '沒有進行中的主線' : '沒有進行中的任務', X + W / 2, y + (BH - HW) / 2, 11, 'rgba(205,191,162,.7)', 'center', G.FONT_S, 700);
       list.slice(pg * per, pg * per + per).forEach((e, i) => { const y0 = y + i * IH, m1 = y0 + 9 * k, m2 = y0 + 21.5 * k, on = isOn(e), g = on ? D.gd : null; if (i) { ctx.fillStyle = 'rgba(232,187,96,.2)'; ctx.fillRect(X, y0 - .5, W, 1); }
         let rx = X + W - 2; if (g && g.x !== undefined) { const dt = Math.round(Math.hypot(g.x - G.H.x, g.y - G.H.y) / 10) + ' m'; G.txt(dt, rx, m1, 10.5, GOLD, 'right', G.FONT_S, 900); rx -= wid(dt, 10.5, 900, G.FONT_S) + 8; tri(rx, m1, g.x < G.H.x ? -1 : 1, GOLD); rx -= 9; }
         let lx = X + 1; if (on) { ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(lx + 5, m1 - 4.5); ctx.lineTo(lx + 9.5, m1); ctx.lineTo(lx + 5, m1 + 4.5); ctx.lineTo(lx + .5, m1); ctx.fill(); lx += 14; }
@@ -788,13 +794,12 @@ G.MOD(1500, '161_hud2', (function () {
         const mm = /^(\d+／\d+)　(.*)$/.exec(e.sub || ''), s1 = mm ? mm[2] : e.sub || '', c1 = mm ? mm[1] : '', cw3 = c1 ? wid(c1, 10.5, 800) + 6 : 0; if (c1) G.txt(c1, X + W - 2, m2, 10.5, TXT, 'right', G.FONT, 800);
         G.txt(fit(s1, W - 16 - cw3, 10.5, 600), X + 15, m2, 10.5, '#E6D9BE', 'left', G.FONT, 600);
         hit(X - 6, y0, W + 12, IH, () => { if (e.go) return e.go(); if (e.q) { const d = G.RPG.d(); d.track = d.track === e.q.id ? '' : e.q.id; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.q.title : '改回自動追蹤'); } else if (e.bd) { const d = G.RPG.d(); d.track = d.track === e.bd ? '' : e.bd; G.SAVE.markDirty(); G.UI.toast(d.track ? '追蹤：' + e.title : '改回自動追蹤'); } }); });
-      if (pages > 1) { const m = y + BH - 8 * k; G.txt((pg + 1) + '／' + pages, X + W - 13, m, 10, GOLD, 'right', G.FONT, 800); tri(X + W - 5, m, 1, GOLD); hit(X + W - 70, m - 11, 78, 22, () => { st.page[st.tab] = (pg + 1) % pages; }); st.hits.unshift(st.hits.pop()); } }
-    st.box = { x: X - 8, y: T - 4, w: W + 16, h: HT + 4 }; ctx.restore(); }
+      if (pages > 1) { const m = y + BH - HW - 8 * k; G.txt((pg + 1) + '／' + pages, X + W - 13, m, 10, GOLD, 'right', G.FONT, 800); tri(X + W - 5, m, 1, GOLD); hit(X + W - 70, m - 11, 78, 22, () => { st.page[st.tab] = (pg + 1) % pages; }); st.hits.unshift(st.hits.pop()); } }
+    if (HW) howRow(T + HT - 4 - HW / 2); st.box = { x: X - 8, y: T - 4, w: W + 16, h: HT + 4 }; ctx.restore(); }
   function fitS(t, w, f) { if (wid(t, f, 900, G.FONT_S) <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
   HD.tap = function (p) { if (!st.box || !MM.show() || G.modalOn()) return false;   /* r3.265.0：軍備等浮層開著時，右上任務列不接觸控（原本按關閉會點穿到任務列） */ for (const h of st.hits) if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.f(); HD.dirty(); return true; }
     if (MM.box && p.x >= MM.box.x && p.x <= MM.box.x + MM.box.w && p.y >= MM.box.y && p.y <= MM.box.y + MM.box.h) return false;   // 小地圖：交給 04_ui 開行旅繪圖
     const b = st.box; return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; };
-  HD.drawTut = () => { try { draw(); } catch (e) { console.warn('hud2', e); } };   /* r3.669.0：時雨教學對話中也畫右上面板 */
   const ud0 = G.UI.draw; G.UI.draw = function () { ud0.apply(this, arguments); try { draw(); } catch (e) { console.warn('hud2', e); } };
 }));
 

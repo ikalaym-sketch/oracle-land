@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            540　54_story_a
@@ -92,16 +92,17 @@ G.MOD(540, '54_story_a', (function () {
       { t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', text: '把柴火交給阿絹', lines: [...G.LN('c1_s_porridge.2'), ...蒼('……我會把他帶回來的。')],
         play: (q, nx) => { if (C('c1_por') === 'wet' && G.QSTAGE) { const f = (i, x, y, k) => G.STORY.later(i, () => G.QSTAGE.play('x2_core', 'fx_smoke', { x, y, size: HHY(630) * k, by: 'w', tpf: 5, a: 0.9 })); for (let i = 0; i < 14; i++) f(i * 7, 306 + (i % 3) * 10, 590 - (i % 5) * 16, 0.9 + (i % 4) * 0.25); }
           G.DLG.start(Lx(Q.sl(q, 1))(), nx); } }] });
-  Q.add({ id: 'c1_s_ore', ch: 1, title: '鐵心的磨刀石', desc: '鐵心想要古道邊的青石來磨刀。', reward: { gold: 40, exp: 40, item: [1, 1] },
-    giver: { map: 'W_R01_01', at: 'mill_stand', dx: -50, u: 'n_sakubei', name: '朔兵衛', pid: 'sakubei', need: () => F().smith, lines: G.LN('c1_s_ore.1') },
+  /* r3.894.0：鐵心自己開口要青石（第一次說話、看過鍛冶舖之後馬上接），拿回來當場開刃，再讓主角自己敲第一下（447 T.forge）。朔兵衛不再傳話，只在旁邊看。
+   * 舊存檔：停在「把青石交給朔兵衛」的接到「拿給鐵心」 */
+  Q.add({ id: 'c1_s_ore', ch: 1, title: '鐵心的磨刀石', desc: '鐵心要兩塊竹林舊社的青石，替你的刀開刃。', reward: { gold: 40, exp: 40, item: [1, 1] }, mig: { v: 1, m: [0, 1, 1] },
+    giver: { map: 'W_R01_01', at: 'mill_stand', u: 'n_smith', name: '鐵心', pid: 'smith', need: () => F().smith, lines: G.LN('c1_s_ore.1') },
     need: () => F().smith,
     steps: [{ t: 'gather', map: 'W_R01_04', text: '找青石', spots: [{ at: 'old_path_stop', label: '青石' }, { at: 'lookout_stop', dx: -40, label: '青石' }] },
-      { t: 'talk', map: 'W_R01_01', at: 'mill_stand', dx: -50, u: 'n_sakubei', name: '朔兵衛', pid: 'sakubei', text: '把青石交給朔兵衛', lines: G.LN('c1_s_ore.2') },
-      { t: 'fn', _si: 'n0', map: 'W_R01_01', at: 'mill_stand', text: '把青石拿給鐵心', run: (q, done) => SCENE(q, done, S => { const o = G.NPC.find(n => n && n.name === '鐵心' && n.x > -900), x = o ? o.x : 1120, y = o ? o.y : 632, K = S.who('n_smith', '鐵心', x, y, { pid: 'smith' }); let st = null; S.here('鐵心');
+      { t: 'fn', _si: 'n0', map: 'W_R01_01', at: 'mill_stand', text: '把青石拿給鐵心', run: (q, done) => SCENE(q, done, S => { const o = G.NPC.find(n => n && n.name === '鐵心' && n.x > -900), x = o ? o.x : 1120, y = o ? o.y : 632, K = S.who('n_smith', '鐵心', x, y, { pid: 'smith' }), SB = S.who('n_sakubei', '朔兵衛', x + HHY(y) * 1.5, y + 14, { pid: 'sakubei', face: -1 }); let st = null; S.here('鐵心');
         S.pt('k', x, y, '鐵心', () => { S.rm('k'); S.face(K, G.H.x < x ? -1 : 1); const d = G.H.x < x ? -1 : 1; st = S.prop(OBJ('old_river_stone'), x + d * HHY(y) * 0.36, y + 6, { wk: 0.3, a: 0 }); S.say(G.LN('c1_s_ore.3'), () => { S.do(K, 'forge_stroke'); let i = 0;
             const f = S.every(() => { i++; if (i === 34) S.do(K, 'forge_stroke'); if (i % 34 === 16) { S.fx('fx_foeorb', 'tal_hit', { x: x + d * HHY(y) * 0.34, y: y - HHY(y) * 0.42, size: HHY(y) * 0.34, tpf: 2, add: 1, tint: '255,214,150' }); G.AU && G.AU.sfx && G.AU.sfx('hit'); } if (i < 78) return; S.off(f);
-              S.say([...G.LN('c1_s_ore.4'), ...蒼('能不拔就不拔。')], () => { S.do(K, 'tool_handover'); S.later(30, () =>
-                S.say([...G.LN('c1_s_ore.5'), ...蒼('怎麼了？'), ...G.LN('c1_s_ore.6')], () => S.end())); }); }); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
+              S.say([...G.LN('c1_s_ore.4'), ...蒼('能不拔就不拔。'), ...G.LN('c1_s_ore.2')], () => { S.do(K, 'tool_handover'); S.later(30, () => G.TUT.forge(() => S.later(10, () => { S.face(SB, G.H.x < SB.x ? -1 : 1);
+                S.say([...G.LN('c1_s_ore.7'), ...G.LN('292_main_more.2'), ...G.LN('c1_s_ore.5'), ...蒼('怎麼了？'), ...G.LN('c1_s_ore.6'), ...(F().tsuba ? [] : [...G.LN('292_main_more.3'), G.FN.act(() => { F().tsuba = 1; G.SAVE.markDirty(); })])], () => S.end()); }))); }); }); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
   Q.add({ id: 'c1_s_weasel', ch: 1, title: '受傷的鼬', desc: '杉影古道的草叢裡，有一隻受傷的小鼬。', reward: { exp: 60 },
     giver: { map: 'W_R01_03', at: 'offering_terrace', dx: -80, u: null, name: '草叢', need: () => F().shiro, lines: [
       ...丸('……等等。這裡有血的味道，很小、很輕。'), ...G.LN('c1_s_weasel.1'), ...雪('牠在發抖……蒼真，你身上還有阿松給的飯糰嗎？')] },
@@ -112,7 +113,7 @@ G.MOD(540, '54_story_a', (function () {
     done() {} });
   /* r3.849.0：三樣藥在三個地方，拿回來的方法都不一樣 */
   Q.add({ id: 'c1_s_herbbox', ch: 1, title: '蓬庵的藥箱', desc: '城裡的醫師蓬庵，藥箱被風吹散了。', reward: { gold: 80, exp: 50, mat: { herb: 3 } },
-    giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', lines: G.LN('c1_s_herbbox.1') },
+    giver: { map: 'hub_city', at: 'center', dx: -220, dy: 30, u: 'n_hoan', name: '蓬庵', pid: 'hoan', need: () => F().prologue, lines: G.LN('c1_s_herbbox.1') }, need: () => F().prologue,   /* r3.894.0：第一章開始後才有（原本一進城就擋住他的店） */
     steps: [{ t: 'fn', map: 'hub_city', at: 'center', text: '找回三樣藥材', lines: [], run: (q, done) => SCENE(q, done, S => { let n = 0; const k = HHY(620), note = () => { S.z.note = '藥材　' + n + '／3'; }, one = () => { n++; note(); if (n >= 3) S.later(30, () => S.end()); };
         /* 退熱草：壓在車輪底下 */
         const ax = 330, ay = 640, T1 = S.who('n_handcart_porter', '拉車的太助', ax, ay, { face: 1 }), hf = S.prop(OBJ('herb_fever'), ax - k * 0.4, ay + 4, { wk: 0.5 });
@@ -186,7 +187,7 @@ G.MOD(540, '54_story_a', (function () {
             S.later(70, () => S.say(G.LN('c1_s_momo.6'), () => { S.walk(M, 470, 540, () => S.face(M, 1), 2.4);
               S.fight('追著孩子來的赤鬼', [{ t: ['akaoni'], n: 3 }], () => S.walk(M, G.H.x - 60, G.H.y + 4, () => { S.face(M, 1);
                 S.say(G.LN('c1_s_momo.7'), () => { G.QSTAGE.play('b_kama', 'kama_wind_lane', { x: 500, y: 470, size: HHY(520) * 2.2, by: 'w', tpf: 3, a: 0.8 }); S.later(36, () => { S.clear(); S.end(); G.HUB.travel(0, '小桃牽著你的袖子，一路說個不停……', [], 'hub_shrine'); }); }); }, 2.4)); })); })); }, { obj: null }); }) },
-      { t: 'fn', _si: 1, map: 'hub_shrine', at: 'xue_stand', text: '把小桃送回家人身邊', run: (q, done) => SCENE(q, done, S => { const M = S.who('n_weaver_girl', '小桃', 758, 752, { pid: 'momo', face: 1 }), O = S.who('n_sakubei', '小桃的爺爺', 1010, 720, { pid: 'momo_gramps', face: -1 }); S.walk(O, 866, 748, null, 1.5);
+      { t: 'fn', _si: 1, map: 'hub_shrine', at: 'xue_stand', text: '把小桃送回家人身邊', run: (q, done) => SCENE(q, done, S => { const M = S.who('n_weaver_girl', '小桃', 758, 752, { pid: 'momo', face: 1 }), O = S.who('n_grey_elder', '小桃的爺爺', 1010, 720, { pid: 'momo_gramps', face: -1 }); S.walk(O, 866, 748, null, 1.5);
         S.later(80, () => S.say(G.LN('c1_s_momo.8'), () => { S.walk(M, 1010, 800, null, 1.6); S.walk(O, 1060, 800, null, 1.4); S.later(70, () => S.end()); })); }, { quiet: false }) }] });
   Q.add({ id: 'c1_s_shin', ch: 1, after: 'c1_s_momo', title: '沒人顧牠', desc: '岩壁下的小屋裡，還有一個孩子不肯回家。', reward: { gold: 160, exp: 180, item: [2, 2] },
     giver: { map: 'hub_shrine', at: 'xue_stand', u: null, name: '小雪', pid: 'xue', lines: G.LN('c1_s_shin.1') },
@@ -264,10 +265,10 @@ G.MOD(540, '54_story_a', (function () {
   const c2pal = () => Q.isDone('c2_after') && C('c2_stone') === 'kappa';
   DECO({ map: EAST, when: () => F().ch2 && !c2dry(), who: [['n_t_human_carrier', '賣魚的阿六', 232, 592, ['河一亂，魚都不知道躲去哪了。', '架上這三條是最後的。……不賣，留給孩子。']],
     ['n_t_human_townswoman', '染布的阿藍', 470, 590, ['藍布是我們東村的。曬乾了，下田就綁在頭上。', '水濁成這樣，布染出來都是泥的顏色。']],
-    ['n_sakubei', '修船的源治', 1310, 596, ['水退了沒？……我一天問三次，自己都煩。', '船底朝天，也比漂走好。']]] });
+    ['n_grey_elder', '修船的源治', 1310, 596, ['水退了沒？……我一天問三次，自己都煩。', '船底朝天，也比漂走好。']]] });
   DECO({ map: EAST, when: c2dry, who: [['n_t_human_carrier', '賣魚的阿六', 232, 592, ['今天有鱒魚。……河乾淨了，牠們自己會回來。', '要活的還是烤的？烤的要等，我手慢。']],
     ['n_t_human_townswoman', '染布的阿藍', 470, 590, ['水清了，藍色才染得出來。你看，像不像天？', '門口那隻白鷺是我染的。飛了三年，還沒飛走。']],
-    ['n_sakubei', '修船的源治', 1310, 596, ['船都下水了。剩這兩條，等人來領。', '敲三下，聲音悶的地方就是要補的地方。']]] });
+    ['n_grey_elder', '修船的源治', 1310, 596, ['船都下水了。剩這兩條，等人來領。', '敲三下，聲音悶的地方就是要補的地方。']]] });
   DECO({ map: 'T_ashihomura', when: () => F().ch2, props: [[OBJ('orange_cloth_rack'), 868, 444]] });
   DECO({ map: GATE, when: c2pal, props: [[OBJ('blue_cloth_rack'), 330, 548], [OBJ('orange_cloth_rack'), 1420, 548]], who: [['n_p_gohei', '五平', 640, 600, ['今天換我們開閘。……真穗，妳看好了，水有分妳一半。', '輪到西村那天，她也會喊我來看。'], { pid: 'gohei' }], ['n_maho', '真穗', 1130, 610, ['五平開閘的時候，嘴巴比水還吵。', '兩邊都有人在，水就不會只往一邊跑。'], { pid: 'maho' }]] });
   DECO({ map: EAST, when: c2pal, props: [[OBJ('orange_cloth_rack'), 1160, 560]], who: [['n_fuyuno', '西村的人', 1060, 600, ['五平說缺人補網，我就過來了。', '那邊那塊橙布是我掛的。……好看吧？']]] });
@@ -282,7 +283,7 @@ G.MOD(540, '54_story_a', (function () {
     steps: [{ t: 'talk', map: 'W_R02_01', at: 'west_arrival', dx: 200, u: 'n_a_cow', name: '迷路的牛', text: '在河堤找到牛', lines: [...G.LN('c2_s_cow.2'), ...丸('牠說：草比較好吃。')] },
       { t: 'fn', _si: 'n0', map: 'W_R02_01', text: '牽牛往東村走，別靠近河邊', run: (q, done) => SCENE(q, done, S => { const cow = S.who('n_a_cow', '五平的牛', 340, 610, { an: true }); S.follow(cow, true); let said = 0, stop = 0;
         /* 堤上靠河那一側水聲大：牛走進去就停下來，往回退 */
-        S.every(() => { const n = cow.n; if (!n || stop) return; if (n.x > 1330) { stop = 1; S.follow(cow, false); return S.end(); }
+        S.every(() => { const n = cow.n; S.aim(1400, 660); if (!n || stop) return; if (n.x > 1330) { stop = 1; S.follow(cow, false); return S.end(); }
           if (n.y < 590 && n.x > 460) { stop = 1; S.follow(cow, false); const back = () => S.walk(cow, Math.max(330, n.x - 130), 660, () => { stop = 0; S.follow(cow, true); }, 1.6);
             if (said) { S.bub(cow, '……哞。', 120); return back(); } said = 1; S.say(Lx(nar('（牛停下來，耳朵往後貼，怎麼拉都不動。）'), 蒼('……怕水聲？大水那晚嚇到了吧。'), ifp('shiro', '……繞田那邊走。離河遠一點。')), back); } }); }) },
       { t: 'talk', _si: 1, map: EAST, at: 'center', dx: -80, u: 'n_p_gohei', name: '五平', pid: 'gohei', text: '把牛還給五平', lines: () => [...G.LN('c2_s_cow.3'), C('c2_stone') === 'kappa' ? say('gohei', '河童的事……我會再想想。') : say('gohei', '水閘修好了，以後牛也不會再被沖走。')] }] });
@@ -992,7 +993,7 @@ G.MOD(550, '54_story_b', (function () {
         const step = (h, x, y, sp) => { const n = h.n; if (!n) return 0; const dx = x - n.x, dy = y - n.y, d = Math.hypot(dx, dy); if (d < 5) { n.st = 'idle'; if (n._walk) n.clip = n._idle; return 1; } const v = Math.min(sp, d); if (!G.goStep(n, x, y, v)) { n.x += dx / d * v; n.y += dy / d * v; } n.st = 'walk'; n.tx = x; n.ty = y; n.spd = 0; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (n._walk) n.clip = n._walk; return 0; };
         const start = mine => { SETC('c8_team', mine); const A = mine === 'guest' ? GS : WS, B = mine === 'guest' ? WS : GS, oy = mine === 'guest' ? 800 : 585; let bx = B === WS ? 700 : 430, st = 0, hand = 0;
           S.every(() => { /* 我帶的隊：跟在主角後面；另一隊：由同伴帶著自己走，柵欄沒開就停在前面等 */
-            const lim = open ? EX + 60 : 1000; A.forEach((h, i) => step(h, Math.min(lim, G.H.x - 64 - i * 46), Math.max(560, Math.min(830, G.H.y + (i % 2 ? 30 : -16))), 2.1));
+            S.aim(!open ? 1000 : hand < 2 ? 1260 : EX - 60, 700, '往前走'); const lim = open ? EX + 60 : 1000; A.forEach((h, i) => step(h, Math.min(lim, G.H.x - 64 - i * 46), Math.max(560, Math.min(830, G.H.y + (i % 2 ? 30 : -16))), 2.1));
             bx = Math.min(open ? EX + 40 : 940, bx + 1.25); B.forEach((h, i) => step(h, bx - i * 62, oy + (i % 2 ? 24 : -8), 1.6)); if (lead) step(lead, bx + 80, oy - 4, 1.7);
             if (!st && G.H.x > 930) { st = 1; atGate(() => { open = 1; }); }
             if (open && !hand && G.H.x > 1230) { hand = 1; xue(); }
@@ -1032,7 +1033,7 @@ G.MOD(550, '54_story_b', (function () {
         S.say(i > 0 ? L.slice(0, i) : L.slice(0, 3), () => S.pt('m', M[0], M[1], '站在中間擋住', () => { S.rm('m'); hit(() => { S.walk(k, B[0] + 46, B[1] + 6, turn, 1.6); }); }, { obj: null, free: 1 })); }, { quiet: false }), lines: G.LN('c8_s_kota.5') }] });
   Q.add({ id: 'c8_s_legend', ch: 8, title: '源賴光的傳說', desc: '山路宿場的老人說起斬鬼武士的故事。', reward: { exp: 260, item: [9, 3] },
     giver: { map: 'W_R08_04', at: 'center', dx: 120, u: 'n_old_man', name: '宿場的老人', lines: G.LN('c8_s_legend.1') },
-    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口向時雨打聽樹海', lines: G.LN('c8_s_legend.2') }],
+    steps: [{ t: 'talk', map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '到城西側向時雨打聽樹海', lines: G.LN('c8_s_legend.2') }],
     done() { F().clueYorimitsu = 1; } });
   Q.add({ id: 'c8_after', ch: 8, main: true, postBoss: true, silent: true, title: '後日談・宴盟', need: () => F().boss_W_R08_07, reward: { exp: 260 },
     steps: [{ t: 'cut', map: 'T_akebi', lines: () => C('c8_feast') === 'peace' ? [...G.LN('c8_after.1'), C('c5_truth') === 'truth' ? say('ibaraki', '……我跟你走。道摩的帳，我要親手算。') : say('ibaraki', '……我還沒原諒人類。但道摩，我會殺。')] : [...G.LN('c8_after.2'), ...丸('道摩贏了。')] },
@@ -1106,7 +1107,7 @@ G.MOD(560, '54_story_c', (function () {
     get lines() { return [[SILK, top3(TIE0, 0.9)(), top3(RACK[2], 0.95)(), { th: 0.08, y: 592 }], [SILK, top3(RACK[2], 0.95)(), top3(RACK[1], 0.95)(), { th: 0.08, y: 592 }], [SILK, top3(RACK[1], 0.95)(), top3(RACK[0], 0.95)(), { th: 0.08, y: 592 }]]; } });
   DECO({ map: 'W_R03_03', when: () => !!F().c9tie && D('c9_m3') && !D('c9_b_thread'), props: RACK.map(([x, y]) => [OBJ('rice_rack'), x, y]).concat([[OBJ('big_silk_cut'), TIE0[0], TIE0[1]]]) });
   Q.add({ id: 'c9_m2', ch: 9, main: true, after: 'c9_m1', title: '北方的織娘', desc: '絲線指向北方的雪原。', reward: { exp: 380, gold: 260 }, mig: { v: 1, m: [0, 1, 3] },
-    steps: [{ t: 'talk', _si: 0, map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '回渡口找時雨，前往雪原', lines: G.LN('c9_m2.1') },
+    steps: [{ t: 'talk', _si: 0, map: 'hub_city', at: 'center', dx: 150, dy: -4, u: null, name: '時雨', pid: 'shigure', text: '到城西側找時雨，前往雪原', lines: G.LN('c9_m2.1') },
       /* r3.843.0：先沿著雪裡的絲一路找過去 */
       { t: 'fn', _si: 1, map: 'D_EZO_03', text: '沿著雪裡的絲找人', lines: G.LN('c9_m2.2'), run: (q, done) => SCENE(q, done, S => { S.prop(OBJ('snow_cocoon'), 836, 600); corners(S);
         S.say(Q.sl(q, 1), () => S.pt('a', 330, 640, '雪底下的絲', () => S.say([...G.LN('c9_m2.3'), ...蒼('往裡面去了。')], () => { S.rm('a');
@@ -1185,7 +1186,7 @@ G.MOD(560, '54_story_c', (function () {
       const mi = S.who('n_migiwae', '汀江', 1530, 660, { pid: 'migiwae', face: -1 }); S.z.tide = () => [ph, over];
       S.draw('g', c => { const m = im(); if (!m || a <= 0) return; c.globalAlpha = a * (0.93 + 0.07 * Math.sin(G.t * 0.04)); c.drawImage(m, 560 + Math.sin(G.t * 0.03) * 5, 474, 780, 440); });
       const W = [[720, 560], [860, 700], [1000, 590], [1130, 740], [790, 800], [1180, 620]].map(([x, y]) => S.prop(LOG, x, y, { wk: 0.62, a: 0 }));
-      S.every(() => { if (over === 2) { a = Math.max(0, a - 1 / 80); W.forEach(n => { n.a = Math.min(n.a, a); }); return; } const inW = H.x > L0 && H.x < R0; if (!(ph === 2 && inW)) t++; if (t > LEN[ph]) { t = 0; ph = (ph + 1) % 3; }
+      S.every(() => { if (over === 2) { a = Math.max(0, a - 1 / 80); W.forEach(n => { n.a = Math.min(n.a, a); }); return; } if (!over) S.aim(600, 690, '對面的礁石'); const inW = H.x > L0 && H.x < R0; if (!(ph === 2 && inW)) t++; if (t > LEN[ph]) { t = 0; ph = (ph + 1) % 3; }
         const d = [[0.1, -1.0], [1.7, 0], [-1.7, 0]][ph]; for (const n of W) { n.x += d[0]; n.y += d[1] * 0.8; if (n.x < L0 + 20) n.x = R0 - 30; if (n.x > R0 - 20) n.x = L0 + 30; if (n.y < 500) n.y = 850; n.face = d[0] > 0 ? -1 : 1; const e = Math.min(1, (n.x - L0) / 60, (R0 - n.x) / 60, (n.y - 490) / 40, (870 - n.y) / 40); n.a += (Math.max(0, e) - n.a) * 0.08; n.z = Math.sin(G.t * 0.06 + n.x) * 2; }
         if (S.t % 22 === 0) { const x = L0 + 60 + Math.random() * (R0 - L0 - 120), y = 540 + Math.random() * 290, k = HHY(y), vx = d[0] * 1.5, vy = d[1] * 1.3; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: k * 1.1, by: 'w', anc: 'b', tpf: 7, a: 0.75, flip: d[0] < 0, at: u => [x + vx * u, y + vy * u, 0] }); }
         if (over) return; if (!inW) { wet = 0; if (H.x <= L0 && !over) { over = 1; far(); } return; }
@@ -1215,7 +1216,7 @@ G.MOD(560, '54_story_c', (function () {
         ['b', 'n_renta', '哥哥', 420, 640, [...G.LN('54_story_c.4'), ...雪('貝殼我幫你記著。先牽好妹妹。')]], ['s', 'n_yuzukichi', '妹妹', 330, 720, [...G.LN('54_story_c.5'), ...雪('……去跑步。等一下就跑回來了。我們先到上面等它。')]]];
       const go = P.map(([id, u, n, x, y, L], i) => { const h = S.who(u, n, x, y, { face: -1 }), g = { h, on: 0, up: 0, i }; S.pt(id, x, y + 4, n, () => { S.rm(id); S.face(h, H.x < x ? -1 : 1); S.say(L, () => { g.on = 1; S.follow(h, true); G.UI.toast('帶大家走上石階'); }); }, { obj: null, kind: 'talk' }); return g; });
       const climb = g => { g.up = 1; const n = up++, e = SP[n]; S.follow(g.h, false); const leg = k => { const p = STAIR[k]; if (!p || p[1] <= e[1]) return S.walk(g.h, e[0], e[1], () => { S.face(g.h, -1); g.ok = 1; if (go.every(z => z.ok)) S.later(20, crash); }, 1.5); S.walk(g.h, p[0], p[1], () => leg(k + 1), 1.5); }; leg(0); };
-      S.every(() => { if (!wave) { w.x = Math.min(240, S.t * 0.09); } for (const g of go) if (g.on && !g.up && g.h.n && Math.hypot(g.h.n.x - 1500, (g.h.n.y - 500) * 1.2) < 210 && H.x > 1330) climb(g); if (wave && off) BO.forEach((n, i) => { if (w.x > n.x + 40) { n.z = 5 + Math.sin(G.t * 0.05 + i) * 4; n.x += Math.sin(G.t * 0.02 + i) * 0.12; } }); });
+      S.every(() => { if (!wave) { w.x = Math.min(240, S.t * 0.09); S.aim(1500, 500, '石階'); } for (const g of go) if (g.on && !g.up && g.h.n && Math.hypot(g.h.n.x - 1500, (g.h.n.y - 500) * 1.2) < 210 && H.x > 1330) climb(g); if (wave && off) BO.forEach((n, i) => { if (w.x > n.x + 40) { n.z = 5 + Math.sin(G.t * 0.05 + i) * 4; n.x += Math.sin(G.t * 0.02 + i) * 0.12; } }); });
       /* 浪回來：獻＝停在石階前，擱淺的船浮起來；拒＝打過整片礁石灘，水花噴到石階上 */
       const crash = () => { wave = 1; H.face = -1; if (H.x < 1440) { S.smoke(H.x, H.y, 0.8); H.x = 1480; H.y = 520; } S.cam(1120, 560); G.SC.shake = 5; let t = 0; const X1 = off ? 1370 : 1430, f = S.every(() => { t++; w.x = Math.min(X1, w.x + (off ? 5.2 : 8.5)); if (t % 9 === 0 && w.x < X1) for (const y of [560, 690, 820]) { const k = HHY(y), y1 = y + Math.random() * 30; S.fx('b_gd_jorm', 'jor_fx_tidal_wave', { x: w.x - 30, y: y1, size: k * (off ? 2.0 : 3.0), by: 'w', anc: 'b', tpf: 4, a: 0.95 }); }
           if (!off && w.x < X1) { G.SC.shake = Math.max(G.SC.shake || 0, 5); BO.forEach((n, i) => { if (w.x > n.x) { n.x += 2.4; n.z = 6; n.rot = 0; } }); }

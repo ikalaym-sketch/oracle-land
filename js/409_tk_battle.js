@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 409_tk_battle.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 戰鬥：模擬、操作、援兵、攻城，接本傳引擎
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -1203,7 +1204,7 @@ G.TK = G.TK || {};
   TL.mob = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };   /* 手機：場上人數上限降到 26（卡頓） */
   TL.start = function (o) { if (TL.on) return false; const keep = G.SAVE.data; if (G.UI) { G.UI.ban = null; if (G.UI.bq) G.UI.bq.length = 0; }   /* 之前排著的橫幅不帶進合戰 */
     const sb = G.SAVE.fresh(); for (const k of ['zoom', 'textSpeed', 'font', 'bgm', 'sfx', 'sfxV', 'gfx', 'glr', 'pad', 'vib']) if (keep && keep[k] !== undefined) sb[k] = keep[k];   /* 全新空白存檔：不帶本傳的外觀、被動修煉、名物、任務進度（只留畫面、音量設定） */
-    sb.flags.prologue = 1; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o); if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }   /* 武器＝出征時選的那把 */
+    sb.flags.prologue = 1; sb.flags.tut9 = 0; sb.flags.downs = 0; sb.rpg = G.RPG.fresh(); { const hw = o.wpn || ((o.gens || []).find(q => q.n === o.hero) || {}).w || heroW(o); if (hw && G.WPN && G.WPN.BY && G.WPN.BY[hw]) { sb.rpg.weapon = hw; sb.rpg.wp[hw] = { lv: 1, exp: 0 }; } }   /* 武器＝出征時選的那把 */
     sb.kz = { gk: 0, lv: {}, dl: {}, up: {}, br: {}, kamon: 0, sel: (o.units || ['spear', 'shield', 'bow', 'gun']).slice(0, 4), clr: {} };
     const gens = (o.gens || [{ n: o.hero, k: 'spear', teams: 0 }]).map(q => Object.assign({}, q)), pool = {};
     for (const q of gens) if (q.k) pool[q.k] = (pool[q.k] || 0) + (q.teams || 0);   /* 一位武將帶一種兵 */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 任務系統：任務、波次、公告板、傳聞、流程
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            530　53_quest
@@ -291,30 +291,33 @@ G.MOD(530, '53_quest', (function () {
   Q.stepText = stepText;   /* r3.667.0：給新任務頁詳情用 */
   let gk = '', gv = null;   // 導引快取：任務／步驟／計數／地圖／標記數不變就不重算（避免每格 BFS）
   Q.guide = function () { const q = Q.pinned(); if (!q) return null; const s = st(q.id), step = q.steps[s.s]; if (!step) return null;
-    if (Q.hold && Q.hold.q === q) return { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' };
-    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6)) + ((G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q)) || Q.autoWait(q) ? 'w' + AR.length : '');
+    if (Q.hold && Q.hold.q === q) return Object.assign(guide0(q, s, step), { text: (q.main ? '【主線】' : '【支線】') + step.text + '　剩 ' + Math.ceil(Q.hold.t / 60) + ' 秒' });
+    const key = q.id + s.s + '|' + s.k + '|' + SC.id + '|' + Math.floor((G.t || 0) / 20) + '|' +   /* 敵人、隊伍會移動：每 20 格重看一次 */ Q.marks.length + '|' + HUB.marks.length + '|' + (G.NAV ? G.NAV.list.length : 0) + '|' + G.E.length + '|' + ACT.length + '|' + ((G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q)) || []).slice(0, 2).map(v => Math.round(v / 6)) + ((G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q)) || Q.autoWait(q) ? 'w' + AR.length : '');
     if (key === gk) { if (gv && gv.follow) { const m = gv.follow; if (m.n) [gv.x, gv.y] = G.AMB.at(m.n); else if (m.x > -999) { gv.x = m.x; gv.y = m.y; } } return gv; }   /* r3.266.0：標記被移到路邊、換位後，指引跟著最終位置（原本停在移動前的點，偏 36～156） */ gk = key; gv = guide0(q, s, step); return gv; };
+  /* 卡在「先去做另一件任務」的步驟：改指那一件現在要去的地方（已接＝那一步，沒接＝委託人） */
+  Q.via = id => { const q = Q.by[id], s = q && Q.active(id) && q.steps[st(id).s], g = q && q.giver; if (s) { const p = s.map === SC.id && (s.at || s.dx) ? P(s) : null; return s.aim ? s.aim() : { map: s.map, at: p, label: s.name || s.label || q.title }; } return g && g.map ? { map: g.map, who: g.pid || g.name } : null; };
+  Q.mapOf = step => { const a = step && step.aim && step.aim(); return a && a.map || step && step.map; };   /* 這一步現在要去哪張圖 */
   function guide0(q, s, step) {
     const tag = q.main ? '【主線】' : q.boss ? '【委託】' : '【支線】', text = tag + stepText(q, step, s);
-    if (step.map === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999); if (m) return { text, x: m.n ? G.AMB.at(m.n)[0] : m.x, y: m.n ? G.AMB.at(m.n)[1] : m.y, label: m.label, follow: m };
+    /* 事件寫在任務外面的步驟（外傳希臘線、雪的歸來、砂狐的研究）：步驟自己說現在該去哪：aim() → { map 哪張圖, who 找誰（編號或名字）, at [x, y], label, any 1＝打這張圖的妖怪 } */
+    const an = step.aim ? step.aim() : null, mapN = an && an.map || step.map;
+    if (mapN === SC.id) { const m = Q.marks.find(k => k.q === q && k.x > -999 && !/:esc$/.test(k.id || ''));   /* 跟在身邊的同行者不算目標 */ if (m) return { text, x: m.n ? G.AMB.at(m.n)[0] : m.x, y: m.n ? G.AMB.at(m.n)[1] : m.y, label: m.label, follow: m };
       const wq = (G.QSTAGE && G.QSTAGE.waiting && G.QSTAGE.waiting(q)) || Q.autoWait(q); if (wq) return wq.at ? { text: tag + '先做完「' + wq.title + '」', x: wq.at.x, y: wq.at.y, label: '目標' } : { text: tag + '先做完「' + wq.title + '」' };
-      const am = G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q); if (am) return { text, x: am[0], y: am[1], label: '目標' };
+      const am = G.QSTAGE && G.QSTAGE.aim && G.QSTAGE.aim(q); if (am) return { text, x: am[0], y: am[1], label: am[3] || '目標' };
       if (step.t === 'kill') { const e = G.E.find(k => k.qid === q.id && k.st !== 'dead'); if (e) return { text, x: e.x, y: e.y, label: '目標' }; const a = ACT.find(k => k.step === step); if (a) return { text, x: a.x, y: a.y, label: a.name }; }
+      /* 標記還沒出現（人還在路上、先要打完這一波、撐過時間…）：指最近的任務敵人，不然指步驟寫的地點 */
+      const wo = G.E.filter(k => k.hwObj && k.hw7 && k.st !== 'dead' && k.hp > 0 && !(k.inv && k.inv())); if (wo.length) { const e = wo.reduce((a, b) => (Math.hypot(b.x - G.H.x, b.y - G.H.y) < Math.hypot(a.x - G.H.x, a.y - G.H.y) ? b : a)); return { text, x: e.x, y: e.y, label: '打壞它' }; }   /* 攻城：要打壞的拒馬、本陣、妖穴（現在打得動的） */
+      const L = G.E.filter(k => k.st !== 'dead' && k.hp > 0 && !k.ally && !(k.delay > 0) && k.alpha !== 0 && k.x > -900 && (k.qid === q.id || (k.qid && k.qid[0] === '_') || k.hwq || k.boss || step.t === 'hold' || step.t === 'kill' || (G.HW && G.HW.sc))), dh = o => Math.hypot(o.x - G.H.x, (o.y - G.H.y) * 1.4);
+      if (L.length) { const e = L.reduce((a, b) => (dh(b) < dh(a) ? b : a)); return { text, x: e.x, y: e.y, label: '敵人' }; }
+      const hm = HUB.marks.filter(m => m.gq === q.id && m.x > -900); if (hm.length) { const m = hm.reduce((a, b) => (dh(b) < dh(a) ? b : a)); return { text, x: m.x, y: m.y, label: m.label, follow: m }; }   /* 任務自己放在地圖上的點（gq＝任務代號） */
+      const sz = G.SZST && G.SZST.cur, sn = sz && !sz.dead && !sz.fired && sz.id === SC.id && sz.s.near && !sz.s.repeat && sz.C[sz.s.near]; if (sn && sn.x > -900) return { text, x: sn.x, y: sn.y, label: sz.s.label || sn.name || '目標' };   /* 終章：走過去找他說話才開演的人 */
+      if (an) { const w = an.who && G.NPC.concat(G.AMB ? G.AMB.list : []).find(n => n && n.x > -900 && (n.pid === an.who || n.name === an.who)), p = w ? [w.x, w.y] : an.at; if (p) return { text, x: p[0], y: p[1], label: an.label || (w && w.name) || '目標' };
+        const ZM = G.QSTAGE && G.QSTAGE.Z ? Q.marks.concat(G.QSTAGE.Z.marks || []).filter(m => m._z && m.x > -900) : []; if (ZM.length) { const m = ZM.reduce((a, b) => (dh(b) < dh(a) ? b : a)); return { text, x: m.x, y: m.y, label: m.label }; }
+        const A = an.any ? G.E.filter(k => k.st !== 'dead' && k.hp > 0 && !k.ally && !(k.delay > 0) && k.x > -900) : []; if (A.length) { const e = A.reduce((a, b) => (dh(b) < dh(a) ? b : a)); return { text, x: e.x, y: e.y, label: '敵人' }; } }
+      const hg = G.HW && G.HW.fight && G.HW.fight.guard; if (hg) return { text, x: hg.x, y: hg.y, label: '守在這裡' };
+      if (step.at && !(G.HW && G.HW.sc)) { const p = P(step); if (p && dh({ x: p[0], y: p[1] }) > G.HERO_H * 1.6) return { text, x: p[0], y: p[1], label: step.name || step.label || '目標' }; }
       return { text }; }
-    const to = step.map, here = HUB.chOf(SC.id), there = HUB.chOf(to), where = '';   /* r3.840：目標只寫要找誰、做什麼，不加括弧說明（方向看箭頭） */   /* r3.503.0：暫停中的步驟（不存在的地圖）不顯示地名 */
-    if (here && here === there) { const r = HUB.exitTo(to); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where, x, y, label: nm(r.p.to) }; } }
-    if (to === 'Q_field_seal_forest') { const hop = { hub_city: 'hub_shrine', hub_shrine: 'hub_mountain' }[SC.id];
-      if (hop) { const p = SC.def.portals.find(k => k.to === hop); if (p) { const [x, y] = HUB.portalXY(p); return { text, x, y, label: nm(hop) }; } }
-      if (SC.id === 'hub_mountain') { const m = HUB.marks.find(k => k.id === 'seal'); if (m) return { text, x: m.x, y: m.y, label: m.label }; } }
-    if (SC.id === 'hub_city' && G.D.scenes[to] && G.D.scenes[to].quest) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text, x: m.x, y: m.y, label: '渡口・時雨' }; }
-    if (SC.id === 'hub_city' && to === 'hub_shrine' || SC.id === 'hub_shrine' && to === 'hub_city') { const p = SC.def.portals.find(k => k.to === to); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + where, x, y, label: nm(to) }; } }
-    if (SC.id === 'hub_shrine') { const p = SC.def.portals.find(k => k.to === 'hub_city'); if (p) { const [x, y] = HUB.portalXY(p); return { text: text + where, x, y, label: '兩岸城' }; } }
-    if (SC.id === 'hub_city') { const f = HUB.marks.find(m => m.id === 'ferry'); if (there && f) return { text: text + where + '：到渡口找時雨', x: f.x, y: f.y, label: '渡口' };
-      if (Q.trip && Q.trip[to]) { const m = HUB.marks.find(k => k.id === 'trip:' + to); if (m) return { text, x: m.x, y: m.y, label: '渡口・時雨' }; } }
-    const stone = HUB.stoneHere(SC.id) && G.NAV && G.NAV.list.find(o => o.save); if (stone) return { text: text + where + '：先到祈願石回城', x: stone.x, y: stone.y, label: '祈願石' };
-    const bk = HUB.marks.find(m => m.id === 'back'); if (bk) return { text: text + where + '：先返回', x: bk.x, y: bk.y, label: bk.label };
-    if (here) { const r = HUB.exitTo(HUB.firstOf(here)); if (r) { const [x, y] = HUB.portalXY(r.p); return { text: text + where + '：回到本章第一站，在祈願石回城', x, y, label: nm(r.p.to) }; } }
-    return { text: text + where }; };
+    return { text, map: mapN }; };   /* r3.894.0：不在這張圖＝只寫要去哪張圖，怎麼走由 52_hub 的 HUB.to 算（原本這裡和 65 各寫一份，外傳、神州、探索區、看板委託都沒有指路） */
 
   /* ---------- 封印門 ---------- */
   const postAfter = (q, d) => !!q && (q.postBoss || ((d || 0) < 20 && [].concat(q.after || []).some(a => Q.by[a] && Q.by[a].ch === q.ch && postAfter(Q.by[a], (d || 0) + 1))));   /* r3.789.0：接在頭目後任務後面的（例：c11_def 神社的難民、c1_x3）也算頭目後，不當封印門條件（原本會卡死：要先打頭目才接得到） */
@@ -369,7 +372,7 @@ G.MOD(530, '53_quest', (function () {
   /* 某章主線（含打完頭目後的後日談）是否都結束：已完成，或條件永遠不成立（未開始且 need 不成立）者不擋 */
   Q.mainDone = c => Q.L.filter(q => q.ch === c && q.main).every(q => { const s = st(q.id); return s ? !!s.done : !(!q.need || q.need()); });
   // HUB 的目標：任務優先（劇情腳本自己的目標仍最優先，見 52_hub）
-  const g0 = HUB.goal; HUB.goal = function () { const t = G._mainOnly ? '' : TR(); if (t === 'off') return null; const r = g0(); if (t && (Q.active(t) || /^bd:/.test(t))) return Q.guide() || r; if (r && /祈願石|渡口|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
+  const g0 = HUB.goal; HUB.goal = function () { const t = G._mainOnly ? '' : TR(); if (t === 'off') return null; const r = g0(); if (t && (Q.active(t) || /^bd:/.test(t))) return Q.guide() || r; if (r && /祈願石|時雨|神社|兩岸城/.test(r.text) && !Q.pinned()) return r; return Q.guide() || r; };
 
   /* ---------- 選單「任務」頁 ---------- */
   const M = G.MENU; if (M && M.TABS) { if (!M.TABS.includes('任務')) M.TABS.push('任務'); 
@@ -613,7 +616,7 @@ G.MOD(940, '95_board', (function () {
   /* 指引：玩家在右上「任務」點了這張委託（track＝bd:編號）才指過去（r3.834.0；原本沒有主線時會自動指） */
   const trkB = () => { const t = G.RPG.d().track; return t && /^bd:/.test(t) ? BD().act.find(o => 'bd:' + o.id === t) || null : null; }, unB = o => { const d = G.RPG.d(); if (d.track === 'bd:' + o.id) d.track = ''; };
   const gd0 = Q.guide.bind(Q); Q.guide = function () { const o = G._mainOnly ? null : trkB(); if (!o) return gd0();
-    const t = '【委託】' + o.desc + '　' + o.k + '／' + o.n; if (o.map !== SC.id) return { text: t };
+    const t = '【委託】' + o.desc + '　' + o.k + '／' + o.n; if (o.map !== SC.id) return { text: t, map: o.map };
     const m = HUB.marks.find(k => k.bq === o.id), e = G.E.find(x => x.bq === o.id && x.st !== 'dead'); return m ? { text: t, x: m.x, y: m.y, label: m.label } : e ? { text: t, x: e.x, y: e.y, label: '精英' } : { text: t }; };
   /* r3.231.0：採買委託——跟店家說話時多一個選項，買到就完成；舊存檔裡的採買委託轉成新流程，第一章村子（沒有店）的改成討伐 */
   const BUYTY = ['med', 'goods', 'tea', 'peddler'];

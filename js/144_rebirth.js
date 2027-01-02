@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 144_rebirth.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -113,7 +114,7 @@ G.MOD(1390, '144_rebirth', (function () {
   function doRebirth() { let last = null; try { last = G.BOOK && G.BOOK.snap ? G.BOOK.snap() : null; } catch (e) { console.warn('book snap', e); }   /* r3.291.0：神諭之地記——記下這一輪 */
     const old = JSON.parse(JSON.stringify(S())), od = old.rpg || {}, PY = G.PARTY, pb = {};
     for (const id in (od.comp || {})) { if (HIDDEN.includes(id)) continue; try { pb[id] = PY && PY.earned ? PY.earned(id) : 0; } catch (e) {} }
-    G.SAVE.newGame(); const s = S(); s.rpg = G.RPG.fresh(); const d = s.rpg, f = s.flags;
+    G.SAVE.newGame(); const s = S(); s.rpg = G.RPG.fresh(); const d = s.rpg, f = s.flags; f.tut9 = 0;   /* 轉生：不再從頭教一遍 */
     s.rb = { n: ((old.rb && old.rb.n) || 0) + 1, pb, hist: ((old.rb && old.rb.hist) || []).concat([[Date.now(), DIF, [...SEL]]]),
       hint: (old.rb && old.rb.hint) || (old.flags && old.flags.ending === 'true' && old.flags.domaGave) ? 1 : 0, ng2: (old.rb && old.rb.ng2) || 0, last: last || (old.rb && old.rb.last) || null };   /* r3.285.0：聽過伊邪那美的提示（第二輪隱藏線用） */
     s.gdiff = DIF; f.runMin = DIF; for (const k in (old.flags || {})) if (/^clear_/.test(k)) f[k] = old.flags[k]; f.everClear = 1;
@@ -246,10 +247,14 @@ G.MOD(1790, '194_ng2', (function () {
   /* ---------- 任務 ---------- */
   const st0 = { t: 'fn', map: '__ng2a', run: () => {} };
   Object.defineProperty(st0, 'text', { get: () => '取回天之脈、地之脈的力量，準備真・三神器（天之脈 ' + (F().ng2_ten ? '已取得' : '未取得') + '・地之脈 ' + (F().ng2_chi ? '已取得' : '未取得') + '・真・三神器 ' + NG2.shinN() + '／3）' });
+  const SEI = { map: MAP, who: '安倍晴明' };   /* 每一步該去哪（53 guide0 的 aim） */
+  st0.aim = () => (!F().ng2_ten ? { map: 'A_HID_KATASHIRO' } : !F().ng2_chi ? { map: 'A_HID_CHIGAESHI' } : { map: 'hub_city', who: '砂狐' });
   const st1 = { t: 'fn', map: '__ng2b', text: '回出雲大社最深處，找安倍晴明', run: () => {} };
   const st2 = { t: 'fn', map: '__ng2c', run: () => {} }; Object.defineProperty(st2, 'text', { get: () => '從看守者手上借回十一顆玉　' + ((qs() && qs().jw) || 0) + '／11' });
   const st3 = { t: 'fn', map: '__ng2d', text: '到神社後山，取回命玉和珠心', run: () => {} };
   const st4 = { t: 'fn', map: '__ng2e', text: '回出雲大社最深處，把寶珠交給晴明', run: () => {} };
+  st1.aim = st4.aim = () => SEI; st3.aim = () => ({ map: 'hub_mountain', who: '道摩' });
+  st2.aim = () => { const L = (NG2.GD || []).filter(g => !(F().ng2_jw || {})[g[0]]), g = L.find(k => NG2.mapOf(k[0]) === SC.id) || L[0]; return g ? { map: NG2.mapOf(g[0]), who: g[2] } : SEI; };
   Q.add({ id: QID, title: '雪的歸來', desc: '晴明說，有一個辦法，能讓禍津日永遠不再醒來。', need: () => false, steps: [st0, st1, st2, st3, st4] });
 
   /* ---------- 台詞 ---------- */

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 356_qstage.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 任務現場戲共用工具
  * ========================================================================== */
 
@@ -467,7 +467,7 @@ G.MOD(3220, '356_qstage', (function () {
               const d = n.x < H.x ? -1 : 1, x1 = n.x + d * HH(n.y) * 2.1; S.later(22, () => { n.act = 'walk'; n.face = d; S.go(n, x1, n.y, () => { n.act = 'idle'; n.face = -d; S.later(34, () => { n.act = 'walk'; n.face = d; S.off2(n, d, null, 3.4); }); }, 2.4); }); }
           if (!list.length) { S.off(f); S.later(o.stay ? 40 : 96, () => cb && cb(last)); } }); return f; },
       petAt, every(f) { z.fns.push(f); return f; }, off(f) { z.fns = z.fns.filter(x => x !== f); }, later(n, f) { const g = () => { if (Z === z) f(); else if (PK.includes(z)) G.STORY.later(20, g); }; G.STORY.later(n, g); },
-      aim(x, y) { z.aim = [x, y, G.t]; },   /* 沒有標記、要玩家自己追的時候，每格叫一次，任務箭頭就指著那裡 */
+      aim(x, y, n) { z.aim = [x, y, G.t, n]; },   /* 沒有標記、要玩家自己追的時候，每格叫一次，任務箭頭就指著那裡 */
       near(x, y, r) { z.aim = [x, y, G.t]; return Math.hypot(H.x - x, (H.y - y) * 1.4) < r * HH(y); }, cam(x, y) { G.CAMLOOK = x === undefined ? null : { x, y }; },
       /* 砍一下（柵欄、布捲、絲）：斬擊光痕＋震動 */
       cut(x, y, k) { H.face = x < H.x ? -1 : 1; try { G.YSK.ELFX.go(H, 'cross_cut', x, y - HH(y) * (k || 0.5), {}, 26); } catch (x2) {} SC.shake = Math.max(SC.shake || 0, 4); G.AU && G.AU.sfx && G.AU.sfx('hit'); },
@@ -545,7 +545,7 @@ G.MOD(3220, '356_qstage', (function () {
         return h; },
       unally(s) { const L = G.MALLY.list, i = L.indexOf(s); if (i < 0) return; L.splice(i, 1); if (SC.id === z.map) play('x2_core', 'fx_smoke', { x: s.x, y: s.y - HH(s.y) * 0.4, size: HH(s.y) * 1.6, by: 'w', tpf: 3, a: 0.7 }); },
       /* r3.847.0：帶路——n（who、pet、prop）照 P=[[x, y, 停幾格, 到了做什麼], …] 一站一站走；主角太遠（o.far）停下來等；o.near＝太近就停住（裝不動），退開才繼續 */
-      lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; }; if (d > 2.4) z.aim = [n.x, gy, G.t];
+      lead(h, P, o, cb) { o = o || {}; let i = 0, wt = 0; const f = S.every(() => { const n = h.n || (h.qsdraw || h.qsimg ? h : null); if (!n) return; if (n._pause) return; const k = HH(n.gy || n.y), gy = n.gy || n.y, d = Math.hypot(H.x - n.x, (H.y - gy) * 1.4) / k, rest = () => { n.moving = 0; n.st = 'idle'; n.tx = undefined; }; if (d > 2.4) z.aim = [n.x, gy, G.t]; else if (!o.near) { const e = P[P.length - 1]; z.aim = [e[0], e[1], G.t]; }   /* 跟得上就指他要帶去的地方 */
           if (o.near && (d < o.near || (n._shy && d < o.near + 0.5))) { n._nt = (n._nt || 0) + 1; if (n._nt < (o.wait || 150)) { rest(); if (!n._shy) { n._shy = 1; o.onNear && o.onNear(); } return; } } else { n._nt = 0; n._shy = 0; }   /* 站在旁邊不動：等 2.5 秒牠就自己走開（原本會一直停著） */
           if (d > (o.far || 4.5)) { rest(); if (!n._far) { n._far = 1; o.onFar && o.onFar(); } return; } if (n._far && d > (o.far || 4.5) * 0.7) { rest(); return; } n._far = 0; if (wt > 0) { wt--; rest(); return; }
           const q = P[i], dx = q[0] - n.x, dy = q[1] - gy, D = Math.hypot(dx, dy), v = (o.spd || 1.1) * SC.depth(gy); n.moving = 1; if (Math.abs(dx) > 2) n.face = Math.sign(dx); if (D <= v) { n.x = q[0]; n[n.gy ? 'gy' : 'y'] = q[1]; i++; wt = q[2] || 0; rest(); if (q[3]) q[3](); if (i >= P.length) { S.off(f); cb && cb(); } return; }
@@ -661,9 +661,19 @@ G.MOD(3220, '356_qstage', (function () {
   const busy = () => !!(R || C || K || (Z && Z.q0) || (G.QST && G.QST.L.some(q => { if (!G.QST.active(q.id)) return false; const s = q.steps[(G.SAVE.data.qs[q.id] || {}).s]; return s && s.t === 'fn' && s.map === SC.id && !(SC.def && SC.def.safe); })));
   /* 任務現場的點上，已經排了人、妖怪或頭目站在那裡嗎（有就不用再補人；例：茶屋的醉鬼） */
   const manned = m => !!(m && m._z && Z && (Z.props.some(p => (p.pet || p.anim || p.star) && Math.hypot(p.x - m.x, p.y - m.y) < 100) || Z.ppl.some(p => p.x > -900 && Math.hypot(p.x - m.x, p.y - m.y) < 120)));
-  /* r3.854.0：現場戲在等主角走過去（S.near、S.lead）而畫面上沒有標記時，任務箭頭指向那裡 */
-  const aim = q => { if (K && K.run.length && G.QST.AQ && G.QST.AQ().AR.some(r => r.q === q)) { const e = K.run.reduce((a, b) => (Math.hypot(b.x - H.x, b.y - H.y) < Math.hypot(a.x - H.x, a.y - H.y) ? b : a)); return [e.x, e.y, G.t]; }   /* 追人：指著最近的一個 */
-    return Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40 ? Z.aim : null; };
+  /* 任務箭頭：畫面上沒有標記時指哪裡（r3.894.0 起護送、追人、守住、現場戲共用同一套）
+   * 護送＝先指打過來的敵人，沒有敵人就指隊伍要去的地方（自己落後太多才指隊伍）；追人＝最近的一個；守住＝最近的敵人，沒有就指要守的東西；現場戲＝戲裡叫玩家去的地方，沒有就指最近的敵人 */
+  const dH = o => Math.hypot(o.x - H.x, (o.y - H.y) * 1.4), nearO = L => L.reduce((a, b) => (dH(b) < dH(a) ? b : a)), foe9 = L => L.filter(e => alive(e) && !e.ally && !(e.delay > 0) && e.alpha !== 0 && e.x > -900), at9 = (e, n) => [e.x, e.y, G.t, n || '敵人'];
+  /* 不在共用現場裡演的任務（寫在別檔、自己每格跑的）：每格叫一次 point(任務代號, x, y, 名字)，箭頭就指那裡 */
+  let PT = null; const point = (id, x, y, n) => { PT = [x, y, G.t, n, id]; };
+  const aim = q => { if (PT && PT[4] === q.id && G.t - PT[2] < 40) return PT; if (Z && Z.o.q === q && Z.aim && G.t - Z.aim[2] < 40) return Z.aim; const k = HH(H.y);
+    if (K && K.run.length) return at9(nearO(K.run), '追上他');
+    if (C && C.mem.length) { const L = foe9(C.list); if (L.length) return at9(nearO(L)); const p = shoreOf(C), e = C.path[C.path.length - 1]; return Math.hypot(p[0] - H.x, (p[1] - H.y) * 1.4) > k * 3.2 ? [p[0], p[1], G.t, '隊伍'] : [e[0], e[1], G.t, '隊伍要去的地方']; }
+    if (R) { const L = foe9(R.list); return L.length ? at9(nearO(L)) : [R.p[0], R.p[1], G.t, '守在這裡']; }
+    const DF = G.DEF && G.DEF._D && G.DEF._D.on; if (DF && DF.map === SC.id) { const L = foe9(G.E).filter(e => e.dfq), g = (DF.G || []).filter(g => g.hp > 0); return L.length ? at9(nearO(L)) : g.length ? at9(nearO(g), '守在這裡') : null; }   /* 守住人或東西（279 G.DEF） */
+    if (Z && Z.o.q === q) { const L = foe9(G.E); if (L.length) return at9(nearO(L));
+      const P = Z.ppl.filter(p => p && p.name && p.x > -900 && !p._gone); if (P.length) { const p = nearO(P); if (dH(p) > k * 3) return at9(p, p.name); } }   /* 戲演到別處去了：指最近的那個人；人就在旁邊就不用指 */
+    const B = G.BOSS && G.BOSS.enc; if (B && !B.done) { const L = foe9(B.units || []); if (L.length) { const e = nearO(L); return at9(e, e.name || B.name); } } return null; };   /* 任務裡的頭目戰：指著頭目 */
   /* ===== r3.866.0：一直跑的地圖（共用） =====
    * 各段的資料寫在自己的劇情檔：G.RUNMAPS[地圖代號] = { … }；這裡負責登記地圖、跑的規則、畫追上來的東西。
    *   dir −1 往左跑、1 往右跑；seq 由左到右接哪幾張圖（'a'＝地圖代號那張，其他＝代號_字母）；band [上, 下] 路面範圍；以下距離都是「離起點多遠」
@@ -736,5 +746,5 @@ G.MOD(3220, '356_qstage', (function () {
   const deadHands = (S, x, y, n, r, Y) => { for (let i = 0; i < n; i++) { const y1 = Math.min(Y[1], Math.max(Y[0], y + (Math.random() - 0.5) * r * 0.8)); S.fx('b_gd_hel', 'hel_fx_dead_hand', { x: x + (Math.random() - 0.5) * r * 2, y: y1, size: HH(y1) * (0.8 + Math.random() * 0.5), by: 'w', anc: 'b', tpf: 5, delay: i * 4 }); } };
   const rockHit = c => (S, x, y, k) => { S.fx('x2_core', 'fx_debris', { x, y: y - k * 0.3, size: k * 2, by: 'w', tpf: 3, tint: c[0] }); S.fx('x2_core', 'fx_smoke', { x, y: y - k * 0.2, size: k * 2, by: 'w', tpf: 3, a: 0.7, tint: c[1] }); S.fx('x2_core', 'fx_crack_m', { x, y, size: k * 1.8, by: 'w', sy: 0.5, tpf: 6, layer: 'g', a: 0.8 }); };
 
-  G.QSTAGE = { leave, takeBack, runTo, runTry, deadHands, rockHit, manned, busy, aim, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, ritOn: () => !!R, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
+  G.QSTAGE = { leave, takeBack, runTo, runTry, deadHands, rockHit, manned, busy, aim, point, waiting, canPark, park, get PK() { return PK; }, get WQ() { return WQ; }, tick: f => { TICK.push(f); }, ritual, ritOn: () => !!R, convoy, chase, scene, mate, DECO, decoRe, frm, get Z() { return Z; }, drawPet, play, get R() { return R; }, get C() { return C; }, get K() { return K; } };
 }));

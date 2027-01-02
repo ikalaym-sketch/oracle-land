@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 249_olympus.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 希臘外傳：地圖、怪、頭目、競技場、劇情
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2310　249_ol_base
@@ -894,16 +894,17 @@ G.MOD(2360, '254_ol_story', (function () {
     HB.chOf = id => OLM.includes(id) ? 16 : ch0(id); HB.maxCh = () => F().ol_stone_seen ? Math.max(16, m0()) : m0(); })();
 
   /* ---------- 任務 ---------- */
+  const ATH = { map: 'O04', who: '雅典娜', at: [1134, 410] };   /* 三地、回報、競技場都找她 */
   Q.add({ id: 'ol_m1', ch: 16, main: true, after: 'vp_m1', need: () => !!F().ol_stone_seen, title: '石頭的聲音', desc: '無名之島沙灘中央的巨石，像在呼喚誰。', reward: { exp: 900, gold: 600 },
-    steps: [{ t: 'fn', map: 'E01', spawnOk: 1, get text() { return stones() >= 6 ? '把神石放到沙灘中央的巨石旁邊' : '在無名之島找神石　' + stones() + '／6'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'E01', spawnOk: 1, get text() { return stones() >= 6 ? '把神石放到沙灘中央的巨石旁邊' : '在無名之島找神石　' + stones() + '／6'; }, run() {}, aim: () => { const b = SC.def.nodes && SC.def.nodes.boulder || [1120, 710]; if (stones() >= 6) return { map: 'E01', at: b, label: '巨石' }; const h = HID.filter((o, i) => !((F().ol_hs || 0) & (1 << i))).sort((a, c) => Math.hypot(a[0] - G.H.x, a[1] - G.H.y) - Math.hypot(c[0] - G.H.x, c[1] - G.H.y))[0]; return h ? { map: 'E01', at: h, label: h[2] } : { map: 'E01', any: 1 }; } }] });
   Q.add({ id: 'ol_m2', ch: 16, main: true, after: 'ol_m1', title: '奧林匹斯', desc: '巨石裂開，裡面是發著金光的圓形陣。', reward: { exp: 900, gold: 600 },
-    steps: [{ t: 'fn', map: 'O04', text: '走進光陣，前往奧林匹斯神殿', run() {} }] });
+    steps: [{ t: 'fn', map: 'O04', text: '走進光陣，前往奧林匹斯神殿', run() {}, aim: () => (SC.id === 'O04' ? { map: 'O04' } : { map: 'E01', at: SC.id === 'E01' && SC.def.nodes.boulder || [1120, 710], label: '金色的光陣' }) }] });
   Q.add({ id: 'ol_m3', ch: 16, main: true, after: 'ol_m2', title: '三地討伐', desc: '平息失控的怪物：迷宮之門、石像之庭、呂基亞火山谷。', reward: { exp: 1500, gold: 900 },
-    steps: [{ t: 'fn', map: 'O04', get text() { return '平息三地　' + fieldN() + '／3'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'O04', get text() { return '平息三地　' + fieldN() + '／3'; }, run() {}, aim: () => { const d = FD.find(k => k[0] === SC.id && !F()[k[2]]); return d ? { map: d[0], any: 1 } : ATH; } }] });
   Q.add({ id: 'ol_m4', ch: 16, main: true, after: 'ol_m3', title: '回報', desc: '三處都平息了。回神殿告訴雅典娜。', reward: { exp: 900, gold: 600 },
-    steps: [{ t: 'fn', map: 'O04', text: '回神殿向雅典娜回報', run() {} }] });
+    steps: [{ t: 'fn', map: 'O04', text: '回神殿向雅典娜回報', run() {}, aim: () => ATH }] });
   Q.add({ id: 'ol_m5', ch: 16, main: true, after: 'ol_m4', title: '眾神的競技場', desc: '從前，英雄們在那裡向眾神證明自己。', reward: { exp: 2000, gold: 1200 },
-    steps: [{ t: 'fn', map: 'O05', get text() { return '競技場挑戰　' + Math.min(5, F().ol_ar || 0) + '／5'; }, run() {} }] });
+    steps: [{ t: 'fn', map: 'O05', get text() { return '競技場挑戰　' + Math.min(5, F().ol_ar || 0) + '／5'; }, run() {}, aim: () => (SC.id === 'O05' && G.BOSS.enc && !G.BOSS.enc.done ? { map: 'O05', any: 1 } : ATH) }] });
   /* r3.511.0：這條線的旗標寫在任務外面（巨石、神殿、雲之橋、競技場）→ 宣告每個任務完成時成立的旗標，給測試跳章補上 */
   { const SET = { ol_m1: ['ol_stone_seen', 'ol_stone=6', 'ol_gate'], ol_m2: ['ol_temple'], ol_m3: ['ol_minotaur', 'ol_medusa', 'ol_chimera'], ol_m4: ['ol_arena'], ol_m5: ['ol_ar=5', 'ol_end'] };
     for (const k in SET) if (Q.by[k]) Q.by[k].sets = SET[k]; }

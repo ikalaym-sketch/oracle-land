@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 主線補完與後日談、抉擇影響
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            860　87_story2
@@ -644,7 +644,7 @@ try {
     if (f.t % 5 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + 20 + Math.random() * 50; P('x2_core', 'fx_smoke', { x, y: y - k * 0.4, size: k * (1.4 + Math.random()), by: 'w', tpf: 4, a: 0.85, tint: '40,10,60' }); }
     if (f.t % 9 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + Math.random() * 40; P('fx_foeorb', 'dark', { x, y: y - k * 0.6, size: k * 0.35, tpf: 4, loop: 3, add: 1, tint: '150,90,220', at: u => [x + u * 0.6, y - k * 0.6 - u * 0.9, 0] }); }
     if (f.t % 23 === 0) { const y = y0 + Math.random() * (y1 - y0), x = f.x + 30; P('fx_common', 'skill_dark_core_a', { x, y: y - k * 0.3, size: k * 0.9, by: 'w', tpf: 3, a: 0.7 }); } }
-  function xfStep() { const f = XF; if (SC.id !== XMAP) { XF = null; return; } if (G.DLG.active()) return; f.t++; try { xfFx(f); } catch (x) {}
+  function xfStep() { const f = XF; if (SC.id !== XMAP) { XF = null; return; } if (G.DLG.active()) return; f.t++; try { xfFx(f); } catch (x) {} if (G.QSTAGE && G.QSTAGE.point) G.QSTAGE.point('c11_m3', f.end, H.y, '往右跑');
     f.x += f.v * (H.x - f.x > 520 ? 1.6 : 1);
     if (H.x < f.x + 20 && H.hp > 0 && ++f.dmgT >= 12) { f.dmgT = 0; const d = Math.max(1, Math.round(H.hpMax * 0.01)); H.hp = Math.max(1, H.hp - d); G.NUMS.push({ x: H.x, y: H.y - (G.HERO_H || 90), v: d, t: 0, c: '#b58cff' }); if (f.t % 60 < 12) G.UI.toast('被黑霧追上了！快往右跑！'); }
     if (H.x < f.x - 60) H.x = f.x - 60;   // 不能回頭
@@ -739,13 +739,6 @@ G.MOD(2740, '292_main_more', (function () {
       const d3 = X3.done; X3.done = function () { if (d3) d3.apply(this, arguments); F().xi_1 = 1; G.SAVE.markDirty(); G.STORY.later(40, () => { if (G.DLG.list) return; G.SC.trans = { t: 0, to: 'hub_mountain', at: null };
         let k = 0; (function w() { if (G.SC.id === 'hub_mountain' && !G.SC.trans && G.mode === 'play') { let j = 0; setTimeout(function r() { if (G.SC.id !== 'hub_mountain' || !G.XE || !G.XE.pend() || G.SAVE.data.flags.xe_1) return; if (!G.DLG.list && !G.SC.trans && !(G.XE.busy && G.XE.busy())) { G.XE.run(); return; } if (++j < 100) setTimeout(r, 200); }, 1600); return; } if (++k < 200) setTimeout(w, 100); })(); }); };
     } }
-  /* r3.507.0：繳回青石（鐵心的磨刀石）後，鐵心免費幫主角的武器強化一次（不收錢、不用素材、必定成功），順便講強化的用處 */
-  { const QO = Q.by.c1_s_ore; if (QO) { const d0 = QO.done; QO.done = function () { if (d0) d0.apply(this, arguments); if (F().freeEn) return; F().freeEn = 1; G.SAVE.markDirty();
-      G.STORY.later(50, () => { const R = G.RPG, it = R && R.d().eq && R.d().eq.weapon; 
-        G.DLG.start([...G.LN('292_main_more.1'),
-          act(() => { if (!it) return; it.en = (it.en || 0) + 1; R.recalc(); G.SAVE.markDirty(); G.UI.banner('強化成功', R.name(it) + '　+' + it.en); }),
-          ...(F().tsuba ? [] : [...G.LN('292_main_more.3'), act(() => { F().tsuba = 1; G.SAVE.markDirty(); })]),   /* r3.710.0：刀鍔 */
-          ...G.LN('292_main_more.2')]); }); }; } }
   /* r3.712.0：第 6 章認錯之後的補救——讓權太頂罪過的人，請文也把蒼真的證詞寫進案卷（不改好感，只留痕跡） */
   { const C6 = k => (Q.choice ? Q.choice(k) : null);
     Q.add({ id: 'c6_s_record', ch: 6, title: '案卷上的一行字', desc: '認了錯，案卷上還是寫著權太的名字。', reward: { exp: 220 },

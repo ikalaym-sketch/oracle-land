@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 264_gd_common.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 外傳共用：出怪、等級、獎勵、兌換人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2400　258_rewards
@@ -238,7 +238,7 @@ G.MOD(2490, '267_gdnpc', (function () {
   setInterval(() => { try { const L = MERGE[SC.id], HB = G.HUB; if (!L || !HB || !HB.marks || SC.trans) return;
       for (const cfg of L) { const ms = HB.marks.filter(m => cfg.ids.includes(m.id)); if (!ms.length) continue;
         const QM = (G.QST && G.QST.marks) || [], n = G.NPC.find(q => q && q.u === cfg.who && vis(q) && !QM.some(m => m.n === q)), host = cfg.mark ? HB.marks.find(m => m.id === cfg.mark && vis(m)) : null; if (!n && !host) continue;   /* 人不在 → 記號留在地上 */
-        for (const m of ms) if (m.x > -999) { m._ox = m.x; m.x = HID; }
+        for (const m of ms) { m._who = n || host; if (m.x > -999) { m._ox = m.x; m.x = HID; } }
         if (host) { if (!host._mg) { host._mg = 1; const r0 = host.run; host.run = () => { const now = HB.marks.filter(m => cfg.ids.includes(m.id)); talkMenu(cfg, now, r0); }; } }
         else if (n && !n._mg) { n._mg = 1; const f = () => talkMenu(cfg, HB.marks.filter(m => cfg.ids.includes(m.id)), null); n.fer = 1; n.onTalk = n.ferTalk = f; if (!n.name) n.name = cfg.name; } } } catch (e) {} }, 300);
   /* r3.438.0：神殿眾神很高 → 名牌往上（原本掛在腰上）；世界樹丘陵合戰中收起「傳送光」 */

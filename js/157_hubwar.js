@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 157_hubwar.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.879.0  (2026-12-31)　章節開場、回報、走近的劇情改成點了才說；說話的人到齊才開口；人物光不再自己消失
  * 說明    : 兩岸城攻防與復興
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1480　157_hubwar
@@ -233,7 +233,7 @@ G.MOD(1480, '157_hubwar', (function () {
     function marks() { if (!HUB.marks || SC.id !== 'W_R01_01') return; HUB.marks = HUB.marks.filter(m => !m.hw3); if (HW.fight || HW.sc) return;
       if (!left().length) { if (AC('hw3') && (!HW.w3bz || G.t - HW.w3bz > 600)) { HW.w3bz = G.t; boss(); } return; }   /* r3.788.0：鬼女戰中斷（離開／倒下）回來後重新出現，避免四處救完卻卡關 */
       for (const [k, node, dx, label, lines, foes, n] of left()) { if (k === 'chief' && left().length > 1) continue; const p0 = (SC.def.nodes || {})[node] || SC.def.start, p = [p0[0] + dx, p0[1]];
-        HUB.marks.push({ id: 'hw3:' + k, hw3: 1, x: p[0], y: p[1], label: '救人・' + label, kind: 'look', main: true, run: () => { if (s3[k] || HW.fight || G.DLG.active()) return; HUB.marks = HUB.marks.filter(m => !m.hw3); G.DLG.start(lines(), () => { s3[k] = 1; G.SAVE.markDirty();
+        HUB.marks.push({ id: 'hw3:' + k, hw3: 1, gq: 'hw3', x: p[0], y: p[1], label: '救人・' + label, kind: 'look', main: true, run: () => { if (s3[k] || HW.fight || G.DLG.active()) return; HUB.marks = HUB.marks.filter(m => !m.hw3); G.DLG.start(lines(), () => { s3[k] = 1; G.SAVE.markDirty();
           if (k === 'chief') return boss(); if (foes) wave(foes, n, marks); else marks(); }); } }); } }   /* r3.789.0：按下救人點就先收起全部標記，打怪時不能再重按同一處（阿松的家重複） */
     HW.w3marks = marks;
     function boss() { const p = (SC.def.nodes || {}).east_arrival || [1510, 665]; HW.w3bz = G.t; Q.load(['kijo']).then(() => {
@@ -265,7 +265,7 @@ G.MOD(1480, '157_hubwar', (function () {
   /* ======================= 十、W5　晴明的破邪符 ======================= */
   const IZ = () => !!F().boss_D_IZUMO_04;
   function w5a(q, done) { HW.w5mark = () => { if (SC.id !== 'hub_shrine' || !HUB.marks || HUB.marks.some(m => m.id === 'hw5')) return;
-      HUB.marks.push({ id: 'hw5', x: 1110, y: 640, label: '臨時傳送陣・出雲', kind: 'look', main: true, run: () => G.DLG.start([
+      HUB.marks.push({ id: 'hw5', gq: 'hw5', x: 1110, y: 640, label: '臨時傳送陣・出雲', kind: 'look', main: true, run: () => G.DLG.start([
         ...G.LN('hw5.1'), say('shigure', IZ() ? '出雲大社的入口，晴明大人說他會在那裡等你們。' : '出雲大社……裡面還有很多妖怪。晴明大人在最深處。'),
         { choice: [{ label: '出發', then: [act(() => { HUB.marks = HUB.marks.filter(m => m.id !== 'hw5'); done(); HUB.travel(0, '傳送陣的光把你們包住——再睜眼時，已經是出雲的山門。', [], 'D_IZUMO_01'); })] }, { label: '再準備一下', then: [] }] }]) }); };
     HW.w5mark(); }

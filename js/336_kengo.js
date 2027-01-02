@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 336_kengo.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -630,7 +631,7 @@ G.MOD(3030, '338_kengo2', (function () {
   const say = G.FN.say, ifp = Q.ifp, elx = (n, x, y, l) => { try { G.YSK.ELFX.go({ x, y, face: 1 }, n, x, y, { g: 1 }, l || 40); } catch (_) {} };
   const near = (x, y, r) => (SC.snap && SC.snap(x, y, 'walk', r || 200)) || [x, y], inX = x => Math.max(175, Math.min(SC.def.w - 175, x)), dojo = () => { try { return !!G.DOJO.st().on; } catch (_) { return false; } };
   /* 變異的 → 醒來的樣子：[圖, 名字, 身高, 躺法] */
-  const MAN = { fuka_ashigaru: ['ashigun', '足輕', 1.02, 'lie'], fuka_kikori: ['n_t_human_carrier', '樵夫', 1, 'rot'], fuka_kaji: ['n_sakubei', '鍛冶', 1, 'rot'], fuka_sohei: ['sohei', '僧兵', 1.05, 'lie'], fuka_ryoshi: ['n_gd_ferryman', '漁夫', 1, 'rot'] };
+  const MAN = { fuka_ashigaru: ['ashigun', '足輕', 1.02, 'lie'], fuka_kikori: ['n_t_human_carrier', '樵夫', 1, 'rot'], fuka_kaji: ['n_grey_elder', '鍛冶', 1, 'rot'], fuka_sohei: ['sohei', '僧兵', 1.05, 'lie'], fuka_ryoshi: ['n_gd_ferryman', '漁夫', 1, 'rot'] };
 
   /* w1＝靠近時（主角還沒看清楚）、join＝劍豪進來以後、post＝打完、un／won＝還沒打過／打贏過、mob＝同伴、n＝同伴人數、boss＝帶頭的 */
   const R = {
@@ -719,7 +720,7 @@ G.MOD(3030, '338_kengo2', (function () {
   /* 之後：在那一帶遇得到醒來的人 */
   const af = (k, map, u, name, at, L) => G.MYE.AF.push({ id: 'rd_' + k, ok: () => !!ks(k).road, map, u, name, at, L: [L] });
   af('hayashizaki', 'T_ashihomura', 'n_t_human_guard', '足輕', [180, 40], '手好了。現在拔刀之前，我會先數到三。'); af('bokuden', 'W_R03_03', 'n_t_human_carrier', '樵夫', [-160, 30], '我現在砍一棵，種兩棵。動手前先挖開來，看看根是什麼顏色。');
-  af('ittosai', 'W_R04_03', 'n_sakubei', '鍛冶', [170, 20], '現在用河水淬火。刀沒那麼硬，人比較清醒。'); af('togo', 'W_R05_01', 'n_t_human_carrier', '炭里的人', [-170, 30], '那頭山豬又來了。帶著三隻小的，在門口等剩飯。');
+  af('ittosai', 'W_R04_03', 'n_grey_elder', '鍛冶', [170, 20], '現在用河水淬火。刀沒那麼硬，人比較清醒。'); af('togo', 'W_R05_01', 'n_t_human_carrier', '炭里的人', [-170, 30], '那頭山豬又來了。帶著三隻小的，在門口等剩飯。');
   af('sekishusai', 'W_R06_01', 'n_chogaku', '僧兵', [160, 20], '本堂的地板鋪了三層。……半夜還是聽得到一點。'); af('kojiro', 'T_kawagishi', 'n_gd_ferryman', '漁夫', [-190, 40], '我改在河邊撒網了。小魚就好。大的，我撈不動。');
   af('musashi', 'W_R08_04', 'n_t_human_guard', '足輕', [170, 30], '現在巡山都兩個人一組。看到縫，就跑。'); af('nobutsuna', 'W_R10_01', 'n_t_human_carrier', '樵夫', [-170, 30], '我們五個約好了，明年再來這裡吃烤魚。這次，慢慢走過來。');
 

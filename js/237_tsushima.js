@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 237_tsushima.js
- * 版本    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -254,7 +255,7 @@ G.MOD(2190, '237_ts_story', (function () {
     T04: [[230, 640], '船・回港口', () => true, () => [{ label: '回港口', then: goSea('G06') }, { label: '對馬・小茂田海灘', then: goSea('T01', [780, 570]) }]] };
   setInterval(() => { try { const H = G.HUB, b = TRIP[SC.id]; if (!H || !H.marks || !b || SC.trans) return; const ok = b[2](), has = H.marks.some(m => m.id === 'tstrip');
       if (!ok) { if (has) H.marks = H.marks.filter(m => m.id !== 'tstrip'); return; } if (has) return; const p = (SC.snap && SC.snap(b[0][0], b[0][1], 'walk', 200)) || b[0];
-      H.marks.push({ id: 'tstrip', x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('tstrip.1'), { choice: b[3]().concat([{ label: '留下', then: [] }]) }]) }); } catch (x) {} }, 1000);
+      H.marks.push({ id: 'tstrip', get go() { return ({ G06: F().ts_iki ? ['T01', 'T04'] : ['T01'], T01: F().ts_iki ? ['G06', 'T04'] : ['G06'], T04: ['G06', 'T01'] })[SC.id] || []; }, x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('tstrip.1'), { choice: b[3]().concat([{ label: '留下', then: [] }]) }]) }); } catch (x) {} }, 1000);
 
   /* ---------- 小雪・對馬壹岐進度對話 K27～K32（神社找小雪 →「聊聊島上的事」） ---------- */
   const tl = s => s.split('／').map(x => { const m = x.match(/^(〔真〕)?([^：]+)：(.*)$/); if (!m) return nar(x); return m[1] ? (gdTrue() ? say(m[2], m[3]) : null) : say(m[2], m[3]); }).filter(Boolean);

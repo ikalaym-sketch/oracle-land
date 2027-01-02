@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 247_vampire.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 吸血鬼外傳：地圖、怪、德古拉、劇情
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2270　245_vp_base
@@ -607,7 +607,7 @@ G.MOD(2290, '247_vp_story', (function () {
     E01: [[420, 470], '伊莎貝拉的船', () => F().vp_island, () => [sea('聖露西亞港', 'E02', [700, 760]), sea('回日本的港口', 'G06')]] };
   setInterval(() => { try { const HB = G.HUB, b = TRIP[SC.id]; if (!HB || !HB.marks || !b || SC.trans) return; const ok = b[2](), has = HB.marks.some(m => m.id === 'vptrip');
       if (!ok) { if (has) HB.marks = HB.marks.filter(m => m.id !== 'vptrip'); return; } if (has) return; const p = (SC.snap && SC.snap(b[0][0], b[0][1], 'walk', 220)) || b[0];
-      HB.marks.push({ id: 'vptrip', x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('vptrip.1'), { choice: b[3]().concat([{ label: '留下', then: [] }]) }]) }); } catch (x) {} }, 1000);
+      HB.marks.push({ id: 'vptrip', get go() { return ({ G06: F().vp_end ? ['E02', 'E01'] : F().vp_island ? ['E02'] : ['E01'], E02: F().vp_end ? ['G06', 'E01'] : ['G06'], E01: ['E02', 'G06'] })[SC.id] || []; }, x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('vptrip.1'), { choice: b[3]().concat([{ label: '留下', then: [] }]) }]) }); } catch (x) {} }, 1000);
   /* ---------- 王座：打倒後可重打 ---------- */
   if (G.VPD) Object.assign(G.VPD, { again: () => { const D = VPD(); return !!(F().vp_dracula && !Q.active('vp_m6') && !Q.active('vh_6') && !(G.BOSS && G.BOSS.enc) && !D.TH.gone && D.TH.st === 'seat'); },   /* 王座上的那一位（246 DK）什麼時候可以找他重打 */
     talk: () => { const D = VPD(); G.CAMLOOK = Object.assign({}, D.LOOK); G.DLG.start([...G.LN('vpthrone.1'), { choice: [{ label: '挑戰德古拉', then: [act(() => { D.fight(() => { F().vp_refight = (F().vp_refight || 0) + 1; G.SAVE.markDirty(); }); })] }, { label: '離開', then: [act(() => { G.CAMLOOK = null; })] }] }]); } });

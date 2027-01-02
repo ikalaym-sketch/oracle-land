@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 104_side.js
- * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
- * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 支線
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           1010　102_fstory
@@ -319,6 +319,7 @@ G.MOD(1030, '104_side', (function () {
       lines: G.LN('104_side.66'),
       steps: [{ t: 'fn', map: MAP, text: '在雪中石橋追回三張紙', run: (q, done) => SCENE(q, done, S => { const H = G.H; S.prop(OBJ('plank_rail'), 700, 640); const TH = S.prop(OBJ('collapsed_teahouse'), 1360, 690, { wk: 2.2 }); let got = 0, L = [], wind = 0;
           S.every(() => { if (wind && S.t % 10 === 0) S.fx('b_kama', 'kama_wind_lane', { x: H.x + (Math.random() - 0.3) * 620, y: 610 + Math.random() * 230, size: 150 + Math.random() * 130, by: 'w', tpf: 3, a: 0.4 });
+            if (L.length) { const p = L.reduce((a, b) => (Math.hypot(b.x - H.x, b.y - H.y) < Math.hypot(a.x - H.x, a.y - H.y) ? b : a)); S.aim(p.x, p.y, '飛走的紙'); }
             for (const p of L.slice()) { const k = HHY(p.y), dx = p.x - H.x, dy = p.y - H.y, d = Math.hypot(dx, dy * 1.4); p.w += 0.05; p.bob = -k * (0.45 + 0.3 * Math.sin(p.w * 1.7)); p.rot = Math.sin(p.w * 2.3) * 0.7; if (p.home) { p.x += (1290 - p.x) * 0.03; p.y += (716 - p.y) * 0.03; if (Math.abs(p.x - 1290) < 8) { p.home = 0; p.land = 1; p.bob = 0; p.rot = 0.2; L = L.filter(o => o !== p); last(p); } continue; }
               let vx = Math.sin(p.w) * 1.2 + (d < k * 3 ? Math.sign(dx || 1) * 1.7 : 0), vy = Math.cos(p.w * 0.8) * 0.5 + (d < k * 2 ? Math.sign(dy || 1) * 0.5 : 0); p.gust = Math.max(0, (p.gust || 0) - 1); if (!p.gust && d < k * 1.6 && Math.random() < 0.02) p.gust = 26; if (p.gust) vx += Math.sign(dx || 1) * 2; p.x = Math.max(180, Math.min(1180, p.x + vx)); p.y = Math.max(640, Math.min(830, p.y + vy)); if (p.x <= 182 || p.x >= 1178) p.w += 1.6;
               if (d < k * 0.75) { L = L.filter(o => o !== p); S.drop(p); got++; S.smoke(p.x, p.y, 0.5); G.AU && G.AU.sfx && G.AU.sfx('ui'); S.z.note = '紙　' + got + '／3'; if (got === 1) S.say(G.LN('104_side.67')); if (got === 2) { const z = L[0]; if (z) z.home = 1; } } } });
@@ -333,6 +334,7 @@ G.MOD(1030, '104_side', (function () {
     A2(7, { title: '古道上的紙兵', desc: '紙閣逃出來的紙兵，躲進地底的洞裡。', u: 'n_fumiya', name: '文也', pid: 'fumiya', lines: G.LN('104_side.72'),
       steps: [{ t: 'fn', map: MAP, text: '把紙兵引到水邊', run: (q, done) => SCENE(q, done, S => { const H = G.H; let L = [], wave = 0, seen = 0, wet1 = 0, kept = null;
           S.every(() => { if (S.t % 24 === 0) { const x = H.x + (Math.random() - 0.5) * 700; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y: 508, size: HHY(508) * 1.3, by: 'w', anc: 'b', tpf: 5, a: 0.5 }); }
+            if (L.length) S.aim(H.x, BANK, '水邊');
             for (const e of L.slice()) { if (e.st === 'dead' || e.hp <= 0) { L = L.filter(o => o !== e); continue; } const k = HHY(e.y);
               if (e.y < BANK && !(e.delay > 0)) { splash(S, e.x, e.y, 1.2); L = L.filter(o => o !== e); if (wave >= 2 && !L.length && !kept) { kept = e; const x = e.x, y = e.y; S.off3(e); return S.later(20, () => solo(x, Math.max(y, 560))); } S.fx('fx_seal_big', 'shatter', { x: e.x, y: e.y - k * 0.4, size: k, by: 'w', tpf: 3, tint: '220,225,240' }); S.off3(e); G.UI.toast('紙兵垮了'); if (!wet1) { wet1 = 1; S.say(G.LN('104_side.73')); } continue; }
               if (e.hp < e.hpMax * 0.45) { e.hp = e.hpMax; e.stun = Math.max(e.stun || 0, 24); S.fx('x2_core', 'fx_smoke', { x: e.x, y: e.y - k * 0.3, size: k * 1.1, by: 'w', tpf: 3, a: 0.7 }); if (!seen) { seen = 1; S.say(G.LN('104_side.74')); } }
@@ -516,7 +518,7 @@ G.MOD(1450, '151_side1', (function () {
     /* r3.843.0：陪小太郎沿河走（交給河童）／帶阿吉走回東村（交給東村）；說清楚的地方改在東村 */
     steps: [{ t: 'fn', _si: 'n0', skip: east, map: 'W_R02_02', text: '陪小太郎沿著河走，去找河童', run: (q, done) => G.QSTAGE.scene({ q, done }, S => { const cy = G.SC.def.nodes.center[1], k = S.who('n_kotaro', '小太郎', G.H.x - 60, G.H.y, { pid: 'kotaro' }); S.follow(k, true);
         const P = [[620, G.LN('c2_s_kid.3')], [1060, G.LN('c2_s_kid.4')]]; let i = 0, st = 0;
-        S.every(() => { if (st) return; if (i < 2 && G.H.x > P[i][0]) { st = 1; const L = P[i++][1]; S.follow(k, false); S.walk(k, G.H.x + 190, cy - 90, () => { S.bub(k, '哇！', 90); S.pt('k', k.n.x, k.n.y + 6, '小太郎', () => { S.rm('k'); S.say(L, () => { S.follow(k, true); st = 0; }); }, { obj: null, kind: 'talk', free: 1, lh: 1.1 }); }, 2.4); }
+        S.every(() => { if (st) return; S.aim(i < 2 ? P[i][0] + 60 : 1460, cy); if (i < 2 && G.H.x > P[i][0]) { st = 1; const L = P[i++][1]; S.follow(k, false); S.walk(k, G.H.x + 190, cy - 90, () => { S.bub(k, '哇！', 90); S.pt('k', k.n.x, k.n.y + 6, '小太郎', () => { S.rm('k'); S.say(L, () => { S.follow(k, true); st = 0; }); }, { obj: null, kind: 'talk', free: 1, lh: 1.1 }); }, 2.4); }
           else if (i >= 2 && G.H.x > 1400) { st = 1; S.end(); } }); }) },
       { t: 'talk', _si: 0, map: 'W_R02_03', at: 'center', u: 'n_t_kappa_mentor', name: '河童長者', pid: 'kappa_elder', text: '到沉根沼澤找河童長者', lines: () => east()
         ? G.LN('c2_s_kid.5')

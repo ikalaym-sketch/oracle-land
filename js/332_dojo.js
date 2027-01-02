@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 332_dojo.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 說明    : 道場：段位、地圖、任務、掛札、事件
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2980　332_dojo
@@ -569,7 +569,7 @@ G.MOD(2990, '333_dojo_map', (function () {
     const T4 = ['karakasa', 'chochin', 'kogumo', 'gaki']; G.ASSET.enemies(T4).catch(() => {}).then(() => { if (SC.id !== CH1 || o.met) { a0 = null; return; }
       const k = HH() * S(H.y), d = H.x < SC.def.w / 2 ? 1 : -1, q = (SC.snap && SC.snap(H.x + d * k * 3.4, H.y, 'open', 200)) || [H.x + d * k * 3.4, H.y], cx = q[0], cy = q[1], P = (a, b) => (SC.snap && SC.snap(cx + d * a * k, cy + b * k, 'walk', 160)) || [cx + d * a * k, cy + b * k];
       const h1 = P(0.3, 0), h2 = P(-0.3, -0.6), h3 = P(-0.9, 0.35), v = P(-1.5, -0.15), C = DJ.crewOn([['onizuka', h1[0], h1[1], { home: h1, hf: d, dmg: 0.9, pct: 0.1, leash: k * 6 }], ['chizuru', h2[0], h2[1], { home: h2, hf: d, dmg: 0.9, pct: 0.1, leash: k * 6 }], ['shinpachi', h3[0], h3[1], { home: h3, hf: d, dmg: 0.7, pct: 0.08, leash: k * 2.4 }]]), [on, , sh] = C.L; let man = null, L = [], n = 0, w2 = 0, end = 0;
-      G.AMB.add('n_sakubei', v[0], v[1], { name: '村民', hold: 1, noMerge: 1, own: 1, onTalk: () => {} }).then(m => { if (!m) return; if (SC.id !== CH1) return G.AMB.remove(m); m.face = d; man = m; }).catch(() => {});   /* 請他們來的村民 */
+      G.AMB.add('n_grey_elder', v[0], v[1], { name: '村民', hold: 1, noMerge: 1, own: 1, onTalk: () => {} }).then(m => { if (!m) return; if (SC.id !== CH1) return G.AMB.remove(m); m.face = d; man = m; }).catch(() => {});   /* 請他們來的村民 */
       const spawn = m => { for (let i = 0; i < m; i++) { const p = P(1.7 + (i % 3) * 0.75, (i % 2 ? 1 : -1) * (0.15 + (i >> 1) * 0.3)), e = G.spawnOni(p[0], p[1], 6 + i * 5, SC.def.lv || 1, T4[(n + i) % T4.length]); if (e) { e._djCh1 = 1; e._flee = DJ.onto(C.L[i % 3]); L.push(e); } } n += m; }, alive9 = () => L.filter(e => G.E.includes(e) && e.st !== 'dead' && e.hp > 0);
       spawn(6); DJ.say2(on, '來啊！全部一起上！'); G.STORY.later(70, () => DJ.say2(sh, '大、大叔，躲在我後面！'));
       const wait = () => { if (SC.id !== CH1) { a0 = null; C.off(); if (man) G.AMB.remove(man); return; } if (G.DLG.active()) return G.STORY.later(20, wait); const E = alive9(), by = Math.hypot(H.x - cx, (H.y - cy) * 1.4) < k * 2.8;
@@ -1271,7 +1271,7 @@ G.MOD(3050, '340_dojo_events', (function () {
           const g = n => ({ who: kid, title: '守住阿直', sub: '', barLabel: '阿直', guard: 1, hitDmg: 4, wave: { foes: ['nobushi', 'sanzoku'], n }, dist: 150, keepHero: 1, sigil: false, aura: false, inflow: false, shards: false, marks: [], fin: 'plain', doneTitle: '', lines: { hit: '放開我！', near: '別讓他們靠近阿直！' }, failTitle: '阿直被抓走了' });
           S.guard(g(4), () => S.guard(g(5), () => { const [h2] = back(); free(S, kid); to(S, h2, c[0] - 70, c[1] + 6, () => { S.face(h2, 1); S.face(kid, -1); S.say(G.LN('340_dojo_events.20'), () => {
             S.walk(kid, SC.def.w - 140, 620, () => S.gone(kid), 2.3); S.later(50, () => S.say(G.LN('340_dojo_events.21'), () => S.later(60, () => S.end()))); }); }, 2.4); })); }); }); }),
-      scn('W_R02_06', '跟著阿直，去河灣小徑', S => { const h = fol(S, 'hayashizaki'), g = [1126, 474]; S.prop(OBJ('sword_grave'), g[0], g[1], { wk: 0.95 }); const man = S.who('n_sakubei', '男人', g[0] - 62, g[1] + 16, { pid: 'res_ronin_jp', face: 1 }), kid = S.who(NAO, '阿直', 938, 560, { face: 1 }), 男 = W('grave_man', 'res_ronin_jp'); S.later(20, () => pose(S, man, 'work'));
+      scn('W_R02_06', '跟著阿直，去河灣小徑', S => { const h = fol(S, 'hayashizaki'), g = [1126, 474]; S.prop(OBJ('sword_grave'), g[0], g[1], { wk: 0.95 }); const man = S.who('n_grey_elder', '男人', g[0] - 62, g[1] + 16, { pid: 'res_ronin_jp', face: 1 }), kid = S.who(NAO, '阿直', 938, 560, { face: 1 }), 男 = W('grave_man', 'res_ronin_jp'); S.later(20, () => pose(S, man, 'work'));
         come(S, 940, 566, 3.0, () => { S.cam(1040, 470); S.say(G.LN('340_dojo_events.22'), () => { stand(S, 862, 548, 1); to(S, h, 912, 590, () => S.face(h, 1)); S.walk(kid, g[0] - 132, g[1] + 20, () => { S.face(kid, 1); S.say([...G.LN('340_dojo_events.23'), act(() => { free(S, man); S.face(man, -1); }), ...G.LN('340_dojo_events.24')], () => { freeze(S, kid, 'draw', 1);
           S.ask(G.LN('340_dojo_events.25'), [['我認識一個報了仇的人', [...G.LN('340_dojo_events.26'), act(() => thaw(S, kid)), ...G.LN('340_dojo_events.27')], 1], ['什麼都不說，站到他旁邊', [], 2]], v => { pick9('hayashizaki', v);
             const tail = () => S.say([...G.LN('340_dojo_events.28'), ifp('ibaraki', '那個男的，每個月都在等人來砍他。……他一定也很累。'), ifp('shion', '他剛才抱刀，像抱著石頭。現在比較輕了。'), ifp('shiro', '收刀比拔刀難。那個孩子會學很久。'), ifp('hayate', '我還以為他會砍下去。……還好。')], () => { stand(S); S.cam(); S.walk(h, 700, 590, null, 1.4); S.walk(kid, 760, 580, null, 1.5); S.later(110, () => S.end()); });
@@ -1367,7 +1367,7 @@ G.MOD(3050, '340_dojo_events', (function () {
   /* ======================= 宮本武藏〈畫到一半〉 ======================= */
   story('musashi', '畫到一半', '武藏想畫人。可是他畫的人，每個都像要砍人。',
     G.LN('340_dojo_events.96'), [
-      scn('W_R08_04', '去山路宿場，幫忙顧那鍋飯', S => { pre('gaki', 'n_oni_child'); const h = fol(S, 'musashi'), 老 = W('post_owner'), 鬼 = W('oni_child'), raid = Q.choice('c8_feast') === 'raid', c = [836, 664], pot = S.prop(OBJ('big_pot'), c[0], c[1], { wk: 1.0 }), ow = S.who('n_sakubei', '宿場的老闆', c[0] + 96, c[1] - 26, { face: -1 }); S.here('小餓鬼');
+      scn('W_R08_04', '去山路宿場，幫忙顧那鍋飯', S => { pre('gaki', 'n_oni_child'); const h = fol(S, 'musashi'), 老 = W('post_owner'), 鬼 = W('oni_child'), raid = Q.choice('c8_feast') === 'raid', c = [836, 664], pot = S.prop(OBJ('big_pot'), c[0], c[1], { wk: 1.0 }), ow = S.who('n_grey_elder', '宿場的老闆', c[0] + 96, c[1] - 26, { face: -1 }); S.here('小餓鬼');
         const kid = S.who('n_oni_child', '鬼族的孩子', raid ? 1420 : 1010, raid ? 610 : 700, { pid: 'oni_child', face: -1 }), E = [['n_t_human_carrier', 690, 640], ['n_t_human_townswoman', 706, 712], ['n_oni_uncle', 996, 640]].map(([u, x, y]) => S.who(u, '', x, y, { face: x < c[0] ? 1 : -1 })); void pot;
         come(S, c[0], c[1], 3.0, () => { S.cam(c[0], c[1] - 50); S.say(G.LN('340_dojo_events.97'), () => { const nx = () => S.say(G.LN('340_dojo_events.98'), () => { S.cam(); const back = allies(S, [K1(h, 'musashi')]); [ow, kid].concat(E).forEach((n, i) => S.walk(n, 640 + i * 78, 580, () => S.face(n, 1), 2.4));
           const g = n => ({ p: [c[0], c[1]], caster: false, title: '守住大鍋', sub: '', barLabel: '大鍋', guard: 1, hitDmg: 4, wave: { foes: ['gaki'], n }, dist: 340, keepHero: 1, sigil: false, aura: false, inflow: false, shards: false, marks: [], fin: 'plain', doneTitle: '', lines: { hit: '鍋子要翻了！', near: '餓鬼靠近鍋子了！' }, failTitle: '鍋子被搬走了' });

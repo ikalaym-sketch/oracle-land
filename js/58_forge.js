@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 58_forge.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -346,9 +347,11 @@ G.MOD(710, '69_items', (function () {
     if (d.wsk) for (const key in d.wsk) { const [w, s] = key.split(':'); if (GONE.includes(w)) { const kk = 'katana:' + s; if (W.BY.katana.SK[s]) d.wsk[kk] = Math.max(d.wsk[kk] || 0, d.wsk[key]); delete d.wsk[key]; } }
     if (d.wslot) for (const w of GONE) delete d.wslot[w];
     for (const it of [d.eq && d.eq.weapon].concat(d.bag || [])) if (isW(it) && !it.wk) it.wk = 'katana';
-    if (!d.wkGift) { d.wkGift = 1; for (const k of KEEP) { if (k === 'katana') continue; const it = mk0(0, 0, 1, [], null); it.wk = k; d.bag.push(it); } }
     G.SAVE.markDirty(); if (sw && G.mode === 'play') setTimeout(() => we0('katana'), 0); }
-  const d0 = R.d.bind(R); R.d = function () { const d = d0(); if (d && !(d.itemV >= 1)) try { migrate(d); } catch (e) { console.warn('items', e); } return d; };
+  /* 另外五種武器各一把（只給一次）。r3.894.0：新遊戲的開場只有打刀，等小雪在神社親手交給他（flags.tutD）才放進背包 */
+  const held = () => { const f = G.SAVE.data.flags || {}; return !!(f.tut9 && f.intro0 && !f.tutD && !f.village && !f.nest); };
+  function giveW(d) { d.wkGift = 1; for (const k of KEEP) { if (k === 'katana') continue; const it = mk0(0, 0, 1, [], null); it.wk = k; d.bag.push(it); } G.SAVE.markDirty(); }
+  const d0 = R.d.bind(R); R.d = function () { const d = d0(); if (d && !(d.itemV >= 1)) try { migrate(d); } catch (e) { console.warn('items', e); } if (d && !d.wkGift && d.itemV && !held()) try { giveW(d); } catch (e) { console.warn('wk', e); } return d; };
   /* r3.348.0：八咫鏡改成胴（原本御守）——舊存檔戴在御守格的移到胴格，原本的胴放回背包 */
   const d2 = R.d; R.d = function () { const d = d2.apply(this, arguments); if (d && d.eq && !(d.jgV >= 1)) { d.jgV = 1; try { const c = d.eq.charm; if (c && T[c.t] && T[c.t].jingi === 'komakin') { const b = d.eq.body; d.eq.body = c; d.eq.charm = null; if (b) (d.bag = d.bag || []).push(b); setTimeout(() => { try { R.recalc(); G.SAVE.markDirty(); } catch (e) {} }, 0); } } catch (e) { console.warn('jgV', e); } } return d; };
   /* ---------- 頭目掉落：章節頭目保底、三神器 ---------- */
@@ -396,8 +399,8 @@ G.MOD(1040, '105_forge2', (function () {
   /* ---------- 2. 強化 ---------- */
   const MK = Object.keys(R.MATS), matOf = it => MK[(R.SLOT.indexOf(R.TPL[it.t].slot) + it.lv) % MK.length];
   const F2 = G.FORGE2 = { useG: false, useL: false, mul: mulOf, pct: pctOf,
-    cost(it) { const n = (it.en || 0) + 1; return { g: Math.round(150 * n * (1 + it.lv / 10) * (n > 20 ? 1.6 : 1) * (n > 40 ? 1.6 : 1)), m: { [matOf(it)]: 2 * n }, st: n > 10 ? Math.ceil((n - 10) / 2) : 0 }; },
-    rate(it) { const n = (it.en || 0) + 1; let r = n <= 10 ? 1 : n <= 20 ? 0.9 - 0.04 * (n - 11) : n <= 30 ? 0.5 - 0.02 * (n - 21) : n <= 40 ? 0.3 - 0.01 * (n - 31) : 0.2 - 0.008 * (n - 41);
+    cost(it) { if (F2.free) return { g: 0, m: {}, st: 0 };   /* 鐵心教的那一次：不收錢、不用料、一定成功（447 T.forge） */ const n = (it.en || 0) + 1; return { g: Math.round(150 * n * (1 + it.lv / 10) * (n > 20 ? 1.6 : 1) * (n > 40 ? 1.6 : 1)), m: { [matOf(it)]: 2 * n }, st: n > 10 ? Math.ceil((n - 10) / 2) : 0 }; },
+    rate(it) { if (F2.free) return 1; const n = (it.en || 0) + 1; let r = n <= 10 ? 1 : n <= 20 ? 0.9 - 0.04 * (n - 11) : n <= 30 ? 0.5 - 0.02 * (n - 21) : n <= 40 ? 0.3 - 0.01 * (n - 31) : 0.2 - 0.008 * (n - 41);
       r += 0.1 * (it.fail || 0) + 0.02 * Math.max(0, F.shopLv('smith') - 5) + (F2.useL && fm().luck > 0 ? 0.2 : 0); return Math.min(1, r); },
     enhance(it) { if ((it.en || 0) >= F.enCap()) return G.UI.toast('已達鍛冶舖強化上限 +' + F.enCap()); const c = F2.cost(it), d = rd(), f = fm();
       if (d.gold < c.g) return G.UI.toast('錢不夠（需要 ' + c.g + '）'); for (const k in c.m) if ((d.mats[k] || 0) < c.m[k]) return G.UI.toast(R.MATS[k].n + '不夠（需要 ' + c.m[k] + '）');

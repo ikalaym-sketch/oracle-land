@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.891.0  (2027-01-02)　擊飛倒地與擊退煙塵；新招改成聚氣、重招改成停頓，地上紅框拿掉；修妖怪排隊不出手
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
- * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -57,7 +57,9 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     let g = o._gp; const far = !g || g.sc !== SC.id ? 1e9 : Math.hypot(g.tx - tx, g.ty - ty), age = g ? G.t - g.t : 1e9, los = g && g.p && g.p.length === 1;
     if (far > 1e8 || (los || far > 160 || Math.abs(G.t - gpT) > 4) && (far > 26 && (g.frc || age > (los ? 2 : 20)) || !g.frc && age > (los ? 10 : 90))) g = o._gp = gp(o, tx, ty);
     const fix = () => { o._gs = 0; o._gp = null; const q = SC.snap(tx, ty, 'walk', 150); if (!q) return 0; o.x = q[0]; o.y = q[1]; if (o.alpha !== undefined) o.alpha = 0.05; return 1; };
-    if (g.frc) return line(tx, ty); if (!g.p) return warp ? fix() : 0; const P = g.p; while (P.length > 1 && Math.hypot(P[0][0] - o.x, P[0][1] - o.y) < Math.max(4, s)) P.shift();
+    if (g.frc) return line(tx, ty);
+    if (!warp) { const w = o._gw; if (!w || w.tx !== tx || w.ty !== ty || G.t - w.t > 2) o._gw = { tx, ty, t: G.t, n: 0, x0: o.x, x1: o.x, y0: o.y, y1: o.y }; else { w.t = G.t; w.x0 = Math.min(w.x0, o.x); w.x1 = Math.max(w.x1, o.x); w.y0 = Math.min(w.y0, o.y); w.y1 = Math.max(w.y1, o.y); if (++w.n >= 40) { const go = Math.hypot(w.x1 - w.x0, w.y1 - w.y0); o._gw = null; if (d > s * 2 && go < s * 40 * 0.2) { g.frc = 1; return line(tx, ty); } } } }   /* 被人或東西擋住、只在原地左右滑（看起來有在動，其實沒前進）：40 格走不到該走的兩成，就直接走過去 */
+    if (!g.p) return warp ? fix() : 0; const P = g.p; while (P.length > 1 && Math.hypot(P[0][0] - o.x, P[0][1] - o.y) < Math.max(4, s)) P.shift();
     const q = P.length === 1 ? (g.end ? [tx, ty] : P[0]) : P[0], a = q[0] - o.x, b = q[1] - o.y, l = Math.hypot(a, b); if (l < 1.5 && !g.end) return warp ? 1 : line(tx, ty);   /* 目的地在外面（走出鏡頭）：到了邊上再直走 */
     const v = Math.min(l, s), x0 = o.x, y0 = o.y; if (l > 0.01) G.tryMove(o, a / l * v, b / l * v); if (Math.hypot(o.x - x0, o.y - y0) < v * 0.25) { if ((o._gs = (o._gs || 0) + 1) > (warp ? 50 : 18)) { o._gs = 0; if (warp) return fix(); g.frc = 1; } } else { o._gs = 0; if (P.length > 1 && Math.abs(o.x - x0) > 0.4) o.face = o.x > x0 ? 1 : -1; } return 1; };   /* 繞路的時候臉朝走的方向 */
   const U = () => G.WPN.unit(), REC = n => { const u = U(); return u && u.act[n]; };

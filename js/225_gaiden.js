@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
+ * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2070　225_gaiden
@@ -250,7 +250,7 @@ G.MOD(2070, '225_gaiden', (function () {
   setInterval(() => { try { const H = G.HUB, b = BACK[SC.id]; if (!H || !H.marks || !b || SC.trans) return; const ok = !b[3] || b[3](); const has = H.marks.some(m => m.id === 'gdback');
       if (!ok) { if (has) H.marks = H.marks.filter(m => m.id !== 'gdback'); return; } if (has) return;
       const c0 = b[0] || (SC.def.nodes && SC.def.nodes.center) || SC.def.start, p = (SC.snap && SC.snap(c0[0], c0[1], 'walk', 200)) || c0;
-      H.marks.push({ id: 'gdback', x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('gdback.1'), { choice: [{ label: '回去', then: [go(b[2])] }, { label: '留下', then: [] }] }]) }); } catch (x) {} }, 1000);
+      H.marks.push({ id: 'gdback', go: b[2], x: p[0], y: p[1], label: b[1], kind: 'look', main: false, run: () => G.DLG.start([...G.LN('gdback.1'), { choice: [{ label: '回去', then: [go(b[2])] }, { label: '留下', then: [] }] }]) }); } catch (x) {} }, 1000);
   /* r3.713.0：主線還沒打完就出海的人，第一次回到神社時，用那張紙把主線接回來 */
   { const en0 = G.STORY.onEnter.bind(G.STORY); G.STORY.onEnter = function (id) { const r = en0.apply(this, arguments); const f = F();
     /* r3.768.0：外傳開頭——主線還沒打完時，文也跟孫六站在一起（從神社追下來送紙條）；先站好，對話開始時人已經在場 */
@@ -359,7 +359,7 @@ G.MOD(2130, '231_gaiden2', (function () {
   /* 暴風海：看準浪退下去的時候，跑過礁岩 */
   const REEF = { t: 'fn', map: 'G15', text: '看準浪退的時候，跑到礁岩另一頭', run: (q, done) => SCN(q, done, S => { const H = G.H, SAFE = [[292, 331], [500, 330], [740, 330]], GAP = [[352, 440], [560, 680], [800, 900]], GO = [980, 330]; let t = 0, at = 0, over = 0; H.x = SAFE[0][0]; H.y = SAFE[0][1]; H.face = 1; for (const [x, y] of SAFE.slice(1)) { S.prop(OBJ('mossy_boulder'), x + 46, y - 34, { wk: 0.9 }); }
       const T = 210, up = () => t % T < 112, warn = () => t % T > T - 34;
-      S.every(() => { if (over) return; t++; S.z.note = up() ? '浪打上來了' : warn() ? '浪要來了' : '浪退下去了'; if (up() && S.t % 9 === 0) GAP.forEach(([a, b]) => { const x = a + Math.random() * (b - a), y = 240 + Math.random() * 140; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: HK(y) * 1.7, by: 'w', anc: 'b', tpf: 4, a: 0.9 }); if (Math.random() < 0.4) S.fx('b_gd_jorm', 'jor_fx_splash', { x, y, size: HK(y) * 1.8, by: 'w', anc: 'b', tpf: 3 }); });
+      S.every(() => { if (over) return; t++; S.aim(GO[0], GO[1], '礁岩另一頭'); S.z.note = up() ? '浪打上來了' : warn() ? '浪要來了' : '浪退下去了'; if (up() && S.t % 9 === 0) GAP.forEach(([a, b]) => { const x = a + Math.random() * (b - a), y = 240 + Math.random() * 140; S.fx('b_kappa', 'kappataisho_tide_wave', { x, y, size: HK(y) * 1.7, by: 'w', anc: 'b', tpf: 4, a: 0.9 }); if (Math.random() < 0.4) S.fx('b_gd_jorm', 'jor_fx_splash', { x, y, size: HK(y) * 1.8, by: 'w', anc: 'b', tpf: 3 }); });
         SAFE.forEach(([x], i) => { if (Math.abs(H.x - x) < 60) at = Math.max(at, i); }); const g = GAP.find(([a, b]) => H.x > a && H.x < b); if (up() && t % T > 10 && g) { G.UI.toast('被浪打回來了'); S.fx('b_gd_jorm', 'jor_fx_splash', { x: H.x, y: H.y, size: HK(H.y) * 2, by: 'w', anc: 'b', tpf: 3 }); SC.shake = 5; const p = SAFE[at]; H.x = p[0]; H.y = p[1]; H.act = null; }
         if (H.x > GO[0] - 40) { over = 1; S.z.note = null; S.end(); } });
       S.cam(640, 320); S.later(70, () => { S.cam(); S.say(Q.Lx(nar('（浪打上礁岩，又退下去。水退的時候，看得見底下有鱗片在動。）'), ifp('shion', '牠在呼吸。……浪是牠的呼吸。'))); }); }) };
@@ -450,7 +450,7 @@ G.MOD(2130, '231_gaiden2', (function () {
   setInterval(() => { try { const H = G.HUB; if (!H || !H.marks || SC.trans) return; const p0 = SPOT[SC.id];
       if (SC.id === 'G12') SC.lock.p13 = F().gd_beasts ? null : '樹根擋住了去路，要先關上三扇門';
       if (!p0 || H.marks.some(m => m.id === 'gdlight')) return; const p = (SC.snap && SC.snap(p0[0], p0[1], 'walk', 200)) || p0;
-      H.marks.push({ id: 'gdlight', x: p[0], y: p[1], label: '傳送光', kind: 'look', main: false, run: () => { const opts = DEST.filter(d => d[0] !== SC.id && d[2]()).map(d => ({ label: d[1], then: [go(d[0])] }));
+      H.marks.push({ id: 'gdlight', get go() { return DEST.filter(d => d[0] !== SC.id && d[2]()).map(d => d[0]); }, x: p[0], y: p[1], label: '傳送光', kind: 'look', main: false, run: () => { const opts = DEST.filter(d => d[0] !== SC.id && d[2]()).map(d => ({ label: d[1], then: [go(d[0])] }));
         G.DLG.start([...G.LN('gdlight.1'), { choice: opts.concat([{ label: '留下', then: [] }]) }]); } }); } catch (x) {} }, 1000);
 }));
 
@@ -857,7 +857,9 @@ G.MOD(2500, '268_g12npc', (function () {
   const capM = () => ((G.HUB && G.HUB.marks) || []).find(m => m.id === 'rgwar');
   const L8 = [{ m: 'G12', id: 'g12sku', u: 'n_gd_sku', name: '詩蔻蒂', x: 982, y: 560, R: 200, ok: () => !noSku(), run: skuldTalk },
     { m: 'G12', id: 'rgcap', u: 'n_rg_cap', name: '英靈隊長', x: 420, y: 660, R: 130, tag: 0, ok: () => !!capM(), run: () => { const m = capM(); if (m) m.run(); } }];
-  G.AMB.folk(() => { G.AMB.roster(L8); const rw = SC.id === 'G12' && capM(); if (rw) { rw.label = '英靈隊長'; rw.kind = 'talk'; if (L8[1].n && rw.n !== L8[1].n) rw.n = L8[1].n; } });   /* 開戰：地上的光圈改成英靈隊長本人 */
+  /* 指路用：三扇門要找詩蔻蒂（標記不顯示，只記「找誰、通到哪」，52 HUB.to） */
+  const gateMark = () => { const H = G.HUB; if (SC.id !== 'G12' || !H || !H.marks) return; const n = L8[0].n, on = n && !noSku() && done('gd_m9'), m = H.marks.find(q => q.id === 'gdgate'); if (!on) { if (m) H.marks = H.marks.filter(q => q !== m); } else if (m) m._who = n; else H.marks.push({ id: 'gdgate', hide: 1, x: -9999, y: -9999, label: '', kind: 'talk', main: false, go: ['G14', 'G15', 'G16'], _who: n, run() {} }); };
+  G.AMB.folk(() => { G.AMB.roster(L8); gateMark(); const rw = SC.id === 'G12' && capM(); if (rw) { rw.label = '英靈隊長'; rw.kind = 'talk'; if (L8[1].n && rw.n !== L8[1].n) rw.n = L8[1].n; } });   /* 開戰：地上的光圈改成英靈隊長本人 */
 }));
 
 /* ■ 269_gdobj
@@ -1011,7 +1013,7 @@ G.MOD(2520, '270_gdscene', (function () {
       for (const s of STAND) { if (s[0] !== SC.id) continue; const id = 'gdst_' + s[1] + '_' + s[2], ok = s[5](), o = ST[id] || (ST[id] = { id, u: s[1], name: s[4], pid: s[10], x: s[2], y: s[3], run: () => s[6](ST[id] || {}), R: RNG[s[4]] || 0, war: WAR[s[4]], ex: EXA[s[1]] }); if (!ok && !o.on) continue;
         if (s[9]) { const w9 = s[9](); if (!o.w9) { o.w9 = w9 + ''; o.x = w9[0]; o.y = w9[1]; } else if (Math.hypot(w9[0] - o.x, w9[1] - o.y) > 60) { o.x = w9[0]; o.y = w9[1]; const q = (SC.snap && SC.snap(o.x, o.y, 'walk', 160)) || w9, n = o.n; if (n) { n.hx = q[0]; n.hy = q[1]; n.st = 'walk'; n.tx = q[0]; n.ty = q[1]; n.onArrive = a => { a.onArrive = null; a.t = 200; }; } } }   /* 換位置：自己走過去 */
         const n = G.AMB.dwell(o, ok);
-        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
+        if (s[7]) { const bk = HB.marks.find(m => m.id === s[7]); if (bk) bk._who = n || null; if (bk && n && bk.x > -999) { bk._gx = bk.x; bk.x = -9999; } else if (bk && !n && bk._gx && bk.x < -999) { bk.x = bk._gx; bk._gx = 0; } } } } catch (e) { console.warn('gdst', e); } }   /* 原本的字牌收起，改由人物 */
   G.AMB.folk(stSync);
   /* 大船甲板（G08）不放祈願石（企劃沒有；船上） */
   setInterval(() => { try { if (SC.id !== 'G08' || !G.NAV) return; for (const o of G.NAV.list) if (o.save && o.x > -999) o.x = -9999; } catch (e) {} }, 500);
