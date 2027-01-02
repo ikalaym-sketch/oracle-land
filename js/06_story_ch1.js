@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 06_story_ch1.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.893.0  (2027-01-02)　人物腳下的黃光全部拿掉；障礙物再放 16 張地圖（外傳野外、妖界、地下宮殿、竹林舊社、風口河灘、雲海石庭）
  * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 第一章劇本與新遊戲開場
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             70　06_story_ch1
@@ -118,7 +118,7 @@ function again(who) { let L = AGAIN[who], key = who; const CHL = AGAIN_CH[who]; 
         marks = [
           { id: 'matsu', pid: 'matsu', calm: () => F().matsu, node: 'home_stand', label: '阿松', get main() { return !F().matsu; }, when: () => true, run: () => F().matsu ? again('阿松') : G.DLG.start(T.matsu, () => { F().matsu = true; }) },
           { id: 'herb', pid: 'okan', calm: () => F().herb, node: 'herb_stand', label: '勘婆', get main() { return !F().herb; }, when: () => true, run: () => F().herb ? okanTalk() : G.DLG.start(T.herb, () => { F().herb = true; okanGift(); }) },   /* r3.507.0：勘婆賣藥；第一次談完送止血草藥 5 個 */
-          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start(T.smith, () => { F().smith = true; gift(1, 1, 1); G.STORY.later(10, () => G.TUT.forge1(() => G.STORY.later(8, () => { const q = G.QST.by.c1_s_ore; if (G.QST.state('c1_s_ore')) return; G.DLG.start(G.QST.Lx(q.giver.lines)(), () => G.QST.start('c1_s_ore')); }))); }) },   /* r3.894.0：給刀 → 看一遍鍛冶舖 → 他自己開口要青石 */
+          { id: 'smith', pid: 'smith', node: 'mill_stand', label: '鐵心', when: () => true, run: () => F().smith ? (G.SHOPTALK ? G.SHOPTALK({ name: '鐵心', pid: 'smith' }, { chat: () => [{ who: 'smith', text: nextAgain('鐵心') }], acts: [{ label: '請他打理裝備', run: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }) : G.DLG.start([{ choice: [{ label: '請他打理裝備', then: [{ do: () => G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }) }] }, { label: '閒聊', then: [{ do: () => again('鐵心') }] }, { label: '離開', then: [] }] }])) : G.DLG.start([...T.smith, ...G.LN('c1_s_ore.1')], () => { F().smith = true; F().oreK = 1; G.SAVE.markDirty(); if (!G.QST.state('c1_s_ore')) G.QST.start('c1_s_ore'); }) },   /* 給他看那把刀、要青石，一次說完就接任務；刀等青石拿回來磨好才給（54 c1_s_ore，只給一次）。oreK：1＝刀還在他那裡、2＝給過了；舊存檔沒有＝早就拿過了 */
           { id: 'shiro', node: 'wheel_stand', label: '水車旁', kind: 'look', main: true, when: () => F().matsu && F().herb && !F().shiro, run: () => G.DLG.start(T.shiro, () => { F().shiro = true; lockEast(false); G.UI.banner('往東・杉林溪橋'); }) }
         ];
       },

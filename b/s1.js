@@ -21,7 +21,7 @@ try{(function(){
 
 'use strict';
 window.G = {
-  VER: 'r3.896.0',
+  VER: 'r3.897.0',
   LH: 390, LW: 844, DPR: 1, DEV: 'phone', SAFE: { t: 0, r: 0, b: 0, l: 0 },
   HERO_H: 64,                                       
   ZOOMS: [{ n: '遠', vis: 442 }, { n: '中', vis: 340 }, { n: '近', vis: 190 }]    ,    
@@ -7855,6 +7855,7 @@ try{(function(){
 
 
 
+
 G.MOD(790, '77_moves', (function () {
   'use strict';
   const H = G.H, SC = G.SC, VX = G.VX, W = G.WPN, HH = G.FN.hh, S = G.FN.depth;
@@ -7888,7 +7889,7 @@ G.MOD(790, '77_moves', (function () {
         if (!hits.length) return hits;
         if (a.kind === 'atk' && o.shape === 'line' && G.WPN.curId() === 'yari' && hits.length > 3) { hits = hits.sort((p, q) => Math.abs(p.x - H.x) - Math.abs(q.x - H.x)).slice(0, 3); }     const lv0 = o.lv || 'light', lv = c.fin && lv0 === 'light' ? 'mid' : c.fin && lv0 === 'mid' ? 'heavy' : lv0;
         for (const e of hits) { const big = lv === 'heavy' || lv === 'hiden'; G.hitN(a, () => G.damageOni(e, (o.m || 1) * c.mul, big, !!o.crit, o.ign ? { ign: o.ign } : undefined));
-          if (o.kb !== undefined && e._skK !== G.t)   e.kb = (o.kbDir || a.face0) * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1) * (G.WPN.TR ? G.WPN.TR.kb() : 1);
+          if (o.kb !== undefined && e._skK !== G.t)   e.kb = (o.kbDir || a.face0) * o.kb * HH() * S(e.y) / 6 / (e.ratio || 1) * (G.WPN.TR ? G.WPN.TR.kb() : 1) * (e._gkT === G.t ? 1.8 : 1);
           if (o.stun) e.stun = Math.max(e.stun || 0, o.stun); if (o.launch) { e.stun = Math.max(e.stun || 0, o.launch); e.air = Math.max(e.air || 0, o.launch); }
           if (o.def && e.db !== undefined || o.def) { e.db = e.db || {}; e.db.def = Math.max(e.db.def || 0, o.def); e.db.defT = Math.max(e.db.defT || 0, 180); }
           if (o.slow) { e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, o.slow); e.db.slowT = 120; }
@@ -16327,6 +16328,7 @@ try{(function(){
 
 
 
+
 G.MOD(80, '07_rpg', (function () {
   'use strict';
   const QUAL = [
@@ -16552,7 +16554,7 @@ G.MOD(1190, '122_bal', (function () {
   const H = G.H, SC = G.SC;
   const tr = () => { const d = G.RPG && G.RPG.d && G.RPG.d(); if (!d) return {}; d.train = d.train || {}; return d.train; };
   const lv = id => tr()[id] || 0;
-  const st = { revUsed: false, calmT: 0, scene: null, rescue: 0, lsBud: 0, ctrCd: 0 };
+  const st = { revUsed: 0, calmT: 0, scene: null, rescue: 0, lsBud: 0, ctrCd: 0 };
   G.BAL = st;
 
 
@@ -16572,9 +16574,9 @@ G.MOD(1190, '122_bal', (function () {
     if (G.CAMP && G.CAMP.on && G.CAMP.on.ph !== 'end') return G.CAMP.down();
     const L = lv('revive');
     st.calmT = 0;
-    if (L > 0 && !st.revUsed) { st.revUsed = true; H.hp = Math.round(H.hpMax * (0.1 + 0.1 * L)); H.inv = Math.max(H.inv, L >= 5 ? 180 : 90);
+    if (L > 0 && st.revUsed < (G.PEAK && G.PEAK.fl('tenacity') >= 10 ? 2 : 1)) { st.revUsed++;     H.hp = Math.round(H.hpMax * (0.1 + 0.1 * L)); H.inv = Math.max(H.inv, L >= 5 ? 180 : 90);
       if (L >= 5) for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12;
-      G.UI.banner('復甦', '本場戰鬥的站起已用掉'); return true; }
+      G.UI.banner('復甦', st.revUsed < (G.PEAK && G.PEAK.fl('tenacity') >= 10 ? 2 : 1) ? '還能再站起 1 次' : '本場戰鬥的站起已用掉'); return true; }
     const boss = abortBoss(); H.hp = H.hpMax; H.inv = 240; H.act = null; H.st = 'idle';
     st.rescue = boss ? 2 : 1; G.UI.banner('倒下了……', '小雪趕來把你帶回神社');
     const xn = (G.D.scenes.hub_shrine.nodes || {}).xue_stand, xp = xn && G.SAVE.data.flags.prologue ? [880, 470] : (xn || [880, 470]);
@@ -16582,10 +16584,10 @@ G.MOD(1190, '122_bal', (function () {
 
 
   const hs0 = G.heroStep; G.heroStep = function () {
-    if (st.scene !== SC.id) { st.scene = SC.id; st.revUsed = false; st.calmT = 0; try { migrate(); } catch (x) { console.warn('bal migrate', x); } }
+    if (st.scene !== SC.id) { st.scene = SC.id; st.revUsed = 0; st.calmT = 0; try { migrate(); } catch (x) { console.warn('bal migrate', x); } }
     hs0.apply(this, arguments);
     const fight = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0));
-    if (fight) st.calmT = 0; else if (++st.calmT === 300) st.revUsed = false;
+    if (fight) st.calmT = 0; else if (++st.calmT === 300) st.revUsed = 0;
     const cap = H.hpMax * (di() >= 4 ? 0.025 : 0.04); st.lsBud = Math.min(cap, st.lsBud + cap / 60);
     if (st.ctrCd > 0) st.ctrCd--;
     bossRegen();
@@ -16985,6 +16987,7 @@ try {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("07_rpg.js："+(e&&e.message));console.error("07_rpg.js",e)}
 try{(function(){
+
 
 
 
@@ -17503,11 +17506,8 @@ G.MOD(1220, '126_peak', (function () {
 
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st !== 'dead' && !(opt && opt.party)) {
       if ((e.elite || e.boss || e.bb) && fl('hama')) G.DZ.add(0.04 * fl('hama'));
-      if (fl('gogyo') && e.fel && G.SLASHFX && G.FOES && G.FOES.beats && G.FOES.beats(G.SLASHFX.curEl(), e.fel)) G.DZ.add(0.03 * fl('gogyo')); }
+      if (fl('gogyo') && e.fel && G.FOES && G.FOES.elK && G.MAGA && G.MAGA.AG && G.FOES.elK(e, G.MAGA.AG().cnt) > 1) G.DZ.add(0.03 * fl('gogyo')); }
     return dm0.apply(this, arguments); };
-
-  (function hd() { if (!G.heroDown || !G.BAL) return G.WAIT(hd, 50); const h0 = G.heroDown; G.heroDown = function () { const B = G.BAL;
-      if (!B.revUsed) B._r2 = 0; else if (fl('tenacity') >= 10 && !B._r2 && (GR.tLv('revive') || 0) > 0) { B._r2 = 1; B.revUsed = false; } return h0.apply(this, arguments); }; })();
   function fLearn(id) { const L = fl(id); if (L >= 10) return; if (pp() < 3 && !free()) { G.UI.toast('巔峰點數不足（需要 3）'); return; }
     if (!free()) d().pp -= 3; fate()[id] = L + 1; R.recalc(); dirty(); G.UI.toast(FB[id][1] + ' Lv' + (L + 1) + (L + 1 === 10 ? '　極：' + FB[id][3] : '')); }
 
@@ -17555,7 +17555,7 @@ G.MOD(1660, '180_train10', (function () {
   for (const id in X) { const t = GR.TB[id]; if (t) { t.lv10 = X[id][0]; t.d10 = X[id][1]; } }
 
   const LV = id => ((rd() && rd().train) || {})[id] || 0, EF = id => GR.tEff(LV(id)), FL = id => (G.PEAK ? G.PEAK.fl(id) : 0);
-  const qiUp = n => { const r = rd(); r.qi = Math.min(100, (r.qi || 0) + n); }, heal = p => { if (H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * p); };
+  const qiUp = n => { const r = rd(); r.qi = Math.min(100, (r.qi || 0) + n); }, heal = p => { if (H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * p); }, healL = p => G.STORY.later(1, () => heal(p));
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !(e.delay > 0), dist = e => Math.hypot(e.x - H.x, (e.y - H.y) * 1.6), PY = () => (G.PARTY && G.PARTY.list) || [];
   const isCd = k => !/^[km]:/.test(k);
 
@@ -17645,9 +17645,9 @@ G.MOD(1660, '180_train10', (function () {
       if (k === 'atk') {
         if (first && LV('calm') >= 5) for (const q in H.cd) if (isCd(q) && H.cd[q] > 0) H.cd[q] = Math.max(0, H.cd[q] - 12);
         if (last && mine && on('x_shugeki') && !a._shu) { a._shu = 1; G.STORY.later(2, () => lane(H.face, 3.2, 0.5, 1.5)); }
-        if (last && first && LV('mend') >= 10 && H.hp < H.hpMax * 0.5) heal(0.02);
-        if (last && fresh && LV('gokei') >= 5 && !e.elite && !e.boss && !e.bb && e.kb) e.kb *= 1.8;
-        if (ST.ring >= 3 && LV('ransen') >= 5 && hs.size >= 3 && !a._rs) { a._rs = 1; heal(0.01); }
+        if (last && first && LV('mend') >= 10 && H.hp < H.hpMax * 0.5) healL(0.02);
+        if (last && LV('gokei') >= 5 && !e.elite && !e.boss && !e.bb) { e._gkT = T; if (e.kb) e.kb *= 1.8; }
+        if (ST.ring >= 3 && LV('ransen') >= 5 && hs.size >= 3 && !a._rs) { a._rs = 1; healL(0.01); }
         if (last && first && ST.ring >= 3 && LV('ransen') >= 10 && T >= ST.rsT) { ST.rsT = T + sec(8); G.STORY.later(3, pushRansen); } }
       if ((k === 'atk' || k === 'sk') && e.lz > 4 && fresh && LV('kuzan') >= 5 && G.KT && G.KT.lift) { if (e._kzT !== e._lfT) { e._kzT = e._lfT; e._kzN = 0; } if (e._kzN++ < 3) G.KT.lift(e, e.lz / HH() + 0.35); }
       if (k === 'mv' && e.lz > 4 && LV('kuzan') >= 10 && a._qc && !a._kz) { a._kz = 1; qiUp(a._qc / 2); }
@@ -17673,7 +17673,7 @@ G.MOD(1660, '180_train10', (function () {
     } catch (x) { console.warn(x); } };
 
   const ok0 = GR.onKill.bind(GR); GR.onKill = function (e) { ok0(e); try { const a = actOf();
-      if (LV('mend')) heal(0.003 * EF('mend'));
+      if (LV('mend')) healL(0.003 * EF('mend'));
       if (on('x_hidenup') && kindOf(a) === 'hd' && !a._hq) { a._hq = 1; qiUp(a._qc === undefined ? GR.hidenCost(15) : a._qc); }
       if (on('x_hosei') && e && ((e.stun || 0) > 0 || (e.open || 0) > 0)) { const k = HH(); for (const o of G.E) if (o !== e && o.st !== 'dead' && !o.ally && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * 2.5) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? 20 : 60); }
       if (on('x_renshin')) for (const P of PY()) if (P && P.hp > 0 && P.hpMax) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.05);
@@ -25318,7 +25318,7 @@ G.MOD(1270, '131_foes', (function () {
     const BC = G.UI.BCARD; if (!BC) return; const n = enc.units.length, one = BC.n === 1 && n === 1;    
     enc.units.forEach((e, i) => { if (!(e._tgm > 0) || e.st === 'dead') return; const sx = one ? BC.x + 10 : BC.sx(i), sw = one ? BC.w - 20 : BC.sw, y = BC.barY + BC.barH + 1; c.fillStyle = 'rgba(255,240,208,.14)'; c.fillRect(sx + 3, y + 1, sw - 6, 2); c.fillStyle = G.t < (e._brkT || 0) ? '#FFF0D0' : '#E8BB60'; c.fillRect(sx + 3, y + 1, (sw - 6) * Math.max(0, e._tg) / e._tgm, 2); });
     if (enc.fel && G.ICO) G.ICO.drawC('ico_el_' + enc.fel, BC.icon[0], BC.icon[1], 15); };    
-  G.FOES = { skw: (id, lv) => (SKW[id] ? SKW[id][Math.max(0, Math.min(9, (lv || 1) - 1))] : null), aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, beats: (a, b) => OPP[a] === b, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
+  G.FOES = { skw: (id, lv) => (SKW[id] ? SKW[id][Math.max(0, Math.min(9, (lv || 1) - 1))] : null), aic, WP, CLS, TY, CL, EL, AFX, AF, TIER, ELN, aff, elK, initFoe, initAff, tierOf, classOf: t => CL[t] || 'grunt' };
 }));
 
 
@@ -27860,4 +27860,4 @@ G.MOD(2760, '294_yokai_more', (function () {
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("142_yvent.js："+(e&&e.message));console.error("142_yvent.js",e)}
-(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[177,"00_core.js〔12_anim〕",175],[294,"00_core.js〔01_assets〕",292],[336,"00_core.js〔57_mem〕",334],[366,"02_scene.js",1],[520,"02_scene.js〔18_world〕",155],[606,"02_scene.js〔24_nav〕",241],[826,"02_scene.js〔24_obst〕",461],[926,"02_scene.js〔25_walk〕",561],[999,"02_scene.js〔56_camera〕",634],[1228,"02_scene.js〔263_portalfix〕",863],[1245,"03_actors.js",1],[1911,"48_occlude.js",1],[2035,"48_occlude.js〔125_scenefix〕",125],[2087,"217_mapfx.js",1],[2117,"217_mapfx.js〔215_ambient〕",31],[2588,"219_glr.js",1],[2612,"219_glr.js〔218_perfmon〕",25],[3146,"219_glr.js〔220_glfx〕",559],[3198,"219_glr.js〔272_war_lite〕",611],[3217,"219_glr.js〔276_hitfx_cap〕",630],[3236,"146_bgm.js",1],[3355,"146_bgm.js〔216_sfx〕",120],[3515,"76_vfx.js",1],[3736,"76_vfx.js〔84_fxkit〕",222],[3823,"76_vfx.js〔86_fx2〕",309],[3896,"76_vfx.js〔132_shieldfx〕",382],[3943,"76_vfx.js〔221_warnfx〕",429],[4097,"208_dmgnum.js",1],[4124,"208_dmgnum.js〔206_hitreact〕",28],[4171,"208_dmgnum.js〔207_heroimpact〕",75],[4275,"208_dmgnum.js〔209_inkfx〕",179],[4426,"208_dmgnum.js〔214_juice〕",330],[4488,"208_dmgnum.js〔313_hitfeel〕",392],[4540,"208_dmgnum.js〔341_fx_read〕",444],[4633,"04_ui.js",1],[4900,"04_ui.js〔05_dialog〕",268],[5057,"04_ui.js〔19_ui8〕",425],[5103,"04_ui.js〔106_play〕",471],[5163,"04_ui.js〔107_ux2〕",531],[5253,"04_ui.js〔130_icons〕",621],[5300,"04_ui.js〔161_hud2〕",668],[5444,"04_ui.js〔273_toast_daily〕",812],[5458,"04_ui.js〔297_bufpop〕",826],[5510,"17_menu2.js",1],[5528,"17_menu2.js〔08_menu〕",19],[5617,"17_menu2.js〔124_statui〕",108],[5675,"17_menu2.js〔188_uiv2〕",166],[5784,"213_title.js",1],[6113,"325_bestiary.js",1],[6308,"325_bestiary.js〔361_sz_lore〕",196],[6534,"72_testui.js",1],[6556,"72_testui.js〔14_cheat〕",23],[6978,"13_weapons.js",1],[7091,"13_weapons.js〔15_skill〕",114],[7308,"13_weapons.js〔55_wpn_v2〕",331],[7830,"77_moves.js",1],[8084,"77_moves.js〔78_mv_ranged〕",255],[8115,"77_moves.js〔81_hiden〕",286],[8151,"77_moves.js〔83_skills〕",322],[8215,"77_moves.js〔85_normal〕",386],[8292,"77_moves.js〔92_lab〕",463],[8871,"109_katana.js",1],[9170,"109_katana.js〔110_katana_hiden〕",300],[9330,"109_katana.js〔111_katana_fx〕",460],[9598,"109_katana.js〔112_nodachi〕",728],[9941,"109_katana.js〔113_naginata〕",1071],[10224,"117_teppo.js",1],[10238,"117_teppo.js〔115_yumi〕",15],[11127,"117_teppo.js〔320_teppo〕",904],[11365,"116_yari_fx.js",1],[11866,"116_yari_fx.js〔169_yarifx〕",502],[12033,"168_wfx.js",1],[12055,"168_wfx.js〔162_fx3〕",23],[12272,"168_wfx.js〔170_wskill〕",240],[12586,"168_wfx.js〔172_stfx〕",554],[12623,"168_wfx.js〔324_stfx2〕",591],[12787,"304_slashfx.js",1],[13871,"305_wpn_rework.js",1],[13898,"305_wpn_rework.js〔298_ndheavy〕",28],[13943,"305_wpn_rework.js〔305_kat_rework〕",73],[13990,"305_wpn_rework.js〔306_nod_rework〕",120],[14224,"305_wpn_rework.js〔307_yari_rework〕",354],[14408,"305_wpn_rework.js〔308_kat_lv〕",538],[14521,"305_wpn_rework.js〔309_nag_rework〕",651],[14767,"305_wpn_rework.js〔310_yumi_rework〕",897],[14947,"330_combo2.js",1],[14968,"330_combo2.js〔244_rhythm〕",22],[15281,"330_combo2.js〔331_movecombo〕",335],[15394,"342_body2.js",1],[15413,"342_body2.js〔128_bunshin〕",20],[15733,"176_skin.js",1],[15755,"176_skin.js〔176_skin2〕",23],[15843,"176_skin.js〔196_jobskin〕",111],[15897,"176_skin.js〔261_soma_wpn〕",165],[15942,"176_skin.js〔262_skin3〕",210],[15981,"145_leon.js",1],[16307,"07_rpg.js",1],[16474,"07_rpg.js〔73_diff〕",168],[16549,"07_rpg.js〔122_bal〕",243],[16698,"07_rpg.js〔133_bal10〕",392],[16734,"07_rpg.js〔179_eqgrow〕",428],[16775,"07_rpg.js〔186_tune〕",469],[16828,"07_rpg.js〔284_balance〕",522],[16988,"16_growth.js",1],[17334,"16_growth.js〔103_title〕",347],[17394,"16_growth.js〔118_progress〕",407],[17449,"16_growth.js〔126_peak〕",462],[17549,"16_growth.js〔180_train10〕",562],[17726,"16_growth.js〔243_job2〕",739],[17913,"58_forge.js",1],[18225,"58_forge.js〔69_items〕",313],[18294,"58_forge.js〔105_forge2〕",382],[18378,"58_forge.js〔127_forge3〕",466],[18444,"58_forge.js〔134_econ〕",532],[18559,"21_shop.js",1],[18728,"21_shop.js〔101_shop2〕",170],[18791,"21_shop.js〔203_kzgear〕",233],[18834,"21_shop.js〔289_xshop〕",276],[18866,"129_magatama.js",1],[18895,"129_magatama.js〔88_rune〕",30],[19729,"129_magatama.js〔352_sz_gear〕",864],[19927,"256_items.js",1],[19956,"256_items.js〔100_meibutsu〕",30],[20095,"256_items.js〔138_feather〕",169],[20272,"256_items.js〔257_eqskill〕",346],[20386,"256_items.js〔259_beast〕",460],[20489,"256_items.js〔287_ring_clone〕",563],[20560,"256_items.js〔302_runefx〕",634],[20585,"256_items.js〔303_eqsk2〕",659],[20659,"256_items.js〔358_jxp〕",733],[20687,"26_boss.js",1],[21499,"27_boss_chapters.js",1],[21530,"27_boss_chapters.js〔27_boss_kappa〕",32],[21704,"27_boss_chapters.js〔29_boss_kyubi〕",206],[22035,"27_boss_chapters.js〔30_boss_raiju〕",537],[22214,"27_boss_chapters.js〔31_boss_oni〕",716],[22390,"27_boss_chapters.js〔32_boss_orochi〕",892],[22618,"27_boss_chapters.js〔33_boss_osakabe〕",1120],[22805,"27_boss_chapters.js〔34_boss_shuten〕",1307],[22951,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1453],[23139,"27_boss_chapters.js〔36_boss_watatsumi〕",1641],[23285,"27_boss_chapters.js〔37_boss_izanami〕",1787],[23425,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1927],[23643,"27_boss_chapters.js〔39_boss_ibaraki〕",2145],[23868,"27_boss_chapters.js〔40_boss_doma〕",2370],[24027,"27_boss_chapters.js〔41_boss_yoshitsune〕",2529],[24181,"42_boss_dungeon.js",1],[24204,"42_boss_dungeon.js〔28_trial〕",24],[24297,"42_boss_dungeon.js〔42_boss_susanoo〕",117],[24416,"42_boss_dungeon.js〔43_boss_seimei〕",236],[24551,"42_boss_dungeon.js〔44_boss_ezo〕",371],[24691,"42_boss_dungeon.js〔45_boss_mini〕",511],[24915,"42_boss_dungeon.js〔46_boss_hidden〕",735],[25077,"42_boss_dungeon.js〔71_dungeon〕",897],[25113,"139_foeai.js",1],[25147,"139_foeai.js〔131_foes〕",35],[25765,"139_foeai.js〔187_norm2〕",653],[25931,"139_foeai.js〔285_slots〕",819],[25974,"139_foeai.js〔300_anlock〕",862],[26005,"139_foeai.js〔353_elite_ai〕",893],[26125,"139_foeai.js〔364_foe_poise〕",1013],[26234,"205_yskill.js",1],[26261,"205_yskill.js〔197_slow〕",28],[26293,"205_yskill.js〔202_ids〕",60],[26407,"205_yskill.js〔204_yokai〕",174],[27053,"205_yskill.js〔210_yskill3〕",820],[27447,"205_yskill.js〔205_xcast〕",1214],[27505,"142_yvent.js",1],[27665,"142_yvent.js〔143_yaff〕",161],[27741,"142_yvent.js〔294_yokai_more〕",237]];
+(window.G.BMAP=window.G.BMAP||{}).s1=[[3,"00_core.js",1],[177,"00_core.js〔12_anim〕",175],[294,"00_core.js〔01_assets〕",292],[336,"00_core.js〔57_mem〕",334],[366,"02_scene.js",1],[520,"02_scene.js〔18_world〕",155],[606,"02_scene.js〔24_nav〕",241],[826,"02_scene.js〔24_obst〕",461],[926,"02_scene.js〔25_walk〕",561],[999,"02_scene.js〔56_camera〕",634],[1228,"02_scene.js〔263_portalfix〕",863],[1245,"03_actors.js",1],[1911,"48_occlude.js",1],[2035,"48_occlude.js〔125_scenefix〕",125],[2087,"217_mapfx.js",1],[2117,"217_mapfx.js〔215_ambient〕",31],[2588,"219_glr.js",1],[2612,"219_glr.js〔218_perfmon〕",25],[3146,"219_glr.js〔220_glfx〕",559],[3198,"219_glr.js〔272_war_lite〕",611],[3217,"219_glr.js〔276_hitfx_cap〕",630],[3236,"146_bgm.js",1],[3355,"146_bgm.js〔216_sfx〕",120],[3515,"76_vfx.js",1],[3736,"76_vfx.js〔84_fxkit〕",222],[3823,"76_vfx.js〔86_fx2〕",309],[3896,"76_vfx.js〔132_shieldfx〕",382],[3943,"76_vfx.js〔221_warnfx〕",429],[4097,"208_dmgnum.js",1],[4124,"208_dmgnum.js〔206_hitreact〕",28],[4171,"208_dmgnum.js〔207_heroimpact〕",75],[4275,"208_dmgnum.js〔209_inkfx〕",179],[4426,"208_dmgnum.js〔214_juice〕",330],[4488,"208_dmgnum.js〔313_hitfeel〕",392],[4540,"208_dmgnum.js〔341_fx_read〕",444],[4633,"04_ui.js",1],[4900,"04_ui.js〔05_dialog〕",268],[5057,"04_ui.js〔19_ui8〕",425],[5103,"04_ui.js〔106_play〕",471],[5163,"04_ui.js〔107_ux2〕",531],[5253,"04_ui.js〔130_icons〕",621],[5300,"04_ui.js〔161_hud2〕",668],[5444,"04_ui.js〔273_toast_daily〕",812],[5458,"04_ui.js〔297_bufpop〕",826],[5510,"17_menu2.js",1],[5528,"17_menu2.js〔08_menu〕",19],[5617,"17_menu2.js〔124_statui〕",108],[5675,"17_menu2.js〔188_uiv2〕",166],[5784,"213_title.js",1],[6113,"325_bestiary.js",1],[6308,"325_bestiary.js〔361_sz_lore〕",196],[6534,"72_testui.js",1],[6556,"72_testui.js〔14_cheat〕",23],[6978,"13_weapons.js",1],[7091,"13_weapons.js〔15_skill〕",114],[7308,"13_weapons.js〔55_wpn_v2〕",331],[7830,"77_moves.js",1],[8085,"77_moves.js〔78_mv_ranged〕",256],[8116,"77_moves.js〔81_hiden〕",287],[8152,"77_moves.js〔83_skills〕",323],[8216,"77_moves.js〔85_normal〕",387],[8293,"77_moves.js〔92_lab〕",464],[8872,"109_katana.js",1],[9171,"109_katana.js〔110_katana_hiden〕",300],[9331,"109_katana.js〔111_katana_fx〕",460],[9599,"109_katana.js〔112_nodachi〕",728],[9942,"109_katana.js〔113_naginata〕",1071],[10225,"117_teppo.js",1],[10239,"117_teppo.js〔115_yumi〕",15],[11128,"117_teppo.js〔320_teppo〕",904],[11366,"116_yari_fx.js",1],[11867,"116_yari_fx.js〔169_yarifx〕",502],[12034,"168_wfx.js",1],[12056,"168_wfx.js〔162_fx3〕",23],[12273,"168_wfx.js〔170_wskill〕",240],[12587,"168_wfx.js〔172_stfx〕",554],[12624,"168_wfx.js〔324_stfx2〕",591],[12788,"304_slashfx.js",1],[13872,"305_wpn_rework.js",1],[13899,"305_wpn_rework.js〔298_ndheavy〕",28],[13944,"305_wpn_rework.js〔305_kat_rework〕",73],[13991,"305_wpn_rework.js〔306_nod_rework〕",120],[14225,"305_wpn_rework.js〔307_yari_rework〕",354],[14409,"305_wpn_rework.js〔308_kat_lv〕",538],[14522,"305_wpn_rework.js〔309_nag_rework〕",651],[14768,"305_wpn_rework.js〔310_yumi_rework〕",897],[14948,"330_combo2.js",1],[14969,"330_combo2.js〔244_rhythm〕",22],[15282,"330_combo2.js〔331_movecombo〕",335],[15395,"342_body2.js",1],[15414,"342_body2.js〔128_bunshin〕",20],[15734,"176_skin.js",1],[15756,"176_skin.js〔176_skin2〕",23],[15844,"176_skin.js〔196_jobskin〕",111],[15898,"176_skin.js〔261_soma_wpn〕",165],[15943,"176_skin.js〔262_skin3〕",210],[15982,"145_leon.js",1],[16308,"07_rpg.js",1],[16476,"07_rpg.js〔73_diff〕",169],[16551,"07_rpg.js〔122_bal〕",244],[16700,"07_rpg.js〔133_bal10〕",393],[16736,"07_rpg.js〔179_eqgrow〕",429],[16777,"07_rpg.js〔186_tune〕",470],[16830,"07_rpg.js〔284_balance〕",523],[16990,"16_growth.js",1],[17337,"16_growth.js〔103_title〕",348],[17397,"16_growth.js〔118_progress〕",408],[17452,"16_growth.js〔126_peak〕",463],[17549,"16_growth.js〔180_train10〕",560],[17726,"16_growth.js〔243_job2〕",737],[17913,"58_forge.js",1],[18225,"58_forge.js〔69_items〕",313],[18294,"58_forge.js〔105_forge2〕",382],[18378,"58_forge.js〔127_forge3〕",466],[18444,"58_forge.js〔134_econ〕",532],[18559,"21_shop.js",1],[18728,"21_shop.js〔101_shop2〕",170],[18791,"21_shop.js〔203_kzgear〕",233],[18834,"21_shop.js〔289_xshop〕",276],[18866,"129_magatama.js",1],[18895,"129_magatama.js〔88_rune〕",30],[19729,"129_magatama.js〔352_sz_gear〕",864],[19927,"256_items.js",1],[19956,"256_items.js〔100_meibutsu〕",30],[20095,"256_items.js〔138_feather〕",169],[20272,"256_items.js〔257_eqskill〕",346],[20386,"256_items.js〔259_beast〕",460],[20489,"256_items.js〔287_ring_clone〕",563],[20560,"256_items.js〔302_runefx〕",634],[20585,"256_items.js〔303_eqsk2〕",659],[20659,"256_items.js〔358_jxp〕",733],[20687,"26_boss.js",1],[21499,"27_boss_chapters.js",1],[21530,"27_boss_chapters.js〔27_boss_kappa〕",32],[21704,"27_boss_chapters.js〔29_boss_kyubi〕",206],[22035,"27_boss_chapters.js〔30_boss_raiju〕",537],[22214,"27_boss_chapters.js〔31_boss_oni〕",716],[22390,"27_boss_chapters.js〔32_boss_orochi〕",892],[22618,"27_boss_chapters.js〔33_boss_osakabe〕",1120],[22805,"27_boss_chapters.js〔34_boss_shuten〕",1307],[22951,"27_boss_chapters.js〔35_boss_tsuchigumo〕",1453],[23139,"27_boss_chapters.js〔36_boss_watatsumi〕",1641],[23285,"27_boss_chapters.js〔37_boss_izanami〕",1787],[23425,"27_boss_chapters.js〔38_boss_omagatsuhi〕",1927],[23643,"27_boss_chapters.js〔39_boss_ibaraki〕",2145],[23868,"27_boss_chapters.js〔40_boss_doma〕",2370],[24027,"27_boss_chapters.js〔41_boss_yoshitsune〕",2529],[24181,"42_boss_dungeon.js",1],[24204,"42_boss_dungeon.js〔28_trial〕",24],[24297,"42_boss_dungeon.js〔42_boss_susanoo〕",117],[24416,"42_boss_dungeon.js〔43_boss_seimei〕",236],[24551,"42_boss_dungeon.js〔44_boss_ezo〕",371],[24691,"42_boss_dungeon.js〔45_boss_mini〕",511],[24915,"42_boss_dungeon.js〔46_boss_hidden〕",735],[25077,"42_boss_dungeon.js〔71_dungeon〕",897],[25113,"139_foeai.js",1],[25147,"139_foeai.js〔131_foes〕",35],[25765,"139_foeai.js〔187_norm2〕",653],[25931,"139_foeai.js〔285_slots〕",819],[25974,"139_foeai.js〔300_anlock〕",862],[26005,"139_foeai.js〔353_elite_ai〕",893],[26125,"139_foeai.js〔364_foe_poise〕",1013],[26234,"205_yskill.js",1],[26261,"205_yskill.js〔197_slow〕",28],[26293,"205_yskill.js〔202_ids〕",60],[26407,"205_yskill.js〔204_yokai〕",174],[27053,"205_yskill.js〔210_yskill3〕",820],[27447,"205_yskill.js〔205_xcast〕",1214],[27505,"142_yvent.js",1],[27665,"142_yvent.js〔143_yaff〕",161],[27741,"142_yvent.js〔294_yokai_more〕",237]];

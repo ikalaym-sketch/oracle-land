@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 53_quest.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.892.0  (2027-01-02)　障礙物（大石、倒樹）放到 86 張地圖，怪掉的東西、要調查的東西不會被擋住；奧丁大廳、奧林匹斯神殿各 12 位士兵，站崗的擋得住人；奧丁坐上王座、宙斯坐著不再跳動；六位新居民（忒亞、卡利俄佩、蘭之助、阿濱、杜若、荷娘）；第一章赤鬼先打完才輪到其他任務；夥伴不再打空氣；看板任務的地圖分散
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
- * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 說明    : 任務系統：任務、波次、公告板、傳聞、流程
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            530　53_quest
@@ -115,8 +115,16 @@ G.MOD(530, '53_quest', (function () {
   const arOk = r => r.map === SC.id && (r.solo ? !r.fin && (!r.solo.alive || r.solo.alive()) : cur(r.q) === r.step), auto = (q, step, f) => { AQ.push({ q, step, f, map: SC.id, t: G.t }); };
   const arPr = x => (x.solo ? x.pr : x.q.id === G.RPG.d().track || x.q.id === Q.tapQ ? 0 : x.q.main ? 1 : 2);
   /* 同一趟進來，主線或章末的事演過了 → 支線不接著自己開演：在要說話的人頭上掛標記，等玩家找他；離開再進來照舊 */
-  let bigAt = '', bigL = 0; const hold = x => { const pr = x.pr && typeof x.pr === 'function' ? (x.q.main ? 0 : 2) : arPr(x); if (x.ok || bigAt !== SC.id || x.q.main || (pr < 1 && bigL >= 0)) return false; if (!x.m || !(HUB.marks || []).includes(x.m)) { const n = G.NPC.find(o => o.djB && !o.home && o.x > -900) || null, H = G.H, p = n ? [n.x, n.y] : SC.snap ? SC.snap(H.x + (H.face || 1) * 150, H.y, 'open', 160) || [H.x, H.y] : [H.x, H.y];
-      x.m = { id: 'aq:' + x.q.id, n, x: p[0], y: p[1], label: n ? n.name : x.q.title, kind: 'talk', run: () => { x.ok = 1; x.t = G.t - 60; HUB.marks = HUB.marks.filter(m => m !== x.m); } }; HUB.marks.push(x.m); } if (x.m.n) [x.m.x, x.m.y] = G.AMB.at(x.m.n); return true; };
+  /* 這一步要找的人（以編號對）：步驟寫的人；沒寫就看台詞裡誰站在這張圖上；道場的找拿著委託的門生 */
+  function whoAt(x, sp) { const w = sp && (sp.pid || sp.name || sp.who || (sp.near && sp.near.who)), ok = o => o && o.x > -900 && !o.prop; if (/^(dj|kga)_/.test(x.q.id)) { const d = G.NPC.find(o => o.djB && !o.home && ok(o)); if (d) return d; }
+    if (w) return G.NPC.find(o => ok(o) && (o.pid === w || o.name === w || (sp.name && (o.name === sp.name || (G.CAST && G.CAST.same(o.name, sp.name)))))) || null;
+    const LL = !sp ? null : typeof sp.lines === 'function' ? sp.lines() : sp.lines; for (const L of Array.isArray(LL) ? LL : []) { const i = L && L.who && G.ID.idOf(L), n = i && i !== 'soma' && i !== 'xue' && G.NPC.find(o => ok(o) && !o.ally && ((o.pid || G.ID.ofN(o)) === i || o.name === (G.WN ? G.WN(L) : L.who))); if (n) return n; }
+    return null; }
+  let bigAt = '', bigL = 0; const hold = x => { const pr = x.pr && typeof x.pr === 'function' ? (x.q.main ? 0 : 2) : arPr(x); if (x.ok || bigAt !== SC.id || x.q.main || (pr < 1 && bigL >= 0)) return false; const sp = x.step || (x.q && x.q.steps ? cur(x.q) : null);
+      if (!x.m || !(HUB.marks || []).includes(x.m)) { const n = whoAt(x, sp), H = G.H, p = n ? [n.x, n.y] : sp ? free(P(sp)) : SC.snap ? SC.snap(H.x + (H.face || 1) * 150, H.y, 'open', 160) || [H.x, H.y] : [H.x, H.y];   /* 這一步要找的人在這張圖上 → 掛在他頭上、跟著他；沒有人 → 放在這件事發生的地方（打怪的＝怪會出現的地方） */
+        x.m = { id: 'aq:' + x.q.id, gq: x.q.id, n, x: p[0], y: p[1], label: n ? n.name : x.q.title, kind: 'talk', run: () => { x.ok = 1; x.t = G.t - 60; HUB.marks = HUB.marks.filter(m => m !== x.m); } }; HUB.marks.push(x.m); }
+      else if (!x.m.n && G.t % 30 === 0) { const n = whoAt(x, sp); if (n) { x.m.n = n; x.m.label = n.name; } }   /* 人比牌子晚出現（圖還在載、劇情才站上來） */
+      if (x.m.n) [x.m.x, x.m.y] = G.AMB.at(x.m.n); return true; };
   function autoStep() { G.DLG.pump(); if (bigAt && bigAt !== SC.id) { bigAt = ''; bigL = 0; } for (const r of AR) if (arOk(r) && arPr(r) < 1) { bigAt = SC.id; bigL = Math.min(bigL, arPr(r)); } const n = AR.length; for (const x of AQ) if (x.solo && x.solo.drop && !arOk(x)) x.solo.drop(); AQ = AQ.filter(arOk); AR = AR.filter(arOk); if (AR.length < n) arT = G.t; if (!AQ.length || SC.trans || (G.ENDING && G.ENDING.cine) || (HUB && HUB.card) || G.DLG.active() || G.mode !== 'play' || (G.CH1HOLD && G.CH1HOLD())) return;   /* 換場卡片還蓋著（三天後、天黑了…）：等卡片退掉才開演，不在黑畫面底下說話 */
     const A9 = AQ.filter(x => !hold(x)); if (!A9.length) return; const S = G.QSTAGE, x = A9.reduce((a, b) => (arPr(b) < arPr(a) ? b : a)), Z = S && S.Z, act = !!(S && (S.R || S.C || S.K || Z || S.PK.length)) || !!(G.HW && G.HW.fight), tn = !!(TN.cur && TN.cur.q !== x.q); if (G.t - x.t < 30) return;
     if (AR.length || act || tn) { arI = act ? 0 : arI + (G.E.some(e => e.hp > 0 && e.st !== 'dead' && !e.ally) ? 1 : 3); const sw = arPr(x) === 0 && Z && Z.o.q && Z.o.q !== x.q && S.canPark();
@@ -326,7 +334,7 @@ G.MOD(530, '53_quest', (function () {
   const on0 = WD.onEnter; WD.onEnter = function (id) { const d = G.D.scenes[id], c = HUB.chOf(id);
     if (d && d.boss && c && id === HUB.bossOf(c) && !F()['boss_' + id]) { const g = Q.gateNeed(c);
       if (g.all && g.left.length) { const b = d.boss; d.boss = null; try { on0.call(this, id); } finally { d.boss = b; }
-        G.SC.lock.east = '封印門還關著'; Q.gate = { id, c }; gateMark(); return; } }
+        G.SC.lock.east = '封印門還關著'; Q.gate = { id, c }; gateMark(); build();   /* 封印門的牌子放好再排一次：站位的人一進圖就站在定位，不會過一會才讓開 */ return; } }
     Q.gate = null; const r = on0.call(this, id); const mod = Q.bossMod[id];
     if (mod && d && d.boss && !F()['boss_' + id]) setTimeout(() => { if (SC.id !== id) return; const m = mod(); if (!m) return;
       for (const e of G.E) if (e.boss && !e._mod) { e._mod = 1; if (m.hp) e.hp = e.hpMax = Math.round(e.hpMax * m.hp); if (m.atk) e.atk = Math.round(e.atk * m.atk); }
@@ -553,16 +561,18 @@ G.MOD(940, '95_board', (function () {
       if (o.t === 'kill' && SC.id === o.map) prog(o); else if (o.t === 'elite' && !e.qid && e.bq === o.id) prog(o); } };
   /* ---------- 目標地圖：標記、精英 ---------- */
   const turn = o => !G.TURN || G.TURN('bq:' + o.id, { pr: () => 5, alive: () => BD().act.includes(o) });   /* 同一張圖的打鬥排隊（53 TURN），精英排最後 */
+  const MIS = {};   /* 看板精英：放出來了卻不在場上、也沒打倒，三秒後補一隻（setup 每秒一次） */
   function setup() { const id = SC.id; if (!HUB.marks) return; for (const o of BD().act) { if (o.map !== id) continue;
+      if (o.t === 'elite') { if (o._sp === id && !G.E.some(e => e.bq === o.id && e.st !== 'dead')) { if ((MIS[o.id] = (MIS[o.id] || 0) + 1) >= 3) { MIS[o.id] = 0; o._sp = 0; } } else MIS[o.id] = 0; }
       if (o.t === 'gather') { const got = o.got || 0; for (let i = 0; i < o.n; i++) { if (got & (1 << i)) continue; const key = 'bq:' + o.id + ':' + i; if (HUB.marks.some(m => m.id === key)) continue;
           const c = (SC.def.nodes && SC.def.nodes.center) || [SC.def.w / 2, SC.def.h * 0.6], a = (i + 0.5) / o.n, p = (SC.snap && SC.snap(c[0] + (a - 0.5) * SC.def.w * 0.8, c[1] + Math.sin(i * 2.3) * 60, 'open', 220)) || c;
           HUB.marks.push({ id: key, bq: o.id, glow: 1, x: p[0], y: p[1], label: o.kind[0], kind: 'look', main: false, run: () => { o.got = (o.got || 0) | (1 << i); HUB.marks = HUB.marks.filter(m => m.id !== key); prog(o); } }); } }
       if (o.t === 'elite' && o.fk && !o._sp && !(G.SPAWNHOLD && G.SPAWNHOLD(id)) && !G.E.some(e => e.bq === o.id && e.st !== 'dead') && turn(o)) {   /* r3.374.0：主線／首戰頭目的那一趟不生 */ o._sp = id; const k = o.fk, es = ['doma_soldier', 'doma_spear_soldier', 'doma_archer'].filter(t => G.ENEMY_IDX && G.ENEMY_IDX[t]);   /* r3.257.0：懸賞＝家臣本人＋3 名手下 */
-        Q.load([k].concat(es)).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
+        Q.load([k].concat(es)).then(() => { if (SC.id !== id || G.E.some(e => e.bq === o.id && e.st !== 'dead')) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 3, k); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = G.FUMU.name(k); e.hp = e.hpMax = Math.round(e.hpMax * 6); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.15; G.FUMU.tag(e, k, 0);
-          for (let i = 0; i < 3 && es.length; i++) G.spawnOni(p[0] + (i - 1) * 50, p[1] + 40, 50 + i * 15, o.lv + 1, rnd(es)); }); continue; }
+          for (let i = 0; i < 3 && es.length; i++) { const m = G.spawnOni(p[0] + (i - 1) * 50, p[1] + 40, 50 + i * 15, o.lv + 1, rnd(es)); if (m) m._bqm = o.id; } }); continue; }
       if (o.t === 'elite' && !o._sp && !(G.SPAWNHOLD && G.SPAWNHOLD(id)) && !G.E.some(e => e.bq === o.id && e.st !== 'dead') && turn(o)) { o._sp = id; const foes = (SC.def.foes || []).filter(Boolean); if (!foes.length) continue; const t = rnd(foes);
-        Q.load([t]).then(() => { if (SC.id !== id) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
+        Q.load([t]).then(() => { if (SC.id !== id || G.E.some(e => e.bq === o.id && e.st !== 'dead')) return; const c = (SC.def.nodes && SC.def.nodes.center) || [H.x + 300, H.y], p = (SC.snap && SC.snap(c[0] + (H.x < c[0] ? 260 : -260), c[1], 'open', 300)) || c;
           const e = G.spawnOni(p[0], p[1], 30, o.lv + 2, t); if (!e) { o._sp = 0; return; } e.bq = o.id; e.elite = '凶暴的精英'; e.hp = e.hpMax = Math.round(e.hpMax * 5); e.atk = Math.round(e.atk * 1.5); e.ratio *= 1.2; G.UI.banner('精英討伐', '凶暴的精英出現了'); }); }
       if (o.t === 'deliver' && o.buy === 2) continue;   /* r3.231.0：採買改在店家的對話裡買（SHOPTALK），地上不再放圈 */
       if (o.t === 'deliver') { const key = 'bq:' + o.id; if (HUB.marks.some(m => m.id === key)) continue; if (!o.buy) { o.buy = 1; o.n = 2; o.k = 0; o.cost = 10 + (o.lv || 1) * 2; o.to = null; o.title = '採買：' + o.item; o.desc = '到' + nm(id) + '的店舖用 ' + o.cost + ' 文買「' + o.item + '」，帶回告示牌'; }   // 舊的送信委託改成新流程
@@ -659,7 +669,7 @@ G.MOD(1700, '185_evfix', (function () {
         st = (q.steps || []).find(x => !(x.skip && x.skip())); }
       return !!(st && st.map === id && st.t !== 'goto' && !st.spawnOk); }); }   /* r3.435.0：spawnOk＝這一步要靠打怪（收集神石），照常生怪 */
   G.SPAWNHOLD = id => !!id && (id === NOQ || id === FIRST);   /* 給懸賞／妖怪委託等進場生精英的模組查 */
-  function sweep() { const n0 = G.E.length; G.E = G.E.filter(e => e.qid || e.bb || e.boss || e.ev || e.ally || e.train || e._osm || (e.st === 'dead')); if (G.E.length !== n0) G.SC.respawnT = 0; }
+  function sweep() { const n0 = G.E.length; G.E = G.E.filter(e => e.qid || e.bb || e.boss || e.ev || e.ally || e.train || e._osm || e.bq || e._bqm || e.djb || e._djCh1 || e._seal || (e.st === 'dead'));   /* bq、_bqm 看板精英與手下，djb 道場掛札，_djCh1 第一章道場三人那場，_seal 封印精英：原本一出來就被清掉，任務以為還在打，整張圖不再出怪 */ if (G.E.length !== n0) G.SC.respawnT = 0; }
   (function hkF() { if (!G.STORY || !G.STORY.onEnter) return G.WAIT(hkF, 60); const e0 = G.STORY.onEnter.bind(G.STORY);
     G.STORY.onEnter = function (id) { const d = G.D.scenes[id], fl = G.SAVE.data.flags || {}; FIRST = d && d.boss && !fl['boss_' + id] ? id : null; NOQ = mainPend(id) ? id : null; enT = G.t; const r = e0.apply(this, arguments); if (!NOQ && mainPend(id)) NOQ = id; return r; }; })();   /* 進場前後各判一次（章節旗標在進場時才設） */
   (function hkO() { if (!G.STORY || !G.STORY.autoSpawnOk) return G.WAIT(hkO, 80); const a0 = G.STORY.autoSpawnOk; G.STORY.autoSpawnOk = function (id) { if (id && (id === NOQ || id === FIRST)) return false; return a0.apply(this, arguments); }; })();   /* 隨機事件、陣地、進場生怪都看這個 */
@@ -671,7 +681,10 @@ G.MOD(1700, '185_evfix', (function () {
   let HELD = null, relT = 0;
   (function hkA(n) { n = n || 0; if (!SC.autoSpawn || !G.EV || !G.QST || !G.NPCLIFE) { if (n < 400) setTimeout(() => hkA(n + 1), 50); return; }
     const as0 = SC.autoSpawn; SC.autoSpawn = function () { if (busy(SC.id)) { this.auto = false; HELD = SC.id; relT = 0; if (G.SPAWNQ) G.SPAWNQ.on = false; return; } return as0.apply(this, arguments); }; })();
+  /* 主線在這張圖的那一趟不出怪；可是這張圖接了討伐（看板、道場掛札），主線做完、話說完三秒後就恢復（原本要換圖再進來，討伐一直停在 0） */
+  let nqT = 0; const hunt = id => (((G.SAVE.data.board || {}).act) || []).some(o => o.map === id && (o.t === 'kill' || o.t === 'elite')) || !!(G.DOJO && G.DOJO.board && G.DOJO.board.act().some(o => o.map === id));
   function gate() { const id = SC.id; if (!id || SC.trans) return;
+    if (NOQ && NOQ === id) { if (G.DLG.active() || (G.QSTAGE && G.QSTAGE.Z) || mainPend(id) || G.QST.now() || !hunt(id)) nqT = 0; else if (++nqT >= 180) { NOQ = null; nqT = 0; HELD = id; relT = 0; } } else nqT = 0;
     if (G.SPAWNQ && G.SPAWNQ.on && G.SPAWNQ.sid === id && busy(id)) { G.SPAWNQ.on = false; HELD = id; relT = 0; }   /* 90_fix 的進場延後出怪 */
     if (HELD && HELD !== id) { HELD = null; relT = 0; }
     if (!HELD) { if (SC.auto && busy(id)) { SC.auto = false; HELD = id; relT = 0; } return; }   /* 走到一半任務才開始 */

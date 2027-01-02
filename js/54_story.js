@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 54_story.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
  * 說明    : 第 1～8 章主線、後日談、支線、回訪
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            540　54_story_a
@@ -92,17 +92,20 @@ G.MOD(540, '54_story_a', (function () {
       { t: 'talk', map: 'W_R01_01', at: 'home_stand', dx: 40, u: 'n_p_kinu', name: '阿絹', pid: 'okinu', text: '把柴火交給阿絹', lines: [...G.LN('c1_s_porridge.2'), ...蒼('……我會把他帶回來的。')],
         play: (q, nx) => { if (C('c1_por') === 'wet' && G.QSTAGE) { const f = (i, x, y, k) => G.STORY.later(i, () => G.QSTAGE.play('x2_core', 'fx_smoke', { x, y, size: HHY(630) * k, by: 'w', tpf: 5, a: 0.9 })); for (let i = 0; i < 14; i++) f(i * 7, 306 + (i % 3) * 10, 590 - (i % 5) * 16, 0.9 + (i % 4) * 0.25); }
           G.DLG.start(Lx(Q.sl(q, 1))(), nx); } }] });
-  /* r3.894.0：鐵心自己開口要青石（第一次說話、看過鍛冶舖之後馬上接），拿回來當場開刃，再讓主角自己敲第一下（447 T.forge）。朔兵衛不再傳話，只在旁邊看。
-   * 舊存檔：停在「把青石交給朔兵衛」的接到「拿給鐵心」 */
-  Q.add({ id: 'c1_s_ore', ch: 1, title: '鐵心的磨刀石', desc: '鐵心要兩塊竹林舊社的青石，替你的刀開刃。', reward: { gold: 40, exp: 40, item: [1, 1] }, mig: { v: 1, m: [0, 1, 1] },
-    giver: { map: 'W_R01_01', at: 'mill_stand', u: 'n_smith', name: '鐵心', pid: 'smith', need: () => F().smith, lines: G.LN('c1_s_ore.1') },
+  /* 鐵心第一次說話就把任務說完（06）；青石拿回來找他本人，點一次演到完：磨刀 → 把刀交給主角、裝上（只給這一次）→ 進鍛冶舖，第一下自己敲（447 T.forge）→ 刀鍔的紋。
+   * 舊存檔：停在「把青石交給朔兵衛」的接到「拿給鐵心」；早就拿過刀的（沒有 oreK）只磨刀、敲第一下 */
+  Q.add({ id: 'c1_s_ore', ch: 1, title: '鐵心的磨刀石', desc: '鐵心要兩塊竹林舊社的青石，替你的刀開刃。', reward: { gold: 40, exp: 40 }, mig: { v: 1, m: [0, 1, 1] },   /* 獎勵就是那把刀（上面交給他的），不再另外給一把 */
+    giver: { map: 'W_R01_01', at: 'mill_stand', u: 'n_smith', name: '鐵心', pid: 'smith', need: () => F().smith, lines: G.LN('c1_s_ore.1b') },   /* 新存檔在 06 第一次說話就接了；這裡只給說過話、還沒接的舊存檔 */
     need: () => F().smith,
     steps: [{ t: 'gather', map: 'W_R01_04', text: '找青石', spots: [{ at: 'old_path_stop', label: '青石' }, { at: 'lookout_stop', dx: -40, label: '青石' }] },
-      { t: 'fn', _si: 'n0', map: 'W_R01_01', at: 'mill_stand', text: '把青石拿給鐵心', run: (q, done) => SCENE(q, done, S => { const o = G.NPC.find(n => n && n.name === '鐵心' && n.x > -900), x = o ? o.x : 1120, y = o ? o.y : 632, K = S.who('n_smith', '鐵心', x, y, { pid: 'smith' }), SB = S.who('n_sakubei', '朔兵衛', x + HHY(y) * 1.5, y + 14, { pid: 'sakubei', face: -1 }); let st = null; S.here('鐵心');
-        S.pt('k', x, y, '鐵心', () => { S.rm('k'); S.face(K, G.H.x < x ? -1 : 1); const d = G.H.x < x ? -1 : 1; st = S.prop(OBJ('old_river_stone'), x + d * HHY(y) * 0.36, y + 6, { wk: 0.3, a: 0 }); S.say(G.LN('c1_s_ore.3'), () => { S.do(K, 'forge_stroke'); let i = 0;
-            const f = S.every(() => { i++; if (i === 34) S.do(K, 'forge_stroke'); if (i % 34 === 16) { S.fx('fx_foeorb', 'tal_hit', { x: x + d * HHY(y) * 0.34, y: y - HHY(y) * 0.42, size: HHY(y) * 0.34, tpf: 2, add: 1, tint: '255,214,150' }); G.AU && G.AU.sfx && G.AU.sfx('hit'); } if (i < 78) return; S.off(f);
-              S.say([...G.LN('c1_s_ore.4'), ...蒼('能不拔就不拔。'), ...G.LN('c1_s_ore.2')], () => { S.do(K, 'tool_handover'); S.later(30, () => G.TUT.forge(() => S.later(10, () => { S.face(SB, G.H.x < SB.x ? -1 : 1);
-                S.say([...G.LN('c1_s_ore.7'), ...G.LN('292_main_more.2'), ...G.LN('c1_s_ore.5'), ...蒼('怎麼了？'), ...G.LN('c1_s_ore.6'), ...(F().tsuba ? [] : [...G.LN('292_main_more.3'), G.FN.act(() => { F().tsuba = 1; G.SAVE.markDirty(); })])], () => S.end()); }))); }); }); }); }, { obj: null, free: 1, kind: 'talk' }); }, { quiet: false }) }] });
+      { t: 'talk', _si: 'n0', map: 'W_R01_01', at: 'mill_stand', u: 'n_smith', name: '鐵心', pid: 'smith', text: '把青石拿給鐵心',
+        play: (q, nx) => SCENE(q, nx, S => { const o = G.NPC.find(n => n && n.name === '鐵心' && n.x > -900), x = o ? o.x : 1120, y = o ? o.y : 632, K = S.who('n_smith', '鐵心', x, y, { pid: 'smith' }), d = G.H.x < x ? -1 : 1, k = HHY(y), N = F().oreK === 1; S.here('鐵心'); S.face(K, d); G.H.face = -d; let GOT = null;
+          S.prop(OBJ('old_river_stone'), x + d * k * 0.36, y + 6, { wk: 0.3 });
+          const last = () => S.say([...G.LN('292_main_more.2'), ...G.LN('c1_s_ore.5'), ...蒼('怎麼了？'), ...G.LN('c1_s_ore.6'), ...(F().tsuba ? [] : [...G.LN('292_main_more.3'), G.FN.act(() => { F().tsuba = 1; G.SAVE.markDirty(); })])], () => S.end());
+          const give = () => { if (!N) return null; const R = G.RPG, D = R.d(), it = R.make(1, 1, Math.max(1, D.lv), [['atk', 2]], null), w = D.eq.weapon; F().oreK = 2; D.bag.push(it); if (!w || R.power(it) >= R.power(w)) R.equip(D.bag.indexOf(it)); G.SAVE.markDirty(); G.UI.toast('獲得【' + R.QUAL[1].n + '】' + R.name(it)); return it; };
+          S.say(N ? G.LN('c1_s_ore.3') : G.LN('c1_s_ore.3b'), () => { S.do(K, 'forge_stroke'); let i = 0;
+            const f = S.every(() => { i++; if (i === 34) S.do(K, 'forge_stroke'); if (i % 34 === 16) { S.fx('fx_foeorb', 'tal_hit', { x: x + d * k * 0.34, y: y - k * 0.42, size: k * 0.34, tpf: 2, add: 1, tint: '255,214,150' }); G.AU && G.AU.sfx && G.AU.sfx('hit'); } if (i < 78) return; S.off(f); S.do(K, 'tool_handover');
+              S.say(N ? [...G.LN('c1_s_ore.4').slice(0, 1), G.FN.act(() => { GOT = give(); }), ...G.LN('c1_s_ore.4').slice(1)] : G.LN('c1_s_ore.4b'), () => S.later(6, () => G.TUT.forge(() => S.later(6, last), GOT))); }); }); }, { quiet: false }) }] });
   Q.add({ id: 'c1_s_weasel', ch: 1, title: '受傷的鼬', desc: '杉影古道的草叢裡，有一隻受傷的小鼬。', reward: { exp: 60 },
     giver: { map: 'W_R01_03', at: 'offering_terrace', dx: -80, u: null, name: '草叢', need: () => F().shiro, lines: [
       ...丸('……等等。這裡有血的味道，很小、很輕。'), ...G.LN('c1_s_weasel.1'), ...雪('牠在發抖……蒼真，你身上還有阿松給的飯糰嗎？')] },

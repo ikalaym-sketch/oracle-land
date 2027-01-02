@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 437_story_hud.js
- * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
  * 舊版    : r3.895.0  (2027-01-03)　第一章不再出重甲、巨體怪；回到標題移到「遊戲」分頁，先確認並存檔
  * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
- * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 說明    : 水墨介面：HUD、頁面外框、選單、店舖
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           3670　437_story_hud
@@ -1378,7 +1378,7 @@ G.MOD(3700, '440_ink_shop', (function () {
  *                   pre()＝這一步開始前、free＝不擋操作（練刀時）、hold＝幾格後自己往下、if()＝不成立就跳過。
  *             名字：key:斬鍵…（04 UI.B）、hud:panel／tab:x／map／zoom／menu／track（161）、其他＝選單裡的東西（437 IP.mark：hub: tab: row: btn: line: foot: list: pad: back…）。
  *             找不到要亮的東西 2 秒 → 當成只看的那種，不會卡住。右下「跳過」隨時能按。
- *           ・T.people 開場要打招呼的五個人；T.med 蓬庵；T.sg 時雨；T.menu 小雪（選單、店舖升級）；T.spar 白丸練刀（後山）；T.forge1／T.forge 鐵心。
+ *           ・T.people 開場要打招呼的五個人；T.med 蓬庵；T.sg 時雨；T.menu 小雪（選單、店舖升級）；T.spar 白丸練刀（後山）；T.forge 鐵心。
  * 存檔    : flags.tut9（新版開場的新存檔才有）、tutD（神社早上：1 交了武器、2 選單說完、3 練刀完）、shg_tut、tutM（買過藥）、freeEn（在鐵心那裡敲過第一下）。
  * 依賴    : 438_ink_page（IP.mark、IP.ring）、04_ui（UI.B、UI.ring、輸入先問這裡）、161_hud2、21_shop、49_party、94_gojo（DUEL.on：夥伴先退場）
  */
@@ -1513,10 +1513,7 @@ G.MOD(3720, '447_tut', (function () {
 
   /* ---------- 鐵心 ---------- */
   const smithy = (tab, it) => { G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }); G.SHOP.tab = tab < 0 ? 0 : tab; G.SHOP.sel = 0; if (it) G.FORGE.sel = it; }, fgTab = () => 2 + G.SHOP.xtabs('smith').indexOf('強化');
-  /* 第一次說話：帶他看一遍鍛冶舖（只看，不動手） */
-  T.forge1 = function (done) { const b = rd().bag, it = b.filter(i => G.RPG.TPL[i.t].slot === 'weapon').pop() || rd().eq.weapon; talk(G.LN('tut.fg0'), () => soon(() => { smithy(0);
-    T.run(zip(G.LN('tut.fg1'), [{ at: 'list:inkshop', look: 1 }, { at: 'tab:賣出', look: 1 }, { at: () => 'tab:' + (G.SHOP.ui.WS.smith || '強化'), ok: () => G.SHOP.tab > 1 }, { pre: () => smithy(fgTab(), it), at: 'list:inkfg', look: 1 }, { at: ['line:強化', 'line:攻擊'], look: 1 }, { at: ['line:錢', 'line:鐵砂'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { close(); done(); }); }, 6)); };
-  /* 青石拿回來：自己敲第一下（不收錢、不用料、一定成功）。中途跳過＝鐵心替他敲 */
-  T.forge = function (done) { const F2 = G.FORGE2, it = rd().eq.weapon; if (!it || F().freeEn) return done(0); const n0 = it.en || 0, up = () => (it.en || 0) > n0; smithy(fgTab(), it); F2.free = 1;
-    T.run(zip(G.LN('tut.fg'), [{ at: 'line:錢', look: 1 }, { at: 'btn:強化到 +' + (n0 + 1), ok: up }, { pre: () => { F2.free = 0; }, at: ['line:強化', 'line:攻擊'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { F2.free = 0; if (!up()) { it.en = n0 + 1; G.RPG.recalc(); } F().freeEn = 1; dirty(); close(); done(1); }); };
+  /* 青石拿回來、刀到手以後：鍛冶舖只開這一次——買賣在哪、進工坊、選刀、強化看哪裡、自己敲第一下（不收錢、不用料、一定成功）、返回。中途跳過＝鐵心替他敲。it0＝剛拿到的那把（沒有＝身上那把） */
+  T.forge = function (done, it0) { const F2 = G.FORGE2, it = it0 || rd().eq.weapon; if (!it || F().freeEn) return done(0); const n0 = it.en || 0, up = () => (it.en || 0) > n0, off = () => { F2.free = 0; }; smithy(0);
+    T.run(zip(G.LN('tut.fg'), [{ at: 'tab:賣出', look: 1 }, { at: () => 'tab:' + (G.SHOP.ui.WS.smith || '強化'), ok: () => G.SHOP.tab > 1 }, { pre: () => { F2.free = 1; smithy(fgTab(), it); }, at: 'list:inkfg', look: 1 }, { at: ['line:強化', 'line:攻擊'], look: 1 }, { at: 'btn:強化到 +' + (n0 + 1), ok: up }, { pre: off, at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { off(); if (!up()) { it.en = n0 + 1; G.RPG.recalc(); } F().freeEn = 1; dirty(); close(); done(1); }); };
 }));

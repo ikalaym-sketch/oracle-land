@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 149_main1.js
- * 版本    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.894.0  (2027-01-03)　新手教學重做（五個人、選單教學、白丸陪練、鐵心強化）；任務追蹤全部任務共用一套指路；劇情走位被擋住時直接走過去；河童改用水妖叫聲
  * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 主線補完與後日談、抉擇影響
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            860　87_story2
@@ -54,7 +54,7 @@ G.MOD(860, '87_story2', (function () {
   Q.stand = stand;   /* r3.767.0：給 350 神州劇情用（依名字把舊人物站到定點） */
   function point(c) { const d = SC.def, n = d.nodes || {}, b = n[c.at] || n.center || d.start || [d.w / 2, d.h * 0.66]; return [b[0] + (c.dx || 0), b[1] + (c.dy || 0)]; }
   Q.nearCut = function (q, step, s) { const c = NEAR[q.id + ':' + s.s] || step.near; if (!c) return false; if (!step.text) step.text = c.who ? '和' + c.who + '說話' : '查看' + (c.label || '');
-    let [x, y] = point(c); for (let k = 0; k < 4 && Q.marks.concat(G.HUB && G.HUB.marks || []).some(o => o.x > -999 && Math.hypot(o.x - x, (o.y - y) * 1.4) < 70); k++) x += 90;   // 與其他互動點錯開
+    let [x, y] = point(c); for (let k = 0; k < 4 && Q.marks.concat(G.HUB && G.HUB.marks || []).some(o => !o.dead && o.q !== q && o.x > -999 && Math.hypot(o.x - x, (o.y - y) * 1.4) < 70); k++) x += 90;   // 與其他互動點錯開（自己上一次的牌子不算，不然任務列每重排一次就跳開 90）
     const m = { id: q.id + ':near', q, x, y, label: c.label || c.who || '……', kind: c.who ? 'talk' : 'look', qmark: '?', main: !!q.main, near: 1, main0: c };
     m.need = (c.who ? 1 : 0) + (c.with || []).length; m.t0 = G.t;   /* r3.767.0：同場的人都站好、圖都載好才開始對話（最多等 10 秒，避免某人載不到卡死） */
     m.ready = () => (!m.lp || !(m.lp[0].x > -999) || Math.hypot(m.lp[0].x - m.lp[1], m.lp[0].y - m.lp[2]) < 40) && (m.sts || []).filter(o => o.npc || o.u).length + (m.ns || []).length + (m.re || []).length >= m.need || G.t - m.t0 > 600;
@@ -65,8 +65,12 @@ G.MOD(860, '87_story2', (function () {
     if (c.who) { m.spec = { who: c.who }; const o = stand(m.spec, x, y, m); if (o) { m.st0 = o; if (m.reuse) { x = m.x = o.x; y = m.y = o.y; } } }
     for (const w of c.with || []) stand(w.anim ? Object.assign({}, w) : { who: w.who }, x + (w.dx || 0), y + (w.dy || 0), m);
     return true; };
+  /* 牌子一直在那個人頭上：who＝主要的人，沒寫 who 就是 with 的第一個（三兄弟＝長兄）。夥伴走過來的那種，走到了才跟 */
+  function onHead(m) { const c = m.main0 || {}, w0 = (c.with || [])[0], w = c.who || (w0 && (w0.who || w0.name)); if (!w) return; const is = n => n && n.x > -900 && n.name && (n.name === w || (G.CAST && G.CAST.same(n.name, w)));
+    let o = [m.st0, m.n0].concat(m.re || [], m.ns || [], m.sts || []).find(is); if (!o && m.lp) { o = m.lp[0]; if (!(o.x > -900) || Math.hypot(o.x - m.lp[1], o.y - m.lp[2]) > 60) return; } if (o) { const p = o.at || [o.x, o.y]; m.x = p[0]; m.y = p[1]; } }
   let tk = 0;
   const st0 = G.STORY.step.bind(G.STORY); G.STORY.step = function () { st0();
+    for (const m of Q.marks) if (m.near && !m.dead && !m.fired) onHead(m);
     if (++tk % 4) return; for (const m of Q.marks) if (m.sts && !m.dead) for (const n of m.sts) if (!G.NPC.includes(n)) G.NPC.push(n); };
 
   /* ======================= 2. 戰後定點：章節頭目 ======================= */

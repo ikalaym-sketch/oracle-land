@@ -1516,11 +1516,8 @@ G.MOD(3720, '447_tut', (function () {
    
   const smithy = (tab, it) => { G.SHOP.open('smith_village', { name: '鐵心', pid: 'smith' }); G.SHOP.tab = tab < 0 ? 0 : tab; G.SHOP.sel = 0; if (it) G.FORGE.sel = it; }, fgTab = () => 2 + G.SHOP.xtabs('smith').indexOf('強化');
    
-  T.forge1 = function (done) { const b = rd().bag, it = b.filter(i => G.RPG.TPL[i.t].slot === 'weapon').pop() || rd().eq.weapon; talk(G.LN('tut.fg0'), () => soon(() => { smithy(0);
-    T.run(zip(G.LN('tut.fg1'), [{ at: 'list:inkshop', look: 1 }, { at: 'tab:賣出', look: 1 }, { at: () => 'tab:' + (G.SHOP.ui.WS.smith || '強化'), ok: () => G.SHOP.tab > 1 }, { pre: () => smithy(fgTab(), it), at: 'list:inkfg', look: 1 }, { at: ['line:強化', 'line:攻擊'], look: 1 }, { at: ['line:錢', 'line:鐵砂'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { close(); done(); }); }, 6)); };
-   
-  T.forge = function (done) { const F2 = G.FORGE2, it = rd().eq.weapon; if (!it || F().freeEn) return done(0); const n0 = it.en || 0, up = () => (it.en || 0) > n0; smithy(fgTab(), it); F2.free = 1;
-    T.run(zip(G.LN('tut.fg'), [{ at: 'line:錢', look: 1 }, { at: 'btn:強化到 +' + (n0 + 1), ok: up }, { pre: () => { F2.free = 0; }, at: ['line:強化', 'line:攻擊'], look: 1 }, { at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { F2.free = 0; if (!up()) { it.en = n0 + 1; G.RPG.recalc(); } F().freeEn = 1; dirty(); close(); done(1); }); };
+  T.forge = function (done, it0) { const F2 = G.FORGE2, it = it0 || rd().eq.weapon; if (!it || F().freeEn) return done(0); const n0 = it.en || 0, up = () => (it.en || 0) > n0, off = () => { F2.free = 0; }; smithy(0);
+    T.run(zip(G.LN('tut.fg'), [{ at: 'tab:賣出', look: 1 }, { at: () => 'tab:' + (G.SHOP.ui.WS.smith || '強化'), ok: () => G.SHOP.tab > 1 }, { pre: () => { F2.free = 1; smithy(fgTab(), it); }, at: 'list:inkfg', look: 1 }, { at: ['line:強化', 'line:攻擊'], look: 1 }, { at: 'btn:強化到 +' + (n0 + 1), ok: up }, { pre: off, at: 'back', ok: () => !M.open || G.SHOP.tab < 2 }]), () => { off(); if (!up()) { it.en = n0 + 1; G.RPG.recalc(); } F().freeEn = 1; dirty(); close(); done(1); }); };
 }));
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("437_story_hud.js："+(e&&e.message));console.error("437_story_hud.js",e)}
@@ -1672,4 +1669,4 @@ G.MOD(3710, '09_main', (function () {
 
 }).call(window)}catch(e){(window.LOADERR=window.LOADERR||[]).push("09_main.js："+(e&&e.message));console.error("09_main.js",e)}
 G.MODRUN();
-(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[197,"437_story_hud.js〔438_ink_page〕",195],[476,"437_story_hud.js〔441_ink_menu〕",474],[1051,"437_story_hud.js〔440_ink_shop〕",1049],[1387,"437_story_hud.js〔447_tut〕",1385],[1528,"09_main.js",1]];
+(window.G.BMAP=window.G.BMAP||{}).ui=[[3,"437_story_hud.js",1],[197,"437_story_hud.js〔438_ink_page〕",195],[476,"437_story_hud.js〔441_ink_menu〕",474],[1051,"437_story_hud.js〔440_ink_shop〕",1049],[1387,"437_story_hud.js〔447_tut〕",1385],[1525,"09_main.js",1]];

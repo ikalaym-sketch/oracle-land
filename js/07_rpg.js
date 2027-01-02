@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 07_rpg.js
- * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
@@ -246,7 +247,7 @@ G.MOD(1190, '122_bal', (function () {
   const H = G.H, SC = G.SC;
   const tr = () => { const d = G.RPG && G.RPG.d && G.RPG.d(); if (!d) return {}; d.train = d.train || {}; return d.train; };
   const lv = id => tr()[id] || 0;
-  const st = { revUsed: false, calmT: 0, scene: null, rescue: 0, lsBud: 0, ctrCd: 0 };
+  const st = { revUsed: 0, calmT: 0, scene: null, rescue: 0, lsBud: 0, ctrCd: 0 };
   G.BAL = st;
 
   /* ---------- 舊存檔：切換斬 → 破綻追擊 ---------- */
@@ -266,9 +267,9 @@ G.MOD(1190, '122_bal', (function () {
     if (G.CAMP && G.CAMP.on && G.CAMP.on.ph !== 'end') return G.CAMP.down();   /* 攻寨：退到寨子外面重來，不送回神社 */
     const L = lv('revive');
     st.calmT = 0;
-    if (L > 0 && !st.revUsed) { st.revUsed = true; H.hp = Math.round(H.hpMax * (0.1 + 0.1 * L)); H.inv = Math.max(H.inv, L >= 5 ? 180 : 90);
+    if (L > 0 && st.revUsed < (G.PEAK && G.PEAK.fl('tenacity') >= 10 ? 2 : 1)) { st.revUsed++;   /* 不撓 10 級：每場多站起 1 次 */ H.hp = Math.round(H.hpMax * (0.1 + 0.1 * L)); H.inv = Math.max(H.inv, L >= 5 ? 180 : 90);
       if (L >= 5) for (const e of G.E) if (e.st !== 'dead' && Math.hypot(e.x - H.x, e.y - H.y) < 200) e.kb = Math.sign(e.x - H.x || 1) * 12;
-      G.UI.banner('復甦', '本場戰鬥的站起已用掉'); return true; }
+      G.UI.banner('復甦', st.revUsed < (G.PEAK && G.PEAK.fl('tenacity') >= 10 ? 2 : 1) ? '還能再站起 1 次' : '本場戰鬥的站起已用掉'); return true; }
     const boss = abortBoss(); H.hp = H.hpMax; H.inv = 240; H.act = null; H.st = 'idle';
     st.rescue = boss ? 2 : 1; G.UI.banner('倒下了……', '小雪趕來把你帶回神社');
     const xn = (G.D.scenes.hub_shrine.nodes || {}).xue_stand, xp = xn && G.SAVE.data.flags.prologue ? [880, 470] : (xn || [880, 470]);   // r3.323：68_xue 站位 [880,470]，面向左
@@ -276,10 +277,10 @@ G.MOD(1190, '122_bal', (function () {
 
   /* ---------- 每格：戰鬥判定、抵達對話、吸血額度、反擊冷卻 ---------- */
   const hs0 = G.heroStep; G.heroStep = function () {
-    if (st.scene !== SC.id) { st.scene = SC.id; st.revUsed = false; st.calmT = 0; try { migrate(); } catch (x) { console.warn('bal migrate', x); } }   // 先判換圖，再跑本格（倒下在 hs0 內處理）
+    if (st.scene !== SC.id) { st.scene = SC.id; st.revUsed = 0; st.calmT = 0; try { migrate(); } catch (x) { console.warn('bal migrate', x); } }   // 先判換圖，再跑本格（倒下在 hs0 內處理）
     hs0.apply(this, arguments);
     const fight = (G.BOSS && G.BOSS.enc && !G.BOSS.enc.done) || G.E.some(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0));
-    if (fight) st.calmT = 0; else if (++st.calmT === 300) st.revUsed = false;   // 離開戰鬥那一刻才重算
+    if (fight) st.calmT = 0; else if (++st.calmT === 300) st.revUsed = 0;   // 離開戰鬥那一刻才重算
     const cap = H.hpMax * (di() >= 4 ? 0.025 : 0.04); st.lsBud = Math.min(cap, st.lsBud + cap / 60);
     if (st.ctrCd > 0) st.ctrCd--;
     bossRegen();

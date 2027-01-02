@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 16_growth.js
- * 版本    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
+ * 版本    : r3.897.0  (2027-01-03)　鐵心磨刀石重排：第一次只看刀、交石頭給鐵心本人、刀只給一次、鍛冶舖只開一次；野外圖看板精英與討伐不再被清掉或出不來；任務牌子一直在要找的人頭上；不撓、剛勁、療傷、五行數值修正
+ * 舊版    : r3.896.0  (2027-01-03)　修練與天命重新規劃：基礎、進階、輔助、身法、天命各 10 項，舊點數退回，巔峰每級多 1 點技能點；進階頁也有圓圈；跳過鍵只在說話時出現；回到標題的確認畫面修正
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.878.0  (2026-12-31)　武士空手跑步換新圖；天候效果照選的數量走；畫質、立體模型感、天候效果移到效能頁
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
@@ -516,11 +517,8 @@ G.MOD(1220, '126_peak', (function () {
   /* 破魔、五行（五行的克制關係看 139 的 elK） */
   const dm0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { if (e && e.st !== 'dead' && !(opt && opt.party)) {
       if ((e.elite || e.boss || e.bb) && fl('hama')) G.DZ.add(0.04 * fl('hama'));
-      if (fl('gogyo') && e.fel && G.SLASHFX && G.FOES && G.FOES.beats && G.FOES.beats(G.SLASHFX.curEl(), e.fel)) G.DZ.add(0.03 * fl('gogyo')); }
+      if (fl('gogyo') && e.fel && G.FOES && G.FOES.elK && G.MAGA && G.MAGA.AG && G.FOES.elK(e, G.MAGA.AG().cnt) > 1) G.DZ.add(0.03 * fl('gogyo')); }   /* 身上的屬性勾玉剋得住牠才算（跟 129 的屬性傷害同一個算法） */
     return dm0.apply(this, arguments); };
-  /* 不撓 10：每場第 2 次站起 */
-  (function hd() { if (!G.heroDown || !G.BAL) return G.WAIT(hd, 50); const h0 = G.heroDown; G.heroDown = function () { const B = G.BAL;
-      if (!B.revUsed) B._r2 = 0; else if (fl('tenacity') >= 10 && !B._r2 && (GR.tLv('revive') || 0) > 0) { B._r2 = 1; B.revUsed = false; } return h0.apply(this, arguments); }; })();
   function fLearn(id) { const L = fl(id); if (L >= 10) return; if (pp() < 3 && !free()) { G.UI.toast('巔峰點數不足（需要 3）'); return; }
     if (!free()) d().pp -= 3; fate()[id] = L + 1; R.recalc(); dirty(); G.UI.toast(FB[id][1] + ' Lv' + (L + 1) + (L + 1 === 10 ? '　極：' + FB[id][3] : '')); }
 
@@ -568,7 +566,7 @@ G.MOD(1660, '180_train10', (function () {
   for (const id in X) { const t = GR.TB[id]; if (t) { t.lv10 = X[id][0]; t.d10 = X[id][1]; } }
   /* LV＝幾級；EF＝換算後的級數（6～9 級每級算半級、10 級＝10）；FL＝天命幾級 */
   const LV = id => ((rd() && rd().train) || {})[id] || 0, EF = id => GR.tEff(LV(id)), FL = id => (G.PEAK ? G.PEAK.fl(id) : 0);
-  const qiUp = n => { const r = rd(); r.qi = Math.min(100, (r.qi || 0) + n); }, heal = p => { if (H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * p); };
+  const qiUp = n => { const r = rd(); r.qi = Math.min(100, (r.qi || 0) + n); }, heal = p => { if (H.hp > 0) H.hp = Math.min(H.hpMax, H.hp + H.hpMax * p); }, healL = p => G.STORY.later(1, () => heal(p));   /* healL＝打中、擊倒時的回血晚一格給，不算進吸血（07 每秒 4% 的上限） */
   const alive = e => e && e.st !== 'dead' && e.hp > 0 && !e.ally && !(e.delay > 0), dist = e => Math.hypot(e.x - H.x, (e.y - H.y) * 1.6), PY = () => (G.PARTY && G.PARTY.list) || [];
   const isCd = k => !/^[km]:/.test(k);   /* H.cd 的鍵：k:＝招式鍵、m:＝身法，其他＝武技 */
   /* ---------- 儲存次數 ---------- */
@@ -658,9 +656,9 @@ G.MOD(1660, '180_train10', (function () {
       if (k === 'atk') {
         if (first && LV('calm') >= 5) for (const q in H.cd) if (isCd(q) && H.cd[q] > 0) H.cd[q] = Math.max(0, H.cd[q] - 12);
         if (last && mine && on('x_shugeki') && !a._shu) { a._shu = 1; G.STORY.later(2, () => lane(H.face, 3.2, 0.5, 1.5)); }
-        if (last && first && LV('mend') >= 10 && H.hp < H.hpMax * 0.5) heal(0.02);
-        if (last && fresh && LV('gokei') >= 5 && !e.elite && !e.boss && !e.bb && e.kb) e.kb *= 1.8;
-        if (ST.ring >= 3 && LV('ransen') >= 5 && hs.size >= 3 && !a._rs) { a._rs = 1; heal(0.01); }
+        if (last && first && LV('mend') >= 10 && H.hp < H.hpMax * 0.5) healL(0.02);
+        if (last && LV('gokei') >= 5 && !e.elite && !e.boss && !e.bb) { e._gkT = T; if (e.kb) e.kb *= 1.8; }   /* _gkT：77 打中後會重算擊退，看這個再乘 1.8 */
+        if (ST.ring >= 3 && LV('ransen') >= 5 && hs.size >= 3 && !a._rs) { a._rs = 1; healL(0.01); }
         if (last && first && ST.ring >= 3 && LV('ransen') >= 10 && T >= ST.rsT) { ST.rsT = T + sec(8); G.STORY.later(3, pushRansen); } }
       if ((k === 'atk' || k === 'sk') && e.lz > 4 && fresh && LV('kuzan') >= 5 && G.KT && G.KT.lift) { if (e._kzT !== e._lfT) { e._kzT = e._lfT; e._kzN = 0; } if (e._kzN++ < 3) G.KT.lift(e, e.lz / HH() + 0.35); }   /* 一次浮空最多再抬 3 次 */
       if (k === 'mv' && e.lz > 4 && LV('kuzan') >= 10 && a._qc && !a._kz) { a._kz = 1; qiUp(a._qc / 2); }
@@ -686,7 +684,7 @@ G.MOD(1660, '180_train10', (function () {
     } catch (x) { console.warn(x); } };
   /* ---------- 擊倒 ---------- */
   const ok0 = GR.onKill.bind(GR); GR.onKill = function (e) { ok0(e); try { const a = actOf();
-      if (LV('mend')) heal(0.003 * EF('mend'));
+      if (LV('mend')) healL(0.003 * EF('mend'));
       if (on('x_hidenup') && kindOf(a) === 'hd' && !a._hq) { a._hq = 1; qiUp(a._qc === undefined ? GR.hidenCost(15) : a._qc); }
       if (on('x_hosei') && e && ((e.stun || 0) > 0 || (e.open || 0) > 0)) { const k = HH(); for (const o of G.E) if (o !== e && o.st !== 'dead' && !o.ally && Math.hypot(o.x - e.x, (o.y - e.y) * 1.6) < k * 2.5) o.stun = Math.max(o.stun || 0, o.boss || o.bb ? 20 : 60); }
       if (on('x_renshin')) for (const P of PY()) if (P && P.hp > 0 && P.hpMax) P.hp = Math.min(P.hpMax, P.hp + P.hpMax * 0.05);
