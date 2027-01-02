@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 59_stage.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 劇情站位：誰出場、站哪裡、同一人只有一個
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *            610　59_stage
@@ -450,7 +450,8 @@ G.MOD(705, '69_stand', (function () {
   /* 場景自己畫的東西（外傳、守護之龍、終章的車、攤子、柱子，不是 G.NPC 裡的物件）用這個登記：G.STAND.src(put => put(圖名, x, y 底線, 倍率, 本體))
    * 圖名＝69_stand 表 OBJ 的名字（腳底範圍、大小都在表裡）；倍率＝1 就是表裡的大小，會跟著遠近縮放的給 SC.depth(y)；本體＝會移動的東西要給，正在動就不擋 */
   const BOX = [], SRC = [], src = f => { SRC.push(f); sId = ''; }, mvg = (o, x, y) => { const w = MV.get(o); if (!w || w.x !== x || w.y !== y) { MV.set(o, { x, y, t: w ? G.t : -99 }); return !!w; } return G.t - w.t < 40; },   /* 正在動的（推著走的車、漂流木）不擋 */
-    foot = (D, x, y, e, f, o, g) => { for (const [c, r] of D.s) SO.push({ x: x + c * e * f, y: y - (D.u + D.d * 0.7) * e, ax: r * e, ay: D.d * e, o, g }); },
+    feetOf = (D, x, y, e, f, o, g) => { const L = [], an = o && o.an ? Math.tan(o.an) : 0; for (const [c, r] of D.s) for (const t of an ? [-0.66, 0, 0.66] : [0]) { const q = (c * f + t * r) * e; L.push({ x: x + q, y: y - (D.u + D.d * 0.7) * e + q * an, ax: r * e * (an ? 0.42 : 1), ay: D.d * e, o, g }); } return L; },   /* o.an＝斜著放（弧度）：腳底分成三段順著斜 */
+    foot = (D, x, y, e, f, o, g) => { SO.push(...feetOf(D, x, y, e, f, o, g)); },
     put = (nm, x, y, k, o) => { const D = TB.OBJ[nm]; if (!D) { G.STAND.miss[nm] = SC.id; return; } if (o && mvg(o, x, y)) return; const e = G.HERO_H * Math.abs(k || 1); BOX.push([x - D.w * e * 0.46, y - D.h * e, x + D.w * e * 0.46, y]); foot(D, x, y, e, k < 0 ? -1 : 1, o, 1); };
   const nameOf = n => { const o = n.objd || (n.nav && n.save && 'img:obj_' + (/^O\d/.test(SC.id) ? 'pray_greek' : /^E\d/.test(SC.id) ? 'pray_west' : '')) || ''; let k = o.slice(0, 4) === 'img:' ? o.slice(4) : /^obj_/.test(o) ? o : n.qsimg ? (/_objs_(obj_.+)_webp$/.exec(n.qsimg) || [])[1] : ''; return k && k.slice(0, 4) === 'obj_' ? k.slice(4) : ''; };
   function solids() { if (sId === SC.id && G.t - sT0 < 12 && sN === G.NPC.length) return SO; sId = SC.id; sT0 = G.t; sN = G.NPC.length; SO = [];
@@ -516,5 +517,5 @@ G.MOD(705, '69_stand', (function () {
     n._dg = o + Math.max(-0.7, Math.min(0.7, w - o)); return y + n._dg; }
   /* 剛進地圖：畫面亮起來以前先排好 */
   let mp = null, mt = 0; function tick() { resid(); if (mp !== SC.id) { mp = SC.id; mt = G.t; side = 0; } if (G.t - mt < 12) for (let i = 0; i < 6; i++) { T0 = -1; step(); } }
-  G.STAND = { owner, fitW, turn, head, around, SLOT, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = hvx = 0; hy0 = hx9 = null; }, lag, miss: {}, solids, src, inside, veil, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
+  G.STAND = { owner, fitW, feet: (nm, x, y, k, o) => (TB.OBJ[nm] ? feetOf(TB.OBJ[nm], x, y, G.HERO_H * Math.abs(k), k < 0 ? -1 : 1, o, 1) : []), wide: nm => (TB.OBJ[nm] || { w: 1 }).w, tall: nm => (TB.OBJ[nm] || { h: 0 }).h, re: () => { sId = ''; }, turn, head, around, SLOT, reset: () => { side = -(H.face || 1); sT = 0; lT = T0 = -1; hv = hvx = 0; hy0 = hx9 = null; }, lag, miss: {}, solids, src, inside, veil, sign, block, ppl, dodge, TAIL, SPOT, slide, step, tick, line, taken };
 }));

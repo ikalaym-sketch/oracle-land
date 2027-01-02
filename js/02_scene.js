@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 02_scene.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
- * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 說明    : 場景：碰撞、遠近縮放、鏡頭、地圖載入、互動點、走路修正、傳點落點
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *             30　02_scene
@@ -288,9 +288,9 @@ G.MOD(240, '24_nav', (function () {
   const BNAME = { crate: '木箱', barrel: '木桶', jar: '陶甕', bamboo_fence: '竹籬', stone_lantern: '石燈籠', shimenawa_post: '注連繩柱', ice_pillar: '冰柱', snow_pile: '雪堆', dead_wood: '枯木', lava_rock: '熔岩石', cloud_stone: '雲石', damaged_statue: '破損石像' };
   const add = o => { N.list.push(o); G.NPC.push(o); };
   N.gone = {};   // r3.100.0：本次遊玩中已打破的定點雜物（換圖回來不再出現）
-  function breakable(u, b, x, y) { const key = SC.id + '|' + Math.round(x / 8) + '|' + Math.round(y / 8); if (N.gone[key]) return;
-    const o = { nav: 1, u, k: b + '_intact', base: b, x, y, label: BNAME[b.replace(/^break_[a-z]+_/, '')] || '雜物' };
-    o.run = () => { if (o.broken) return; o.broken = 1; N.gone[key] = 1; o.k = o.base + '_broken'; SC.shake = 4; G.AU && G.AU.sfx && G.AU.sfx('hit');
+  function breakable(u, b, x, y, ex) { const key = SC.id + '|' + Math.round(x / 8) + '|' + Math.round(y / 8); if (N.gone[key]) return;
+    const o = { nav: 1, u, k: b + '_intact', base: b, x, y, label: BNAME[b.replace(/^break_[a-z]+_/, '')] || '雜物', ...ex };   /* ex：24_obst 放的（自己畫的圖 od、名稱） */
+    o.run = () => { if (o.broken) return; o.broken = 1; N.gone[key] = 1; o.k = o.base + '_broken'; if (o.od && G.VX && G.VX.debris2) G.VX.debris2({ x, y, n: 4, spd: 0.6, k: 0.6 }); SC.shake = 4; G.AU && G.AU.sfx && G.AU.sfx('hit');
       G.STORY.later(60, () => { N.list = N.list.filter(q => q !== o); G.NPC = G.NPC.filter(q => q !== o); G.FX.push({ k: 'dust', x: o.x, y: o.y, t: 0, life: 18 }); });   // r3.100.0：打破、掉落後 1 秒消失
       const d = SC.def, lv = d.lv || 1, R = G.RPG, sp = () => ({ x: o.x + (Math.random() - 0.5) * 30, y: o.y + 6, t: 0 });
       G.LOOT.push(Object.assign(sp(), { kind: 'gold', v: Math.round(3 + lv * 1.5 + Math.random() * 6) }));
@@ -331,7 +331,7 @@ G.MOD(240, '24_nav', (function () {
     for (let t = 0; t < 160; t++) { const dx = dir * (150 + rnd() * 420), dy = (t < 100 ? -1 : 1) * (40 + rnd() * 120);   // 先找靠房舍那一側（畫面上方），找不到才用下緣
       const q = edgeAt(d, s[0] + dx, s[1] + dy, dy < 0 ? -1 : 1); if (q && reach(q[0], q[1] + 30) && far(q, avoid, 130) && far(q, nodes, 90) && !(G.OCC && G.OCC.hid(q[0], q[1]) > 0.3)) return q; }   /* 被馬車、攤子擋住的地方不放 */
     for (let t = 0; t < 300; t++) { const q = SC.randSpot('open', rnd, avoid, 140); if (q && reach(q[0], q[1])) return q; } return null; }
-  N.homeHere = homeHere;
+  N.homeHere = homeHere; Object.assign(N, { breakable, exitPt, need, unit });
   const en0 = G.STORY.onEnter.bind(G.STORY);
   G.STORY.onEnter = function (id) { en0(id); N.list = []; const d = G.D.scenes[id]; if (!d) return; const rg = REG(d, id), ru = 'pr_' + rg, PL = G.PLACE && G.PLACE[id];
     Promise.all([need(ru), need('pr_deco')]).then(() => { if (SC.id !== id) return; const u = unit(ru), ud = unit('pr_deco'); if (!u) return;
@@ -342,7 +342,7 @@ G.MOD(240, '24_nav', (function () {
         /* r3.107.1：城鎮不放可打破／可撿取的雜物（PL.brk 不再擺） */
         return; }
       if ((d.safe || homeHere() || (d.dungeon && /_01$/.test(id))) && !N.list.some(o => o.save)) { const q = stoneSpot(d, id, avoid); if (q) saveStone(u, 'save_shrine_' + rg + '_idle', q[0], q[1]); }
-      if (!d.safe && !d.boss && d.spawn) {   // 野外：路邊 2～3 個一組
+      if (!d.safe && !d.boss && d.spawn && !(G.OBST && G.OBST.enter(id))) {   // 野外：路邊 2～3 個一組（有登記障礙物擺法的圖由 24_obst 放）
         /* r3.107.1：每張地圖最多 2 個、單獨擺放，彼此至少相隔地圖寬 35%（不再 2～3 個擠在一起） */
         const L = BRK[rg] || BRK.village, put = [], MAXB = d.explore ? 3 : 2;   // r3.108.0：探索區 3 個
         for (let k = 0; k < 16 && put.length < MAXB; k++) { const c = SC.randSpot('edge', null, avoid, 160); if (!c) continue; if (put.some(p => Math.abs(p[0] - c[0]) < d.w * 0.35)) continue; put.push(c); avoid.push(c);
@@ -356,11 +356,11 @@ G.MOD(240, '24_nav', (function () {
   const dn0 = G.drawNpc;
   /* 祈願石頂端的微光：柔邊光點（原本是硬邊圓片，晚上看起來像一顆球） */
   const glim = (x, y, a) => { if (!G.AMBX || !G.AMBX.glow) return; const r = 11 + a * 8; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.drawImage(G.AMBX.glow('255,226,150'), x - r, y - r, r * 2, r * 2); ctx.restore(); };
-  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.save && G.OBJIMG) { const id = SC.id || '', pk = /^O\d/.test(id) ? 'obj_pray_greek' : /^E\d/.test(id) && !/無名之島/.test((G.D.scenes[id] || {}).name || '') ? 'obj_pray_west' : null; if (pk) { G.OBJIMG(n, pk); if (n._top) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07); glim(n.x, n._top + 8, a); } return; } }   /* r3.658.0：外傳祈願臺（港口／希臘） */ if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;   /* r3.169.0：兩岸城新圖不畫舊像素立牌（城南告示牌換新圖） */ const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
+  G.drawNpc = function (n) { if (!n.nav) return dn0(n); if (n.od) return n.od(n); if (n.save && G.OBJIMG) { const id = SC.id || '', pk = /^O\d/.test(id) ? 'obj_pray_greek' : /^E\d/.test(id) && !/無名之島/.test((G.D.scenes[id] || {}).name || '') ? 'obj_pray_west' : null; if (pk) { G.OBJIMG(n, pk); if (n._top) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07); glim(n.x, n._top + 8, a); } return; } }   /* r3.658.0：外傳祈願臺（港口／希臘） */ if (n.k === 'sign_village_idle' && SC.id === 'hub_city') return;   /* r3.169.0：兩岸城新圖不畫舊像素立牌（城南告示牌換新圖） */ const hh = drawProp(n.u, n.k, n.x, n.y, n.h);
     if (n.save && hh) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.07), y = n.y - hh * 0.92; glim(n.x, y, a); } };
   const st0 = G.STORY.step.bind(G.STORY);
   G.STORY.step = function () { st0(); if (G.UI.near && !G.UI.near.amb) return; let best = 44 * G.SC.depth(G.H.y), pick = null;
-    for (const o of N.list) { if (o.broken || o.deco) continue; const d = Math.hypot(G.H.x - o.x, (G.H.y - o.y) * 1.6); if (d < best) { best = d; pick = o; } }
+    for (const o of N.list) { if (o.broken || o.deco) continue; const d = Math.hypot(Math.max(0, Math.abs(G.H.x - o.x) - (o.rx || 0)), (G.H.y - o.y) * 1.6); if (d < best) { best = d; pick = o; } }
     if (pick) G.UI.near = { label: pick.label, kind: 'look', run: () => pick.run() }; };
   /* 開機先載常用地區包 */
   setTimeout(() => { need('pr_village'); need('pr_shrine'); need('pr_deco'); }, 300);
@@ -444,6 +444,111 @@ G.MOD(240, '24_nav', (function () {
     const f = chop(S, W, [3], () => { S.rm('blk'); S.say([say('bandit_man', '誰准你動我們的門！')], () => { W.open('bandit_done', 1.3); S.fight('山賊', [{ t: ['bandit_knife', 'bandit_axe', 'sanzoku'], n: 5 }, { t: ['bandit_archer', 'bandit_knife'], n: 3, elite: '山賊小頭目', eliteT: 'bandit_leader', eliteK: 3 }], () => thanks(S, W, h, T, { e, gift: 2.8 })); }); });
     talk(S, W, '山賊的路障', [], ['自己打', [], () => hint(S)], [men() && [1, '請士兵一起推', () => S.say([say('soldier_man', '一起推！一、二、三！')], () => { S.off(f); W.open('bandit_done', 1.3); S.say([nar('（山賊看到人多，跑了。）')], () => thanks(S, W, h, T, { e })); })]]); });
 })();
+}));
+
+/* ■ 24_obst
+ * 說明    : 野外地圖的障礙物（石頭、倒樹、小船、馬防柵、油甕…）。擺法、機會、大小都在 data/table/24_obst.json。
+ *           一、進圖時由 24_nav 放雜物的地方叫 G.OBST.enter：這張圖有登記、沒有任務／事件／頭目 → 抽一種擺法，取代原本隨機放的 2～3 個雜物；有任務的圖照舊。
+ *             ・同一張圖 10 分鐘內擺法一樣，過了才重抽，不會跟上一次一樣；每種地圖各有一袋 20 支籤，抽完才重來。
+ *             ・避開主角、出入口、祈願石、站著的人、原本就有的固定物件；擺完用 8 點格走一遍，走不到出口或少一大塊就換一組。
+ *           二、擋路走 59 的 G.STAND.src（人、妖怪、夥伴同一套）；H 類另外擋箭和子彈（03 projStep、76 projStep、139 shoot、205 prjStep 會問 G.OBST.shot）。
+ *           三、妖怪被打飛撞上（03 G.KBX 會問 G.OBST.slam）：多扣一次血、暈 1 秒；大隻的、頭目不受影響。
+ *           四、有作用的（F）：油甕（妖怪碰到就燒）、撒菱（走慢）、火藥桶（打破爆炸）、滾木架（往前滾）、米袋（回一點血）。
+ *           五、進圖以後才開始演戲、世界事件、頭目戰、護送：整批淡掉、不擋路，結束再回來。
+ *           畫在 OCC（跟終章的固定物件同一條路），不放進 G.NPC，任務清人、換角色都不會碰到它。
+ * 依賴    : 24_nav（breakable、exitPt）、25_walk（SC.snap）、48_occlude（OCC.add）、69_stand、22_event（EV）、130_icons（ICO.burst）、76_vfx／86_fx2。
+ */
+G.MOD(245, '24_obst', (function () {
+  'use strict';
+  const SC = G.SC, H = G.H, N = G.NAV, ctx = G.ctx, T = G.DATA['24_obst'].T, hk = y => G.HERO_H * SC.depth(y), any = L => L[Math.floor(Math.random() * L.length)], R01 = (a, b) => a + Math.random() * (b - a);
+  const mix = L => { L = L.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
+  const GS = [1, 0.64, 0.84, 0.73], LAST = {}, BAG = {};
+  let L = [], al = 0, mid = '', FIRE = [], ROLL = [], nN = -1, qb = 0;
+  const key = k => 'ob_' + k, war = o => /^war_/.test(o.p), usable = (o, th) => (T.OB[o].m && !T.OB[o].m.includes(th) ? T.OB[o].alt : o);
+  /* ---------- 一、這張圖現在能不能擺 ---------- */
+  const has = id => !!T.MAP[id] && G.CHEAT.on.obst;
+  const evOn = () => { const E = G.EV && G.EV.cur; return !!(E && !E.done); };
+  const busyAt = id => { const E = G.EV, w = E && E.world ? E.world() : {}, S = G.SAVE.data; return !!((E && E.busyX && E.busyX(id)) || evOn() || (w.map === id && w.k && !w.done) || (G.MYE && G.MYE.cur) || (S.war && S.war.map === id) || (G.HKID && G.HKID.busy(id)) || (G.GDROAM && G.ROAMIDS && G.ROAMIDS.has(id) && G.GDROAM.busy(id)) || (G.ENDING && G.ENDING.cine)); };
+  const hideNow = () => { const B = G.BOSS && G.BOSS.enc, E = G.EV && G.EV.cur, Q = G.QSTAGE; return !!((B && !B.done) || (E && !E.done && !E.quiet) || (G.QWAVE && G.QWAVE.on) || (Q && (Q.Z || Q.C || Q.K || Q.R)) || (G.KENGO && G.KENGO.on) || (G.ENDING && G.ENDING.cine) || qb); };
+  /* ---------- 二、抽擺法、換成座標 ---------- */
+  function cols(d) { const o = {}; let a = 1e9, b = -1; for (let x = 0; x < d.w; x += 8) { let y0 = 0, y1 = 0, n = 0; for (let y = 200; y < d.h; y += 4) if (SC.walkable(x, y)) { if (!n) y0 = y; y1 = y; n++; } if (n > 30) { o[x] = [y0 + 14, y1 - 10]; a = Math.min(a, x); b = Math.max(b, x); } } return { o, a: a + 40, b: b - 40 }; }
+  function build(set, th, C) { const A = T.TH[th], K = { R: any(A.R) }, lp = any(A.L), out = []; K.L = lp[0]; K.l = lp[1]; K.B = any(A.B); const gs = Math.random() < 0.5 ? GS : [GS[1], GS[0], GS[3], GS[2]];
+    const px = u => Math.round((C.a + (C.b - C.a) * u) / 8) * 8, kind = r => (r[0] === '=' ? usable(r.slice(1), th) : K[r]), long = k => /^(tree|log|pillar)$/.test(k), tilt = k => (long(k) ? R01(6, 20) : k === 'skiff' ? R01(4, 13) : 0) * (Math.random() < 0.5 ? -1 : 1) * Math.PI / 180;
+    const mk = (r, x, y, g, rel) => { const k = kind(r), o = T.OB[k], free = r[0] !== '='; return { k, x, y, w: +(o.w * rel * (free && /^[RL]$/.test(r) ? gs[g] * R01(0.95, 1.06) : 1)).toFixed(2), an: free ? tilt(k) : 0, fl: free ? (Math.random() < 0.5 ? 1 : 0) : g }; };
+    for (const [r, u, v, g, rel, sat] of set) { const x = px(u), c = C.o[x]; if (!c) continue;
+      if (r === 'B') { out.push({ b: K.B, x, y: c[0] + (c[1] - c[0]) * v }); continue; }
+      if (r === 'G') { /* 關口：上、下兩段排滿，中間留 v 成的缺口；一排一排往後退著接，中間沒有縫 */ const B = c[1] - c[0], gp = Math.max(B * v, 3.2 * G.HERO_H), m = (c[0] + c[1]) / 2, st = 0.6 * G.HERO_H; for (let y = c[0] - 6; y < m - gp / 2; y += st * SC.depth(y)) out.push({ k: 'fence', x: x + (m - gp / 2 - y) * 0.95, y, w: T.OB.fence.w, an: 0, fl: 0 }); for (let y = c[1] + 8; y > m + gp / 2; y -= st * SC.depth(y)) out.push({ k: 'fence', x: x + (y - m - gp / 2) * 0.95, y, w: T.OB.fence.w, an: 0, fl: 0 }); continue; }
+      const M = mk(r, x, c[0] + (c[1] - c[0]) * v, g, rel); out.push(M);
+      for (const [r2, dx, dy, q] of sat || []) { const s = mk(r2, 0, 0, g, q); s.x = M.x + dx * (M.w + s.w) / 2 * hk(M.y); s.y = Math.max(c[0], Math.min(c[1], M.y + dy * hk(M.y))); out.push(s); } }
+    return out; }
+  const feet = o => { const D = T.OB[o.k]; return D && D.s ? G.STAND.feet(D.s, o.x, o.y, o.w / G.STAND.wide(D.s) * SC.depth(o.y) * (o.fl ? -1 : 1), o) : []; };
+  /* 不能擋到的地方：[x, y, 橫向要空多少（主角高）, 直向] */
+  function keep(d) { const P = [[H.x, H.y, 1.2, 0.7]]; for (const p of d.portals || []) { const q = N.exitPt(p); P.push([q.x, q.y, 2, 1.1]); if (p.arrival) P.push([p.arrival[0], p.arrival[1], 2, 1.1]); } for (const o of N.list) P.push([o.x, o.y, 1, 0.6]); for (const q of (G.TIDESEAT && G.TIDESEAT()) || []) P.push([q[0], q[1], 1.5, 1.2]);   /* 第 10 章的避潮台 */
+    for (const n of G.NPC) if (n && n.x > -900 && !n.nav && !n.follow && !n.fly) P.push([n.x, n.y, 1, 0.6]); return P; }
+  const hitP = (F, P) => P.some(([x, y, rx, ry]) => { const k = hk(y); return F.some(q => Math.hypot((x - q.x) / (q.ax + rx * k), (y - q.y) / (q.ay + ry * k)) < 1); });
+  /* 從主角站的地方走一遍：每個出口都到得了，而且沒有被圍起來的一大塊 */
+  function open9(d, F, P) { const g = 8, w = Math.ceil(d.w / g), h = Math.ceil(d.h / g), M = new Uint8Array(w * h); let all = 0;
+    for (let j = 25; j < h; j++) for (let i = 0; i < w; i++) { const x = i * g + 4, y = j * g + 4; if (!SC.walkable(x, y)) continue; const k = hk(y); let b = 0; for (const q of F) { const ax = q.ax + 0.34 * k, ay = q.ay + 0.13 * k, dx = x - q.x, dy = y - q.y; if (dx < ax && dx > -ax && dy < ay && dy > -ay && Math.hypot(dx / ax, dy / ay) < 1) { b = 1; break; } } M[j * w + i] = b ? 3 : 1; }
+    const near = (x, y) => { const i = Math.round((x - 4) / g), j = Math.round((y - 4) / g); for (let r = 0; r < 9; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = (j + b) * w + i + a; if (i + a >= 0 && i + a < w && (M[c] & 1) && M[c] !== 3) return c; } return -1; };
+    const flood = (s, ok, f) => { const Q = [s], S = new Uint8Array(w * h); S[s] = 1; while (Q.length) { const c = Q.pop(), i = c % w; f(c); for (const e of [i ? c - 1 : -1, i < w - 1 ? c + 1 : -1, c - w, c + w]) if (e >= 0 && e < S.length && !S[e] && ok(M[e])) { S[e] = 1; Q.push(e); } } return S; };
+    const s = near(H.x, H.y); if (s < 0) return false; let n = 0; flood(s, v => v > 0, c => { if (M[c] === 1) all++; }); const S = flood(s, v => v === 1, () => n++);
+    if (n < all * 0.93) return false; for (const p of d.portals || []) { const q = N.exitPt(p), c = near(q.x, q.y); if (c < 0 || !S[c]) return false; } return true; }
+  function fit(d, set, th, C, P, S0) { const out = [], F = []; for (const o of build(set, th, C)) { const x0 = o.x; let ok = 0;
+      for (const dx of o.k === 'fence' ? [0] : [0, 40, -40, 80, -80, 120, -120]) { o.x = x0 + dx; if (!SC.walkable(o.x, o.y)) continue; const f = o.b ? [{ x: o.x, y: o.y, ax: 0.3 * hk(o.y), ay: 0.12 * hk(o.y) }] : feet(o); const k = hk(o.y); if (hitP(f, P) || S0.some(s => f.some(q => Math.hypot((s.x - q.x) / (q.ax + s.ax + 0.3 * k), (s.y - q.y) / (q.ay + s.ay + 0.45 * k)) < 1))) continue; if (dx && out.some(b => b.k && b.k !== 'fence' && Math.hypot((b.x - o.x) / ((b.w + (o.w || 0.6)) * 0.36 * k), (b.y - o.y) / (0.9 * k)) < 1)) continue;   /* 為了讓位挪過來的，不疊在自己人身上 */ ok = 1; out.push(o); if (!o.b) F.push(...f); break; }
+      if (!ok && o.k === 'fence') return null; }
+    return out.some(o => o.k) || !set.some(e => e[0] !== 'B') ? (open9(d, F, P) ? out : null) : null; }
+  function pick(id, th) { const la = LAST[id], f = OB.force; if (f) return [[f, mix(T.SET[f].map((_, i) => i))]]; let B = BAG[th]; if (!B || !B.length) { B = BAG[th] = []; const od = T.ODD[T.TH[th].o]; for (const k in od) for (let i = 0; i < od[k]; i++) B.push(k); BAG[th] = B = mix(B); }
+    let i = B.findIndex(k => !la || k !== la.lk); if (i < 0) i = 0; const lk = B.splice(i, 1)[0]; return [lk].concat(mix(Object.keys(T.ODD[T.TH[th].o]).filter(k => k !== lk && (!la || k !== la.lk)))).map(k => [k, mix(T.SET[k].map((_, j) => j))]); }
+  /* ---------- 三、進圖 ---------- */
+  function enter(id) { L = []; FIRE = []; ROLL = []; al = 0; mid = ''; if (!has(id) || busyAt(id)) return false; const d = SC.def, th = T.MAP[id], P = keep(d), S0 = G.STAND.solids().filter(q => !(q.o && q.o.nav)).slice(), la = LAST[id]; let got = null;
+    if (la && !OB.force && Date.now() - la.t < 600000) got = la; else { const C = cols(d); if (C.b < 0) return false; for (const [lk, gs] of pick(id, th)) { for (const gi of gs) { const q = fit(d, T.SET[lk][gi], th, C, P, S0); if (q) { got = LAST[id] = { lk, gi, L: q, t: Date.now() }; break; } } if (got) break; } }
+    if (!got) return false; OB.cur = got.lk + (got.gi + 1); const ks = [...new Set(got.L.filter(o => o.k && !war(T.OB[o.k])).map(o => o.k))].concat(got.L.some(o => o.k === 'logs') ? ['logs2'] : [], got.L.some(o => o.k === 'powder') ? ['powder2'] : []);
+    const src = k => 'a/' + (k === 'logs2' ? 'p/objs/camp_logtrap_done' : k === 'powder2' ? 'p/objs/camp_pi_powder_done' : T.OB[k].p) + '.webp', bk = [...new Set(got.L.filter(o => o.b).map(o => o.b))], wait = ks.map(k => G.ASSET.img(key(k), src(k)));
+    for (const b of bk) { const D = T.BK[b]; wait.push(D.p ? G.ASSET.img(key(b), 'a/' + D.p + '.webp') : N.need('pr_' + D.b.split('_')[1])); } if (got.L.some(o => o.k && war(T.OB[o.k]))) G.VX.x2('x2_war');
+    Promise.all(wait).then(() => { if (SC.id !== id || SC.def !== d) return; mid = id; qb = 0; G.STAND.re(); al = SC.trans || G.t - (OB._t || 0) < 90 ? 1 : 0; L = got.L.filter(o => o.k && !o.gone && !(la === got && hitP(feet(o), P)));
+      for (const o of got.L) if (o.b) { const D = T.BK[o.b]; if (D.p) N.breakable(null, D.b, o.x, o.y, { k: D.p.split('/').pop(), label: D.n, od: n => n.broken || pic(key(o.b), n.x, n.y, D.w, 0, 0, 1) }); else N.breakable(N.unit('pr_' + D.b.split('_')[1]), D.b, o.x, o.y); }
+      for (const o of L) { o.al = 1; if (T.OB[o.k].t === 'F' && o.k !== 'cal') act(o); }
+      for (const e of G.E) if (e.st !== 'dead' && !e.boss && !e.bb && G.STAND.inside(e.x, e.y)) { const q = SC.snap(e.x, e.y, 'open', 220); if (q) { e.x = q[0]; e.y = q[1]; } } }).catch(x => console.warn('obst', x)); return true; }
+  /* ---------- 四、打得動的 ---------- */
+  const OFF = o => { if (o.off) return false; o.off = 1; o.gone = 1; o.offT = G.t; if (o.n) { N.list = N.list.filter(q => q !== o.n); G.NPC = G.NPC.filter(q => q !== o.n); } return true; };
+  const RUN = { oil: o => burn(o), powder: o => boom(o), logs: o => roll(o), rice: o => { if (!OFF(o)) return; SC.shake = 4; G.AU && G.AU.sfx && G.AU.sfx('hit'); G.VX.debris2({ x: o.x, y: o.y, n: 4, spd: 0.6, k: 0.7 }); const v = Math.round(H.hpMax * 0.1); H.hp = Math.min(H.hpMax, H.hp + v); G.NUMS.push({ x: H.x, y: H.y - hk(H.y) - 8, v: '+' + v, heal: true, t: 0 }); } };
+  function act(o) { const D = T.OB[o.k]; o.n = { nav: 1, k: D.p.split('/').pop(), x: o.x, y: o.y, label: D.n, rx: o.w * 0.5 * hk(o.y), od: () => {}, run: () => RUN[o.k](o) }; N.list.push(o.n); G.NPC.push(o.n); }
+  const foes = (x, y, r) => G.E.filter(e => e.st !== 'dead' && e.hp > 0 && !(e.delay > 0) && Math.hypot(e.x - x, (e.y - y) * 1.6) < r), hurt = (e, m, big) => { G.damageOni(e, m, !!big, false, { rune: 1 }); };
+  const chain = (x, y, t) => G.STORY.later(t, () => { for (const o of L) if (!o.off && Math.hypot(o.x - x, (o.y - y) * 1.4) < 210) { if (o.k === 'oil') burn(o); else if (o.k === 'powder') boom(o); } });
+  function burn(o) { if (!OFF(o)) return; const k = SC.depth(o.y); G.VX.s2('fx_blast', { x: o.x, y: o.y, k: 1.3, life: 24 }); for (const [dx, dy] of [[0, 0], [-46, 8], [46, 6]]) G.VX.burn2({ x: o.x + dx * k, y: o.y + dy * k, r: 1, life: 240 }); SC.shake = Math.max(SC.shake || 0, 4); FIRE.push({ x: o.x, y: o.y, r: 105 * k, t: 240 }); chain(o.x, o.y, 18); }
+  function boom(o) { if (!OFF(o)) return; G.VX.blast({ x: o.x, y: o.y, r: 1.6 }); SC.shake = Math.max(SC.shake || 0, 8); const k = SC.depth(o.y); for (const e of foes(o.x, o.y, 170 * k)) { hurt(e, 3, 1); e.kb = Math.sign(e.x - o.x || 1) * 9 / (e.ratio || 1); }
+    if (Math.hypot(H.x - o.x, (H.y - o.y) * 1.6) < 96 * k) G.hurtHero(Math.round(H.hpMax * 0.1 / Math.max(0.2, 1 - G.RPG.S.def / (G.RPG.S.def + G.DEFK()))), o.x); chain(o.x, o.y, 14); }
+  function roll(o) { if (!OFF(o)) return; const dir = H.x < o.x ? 1 : -1; SC.shake = 6; G.AU && G.AU.sfx && G.AU.sfx('hit'); for (let i = 0; i < 3; i++) ROLL.push({ x: o.x + dir * i * 20, y: o.y + 8 + (i - 1) * 24, dir, t: -i * 8, hs: new Set(), a: 1 }); }
+  /* ---------- 五、每格 ---------- */
+  function step() { if (!mid) return; if (SC.id !== mid) { L = []; FIRE = []; ROLL = []; mid = ''; return; }
+    if (G.t % 60 === 0) qb = G.EV && G.EV.busyX && G.EV.busyX(mid) ? 1 : 0;   /* 走進來以後才接到、會用到這張圖的任務 */ const to = hideNow() ? 0 : 1; al += Math.max(-0.04, Math.min(0.04, to - al)); for (const o of L) if (o.n) o.n.deco = al < 0.5 ? 1 : 0;
+    if (G.t % 30 === 0 && G.NPC.length !== nN) { nN = G.NPC.length; const P = G.NPC.filter(n => n && n.x > -900 && !n.nav && !n.follow && !n.deco && !n.walking && n.st !== 'walk' && !(G.PARTY && G.PARTY.list.includes(n))).map(n => [n.x, n.y, 0.3, 0.2]); if (P.length) for (const o of L) if (!o.off && hitP(feet(o), P)) { OFF(o); o.out = 1; } }   /* 後來才站出來的人：那一件自己收掉 */
+    for (const o of L) if (o.off && (o.out || G.t - o.offT > 150)) o.al = Math.max(0, o.al - 0.03); if (G.t % 60 === 0) L = L.filter(o => o.al > 0);
+    if (al >= 0.5 && G.t % 10 === 0) for (const o of L) { if (o.off) continue; if (o.k === 'cal') for (const e of foes(o.x, o.y, o.w * 0.5 * hk(o.y))) { if (e.bb || e.boss) continue; e.db = e.db || {}; e.db.slow = Math.max(e.db.slow || 0, 55); e.slowT = Math.max(e.slowT || 0, 30); } else if (o.k === 'oil' && foes(o.x, o.y, 46 * SC.depth(o.y)).length) burn(o); }
+    for (const f of FIRE) if (--f.t % 30 === 0) for (const e of foes(f.x, f.y, f.r)) { const kb = e.kb; G.damageOni(e, 0.35, false, false, { rune: 1, dot: 1 }); e.kb = kb; } if (FIRE.length) FIRE = FIRE.filter(f => f.t > 0);
+    for (const r of ROLL) { if (++r.t < 0) continue; r.x += r.dir * 7.5; if (r.t > 74 || !SC.walkable(r.x, r.y)) { r.a -= 0.06; continue; } if (r.t % 8 === 0) G.FX.push({ k: 'dust', x: r.x - r.dir * 20, y: r.y, t: 0, life: 16 }); for (const e of G.E) if (e.st !== 'dead' && e.hp > 0 && !r.hs.has(e) && Math.abs(e.x - r.x) < 40 && Math.abs(e.y - r.y) < 30) { r.hs.add(e); hurt(e, 1.5, 1); if (!e.bb && !e.boss) { e.kb = r.dir * 9 / (e.ratio || 1); e.stun = Math.max(e.stun || 0, 40); } } } if (ROLL.length) ROLL = ROLL.filter(r => r.a > 0); }
+  /* ---------- 六、擋箭、撞上去 ---------- */
+  const inF = (o, x, y, ax, ay) => { const k = hk(o.y); return Math.abs(x - o.x) < o.w * k && Math.abs(y - o.y) < k && feet(o).some(q => Math.hypot((x - q.x) / (q.ax + ax * k), (y - q.y) / (q.ay + ay * k)) < 1); };
+  function shot(x, y, z) { if (!L.length || al < 0.5) return false; for (const o of L) if (!o.off && T.OB[o.k].t === 'H' && inF(o, x, y, 0, 0.08)) { const t = o.cT || 0; if (G.t - t > 6) { o.cT = G.t; if (G.ICO) G.ICO.burst({ x, y }, 'fxp_rock_chip', 2, { z: z ? z / hk(y) : 0.5, k: 0.7 }); } return true; } return false; }
+  function slam(e, nx) { if (!L.length || al < 0.5 || e.bb || e.boss || e.st === 'dead') return false; for (const o of L) { if (o.off || o.k === 'cal' || !inF(o, nx, e.y, 0.1, 0.04) || Math.abs(nx - o.x) > Math.abs(e.x - o.x)) continue;
+      const v = Math.abs(e.kb) * (e.ratio || 1), big = e._fc === 'giant' || (e.ratio || 1) > 1.6; e.kb = 0; if (o.k === 'oil') { burn(o); return true; } if (o.k === 'powder' && v >= 0.075 * hk(e.y)) { boom(o); return true; } if (v < 0.075 * hk(e.y) || big || (e._obT || 0) > G.t || !(e.hp > 0)) return true; e._obT = G.t + 90;
+      hurt(e, o.k === 'abatis' ? 1.6 : 1, 1); e.kb = 0; e.stun = Math.max(e.stun || 0, 60); SC.shake = Math.max(SC.shake || 0, 4); if (G.ICO) G.ICO.burst({ x: nx, y: e.y }, 'fxp_rock_chip', 4, { z: 0.6 }); G.FX.push({ k: 'dust', x: nx, y: e.y, t: 0, life: 18 }); return true; } return false; }
+  /* 妖怪往 f 那邊退，1.5 個主角高以內會不會撞到東西（330 G.BLOW 用） */
+  const back = (e, f) => { if (!L.length || al < 0.5) return false; const k = hk(e.y); return L.some(o => !o.off && o.k !== 'cal' && feet(o).some(q => { const d = (q.x - e.x) * f - q.ax; return d > -0.1 * k && d < 1.5 * k && Math.abs(q.y - e.y) < q.ay + 0.02 * k; })); };
+  /* ---------- 七、畫 ---------- */
+  function pic(k, x, y, w, an, fl, a) { const im = G.IMG[k]; if (!im || a <= 0) return; const q = hk(y), W = w * q, hh = W * im.height / im.width; if (G.shE) G.shE(ctx, x, y - 0.03 * q, W * 0.46, Math.min(0.2 * q, W * 0.11), null, 0.3 * a); ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y - hh / 2); if (an) ctx.rotate(an); if (fl) ctx.scale(-1, 1); ctx.drawImage(im, -W / 2, -hh / 2, W, hh); ctx.restore(); }
+  const wk2 = { war_fence: 1.72, war_abatis: 1.28, war_bamboo_cart: 1.3, war_cannon: 1.22, war_ricepile: 0.94, war_oil: 0.51, war_oil_used: 0.51, war_caltrop: 1.06 };   /* 合戰圖集原本的寬（主角高） */
+  function draw(o) { const V = SC.view(), D = T.OB[o.k]; if (Math.abs(o.x - SC.cam.x) > V.vw / 2 + o.w * 80) return; const k = hk(o.y), h = G.STAND.tall(D.s) * o.w / (G.STAND.wide(D.s) || 1) * k, k0 = hk(H.y);
+    /* 主角走到後面被擋住：變半透明（跟 348、48 同一條規則） */
+    const t = h > G.HERO_H * 0.8 && H.y < o.y - 3 && H.y - k0 * 0.55 > o.y - h && Math.abs(H.x - o.x) < o.w * k * 0.42 ? 0.5 : 1; o._a = o._a === undefined ? t : o._a + (t - o._a) * 0.14; const a = o._a * al * o.al; if (a <= 0.01) return;
+    if (war(D)) { const n = o.off && o.k === 'oil' ? 'war_oil_used' : D.p; if (o.off && o.k === 'rice') return; if (G.shE && o.k !== 'cal') G.shE(ctx, o.x, o.y - 0.03 * k, o.w * k * 0.44, 0.1 * k, null, 0.28 * a); G.VX.draw2(ctx, n, 0, o.x, o.y, o.w / wk2[D.p], { flip: !!o.fl, a }); return; }
+    pic(key(o.k + (o.off && /^(logs|powder)$/.test(o.k) ? '2' : '')), o.x, o.y, o.w, o.an, o.fl, a); }
+  function log9(r) { const im = G.IMG[key('logs2')]; if (!im || r.t < 0) return; const w = hk(r.y) * 1.4, sx = im.width * 0.2, sy = im.height * 0.7, sw = im.width * 0.6, sh = im.height * 0.29, h = w * sh / sw; ctx.save(); ctx.globalAlpha *= Math.max(0, r.a); ctx.translate(r.x, r.y - h / 2 - Math.abs(Math.sin(r.t * 0.22)) * 9); ctx.rotate(Math.sin(r.t * 0.22) * 0.06); ctx.drawImage(im, sx, sy, sw, sh, -w / 2, -h / 2, w, h); ctx.restore(); }
+  (function hk9() { const OC = G.OCC; if (!OC || !OC.add || !G.STAND || !G.STAND.feet || !G.NPCLIFE) return G.WAIT(hk9, 80); const oa = OC.add.bind(OC);
+    OC.add = function (Ls) { oa(Ls); if (!mid || mid !== SC.id) return; for (const o of L) Ls.push({ y: o.k === 'cal' ? -1e6 : o.y, oc: { fn: () => draw(o) } }); for (const r of ROLL) Ls.push({ y: r.y, oc: { fn: () => log9(r) } }); };
+    G.STAND.src(put => { if (!mid || mid !== SC.id || al < 0.5) return; for (const o of L) { const s = T.OB[o.k].s; if (s && !o.off) put(s, o.x, o.y, o.w / G.STAND.wide(s) * SC.depth(o.y) * (o.fl ? -1 : 1), o); } });
+    const ls0 = G.NPCLIFE.step; G.NPCLIFE.step = function () { const r = ls0.apply(this, arguments); step(); return r; }; const e0 = SC.enter.bind(SC); SC.enter = function () { OB._t = G.t; L = []; mid = ''; return e0.apply(this, arguments); }; })();
+  const OB = G.OBST = { T, has, enter, shot, slam, back, force: null, cur: '', re: id => { delete LAST[id]; }, get L() { return L; }, get al() { return al; } };
 }));
 
 /* ■ 25_walk

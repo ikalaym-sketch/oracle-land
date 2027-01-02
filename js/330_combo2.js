@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 330_combo2.js
- * 版本    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 普攻節奏與招式連段
@@ -243,6 +244,7 @@ G.MOD(2960, '330_combo2', (function () {
       return r; }; })();
   (function hk5() { if (!G.damageOni) return G.WAIT(hk5, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big) { const a = H.act, r = d0.apply(this, arguments);
       try { if (CM.on && a && e && e.st !== 'dead') { const w = wid();
+          if ((!a.mvx || a.mvx.norm) && (a.kind === 'atk' || a._cm2) && isFin() && !(a._cm2 && BR.loops > 0) && !(arguments[4] && arguments[4].party) && !G.EXTD(arguments[4]) && G.BLOW) G.BLOW(e);   /* 普攻第三下、分支最後一圈：打飛（331） */
           if (w === 'naginata' && a.name === 'combo_finisher_2') { e.air = Math.max(e.air || 0, 18); e.stun = Math.max(e.stun || 0, 18); }
           if (w === 'yari' && a.kind === 'atk' && a.name === 'normal_1' && !a._dj && !big) { a._dj = 1; G.STORY.later(5, () => { if (e.st !== 'dead' && e.hp > 0) { G.damageOni(e, (mult || 1) * 0.5, false); G.hitstop = Math.max(G.hitstop || 0, 2); } }); } } } catch (x) {}
       return r; }; })();
@@ -323,6 +325,7 @@ G.MOD(2960, '330_combo2', (function () {
  *           ・吸附：連段中出下一招，往被連段的敵人貼近（最多 0.8 個身高，分 5 格）。
  *           ・衝刺招撞到敵人就停（衝刺貼上，不再衝過頭揮空）：踏步引刃、推進重心、滑翼、側突、長驅。
  *           ・挑空：挑刃散勢、落脊、低葉、昇穗打中＝把敵人挑上天；空中被招式打中＝再挑一點（停空），可以一路追打。
+ *           ・打飛（G.BLOW）：收尾招、普攻第三下（含分支最後一圈）打中空中的敵人＝往後飛兩個多身高；敵人身後 1.5 個身高內有障礙物（24_obst）＝直接打去撞。同一鍵後面還有下一招時不打飛；會砸地的招照舊砸地。大隻的（體型 1.6 以上、巨體）、頭目、劍豪、合戰的兵不動。
  *           ・砸地：收尾重擊（落斬收勢、定地破、沉葉、石突）打到空中的敵人＝砸回地面＋地裂。
  *           ・越連越重：連段 3／5／8 招停頓 +1／+2／+3、震動加大；每多一招傷害 +5%（上限 +30%）；連段中打死＝慢動作。
  *           ・刻意後退的招在連段中照做，下一招自動貼回敵人；沉步怒斬連段中蓄力加快（約 0.25 秒）。弓、鐵砲不吸附、後退照做。
@@ -359,6 +362,9 @@ G.MOD(2970, '331_movecombo', (function () {
   const inChain = () => MC.n > 0 && MC.tk - MC.last <= GAP;
   const canLift = e => e && e.st !== 'dead' && !e.boss && !e.bb && (e.ratio || 1) < 2.2;
   const lift = (e, h) => { if (G.KT && G.KT.lift) G.KT.lift(e, h); };
+  G.BLOW = e => { const F = G.NDFX && G.NDFX.fly; if (!F || !canLift(e) || e.kz || e.kid || e.ally || e.train || e._fc === 'giant' || (e.ratio || 1) > 1.6 || e._ndFly || (G.TK && G.TK.LIVE && G.TK.LIVE.on)) return false; const f = Math.sign(e.x - H.x) || H.face || 1, up = (e.lz || 0) > 4;
+    if (!up && !(G.OBST && G.OBST.back(e, f))) return false; F(e, up ? 0.45 : 0.3, 2.4, f); return true; };
+  const more = a => { try { return !!(G.WPN.chain && (G.WPN.chain(a.chainK) || [])[(a.seg || 0) + 1]); } catch (x) { return false; } };   /* 同一鍵後面還有招：先別打飛 */
   /* ---------- 命中：連段計數、硬直、傷害加成、停頓、挑空／砸地、可提早接招 ---------- */
   (function hk() { if (!G.damageOni) return G.WAIT(hk, 100); const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) { const a = H.act, own = !(opt && opt.party) && !G.EXTD(opt);
       /* 上一招留下來的傷害（火痕、延遲爆裂、還在飛的箭）：記在上一招頭上，不能讓現在這招還沒出手就被接掉，也不停頓 */
@@ -382,7 +388,8 @@ G.MOD(2970, '331_movecombo', (function () {
         const id = idOf(a), airborne = (e.lz || 0) > 4;
         if (canLift(e)) { if (LAUNCH[id] && !a._mc.L.has(e)) { a._mc.L.add(e); lift(e, LAUNCH[id]); }
           else if (SLAM.has(id) && airborne) { e.lzv = -Math.abs(e.lzv || 0) - 9; e.stun = Math.max(e.stun || 0, 40); const GR = G.GRFX, k = HH() * S(e.y); if (GR && !a._mc.slam) { a._mc.slam = 1; G.STORY.later(6, () => { try { GR.crack(e.x, e.y, k, 1.1, 120); GR.boom(e.x, e.y, k, 0.8, 0); } catch (x) {} }); } G.hitstop = Math.max(G.hitstop || 0, 12); }
-          else if (airborne && cat !== '收') lift(e, 0.35 + Math.min(0.3, (e.lz || 0) / (HH() * S(e.y)) * 0.1)); }
+          else if (airborne && cat !== '收') lift(e, 0.35 + Math.min(0.3, (e.lz || 0) / (HH() * S(e.y)) * 0.1));
+          else if (cat === '收' && own && !more(a)) { const t0 = MC.tk; if (big) G.BLOW(e); else G.STORY.later(14, () => { if (e._mcT === t0) G.BLOW(e); }); } }   /* 沒有重擊的收尾招：14 格內沒再打到就是最後一下 */
         if ((e.hp <= 0 || e.st === 'dead') && n >= 3) G.slowT = Math.max(G.slowT || 0, 16);
       } catch (x) { console.warn('mcombo', x); }
       return r; }; })();

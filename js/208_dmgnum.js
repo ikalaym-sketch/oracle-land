@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 208_dmgnum.js
- * 版本    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 打擊感：受擊、傷害數字、水墨、停頓、可讀性
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
@@ -29,7 +30,7 @@ G.MOD(1910, '206_hitreact', (function () {
   const HR = G.HREACT = { on: true, K: { lean: 0.13, push: 0.07, sq: 0.07, big: 2.0, crit: 1.4, boss: 0.45, maxP: 2.6, tau: 9, w: 0.42 } };
   const hasRec = (e, a, b) => { const u = G.enemyUnit && !e.bb ? G.enemyUnit(e.type) : null; return !!(u && u.act && (u.act[a] || (b && u.act[b]))); };
   /* 受擊：記下方向與力道（疊加有上限） */
-  function kick(e, pow, dir) { const r = e._hr; if (r && G.t - r.t0 < 8) { r.p = Math.min(HR.K.maxP, r.p * 0.6 + pow); r.t0 = G.t; r.d = dir; r.v = rnd(0.8, 1.2); return; } e._hr = { t0: G.t, p: Math.min(HR.K.maxP, pow), d: dir, v: rnd(0.8, 1.2) }; }   /* 時間用 G.t（不受畫面更新率影響） */
+  function kick(e, pow, dir) { e._hd = dir;   /* 在空中往哪邊倒（03 drawOni） */ const r = e._hr; if (r && G.t - r.t0 < 8) { r.p = Math.min(HR.K.maxP, r.p * 0.6 + pow); r.t0 = G.t; r.d = dir; r.v = rnd(0.8, 1.2); return; } e._hr = { t0: G.t, p: Math.min(HR.K.maxP, pow), d: dir, v: rnd(0.8, 1.2) }; }   /* 時間用 G.t（不受畫面更新率影響） */
   (function hkDm() { if (!G.damageOni || !G.BOSS) return G.WAIT(hkDm, 60);
     const d0 = G.damageOni; G.damageOni = function (e, mult, big, fc, opt) {
       if (!e || e.st === 'dead' || !HR.on || G.AOE) return d0.apply(this, arguments);
@@ -48,6 +49,7 @@ G.MOD(1910, '206_hitreact', (function () {
         a = r0.d * K.lean * p * env * osc * (atk ? 0.25 : 1); ox = r0.d * K.push * p * k * env * Math.max(0, osc);
         const q = t < 3 ? t / 3 : Math.exp(-(t - 3) / 4); sx = 1 - K.sq * p * q * 0.7; sy = 1 + K.sq * p * q * 0.5;
         if (atk) ox *= 0.4; if (t > K.tau * 5) e._hr = null; }
+      if (e.lz > 0 && e.st !== 'dead') a = 0;   /* 在空中的傾斜由 03 畫，這裡不再另外晃 */
       if (fall) { const q = Math.min(1, (e.t || 0) / 14), eo = 1 - Math.pow(1 - q, 3); a += fall * 1.25 * eo; ox += fall * k * 0.12 * eo; }
       ctx.save(); ctx.translate(e.x + ox, e.y); if (a) ctx.rotate(a); if (sx !== 1 || sy !== 1) ctx.scale(sx, sy); ctx.translate(-e.x, -e.y);
       const nb = !e.bb && G.oniBar; if (nb) e._nobar = 1;   /* 血條不跟著歪：身體畫完再另外畫 */

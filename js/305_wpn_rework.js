@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 305_wpn_rework.js
- * 版本    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 六把武器招式重做
@@ -216,7 +217,7 @@ G.MOD(2860, '306_nod_rework', (function () {
     function fly(e, up, back, f) { if (!alive(e) || e.boss || e.bb || (e.ratio || 1) >= 2.2) return; KT.lift && KT.lift(e, up); e._ndFly = { vx: f * back * K(e.y) / 26, n: 0 }; e.kb = 0; FLY.add(e); }
     { const fs0 = G.fxStep; G.fxStep = function () { const r = fs0 ? fs0.apply(this, arguments) : undefined;
         try { for (const e of FLY) { const q = e._ndFly; if (!q || !alive(e) || q.n++ > 90) { FLY.delete(e); continue; } if ((e.lz || 0) <= 0 && q.n > 3) { e.kb = q.vx * 0.6; FLY.delete(e); dust(e.x, e.y, K(e.y), 0.7); continue; }
-            const nx = e.x + q.vx; if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
+            const nx = e.x + q.vx; if (G.OBST) { e.kb = q.vx; if (G.OBST.slam(e, nx)) { FLY.delete(e); continue; } e.kb = 0; } if (SC.walkable(nx, e.y)) e.x = nx; else q.vx *= -0.3; } } catch (x) { } return r; }; }
     G.NDFX.fly = fly;   /* 長槍等其他武器也用 */
     const tag = (txt, col) => G.NUMS.push({ x: H.x, y: H.y - HH() * S(H.y) - 10, v: txt, t: 0, col: col || '#ffd9a0' });
 

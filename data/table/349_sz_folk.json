@@ -769,6 +769,10 @@
   "ct_maid": [
    "青杏",
    "sz_city"
+  ],
+  "ct_qin": [
+   "蘇挽琴",
+   "sz_city"
   ]
  },
  "CH": {
@@ -813,7 +817,8 @@
   "sz_ct_escort": "雷震",
   "sz_ct_minister": "許伯安",
   "sz_ct_officer": "韓錚",
-  "sz_ct_maid": "青杏"
+  "sz_ct_maid": "青杏",
+  "sz_ct_qin": "蘇挽琴"
  },
  "HOME": {
   "SZ05": [
@@ -822,7 +827,8 @@
    "ct_escort",
    "ct_minister",
    "ct_officer",
-   "ct_maid"
+   "ct_maid",
+   "ct_qin"
   ]
  }
 }

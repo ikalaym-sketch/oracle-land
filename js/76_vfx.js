@@ -1,6 +1,7 @@
 /* ==========================================================================
  * 神諭之地 — 76_vfx.js
- * 版本    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.876.0  (2026-12-31)　白天地圖、空手圖、里歐特效、天候、鎌鼬之羽、程式合併
  * 舊版    : r3.875.0  (2026-12-31)　合併前各檔的版本歷史在 git
  * 說明    : 特效元件：程式特效、手繪特效素材、光龍、護罩、地面預警
@@ -93,7 +94,7 @@ G.MOD(780, '76_vfx', (function () {
       if (HL) { if (HL.length > 1) HL.sort((a, b) => Math.abs(a.x - xa) - Math.abs(b.x - xa)); for (const e of HL) { if (e.st === 'dead' || e.hp <= 0) continue; { p.hits.push(e); if (p.onHit) p.onHit(e, p);
           if ((p.k === 'arrow' || p.k === 'bigarrow') && e.st !== 'dead') push({ k: 'stuck', l: 'o', e, ox: (p.x - e.x) * 0.5, oz: p.z, ang: Math.atan2(p.vy * 0.6, p.vx), life: 24, big: p.k === 'bigarrow' });
           if (p.hits.length >= p.pierce) { p.dead = 1; break; } } } }
-      if (p.dist > p.range || !SC.walkable(p.x, p.y) && p.dist > HH()) { p.dead = 1; if (p.onEnd) p.onEnd(p); } }
+      if (p.dist > p.range || !SC.walkable(p.x, p.y) && p.dist > HH() || (!p.grav && !p.dead && /^(arrow|bigarrow|bullet|pellet|tb|tp)$/.test(p.k) && G.OBST && G.OBST.shot(p.x, p.y, p.z))) { p.dead = 1; if (p.onEnd) p.onEnd(p); } }
     VX.P = VX.P.filter(p => !p.dead); }
   function drawProj(p) { if (p.gdA && G.GDFX && G.GDFX.ok()) return;   /* r3.474.0：名物投射物由 241 畫專屬圖 */ const s = S(p.y), x = p.x, y = p.y - p.z, ang = Math.atan2(p.vy * 0.6 - (p.grav ? p.vz : 0) * 0, p.vx); ctx.save();
     if (p.k === 'bullet' || p.k === 'pellet') { const L = HH() * s * (p.k === 'bullet' ? 1.0 : 0.5), w = HH() * s * (p.k === 'bullet' ? 0.05 : 0.035);

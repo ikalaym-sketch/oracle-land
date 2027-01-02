@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 03_actors.js
- * 版本    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.886.0  (2027-01-01)　四種結局與終章結局改成到各地實際演出、夥伴信物八件與晚上的小劇情、介面省電、第一章光柱拿掉、白丸休息一定在神社
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.884.0  (2027-01-01)　新居民、兩座橋分層、夥伴轉向一條規則、劇情排同一條隊、新台詞、舊圖移到備用分支
- * 舊版    : r3.880.0  (2027-01-01)　選單人物圖補去背、離地的影子不跟著翻
  * 說明    : 角色：主角、敵人、掉落、傷害、繪製
  * ========================================================================== */
 
@@ -247,7 +247,7 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
         if (best) { const sp = p.sp0 || (p.sp0 = Math.hypot(p.vx, p.vy)) || 1, dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d * sp - p.vx) * 0.15; p.vy += (dy / d * sp - p.vy) * 0.15; const v = Math.hypot(p.vx, p.vy); if (v > 0.001) { p.vx *= sp / v; p.vy *= sp / v; } p.face = Math.sign(p.vx) || p.face; } }   /* r3.190.0：轉彎維持原速 */
       p.x += p.vx; p.y += p.vy; p.left -= Math.hypot(p.vx, p.vy);
       if (p.lob) p.arc = Math.sin(Math.max(0, 1 - p.left / p.d0) * Math.PI) * 40;
-      if (p.x < 0 || p.x > SC.def.w) p.left = 0;
+      if (p.x < 0 || p.x > SC.def.w || (!p.lob && !p.bomb && p.pierce < 9 && G.OBST && G.OBST.shot(p.x, p.y, p.h))) p.left = 0;   /* 石頭擋箭、擋子彈（24_obst） */
       for (const e of G.E) { if (p.left <= 0) break; if (e.st === 'dead' || e.delay > 0 || p.hits.includes(e)) continue;
         const bx = G.bodyX(e); if (Math.abs(e.x - p.x) < 22 + bx && Math.abs(e.y - p.y) < 26 + bx * 0.25) { p.hits.push(e); if (G.CMB2) G.CMB2.curProj = p;   /* r3.687.0：普攻射出的箭／子彈命中時，讓 330 知道是哪一招射的 */
           if (p.a && G.SKB) G.SKB.hitE(e, p.a, p.raw !== undefined ? p.raw : p.mult, { big: p.big, crit: p.crit, stun: p.stun, last: p.big, ign: p.ign }); else { hitN(p.a || H.act, () => G.damageOni(e, p.mult, p.big)); if (p.stun) e.stun = 60; }
@@ -428,11 +428,13 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 5 }); } catch (x) {} } e.x = q[0]; e.y = q[1]; e.kb = 0; e._edgeT = 0; e.face = Math.sign(G.H.x - e.x) || e.face;
     if (G.VX && G.VX.smoke) { try { G.VX.smoke({ x: e.x, y: e.y, n: 5 }); } catch (x) {} } }
   G.EGUARD = e => { if (e && e.st !== 'dead' && !(e.delay > 0) && e.hp > 0) { exitGuard(e); edgeGuard(e); npcGuard(e); } };   /* r3.564：由 285_slots 最外層的 oniStep 每格呼叫（139 等會整個接管移動，基底不一定跑得到） */
+  /* 妖怪被打退的位移（一般走路、遠程、站著發呆都用這個）；撞到障礙物停下來（24_obst） */
+  G.KBX = e => { if (!e.kb) return; const nx = e.x + e.kb; if (G.OBST && G.OBST.slam(e, nx)) return; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; };
   G.oniStep = function (e) {
     if (e.r0 && e.ratio > e.r0 * 1.35) e.ratio = e.r0 * 1.35;   /* r3.265.0：精英放大只算一次（各處精英化各乘 1.12～1.3，疊在同一隻上會越變越大）→ 上限＝原本體型 ×1.35 */
     if (e.delay > 0) { e.delay--; return; }
     e.t++; if (e.flash > 0) e.flash--;
-    if (e.kb) { const nx = e.x + e.kb; if (SC.walkable(nx, e.y)) e.x = nx; e.kb *= 0.8; if (Math.abs(e.kb) < 0.2) e.kb = 0; }
+    G.KBX(e);
     if (e.st === 'dead') { if (e.dHold === undefined) { const r = eRec(e, 'death', 'fall'); e.dHold = r ? Math.min(60, A.dur(r) / TK) : 0; } e.alpha = Math.max(0, 1 - Math.max(0, e.t - e.dHold) / 30); return; }   /* r3.234.0：倒地停留改用 e.dHold（原本和攻擊命中停格共用 e.hold＝200，出過手的妖怪死後要等 3 秒多才淡出）；最多停 1 秒、淡出 0.5 秒 */
     if (e.st === 'hurt') { if (e.t > 20) { e.st = 'walk'; e.t = 0; } return;   /* r3.315.0：16 → 20 格，新圖受擊動作（後仰＋回正）整段播得完 */ }
     G.enemyDebStep && G.enemyDebStep(e);
@@ -475,21 +477,29 @@ G.E = []; G.FX = []; G.NUMS = []; G.NPC = []; G.PROJ = []; G.hitstop = 0; G.flas
     const u = (e.tkK && G.TK && G.TK.KZ && G.TK.KZ.foeU && G.TK.KZ.foeU(e)) || e.au || G.enemyUnit(e.type); if (!u) return;   /* 天下爭霸：敵兵用赤色調的圖 */ const s = SC.depth(e.y), sz = e.elite || e.boss || e.bb || e.au || e.ally || e.tkK ? 1 : e._sz || (e._sz = [0.92, 1.06, 0.97, 1.08, 0.94, 1.02][SZN++ % 6] + Math.random() * 0.02 - 0.01), sc0 = G.HERO_H * e.ratio * G.EDK(e) * s * sz / (u.vm || u.refE || 140), walk = eRec(e, 'walk');   /* sz：同一種妖怪每隻大小差一點（±9%，照出現順序輪流，旁邊的一定不一樣大），只影響看起來的大小；精英、頭目、同伴不變 */
     let fr, rec = walk;
     const ov = e.st !== 'dead' && (e.mv && e.mv.an && u.act[e.mv.an] ? [u.act[e.mv.an], (e.mv.t - (e.mv.ta || 0)) * TK * (e.mv.ak || 1)] : e._an && e._an.u > G.t && u.act[e._an.n] ? [u.act[e._an.n], (G.t - e._an.t0) * TK] : null);   /* r3.314.0：技能、架擋、石化等專屬動作 */
-    if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
+    /* 被打上天、往後打飛：一路用受擊動作（後仰那一格停住，落地再回正）。原本受擊只播 20 格，人還在半空就變回走路 */
+    const up = e.lz > 0 && e.st !== 'dead'; if (up) { if (!e._up0) e._up0 = G.t; e._upT = G.t; } else if (e._up0 && (e.st === 'dead' || G.t - e._upT > 14)) e._up0 = 0;
+    const hu = e._up0 ? eRec(e, 'hit', 'hurt') : null;
+    if (hu) { const tot = u.v2 ? 20 * TK : A.dur(hu), q = !up ? 0.45 + 0.54 * (G.t - e._upT) / 14 : e.st === 'hurt' && e.t < 6 ? 0.2 + 0.25 * e.t / 6 : Math.min(0.45, (G.t - e._up0) * 0.05); rec = hu; fr = A.frameAt(hu, q * tot, tot); }
+    else if (ov) { rec = ov[0]; fr = A.frameAt(rec, ov[1]); }
     else if (e.st === 'atk') { const r = eRec(e, 'attack', 'atk'); rec = r || walk; let ms = e.t * TK, tot = e.atkMs; if (e.hold && ms >= e.hm) { if (e.mv) ms = ms < e.hm + e.hold ? e.hm : ms; else { ms = ms < e.hm + e.hold ? e.hm : ms - e.hold; tot -= e.hold; } }   /* r3.221.0：命中停格 */ fr = r ? A.frameAt(r, ms, tot) : walk.f[0]; }
     else if (e.st === 'hurt') { const r = eRec(e, 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK, u.v2 ? 20 * TK : undefined) : walk.f[0]; }
     else if (e.st === 'dead') { const r = eRec(e, 'death', 'fall', 'hit', 'hurt'); rec = r || walk; fr = r ? A.frameAt(r, e.t * TK) : walk.f[0]; }
     else {}
     /* r3.509.1：是否在走改成「每個邏輯格」判斷一次，且停住 6 格以上才算站著（原本每次繪製都比，畫面更新比邏輯快或同一格畫兩次時，走路／待機每格互換 → 怪一直抖；139 推擠每格改寫 e._px 也是同一個原因） */
     if (e._pt !== G.t) { const mv = !(e._dpx === e.x && e._dpy === e.y); e._still = mv ? 0 : (e._still || 0) + 1; e._dpx = e.x; e._dpy = e.y; e._pt = G.t; }   /* 用自己的欄位：139 的推擠也會寫 e._px，共用會互相干擾 */
-    if (!ov && e.st !== 'atk' && e.st !== 'hurt' && e.st !== 'dead') { const id = u.v2 && u.act.idle && (e._still || 0) >= 6; if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
+    if (!hu && !ov && e.st !== 'atk' && e.st !== 'hurt' && e.st !== 'dead') { const id = u.v2 && u.act.idle && (e._still || 0) >= 6; if (id) { rec = u.act.idle; fr = A.frameAt(rec, G.t * TK + e.ph); } else fr = A.frameAt(walk, G.t * TK + e.ph); }   /* r3.298.0：新士兵圖站著不動時播待機 */
     /* r3.877.0：圖分好幾頁的妖怪，換到還沒準備好的那一頁時先畫上一格（原本那幾格整隻不見） */
     let rk = rec.k || 1; if (G.GLR && G.GLR.frame && u.imgs) { if (G.GLR.rdy(u.imgs[fr[7] || 0])) { const o = e._okF || (e._okF = []); o[0] = u; o[1] = fr; o[2] = rk; } else if (e._okF && e._okF[0] === u) { fr = e._okF[1]; rk = e._okF[2]; } }
     const sc = sc0 * rk;
     shadow(e.x, e.y, 22 * s * e.ratio / 1.2); e._fx3 = [u, fr, sc]; e._sc = sc;   /* r3.170.0：給受擊染色用（162_fx3） */
+    /* 在空中往被打的反方向倒：左邊打到往右倒；剛離地約 10 度，越高倒越多，最多 30 度；以身體中間為支點，落地慢慢轉正 */
+    if (up || e._tl) { if (e._tlT !== G.t) { const n = Math.min(6, G.t - (e._tlT === undefined ? G.t - 1 : e._tlT)); e._tlT = G.t; const to = up ? (e._hd || Math.sign(e.x - H.x) || 1) * (0.175 + 0.35 * Math.min(1, e.lz / (1.3 * G.HERO_H * s))) : 0; e._tl = (e._tl || 0) + (to - (e._tl || 0)) * (1 - Math.pow(0.8, n)); if (!up && Math.abs(e._tl) < 0.01) e._tl = 0; } }
+    const tl = e.st === 'dead' ? 0 : e._tl || 0, ty = e.y - G.HERO_H * e.ratio * G.EDK(e) * s * 0.5; if (tl) { ctx.save(); ctx.translate(e.x, ty); ctx.rotate(tl); ctx.translate(-e.x, -ty); }
     A.draw(u, fr, e.x, e.y, sc, e.face < 0, e.alpha);
     if (e.flash > 0 && !(G.WARLITE && G.WARLITE() && !e.boss && !e.elite)) { ctx.save(); ctx.globalAlpha = Math.min(0.5, e.flash / 14) * e.alpha;   /* r3.196.0：受擊白閃減半（原本整隻變純白） */ if (e.face < 0) { ctx.translate(e.x * 2, 0); ctx.scale(-1, 1); }
       const s9 = sc * (fr[8] || 1); A.whiteAt(u, fr, e.x - fr[4] * s9, e.y - fr[5] * s9, fr[2] * s9, fr[3] * s9); ctx.restore(); }   /* 白閃跟本體一樣大 */
+    if (tl) ctx.restore();
     if (!e._nobar) G.oniBar(e);   /* r3.315.0：血條抽成函式（206 受擊後仰時血條不跟著歪） */
     if (!G.FOEAI && e.st === 'atk' && e.t * TK < e.atkMs * 0.48) { const a = 0.35 + 0.3 * Math.sin(G.t * 0.6), rr = e.ratio / 1.38, bx = G.bodyX(e); { const wx = e.x + e.face * 30, rx = 40 * (e.ratio || 1); ctx.save(); ctx.translate(wx, e.y); ctx.scale(1, 0.32); const gw = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx); gw.addColorStop(0, `rgba(255,90,60,0)`); gw.addColorStop(0.75, `rgba(255,90,60,${a * 0.7})`); gw.addColorStop(1, `rgba(255,90,60,0)`); ctx.fillStyle = gw; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }   /* r3.196.0：舊版預警改無外框的紅色柔光 */ ctx.strokeStyle = 'rgba(0,0,0,0)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x + e.face * (56 * Math.min(rr, 1.05) * s + bx), e.y, Math.max(24, 46 * rr) * s, 14 * s, 0, 0, 6.283); ctx.stroke(); }
   };

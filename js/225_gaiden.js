@@ -1,11 +1,11 @@
 /* ==========================================================================
  * 神諭之地 — 225_gaiden.js
- * 版本    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
+ * 版本    : r3.890.0  (2027-01-02)　妖怪在空中用受擊動作並傾斜、連段最後一下把空中的妖怪往後打飛、奧丁大廳與天京新居民三位、地圖障礙物試玩（測試頁開關）
+ * 舊版    : r3.889.0  (2027-01-02)　對話、閒聊、站在地圖上的人、物件圖全部用編號對應（半身像不再用名字找）；補人物與物件編號，發佈前檢查漏編號；妖怪與夥伴音效加大、音效大小改在最後輸出調；馬牛不能穿過；宙斯影子；妖怪村樹根；石像之庭三人與碎石；同行的人在場時任務說不到話修好
  * 舊版    : r3.888.0  (2027-01-02)　外傳、守護之龍、終章的物件不能再穿過去，終章 53 張圖重擺物件；終章妖怪縮到跟本傳同級；諸神、德古拉、英靈隊長與天京六位新居民，走動、聊天、名牌跟本傳同一套；士兵會上前打妖怪；西域商人；頭目變身不再被震開打斷
  * 舊版    : r3.887.0  (2027-01-01)　劇情人物都是居民：會走動、互相聊天、跟蒼真一來一往；同一個人不再出現兩個；人會找路，不走到水面、不穿過房子；河岸町可走範圍重做
  * 舊版    : r3.885.0  (2027-01-01)　所有人都會走動、開場不再衝到面前、名牌跟人不重疊、頭目兩段狂暴與免疫冰凍、招式警戒重做、全部招式音效與擊退、留守夥伴、神社守城戰、五個小任務
  * 舊版    : r3.883.0  (2027-01-01)　名牌與地上的光都跟著自己的人或物件；大型物件不再比人小；人與物件不可穿越、同伴鬆散站位；新音效上線（受擊、倒下、出招、環境音）；名牌換人、音樂換場、追蹤箭、迎親隊與燈籠修正
- * 舊版    : r3.881.0  (2027-01-01)　圖集改用顯示卡直接讀的壓縮圖（記憶體約一半以下、手機不必解圖），修正換地圖後顯示卡記憶體沒放掉；縮小備份真的縮小畫時才做；弓、鎚追蹤；人物光；任務三波、妖怪依章節；人物不走進牆後、NPC 站位
  * 說明    : 北歐外傳：劇情、神界大廳、物件與常駐人物
  * 內容    : 每一段的執行先後看順位號碼，跟在檔案裡的位置無關
  *           2070　225_gaiden
@@ -49,7 +49,7 @@ G.MOD(2070, '225_gaiden', (function () {
 
   /* ---------- 半身像：外傳人物名字 → a/bust/bust_gd_*.webp ---------- */
   const BN0 = { '莉莉安': 'gd_lilian', '阿斯蒙德': 'gd_asmund', '芙蕾雅': 'gd_freyja', '船長': 'gd_captain', '與力': 'gd_magistrate', '港口官員': 'gd_magistrate',  '奧丁': 'gd_odin', '兀兒德': 'gd_urd', '薇兒丹蒂': 'gd_verdandi', '詩蔻蒂': 'gd_skuld', '金髮少年': 'gd_asmund',
-    '奧斯林': 'gd_oslin', '希格倫': 'gd_sigrun', '洛基': 'gd_loki', '黑影': 'gd_loki_shadow', '黑影的聲音': 'gd_loki_shadow', '赫爾': 'gd_hel', '赫拉斯瓦爾格': 'gd_hraes', '巨鷹': 'gd_hraes', '芬里爾': 'gd_fenrir', '蘇爾特': 'gd_surtr' };   /* r3.388.0：外傳半身像補齊 */
+    '奧斯林': 'gd_oslin', '希格倫': 'gd_sigrun', '洛基': 'gd_loki', '黑影': 'gd_loki_shadow', '黑影的聲音': 'gd_loki_shadow', '赫爾': 'gd_hel', '赫拉斯瓦爾格': 'gd_hraes', '巨鷹': 'gd_hraes', '芬里爾': 'gd_fenrir', '蘇爾特': 'gd_surtr', '希爾德': 'gd_hilde', '布拉基': 'gd_bard' };   /* r3.388.0：外傳半身像補齊 */
   const EXTRA = { gd_ferryman: '渡船夫', gd_soldier_cpt: '士兵隊長', gd_soldier: '士兵' };   /* 跟主線同名的人：台詞用「編號|名字」，只換半身像 */
   (function bn() { const D = G.DLG; if (!D || !D.BN) return G.WAIT(bn, 50); Object.assign(D.BN, BN0); const ID = G.ID;
     if (ID && ID.CH) for (const b in EXTRA) if (!ID.CH[b]) ID.CH[b] = { id: b, n: EXTRA[b], bust: b, names: [EXTRA[b]] };
@@ -1020,12 +1020,14 @@ G.MOD(2520, '270_gdscene', (function () {
   const act = id => { try { return G.QST.active(id); } catch (e) { return false; } }, enc = () => !!(G.BOSS && G.BOSS.enc), pair = () => !!(G.GDPAIR && G.GDPAIR.here());
   let an9 = 0; const two = nm => () => G.DLG.start((an9++ % 4 && G.AMB.dayLine({ name: nm })) || G.LN('232_gd_after.2'));   /* 花原的兩人：四次裡三次說自己的，一次兩個人一起說 */
   const hall = () => SC.id === 'G11' && f('gd_odin') && !enc();
+  const day = nm => () => { const d = G.AMB.dayLine(G.AMB.list.find(n => n.name === nm) || { name: nm }); if (d) G.DLG.start(d); };
   const GODS = [
     { m: 'G11', id: 'gdodin', u: 'n_gd_odin', name: '奧丁', x: 1470, y: 470, r: 1.1, sit: 'throne_idle', face: 1, at: [1427, 554], tag: () => f('gd_odin'), ok: () => hall() || act('gd_m12'), run: () => G.GDSHOP.odinTalk() },
     { m: 'G11', id: 'gdshop', u: 'n_gd_freyja', name: '芙蕾雅', label: () => '芙蕾雅的商店', x: 470, y: 530, R: 260, ok: () => hall() && !tale(), run: () => G.GDSHOP.shop() },
     { m: 'G11', id: 'gdfj2', u: 'n_gd_freyja', name: '芙蕾雅', x: 1410, y: 511, sit: 'idle', face: 1, at: [1400, 552], tag: 0, ok: tale },   /* 奧丁說明由來（rg_m3…）：芙蕾雅、詩蔻蒂站在王座兩側 */
     { m: 'G11', id: 'gdsk2', u: 'n_gd_sku', name: '詩蔻蒂', x: 1530, y: 511, sit: 'idle', face: -1, at: [1500, 556], tag: 0, ok: tale },
     { m: 'G11', id: 'gdkneel', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 1368, y: 578, sit: 'kneel', face: 1, tag: 0, ok: () => act('gd_m12') },   /* 第 27 場：單膝跪在奧丁前 */
+    { m: 'G11', id: 'gdhilde', u: 'n_gd_hilde', name: '希爾德', x: 760, y: 590, R: 420, ok: () => hall() && !tale(), run: day('希爾德') }, { m: 'G11', id: 'gdbard', u: 'n_gd_bard', name: '布拉基', x: 1010, y: 640, R: 380, ok: () => hall() && !tale(), run: day('布拉基') },   /* 侍酒的女武神、吟遊詩人：在大廳裡走動 */
     { m: 'G11', id: 'gdcat1', u: 'n_gd_freyja_cat_ash', name: '灰褐虎斑', x: 520, y: 530, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdcat2', u: 'n_gd_freyja_cat_silver', name: '銀灰虎斑', x: 430, y: 536, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall },
     { m: 'G11', id: 'gdwolf1', u: 'n_gd_geri', name: '基利', x: 1340, y: 492, sit: 'idle', face: 1, tag: 0, noAct: 1, ok: hall }, { m: 'G11', id: 'gdwolf2', u: 'n_gd_freki', name: '庫力奇', x: 1600, y: 492, sit: 'idle', face: -1, tag: 0, noAct: 1, ok: hall },
     { m: 'G09', id: 'gdasm', u: 'n_gd_asmund_ein', name: '阿斯蒙德', x: 730, y: 640, R: 260, ok: () => f('gd_end') && !pair(), run: two('阿斯蒙德') },
